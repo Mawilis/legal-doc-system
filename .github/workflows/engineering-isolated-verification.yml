@@ -1,5 +1,5 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.4.0-INTERACTIVE-UI-SAFETY-GATE
+# VERSION: v2.5.0-ENGINEERING-UI-ACCEPTANCE
 # CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
@@ -7,6 +7,7 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v2.5.0-ENGINEERING-UI-ACCEPTANCE gates the exact Owner Engineering panel React tests as a separate allowlisted suite and requires its success in the combined nonproduction evidence manifest.
 # CHANGELOG: v2.4.0-INTERACTIVE-UI-SAFETY-GATE requires isolated interactive browser source-safety contract and watches the new human-test lab source while retaining all existing synthetic suites and production-denial boundaries.
 # CHANGELOG: v2.3.0-HIRING-CLIENT-ISOLATION-GATE installs pinned client packages and runs fixed synthetic Hiring React tests through the Engineering allowlist, requiring a fresh independent passing evidence report without real user, provider or production database access.
 # CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE runs authentic existing People, CRM, Billing and Customer Success source suites in addition to HR, IAM, Legal Storefront and real Mongo; each failure remains a blocking recorded outcome.
@@ -64,6 +65,8 @@ on:
       - 'client/src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx'
       - 'client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx'
       - 'client/src/__tests__/components/hrInterviewContextualCopy.test.js'
+      - 'client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx'
+      - 'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx'
       - 'client/src/components/hr/HrInterviewInvitationStatus.jsx'
       - 'client/src/components/hr/HrInterviewOperationsWorkspace.jsx'
       - 'tests/unit/test_hr19_candidate_portal_access_http.py'
@@ -142,6 +145,9 @@ jobs:
       - name: Isolated Hiring client workflows, consent and booking UX
         run: python tools/eos/engineering/isolated_verification_runner.py --suite hiring-client
         continue-on-error: true
+      - name: Owner Engineering interactive-lab UI acceptance
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite engineering-ui
+        continue-on-error: true
       - name: Isolated interview IAM, source and replay suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-access
         continue-on-error: true
@@ -201,7 +207,7 @@ jobs:
           import json
           from pathlib import Path
           root=Path('/tmp/wilsy-engineering-verification')
-          names=('hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','interview-mongo')
+          names=('engineering-ui','hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','interview-mongo')
           invalid=[]
           for name in names:
               path=root/(name+'.json')
@@ -216,7 +222,7 @@ jobs:
                   invalid.append(f'{name}: INVALID_EVIDENCE ({type(error).__name__})')
           if invalid:
               raise SystemExit('Engineering verification FAILED: '+', '.join(invalid))
-          print('All seventeen isolated suite reports passed. No production runtime certification is inferred.')
+          print('All eighteen isolated suite reports passed. No production runtime certification is inferred.')
           PY
       - name: Upload actual test outcome reports
         if: always()
@@ -281,7 +287,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.4.0-INTERACTIVE-UI-SAFETY-GATE
+# VERSION: v2.5.0-ENGINEERING-UI-ACCEPTANCE
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
