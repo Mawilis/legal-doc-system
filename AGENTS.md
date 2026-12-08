@@ -4,15 +4,15 @@ TITLE: WILSY OS Sovereign Codex Governance Contract
 EPITOME: Institutional source, authority, lifecycle, semantic status and certification mandate for the whole repository.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/AGENTS.md
 COLLABORATION / OWNERSHIP: WILSY OS sovereign repository governance; applies to all business modules and delivery agents.
-CERTIFICATION / UPDATE DATE: 2026-11-30
-CHANGELOG: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION mandates source-backed accessible state colors, independent mixed truth, compact interaction and exact-head UI tests.
+CERTIFICATION / UPDATE DATE: 2026-12-08
+CHANGELOG: v1.4.0-SEMANTIC-STATUS-TEXT-ENFORCEMENT makes the companion status colour/text contract mandatory before any state-bearing UI change; routine statuses must be visible in semantic foreground text, not buried in banners.\nHISTORICAL CHANGELOG: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION mandates source-backed accessible state colors, independent mixed truth, compact interaction and exact-head UI tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: Fail-closed; no fabricated authority, employee status or evidence verification.
 TENANT BOUNDARY: All tenant-scoped sources and mutations remain explicitly authorized.
 AUTHORITY BOUNDARY: UI semantics do not alter EOS IAM or maker-checker policies.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 
-VERSION: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION
+VERSION: v1.4.0-SEMANTIC-STATUS-TEXT-ENFORCEMENT
 AUTHORITY: Wilsy OS Core Governance
 SCOPE: Entire repository tree rooted at this file
 STATUS: MANDATORY / FAIL-CLOSED
@@ -289,7 +289,7 @@ streaming/security, tenant/organization and subscriptions/entitlements.
 16E. SOVEREIGN SEMANTIC STATUS & COMPACT UX MANDATE
 ===============================================================================
 
-MANDATORY for every present and future WILSY OS surface, including Owner,
+READ-TOGETHER REQUIREMENT: Before creating or altering ANY state-bearing UI,\nread and apply docs/governance/WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md\nin addition to this AGENTS.md. Its status-text-first, no-routine-banner,\ncomputed-contrast and mixed-truth certification checks are mandatory.\nA change that updates this file but does not comply with the companion\ncontract is NOT certified. This does not grant any EOS authority.\n\nMANDATORY for every present and future WILSY OS surface, including Owner,
 Headquarters, People, HR, legal operations, intelligence, billing, and any
 new module. A status must convey actual canonical source state—not merely
 decorate a noun, date, action, or technical identifier.
@@ -469,7 +469,7 @@ WILSY OS SOVEREIGN GOVERNANCE SEAL
 ===============================================================================
 
 CONTRACT: WILSY OS - SOVEREIGN CODEX GOVERNANCE CONTRACT
-VERSION: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION
+VERSION: v1.4.0-SEMANTIC-STATUS-TEXT-ENFORCEMENT
 SCOPE: Entire repository tree
 POSTURE: FAIL-CLOSED
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
@@ -477,7 +477,7 @@ STRUCTURAL MANDATE: HEADER + VERSION + CHANGELOG + END SEAL REQUIRED
 END OF WILSY OS SOVEREIGN GOVERNANCE CONTRACT
 
 # ARTIFACT: AGENTS.md
-# VERSION: v1.3.0-SEMANTIC-STATUS-OPERATING-CONSTITUTION
+# VERSION: v1.4.0-SEMANTIC-STATUS-TEXT-ENFORCEMENT
 # AUTHORITY BOUNDARY: Repository-wide governance cannot grant IAM or invent EOS business state.
 # TENANT POSTURE: Strict tenant authorization and source evidence required.
 # FAIL-CLOSED POSTURE: Contradictory or unverified status claims fail acceptance.

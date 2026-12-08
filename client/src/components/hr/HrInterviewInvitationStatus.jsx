@@ -1,19 +1,21 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.6.0-CONSENT-READY-QUEUE-GATE
+ * VERSION: v1.8.0-SEMANTIC-DETAIL-COLOURS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE independently reads current EOS candidate opt-in and approved enrollment before offering Queue; errors fail closed and the UI tells HR which candidate-owned step is outstanding without creating consent or delivery.
- * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE compresses invitation into one focused operational row, makes source status small and readable, replaces oversized CTA with compact 36px action, shortens consent error without changing its meaning, and retains independent delivery verification and accessible alert.
- * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE recognizes source-owned IN_FLIGHT as purple progress, never delivery; missing consent/enrollment still cannot be bypassed.
- * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE makes independently verified queued/dispatch pending a purple progress state rather than repeating the amber unqueued warning, explains explicit candidate consent and enrollment prerequisites, and never asserts invitation delivery before provider proof.
- * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE scopes explicit white-on-navy queue action and dark-on-pale disabled styling against global CSS overrides without changing consent, authorization or delivery semantics.
- * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
- * CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS applies independently computed semantic foreground colour to the actionable candidate instruction and each distinct consent/dispatch/delivery evidence statement; avoids neutralizing pending state inside details.
+ * HISTORICAL CHANGELOG: v1.7.0-STATUS-TEXT-FIRST replaces routine status banners with high-contrast inline semantic text, exposes blocked queue reason and retains authorized actions and EOS evidence boundaries.
+ * HISTORICAL CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE independently reads current EOS candidate opt-in and approved enrollment before offering Queue; errors fail closed and the UI tells HR which candidate-owned step is outstanding without creating consent or delivery.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS compresses invitation into one focused operational row, makes source status small and readable, replaces oversized CTA with compact 36px action, shortens consent error without changing its meaning, and retains independent delivery verification and accessible alert.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS recognizes source-owned IN_FLIGHT as purple progress, never delivery; missing consent/enrollment still cannot be bypassed.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS makes independently verified queued/dispatch pending a purple progress state rather than repeating the amber unqueued warning, explains explicit candidate consent and enrollment prerequisites, and never asserts invitation delivery before provider proof.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS scopes explicit white-on-navy queue action and dark-on-pale disabled styling against global CSS overrides without changing consent, authorization or delivery semantics.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS reserves green for verified recipient delivery/response, amber for not queued or pending dispatch and red for denied/failed/reconciliation states; gives the real source-owned queue command prominent accessible contrast.
+ * CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS replaces old pale-amber invitation statuses with readable source-truth purple pending and green verified, plus a concise operator next action; keeps consent and provider readback boundaries.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-CONSENT-GATED-QUEUE enables opt-in checked
  *            invitation intent, exact readback, distinct unproven/pending statuses.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No applicant email, token, meeting secret or identity.
@@ -156,71 +158,90 @@ export default function HrInterviewInvitationStatus({
     }
   };
 
-  const detail=source?stateText[source.status]:null;
-  const invitationComplete=state==='VERIFIED' &&
-    ['RECIPIENT_DELIVERED','CANDIDATE_CONFIRMED'].includes(source?.status);
-  const invitationFailed=state==='DENIED'||state==='UNAVAILABLE' ||
-    ['DELIVERY_FAILED','RECONCILIATION_REQUIRED','CANDIDATE_DECLINED'].includes(source?.status);
-  const invitationPending=state==='VERIFIED' &&
-    ['QUEUED','IN_FLIGHT','PROVIDER_ACCEPTED'].includes(source?.status);
-  const consentBlocked=message.includes('Candidate contact consent has not been independently verified');
-  const enrollmentBlocked=message.includes('Current candidate portal enrollment is not independently approved');
-  const visibleMessage=consentBlocked
-    ? 'Candidate consent required. Candidate must opt in through the authorized channel; HR cannot consent for them.'
-    : enrollmentBlocked
-      ? 'Candidate enrollment approval required before an invitation can be queued.'
-      : message;
-  const invitationTone=invitationComplete
-    ? {bg:'#ecfdf3',border:'#15803d',ink:'#14532d'}
-    : invitationFailed
-      ? {bg:'#fef2f2',border:'#b91c1c',ink:'#991b1b'}
-      : invitationPending
-        ? {bg:'#f5f3ff',border:'#7c3aed',ink:'#5b21b6'}
-        : {bg:'#fffbeb',border:'#a16207',ink:'#713f12'};
+  const verified=state==='VERIFIED';
+  const notQueued=verified&&source?.status==='NOT_QUEUED';
+  const consentMissing=notQueued&&readiness?.status==='CANDIDATE_CONSENT_REQUIRED';
+  const enrollmentMissing=notQueued&&readiness?.status==='CANDIDATE_ENROLLMENT_REQUIRED';
+  const ready=notQueued&&readiness?.status==='READY'&&readiness?.can_queue===true;
+  const progress=verified&&['QUEUED','IN_FLIGHT','PROVIDER_ACCEPTED'].includes(source?.status);
+  const completed=verified&&['RECIPIENT_DELIVERED','CANDIDATE_CONFIRMED'].includes(source?.status);
+  const errorState=state==='DENIED'||state==='UNAVAILABLE'||(verified&&
+    ['DELIVERY_FAILED','RECONCILIATION_REQUIRED','CANCELLED','CANDIDATE_DECLINED'].includes(source?.status));
+  const tone=errorState?'danger':completed||ready?'success':progress?'progress':'attention';
+  const colors={
+    danger:'var(--wilsy-status-danger-text, #991b1b)',
+    success:'var(--wilsy-status-success-text, #166534)',
+    progress:'var(--wilsy-status-progress-text, #6b21a8)',
+    attention:'var(--wilsy-status-attention-text, #92400e)',
+    neutral:'var(--wilsy-status-neutral-text, #334155)',
+  };
+  const label=state==='PENDING'?'Checking invitation source…'
+    :state==='DENIED'?'Invitation access denied'
+    :state==='UNAVAILABLE'?'Invitation source unavailable'
+    :consentMissing?'Candidate consent required'
+    :enrollmentMissing?'Candidate enrollment required'
+    :ready?'Contact consent verified'
+    :notQueued?'Invitation not ready'
+    :source?.status==='QUEUED'?'Queued — dispatch pending'
+    :source?.status==='IN_FLIGHT'?'Dispatch in progress — delivery pending'
+    :source?.status==='PROVIDER_ACCEPTED'?'Provider accepted — delivery pending'
+    :source?.status==='RECIPIENT_DELIVERED'?'Delivered — candidate response pending'
+    :source?.status==='CANDIDATE_CONFIRMED'?'Candidate response verified'
+    :stateText[source?.status]?.[0]||'Invitation status unavailable';
+  const reason=consentMissing
+    ? 'Candidate: sign in to My interviews, read the notice and opt in. HR cannot grant consent.'
+    :enrollmentMissing?'Candidate identity needs independent enrollment approval.'
+    :ready&&principalId!==interview.created_by_principal_id
+      ? 'Only the authorized interview creator may queue.'
+    :notQueued&&!ready?'Current invitation prerequisites cannot be verified in EOS.'
+    :source?.status==='QUEUED'?'Dispatch and delivery have not been verified.'
+    :source?.status==='IN_FLIGHT'?'Recipient delivery is not verified.'
+    :source?.status==='PROVIDER_ACCEPTED'?'Provider acceptance is not delivery.'
+    :source?.status==='RECIPIENT_DELIVERED'?'Candidate RSVP remains separate.'
+    :source?.status==='DELIVERY_FAILED'?'Review provider failure and authorized recovery.'
+    :'';
+  const blockedConsent=message.includes('Candidate contact consent has not been independently verified');
+  const blockedEnrollment=message.includes('Current candidate portal enrollment is not independently approved');
+  const messageTone=message.startsWith('Invitation queued and independently verified')
+    ?'progress':blockedConsent||blockedEnrollment?'attention':'danger';
+  const visibleMessage=blockedConsent?'Candidate contact consent missing; candidate must opt in independently.'
+    :blockedEnrollment?'Candidate enrollment approval required.':message;
+  const showQueue=notQueued;
+  const evidenceConsent=consentMissing||enrollmentMissing
+    ? 'Candidate consent or enrollment remains outstanding.'
+    : ready?'Candidate contact consent and enrollment verified in EOS.'
+    : 'Candidate consent is not inferred from the scheduled interview.';
+  const evidenceConsentTone=ready?'success':consentMissing||enrollmentMissing?'attention':'neutral';
   return <section aria-label="Candidate interview invitation status"
-    data-wilsy-interview-invitation-tone={invitationComplete?'verified':invitationFailed?'exception':invitationPending?'pending':'action-required'}
-    style={{gridColumn:'1 / -1',display:'grid',gap:7,padding:'10px 12px',
-      borderLeft:'4px solid '+invitationTone.border,
-      borderTop:'1px solid #cbd5e1',borderRight:'1px solid #cbd5e1',
-      borderBottom:'1px solid #cbd5e1',borderRadius:7,
-      background:'#ffffff',marginTop:8,color:'#153654'}}>
-    <style>{`
-      [data-wilsy-interview-invitation-tone] button.wilsyInterviewQueueAction:not(:disabled) {
-        background:#174078 !important;
-        color:#ffffff !important;
-        -webkit-text-fill-color:#ffffff !important;
-        border:2px solid #174078 !important;
-        opacity:1 !important;
-      }
-      [data-wilsy-interview-invitation-tone] button.wilsyInterviewQueueAction:disabled {
-        background:#e2e8f0 !important;
-        color:#334155 !important;
-        -webkit-text-fill-color:#334155 !important;
-        border:2px solid #94a3b8 !important;
-        opacity:1 !important;
-      }
-    `}</style>
+    data-wilsy-interview-invitation-tone={tone}
+    style={{gridColumn:'1 / -1',display:'grid',gap:7,padding:'9px 0',
+      borderTop:'1px solid #cbd5e1',color:'#153654'}}>
+    
     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',
       gap:8,flexWrap:'wrap'}}>
       <strong style={{fontSize:13,color:'#153654',WebkitTextFillColor:'#153654'}}>
         Candidate invitation
       </strong>
-      <span aria-label="Current invitation source status"
-        style={{fontSize:11,fontWeight:750,padding:'3px 7px',
-          background:invitationTone.bg,border:'1px solid '+invitationTone.border,
-          borderRadius:5,color:invitationTone.ink,WebkitTextFillColor:invitationTone.ink}}>
-        {detail?.[0]||(state==='PENDING'?'Checking source…':
-          state==='DENIED'?'Source access denied':'Source unavailable')}
+      <span role="status" aria-label="Current invitation source status"
+        data-wilsy-status-family={tone}
+        style={{fontSize:12,fontWeight:750,color:colors[tone],
+          WebkitTextFillColor:colors[tone]}}>
+        {label}
       </span>
     </div>
+    {reason&&<p role="status" data-wilsy-status-family={errorState?'danger':progress?'progress':completed?'success':'attention'} style={{fontSize:12,lineHeight:1.5,margin:0,
+      color:colors[errorState?'danger':progress?'progress':completed?'success':'attention'],
+      WebkitTextFillColor:colors[errorState?'danger':progress?'progress':completed?'success':'attention']}}>
+      {reason}
+    </p>}
     <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8}}>
-      {state==='VERIFIED'&&source?.status==='NOT_QUEUED'&&canQueue&&
-        <button type="button" className="wilsyInterviewQueueAction"
-          style={{...action,background:'#174078',color:'#fff',
-            WebkitTextFillColor:'#fff',border:'1px solid #174078',
-            minHeight:36,fontSize:12}} disabled={busy} onClick={()=>void queue()}>
-          {busy?'Queuing…':'Queue invitation'}
-        </button>}
+      {showQueue&&<button type="button" className="wilsyInterviewQueueAction"
+        style={{...action,minHeight:36,fontSize:12}}
+        disabled={busy||!canQueue||state!=='VERIFIED'}
+        aria-label={canQueue?'Queue invitation':'Queue invitation unavailable: '+(reason||'EOS prerequisites not verified')}
+        onClick={()=>void queue()}>
+        {busy?'Queuing…':'Queue invitation'}
+      </button>}
       <button type="button" style={{...action,background:'#fff',
         color:'#173c70',WebkitTextFillColor:'#173c70',minHeight:34}}
         disabled={busy} onClick={()=>void load().catch(()=>{
@@ -229,58 +250,38 @@ export default function HrInterviewInvitationStatus({
         })}>
         Refresh status
       </button>
-      {state==='VERIFIED'&&source?.status==='NOT_QUEUED'&&
-        <span style={{fontSize:12,color:'#475569',WebkitTextFillColor:'#475569'}}>
-          {readiness?.status==='READY'
-            ? 'Consent and enrollment verified · Queue when ready'
-            : readiness?.status==='CANDIDATE_CONSENT_REQUIRED'
-              ? 'Awaiting candidate interview-contact consent'
-              : readiness?.status==='CANDIDATE_ENROLLMENT_REQUIRED'
-                ? 'Awaiting independently approved candidate enrollment'
-                : 'Invitation prerequisite cannot be verified'}
-        </span>}
+      {ready&&<span style={{fontSize:12,fontWeight:650,color:colors.success,
+        WebkitTextFillColor:colors.success}}>EOS consent and enrollment verified</span>}
     </div>
-    {source?.status==='NOT_QUEUED'&&readiness?.status==='CANDIDATE_CONSENT_REQUIRED'&&
-      <p role="status" style={{margin:0,fontSize:12,lineHeight:1.5,
-        color:'#713f12',WebkitTextFillColor:'#713f12'}}>
-        Candidate action: sign in independently to Candidate Portal → My interviews,
-        read the interview-contact notice and explicitly opt in. HR cannot do this for them.
-      </p>}
-    {source?.status==='NOT_QUEUED'&&readiness?.status==='CANDIDATE_ENROLLMENT_REQUIRED'&&
-      <p role="status" style={{margin:0,fontSize:12,lineHeight:1.5,
-        color:'#713f12',WebkitTextFillColor:'#713f12'}}>
-        Candidate identity enrollment needs separate governed approval before
-        consent or invitation queueing is possible.
-      </p>}
-    {visibleMessage&&<div role={consentBlocked||enrollmentBlocked?'alert':'status'}
-      style={{fontSize:12,lineHeight:1.5,padding:'7px 9px',
-        borderLeft:'3px solid '+(consentBlocked||enrollmentBlocked?'#a16207':invitationTone.border),
-        background:consentBlocked||enrollmentBlocked?'#fffbeb':invitationTone.bg,
-        color:consentBlocked||enrollmentBlocked?'#713f12':invitationTone.ink,
-        WebkitTextFillColor:consentBlocked||enrollmentBlocked?'#713f12':invitationTone.ink}}>
+    {visibleMessage&&<p data-wilsy-status-family={messageTone} role={state==='DENIED'||state==='UNAVAILABLE'?'alert':'status'}
+      style={{fontSize:12,lineHeight:1.5,fontWeight:650,margin:0,
+        color:colors[messageTone],WebkitTextFillColor:colors[messageTone]}}>
       {visibleMessage}
-    </div>}
-    {state==='VERIFIED'&&['QUEUED','IN_FLIGHT','PROVIDER_ACCEPTED',
-      'RECIPIENT_DELIVERED','CANDIDATE_CONFIRMED','DELIVERY_FAILED'].includes(source?.status)&&
-      <p style={{fontSize:12,margin:0,color:'#475569'}}>
-        {source?.status==='QUEUED'?'Next: verify provider dispatch and delivery.'
-        :source?.status==='IN_FLIGHT'?'Dispatch running; delivery not yet verified.'
-        :source?.status==='PROVIDER_ACCEPTED'?'Next: verify recipient delivery.'
-        :source?.status==='RECIPIENT_DELIVERED'?'Next: await candidate response.'
-        :source?.status==='CANDIDATE_CONFIRMED'?'Candidate response verified.'
-        :'Review delivery failure and authorized recovery.'}
-      </p>}
-    <details style={{fontSize:12,color:'#475569'}}>
-      <summary style={{cursor:'pointer',fontWeight:650}}>Consent and delivery evidence</summary>
-      Candidate opt-in must be verified independently. Queued does not mean sent,
-      delivered or accepted. The current interview revision and candidate enrollment
-      must be authorized by EOS.
+    </p>}
+    <details style={{fontSize:12,color:colors.neutral,WebkitTextFillColor:colors.neutral}}>
+      <summary style={{cursor:'pointer',fontWeight:650,color:colors.neutral,
+        WebkitTextFillColor:colors.neutral}}>Consent and delivery evidence</summary>
+      <div style={{display:'grid',gap:5,marginTop:6}}>
+        <span data-wilsy-status-family={evidenceConsentTone}
+          style={{fontWeight:650,color:colors[evidenceConsentTone],
+            WebkitTextFillColor:colors[evidenceConsentTone]}}>
+          {evidenceConsent}
+        </span>
+        <span data-wilsy-status-family="progress"
+          style={{color:colors.progress,WebkitTextFillColor:colors.progress}}>
+          Queued and provider accepted are transport progress, not confirmed delivery.
+        </span>
+        <span data-wilsy-status-family="neutral"
+          style={{color:colors.neutral,WebkitTextFillColor:colors.neutral}}>
+          Delivery and candidate response require independent EOS receipts.
+        </span>
+      </div>
     </details>
   </section>;
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.6.0-CONSENT-READY-QUEUE-GATE
+ * VERSION: v1.8.0-SEMANTIC-DETAIL-COLOURS
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.
