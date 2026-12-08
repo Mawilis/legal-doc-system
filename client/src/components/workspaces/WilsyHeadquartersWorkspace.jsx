@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK
+ * VERSION: v4.55.0-ENGINEERING-HR-ISOLATED-ENTRY
+ * CHANGELOG: v4.55.0-ENGINEERING-HR-ISOLATED-ENTRY puts HR module testing inside Owner Engineering instructions, explicitly one isolated WILSY browser tab and five allowlisted HR synthetic source checks, never an HR live tenant test.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
@@ -2072,14 +2073,14 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </section>
                 {platformOwnerWorkspace && <details aria-label="Engineering isolated test execution"
                   style={{padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
-                  <summary style={{fontSize:13,fontWeight:750,cursor:'pointer',color:'#173c70'}}>Platform owner · isolated test lab instructions</summary>
+                  <summary style={{fontSize:13,fontWeight:750,cursor:'pointer',color:'#173c70'}}>Test HR safely · isolated Engineering lab</summary>
                   <div style={{display:'grid',gap:7,paddingTop:8}}>
-                  <h2 style={{fontSize:13,fontWeight:750,margin:0,color:'#142b49'}}>Engineering UI test lab</h2>
-                  <p style={{fontSize:12,color:'#334155',margin:0}}>Inspect real WILSY screens using a disposable authenticated tenant, not live employee or paying-tenant records.</p>
+                  <h2 style={{fontSize:13,fontWeight:750,margin:0,color:'#142b49'}}>HR module · source and UI testing</h2>
+                  <p style={{fontSize:12,color:'#334155',margin:0}}>From the isolated WILSY Engineering browser, open the compact Engineering test HR drawer. Run synthetic Hiring, interview authority, provider-denial, and workforce-admission source checks; inspect actual HR UI without live employees or paying tenants.</p>
                   <code data-testid="engineering-interactive-ui-command" style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:7,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>
                     WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test bash tools/eos/engineering/run_isolated_browser_verification.sh --interactive
                   </code>
-                  <p style={{fontSize:12,margin:0,color:'#334155'}}>Run from the repository root on your Mac. A separate Chrome window opens after browser checks; inspect modules there, then press Enter in Terminal to clean up. Full module fixtures remain independently outstanding.</p>
+                  <p style={{fontSize:12,margin:0,color:'#334155'}}>Run from the repository root on your Mac. The isolated Chrome window has one WILSY tab with HR testing controls inside it. Press Enter in Terminal to clean up. Complete synthetic candidate and employee browser fixtures remain outstanding and cannot be marked passed.</p>
                   <details>
                     <summary style={{cursor:'pointer',fontSize:12,fontWeight:700,color:'#173c70'}}>Automated suites and evidence commands</summary>
                     <div style={{display:'grid',gap:7,marginTop:8}}>
@@ -2775,7 +2776,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK
+ * VERSION: v4.55.0-ENGINEERING-HR-ISOLATED-ENTRY
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
