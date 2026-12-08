@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.6.1-HR-FIRST-SINGLE-TAB
+ * VERSION: v1.7.0-ISOLATED-HR-SUITE-ACTIONS
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.7.0-ISOLATED-HR-SUITE-ACTIONS lets an interactive Engineering operator execute only five preapproved HR synthetic unit/client suites from the in-app test drawer; captures per-suite receipts with exact source revision, no live credentials, no candidate enrollment and no production release authority.
  * CHANGELOG: v1.6.1-HR-FIRST-SINGLE-TAB sets Hiring as the initial isolated inspection route and presents HR as the first test scenario without extra browser tabs.
  * CHANGELOG: v1.6.0-SINGLE-TAB-ENGINEERING-HR-INSPECTION replaces the standalone about:blank inspector tab with a compact test-only Shadow DOM drawer inside the authenticated isolated WILSY window; HR is the initial test scope and source evidence remains nonproduction.
  * CHANGELOG: v1.5.0-BLOCKED-ROUTE-EVIDENCE permits a strictly nonpassing BLOCKED screenshot when an unavailable module redirects to another local route, while preventing wrong-route OBSERVED_PASS and capturing expected/actual routes.
@@ -26,7 +27,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execFile } from 'node:child_process';
 import { chromium } from '@playwright/test';
 
 const statePath = process.env.BROWSER_CERT_STATE;
@@ -184,6 +185,9 @@ const localSuiteEvidence = (() => {
   return missing;
 })();
 const manualReviews = [];
+const hrSyntheticRuns = [];
+let hrRunInProgress = false;
+const HR_TEST_SUITES = Object.freeze(['hiring-client','interview-access','interview-workflow','interview-provider-blocked','workforce-admission']);
 fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
 const writeReceipt = () => {
   const receipt = {
@@ -196,6 +200,7 @@ const writeReceipt = () => {
     kernel_proxy_status:kernelStatus,
     local_source_suite_evidence:localSuiteEvidence,
     manual_reviews:manualReviews,
+    hr_synthetic_runs:hrSyntheticRuns,
     page_error_types:pageErrors, server_failures:failures, request_failures:requestFailures,
     current_path:page.isClosed()?'BROWSER_CLOSED':new URL(page.url()).pathname,
   };
@@ -256,6 +261,54 @@ try {
     writeReceipt();
     return {count:manualReviews.length,screenshot:imageName};
   });
+  await page.exposeFunction('engineeringRunHrSynthetic', async () => {
+    if (hrRunInProgress || page.isClosed()) throw new Error('ENGINEERING_HR_RUN_UNAVAILABLE');
+    if (process.env.WILSY_ENGINEERING_TEST_MODE !== 'isolated' ||
+        process.env.WILSY_ENV === 'production' || process.env.ENV === 'production') {
+      throw new Error('ENGINEERING_PRODUCTION_DENIED');
+    }
+    hrRunInProgress = true;
+    const python = process.env.BROWSER_CERT_PYTHON || path.join(repoRoot,'.venv/bin/python');
+    try {
+      const runs = [];
+      for (const suite of HR_TEST_SUITES) {
+        const command = ['tools/eos/engineering/isolated_verification_runner.py','--suite',suite];
+        const output = await new Promise(resolve => {
+          execFile(python,command,{
+            cwd:repoRoot,
+            env:{
+              PATH:process.env.PATH || '',
+              HOME:process.env.HOME || '',
+              PYTHONPATH:repoRoot,
+              WILSY_ENGINEERING_TEST_MODE:'isolated',ENV:'test',WILSY_ENV:'test',
+              ...(process.env.VIRTUAL_ENV ? {VIRTUAL_ENV:process.env.VIRTUAL_ENV}:{}),
+            },
+            timeout:120000,maxBuffer:20000,
+          },(error,stdout)=>{
+            let report={result:'FAILED'};
+            try { report=JSON.parse(String(stdout).trim()); }catch{}
+            resolve({
+              suite, status:!error && report.result === 'PASSED' ? 'PASSED':'FAILED',
+              evidence_sha3_512:/^[0-9a-f]{128}$/.test(report.evidence_sha3_512 || '')
+                ? report.evidence_sha3_512:null,
+            });
+          });
+        });
+        runs.push(output);
+      }
+      const record={
+        source_revision:sourceRevision,
+        captured_at:new Date().toISOString(),
+        scope:'HR_SYNTHETIC_SOURCE_SUITES_ONLY',
+        result:runs.every(run=>run.status==='PASSED')?'PASSED':'FAILED',
+        suites:runs,production_certified:false,
+      };
+      hrSyntheticRuns.push(record);
+      writeReceipt();
+      return {result:record.result,suites:runs.map(({suite,status})=>({suite,status})),
+        production_certified:false};
+    } finally { hrRunInProgress=false; }
+  });
   const inspectionOptions = INSPECTION_ROUTES.map(([id,label])=>({id,label}));
   const drawTestControls = ({routes,revision,suiteStatus}) => {
     if (document.getElementById('wilsy-engineering-test-overlay')) return;
@@ -287,6 +340,8 @@ try {
       <label for="module">HR screen or other module</label>
       <select id="module"></select>
       <button type="button" class="action" id="open">Open actual screen</button>
+      <p class="muted">Simulate HR contracts without real employees, candidates, or provider delivery.</p>
+      <button type="button" class="action" id="run-hr">Run HR synthetic checks</button>
       <label for="result">Observed outcome</label>
       <select id="result">
         <option value="ISSUE_FOUND">Defect found</option>
@@ -313,6 +368,18 @@ try {
       if(open)pick.focus();
     });
     const feedback=shadow.querySelector('#feedback');
+    shadow.querySelector('#run-hr').addEventListener('click',async()=>{
+      const button=shadow.querySelector('#run-hr');
+      button.disabled=true;
+      feedback.textContent='Running isolated HR source tests…';
+      try {
+        const result=await window.engineeringRunHrSynthetic();
+        feedback.textContent='HR source checks: '+result.result+' · '
+          +result.suites.map(item=>item.suite+': '+item.status).join(', ')
+          +' · not production certified';
+      }catch(error){feedback.textContent='HR checks FAILED: '+String(error.message||error);}
+      finally{button.disabled=false;}
+    });
     shadow.querySelector('#open').addEventListener('click',async()=>{
       try {
         feedback.textContent='Opening isolated screen…';
@@ -361,7 +428,7 @@ try {
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.6.1-HR-FIRST-SINGLE-TAB
+ * VERSION: v1.7.0-ISOLATED-HR-SUITE-ACTIONS
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
