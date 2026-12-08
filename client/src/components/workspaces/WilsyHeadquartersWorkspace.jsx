@@ -5,8 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.46.0-ENGINEERING-CATALOGUE-AND-LOCAL-LAB
- * CHANGELOG: v4.46.0-ENGINEERING-CATALOGUE-AND-LOCAL-LAB expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
+ * VERSION: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK
+ * CHANGELOG: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
+ * CHANGELOG: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK surfaces current exact-principal PROJECTS work from already authenticated unified My Work with direct EOS-owned task handoff; omitted/denied sources remain unavailable. Development defects are Project tasks pending distinct taxonomy and release evidence.
+ * HISTORICAL CHANGELOG: v4.46.0-ENGINEERING-CATALOGUE-AND-LOCAL-LAB supplies the repository-source verification catalogue and local suite runner commands.
  * HISTORICAL CHANGELOG: v4.45.0-ENGINEERING-VERIFICATION-DESK replaces the Engineering Projects-only landing with task-first module verification navigation, fail-closed isolation and certification boundaries, semantic high-contrast text, and opt-in source-owned Projects execution. No test data, CI or deployment claims are fabricated.
  * HISTORICAL CHANGELOG: v4.44.3-HR-EXECUTION-NOT-REVIEW identifies source-owned Founder agreement execution as an unfinished action, not a repeated Founder decision or previously completed review. No change to EOS work ordering, authority or status.
  * HISTORICAL CHANGELOG: v4.34.1-P0-FINANCE-CURRENT-WORK-READ refreshed the exact-current authenticated unified work projection on Finance direct-entry and Retry while keeping authority and stale-state guards intact.
@@ -2003,6 +2005,33 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 <div data-engineering-warning="true" role="status" style={{borderRadius:8,padding:'10px 12px',fontSize:13,lineHeight:1.5}}>
                   <strong>Test environment not certified.</strong> An isolated tenant, database, candidate identities and provider simulators must be provisioned and proven separately before automated or simulated end-to-end testing. The live employer tenant is not a sandbox.
                 </div>
+                <section aria-label="Engineering assigned execution" style={{display:'grid',gap:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff'}}>
+                  <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
+                    <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Assigned Engineering delivery work</h2>
+                    <button type="button" onClick={()=>navigateSection('projects')}>Open Projects task execution</button>
+                  </div>
+                  {currentVerifiedWork?.sources_included.includes('PROJECTS') ? (
+                    <div style={{display:'grid',gap:6}}>
+                      {currentVerifiedWork.items.filter(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser.id).slice(0,8).map(item=>
+                        <button type="button" key={item.source_key} onClick={()=>openGovernedWork(item)}
+                          aria-label={'Open assigned project task '+item.title}
+                          style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,textAlign:'left'}}>
+                          <span style={{display:'grid',gap:3}}>
+                            <strong style={{fontSize:13,color:'#142b49'}}>{item.title}</strong>
+                            <small style={{fontSize:12,color:'#475569'}}>Source-owned task · independent revision and permission check on opening</small>
+                          </span>
+                          <span style={{fontWeight:750,whiteSpace:'nowrap',fontSize:12,color:item.status==='BLOCKED'?'#991b1b':'#173c70',WebkitTextFillColor:item.status==='BLOCKED'?'#991b1b':'#173c70'}}>
+                            {item.status==='BLOCKED'?'Blocked':item.status?.replaceAll('_',' ')||'Open source'}
+                          </span>
+                        </button>)}
+                      {!currentVerifiedWork.items.some(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser.id) &&
+                        <p style={{fontSize:13,color:'#334155',margin:0}}>No current PROJECTS tasks assigned to this principal in the verified My Work source. Open Projects to create or assign governed delivery work.</p>}
+                    </div>
+                  ) : <p role="status" style={{fontSize:13,color:myWorkError?'#991b1b':'#854d0e',WebkitTextFillColor:myWorkError?'#991b1b':'#854d0e',margin:0}}>
+                    {myWorkLoading?'Checking assigned source work…':myWorkError?'Assigned work source unavailable · Retry through My Work.':'Projects assignment source not independently admitted in this session. Do not infer an empty backlog.'}
+                  </p>}
+                  <p style={{fontSize:12,margin:0,color:'#475569'}}>Project tasks, attachments and approvals are evidence of development work, not proof of CI, deployment approval, completed release, or production incident resolution.</p>
+                </section>
                 <section aria-label="Engineering verification workstreams" style={{display:'grid',gap:10}}>
                   <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>WILSY OS · full engineering verification catalogue</h2>
                   <p style={{margin:0,fontSize:12,color:'#334155'}}>Eight canonical tenant products plus separate business modules, platform services, public storefront and corporate site. This is repository-surface inventory, not a tenant-entitlement claim.</p>
@@ -2677,7 +2706,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.46.0-ENGINEERING-CATALOGUE-AND-LOCAL-LAB
+ * VERSION: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
