@@ -1,0 +1,63 @@
+"""TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
+VERSION: v1.0.0-INTERACTIVE-DISPOSABLE-UI-CERT
+AUTHORITY: WILSY OS Core Governance.
+EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
+  and bypass of the real browser verifier.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
+COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
+CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.0.0-INTERACTIVE-DISPOSABLE-UI-CERT asserts opt-in, authentic
+  disposable EOS/Vite, manual consent, bounded local requests and teardown.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY: Source-text contract contains no token, user record or live data.
+TENANT: Disposable synthetic fixture only; no production writes.
+AUTHORITY: Human visual review cannot certify production admission or release.
+"""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SHELL = (ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh").read_text()
+RUNNER = (ROOT / "tests/e2e/run-browser-cert.mjs").read_text()
+LAB = (ROOT / "tests/e2e/engineering-interactive-lab.mjs").read_text()
+
+
+def test_operator_opt_in_and_cleanup_are_mandatory():
+    assert '"--interactive"' in SHELL
+    assert '[[ "$interactive" == true && ! -t 0 ]]' in SHELL
+    assert 'WILSY_ENGINEERING_TEST_MODE' in SHELL
+    assert 'docker compose -p "$project" -f "$compose" down --remove-orphans' in SHELL
+    assert 'trap cleanup EXIT INT TERM' in SHELL
+    assert 'tests/e2e/engineering-tenant-isolation.browser.spec.js' in SHELL
+    assert "WILSY_ENGINEERING_INTERACTIVE=1" in SHELL
+
+
+def test_real_disposable_browser_fixture_precedes_manual_window():
+    assert "await runAndWait(" in RUNNER
+    assert "setPhase('engineering_manual_ui', 'synthetic_authenticated_chromium')" in RUNNER
+    assert "browserTestArguments.length !== 1" in RUNNER
+    assert "ENGINEERING_INTERACTIVE_SCOPE_DENIED" in RUNNER
+    assert "process.stdin.isTTY" in RUNNER
+    assert "setPhase('owned_process_shutdown'" in RUNNER
+    assert "[fixture, 'cleanup']" in RUNNER
+
+
+def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
+    assert "await page.goto('/headquarters?section=engineering'" in LAB
+    assert "chromium.launch({ headless: false })" not in LAB or "process.env.WILSY_BROWSER_EXECUTABLE" in LAB
+    assert "context.route('**/*'" in LAB
+    assert "destination.startsWith(url + '/')" in LAB
+    assert "ENGINEERING_DISPOSABLE_AUTHENTICATED_FIXTURE_REQUIRED" in LAB
+    assert "process.stdin.once('data'" in LAB
+    assert "production_certified: false" in LAB
+    assert "operator_review_completed: false" in LAB
+    assert "request.post(" not in LAB
+    assert "page.route('**/*', route => route.fulfill" not in LAB
+
+
+# ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
+# VERSION: v1.0.0-INTERACTIVE-DISPOSABLE-UI-CERT
+# AUTHORITY BOUNDARY: Source assertions; no business access.
+# TENANT POSTURE: Test reads repository source only.
+# FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
