@@ -1,0 +1,101 @@
+# TITLE: WILSY OS Engineering Isolated Verification CI
+# VERSION: v1.0.0-ENGINEERING-LAB-CI
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
+#   and retain real evidence artifacts without implying deployed certification.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
+# COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.0.0-ENGINEERING-LAB-CI installs pinned EOS dependencies,
+#   verifies the runner, provisions disposable Mongo port 27018, executes
+#   source-owned scenarios and uploads run evidence, even on failure.
+# COMPLIANCE: AGENTS.md; semantic status mandate; POPIA section 19.
+# SECURITY / PRIVACY POSTURE: No tenant credentials, provider secrets or external API authorization.
+# TENANT BOUNDARY: Disposable Docker database and synthetic fixture tenants only.
+# AUTHORITY BOUNDARY: CI gives no production IAM, signup, consent or interview authorization.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+name: Engineering isolated verification
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/eos/engineering/isolated_verification_runner.py'
+      - '.github/workflows/engineering-isolated-verification.yml'
+      - 'tests/unit/test_hr19_candidate_portal_access_http.py'
+      - 'tests/unit/test_hr19_candidate_portal_access_registry.py'
+      - 'tests/unit/test_legal_storefront_public_intent_http.py'
+      - 'tests/unit/test_authorization_role_revocation_server_mount.py'
+      - 'tests/integration/test_hr19_candidate_portal_access_real_mongo.py'
+  push:
+    paths:
+      - 'tools/eos/engineering/isolated_verification_runner.py'
+      - '.github/workflows/engineering-isolated-verification.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-proof:
+    name: Engineering test suites and evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      WILSY_ENGINEERING_TEST_MODE: isolated
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install exact governed EOS test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest==9.1.1
+      - name: Syntax and source inventory
+        run: |
+          python -m py_compile tools/eos/engineering/isolated_verification_runner.py
+          python tools/eos/engineering/isolated_verification_runner.py --list
+      - name: Isolated interview IAM, source and replay suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-access
+      - name: Legal product storefront public-intent suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite legal-storefront-intent
+      - name: IAM revocation mount suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite iam-revocation
+      - name: Start disposable MongoDB 7 test replica set
+        run: |
+          docker run -d --name wilsy-engineering-mongo --publish 127.0.0.1:27018:27017 mongo:7.0 --replSet rs0 --bind_ip_all
+          for attempt in $(seq 1 40); do
+            if docker exec wilsy-engineering-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' 2>/dev/null | grep -qx 1; then break; fi
+            sleep 2
+          done
+          docker exec wilsy-engineering-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 40); do
+            if docker exec wilsy-engineering-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' 2>/dev/null | grep -qx true; then exit 0; fi
+            sleep 2
+          done
+          echo "Mongo replica-set primary unavailable" >&2
+          exit 1
+      - name: Synthetic candidate interview real-Mongo isolation and rollback
+        run: |
+          python tools/eos/engineering/isolated_verification_runner.py --suite interview-mongo --mongo-uri 'mongodb://127.0.0.1:27018/?replicaSet=rs0&directConnection=true'
+      - name: Upload actual test outcome reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-isolated-suites
+          path: /tmp/wilsy-engineering-verification/*.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Remove disposable database container
+        if: always()
+        run: docker rm -f wilsy-engineering-mongo || true
+
+# ARTIFACT: .github/workflows/engineering-isolated-verification.yml
+# VERSION: v1.0.0-ENGINEERING-LAB-CI
+# AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
+# TENANT POSTURE: Synthetic isolated test data only
+# FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
