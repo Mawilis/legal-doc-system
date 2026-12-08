@@ -5,12 +5,14 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION
- * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
- * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION surfaces current exact-principal PROJECTS work from already authenticated unified My Work with direct EOS-owned task handoff; omitted/denied sources remain unavailable. Development defects are Project tasks pending distinct taxonomy and release evidence.
- * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION gives attention and denied states explicit foreground precedence over inherited generic People text rules while retaining neutral source metadata and verified task currentness.
- * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION prioritizes source-backed work and isolated test lab; keeps the full 33-surface catalogue accessible but collapsed until explicitly requested.
- * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION confines WILSY's internal full-OS product verification inventory, test runner and release gates to exact authenticated platform Owner context. Paying tenant engineering retains only its own EOS-governed delivery work.
+ * VERSION: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW
+ * CHANGELOG: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
+ * CHANGELOG: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW surfaces current exact-principal PROJECTS work from already authenticated unified My Work with direct EOS-owned task handoff; omitted/denied sources remain unavailable. Development defects are Project tasks pending distinct taxonomy and release evidence.
+ * CHANGELOG: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW gives attention and denied states explicit foreground precedence over inherited generic People text rules while retaining neutral source metadata and verified task currentness.
+ * CHANGELOG: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW prioritizes source-backed work and isolated test lab; keeps the full 33-surface catalogue accessible but collapsed until explicitly requested.
+ * CHANGELOG: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW confines WILSY's internal full-OS product verification inventory, test runner and release gates to exact authenticated platform Owner context. Paying tenant engineering retains only its own EOS-governed delivery work.
+ * CHANGELOG: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW exposes the actual isolated all-module acceptance command and dedicated real-Mongo opt-in with evidence manifest, while keeping browser and production boundaries explicit.
+ * HISTORICAL CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION protects the internal lab.
  * HISTORICAL CHANGELOG: v4.49.0-ENGINEERING-TASK-FIRST-LAB-FOCUS moved the catalogue behind explicit browse.
  * HISTORICAL CHANGELOG: v4.48.0-ENGINEERING-SEMANTIC-STATUS-PRIORITY enforces semantic warning and denial status text.
  * HISTORICAL CHANGELOG: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK added exact-principal source work and direct EOS handoff.
@@ -2052,6 +2054,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <p style={{fontSize:12,color:'#334155',margin:0}}>Runs approved existing test files and records actual pass/fail evidence on the developer machine. No live tenant or deployed provider is certified.</p>
                   <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/isolated_verification_runner.py --list</code>
                   <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/isolated_verification_runner.py --suite interview-access</code>
+                  <h3 style={{fontSize:13,fontWeight:750,margin:'6px 0 0',color:'#142b49'}}>Run all source-owned verification suites</h3>
+                  <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/engineering_acceptance.py</code>
+                  <p style={{fontSize:12,color:'#334155',margin:0}}>Produces a unique local manifest and individual pass/fail reports. Every required suite must pass; skipped evidence is denied.</p>
+                  <h3 style={{fontSize:13,fontWeight:750,margin:'6px 0 0',color:'#142b49'}}>Add the disposable Mongo transaction certificate</h3>
+                  <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/engineering_acceptance.py --include-mongo</code>
+                  <p style={{fontSize:12,color:'#854d0e',WebkitTextFillColor:'#854d0e',margin:0}}>Uses dedicated loopback port 27019 and removes its own temporary Docker database. Source-test results do not prove authenticated browser acceptance, deployed runtime or release approval.</p>
                 </section>}
                 {platformOwnerWorkspace && <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
@@ -2735,7 +2743,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION
+ * VERSION: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
