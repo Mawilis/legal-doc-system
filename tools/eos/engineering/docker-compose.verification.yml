@@ -1,13 +1,14 @@
 # TITLE: WILSY OS Isolated Engineering Mongo Verification Environment
-# VERSION: v1.0.1-LOOPBACK-HOST-REPLICA-PREFLIGHT
+# VERSION: v1.0.2-LOOPBACK-HOST-REPLICA-PREFLIGHT
+# CHANGELOG: v1.0.2-LOOPBACK-HOST-REPLICA-PREFLIGHT reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Disposable loopback-only MongoDB replica-set, isolated from EOS runtime.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/docker-compose.verification.yml
 # COLLABORATION / OWNERSHIP: Engineering test lab and source-owned Mongo integration suites.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.0.1-LOOPBACK-HOST-REPLICA-PREFLIGHT adds dedicated nonpersistent
+# CHANGELOG: v1.0.2-LOOPBACK-HOST-REPLICA-PREFLIGHT adds dedicated nonpersistent
 #   engineering database isolation without mounting the normal EOS Mongo volume.
-# CHANGELOG: v1.0.1-LOOPBACK-HOST-REPLICA-PREFLIGHT permits host-to-container verification via loopback-published bridge while retaining ephemeral data, dedicated port, no credentials and separate test replica-set.
+# CHANGELOG: v1.0.2-LOOPBACK-HOST-REPLICA-PREFLIGHT permits host-to-container verification via loopback-published bridge while retaining ephemeral data, dedicated port, no credentials and separate test replica-set.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Loopback-only published port and ephemeral database.
 # TENANT BOUNDARY: Synthetic test fixtures only; never production credentials.
@@ -18,7 +19,7 @@ services:
     image: mongo:7.0
     command: ["mongod", "--replSet", "wilsyEngineeringVerificationRS", "--bind_ip_all", "--port", "27017"]
     ports:
-      - "127.0.0.1:27018:27017"
+      - "127.0.0.1:27019:27017"
     tmpfs:
       - /data/db:size=512m,mode=0700
     healthcheck:
@@ -36,7 +37,7 @@ networks:
     driver: bridge
 
 # ARTIFACT: tools/eos/engineering/docker-compose.verification.yml
-# VERSION: v1.0.1-LOOPBACK-HOST-REPLICA-PREFLIGHT
+# VERSION: v1.0.2-LOOPBACK-HOST-REPLICA-PREFLIGHT
 # AUTHORITY BOUNDARY: Ephemeral Mongo only; no EOS APIs or production credentials
 # TENANT POSTURE: Isolated synthetic fixtures and internal-only network
 # FAIL-CLOSED POSTURE: Loopback port, separate replica-set and no retained volume
