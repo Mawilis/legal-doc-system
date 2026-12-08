@@ -1,15 +1,17 @@
 /**
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters in-view operating workspace browser certificate
- * VERSION: v1.10.0-CONDITIONAL-WIDE-VIEWPORT-SCROLL-CERT
+ * VERSION: v1.11.0-ENGINEERING-AUTHENTICATED-BROWSER-UX
  * AUTHORITY: Disposable browser evidence only; EOS owns all business truth.
  * EPITOME: Compare desktop/mobile Headquarters density and execute a real
  *          source-owned work command without leaving its operating workspace.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/headquarters-operating-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: Existing browser runner/fixture, App, Headquarters,
  *                            canonical Operations registry and scoped verifier.
- * CERTIFICATION / UPDATE DATE: 2026-11-15
- * CHANGELOG: v1.10.0-CONDITIONAL-WIDE-VIEWPORT-SCROLL-CERT requires
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.11.0-ENGINEERING-AUTHENTICATED-BROWSER-UX verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
+ * HISTORICAL CHANGELOG: v1.10.0-CONDITIONAL-WIDE-VIEWPORT-SCROLL-CERT verifies independent viewport scrolling.
+ * CHANGELOG: v1.11.0-ENGINEERING-AUTHENTICATED-BROWSER-UX requires
  *          independently working scroll rails when content overflows,
  *          but permits verified no-overflow at 1760x1000; checks
  *          both the content and navigation scroll semantics without
@@ -360,8 +362,71 @@ test('explicit Headquarters preserves an authenticated Legal capacity without ch
   } finally { await context.close(); }
 });
 
+test('Engineering catalogue stays task-first and readable in an authenticated disposable browser', async ({ browser }) => {
+  const actor = state.actors.tenant_owner;
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const writes = [];
+  try {
+    page.on('request', (request) => {
+      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
+        writes.push(new URL(request.url()).pathname);
+      }
+    });
+    await page.addInitScript(({ token }) => {
+      localStorage.setItem('wilsy_auth_token', token);
+      localStorage.setItem('token', token);
+    }, { token: actor.access_token });
+    await page.goto('/headquarters?section=engineering');
+    const desk = page.locator('[data-hq-engineering-desk="true"]');
+    await expect(desk.getByRole('heading', { name: 'Engineering & verification' })).toBeVisible();
+    await expect(desk.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeVisible();
+    await expect(desk.getByText('Test environment not certified.', { exact: false })).toBeVisible();
+    await expect(desk.getByRole('heading', { name: /module verification catalogue/i })).toBeVisible();
+    await expect(desk.getByText('WILSY OS Product Storefront', { exact: true })).toHaveCount(0);
+    await expect(desk.getByRole('heading', { name: 'Projects', exact: true })).toHaveCount(0);
+
+    // Observe the browser's actual foreground/background pair, not JSX text values.
+    const contrast = await desk.evaluate((root) => {
+      const heading = root.querySelector('h1');
+      const warning = root.querySelector('[data-engineering-warning="true"]');
+      const parse = (css) => {
+        const parts = css.match(/[0-9.]+/g)?.slice(0, 3).map(Number);
+        if (!parts || parts.length !== 3) throw new Error('ENGINEERING_COMPUTED_COLOR_MISSING');
+        return parts;
+      };
+      const luminance = (rgb) => rgb.map(value => {
+        const v = value / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      }).reduce((total, v, i) => total + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const ratio = (fg, bg) => {
+        const a = luminance(parse(fg)), b = luminance(parse(bg));
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      };
+      return {
+        heading: ratio(getComputedStyle(heading).color, getComputedStyle(root).backgroundColor),
+        warning: ratio(getComputedStyle(warning).color, getComputedStyle(warning).backgroundColor),
+      };
+    });
+    expect(contrast.heading).toBeGreaterThanOrEqual(4.5);
+    expect(contrast.warning).toBeGreaterThanOrEqual(4.5);
+
+    await desk.getByRole('button', { name: 'Browse and search all modules' }).click();
+    await expect(desk.getByText('WILSY OS Product Storefront', { exact: true })).toBeVisible();
+    const search = desk.getByRole('searchbox', { name: 'Search engineering modules' });
+    await search.fill('interview');
+    await expect(desk.getByText('People & HR', { exact: true })).toBeVisible();
+    await expect(desk.getByText('WILSY OS Product Storefront', { exact: true })).toHaveCount(0);
+    await search.fill('');
+    await desk.getByRole('button', { name: 'Close module catalogue' }).click();
+    await expect(desk.getByText('WILSY OS Product Storefront', { exact: true })).toHaveCount(0);
+    expect(writes.filter((pathname) => pathname.startsWith('/api/engineering/'))).toEqual([]);
+    await page.screenshot({ path: path.join(evidence, 'engineering-verified-catalogue-closed.png') });
+  } finally { await context.close(); }
+});
+
 // ARTIFACT: headquarters-operating-workspace.browser.spec.js
-// VERSION: v1.10.0-CONDITIONAL-WIDE-VIEWPORT-SCROLL-CERT
+// VERSION: v1.11.0-ENGINEERING-AUTHENTICATED-BROWSER-UX
 // AUTHORITY BOUNDARY: Test-only authenticated UI evidence, not Founder acceptance.
 // TENANT POSTURE: Exact disposable synthetic tenant; foreign query denied.
 // FAIL-CLOSED POSTURE: Any missing command, readback, image or layout proof fails.
