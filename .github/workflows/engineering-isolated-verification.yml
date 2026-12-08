@@ -1,5 +1,5 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.7.0-FOUNDER-HQ-HR-EXECUTION-GATE
+# VERSION: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION
 # CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
@@ -7,7 +7,7 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v2.7.0-FOUNDER-HQ-HR-EXECUTION-GATE aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
+# CHANGELOG: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
 # CHANGELOG: v2.5.0-ENGINEERING-UI-ACCEPTANCE gates the exact Owner Engineering panel React tests as a separate allowlisted suite and requires its success in the combined nonproduction evidence manifest.
 # CHANGELOG: v2.4.0-INTERACTIVE-UI-SAFETY-GATE requires isolated interactive browser source-safety contract and watches the new human-test lab source while retaining all existing synthetic suites and production-denial boundaries.
 # CHANGELOG: v2.3.0-HIRING-CLIENT-ISOLATION-GATE installs pinned client packages and runs fixed synthetic Hiring React tests through the Engineering allowlist, requiring a fresh independent passing evidence report without real user, provider or production database access.
@@ -54,6 +54,8 @@ on:
       - 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
       - 'tests/e2e/browser_cert_scope_verify.py'
       - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/unit/test_engineering_hr_practice_company_contract.py'
+      - 'tests/e2e/browser_cert_fixture.py'
       - 'tests/e2e/engineering-interactive-lab.mjs'
       - 'tools/eos/api/engineering_local_test_router.py'
       - 'tests/unit/test_engineering_local_hr_router.py'
@@ -115,6 +117,8 @@ on:
       - 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
       - 'tests/e2e/browser_cert_scope_verify.py'
       - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/unit/test_engineering_hr_practice_company_contract.py'
+      - 'tests/e2e/browser_cert_fixture.py'
       - 'tests/e2e/engineering-interactive-lab.mjs'
       - 'tools/eos/api/engineering_local_test_router.py'
       - 'tests/unit/test_engineering_local_hr_router.py'
@@ -200,6 +204,8 @@ jobs:
       - name: Syntax and source inventory
         run: |
           node --check tests/e2e/engineering-interactive-lab.mjs
+          node --check tests/e2e/run-browser-cert.mjs
+          python -m py_compile tests/e2e/browser_cert_fixture.py
           python -m py_compile tools/eos/engineering/isolated_verification_runner.py
           python -m py_compile tools/eos/engineering/engineering_acceptance.py
           python -m py_compile tools/eos/api/engineering_local_test_router.py
@@ -208,7 +214,7 @@ jobs:
         run: python -m pytest -q tests/unit/test_engineering_isolated_verification_runner.py tests/unit/test_engineering_acceptance_orchestrator.py tests/unit/test_engineering_browser_scope_contract.py tests/unit/test_engineering_interactive_lab_contract.py
       - name: Validate Founder HQ HR test controls and EOS security
         run: |
-          python -m pytest -q tests/unit/test_engineering_local_hr_router.py
+          python -m pytest -q tests/unit/test_engineering_local_hr_router.py tests/unit/test_engineering_hr_practice_company_contract.py
           cd client
           npx vitest run src/__tests__/components/FounderHrEngineeringTests.test.jsx
       - name: Isolated Hiring client workflows, consent and booking UX
@@ -356,7 +362,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.7.0-FOUNDER-HQ-HR-EXECUTION-GATE
+# VERSION: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
