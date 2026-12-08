@@ -246,7 +246,8 @@ export default function HrInterviewInvitationStatus({
   const blockedConsent=message.includes('Candidate contact consent has not been independently verified');
   const blockedEnrollment=message.includes('Current candidate portal enrollment is not independently approved');
   const messageTone=message.startsWith('Invitation queued and independently verified')
-    ?'progress':blockedConsent||blockedEnrollment?'attention':'danger';
+    ?'progress':message.startsWith('Portal access setup requested')
+      ||blockedConsent||blockedEnrollment?'attention':'danger';
   const visibleMessage=blockedConsent?'Candidate contact consent missing; candidate must opt in independently.'
     :blockedEnrollment?'Candidate enrollment approval required.':message;
   const showQueue=notQueued;
