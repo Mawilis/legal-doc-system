@@ -1,0 +1,87 @@
+"""WILSY HR test business — Founder-in-HQ isolated application contract.
+
+TITLE: WILSY Engineering HR Practice Company Source Acceptance
+VERSION: v1.0.0-SAME-HQ-AUTHENTICATED-ISOLATION
+AUTHORITY: Static cross-surface contract, not business lifecycle certification.
+EPITOME: Verify actual People UI stays in Founder HQ but executes only against
+    an independently authenticated and disposable HR-entitled test company.
+ABSOLUTE CANONICAL PATH: tests/unit/test_engineering_hr_practice_company_contract.py
+CERTIFICATION / UPDATE DATE: 2026-12-08
+COMPLIANCE: POPIA section 19, WCAG 2.2 AA.
+SECURITY: No app execution or production credentials; source paths only.
+"""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SERVER = (ROOT / "tools/eos/api/engineering_local_test_router.py").read_text()
+RUNNER = (ROOT / "tests/e2e/run-browser-cert.mjs").read_text()
+SHELL = (ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh").read_text()
+FIXTURE = (ROOT / "tests/e2e/browser_cert_fixture.py").read_text()
+BROWSER = (ROOT / "tests/e2e/engineering-tenant-isolation.browser.spec.js").read_text()
+HQ = (ROOT / "client/src/components/engineering/FounderHrEngineeringTests.jsx").read_text()
+
+
+def test_canonical_disposable_hr_worker_identity_is_separate_from_founder():
+    for key, role, business in (
+        ("hr_manager", "HR_MANAGER", "tenant_hr_manager"),
+        ("hr_director", "HR_DIRECTOR", "tenant_hr_director"),
+    ):
+        assert f'("{key}", "{role}", "{business}"' in FIXTURE
+        assert f'"browser-hr-worker-{{actor_key}}-{{suffix}}"' in FIXTURE
+        assert f"['{key}'" in BROWSER
+    assert 'TenantProductId.HR.value not in module_entitlements' in FIXTURE
+    assert 'scope_kind=WorkforceScopeKind.TENANT' in FIXTURE
+    assert '"browser-tenant-"' in FIXTURE
+
+
+def test_only_local_governed_founder_may_launch_managed_hr_business():
+    assert 'WILSY_ENGINEERING_LOCAL_TESTS_ENABLED' in SERVER
+    assert 'WILSY_COMPANY_TENANT_ID' in SERVER
+    assert 'ENGINEERING_LOCAL_ORIGIN_REQUIRED' in SERVER
+    assert 'ENGINEERING_LOOPBACK_ONLY' in SERVER
+    assert 'ENGINEERING_OWNER_AUTHORITY_REQUIRED' in SERVER
+    assert '@router.post("/hr-company")' in SERVER
+    assert '@router.get("/hr-company/session/{role}")' in SERVER
+    assert '@router.post("/hr-company/stop")' in SERVER
+    assert '["hr_manager", "hr_director"]' in SERVER
+    assert '"production_certified": False' in SERVER
+    assert 'start_new_session=True' in SERVER
+    assert 'WILSY_ENGINEERING_MANAGED_HR="1"' in SERVER
+    assert 'ENGINEERING_SOURCE_REVISION_UNVERIFIED' in SERVER
+
+
+def test_runner_owns_disposable_services_with_authenticated_bootstrap():
+    assert '"--managed"' in SHELL
+    assert 'docker compose -p "$project" -f "$compose" down --remove-orphans' in SHELL
+    assert "const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'" in RUNNER
+    assert "const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE" in RUNNER
+    assert "const isolatedHrPracticeBootstrap" in RUNNER
+    assert "event.origin!=='http://localhost:5173'" in RUNNER
+    assert "window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'}" in RUNNER
+    assert "await rename(pendingDescriptor, managedDescriptor)" in RUNNER
+    assert "await new Promise(resolve => process.stdin.once('data', resolve))" in RUNNER
+    assert "setPhase('fixture_cleanup', 'owned_uuid_database_only')" in RUNNER
+
+
+def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
+    assert "HR test business · Hire to Exit" in HQ
+    assert "api.post(COMPANY,{})" in HQ
+    assert "api.post(COMPANY+'/stop',{})" in HQ
+    assert "api.get(COMPANY+'/session/'+practiceRole)" in HQ
+    assert "practice.origin+'/__wilsy_hr_practice'" in HQ
+    assert "frameRef.current.contentWindow.postMessage" in HQ
+    assert "event.origin !== practice.origin" in HQ
+    assert "event.source !== frameRef.current?.contentWindow" in HQ
+    assert 'Production certified: No.' in HQ
+    assert "location.replace('/people/hiring')" in RUNNER
+    assert "fullPage:false" in BROWSER
+
+
+# ARTIFACT: tests/unit/test_engineering_hr_practice_company_contract.py
+# VERSION: v1.0.0-SAME-HQ-AUTHENTICATED-ISOLATION
+# AUTHORITY BOUNDARY: No business admission or release status.
+# TENANT POSTURE: Synthetic UUID-scoped HR company.
+# FAIL-CLOSED POSTURE: Missing source control fails the test.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
