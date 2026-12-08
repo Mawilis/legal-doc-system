@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering Interactive Isolated Browser Lab
- * VERSION: v1.4.0-EXACT-HEAD-SUITE-EVIDENCE
+ * VERSION: v1.5.0-BLOCKED-ROUTE-EVIDENCE
  * AUTHORITY: WILSY OS Core Governance.
  * EPITOME: Let an operator physically inspect real WILSY UI against a disposable
  *   authenticated tenant, never the user's live Hiring or paying-tenant database.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-interactive-lab.mjs
  * COLLABORATION / OWNERSHIP: run-browser-cert.mjs, isolated Engineering browser runner.
  * CERTIFICATION / UPDATE DATE: 2026-12-08.
+ * CHANGELOG: v1.5.0-BLOCKED-ROUTE-EVIDENCE permits a strictly nonpassing BLOCKED screenshot when an unavailable module redirects to another local route, while preventing wrong-route OBSERVED_PASS and capturing expected/actual routes.
  * CHANGELOG: v1.4.0-EXACT-HEAD-SUITE-EVIDENCE admits only recent complete local source-test manifests matching current clean Git HEAD and all required suites, and marks stale/missing evidence explicitly without inferring release authorization.
  * CHANGELOG: v1.3.0-OPERATOR-ROUTE-AND-DOM-CERT rejects misleading observations on another HQ section and independently verifies live operator console headings/controls before advertising manual readiness.
  * CHANGELOG: v1.2.1-EVIDENCE-JSON-NEWLINE-CORRECTION restores valid JSON newline handling in atomic operator receipts and terminal prompts.
@@ -105,10 +106,14 @@ page.on('response', response => {
 const INSPECTION_ROUTES = Object.freeze([
   ['engineering','Engineering delivery','/headquarters?section=engineering'],
   ['hiring','People · Hiring and interviews','/people/hiring'],
+  ['people-overview','People · Overview','/people/overview'],
+  ['hr-workspace','People · HR work','/headquarters?section=hr-workspace'],
   ['onboarding','People · Onboarding','/people/onboarding'],
   ['offers','People · Offers','/people/offers'],
   ['my-work','My Work','/my-work'],
   ['projects','Projects','/headquarters?section=projects'],
+  ['operations','Operations','/headquarters?section=operations'],
+  ['diagnostics','System diagnostics','/headquarters?section=diagnostics'],
   ['finance','Finance','/headquarters?section=finance'],
   ['sales','Sales','/headquarters?section=sales'],
   ['crm','CRM','/headquarters?section=crm'],
@@ -224,15 +229,20 @@ try {
     if (detail.length < 6) throw new Error('ENGINEERING_REVIEW_NOTE_REQUIRED');
     const actual=new URL(page.url());
     const expected=new URL(item[2],url);
-    if (actual.origin !== url || actual.pathname !== expected.pathname ||
-        (expected.searchParams.has('section') &&
-         actual.searchParams.get('section') !== expected.searchParams.get('section'))) {
+    const mismatched = actual.pathname !== expected.pathname ||
+      (expected.searchParams.has('section') &&
+       actual.searchParams.get('section') !== expected.searchParams.get('section'));
+    // When a module is not mounted or authorized, the real app may redirect.
+    // Document that as BLOCKED, never as successful source coverage.
+    if (actual.origin !== url || (mismatched && status !== 'BLOCKED')) {
       throw new Error('ENGINEERING_REVIEW_ROUTE_MISMATCH');
     }
     const imageName='engineering-review-'+String(manualReviews.length+1).padStart(3,'0')+'.png';
     await page.screenshot({path:path.join(evidence,imageName),fullPage:false});
     manualReviews.push({
       module:moduleId, route:actual.pathname,
+      expected_route:expected.pathname + expected.search,
+      actual_route:actual.pathname + actual.search,
       status, note:detail, screenshot:imageName,
       source_revision:sourceRevision, captured_at:new Date().toISOString(),
       production_certified:false,
@@ -332,7 +342,7 @@ document.getElementById('note').value='';
 }
 
 /* ARTIFACT: tests/e2e/engineering-interactive-lab.mjs
- * VERSION: v1.4.0-EXACT-HEAD-SUITE-EVIDENCE
+ * VERSION: v1.5.0-BLOCKED-ROUTE-EVIDENCE
  * AUTHORITY BOUNDARY: UI inspection only, no production acceptance.
  * TENANT POSTURE: Disposable isolated fixture.
  * FAIL-CLOSED POSTURE: No TTY, unexpected host or production env is denied.
