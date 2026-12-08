@@ -1,6 +1,6 @@
 # WILSY OS — Engineering Interactive UI Acceptance Lab
 
-**Version:** v1.5.0-CURRENT-HEAD-LOCAL-EVIDENCE  
+**Version:** v1.6.0-ONE-TAB-HR-ENGINEERING  
 **Authority:** WILSY OS Core Governance  
 **Date:** 2026-12-08
 
@@ -21,9 +21,13 @@ WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test \
   bash tools/eos/engineering/run_isolated_browser_verification.sh --interactive
 ```
 
-The runner creates an isolated temporary Mongo replica with a Docker-assigned free loopback host port and authenticated synthetic tenant, starts a **separate** EOS on a run-selected free loopback port and separate Vite on another run-selected port, and first runs Playwright browser source checks. It then opens **two tabs in the separate Chromium window**: the genuine synthetic tenant WILSY workspace and an operator-side Engineering inspection console. The production-style application already on localhost:5173 is *not* the test target. The inspector exists only in the test runner; it is not a platform IAM grant to the synthetic tenant.
+The runner creates an isolated temporary Mongo replica with a Docker-assigned loopback port, synthetic authenticated tenant, and separate EOS/Vite. It first runs the authenticated Engineering Playwright source-bound browser tests. It then opens **one real WILSY browser tab** at `/headquarters?section=engineering`. A compact **Engineering test HR** drawer is injected by the isolated runner into the app tab; it does not exist in the deployed tenant application and grants no platform Owner or candidate access.
 
-Use the **operator inspection console** to select a module and click **Open in isolated WILSY app tab**. Physically operate the actual app tab, then return to the console and record **Observed behavior passed**, **Issue found**, or **Blocked by fixture/source/authorization** with a description (minimum six characters). Recording captures a viewport screenshot and writes a source-revision-linked JSON receipt immediately. The console additionally reads current local Engineering acceptance manifests **only if they match the exact clean Git revision**, contain at least the full 18-suite set including disposable Mongo and Engineering UI, report every suite PASSED, include a SHA3-512 evidence digest and were completed within 24 hours. Older results are explicitly not current evidence. Only inspected routes from the fixed local allowlist are eligible for recorded evidence. A missing synthetic candidate, insufficient tenant role or unavailable source must be marked **Blocked**, never passed. The real app still enforces EOS authorization and consent independently. Review compact controls, focus, keyboard behavior, scroll, errors, disabled-action explanations, readability, responsive layout and source readback.
+Start in Headquarters → Engineering and open the bottom-right **Engineering test HR** drawer. **Hiring** is selected first. Choose Hiring, People overview, Onboarding, Offers or Candidate portal, then **Open actual screen**. The browser displays the real tenant UI and routes through the isolated EOS backend; it does not connect to the existing localhost:5173 WILSY session. Use **Run HR synthetic checks** to execute the repository's fixed allowlisted suites `hiring-client`, `interview-access`, `interview-workflow`, `interview-provider-blocked` and `workforce-admission`; their individual pass/fail evidence is written to the Engineering JSON receipt and cannot establish production. These source-contract tests do not seed complete candidate or employee journeys; they are not an authenticated HR lifecycle browser certification.
+
+Physically inspect controls, labels, workflow actions, focus, status, interaction order, keyboard behavior and source-failure states. Choose **Defect found**, **Blocked / synthetic fixture missing**, or **UI observation passed** and describe the actual result. Use **Save screenshot & finding** to capture the genuine app viewport, expected and actual route, Git revision and outcome in an atomic local receipt. A missing candidate, role or source must be recorded as **Blocked**, not invented as passed. The drawer is only a lab operator instrument; the underlying WILSY application enforces EOS authorization and consent normally.
+
+Local source-suite acceptance manifests can be treated as current only if they match the exact clean Git revision, include all 18 required suites with disposable Mongo, have no failures, contain a SHA3-512 digest and were completed within 24 hours. A manual UI pass, a five-suite HR synthetic pass, and an 18-suite source pass are all **distinct from** production release approval and deployed readback.
 
 Return to the terminal and press **Enter** to finish. The runner saves source-linked per-module screenshots, manually observed outcomes, one final screenshot and bounded browser request/HTTP-5xx evidence under the Engineering browser evidence directory, then removes the ephemeral database and stops only its owned EOS/Vite services. Do not close the terminal abruptly without checking cleanup. Do not paste access tokens or saved browser profiles into evidence.
 
@@ -54,7 +58,7 @@ To cover all modules before onboarding, extend the disposable fixture with gover
 
 ---
 ARTIFACT: docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md  
-VERSION: v1.5.0-CURRENT-HEAD-LOCAL-EVIDENCE  
+VERSION: v1.6.0-ONE-TAB-HR-ENGINEERING  
 AUTHORITY BOUNDARY: Manual engineering inspection has no production execution authority  
 TENANT POSTURE: Disposable synthetic only  
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively  
