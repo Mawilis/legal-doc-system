@@ -1,11 +1,11 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.6.1-MOCK-HEAD-LINE-ENDINGS
+VERSION: v1.6.2-NOCACHE-SESSION-BOUNDARY
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.6.1-MOCK-HEAD-LINE-ENDINGS proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
-CHANGELOG: v1.6.1-MOCK-HEAD-LINE-ENDINGS verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
-CHANGELOG: v1.6.1-MOCK-HEAD-LINE-ENDINGS verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
-CHANGELOG: v1.6.1-MOCK-HEAD-LINE-ENDINGS asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
+CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
+CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
+CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
+CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
@@ -179,7 +179,7 @@ def test_hr_practice_role_session_does_not_admit_unknown_role(monkeypatch):
     monkeypatch.setenv("WILSY_ENV", "development")
     with pytest.raises(HTTPException) as exc:
         api.read_hr_practice_session(
-            "untrusted", _request(), _context()
+            "untrusted", _request(), SimpleNamespace(headers={}), _context()
         )
     assert exc.value.status_code == 404
 
@@ -195,6 +195,6 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.6.1-MOCK-HEAD-LINE-ENDINGS
+# VERSION: v1.6.2-NOCACHE-SESSION-BOUNDARY
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # END OF WILSY OS SOVEREIGN ARTIFACT
