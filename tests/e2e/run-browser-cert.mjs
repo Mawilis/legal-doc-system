@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.19.0-MANAGED-HR-PRACTICE-SESSION
+ * VERSION: v1.19.1-ATOMIC-HR-COMPANY-HANDOFF
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +14,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.19.0-MANAGED-HR-PRACTICE-SESSION serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
+ * CHANGELOG: v1.19.1-ATOMIC-HR-COMPANY-HANDOFF serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
  * CHANGELOG: v1.18.0-HQ-MANAGED-ENGINEERING-PORTS selects a free EOS port for Founder-triggered disposable browser certification, not only terminal interactive testing; retains separate independent Vite/Mongo services, existing exact-scope fixture/readback and unconditional cleanup.
  * CHANGELOG: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT selects a fresh loopback EOS port for explicitly isolated Engineering sessions rather than hardcoding 19095; preserves exact optional non-Engineering EOS port with occupied-port failure and uses that selected port for startup, proxy, preflights and bounded cleanup.
  * CHANGELOG: v1.16.0-INTERACTIVE-ENGINEERING-LAB permits an exact isolated Engineering fixture to remain available in a separate authenticated manual Chromium window after automated browser checks, with bounded evidence, prompt-driven exit and existing unconditional cleanup; no live tenant access.
@@ -75,7 +75,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createConnection, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -857,9 +857,11 @@ window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},'http://localhost:517
       actors,
       production_certified:false,
     };
-    await writeFile(managedDescriptor, JSON.stringify(descriptor), {
+    const pendingDescriptor = managedDescriptor + '.pending';
+    await writeFile(pendingDescriptor, JSON.stringify(descriptor), {
       mode:0o600, encoding:'utf8'
     });
+    await rename(pendingDescriptor, managedDescriptor);
     console.info('[ENGINEERING-HR-PRACTICE] status=ready production_certified=false');
     setPhase('engineering_managed_hr', 'founder_operated_test_company');
     await new Promise(resolve => process.stdin.once('data', resolve));
@@ -943,7 +945,7 @@ window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},'http://localhost:517
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.19.0-MANAGED-HR-PRACTICE-SESSION
+// VERSION: v1.19.1-ATOMIC-HR-COMPANY-HANDOFF
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
