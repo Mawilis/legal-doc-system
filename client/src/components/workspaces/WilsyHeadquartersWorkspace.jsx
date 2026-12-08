@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY
+ * VERSION: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK
+ * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
  * HISTORICAL CHANGELOG: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
@@ -1983,7 +1984,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             />
           ) : ['projects', 'engineering'].includes(section) ? (
             <>
-              {section === 'engineering' && <section aria-label="Engineering delivery and verification command" data-hq-engineering-desk="true" className="mb-3" style={{display:'grid',gap:12,background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:12,padding:16}}>
+              {section === 'engineering' && <section aria-label="Engineering delivery and verification command" data-hq-engineering-desk="true" className="mb-3" style={{display:'grid',gap:8,background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:10,padding:12}}>
                 <style>{`
                   [data-hq-engineering-desk="true"] :is(h1,h2,h3,strong,summary,label) {
                     color:#142b49 !important;-webkit-text-fill-color:#142b49 !important;
@@ -2018,16 +2019,16 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   }
                 `}</style>
                 <header style={{display:'grid',gap:5}}>
-                  <h1 style={{fontSize:23,fontWeight:800,margin:0,color:'#142b49'}}>{platformOwnerWorkspace?'Engineering & verification':'Engineering delivery'}</h1>
-                  <p style={{margin:0,fontSize:13,lineHeight:1.5,color:'#334155'}}>{platformOwnerWorkspace?'Operate delivery work and verify WILSY OS modules using their authoritative EOS workspaces. Projects is one source, not the whole department.':'Operate your company’s authorized project delivery tasks, ownership and acceptance. Platform engineering tests and WILSY OS internal product inventory are not part of this tenant workspace.'}</p>
+                  <h1 style={{fontSize:18,fontWeight:800,margin:0,color:'#142b49'}}>{platformOwnerWorkspace?'Engineering & verification':'Engineering delivery'}</h1>
+                  <p style={{margin:0,fontSize:12,lineHeight:1.4,color:'#334155'}}>{platformOwnerWorkspace?'Daily platform delivery starts with your assigned work. Verification and production release remain separate governed operations.':'Complete your assigned development, change and acceptance tasks. Your tenant role does not grant WILSY internal release authority.'}</p>
                 </header>
-                {platformOwnerWorkspace && <div data-engineering-warning="true" role="status" style={{borderRadius:8,padding:'10px 12px',fontSize:13,lineHeight:1.5}}>
-                  <strong>Test environment not certified.</strong> An isolated tenant, database, candidate identities and provider simulators must be provisioned and proven separately before automated or simulated end-to-end testing. The live employer tenant is not a sandbox.
-                </div>}
-                <section aria-label="Engineering assigned execution" style={{display:'grid',gap:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff'}}>
+                <section aria-label="Engineering assigned execution" style={{display:'grid',gap:8,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
-                    <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Assigned Engineering delivery work</h2>
-                    <button type="button" onClick={()=>navigateSection('projects')}>Open Projects task execution</button>
+                    <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Today's assigned Engineering work</h2>
+                    <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+                      <button type="button" onClick={()=>openMyWork()}>Open My Work</button>
+                      <button type="button" onClick={()=>navigateSection('projects')}>Open Projects task execution</button>
+                    </div>
                   </div>
                   {currentVerifiedWork?.sources_included.includes('PROJECTS') ? (
                     <div style={{display:'grid',gap:6}}>
@@ -2049,11 +2050,31 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   ) : <p role="status" data-engineering-semantic={myWorkError?'danger':'attention'} style={{fontSize:13,color:myWorkError?'#991b1b':'#854d0e',WebkitTextFillColor:myWorkError?'#991b1b':'#854d0e',margin:0}}>
                     {myWorkLoading?'Checking assigned source work…':myWorkError?'Assigned work source unavailable · Retry through My Work.':'Projects assignment source not independently admitted in this session. Do not infer an empty backlog.'}
                   </p>}
-                  <p style={{fontSize:12,margin:0,color:'#475569'}}>Project tasks, attachments and approvals are evidence of development work, not proof of CI, deployment approval, completed release, or production incident resolution.</p>
+                  <p style={{fontSize:12,margin:0,color:'#475569'}}>Task completion is source-owned. Deployment is not implied by work acceptance.</p>
                 </section>
-                {platformOwnerWorkspace && <section aria-label="Engineering isolated test execution"
-                  style={{display:'grid',gap:7,padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
-                  <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Engineering UI test lab</h2>
+                <section aria-label="Engineering platform update handoff" style={{display:'grid',gap:7,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
+                    <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Platform updates · execution and release</h2>
+                    <span data-engineering-semantic="attention" style={{fontSize:12,fontWeight:700,color:'#854d0e',WebkitTextFillColor:'#854d0e'}}>Release evidence not connected</span>
+                  </div>
+                  <p style={{fontSize:12,margin:0,color:'#334155'}}>Create and complete governed change work in Projects; verification must match the source revision; release approval and deployed readback must arrive from their own authoritative systems.</p>
+                  <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+                    <button type="button" onClick={()=>navigateSection('projects')}>Work on change tasks</button>
+                    <button type="button" onClick={()=>openMyWork()}>Review assigned decisions</button>
+                  </div>
+                  <details>
+                    <summary style={{fontSize:12,fontWeight:700,cursor:'pointer',color:'#173c70'}}>Release gate requirements and authority</summary>
+                    <div style={{display:'grid',gap:5,paddingTop:8,fontSize:12,color:'#334155'}}>
+                      <p style={{margin:0}}>Change task → independent build and automated tests → isolated browser and tenant/IAM readback → authorized release decision → deployed runtime and rollback verification.</p>
+                      <p role="status" data-engineering-semantic="attention" style={{margin:0,color:'#854d0e'}}>No verified CI, deployment or release-approval source is connected here. This workspace cannot assert readiness or deploy.</p>
+                    </div>
+                  </details>
+                </section>
+                {platformOwnerWorkspace && <details aria-label="Engineering isolated test execution"
+                  style={{padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
+                  <summary style={{fontSize:13,fontWeight:750,cursor:'pointer',color:'#173c70'}}>Platform owner · isolated test lab instructions</summary>
+                  <div style={{display:'grid',gap:7,paddingTop:8}}>
+                  <h2 style={{fontSize:13,fontWeight:750,margin:0,color:'#142b49'}}>Engineering UI test lab</h2>
                   <p style={{fontSize:12,color:'#334155',margin:0}}>Inspect real WILSY screens using a disposable authenticated tenant, not live employee or paying-tenant records.</p>
                   <code data-testid="engineering-interactive-ui-command" style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:7,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>
                     WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test bash tools/eos/engineering/run_isolated_browser_verification.sh --interactive
@@ -2070,7 +2091,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       <p style={{fontSize:12,margin:0}}>Source-backed isolated results do not authorize production release.</p>
                     </div>
                   </details>
-                </section>}
+                  </div>
+                </details>}
                                 {platformOwnerWorkspace && <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
                     <div style={{display:'grid',gap:3}}>
@@ -2753,7 +2775,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY
+ * VERSION: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
