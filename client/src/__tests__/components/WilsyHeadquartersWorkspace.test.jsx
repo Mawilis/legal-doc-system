@@ -6,7 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT
+ * VERSION: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT
+ * CHANGELOG: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT ensures task-first My Work and Projects for engineers, truthful release source-unavailable text and Owner-only collapsed test instructions.
  * CHANGELOG: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT checks platform Owner sees the real interactive lab command with secondary test commands collapsed while paying tenants cannot access it.
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
@@ -439,12 +440,14 @@ describe('WILSY Headquarters authenticated shell', () => {
     };
     renderHeadquarters(['/headquarters?section=engineering'], platformAuth, WILSY_PLATFORM_TENANT_ID);
     expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Engineering UI test lab' })).toBeTruthy();
     expect(screen.getByTestId('engineering-interactive-ui-command').textContent).toMatch(/run_isolated_browser_verification\.sh --interactive/);
     expect(screen.getByText('Automated suites and evidence commands')).toBeTruthy();
     expect(screen.getByText('Automated suites and evidence commands').closest('details')?.open).toBe(false);
-    expect(screen.getByText(/Test environment not certified/)).toBeTruthy();
+    expect(screen.getByText('Platform owner · isolated test lab instructions').closest('details')?.open).toBe(false);
+    expect(screen.getByRole('heading', { name: 'Platform updates · execution and release' })).toBeTruthy();
+    expect(screen.getByText('Release evidence not connected')).toBeTruthy();
     expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Browse and search all modules' }));
     expect(screen.getByText('WILSY OS Product Storefront')).toBeTruthy();
@@ -462,12 +465,12 @@ describe('WILSY Headquarters authenticated shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Departments' }));
     fireEvent.click(screen.getByRole('button', { name: 'Engineering & verification' }));
     expect(await screen.findByRole('heading', { name: 'Engineering delivery' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
     expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Browse and search all modules' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Local isolated verification runner' })).toBeNull();
     expect(screen.queryByText(/run_isolated_browser_verification\.sh/)).toBeNull();
-    expect(screen.queryByText(/Test environment not certified/)).toBeNull();
+    expect(screen.queryByText('Platform owner · isolated test lab instructions')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Release gates · evidence required' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Projects', exact: true })).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
@@ -1123,8 +1126,11 @@ describe('WILSY Headquarters authenticated shell', () => {
     fireEvent.click(within(navigation).getByRole('button', { name: /Departments/ }));
     fireEvent.click(within(navigation).getByRole('button', { name: /Engineering/ }));
     expect(screen.getByRole('heading', { name: 'Engineering delivery', exact: true })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeTruthy();
-    expect(screen.getByText(/Project tasks, attachments and approvals are evidence of development work, not proof of CI/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
+    expect(screen.getByText(/Task completion is source-owned/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open My Work' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Work on change tasks' })).toBeTruthy();
+    expect(screen.getByText('Release evidence not connected')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Local isolated verification runner' })).toBeNull();
   });
 
@@ -1362,7 +1368,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT
+ * VERSION: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
