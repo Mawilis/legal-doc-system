@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.2.0-DISPOSABLE-HR-MANAGER-DIRECTOR-BROWSER
+ * VERSION: v1.2.1-HR-BROWSER-REGEX-CORRECTION
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
  *   tenant, while source-owned delivery stays accessible and readable.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: Canonical L8-8M EOS/Playwright browser fixture,
  *   Headquarters Engineering view and tenant authorization.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.2.0-DISPOSABLE-HR-MANAGER-DIRECTOR-BROWSER tests the real People app in separate authenticated HR Manager and HR Director sessions from the disposable company, retaining a no-business-writes boundary. Screen availability alone does not certify the hire-to-exit lifecycle.
+ * CHANGELOG: v1.2.1-HR-BROWSER-REGEX-CORRECTION tests the real People app in separate authenticated HR Manager and HR Director sessions from the disposable company, retaining a no-business-writes boundary. Screen availability alone does not certify the hire-to-exit lifecycle.
  * CHANGELOG: v1.1.1-HR-BUSINESS-WRITE-BOUNDARY excludes unrelated telemetry transport from the no-HR-business-write assertion while still rejecting HR/employee and workforce command writes during read-only route inspection.
  * CHANGELOG: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE certifies today's source-backed Engineering task-first labels and reads actual synthetic Hiring, Offers and Onboarding browser routes without business writes; module page presence is not a hire-to-exit lifecycle pass.
  * CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER independently gates
@@ -158,7 +158,7 @@ for (const [actorKey, roleLabel] of [
     page.on('request',request=>{
       const u=new URL(request.url());
       if (['POST','PATCH','DELETE','PUT'].includes(request.method()) &&
-          /^\\/api\\/(hr|hiring|people|workforce|employees|offers)(\\/|$)/.test(u.pathname)) {
+          /^\/api\/(hr|hiring|people|workforce|employees|offers)(\/|$)/.test(u.pathname)) {
         businessWrites.push(u.pathname);
       }
     });
@@ -169,7 +169,7 @@ for (const [actorKey, roleLabel] of [
         localStorage.setItem('token',token);
       },{token:actor.access_token});
       await page.goto('/people/overview',{waitUntil:'domcontentloaded'});
-      await expect(page).toHaveURL(/\\/people\\/overview/);
+      await expect(page).toHaveURL(/\/people\/overview/);
       await expect(page.getByText('WILSY',{exact:true}).first()).toBeVisible();
       await expect(page.locator('body')).toBeVisible();
       await page.screenshot({
@@ -177,7 +177,7 @@ for (const [actorKey, roleLabel] of [
         fullPage:false,
       });
       await page.goto('/people/hiring',{waitUntil:'domcontentloaded'});
-      await expect(page).toHaveURL(/\\/people\\/hiring/);
+      await expect(page).toHaveURL(/\/people\/hiring/);
       await expect(page.locator('body')).toBeVisible();
       await page.screenshot({
         path:path.join(evidence,`engineering-test-business-${actorKey}-hiring.png`),
@@ -192,7 +192,7 @@ for (const [actorKey, roleLabel] of [
 }
 
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.2.0-DISPOSABLE-HR-MANAGER-DIRECTOR-BROWSER
+// VERSION: v1.2.1-HR-BROWSER-REGEX-CORRECTION
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails
