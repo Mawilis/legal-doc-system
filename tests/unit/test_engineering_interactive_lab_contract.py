@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.1.0-KERNEL-TRANSPORT-ACCEPTANCE
+VERSION: v1.2.0-EPHEMERAL-PORT-CERT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.2.0-EPHEMERAL-PORT-CERT asserts ephemeral loopback port, exact Compose project port discovery, independent Mongo replica identity readback and no hardcoded port 27020 in the launcher.
 CHANGELOG: v1.1.0-KERNEL-TRANSPORT-ACCEPTANCE checks preflight of exact isolated kernel proxy and browser transport failure evidence without asserting synthetic success.
 CHANGELOG: v1.0.0-INTERACTIVE-DISPOSABLE-UI-CERT asserts opt-in, authentic
   disposable EOS/Vite, manual consent, bounded local requests and teardown.
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHELL = (ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh").read_text()
 RUNNER = (ROOT / "tests/e2e/run-browser-cert.mjs").read_text()
 LAB = (ROOT / "tests/e2e/engineering-interactive-lab.mjs").read_text()
+COMPOSE = (ROOT / "tools/eos/engineering/docker-compose.browser-verification.yml").read_text()
 
 
 def test_operator_opt_in_and_cleanup_are_mandatory():
@@ -40,6 +42,17 @@ def test_real_disposable_browser_fixture_precedes_manual_window():
     assert "process.stdin.isTTY" in RUNNER
     assert "setPhase('owned_process_shutdown'" in RUNNER
     assert "[fixture, 'cleanup']" in RUNNER
+
+
+def test_disposable_browser_mongo_port_is_per_run_and_verified():
+    assert '"127.0.0.1::27017"' in COMPOSE
+    assert 'docker compose -p "$project" -f "$compose" port browser-mongo 27017' in SHELL
+    assert 'WILSY_ENGINEERING_BROWSER_MONGO_PORT' in SHELL
+    assert 'browser_mongo_port < 1024' in SHELL
+    assert 'hello.get("setName") != "wilsyVendorCertRS"' in SHELL
+    assert 'mongodb://127.0.0.1:${browser_mongo_port}/${database}' in SHELL
+    assert '127.0.0.1:27020:27017' not in COMPOSE
+    assert "mongodb://127.0.0.1:27020" not in SHELL
 
 
 def test_kernel_proxy_is_verified_and_transport_failures_are_recorded():
@@ -66,7 +79,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.1.0-KERNEL-TRANSPORT-ACCEPTANCE
+# VERSION: v1.2.0-EPHEMERAL-PORT-CERT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
