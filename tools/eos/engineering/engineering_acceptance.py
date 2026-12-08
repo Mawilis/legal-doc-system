@@ -1,12 +1,13 @@
 """
 TITLE: WILSY OS Engineering Local Acceptance Orchestrator.
-VERSION: v1.2.0-REVISION-BOUND-SUITE-MANIFEST
+VERSION: v1.3.0-START-END-SOURCE-IMMUTABILITY
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Execute every allowlisted synthetic module test, optionally attest
   dedicated disposable replica-set integration, and produce a truthful run bundle.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/engineering_acceptance.py
 COLLABORATION / OWNERSHIP: EOS Engineering tests retain source authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.3.0-START-END-SOURCE-IMMUTABILITY requires the same clean tracked Git tree before and after all local suites, preventing a pass on sources altered mid-run; an unverified source fails the full acceptance result.
 CHANGELOG: v1.2.0-REVISION-BOUND-SUITE-MANIFEST records exact Git HEAD and tracked-source cleanliness during the local synthetic run; neither fact implies deployment or authorization.
 CHANGELOG: v1.1.0-SYNTHETIC-FULL-MODULE-ACCEPTANCE includes source-owned Hiring React client suite in the same nonproduction acceptance manifest, with fail-closed missing dependency or failed test evidence and no live database calls.
 CHANGELOG: v1.0.1-REPOSITORY-DIRECT-EXECUTION restores canonical import resolution when invoked as a script on the Mac.
@@ -147,6 +148,13 @@ def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
             reports["interview-mongo"] = report
         _persist(directory, "interview-mongo.json", reports["interview-mongo"])
 
+    end_revision, end_tree_clean = _source_revision()
+    source_stable = (
+        source_revision != "UNVERIFIED"
+        and source_revision == end_revision
+        and tracked_tree_clean is True
+        and end_tree_clean is True
+    )
     required = [name for name in suites if include_mongo or name != "interview-mongo"]
     failed = [
         name for name in required
@@ -160,12 +168,12 @@ def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
     ).hexdigest()
     manifest = {
         "schema": "WILSY-ENGINEERING-ACCEPTANCE/V1",
-        "source_revision": source_revision,
-        "tracked_tree_clean": tracked_tree_clean,
+        "source_revision": source_revision if source_stable else "UNVERIFIED",
+        "tracked_tree_clean": source_stable,
         "version": VERSION,
         "started_at": started.isoformat(),
         "finished_at": datetime.now(timezone.utc).isoformat(),
-        "result": "FAILED" if failed else "PASSED",
+        "result": "FAILED" if failed or not source_stable else "PASSED",
         "failed_suites": failed,
         "required_suites": required,
         "suite_results": {name: reports.get(name, {}).get("result", "MISSING") for name in required},
@@ -204,7 +212,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/engineering_acceptance.py
-# VERSION: v1.2.0-REVISION-BOUND-SUITE-MANIFEST
+# VERSION: v1.3.0-START-END-SOURCE-IMMUTABILITY
 # AUTHORITY BOUNDARY: Runs isolated source tests only; no EOS business rights
 # TENANT POSTURE: Synthetic test fixtures; isolated Docker RS only
 # FAIL-CLOSED POSTURE: Every selected suite must have fresh passing result evidence
