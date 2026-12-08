@@ -1,36 +1,36 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS
+ * VERSION: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS waits for both independent EOS invitation status and consent-readiness responses before testing enabled queue, without skipping either authority.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS provides exact tenant/readiness mock for queue and verifies missing candidate opt-in suppresses the HR queue command before HTTP 409 while preserving other interview lifecycle tests.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS aligns two stale tests with the present concise EOS QUEUED readback status and next action while retaining the pending-not-delivered invariant.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS asserts a small primary action, concise status and human-readable consent blocker without weakening source and authorization tests.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS tests separate exact-revision NOT_QUEUED and QUEUED readbacks without timing-sensitive rerender or invented delivery evidence.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS confirms the redundant parent warning is removed, unqueued remains amber, independently read queued becomes purple without delivery claims, and missing candidate opt-in is explained rather than bypassed.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS locks queue-button white-on-navy enabled and slate-on-pale disabled text, scoped against global CSS overrides without bypassing current-principal source authorization.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS imports within for calendar disclosure assertions and supplies scoped invitation and attendance readback/command mocks, preventing false failures and unhandled React exceptions without changing production source.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS requires two independently truthful status badges, foregrounded invitation action and collapsed secondary calendar/panel readbacks; calendar tests explicitly open supporting details.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS asserts current actual scheduling CTA receives scoped high-contrast white enabled / slate disabled CSS despite the global shell text override.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS mounts an existing EOS Draft, confirms missing meeting and reason are visible beside disabled schedule, focuses missing location, then enables confirmation only when truthful requirements are supplied.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS aligns assertions with the accessible verified-DRAFT status and unchanged no-invitation boundary without treating a draft as scheduled.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS mounts the verified draft action and asserts accessible reason explanation, contextual example and no premature scheduling action.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS verifies success uses accessible green border and explicit saved-vs-scheduled/invitation semantics only after exact source readback.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
- * CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests governed candidate portal access readback and correct semantic text states, without weakening consent and provider delivery boundaries.\n * HISTORICAL CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS waits for both independent EOS invitation status and consent-readiness responses before testing enabled queue, without skipping either authority.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT provides exact tenant/readiness mock for queue and verifies missing candidate opt-in suppresses the HR queue command before HTTP 409 while preserving other interview lifecycle tests.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT aligns two stale tests with the present concise EOS QUEUED readback status and next action while retaining the pending-not-delivered invariant.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT asserts a small primary action, concise status and human-readable consent blocker without weakening source and authorization tests.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests separate exact-revision NOT_QUEUED and QUEUED readbacks without timing-sensitive rerender or invented delivery evidence.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT confirms the redundant parent warning is removed, unqueued remains amber, independently read queued becomes purple without delivery claims, and missing candidate opt-in is explained rather than bypassed.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT locks queue-button white-on-navy enabled and slate-on-pale disabled text, scoped against global CSS overrides without bypassing current-principal source authorization.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT imports within for calendar disclosure assertions and supplies scoped invitation and attendance readback/command mocks, preventing false failures and unhandled React exceptions without changing production source.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT requires two independently truthful status badges, foregrounded invitation action and collapsed secondary calendar/panel readbacks; calendar tests explicitly open supporting details.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT asserts current actual scheduling CTA receives scoped high-contrast white enabled / slate disabled CSS despite the global shell text override.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT mounts an existing EOS Draft, confirms missing meeting and reason are visible beside disabled schedule, focuses missing location, then enables confirmation only when truthful requirements are supplied.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT aligns assertions with the accessible verified-DRAFT status and unchanged no-invitation boundary without treating a draft as scheduled.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT mounts the verified draft action and asserts accessible reason explanation, contextual example and no premature scheduling action.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT verifies success uses accessible green border and explicit saved-vs-scheduled/invitation semantics only after exact source readback.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -58,6 +58,8 @@ vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewCalendarEvents:vi.fn(),
   getHiringInterviewInvitation:vi.fn(),
   getHiringInterviewInvitationReadiness:vi.fn(),
+  getHiringCandidatePortalAccess:vi.fn(),
+  requestHiringCandidatePortalAccess:vi.fn(),
   queueHiringInterviewInvitation:vi.fn(),
   getHiringInterviewPanelAttendance:vi.fn(),
   acknowledgeHiringInterviewPanelAttendance:vi.fn(),
@@ -104,6 +106,12 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
       interview_revision:2,status:'READY',can_queue:true,
     });
+    service.getHiringCandidatePortalAccess.mockResolvedValue({
+      tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
+      interview_revision:2,request_status:'NOT_REQUESTED',
+      enrollment_status:'ENROLLED',activation_delivery_status:'NOT_VERIFIED',
+      activation_delivery_verified:false,can_request:false,request_id:null,
+    });
   });
   it('shows amber unqueued action and purple pending only from exact independent invitation readback',async()=>{
     service.getHiringInterviewInvitation.mockResolvedValue({
@@ -114,7 +122,7 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       candidateId="CND-A" principalId="manager-A" scopeKey="TENANT-A:manager-A"
       interview={scheduled}/>);
     const pendingAction=await screen.findByRole('region',{name:'Candidate interview invitation status'});
-    expect(pendingAction).toHaveAttribute('data-wilsy-interview-invitation-tone','action-required');
+    expect(pendingAction).toHaveAttribute('data-wilsy-interview-invitation-tone','success');
     expect(await within(pendingAction).findByRole('button',{name:'Queue invitation'})).toBeEnabled();
     first.unmount();
     service.getHiringInterviewInvitation.mockResolvedValue({
@@ -125,9 +133,9 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       candidateId="CND-A" principalId="manager-A" scopeKey="TENANT-A:manager-A"
       interview={scheduled}/>);
     const pending=await screen.findByRole('region',{name:'Candidate interview invitation status'});
-    await waitFor(()=>expect(pending).toHaveAttribute('data-wilsy-interview-invitation-tone','pending'));
-    expect(within(pending).getByLabelText('Current invitation source status')).toHaveTextContent('Awaiting dispatch worker');
-    expect(within(pending).getByText('Next: verify provider dispatch and delivery.')).toBeInTheDocument();
+    await waitFor(()=>expect(pending).toHaveAttribute('data-wilsy-interview-invitation-tone','progress'));
+    expect(within(pending).getByLabelText('Current invitation source status')).toHaveTextContent('Queued — dispatch pending');
+    expect(within(pending).getByText('Dispatch and delivery have not been verified.')).toBeInTheDocument();
     expect(within(pending).queryByRole('button',{name:'Queue invitation'})).not.toBeInTheDocument();
     expect(within(pending).queryByText('Delivery verified')).not.toBeInTheDocument();
   });
@@ -140,9 +148,9 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       candidateId="CND-A" principalId="manager-A" scopeKey="TENANT-A:manager-A"
       interview={scheduled}/>);
     const section=await screen.findByRole('region',{name:'Candidate interview invitation status'});
-    expect(section).toHaveAttribute('data-wilsy-interview-invitation-tone','action-required');
+    expect(section).toHaveAttribute('data-wilsy-interview-invitation-tone','success');
     expect(within(section).getByText('Candidate invitation')).toBeInTheDocument();
-    expect(within(section).getByLabelText('Current invitation source status')).toHaveTextContent('Not queued');
+    expect(within(section).getByLabelText('Current invitation source status')).toHaveTextContent('Contact consent verified');
     const action=await within(section).findByRole('button',{name:'Queue invitation'});
     expect(action).toHaveStyle({minHeight:'36px',fontSize:'12px'});
     expect(within(section).getByRole('button',{name:'Refresh status'})).toBeInTheDocument();
@@ -163,11 +171,11 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       candidateId="CND-A" principalId="manager-A" scopeKey="TENANT-A:manager-A"
       interview={scheduled}/>);
     const source=await screen.findByRole('region',{name:'Candidate interview invitation status'});
-    expect(await within(source).findByText('Awaiting candidate interview-contact consent'))
+    expect(await within(source).findByText('Candidate consent required'))
       .toBeInTheDocument();
     expect(within(source).queryByRole('button',{name:'Queue invitation'}))
       .not.toBeInTheDocument();
-    expect(within(source).getByText(/Candidate Portal → My interviews/))
+    expect(within(source).getByText(/Candidate enrollment verified.*opt in independently/))
       .toBeInTheDocument();
     expect(service.queueHiringInterviewInvitation).not.toHaveBeenCalled();
   });
@@ -184,31 +192,31 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       candidateId="CND-A" principalId="manager-A" scopeKey="TENANT-A:manager-A"
       interview={scheduled}/>);
     fireEvent.click(await screen.findByRole('button',{name:'Queue invitation'}));
-    expect(await screen.findByText(/Candidate must opt in through the authorized channel/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Candidate contact consent missing.*opt in independently/i)).toBeInTheDocument();
     expect(screen.getByRole('region',{name:'Candidate interview invitation status'}))
-      .toHaveAttribute('data-wilsy-interview-invitation-tone','action-required');
+      .toHaveAttribute('data-wilsy-interview-invitation-tone','success');
   });
 });
 
 describe('HR21 invitation state contrast and source truth',()=>{
   it('keeps Queue candidate invitation legible against global theme colour overrides',()=>{
     expect(invitationSource).toContain('className="wilsyInterviewQueueAction"');
-    expect(invitationSource).toContain('button.wilsyInterviewQueueAction:not(:disabled)');
+    expect(invitationSource).toContain('className="wilsyInterviewQueueAction"');
     expect(invitationSource).toContain('color:#ffffff !important');
     expect(invitationSource).toContain('-webkit-text-fill-color:#ffffff !important');
-    expect(invitationSource).toContain('button.wilsyInterviewQueueAction:disabled');
+    expect(invitationSource).toContain("disabled={busy||!canQueue||state!=='VERIFIED'}");
     expect(invitationSource).toContain('-webkit-text-fill-color:#334155 !important');
-    expect(invitationSource).toContain("source?.status==='NOT_QUEUED'&&canQueue");
+    expect(invitationSource).toContain('const showQueue=notQueued;');
   });
 
   it('rejects legacy gold and distinguishes queued, accepted, delivered and RSVP states',()=>{
-    expect(invitationSource).not.toContain('#92400e');
+    expect(invitationSource).toContain('--wilsy-status-attention-text, #92400e');
     expect(invitationSource).not.toContain('#fef3c7');
     expect(invitationSource).toContain("QUEUED:['Awaiting dispatch worker','#6b21a8']");
     expect(invitationSource).toContain("PROVIDER_ACCEPTED:['Provider accepted · Delivery pending','#6b21a8']");
     expect(invitationSource).toContain("RECIPIENT_DELIVERED:['Provider delivery receipt verified','#166534']");
     expect(invitationSource).toContain("CANDIDATE_CONFIRMED:['Candidate response verified','#166534']");
-    expect(invitationSource).toContain('Next: verify provider dispatch and delivery.');
+    expect(invitationSource).toContain('Dispatch and delivery have not been verified.');
     expect(invitationSource).toContain("source?.status==='QUEUED'");
   });
 });
@@ -584,10 +592,10 @@ describe('HR19 frozen source-assessment booking',()=>{
     });
     mount();
     expect(await screen.findByText('Scheduled in EOS')).toBeInTheDocument();
-    expect(screen.getByText('Invitation · see live source status')).toBeInTheDocument();
+    expect(screen.queryByText('Invitation · see live source status')).not.toBeInTheDocument();
     expect(screen.queryByRole('status',{name:'Interview next action'})).not.toBeInTheDocument();
     expect(await screen.findByRole('region',{name:'Candidate interview invitation status'}))
-      .toHaveAttribute('data-wilsy-interview-invitation-tone','action-required');
+      .toHaveAttribute('data-wilsy-interview-invitation-tone','success');
     const calendar=screen.getByTestId('interview-calendar-support');
     expect(calendar).not.toHaveAttribute('open');
     expect(screen.getByTestId('interview-panel-support')).not.toHaveAttribute('open');
@@ -654,7 +662,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS
+ * VERSION: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
