@@ -1,12 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.2.1-ISOLATED-ENGINEERING-DYNAMIC-PORTS
+VERSION: v1.3.0-NATIVE-HQ-OPERATED-ISOLATED-COMPANY
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.2.1-ISOLATED-ENGINEERING-DYNAMIC-PORTS marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
+CHANGELOG: v1.3.0-NATIVE-HQ-OPERATED-ISOLATED-COMPANY gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
+CHANGELOG: v1.3.0-NATIVE-HQ-OPERATED-ISOLATED-COMPANY marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
 SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
   platform employer IAM and Owner role, fixed argv, minimal environment.
@@ -15,17 +16,19 @@ PRODUCTION: Never mount in production; no build, Git mutation, merge or deployme
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import os
+import signal
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
 import threading
 import time
-from uuid import uuid4
 from urllib.parse import urlsplit
-
+from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
@@ -49,6 +52,13 @@ _SUITES = {
 }
 _lock = threading.Lock()
 _job: dict[str, object] | None = None
+_practice_lock = threading.RLock()
+_practice_process: subprocess.Popen | None = None
+_practice_descriptor: Path | None = None
+_practice_logfile: Path | None = None
+_practice_started_at: float = 0.0
+_practice_revision: str = ""
+_PRACTICE_TTL_SECONDS = 60 * 60
 
 
 def _admit(request: Request, context: TenantAuthorizationContext) -> None:
@@ -219,8 +229,186 @@ def start_local_hr_tests(
         return {"job": _public(_job), "production_certified": False}
 
 
+def _close_practice() -> None:
+    """Stop only the retained child and allow its trap to remove its own Mongo."""
+    global _practice_process, _practice_descriptor, _practice_logfile
+    with _practice_lock:
+        process = _practice_process
+        descriptor = _practice_descriptor
+        logfile = _practice_logfile
+        _practice_process = None
+        _practice_descriptor = None
+        _practice_logfile = None
+    if process is not None and process.poll() is None:
+        try:
+            if process.stdin:
+                process.stdin.write("\\n")
+                process.stdin.flush()
+            process.wait(timeout=35)
+        except (BrokenPipeError, OSError, subprocess.TimeoutExpired):
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+                process.wait(timeout=8)
+            except (OSError, ProcessLookupError, subprocess.TimeoutExpired):
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (OSError, ProcessLookupError):
+                    pass
+    for item in (descriptor, logfile):
+        if item and item.is_file():
+            try:
+                item.unlink()
+            except OSError:
+                pass
+
+
+atexit.register(_close_practice)
+
+
+def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
+    with _practice_lock:
+        process = _practice_process
+        descriptor_path = _practice_descriptor
+        started_at = _practice_started_at
+        revision = _practice_revision
+    if process is None:
+        return {"status": "STOPPED", "production_certified": False}, None
+    if process.poll() is not None:
+        return {"status": "FAILED", "production_certified": False}, None
+    if time.monotonic() - started_at > _PRACTICE_TTL_SECONDS:
+        threading.Thread(target=_close_practice, daemon=True).start()
+        return {"status": "EXPIRING", "production_certified": False}, None
+    if not descriptor_path or not descriptor_path.is_file():
+        return {"status": "STARTING", "production_certified": False}, None
+    try:
+        data = json.loads(descriptor_path.read_text(encoding="utf-8"))
+        origin = urlsplit(str(data.get("origin", "")))
+        roles = data.get("actors")
+        if (
+            data.get("schema") != "WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1"
+            or data.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY"
+            or data.get("production_certified") is not False
+            or data.get("source_revision") != revision
+            or origin.scheme != "http" or origin.hostname != "127.0.0.1"
+            or not origin.port or origin.username or origin.password or origin.path
+            or not str(data.get("tenant_id", "")).startswith("browser-tenant-")
+            or not isinstance(roles, dict)
+            or set(roles) != {"hr_manager", "hr_director"}
+            or not all(
+                isinstance(roles[key], dict)
+                and len(str(roles[key].get("access_token", ""))) >= 50
+                and roles[key].get("principal_id") for key in roles
+            )
+        ):
+            raise ValueError("ENGINEERING_HR_PRACTICE_DESCRIPTOR_UNTRUSTED")
+    except (OSError, ValueError, TypeError):
+        return {"status": "FAILED", "production_certified": False}, None
+    return {
+        "status": "READY",
+        "origin": data["origin"],
+        "scope": "DISPOSABLE_HR_BUSINESS_ONLY",
+        "source_revision": revision,
+        "roles": ["hr_manager", "hr_director"],
+        "production_certified": False,
+    }, data
+
+
+@router.get("/hr-company")
+def get_hr_practice_company(
+    request: Request, context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    _admit(request, context)
+    status, _ = _practice_details()
+    return status
+
+
+@router.post("/hr-company")
+def start_hr_practice_company(
+    request: Request, context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """The fixed allowlisted runner starts the real app in an isolated database."""
+    global _practice_process, _practice_descriptor, _practice_logfile
+    global _practice_started_at, _practice_revision
+    _admit(request, context)
+    with _practice_lock:
+        if _practice_process is not None and _practice_process.poll() is None:
+            raise HTTPException(status_code=409, detail="ENGINEERING_HR_COMPANY_ALREADY_RUNNING")
+        source = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=_ROOT,
+            capture_output=True, text=True, check=False, timeout=3,
+        )
+        revision = source.stdout.strip() if source.returncode == 0 else ""
+        if len(revision) != 40 or any(letter not in "0123456789abcdef" for letter in revision):
+            raise HTTPException(status_code=503, detail="ENGINEERING_SOURCE_REVISION_UNVERIFIED")
+        descriptor_fd, descriptor_name = tempfile.mkstemp(
+            prefix="wilsy-hr-practice-", suffix=".json"
+        )
+        os.close(descriptor_fd)
+        Path(descriptor_name).unlink()
+        log_fd, log_name = tempfile.mkstemp(prefix="wilsy-hr-practice-", suffix=".log")
+        safe_env = {
+            key: os.environ[key]
+            for key in ("PATH", "HOME", "VIRTUAL_ENV", "TMPDIR", "LANG")
+            if os.environ.get(key)
+        }
+        safe_env.update(
+            ENV="test", WILSY_ENV="test", WILSY_ENGINEERING_TEST_MODE="isolated",
+            WILSY_ENGINEERING_MANAGED_HR="1",
+            WILSY_ENGINEERING_PYTHON=sys.executable,
+            WILSY_ENGINEERING_SOURCE_REVISION=revision,
+            WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE=descriptor_name,
+            PYTHONPATH=str(_ROOT),
+        )
+        try:
+            with os.fdopen(log_fd, "w", encoding="utf8") as logfile:
+                proc = subprocess.Popen(
+                    ["bash", str(_ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh"),
+                     "--managed"],
+                    cwd=str(_ROOT), env=safe_env, stdin=subprocess.PIPE,
+                    stdout=logfile, stderr=subprocess.STDOUT,
+                    text=True, start_new_session=True,
+                )
+        except OSError:
+            Path(log_name).unlink(missing_ok=True)
+            raise HTTPException(status_code=503, detail="ENGINEERING_HR_PRACTICE_START_FAILED")
+        _practice_process = proc
+        _practice_descriptor = Path(descriptor_name)
+        _practice_logfile = Path(log_name)
+        _practice_started_at = time.monotonic()
+        _practice_revision = revision
+    return {"status": "STARTING", "production_certified": False}
+
+
+@router.get("/hr-company/session/{role}")
+def read_hr_practice_session(
+    role: str, request: Request,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Return only a synthetic ephemeral token for the isolated HR iframe."""
+    _admit(request, context)
+    if role not in {"hr_manager", "hr_director"}:
+        raise HTTPException(status_code=404, detail="ENGINEERING_HR_ROLE_UNKNOWN")
+    status, data = _practice_details()
+    if status["status"] != "READY" or data is None:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
+    return {
+        "role": role, "origin": status["origin"],
+        "token": data["actors"][role]["access_token"],
+        "production_certified": False,
+    }
+
+
+@router.post("/hr-company/stop")
+def stop_hr_practice_company(
+    request: Request, context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    _admit(request, context)
+    threading.Thread(target=_close_practice, daemon=True).start()
+    return {"status": "STOPPING", "production_certified": False}
+
+
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.2.1-ISOLATED-ENGINEERING-DYNAMIC-PORTS
+# VERSION: v1.3.0-NATIVE-HQ-OPERATED-ISOLATED-COMPANY
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
