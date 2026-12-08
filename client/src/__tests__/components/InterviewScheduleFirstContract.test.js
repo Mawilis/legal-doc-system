@@ -1,17 +1,17 @@
 /**
  * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
- * VERSION: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT
+ * VERSION: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT checks a restrained status stripe, accessible compact source label and 36px primary action instead of the former oversized amber presentation card.
- * CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT prohibits duplicate static invitation warning and requires consent-gated invitation child state, amber until queued, purple pending, independently verified green delivery.
- * CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT enforces separate EOS scheduled and unverified invitation labels, with provider and own attendance in secondary expandable evidence sections.
- * CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT prevents false-green undelivered invitations, checks exception priority, pending action colors and scoped contrast overrides while retaining exact EOS authority.
- * CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT locks readable disabled Save and inline future/start/end duration checks without relying on native form validation alone.
- * CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
- * CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
- * CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
+ * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT updates obsolete banner/badge assertions to verify the actual mandated semantic foreground and separate onboarding, consent and dispatch authority; no production gate weakened.\n * HISTORICAL CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT checks a restrained status stripe, accessible compact source label and 36px primary action instead of the former oversized amber presentation card.
+ * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT prohibits duplicate static invitation warning and requires consent-gated invitation child state, amber until queued, purple pending, independently verified green delivery.
+ * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT enforces separate EOS scheduled and unverified invitation labels, with provider and own attendance in secondary expandable evidence sections.
+ * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT prevents false-green undelivered invitations, checks exception priority, pending action colors and scoped contrast overrides while retaining exact EOS authority.
+ * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT locks readable disabled Save and inline future/start/end duration checks without relying on native form validation alone.
+ * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
+ * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
+ * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
+ * CHANGELOG: v1.11.0-CANDIDATE-ACCESS-SEMANTIC-SOURCE-CONTRACT guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
  * HISTORICAL CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
  *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
  * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
@@ -35,11 +35,13 @@ describe('HR interview source-driven status priority and readable colors', () =>
     expect(operations).not.toContain('data-testid="interview-next-action"');
     expect(operations).not.toContain('Next action · Review candidate invitation and consent');
     expect(operations).toContain('<HrInterviewInvitationStatus');
-    expect(invitation).toContain("source?.status==='NOT_QUEUED'&&canQueue");
+    expect(invitation).toContain('const showQueue=notQueued;');
     expect(invitation).toContain("data-wilsy-interview-invitation-tone");
-    expect(invitation).toContain("'pending':'action-required'");
+    expect(invitation).toContain("const tone=errorState?'danger'");
     expect(operations).toContain('Scheduled in EOS');
-    expect(operations).toContain('Invitation · see live source status');
+    expect(operations).not.toContain('Invitation · see live source status');
+    expect(invitation).toContain('Candidate portal access not established');
+    expect(invitation).toContain('Request portal access setup');
     expect(operations).toContain('interview-calendar-support');
     expect(operations).toContain('interview-panel-support');
     expect(operations).toContain('EOS source reference and revision');
@@ -47,9 +49,10 @@ describe('HR interview source-driven status priority and readable colors', () =>
   });
   it('only turns candidate invitation green after genuine recipient delivery', () => {
     expect(invitation).toContain("['RECIPIENT_DELIVERED','CANDIDATE_CONFIRMED']");
-    expect(invitation).toContain("['DELIVERY_FAILED','RECONCILIATION_REQUIRED','CANDIDATE_DECLINED']");
+    expect(invitation).toContain("['DELIVERY_FAILED','RECONCILIATION_REQUIRED','CANCELLED',");
     expect(invitation).toContain("data-wilsy-interview-invitation-tone=");
-    expect(invitation).toContain("borderLeft:'4px solid '+invitationTone.border");
+    expect(invitation).not.toContain("borderLeft:'4px solid '+invitationTone.border");
+    expect(invitation).toContain('data-wilsy-status-family={tone}');
     expect(invitation).toContain("minHeight:36,fontSize:12");
     expect(invitation).toContain("aria-label=\"Current invitation source status\"");
     expect(invitation).toContain("onClick={()=>void queue()}");
@@ -67,12 +70,12 @@ describe('HR interview source-driven status priority and readable colors', () =>
     expect(attendance).toContain("onClick={()=>void act(status)}");
   });
   it('overrides legacy global important text styles only in verified status regions', () => {
-    expect(operations).toContain('[data-wilsy-interview-invitation-tone="action-required"] strong');
-    expect(operations).toContain('[data-wilsy-interview-invitation-tone="exception"] strong');
-    expect(operations).toContain('[data-wilsy-interview-invitation-tone="verified"] strong');
-    expect(operations).toContain('-webkit-text-fill-color:#713f12 !important');
-    expect(operations).toContain('-webkit-text-fill-color:#991b1b !important');
-    expect(operations).toContain('-webkit-text-fill-color:#14532d !important');
+    expect(operations).toContain('[data-wilsy-status-family="attention"]');
+    expect(operations).toContain('[data-wilsy-status-family="danger"]');
+    expect(operations).toContain('[data-wilsy-status-family="success"]');
+    expect(operations).toContain('--wilsy-status-attention-text, #92400e');
+    expect(operations).toContain('--wilsy-status-danger-text, #991b1b');
+    expect(operations).toContain('--wilsy-status-success-text, #166534');
   });
 });
 
