@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.38.1-INTERVIEW-SECONDARY-TOOLS-AT-END
+ * VERSION: v1.39.0-INTERVIEW-CONTEXTUAL-COPY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.39.0-INTERVIEW-CONTEXTUAL-COPY replaces repetitive interview instructions with concise stage-aware action copy; collapses secondary guidance while preserving reason validation and EOS gates.
  * CHANGELOG: v1.38.1-INTERVIEW-SECONDARY-TOOLS-AT-END colors verified booking, informational revision, pending delivery and independent approval guidance by semantic foreground; removes duplicate invitation badge.
  * CHANGELOG: v1.38.1-INTERVIEW-SECONDARY-TOOLS-AT-END moves session-specific audited reason and lifecycle actions immediately below Manage interview, ahead of invitation/provider disclosures; makes the active action explicit, accessible and visually grouped without changing EOS authorization or transitions.
  * CHANGELOG: v1.38.1-INTERVIEW-SECONDARY-TOOLS-AT-END restores the scheduling-prerequisites div and the surrounding action section closing tags; retains immediate action-panel order without altering EOS transitions.
@@ -1077,15 +1078,14 @@ export default function HrInterviewOperationsWorkspace({
             <div style={{display:'grid',gap:4}}>
               <h4 style={{margin:0,fontSize:16,fontWeight:800,color:'#142b49',
                 WebkitTextFillColor:'#142b49'}}>Conduct and assess interview</h4>
-              <p style={{margin:0,fontSize:13,lineHeight:1.5,color:'#334155',
-                WebkitTextFillColor:'#334155'}}>
-                {record.status==='SCHEDULED'
-                  ? 'Next: record internal confirmation only after the real interview arrangement has been independently verified. Candidate invitation and calendar synchronization are separate.'
-                  : record.status==='CONFIRMED'
-                    ? 'Next: start the actual interview only when it begins. Scheduling and internal confirmation are not attendance evidence.'
-                    : record.status==='IN_PROGRESS'
-                      ? 'Next: record the verified interview outcome and assigned panel assessments. A panel recommendation is not the final selection decision.'
-                      : 'Record only the independently verified action. EOS will retain the reason and enforce this session’s permissions.'}
+              <p data-testid="interview-contextual-next-action"
+                style={{margin:0,fontSize:13,lineHeight:1.4,color:'#334155',WebkitTextFillColor:'#334155'}}>
+                {editMode ? 'Reschedule — record the verified change.'
+                  : record.status==='SCHEDULED' ? 'Scheduled — confirm arrangements.'
+                  : record.status==='CONFIRMED' ? 'Confirmed — start when the interview begins.'
+                  : record.status==='IN_PROGRESS' ? 'In progress — record the outcome.'
+                  : record.status==='DRAFT' ? 'Draft — complete scheduling.'
+                  : 'Choose an interview action.'}
               </p>
             </div>
             {record.status==='DRAFT' && form.interview_type==='PANEL' && panelPicker}
@@ -1103,24 +1103,8 @@ export default function HrInterviewOperationsWorkspace({
               </label>}
             <label style={{fontSize:14,fontWeight:750,color:ink}}>
               Reason for this interview action *
-              <span id="wilsy-interview-action-reason-help"
-                style={{display:'block',fontSize:13,fontWeight:500,color:'#334155',
-                  WebkitTextFillColor:'#334155',lineHeight:1.5,margin:'6px 0'}}>
-                Explain why you are making this change. EOS stores your reason with the
-                interview decision for accountability and audit. It is not a meeting link.
-              </span>
-              <span style={{display:'block',fontSize:12,fontWeight:650,color:'#284461',
-                WebkitTextFillColor:'#284461',marginBottom:7}}>
-                {record.status==='DRAFT'
-                  ? 'Example: Approved assessment and interview arrangements confirmed; schedule this session.'
-                  : editMode ? 'Example: Interview time changed after the authorized panel confirmed availability.'
-                  : record.status==='SCHEDULED'
-                    ? 'Example: Interview time and participants independently confirmed.'
-                    : 'Example: Recording the verified interview lifecycle outcome.'}
-              </span>
               <input ref={nextActionRef} required maxLength={120} style={field}
                 aria-label="Action reason"
-                aria-describedby="wilsy-interview-action-reason-help"
                 placeholder={record.status==='DRAFT'
                   ? 'Why is this interview ready to schedule?'
                   : editMode ? 'Why is the interview being rescheduled?'
@@ -1239,20 +1223,23 @@ export default function HrInterviewOperationsWorkspace({
             </button>
           </div>
         </details>}
-      <div aria-label="Independent interview evidence boundaries" style={{display:'flex',gap:9,flexWrap:'wrap',alignItems:'center',fontSize:12}}>
+      <details style={{fontSize:12}}>
+        <summary style={{cursor:'pointer',fontWeight:650,color:'#334155'}}>Interview evidence guidance</summary>
+        <div aria-label="Independent interview evidence boundaries" style={{display:'flex',gap:9,flexWrap:'wrap',alignItems:'center',fontSize:12,marginTop:8}}>
         <span data-wilsy-status-family="attention" style={{fontWeight:650,color:'var(--wilsy-status-attention-text, #92400e)',WebkitTextFillColor:'var(--wilsy-status-attention-text, #92400e)'}}>
           Scheduling does not verify invitation delivery.
         </span>
         <span data-wilsy-status-family="neutral" style={{color:'var(--wilsy-status-neutral-text, #334155)',WebkitTextFillColor:'var(--wilsy-status-neutral-text, #334155)'}}>
           Interview scoring, selection, offer approval and employment require separate governed decisions.
         </span>
-      </div>
+        </div>
+      </details>
     </section>
   );
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.38.1-INTERVIEW-SECONDARY-TOOLS-AT-END
+ * VERSION: v1.39.0-INTERVIEW-CONTEXTUAL-COPY
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
