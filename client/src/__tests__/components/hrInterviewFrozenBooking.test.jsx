@@ -1,34 +1,35 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS
+ * VERSION: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS aligns two stale tests with the present concise EOS QUEUED readback status and next action while retaining the pending-not-delivered invariant.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS asserts a small primary action, concise status and human-readable consent blocker without weakening source and authorization tests.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS tests separate exact-revision NOT_QUEUED and QUEUED readbacks without timing-sensitive rerender or invented delivery evidence.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS confirms the redundant parent warning is removed, unqueued remains amber, independently read queued becomes purple without delivery claims, and missing candidate opt-in is explained rather than bypassed.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS locks queue-button white-on-navy enabled and slate-on-pale disabled text, scoped against global CSS overrides without bypassing current-principal source authorization.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS imports within for calendar disclosure assertions and supplies scoped invitation and attendance readback/command mocks, preventing false failures and unhandled React exceptions without changing production source.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS requires two independently truthful status badges, foregrounded invitation action and collapsed secondary calendar/panel readbacks; calendar tests explicitly open supporting details.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS asserts current actual scheduling CTA receives scoped high-contrast white enabled / slate disabled CSS despite the global shell text override.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS mounts an existing EOS Draft, confirms missing meeting and reason are visible beside disabled schedule, focuses missing location, then enables confirmation only when truthful requirements are supplied.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS aligns assertions with the accessible verified-DRAFT status and unchanged no-invitation boundary without treating a draft as scheduled.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS mounts the verified draft action and asserts accessible reason explanation, contextual example and no premature scheduling action.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS verifies success uses accessible green border and explicit saved-vs-scheduled/invitation semantics only after exact source readback.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
- * CHANGELOG: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST provides exact tenant/readiness mock for queue and verifies missing candidate opt-in suppresses the HR queue command before HTTP 409 while preserving other interview lifecycle tests.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST aligns two stale tests with the present concise EOS QUEUED readback status and next action while retaining the pending-not-delivered invariant.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST asserts a small primary action, concise status and human-readable consent blocker without weakening source and authorization tests.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST tests separate exact-revision NOT_QUEUED and QUEUED readbacks without timing-sensitive rerender or invented delivery evidence.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST confirms the redundant parent warning is removed, unqueued remains amber, independently read queued becomes purple without delivery claims, and missing candidate opt-in is explained rather than bypassed.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST locks queue-button white-on-navy enabled and slate-on-pale disabled text, scoped against global CSS overrides without bypassing current-principal source authorization.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST imports within for calendar disclosure assertions and supplies scoped invitation and attendance readback/command mocks, preventing false failures and unhandled React exceptions without changing production source.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST requires two independently truthful status badges, foregrounded invitation action and collapsed secondary calendar/panel readbacks; calendar tests explicitly open supporting details.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST asserts current actual scheduling CTA receives scoped high-contrast white enabled / slate disabled CSS despite the global shell text override.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST mounts an existing EOS Draft, confirms missing meeting and reason are visible beside disabled schedule, focuses missing location, then enables confirmation only when truthful requirements are supplied.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST aligns assertions with the accessible verified-DRAFT status and unchanged no-invitation boundary without treating a draft as scheduled.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST mounts the verified draft action and asserts accessible reason explanation, contextual example and no premature scheduling action.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST verifies success uses accessible green border and explicit saved-vs-scheduled/invitation semantics only after exact source readback.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST mounts the production-shaped EOS 422 details array and asserts precise stale server schema feedback at Save, preserving date and no invented receipt.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST includes booking dates, panel and approved rubric in the verified mock receipt rather than inventing a source row with no booking payload.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST verifies wall-clock time becomes timezone-aware UTC ISO, EOS source 503 is surfaced beside Save and entered values survive refusal.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST verifies save errors are shown adjacent to submit, datetime fields survive validation refusal, and exact-child readback completes without dependence on stale index pages.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST checks missing backend route diagnosis and current-panel retry, independently of unscheduled draft creation.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST confirms that incomplete panel scheduling intent persists as DRAFT without guessing identity, while the actual schedule transition is independently gated by EOS.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST tests real EOS drafts without fabricated meeting links and updated user-facing labels. Panel booking still requires independently current eligibility.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST fixes the stale-empty mocked EOS listing after successful draft creation and requires the actual next scheduling reason/disabled confirmation to render; no fabricated lifecycle transition.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST verifies exact IAM-named reviewer checkbox selection reaches the source-owned booking payload, while no eligible directory member prevents panel creation.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST confirms the selected technical type reaches the real EOS booking command, approved plan stays linked, and panel drafts fail closed without authorized named reviewers.
+ * CHANGELOG: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST verifies one approved plan is automatically selected, absence blocks booking and the HR source command preserves exact plan fingerprint.\n * HISTORICAL CHANGELOG: v1.6.0-HR21-VERIFIED-PROVIDER-STATE-UX-CERT verifies authoritative provider readback is distinct from invitation and RSVP claims; verifies source denial remains visible.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-CALENDAR-STATUS-READBACK-CERT keeps frozen booking tests aligned with the authorized calendar status source, never equating event custody with invitation or RSVP.
  * HISTORICAL CHANGELOG: v1.4.0-HR21-INVITATION-STATUS-TRUTH-CERT blocks reintroduced gold invitations and requires queued/provider/delivery/RSVP source-truth status separation.\n * HISTORICAL CHANGELOG: v1.3.0-HR21-ACTIONABLE-PANEL-COLLISION-ACCEPTANCE certifies collision denial copy, red failure semantics and no invented provider/candidate confirmation.\n * HISTORICAL CHANGELOG: v1.2.0-HR20-ACTION-FIRST-STANDARDS-ACCEPTANCE certifies an absent approved plan shows actionable approval first and no unsaveable booking form.
  * HISTORICAL CHANGELOG: v1.1.1-HR20-APPROVED-PLAN-ACCESSIBLE-LABEL matches the accessible approved-plan label with its inline explanatory help when no plan exists, preserving denial.
@@ -55,6 +56,7 @@ vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewSessions:vi.fn(),
   getHiringInterviewCalendarEvents:vi.fn(),
   getHiringInterviewInvitation:vi.fn(),
+  getHiringInterviewInvitationReadiness:vi.fn(),
   queueHiringInterviewInvitation:vi.fn(),
   getHiringInterviewPanelAttendance:vi.fn(),
   acknowledgeHiringInterviewPanelAttendance:vi.fn(),
@@ -97,6 +99,10 @@ describe('HR21 source-owned invitation warning resolution',()=>{
   };
   beforeEach(()=>{
     vi.clearAllMocks();
+    service.getHiringInterviewInvitationReadiness.mockResolvedValue({
+      tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
+      interview_revision:2,status:'READY',can_queue:true,
+    });
   });
   it('shows amber unqueued action and purple pending only from exact independent invitation readback',async()=>{
     service.getHiringInterviewInvitation.mockResolvedValue({
@@ -141,6 +147,28 @@ describe('HR21 source-owned invitation warning resolution',()=>{
     expect(within(section).getByRole('button',{name:'Refresh status'})).toBeInTheDocument();
     expect(within(section).getByText('Consent and delivery evidence')).toBeInTheDocument();
     expect(within(section).queryByText(/Action required/)).not.toBeInTheDocument();
+  });
+
+  it('blocks HR queue before a POST when EOS says candidate contact consent is missing',async()=>{
+    service.getHiringInterviewInvitation.mockResolvedValue({
+      tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
+      interview_revision:2,status:'NOT_QUEUED',
+    });
+    service.getHiringInterviewInvitationReadiness.mockResolvedValueOnce({
+      tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
+      interview_revision:2,status:'CANDIDATE_CONSENT_REQUIRED',can_queue:false,
+    });
+    render(<HrInterviewInvitationStatus tenantId={tenant}
+      candidateId="CND-A" principalId="manager-A" scopeKey="TENANT-A:manager-A"
+      interview={scheduled}/>);
+    const source=await screen.findByRole('region',{name:'Candidate interview invitation status'});
+    expect(await within(source).findByText('Awaiting candidate interview-contact consent'))
+      .toBeInTheDocument();
+    expect(within(source).queryByRole('button',{name:'Queue invitation'}))
+      .not.toBeInTheDocument();
+    expect(within(source).getByText(/Candidate Portal → My interviews/))
+      .toBeInTheDocument();
+    expect(service.queueHiringInterviewInvitation).not.toHaveBeenCalled();
   });
 
   it('reports real consent and enrollment blockers without claiming queue success',async()=>{
@@ -217,6 +245,10 @@ describe('HR19 frozen source-assessment booking',()=>{
       offset:0,has_more:false,next_offset:null,
     });
     service.getHiringInterviewCalendarEvents.mockResolvedValue({scope:'CURRENT_INTERVIEW_EVENT_JOBS',limit:20,has_more:false,items:[]});
+    service.getHiringInterviewInvitationReadiness.mockResolvedValue({
+      tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
+      interview_revision:2,status:'READY',can_queue:true,
+    });
     service.getHiringInterviewInvitation.mockResolvedValue({
       invitation_id:'INV-TEST', interview_revision:1, status:'NOT_QUEUED', revision:1,
     });
@@ -621,7 +653,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.26.0-COMPACT-INVITATION-TRUTH-ASSERTIONS
+ * VERSION: v1.27.0-INDEPENDENT-CONSENT-READINESS-TEST
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
