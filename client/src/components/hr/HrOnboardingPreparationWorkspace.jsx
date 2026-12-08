@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Governed Onboarding Preparation Workbench
- * VERSION: v1.1.0-HR11-TENANT-ROW-ISOLATION
+ * VERSION: v1.2.0-ONBOARDING-EMPTY-HANDOFF-SEMANTIC
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Execute authorized non-admission preparation work against approved
  *          Python EOS offers and source-owned readiness records.
@@ -8,8 +8,9 @@
  * COLLABORATION / OWNERSHIP: Mounted from HrDashboard in the current People
  *                            capacity; hrService transports EOS commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG:
- *   v1.1.0-HR11-TENANT-ROW-ISOLATION hides any offer row whose own tenant identity differs from the authenticated scope, even if the page envelope is otherwise accepted.
+ * CHANGELOG: v1.2.0-ONBOARDING-EMPTY-HANDOFF-SEMANTIC replaces dead-end empty onboarding with source-truth next actions to Hiring and Offers, makes blockers and preparation states readable in the mandated semantic foreground, and distinguishes employee identity/offer acceptance from candidate portal identity.
+ * HISTORICAL CHANGELOG:
+ *   v1.2.0-ONBOARDING-EMPTY-HANDOFF-SEMANTIC hides any offer row whose own tenant identity differs from the authenticated scope, even if the page envelope is otherwise accepted.
  *   v1.0.0-HR11-SOURCE-VERIFIED-PREPARATION — Loads source offer pages on
  *   demand, selects preparable offers, verifies idempotent preparation and
  *   operational tasks by exact EOS readback, and displays blocked admission.
@@ -45,7 +46,7 @@ const code = error => {
 };
 const empty = () => ({status:'IDLE',detail:'',offer:null,plan:null});
 
-export default function HrOnboardingPreparationWorkspace({tenantId,scopeKey}) {
+export default function HrOnboardingPreparationWorkspace({tenantId,scopeKey,onOpenHiring,onOpenOffers}) {
   const [offers,setOffers] = useState({status:'PENDING',items:[],total:null,offset:0,hasMore:false});
   const [selected,setSelected] = useState(empty);
   const [task,setTask] = useState('');
@@ -199,11 +200,29 @@ export default function HrOnboardingPreparationWorkspace({tenantId,scopeKey}) {
     </header>
     {offers.status==='PENDING' && <p role="status" className="text-sm text-slate-700">Checking authorized offers…</p>}
     {offers.status==='AUTH_REQUIRED' && <p role="alert" className="text-sm text-slate-800">Authentication required to read onboarding offers.</p>}
-    {offers.status==='DENIED' && <p role="alert" className="text-sm text-slate-800">Your current capacity cannot access onboarding offers.</p>}
-    {offers.status==='UNAVAILABLE' && <p role="status" className="text-sm text-slate-800">The authorized offer source is unavailable; no empty result is assumed.</p>}
+    {offers.status==='DENIED' && <p role="alert" className="text-sm font-semibold text-red-800">Your current capacity cannot access onboarding offers.</p>}
+    {offers.status==='UNAVAILABLE' && <p role="status" className="text-sm font-semibold text-red-800">The authorized offer source is unavailable; no empty result is assumed.</p>}
     {offers.status==='VERIFIED' && <>
       <p className="mb-3 text-xs font-medium text-slate-600">Verified offer page · {offers.total} total offers · {offers.items.length} records on this page</p>
-      {available.length===0 && <p role="status" className="py-3 text-sm text-slate-700">No approved or sent offers are present on this verified page. There is no preparation to start here.</p>}
+      {available.length===0 && <div aria-label="Onboarding next authorized work" className="py-3">
+        <p role="status" data-wilsy-status-family="attention"
+          className="text-sm font-semibold" style={{color:'var(--wilsy-status-attention-text, #92400e)',WebkitTextFillColor:'var(--wilsy-status-attention-text, #92400e)'}}>
+          No approved or sent offers are available for onboarding preparation on this verified page.
+        </p>
+        <p className="mt-1 text-sm text-slate-800">
+          Complete the recorded interview, independently authorized candidate selection and reference checks before preparing an offer. An interview pass is not an employment admission or an IAM grant.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {typeof onOpenHiring==='function'&&<button type="button" onClick={onOpenHiring}
+            className="min-h-10 rounded-lg border border-blue-700 bg-blue-800 px-3 text-sm font-semibold text-white">
+            Continue candidate interviews
+          </button>}
+          {typeof onOpenOffers==='function'&&<button type="button" onClick={onOpenOffers}
+            className="min-h-10 rounded-lg border border-blue-700 bg-white px-3 text-sm font-semibold text-blue-900">
+            Open governed offers
+          </button>}
+        </div>
+      </div>}
       <div className="grid gap-2">{available.map(offer=><div key={offer.offer_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
         <div><strong className="block text-sm text-slate-900">{offer.offer_id}</strong>
           <p className="mt-1 text-xs text-slate-600">Candidate {offer.candidate_id} · {offer.status} · Revision {offer.revision}</p></div>
@@ -245,9 +264,12 @@ export default function HrOnboardingPreparationWorkspace({tenantId,scopeKey}) {
         </form>}
         <h4 className="mt-5 text-sm font-bold text-slate-900">Admission gates — not authorized</h4>
         <div className="mt-2 grid gap-2">{GATES.map(([key,label])=><p key={key} className="flex justify-between rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-800">
-          <span>{label}</span><strong>{selected.plan.admission_gates[key]==='BLOCKED'?'Blocked':'Source state invalid'}</strong>
+          <span>{label}</span><strong data-wilsy-status-family="danger"
+            style={{color:'var(--wilsy-status-danger-text, #991b1b)',WebkitTextFillColor:'var(--wilsy-status-danger-text, #991b1b)'}}>
+            {selected.plan.admission_gates[key]==='BLOCKED'?'Blocked — independent verification required':'Source state invalid'}
+          </strong>
         </p>)}</div>
-        <p className="mt-3 text-sm text-slate-700">Operational readiness cannot bypass independent identity proof, signed offer acceptance or authorized employee admission.</p>
+        <p className="mt-3 text-sm text-slate-700">Employee IAM is issued only after independent identity proof, accepted and executed agreement custody, authorized employee admission and least-privilege tenant role assignment. The WILSY OS Founder compensating review is not a default entitlement for paying tenants.</p>
       </>}
     </div>}
   </section>;
@@ -255,7 +277,7 @@ export default function HrOnboardingPreparationWorkspace({tenantId,scopeKey}) {
 
 /*
  * ARTIFACT: client/src/components/hr/HrOnboardingPreparationWorkspace.jsx
- * VERSION: v1.1.0-HR11-TENANT-ROW-ISOLATION
+ * VERSION: v1.2.0-ONBOARDING-EMPTY-HANDOFF-SEMANTIC
  * AUTHORITY BOUNDARY: Client display/transport only; EOS owns all HR authority.
  * TENANT POSTURE: Authenticated scope and stale-network checks; no fallback.
  * FAIL-CLOSED POSTURE: Source denial/uncertainty never renders fabricated success.
