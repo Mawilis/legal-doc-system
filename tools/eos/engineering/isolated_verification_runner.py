@@ -1,6 +1,7 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.2.0-INTERVIEW-PROVIDER-BLOCKED-PROOF
+VERSION: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF
+CHANGELOG: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Run explicit existing repository test suites from a constrained subprocess
          and record actual outcome evidence; never invent production certification.
@@ -8,8 +9,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.2.0-INTERVIEW-PROVIDER-BLOCKED-PROOF expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
-CHANGELOG: v1.2.0-INTERVIEW-PROVIDER-BLOCKED-PROOF adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
+CHANGELOG: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
+CHANGELOG: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
 HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ISOLATED-SUITES expanded source module scenarios.
 HISTORICAL CHANGELOG: v1.0.0-ISOLATED-SUITE-EXECUTION introduces an allowlisted, report-producing
            local development runner with opt-in isolated Mongo certification.
@@ -17,7 +18,7 @@ COMPLIANCE: AGENTS.md; status-colour mandate; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Whitelisted subprocess environment, sanitized output,
                              no process secrets or applicant records in reports.
 TENANT BOUNDARY: Synthetic unit fixtures only; Mongo suite requires local isolated
-                 replica-set on port 27018 and a disposable database.
+                 replica-set on port 27019 and a disposable database.
 AUTHORITY BOUNDARY: Test command has no EOS production authorization and never
                     generates candidate attendance, employee IAM or valid consent.
 FINANCIAL AUTHORITY BOUNDARY: No payment, invoice or settlement execution.
@@ -40,7 +41,7 @@ from typing import Final
 from urllib.parse import urlsplit
 
 
-VERSION: Final[str] = "v1.2.0-INTERVIEW-PROVIDER-BLOCKED-PROOF"
+VERSION: Final[str] = "v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -83,7 +84,7 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
         "tests/integration/test_hr19_candidate_portal_access_real_mongo.py",
     ),
 }
-ISOLATED_MONGO_PORT: Final[int] = 27018
+ISOLATED_MONGO_PORT: Final[int] = 27019
 MAX_OUTPUT: Final[int] = 12000
 
 
@@ -201,7 +202,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="WILSY OS isolated engineering suite runner")
     parser.add_argument("--list", action="store_true", help="List source-owned test suites")
     parser.add_argument("--suite", choices=sorted(SUITES))
-    parser.add_argument("--mongo-uri", default=None, help="Loopback Mongo RS at port 27018 only")
+    parser.add_argument("--mongo-uri", default=None, help="Loopback Mongo RS at port 27019 only")
     args = parser.parse_args(argv)
     if args.list:
         print(json.dumps({"schema": "WILSY-ENGINEERING-SUITES/V1", "suites": SUITES}, indent=2))
@@ -228,7 +229,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.2.0-INTERVIEW-PROVIDER-BLOCKED-PROOF
+# VERSION: v1.2.1-INTERVIEW-PROVIDER-BLOCKED-PROOF
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
