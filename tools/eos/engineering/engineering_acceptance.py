@@ -1,13 +1,14 @@
 """
 TITLE: WILSY OS Engineering Local Acceptance Orchestrator.
-VERSION: v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE
+VERSION: v1.0.1-REPOSITORY-DIRECT-EXECUTION
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Execute every allowlisted synthetic module test, optionally attest
   dedicated disposable replica-set integration, and produce a truthful run bundle.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/engineering_acceptance.py
 COLLABORATION / OWNERSHIP: EOS Engineering tests retain source authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE orchestrates exact
+CHANGELOG: v1.0.1-REPOSITORY-DIRECT-EXECUTION restores canonical import resolution when invoked as a script on the Mac.
+HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE orchestrates exact
   source suites, verifies actual test outcomes, and records content digests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No external API access, secrets or synthetic PII.
@@ -28,10 +29,15 @@ import sys
 import tempfile
 from uuid import uuid4
 
+# When invoked by its absolute file path from macOS, Python inserts only this
+# script directory. Explicitly restore the verified repository root for imports.
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from tools.eos.engineering import isolated_verification_runner as lab
 
-VERSION = "v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE"
-ROOT = Path(__file__).resolve().parents[3]
+VERSION = "v1.0.1-REPOSITORY-DIRECT-EXECUTION"
 MONGO_SCRIPT = ROOT / "tools/eos/engineering/run_isolated_mongo_verification.sh"
 OUTPUT_ROOT = Path(tempfile.gettempdir()) / "wilsy-engineering-acceptance"
 
@@ -169,7 +175,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/engineering_acceptance.py
-# VERSION: v1.0.0-ENGINEERING-ONE-COMMAND-ACCEPTANCE
+# VERSION: v1.0.1-REPOSITORY-DIRECT-EXECUTION
 # AUTHORITY BOUNDARY: Runs isolated source tests only; no EOS business rights
 # TENANT POSTURE: Synthetic test fixtures; isolated Docker RS only
 # FAIL-CLOSED POSTURE: Every selected suite must have fresh passing result evidence
