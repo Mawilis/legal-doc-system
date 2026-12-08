@@ -1,9 +1,18 @@
 """Direct certificate for WILSY OS CRM Lead durable Mongo registry.
 
 TITLE: WILSY OS CRM Lead Durable Registry Direct Certificate
-VERSION: v1.1.0-CRM-OWNER-ACTION-INDEX-CERT
-CHANGELOG: v1.1.0-CRM-OWNER-ACTION-INDEX-CERT verifies the current registry runtime version and the tenant-owner-status-due-date index without weakening existing tenant or replay checks.
+VERSION: v1.1.1-CRM-SOVEREIGN-CERT-INTEGRITY
+CHANGELOG: v1.1.1-CRM-SOVEREIGN-CERT-INTEGRITY verifies the current registry runtime version and the tenant-owner-status-due-date index without weakening existing tenant or replay checks.
 AUTHORITY: Wilsy OS Core Governance
+EPITOME: Certifies durable tenant-scoped CRM lead registry persistence, indexes, replay and corruption denial.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_crm_lead_registry.py
+COLLABORATION / OWNERSHIP: CRM persistence source and direct registry certificate.
+CERTIFICATION / UPDATE DATE: 2026-12-08
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic test leads, no external identities or credentials.
+TENANT BOUNDARY: Exact tenant-owned records, no global fallback.
+AUTHORITY BOUNDARY: Tests only; no new CRM or financial execution permissions.
+CHANGELOG: v1.1.1-CRM-SOVEREIGN-CERT-INTEGRITY completes mandatory sovereign test metadata without relaxing registry, tenant or deterministic index checks.
 PURPOSE:
     Freeze the durable persistence contract for canonical CRM Lead truth before
     implementation exists.
@@ -451,7 +460,7 @@ def test_registry_exposes_no_transaction_or_financial_execution_methods() -> Non
 # =============================================================================
 # WILSY OS SOVEREIGN TEST ARTIFACT SEAL
 # ARTIFACT: test_crm_lead_registry.py
-# VERSION: v1.1.0-CRM-OWNER-ACTION-INDEX-CERT
+# VERSION: v1.1.1-CRM-SOVEREIGN-CERT-INTEGRITY
 # AUTHORITY BOUNDARY: direct durable CRM Lead registry contract only
 # TENANT POSTURE: exact tenant scope; no MASTER/global/root/default fallback
 # TRANSACTION POSTURE: caller owns session and transaction lifecycle
