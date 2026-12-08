@@ -7,8 +7,9 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS
-CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
+VERSION: v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT
+CHANGELOG: v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT aligns the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
+HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
 HISTORICAL CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE prevents production startup when canonical persistence bootstrap is unavailable.
 HISTORICAL CHANGELOG: v1.74.0-TESTABLE-PRODUCTION-AUTHORITY-GATE requires source-backed System Services and separately provisioned Legal reconciliation runtime on production startup.
 HISTORICAL CHANGELOG: v1.73.1-PRODUCTION-MODE-GATE-CONSISTENCY uses the canonical WILSY_ENV/ENV production-mode decision for mandatory authority gates.
@@ -421,7 +422,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.60.0-M03-HR03-ORGANIZATION-LIFECYCLE-COMPOSITION"
+VERSION = "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -1458,7 +1459,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS
+# VERSION: v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
