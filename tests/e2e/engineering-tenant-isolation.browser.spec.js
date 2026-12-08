@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.1.1-HR-BUSINESS-WRITE-BOUNDARY
+ * VERSION: v1.2.0-DISPOSABLE-HR-MANAGER-DIRECTOR-BROWSER
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
  *   tenant, while source-owned delivery stays accessible and readable.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: Canonical L8-8M EOS/Playwright browser fixture,
  *   Headquarters Engineering view and tenant authorization.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.2.0-DISPOSABLE-HR-MANAGER-DIRECTOR-BROWSER tests the real People app in separate authenticated HR Manager and HR Director sessions from the disposable company, retaining a no-business-writes boundary. Screen availability alone does not certify the hire-to-exit lifecycle.
  * CHANGELOG: v1.1.1-HR-BUSINESS-WRITE-BOUNDARY excludes unrelated telemetry transport from the no-HR-business-write assertion while still rejecting HR/employee and workforce command writes during read-only route inspection.
  * CHANGELOG: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE certifies today's source-backed Engineering task-first labels and reads actual synthetic Hiring, Offers and Onboarding browser routes without business writes; module page presence is not a hire-to-exit lifecycle pass.
  * CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER independently gates
@@ -138,8 +139,60 @@ test('HR entry routes render within disposable tenant without business writes', 
   } finally { await context.close(); }
 });
 
+
+for (const [actorKey, roleLabel] of [
+  ['hr_manager','HR Manager'],
+  ['hr_director','HR Director'],
+]) {
+  test(`disposable ${roleLabel} accesses actual People workspace with isolated IAM`, async ({browser}) => {
+    const actor=state.actors[actorKey];
+    if (!actor?.access_token || actor.business_role !== 'tenant_'+actorKey) {
+      throw new Error('ENGINEERING_HR_TEST_BUSINESS_ROLE_NOT_ADMITTED');
+    }
+    const context=await browser.newContext({
+      viewport:{width:1440,height:900},
+      timezoneId:'Africa/Johannesburg',
+    });
+    const page=await context.newPage();
+    const businessWrites=[], errors=[];
+    page.on('request',request=>{
+      const u=new URL(request.url());
+      if (['POST','PATCH','DELETE','PUT'].includes(request.method()) &&
+          /^\\/api\\/(hr|hiring|people|workforce|employees|offers)(\\/|$)/.test(u.pathname)) {
+        businessWrites.push(u.pathname);
+      }
+    });
+    page.on('pageerror',error=>errors.push(error.name));
+    try {
+      await page.addInitScript(({token})=>{
+        localStorage.setItem('wilsy_auth_token',token);
+        localStorage.setItem('token',token);
+      },{token:actor.access_token});
+      await page.goto('/people/overview',{waitUntil:'domcontentloaded'});
+      await expect(page).toHaveURL(/\\/people\\/overview/);
+      await expect(page.getByText('WILSY',{exact:true}).first()).toBeVisible();
+      await expect(page.locator('body')).toBeVisible();
+      await page.screenshot({
+        path:path.join(evidence,`engineering-test-business-${actorKey}-overview.png`),
+        fullPage:false,
+      });
+      await page.goto('/people/hiring',{waitUntil:'domcontentloaded'});
+      await expect(page).toHaveURL(/\\/people\\/hiring/);
+      await expect(page.locator('body')).toBeVisible();
+      await page.screenshot({
+        path:path.join(evidence,`engineering-test-business-${actorKey}-hiring.png`),
+        fullPage:false,
+      });
+      expect(businessWrites).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.1.1-HR-BUSINESS-WRITE-BOUNDARY
+// VERSION: v1.2.0-DISPOSABLE-HR-MANAGER-DIRECTOR-BROWSER
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails
