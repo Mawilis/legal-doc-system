@@ -1,6 +1,6 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE
+VERSION: v1.4.0-ISOLATED-HIRING-CLIENT-ACCEPTANCE
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE enforces named Engineering-only replica set and direct connection with no extra URI query switches.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds source-certified Projects, POS, Sales, Security, subscriptions and AI tool suites to the exact allowlist without production access or synthetic business commands.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds public Storefront intent persistence and rate-limit denial to the existing source-owned Legal acquisition suite, without claiming tenant signup.
@@ -16,6 +16,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-08
+CHANGELOG: v1.4.0-ISOLATED-HIRING-CLIENT-ACCEPTANCE adds fixed local Vitest source suites for candidate portal, booking and compact-copy contracts; disallows package download, production mode and live Mongo connection; records independent synthetic outcome evidence.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
 HISTORICAL CHANGELOG: v1.1.0-MULTIMODULE-ISOLATED-SUITES expanded source module scenarios.
@@ -48,7 +49,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE"
+VERSION: Final[str] = "v1.4.0-ISOLATED-HIRING-CLIENT-ACCEPTANCE"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -116,6 +117,13 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     ),
     "interview-mongo": (
         "tests/integration/test_hr19_candidate_portal_access_real_mongo.py",
+    ),
+}
+CLIENT_SUITES: Final[dict[str, tuple[str, ...]]] = {
+    "hiring-client": (
+        "client/src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx",
+        "client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx",
+        "client/src/__tests__/components/hrInterviewContextualCopy.test.js",
     ),
 }
 ISOLATED_MONGO_PORT: Final[int] = 27019
@@ -190,23 +198,32 @@ def execute(suite: str, *, mongo_uri: str | None = None) -> dict[str, object]:
     Production-style browser, hosted provider and deployed runtime checks are
     deliberately outside this local, explicitly test-only harness.
     """
-    if suite not in SUITES:
+    if suite not in SUITES and suite not in CLIENT_SUITES:
         raise EngineeringLabDenied("ENGINEERING_UNKNOWN_SUITE")
     if os.environ.get("WILSY_ENGINEERING_TEST_MODE") != "isolated":
         raise EngineeringLabDenied("ENGINEERING_ISOLATION_ACK_REQUIRED")
+    if os.environ.get("ENV", "").lower() == "production" or os.environ.get("WILSY_ENV", "").lower() == "production":
+        raise EngineeringLabDenied("ENGINEERING_PRODUCTION_ENV_DENIED")
     if suite == "interview-mongo":
         if not mongo_uri or not _isolated_mongo_uri(mongo_uri):
             raise EngineeringLabDenied("ENGINEERING_ISOLATED_MONGO_REQUIRED")
     elif mongo_uri:
         raise EngineeringLabDenied("ENGINEERING_MONGO_NOT_ALLOWED_FOR_UNIT_SUITE")
-    paths = SUITES[suite]
+    client_suite = suite in CLIENT_SUITES
+    paths = CLIENT_SUITES[suite] if client_suite else SUITES[suite]
     if any(not (REPO / path).is_file() for path in paths):
         raise EngineeringLabDenied("ENGINEERING_SOURCE_SUITE_MISSING")
-    command = [sys.executable, "-m", "pytest", "-q", "-ra", *paths]
+    if client_suite:
+        binary = REPO / "client/node_modules/.bin/vitest"
+        if not binary.is_file() or not binary.resolve().is_relative_to((REPO / "client").resolve()):
+            raise EngineeringLabDenied("ENGINEERING_CLIENT_DEPENDENCIES_MISSING")
+        command = [str(binary), "run", *[path.removeprefix("client/") for path in paths]]
+    else:
+        command = [sys.executable, "-m", "pytest", "-q", "-ra", *paths]
     started_at = datetime.now(timezone.utc).isoformat()
     try:
         result = subprocess.run(
-            command, cwd=REPO, env=_environment(mongo_uri),
+            command, cwd=REPO / "client" if client_suite else REPO, env=_environment(mongo_uri),
             text=True, capture_output=True, timeout=240, check=False,
         )
         return_code = result.returncode
@@ -218,7 +235,8 @@ def execute(suite: str, *, mongo_uri: str | None = None) -> dict[str, object]:
     # Skipped tests do not establish certification. Detect the configured
     # isolated-Mongo integration test's skip before declaring success.
     skipped = bool(re.search(r"(?im)\b\d+ skipped\b", output))
-    passed = return_code == 0 and not skipped
+    no_tests = client_suite and bool(re.search(r"(?im)\b(?:no tests found|0 tests?)\b", output))
+    passed = return_code == 0 and not skipped and not no_tests
     sanitized = _sanitize(output, mongo_uri)
     report: dict[str, object] = {
         "schema": "WILSY-ENGINEERING-ISOLATED-VERIFICATION/V1",
@@ -227,7 +245,7 @@ def execute(suite: str, *, mongo_uri: str | None = None) -> dict[str, object]:
         "tests": list(paths),
         "started_at": started_at,
         "finished_at": finished_at,
-        "result": "PASSED" if passed else ("INCONCLUSIVE_SKIP" if skipped and return_code == 0 else "FAILED"),
+        "result": "PASSED" if passed else ("INCONCLUSIVE_SKIP" if (skipped or no_tests) and return_code == 0 else "FAILED"),
         "exit_code": return_code,
         "scope": "LOCAL_ISOLATED_TEST_ONLY",
         "production_certified": False,
@@ -241,11 +259,11 @@ def main(argv: list[str] | None = None) -> int:
     """Offer discoverable suites or run one explicitly isolated verification."""
     parser = argparse.ArgumentParser(description="WILSY OS isolated engineering suite runner")
     parser.add_argument("--list", action="store_true", help="List source-owned test suites")
-    parser.add_argument("--suite", choices=sorted(SUITES))
+    parser.add_argument("--suite", choices=sorted(set(SUITES) | set(CLIENT_SUITES)))
     parser.add_argument("--mongo-uri", default=None, help="Loopback Mongo RS at port 27019 only")
     args = parser.parse_args(argv)
     if args.list:
-        print(json.dumps({"schema": "WILSY-ENGINEERING-SUITES/V1", "suites": SUITES}, indent=2))
+        print(json.dumps({"schema": "WILSY-ENGINEERING-SUITES/V1", "suites": {**SUITES, **CLIENT_SUITES}}, indent=2))
         return 0
     if not args.suite:
         parser.error("--suite is required unless --list is used")
@@ -269,7 +287,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE
+# VERSION: v1.4.0-ISOLATED-HIRING-CLIENT-ACCEPTANCE
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
