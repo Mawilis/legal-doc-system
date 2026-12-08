@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Engineering One-Command Acceptance Contract.
-VERSION: v1.2.0-REVISION-BOUND-LOCAL-EVIDENCE
+VERSION: v1.2.1-GIT-MOCK-NEWLINE-CORRECTION
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Certify source-owned, bounded suite orchestration, manifest truth,
     stale-evidence denial, failed-test blocking, and explicit isolation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_acceptance_orchestrator.py
 COLLABORATION / OWNERSHIP: Isolated lab orchestration, no EOS business commands.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.2.0-REVISION-BOUND-LOCAL-EVIDENCE checks Git HEAD and clean-source scope in generated manifests while preserving fail-closed missing evidence and no production certification.
+CHANGELOG: v1.2.1-GIT-MOCK-NEWLINE-CORRECTION uses genuine line-terminated mock Git output in revision-readback tests.
+CHANGELOG: v1.2.1-GIT-MOCK-NEWLINE-CORRECTION checks Git HEAD and clean-source scope in generated manifests while preserving fail-closed missing evidence and no production certification.
 CHANGELOG: v1.1.0-FRONTEND-MODULE-ACCEPTANCE-CERT includes Hiring client as an independently evidenced nonproduction suite in the complete module manifest and preserves failed or skipped certification gating.
 CHANGELOG: v1.0.0-ENGINEERING-ACCEPTANCE-TRUTH-CERT validates one-command
     simulated suite outcomes and source-evidence freshness without Docker access.
@@ -39,14 +40,14 @@ def _passed(suite: str) -> dict:
 def test_source_revision_is_exact_and_dirty_or_unavailable_stays_unverified(monkeypatch):
     sha = "c" * 40
     def clean_git(command, **kwargs):
-        return SimpleNamespace(returncode=0, stdout=sha + "\\n"
+        return SimpleNamespace(returncode=0, stdout=sha + "\n"
                                if "rev-parse" in command else "")
     monkeypatch.setattr(acceptance.subprocess, "run", clean_git)
     assert acceptance._source_revision() == (sha, True)
 
     def dirty_git(command, **kwargs):
-        return SimpleNamespace(returncode=0, stdout=sha + "\\n"
-                               if "rev-parse" in command else " M tools/example.py\\n")
+        return SimpleNamespace(returncode=0, stdout=sha + "\n"
+                               if "rev-parse" in command else " M tools/example.py\n")
     monkeypatch.setattr(acceptance.subprocess, "run", dirty_git)
     assert acceptance._source_revision() == (sha, False)
 
@@ -149,7 +150,7 @@ def test_mongo_requires_fresh_exact_source_evidence(monkeypatch, tmp_path):
 
 
 # ARTIFACT: tests/unit/test_engineering_acceptance_orchestrator.py
-# VERSION: v1.2.0-REVISION-BOUND-LOCAL-EVIDENCE
+# VERSION: v1.2.1-GIT-MOCK-NEWLINE-CORRECTION
 # AUTHORITY BOUNDARY: Synthetic mock contract tests only
 # TENANT POSTURE: No real or fake tenant is admitted
 # FAIL-CLOSED POSTURE: Missing, stale, skipped and failed test reports reject acceptance
