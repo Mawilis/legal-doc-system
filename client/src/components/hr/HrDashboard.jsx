@@ -5781,7 +5781,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             </div>
           )}
           {activeTab !== 'overview' && <React.Fragment>
-          {(activeTab!=='offers' && (!isSourceConnected || shownState?.status === HR_READ_STATE.ACCESS_DENIED
+          {(activeTab!=='offers' && activeTab!=='onboarding' && (!isSourceConnected || shownState?.status === HR_READ_STATE.ACCESS_DENIED
             || shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE))
             && <div data-tone={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'denied' : 'unavailable'}
               role={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'alert' : 'status'}
