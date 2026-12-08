@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS HR21 Task-First Interview Scheduling Regression Certificate
- * VERSION: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT
+ * VERSION: v1.8.0-SEPARATE-SCHEDULED-INVITATION-TRUTH
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT prevents false-green undelivered invitations, checks exception priority, pending action colors and scoped contrast overrides while retaining exact EOS authority.
- * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT locks readable disabled Save and inline future/start/end duration checks without relying on native form validation alone.
- * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
- * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
- * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
+ * CHANGELOG: v1.8.0-SEPARATE-SCHEDULED-INVITATION-TRUTH enforces separate EOS scheduled and unverified invitation labels, with provider and own attendance in secondary expandable evidence sections.
+ * CHANGELOG: v1.8.0-SEPARATE-SCHEDULED-INVITATION-TRUTH prevents false-green undelivered invitations, checks exception priority, pending action colors and scoped contrast overrides while retaining exact EOS authority.
+ * CHANGELOG: v1.8.0-SEPARATE-SCHEDULED-INVITATION-TRUTH locks readable disabled Save and inline future/start/end duration checks without relying on native form validation alone.
+ * CHANGELOG: v1.8.0-SEPARATE-SCHEDULED-INVITATION-TRUTH guards real draft saving without meeting or multi-person panel guesses and verifies recoverable named reviewer errors.
+ * CHANGELOG: v1.8.0-SEPARATE-SCHEDULED-INVITATION-TRUTH asserts current named reviewer options, non-disclosing UI and persistent exact ID booking payload.
+ * CHANGELOG: v1.8.0-SEPARATE-SCHEDULED-INVITATION-TRUTH checks type-to-EOS payload binding, visible type-dependent guidance, verified reviewer-name display and fail-closed panel booking without a named eligibility source.
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * CHANGELOG: v1.7.0-ACTIONABLE-STATUS-TONES-CONTRACT guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
+ * CHANGELOG: v1.8.0-SEPARATE-SCHEDULED-INVITATION-TRUTH guards the single-column active interview form, compact approved assessment and sticky footer action; preserves authorized EOS draft transitions.
  * HISTORICAL CHANGELOG: v1.0.0-SCHEDULE-FIRST-READABLE-SAVE guards approved-plan action priority,
  *          task-first scheduling fields, exact EOS draft readback and high-contrast save.
  * AUTHORITY BOUNDARY: Source-contract tests do not authorize booking or simulate provider delivery.
@@ -31,7 +32,10 @@ describe('HR interview source-driven status priority and readable colors', () =>
   it('makes the scheduled interview a next-action surface without implying delivery', () => {
     expect(operations).toContain('data-testid="interview-next-action"');
     expect(operations).toContain('Review candidate invitation and consent');
-    expect(operations).toContain('Scheduled · Invitation pending');
+    expect(operations).toContain('Scheduled in EOS');
+    expect(operations).toContain('Invitation not yet verified');
+    expect(operations).toContain('interview-calendar-support');
+    expect(operations).toContain('interview-panel-support');
     expect(operations).toContain('EOS source reference and revision');
     expect(operations).not.toContain('Action required · Send and verify the candidate invitation');
   });
