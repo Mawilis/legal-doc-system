@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Interview Contextual Copy Regression Contract
- * VERSION: v1.0.1-INTERVIEW-COPY-GUARD-PATH
+ * VERSION: v1.1.0-COMPACT-INTERVIEW-CONTROLS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Stop repetitive audit instructions from re-entering the primary interview workflow.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewContextualCopy.test.js
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, Hiring acceptance and frontend CI.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.1.0-COMPACT-INTERVIEW-CONTROLS guards matching 38px/13px choices and accessible visually hidden guidance to prevent oversized regression.
  * CHANGELOG: v1.0.1-INTERVIEW-COPY-GUARD-PATH asserts contextual stage guidance, compact reason field and collapsed independent evidence guidance without changing EOS authority.
  * CHANGELOG: v1.0.1-INTERVIEW-COPY-GUARD-PATH uses the Vitest project working directory instead of a Vite virtual import URL for source-text checks.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA.
@@ -40,6 +41,17 @@ describe('Interview primary-workflow copy guard', () => {
     expect(source).not.toContain('Example: Interview time and participants');
   });
 
+  it('requires equal-height compact interview type and format controls', () => {
+    expect(source).toContain('height:38px !important');
+    expect(source).toContain('font-size:13px !important');
+    expect(source.match(/className="wilsyInterviewCompactChoice"/g)).toHaveLength(2);
+    expect(source).toContain('aria-label="Interview type"');
+    expect(source).toContain('aria-label="Format"');
+    expect(source).toContain('className="wilsyInterviewChoiceHelp"');
+    expect(source).toContain('aria-describedby="wilsy-interview-type-guidance"');
+    expect(source).not.toContain('minHeight: 48, padding: \'10px 12px\'');
+  });
+
   it('defers background evidence guidance rather than occupying the first screen', () => {
     expect(source).toContain('Interview evidence guidance</summary>');
     expect(source).toContain('Scheduling does not verify invitation delivery.');
@@ -49,7 +61,7 @@ describe('Interview primary-workflow copy guard', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrInterviewContextualCopy.test.js
- * VERSION: v1.0.1-INTERVIEW-COPY-GUARD-PATH
+ * VERSION: v1.1.0-COMPACT-INTERVIEW-CONTROLS
  * AUTHORITY BOUNDARY: Production EOS reason and action gates are unchanged.
  * TENANT POSTURE: No tenant material is accessed.
  * FAIL-CLOSED POSTURE: Test fails if verbose hardcoded guidance is restored.
