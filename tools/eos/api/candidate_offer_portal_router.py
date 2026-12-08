@@ -1,11 +1,12 @@
 """TITLE: WILSY EOS HR18 authenticated candidate offer-review HTTP boundary.
-VERSION: v1.3.0-CANDIDATE-INTERVIEW-CONTACT-OPTIN
+VERSION: v1.4.0-CANDIDATE-INTERVIEW-INBOX-RSVP
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Independently admit candidate identity for pre-offer interview contact consent and protected signed-offer review without granting HR proxy consent, delivery, acceptance or public access.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_offer_portal_router.py
 COLLABORATION / OWNERSHIP: Canonical EOS authenticated identity, candidate session enrollment, hiring source, protected evidence custody and independent issuer trust.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.3.0-CANDIDATE-INTERVIEW-CONTACT-OPTIN adds exact-candidate-only current consent read and idempotent opt-in/withdraw with independently approved portal enrollment and EOS audit, never HR self-attestation, invitation delivery or offer acceptance.
+CHANGELOG: v1.4.0-CANDIDATE-INTERVIEW-INBOX-RSVP exposes enrolled candidate interview cases, current-revision invitation inbox and delivery-gated audited RSVP; no HR impersonation, invitation send or worker receipt inference.
+HISTORICAL CHANGELOG: v1.3.0-CANDIDATE-INTERVIEW-CONTACT-OPTIN adds exact-candidate-only current consent read and idempotent opt-in/withdraw with independently approved portal enrollment and EOS audit, never HR self-attestation, invitation delivery or offer acceptance.
 HISTORICAL CHANGELOG: v1.2.0-CANDIDATE-SIGNED-PDF-READBACK adds read-only candidate-document PDF streaming from exact encrypted S3 custody after current candidate, invitation, offer revision and issuer admission; does not enable acceptance.\nHISTORICAL CHANGELOG: v1.1.2-STABLE-BSON-DATETIME-TYPE restores BSON UTC issuer-trust dates safely.\nHISTORICAL CHANGELOG: v1.1.1-BSON-TRUST-UTC-BOUNDARY restores UTC for MongoDB issuer-trust timestamps.\nHISTORICAL CHANGELOG: v1.1.0-UNIFORM-TENANT-DENIAL denies source/issuer/tenant absence uniformly.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API mounts authenticated candidate-only protected review metadata.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: POST token body not logged, no bearer token or protected evidence bytes returned, uniform response denials.
@@ -54,6 +55,17 @@ from tools.eos.saas.hr.interview_contact_consent_registry import (
     COLLECTION as INTERVIEW_CONTACT_CONSENTS,
     EVENT_COLLECTION as INTERVIEW_CONTACT_CONSENT_EVENTS,
 )
+from tools.eos.saas.hr.interview_session_registry import (
+    InterviewSessionRegistry, InterviewSessionError, InterviewSessionNotFound,
+    COLLECTION as INTERVIEW_SESSIONS,
+    EVENT_COLLECTION as INTERVIEW_SESSION_EVENTS,
+)
+from tools.eos.saas.hr.interview_invitation_outbox import (
+    InterviewInvitationOutbox, InterviewInvitationError,
+    InterviewInvitationConflict, InterviewInvitationNotFound,
+    COLLECTION as INTERVIEW_INVITATIONS,
+    EVENT_COLLECTION as INTERVIEW_INVITATION_EVENTS,
+)
 from tools.eos.saas.hr.offer_candidate_portal_invitation import (
     OfferPortalInvitationRegistry, OfferPortalInvitationError,
 )
@@ -65,6 +77,178 @@ from tools.eos.saas.hr.offer_candidate_identity_attestation import CandidateIden
 
 
 router = APIRouter(prefix="/candidate-portal", tags=["Candidate Offer Portal"])
+
+
+class CandidateInterviewResponseCommand(BaseModel):
+    """Candidate-only current invitation response, not a fabricated receipt."""
+
+    model_config = ConfigDict(extra="forbid")
+    expected_invitation_revision: int = Field(strict=True, ge=1)
+    confirmed: bool = Field(strict=True)
+
+
+def _candidate_portal_transaction(operation: Any) -> dict[str, Any]:
+    """Execute a fully source-scoped operation in a majority/snapshot transaction."""
+    client, db = get_client(), get_database()
+    if db is None or client is None:
+        raise HTTPException(status_code=503, detail="HR19_CANDIDATE_PORTAL_SOURCE_UNAVAILABLE")
+    try:
+        with client.start_session() as session:
+            return session.with_transaction(
+                lambda tx: operation(db, tx),
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+                read_preference=ReadPreference.PRIMARY,
+            )
+    except HTTPException:
+        raise
+    except (CandidatePortalSessionError, HiringLifecycleRegistryError,
+            InterviewSessionNotFound, InterviewInvitationNotFound) as exc:
+        raise HTTPException(status_code=403, detail="HR19_CANDIDATE_PORTAL_NOT_ADMITTED") from exc
+    except (InterviewConsentConflict, InterviewInvitationConflict) as exc:
+        raise HTTPException(status_code=409, detail=exc.code) from exc
+    except (InterviewConsentError, InterviewSessionError, InterviewInvitationError) as exc:
+        raise HTTPException(status_code=503, detail=exc.code) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="HR19_CANDIDATE_PORTAL_SOURCE_UNAVAILABLE") from exc
+
+
+@router.get("/interviews/my")
+def read_my_candidate_interview_enrollments(
+    tenant_id: str = Header(alias="X-Tenant-ID", min_length=1, max_length=180),
+    identity: SovereignIdentity = Depends(get_current_identity),
+) -> dict[str, Any]:
+    """List only independently admitted interview candidate cases for this session."""
+    def read(db: Any, tx: Any) -> dict[str, Any]:
+        if identity.tenant_id != tenant_id:
+            raise HTTPException(status_code=403, detail="HR19_CANDIDATE_PORTAL_NOT_ADMITTED")
+        now = datetime.now(timezone.utc)
+        cursor = db[CandidatePortalSessionAdmission.COLLECTION].find({
+            "tenant_id":tenant_id, "principal_id":identity.identity_id,
+            "role":"CANDIDATE", "state":"ACTIVE", "revoked_at":None,
+            "approval_state":"APPROVED",
+            "valid_from":{"$lte":now}, "valid_until":{"$gt":now},
+        }, session=tx).sort("candidate_id", 1).limit(51)
+        enrollments = list(cursor)
+        if len(enrollments) > 50:
+            raise HTTPException(status_code=503, detail="HR19_CANDIDATE_ENROLLMENT_PAGE_LIMIT")
+        candidates = []
+        for row in enrollments:
+            candidate_id = row.get("candidate_id")
+            if not isinstance(candidate_id, str):
+                raise HTTPException(status_code=503, detail="HR19_CANDIDATE_ENROLLMENT_SOURCE_INVALID")
+            _candidate_interview_consent_admission(
+                db=db, tenant_id=tenant_id, candidate_id=candidate_id,
+                identity=identity, session=tx,
+            )
+            candidates.append({"candidate_id":candidate_id})
+        # An empty collection is not permission to enter the candidate workspace:
+        # the login identity itself must still be candidate-only.
+        if identity.roles != ["CANDIDATE"] or identity.workspace_id != "CANDIDATE_PORTAL":
+            raise HTTPException(status_code=403, detail="HR19_CANDIDATE_PORTAL_NOT_ADMITTED")
+        return {"tenant_id":tenant_id,"items":candidates}
+    return _candidate_portal_transaction(read)
+
+
+@router.get("/interviews/candidates/{candidate_id}/invitations")
+def read_my_candidate_interview_invitations(
+    candidate_id: str,
+    tenant_id: str = Header(alias="X-Tenant-ID", min_length=1, max_length=180),
+    identity: SovereignIdentity = Depends(get_current_identity),
+) -> dict[str, Any]:
+    """Read candidate's exact revision invitation inbox, never send-status inference."""
+    def read(db: Any, tx: Any) -> dict[str, Any]:
+        _candidate_interview_consent_admission(
+            db=db, tenant_id=tenant_id, candidate_id=candidate_id,
+            identity=identity, session=tx,
+        )
+        outbox = InterviewInvitationOutbox(
+            db[INTERVIEW_INVITATIONS], db[INTERVIEW_INVITATION_EVENTS],
+        )
+        interviews = InterviewSessionRegistry(
+            db[INTERVIEW_SESSIONS], db[INTERVIEW_SESSION_EVENTS],
+        )
+        ids = db[INTERVIEW_INVITATIONS].find({
+            "tenant_id":tenant_id,"candidate_id":candidate_id,
+        },{"invitation_id":1,"_id":0},session=tx).sort("created_at",-1).limit(51)
+        invitation_ids = [row.get("invitation_id") for row in ids]
+        if len(invitation_ids)>50 or any(not isinstance(v,str) for v in invitation_ids):
+            raise HTTPException(status_code=503,detail="HR19_INVITATION_INBOX_SOURCE_INVALID")
+        items = []
+        for invitation_id in invitation_ids:
+            receipt=outbox.get(tenant_id=tenant_id,invitation_id=invitation_id,session=tx)
+            interview=interviews.get(
+                tenant_id=tenant_id,interview_id=receipt["interview_id"],session=tx,
+            )
+            if interview["candidate_id"]!=candidate_id:
+                raise HTTPException(status_code=503,detail="HR19_INVITATION_INBOX_SCOPE_MISMATCH")
+            if receipt["interview_revision"]!=interview["revision"]:
+                continue  # Stale revisions do not generate current candidate actions.
+            booking=interview["booking"]
+            items.append({
+                "invitation_id":receipt["invitation_id"],
+                "invitation_status":receipt["status"],
+                "invitation_revision":receipt["revision"],
+                "interview_id":interview["interview_id"],
+                "interview_revision":interview["revision"],
+                "booking":{
+                    "interview_type":booking.get("interview_type"),
+                    "channel":booking.get("channel"),
+                    "starts_at":booking.get("starts_at"),
+                    "location_reference":booking.get("location_reference"),
+                },
+            })
+        return {"tenant_id":tenant_id,"candidate_id":candidate_id,"items":items}
+    return _candidate_portal_transaction(read)
+
+
+@router.post("/interviews/candidates/{candidate_id}/invitations/{invitation_id}/response")
+def respond_to_my_interview_invitation(
+    candidate_id: str,
+    invitation_id: str,
+    body: CandidateInterviewResponseCommand,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    tenant_id: str = Header(alias="X-Tenant-ID", min_length=1, max_length=180),
+    identity: SovereignIdentity = Depends(get_current_identity),
+) -> dict[str, Any]:
+    """Record actual authenticated candidate RSVP only after verified delivery."""
+    def command(db: Any, tx: Any) -> dict[str, Any]:
+        admitted=_candidate_interview_consent_admission(
+            db=db,tenant_id=tenant_id,candidate_id=candidate_id,
+            identity=identity,session=tx,
+        )
+        outbox=InterviewInvitationOutbox(
+            db[INTERVIEW_INVITATIONS],db[INTERVIEW_INVITATION_EVENTS],
+        )
+        invitation=outbox.get(
+            tenant_id=tenant_id,invitation_id=invitation_id,session=tx,
+        )
+        if invitation["candidate_id"]!=candidate_id:
+            raise HTTPException(status_code=403,detail="HR19_CANDIDATE_PORTAL_NOT_ADMITTED")
+        interview=InterviewSessionRegistry(
+            db[INTERVIEW_SESSIONS],db[INTERVIEW_SESSION_EVENTS],
+        ).get(tenant_id=tenant_id,interview_id=invitation["interview_id"],session=tx)
+        if (interview["candidate_id"]!=candidate_id
+            or interview["revision"]!=invitation["interview_revision"]):
+            raise HTTPException(status_code=409,detail="HR19_INVITATION_INTERVIEW_REVISION_CHANGED")
+        # Never conflate a queued/provider-accepted message with delivery proof.
+        if invitation["status"]!="RECIPIENT_DELIVERED":
+            raise HTTPException(status_code=409,detail="HR19_INVITATION_DELIVERY_NOT_VERIFIED")
+        destination="CANDIDATE_CONFIRMED" if body.confirmed else "CANDIDATE_DECLINED"
+        receipt=outbox.record_receipt(
+            tenant_id=tenant_id,invitation_id=invitation_id,
+            expected_revision=body.expected_invitation_revision,
+            target_status=destination,verified_source="VERIFIED_CANDIDATE_PORTAL",
+            verified_actor_reference=admitted["authenticated_candidate_principal_id"],
+            receipt_reference="candidate-portal:"+invitation_id+":"+str(body.expected_invitation_revision),
+            idempotency_key=idempotency_key,session=tx,
+        )
+        return {
+            "tenant_id":tenant_id,"candidate_id":candidate_id,
+            "invitation_id":invitation_id,"status":receipt["status"],
+            "revision":receipt["revision"],
+        }
+    return _candidate_portal_transaction(command)
 
 
 class CandidateInterviewContactConsentCommand(BaseModel):
@@ -557,7 +741,7 @@ def review_candidate_offer_document(
 
 
 # ARTIFACT: tools/eos/api/candidate_offer_portal_router.py
-# VERSION: v1.3.0-CANDIDATE-INTERVIEW-CONTACT-OPTIN
+# VERSION: v1.4.0-CANDIDATE-INTERVIEW-INBOX-RSVP
 # AUTHORITY BOUNDARY: EOS authenticates session, governed records approve candidate enrollment and issuer; no automatic offer acceptance.
 # TENANT POSTURE: All reads are exact tenant, candidate, principal, offer revision and signed document source.
 # FAIL-CLOSED POSTURE: Missing source/issuer, wrong tenant/session, unsigned PDF or expired invitation denies metadata and never streams bytes.
