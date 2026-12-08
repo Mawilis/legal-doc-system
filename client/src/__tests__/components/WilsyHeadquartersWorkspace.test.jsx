@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.51.0-ACTIVE-EMPLOYEE-AGGREGATE-CONTRACT
+ * VERSION: v1.52.0-ENGINEERING-ACTION-FIRST-CERT
+ * CHANGELOG: v1.52.0-ENGINEERING-ACTION-FIRST-CERT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.51.0-ACTIVE-EMPLOYEE-AGGREGATE-CONTRACT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
+ * CHANGELOG: v1.52.0-ENGINEERING-ACTION-FIRST-CERT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
  * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
  * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
@@ -424,14 +425,19 @@ describe('WILSY Headquarters authenticated shell', () => {
     }
   });
 
-  it('connects Engineering delivery to the canonical Projects EOS workspace without pretending CI is certified', async () => {
+  it('opens task-first Engineering verification without mounting Projects until explicitly requested', async () => {
     renderHeadquarters();
-    const group = screen.getByRole('button', { name: 'Departments' });
-    fireEvent.click(group);
-    fireEvent.click(screen.getByRole('button', { name: 'Engineering delivery (Projects)' }));
-    expect(await screen.findByText('Engineering delivery · governed Projects source')).toBeTruthy();
-    expect(screen.getByText(/Repository CI, deployment approvals, incidents and release evidence require separate verified integrations/)).toBeTruthy();
-    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Departments' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Engineering & verification' }));
+    expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /full engineering verification catalogue/i })).toBeTruthy();
+    expect(screen.getByText('WILSY OS Product Storefront')).toBeTruthy();
+    expect(screen.getByText(/Test environment not certified/)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Projects', exact: true })).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Open governed Projects work' }));
+    expect(await screen.findByRole('heading', { name: 'Projects', exact: true })).toBeTruthy();
     expect(api.get.mock.calls.some(([path]) => path === '/projects')).toBe(true);
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -1319,7 +1325,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.51.0-ACTIVE-EMPLOYEE-AGGREGATE-CONTRACT
+ * VERSION: v1.52.0-ENGINEERING-ACTION-FIRST-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
