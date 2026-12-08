@@ -5,11 +5,13 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.49.0-ENGINEERING-TASK-FIRST-LAB-FOCUS
- * CHANGELOG: v4.49.0-ENGINEERING-TASK-FIRST-LAB-FOCUS expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
- * CHANGELOG: v4.49.0-ENGINEERING-TASK-FIRST-LAB-FOCUS surfaces current exact-principal PROJECTS work from already authenticated unified My Work with direct EOS-owned task handoff; omitted/denied sources remain unavailable. Development defects are Project tasks pending distinct taxonomy and release evidence.
- * CHANGELOG: v4.49.0-ENGINEERING-TASK-FIRST-LAB-FOCUS gives attention and denied states explicit foreground precedence over inherited generic People text rules while retaining neutral source metadata and verified task currentness.
- * CHANGELOG: v4.49.0-ENGINEERING-TASK-FIRST-LAB-FOCUS prioritizes source-backed work and isolated test lab; keeps the full 33-surface catalogue accessible but collapsed until explicitly requested.
+ * VERSION: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION
+ * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
+ * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION surfaces current exact-principal PROJECTS work from already authenticated unified My Work with direct EOS-owned task handoff; omitted/denied sources remain unavailable. Development defects are Project tasks pending distinct taxonomy and release evidence.
+ * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION gives attention and denied states explicit foreground precedence over inherited generic People text rules while retaining neutral source metadata and verified task currentness.
+ * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION prioritizes source-backed work and isolated test lab; keeps the full 33-surface catalogue accessible but collapsed until explicitly requested.
+ * CHANGELOG: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION confines WILSY's internal full-OS product verification inventory, test runner and release gates to exact authenticated platform Owner context. Paying tenant engineering retains only its own EOS-governed delivery work.
+ * HISTORICAL CHANGELOG: v4.49.0-ENGINEERING-TASK-FIRST-LAB-FOCUS moved the catalogue behind explicit browse.
  * HISTORICAL CHANGELOG: v4.48.0-ENGINEERING-SEMANTIC-STATUS-PRIORITY enforces semantic warning and denial status text.
  * HISTORICAL CHANGELOG: v4.47.0-ENGINEERING-ACTION-FIRST-PROJECT-WORK added exact-principal source work and direct EOS handoff.
  * HISTORICAL CHANGELOG: v4.46.0-ENGINEERING-CATALOGUE-AND-LOCAL-LAB supplies the repository-source verification catalogue and local suite runner commands.
@@ -2012,12 +2014,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   }
                 `}</style>
                 <header style={{display:'grid',gap:5}}>
-                  <h1 style={{fontSize:23,fontWeight:800,margin:0,color:'#142b49'}}>Engineering & verification</h1>
-                  <p style={{margin:0,fontSize:13,lineHeight:1.5,color:'#334155'}}>Operate delivery work and verify WILSY OS modules using their authoritative EOS workspaces. Projects is one source, not the whole department.</p>
+                  <h1 style={{fontSize:23,fontWeight:800,margin:0,color:'#142b49'}}>{platformOwnerWorkspace?'Engineering & verification':'Engineering delivery'}</h1>
+                  <p style={{margin:0,fontSize:13,lineHeight:1.5,color:'#334155'}}>{platformOwnerWorkspace?'Operate delivery work and verify WILSY OS modules using their authoritative EOS workspaces. Projects is one source, not the whole department.':'Operate your company’s authorized project delivery tasks, ownership and acceptance. Platform engineering tests and WILSY OS internal product inventory are not part of this tenant workspace.'}</p>
                 </header>
-                <div data-engineering-warning="true" role="status" style={{borderRadius:8,padding:'10px 12px',fontSize:13,lineHeight:1.5}}>
+                {platformOwnerWorkspace && <div data-engineering-warning="true" role="status" style={{borderRadius:8,padding:'10px 12px',fontSize:13,lineHeight:1.5}}>
                   <strong>Test environment not certified.</strong> An isolated tenant, database, candidate identities and provider simulators must be provisioned and proven separately before automated or simulated end-to-end testing. The live employer tenant is not a sandbox.
-                </div>
+                </div>}
                 <section aria-label="Engineering assigned execution" style={{display:'grid',gap:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff'}}>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
                     <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Assigned Engineering delivery work</h2>
@@ -2051,7 +2053,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/isolated_verification_runner.py --list</code>
                   <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/isolated_verification_runner.py --suite interview-access</code>
                 </section>}
-                <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
+                {platformOwnerWorkspace && <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
                     <div style={{display:'grid',gap:3}}>
                       <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Module verification catalogue · {ENGINEERING_SURFACES.length} surfaces</h2>
@@ -2062,8 +2064,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       {engineeringCatalogueOpen?'Close module catalogue':'Browse and search all modules'}
                     </button>
                   </div>
-                </section>
-                {engineeringCatalogueOpen && <div id="engineering-full-catalogue">
+                </section>}
+                {platformOwnerWorkspace && engineeringCatalogueOpen && <div id="engineering-full-catalogue">
                 <section aria-label="Engineering verification workstreams" style={{display:'grid',gap:10}}>
                   <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>WILSY OS · full engineering verification catalogue</h2>
                   <p style={{margin:0,fontSize:12,color:'#334155'}}>Eight canonical tenant products plus separate business modules, platform services, public storefront and corporate site. This is repository-surface inventory, not a tenant-entitlement claim.</p>
@@ -2104,7 +2106,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <p style={{margin:0,fontSize:12,color:'#475569'}}>Each linked destination independently rechecks IAM and tenant. Missing source routes are not replaced by mock success pages.</p>
                 </section>
                 </div>}
-                <section aria-label="Release and isolated testing prerequisites" style={{display:'grid',gap:6,border:'1px solid #cbd5e1',background:'#fff',borderRadius:9,padding:12}}>
+                {platformOwnerWorkspace && <section aria-label="Release and isolated testing prerequisites" style={{display:'grid',gap:6,border:'1px solid #cbd5e1',background:'#fff',borderRadius:9,padding:12}}>
                   <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Release gates · evidence required</h2>
                   <p style={{fontSize:13,lineHeight:1.5,margin:0,color:'#334155'}}>No repository CI, deployed runtime, external provider, browser execution or certification result is inferred from a project record.</p>
                   <ul style={{margin:'4px 0 0',paddingLeft:22,fontSize:13,lineHeight:1.65,color:'#334155'}}>
@@ -2114,7 +2116,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <li>Authenticated browser usability, contrast and screen-reader checks</li>
                     <li>Independent deployment, rollback and release approval readback</li>
                   </ul>
-                </section>
+                </section>}
                 <button type="button" aria-expanded={engineeringProjectsOpen} aria-controls="hq-engineering-projects-source" onClick={()=>setEngineeringProjectsOpen(v=>!v)} style={{justifySelf:'start'}}>
                   {engineeringProjectsOpen?'Hide governed Projects work':'Open governed Projects work'}
                 </button>
@@ -2733,7 +2735,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.49.0-ENGINEERING-TASK-FIRST-LAB-FOCUS
+ * VERSION: v4.50.0-PLATFORM-OWNER-ENGINEERING-ISOLATION
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
