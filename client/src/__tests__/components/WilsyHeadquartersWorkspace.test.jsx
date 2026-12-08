@@ -4,18 +4,19 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
+ * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.54.0-ENGINEERING-PAYING-TENANT-ISOLATION
- * CHANGELOG: v1.54.0-ENGINEERING-PAYING-TENANT-ISOLATION certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
- * CHANGELOG: v1.54.0-ENGINEERING-PAYING-TENANT-ISOLATION certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
- * CHANGELOG: v1.54.0-ENGINEERING-PAYING-TENANT-ISOLATION verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
+ * VERSION: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY
+ * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
+ * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
+ * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.54.0-ENGINEERING-PAYING-TENANT-ISOLATION certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
+ * CHANGELOG: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
  * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
  * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
@@ -128,6 +129,7 @@ import {
 } from '../../services/unifiedMyWorkSync.js';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import WilsyHeadquartersWorkspace from '../../components/workspaces/WilsyHeadquartersWorkspace.jsx';
+import { WILSY_PLATFORM_TENANT_ID } from '../../components/os/wilsyDashboardChromeConfig.js';
 
 vi.mock('../../components/workspaces/MyWorkWorkspace.jsx', () => ({
   default: ({ focusWorkItem }) => {
@@ -425,6 +427,28 @@ describe('WILSY Headquarters authenticated shell', () => {
     } finally {
       api.get.mockImplementation(previous);
     }
+  });
+
+  it('shows WILSY platform internal Engineering only for the exact authenticated platform Owner and filters catalogue on request', async () => {
+    const platformAuth = {
+      ...auth,
+      user: { ...auth.user, tenantId: WILSY_PLATFORM_TENANT_ID },
+    };
+    renderHeadquarters(['/headquarters?section=engineering'], platformAuth, WILSY_PLATFORM_TENANT_ID);
+    expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Local isolated verification runner' })).toBeTruthy();
+    expect(screen.getByText(/Test environment not certified/)).toBeTruthy();
+    expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Browse and search all modules' }));
+    expect(screen.getByText('WILSY OS Product Storefront')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /full engineering verification catalogue/i })).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search engineering modules' }), { target: { value: 'interview' } });
+    expect(screen.getByText('People & HR')).toBeTruthy();
+    expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close module catalogue' }));
+    expect(screen.queryByText('People & HR')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('isolates platform Engineering internals from a paying tenant while preserving governed Projects work', async () => {
@@ -1329,7 +1353,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.54.0-ENGINEERING-PAYING-TENANT-ISOLATION
+ * VERSION: v1.55.0-PLATFORM-OWNER-CATALOGUE-BOUNDARY
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
