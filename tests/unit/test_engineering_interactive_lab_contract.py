@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.3.0-DYNAMIC-EOS-PORT-CONTRACT
+VERSION: v1.4.0-MODULE-INSPECTION-CONSOLE-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.4.0-MODULE-INSPECTION-CONSOLE-CONTRACT guards isolated operator-only module route allowlist, exact route checks, atomic report, screenshots, clear not-certified status and no platform identity changes.
 CHANGELOG: v1.3.0-DYNAMIC-EOS-PORT-CONTRACT guards isolated Engineering EOS's ephemeral host port, requires source-owned port selection before startup and Vite proxy construction, and preserves explicit configured port denial and session cleanup.
 CHANGELOG: v1.2.0-EPHEMERAL-PORT-CERT asserts ephemeral loopback port, exact Compose project port discovery, independent Mongo replica identity readback and no hardcoded port 27020 in the launcher.
 CHANGELOG: v1.1.0-KERNEL-TRANSPORT-ACCEPTANCE checks preflight of exact isolated kernel proxy and browser transport failure evidence without asserting synthetic success.
@@ -79,6 +80,35 @@ def test_kernel_proxy_is_verified_and_transport_failures_are_recorded():
     assert "responseBody = await response.json()" in LAB
 
 
+def test_operator_console_enforces_module_inspection_evidence_without_production_grants():
+    assert "const INSPECTION_ROUTES = Object.freeze([" in LAB
+    for module in (
+        "hiring", "onboarding", "offers", "my-work", "projects", "finance",
+        "sales", "crm", "customer-success", "pos", "security", "analytics", "ai",
+    ):
+        assert "'"+module+"'" in LAB
+    assert "const inspector = await context.newPage()" in LAB
+    assert "await inspector.setContent(html)" in LAB
+    assert "await inspector.bringToFront()" in LAB
+    assert "inspector.exposeFunction('openTestRoute'" in LAB
+    assert "inspector.exposeFunction('recordTestReview'" in LAB
+    assert "ENGINEERING_REVIEW_ROUTE_MISMATCH" in LAB
+    assert "await page.screenshot({path:path.join(evidence,imageName)" in LAB
+    assert "schema:'WILSY-ENGINEERING-MANUAL-UI/V2'" in LAB
+    assert "fs.renameSync(output+'.pending',output)" in LAB
+    assert "source_revision:sourceRevision" in LAB
+    assert "production_certified:false, release_approved:false, deployed_verified:false" in LAB
+    assert "note:detail" in LAB
+    assert "execFileSync('git', ['rev-parse', 'HEAD']" in LAB
+    assert "new URL(page.url())" in LAB
+    assert "OBSERVED_PASS" in LAB and "ISSUE_FOUND" in LAB and "BLOCKED" in LAB
+    assert "operator_review_completed:false" in LAB
+    assert "await page.goto('/headquarters?section=engineering'" in LAB
+    assert "isWilsyPlatformTenant" not in LAB
+    assert "platformOwnerWorkspace" not in LAB
+    assert "window.localStorage.setItem" not in LAB
+
+
 def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
     assert "await page.goto('/headquarters?section=engineering'" in LAB
     assert "chromium.launch({ headless: false })" not in LAB or "process.env.WILSY_BROWSER_EXECUTABLE" in LAB
@@ -93,7 +123,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.3.0-DYNAMIC-EOS-PORT-CONTRACT
+# VERSION: v1.4.0-MODULE-INSPECTION-CONSOLE-CONTRACT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
