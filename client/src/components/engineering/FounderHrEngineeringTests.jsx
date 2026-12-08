@@ -1,15 +1,16 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.3.1-VERIFIED-TENANT-HR-LAB-DIAGNOSTICS
+ * VERSION: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
  * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.3.1-VERIFIED-TENANT-HR-LAB-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
- * CHANGELOG: v1.3.1-VERIFIED-TENANT-HR-LAB-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
- * CHANGELOG: v1.3.1-VERIFIED-TENANT-HR-LAB-DIAGNOSTICS embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
- * CHANGELOG: v1.3.1-VERIFIED-TENANT-HR-LAB-DIAGNOSTICS makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
+ * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
+ * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
+ * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
+ * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
+ * CHANGELOG: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
  * SECURITY: Frontend is not authority; EOS rejects production, remote, nonowner.
  * TENANT: Does not create or alter any real HR, applicant or employee record.
  */
@@ -187,7 +188,11 @@ export default function FounderHrEngineeringTests() {
     <section aria-label="Founder HR engineering test execution" data-engineering-hr-native="true"
       style={{border:'1px solid #bbc9db',borderRadius:8,background:'#fff',padding:11,
         display:'grid',gap:8}}>
-      <style>{`\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="PASSED"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="FAILED"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}\n        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}\n      `}</style>\n      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
+      <style>{`
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="PASSED"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="FAILED"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
+      `}</style>\n      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
         <div>
           <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR test business · Hire to Exit</h2>
           <p style={neutral}>Operate the real People application as an isolated HR Manager or Director. No real employees, tenants or providers.</p>
@@ -285,7 +290,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.3.1-VERIFIED-TENANT-HR-LAB-DIAGNOSTICS
+ * VERSION: v1.3.2-HR-STYLE-CSS-NEWLINE-CORRECTION
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
