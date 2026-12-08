@@ -1,8 +1,18 @@
 # WILSY OS — Engineering Interactive UI Acceptance Lab
 
-**Version:** v1.6.0-ONE-TAB-HR-ENGINEERING  
+**Version:** v1.7.0-NATIVE-HQ-FOUNDER-EXECUTION  
 **Authority:** WILSY OS Core Governance  
 **Date:** 2026-12-08
+
+## Primary Founder workflow — Headquarters, not a separate inspector
+
+The current WILSY Founder/Owner uses **Headquarters → Engineering → HR · Synthetic verification**. This is the real test launcher, embedded in the authenticated HQ workspace, not a terminal instruction. The UI calls the EOS-owned `GET/POST /api/engineering/local-tests/hr` bridge to run five allowlisted synthetic HR source suites, then displays the actual job status and results. The old interactive Chrome inspection drawer is **legacy optional development instrumentation**, not the daily Founder control.
+
+For local security, the EOS instance must be restarted once with `ENV=development WILSY_ENV=development WILSY_ENGINEERING_LOCAL_TESTS_ENABLED=1` and bound to 127.0.0.1. Production EOS never mounts the local test API. The current Founder must still be authorized by EOS on the exact WILSY employer tenant with the canonical tenant_owner role and a current headcount-read permission. Missing authority or configuration must remain a visible disabled action. The browser never passes command strings, filesystem paths or fabricated release decisions.
+
+After restarting development EOS and refreshing Headquarters, press **Run HR tests** in the native panel. The run is asynchronous from the browser perspective; **Refresh** shows the source-owned in-process test-job result. The job and digest are proof of local synthetic source-test execution only. A real authenticated HR lifecycle browser fixture, exact-head CI, release authority, deployment and rollback proof remain separate.
+
+## Optional legacy isolated browser (not the daily Founder route)
 
 ## Purpose
 
@@ -58,7 +68,7 @@ To cover all modules before onboarding, extend the disposable fixture with gover
 
 ---
 ARTIFACT: docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md  
-VERSION: v1.6.0-ONE-TAB-HR-ENGINEERING  
+VERSION: v1.7.0-NATIVE-HQ-FOUNDER-EXECUTION  
 AUTHORITY BOUNDARY: Manual engineering inspection has no production execution authority  
 TENANT POSTURE: Disposable synthetic only  
 FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively  
