@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.3.0-HR19-ONLY-CURRENT-ROUND-RECOMMENDABLE
+ * VERSION: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewDecisionWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard, exact-tenant hrService and EOS
  *                           interview evidence/decision router.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.0-HR19-ONLY-CURRENT-ROUND-RECOMMENDABLE prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW makes the current session selector accessible, summarizes source-backed session readiness and action ownership, and explains the difference between scorecard evidence, recommendations, and selection.
+ * CHANGELOG: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
  *            stage-aware reviewer and checker tasks with immutable proof readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Opaque candidate/scorecard references only;
@@ -28,6 +29,8 @@ const base = {
   color:ink, padding:'9px 11px', fontSize:13, minHeight:40,
 };
 const action = {...base,fontWeight:750,cursor:'pointer'};
+const sessionLabel = {fontSize:13,fontWeight:750,color:'#143654',WebkitTextFillColor:'#143654',display:'grid',gap:6};
+const sessionPicker = {...base,width:'100%',maxWidth:680,color:'#143654',WebkitTextFillColor:'#143654',backgroundColor:'#ffffff'};
 const choices = {
   ADVANCE:'Advance candidate',
   HOLD:'Further assessment',
@@ -95,6 +98,19 @@ export default function HrInterviewDecisionWorkspace({
   const currentReviewerRecommendation = reviews.find(row =>
     row.reviewer_principal_id === principalId);
   const disagreements = new Set(reviews.map(row => row.recommendation)).size > 1;
+  const panelCount = selected?.booking?.panel_principal_ids?.length || 0;
+  const completedReviews = reviews.length;
+  const evidenceComplete = panelCount > 0 && completedReviews === panelCount;
+  const sessionStatus = selected?.status || 'UNKNOWN';
+  const nextWork = selection
+    ? 'An independent selection is recorded. Candidate stage, reference checks, offers and admission remain separate governed actions.'
+    : sessionStatus === 'SCHEDULED'
+      ? 'This session is booked, but booking alone does not prove attendance. Record the actual arrangement and start the interview through the interview operations actions.'
+      : sessionStatus === 'IN_PROGRESS'
+        ? isReviewer ? 'Complete your approved scorecard and record your independent recommendation.' : 'The interview is in progress. Assigned panel members must record their approved scorecards and recommendations.'
+        : sessionStatus === 'COMPLETED'
+          ? evidenceComplete ? 'Panel recommendations are present. The separately authorized HR Director must record the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Selection must remain blocked.'
+          : 'This interview is not in a decision-ready state. Review its source status and available interview operations.';
 
   const load = async (interviewId = '') => {
     if (!eligible) return;
@@ -255,7 +271,7 @@ export default function HrInterviewDecisionWorkspace({
         style={{fontSize:12,borderRadius:7,padding:'7px 9px',color:stageColor.color,
           background:stageColor.background}}>
         {state==='PENDING'?'Checking evidence…'
-          :state==='VERIFIED'?'Current interview evidence read from EOS'
+          :state==='VERIFIED'?'EOS source read verified · This does not confirm attendance, a complete scorecard or selection.'
           :state==='DENIED'?'Evidence access denied'
           :state==='UNAVAILABLE'?'Evidence unavailable':'Not yet checked'}
       </p>
@@ -263,16 +279,29 @@ export default function HrInterviewDecisionWorkspace({
       {state==='VERIFIED'&&sessions.length===0&&
         <p style={{fontSize:12,color:neutral}}>No interview records for this candidate.</p>}
       {state==='VERIFIED'&&sessions.length>0&&<>
-        <label style={{fontSize:12,color:ink}}>Interview session
-          <select style={base} value={selectedId}
+        <label style={sessionLabel}>Select interview session
+          <select style={sessionPicker} value={selectedId}
+            aria-describedby="wilsy-interview-session-help"
             onChange={event=>{commandKey.current=null;void load(event.target.value);}}>
-            {sessions.map(row=><option key={row.interview_id} value={row.interview_id}>
-              {row.booking?.interview_type||'Interview'} · {row.status} · {row.interview_id}
+            {sessions.map((row,index)=><option key={row.interview_id} value={row.interview_id}>
+              {index+1}. {row.booking?.interview_type||'Interview'} · {String(row.status||'Unknown').replaceAll('_',' ')} · {row.booking?.scheduled_start_at||row.booking?.start_at||'Date not verified'}
             </option>)}
           </select>
         </label>
+        <p id="wilsy-interview-session-help" style={{fontSize:12,color:neutral,margin:0}}>
+          Choose the actual interview round to inspect its EOS evidence. Selecting a session only loads records; it does not record attendance, approve a candidate or create an offer.
+        </p>
+        <section aria-label="Selected interview evidence and next action" style={{display:'grid',gap:7,padding:'11px 12px',border:'1px solid #bdcfe0',background:'#fff',borderRadius:8}}>
+          <strong style={{fontSize:13,color:ink}}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
+          <span style={{fontSize:12,color:ink}}>Panel recommendations: {completedReviews} of {panelCount} recorded{panelCount===0?' (panel membership not verified)':''}.</span>
+          <p style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
+          <details>
+            <summary style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical evidence and source references</summary>
+            <p style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>Session reference: {selectedId}. EOS session status: {sessionStatus}. Source read verified: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations are not a final selection decision.</p>
+          </details>
+        </section>
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-          <span style={{fontSize:12,color:ink,fontWeight:700}}>Panel assessments: {reviews.length}/{selected?.booking?.panel_principal_ids?.length || 0}</span>
+          <span style={{fontSize:12,color:ink,fontWeight:700}}>Recorded panel recommendations: {completedReviews}/{panelCount}</span>
           {disagreements&&<span style={{fontSize:12,color:tones.pending.color,background:tones.pending.background,
             borderRadius:7,padding:'4px 7px'}}>Panel disagreement · checker review required</span>}
           {selection&&<span style={{fontSize:12,
@@ -284,7 +313,7 @@ export default function HrInterviewDecisionWorkspace({
         </div>
         {state==='VERIFIED' && reviews.length>0 &&
           <section aria-label="Interview scores by reviewer" style={{display:'grid',gap:10}}>
-            <strong style={{fontSize:13,color:ink}}>Verified interview scorecards</strong>
+            <strong style={{fontSize:13,color:ink}}>Interview scorecards linked to recorded recommendations</strong>
             {reviews.filter(row=>isChecker||currentReviewerRecommendation||
               row.reviewer_principal_id===principalId).map(review=>{
               const card=scorecards.find(x=>x.scorecard_id===review.scorecard_id
@@ -328,7 +357,7 @@ export default function HrInterviewDecisionWorkspace({
               </div>;
             })}
             <p style={{fontSize:11,color:'#52677b'}}>
-              Scores are source-verified interview evidence, not a hiring percentage.
+              Scores are EOS-linked interview evidence, not a hiring percentage or automatic pass.
               A separate authorized HR Director records the selection decision.
             </p>
           </section>}
@@ -409,7 +438,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.3.0-HR19-ONLY-CURRENT-ROUND-RECOMMENDABLE
+ * VERSION: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
