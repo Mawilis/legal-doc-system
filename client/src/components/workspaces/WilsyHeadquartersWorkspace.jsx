@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY
+ * VERSION: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY
+ * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
  * HISTORICAL CHANGELOG: v4.51.0-ENGINEERING-ONE-COMMAND-WORKFLOW expands the engineering source catalogue across tenant products, platform control planes, workforce, public storefront, and corporate surface while exposing existing local verification runner; all source connections reauthorize and missing routes are explicitly unavailable.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY surfaces current exact-principal PROJECTS work from already authenticated unified My Work with direct EOS-owned task handoff; omitted/denied sources remain unavailable. Development defects are Project tasks pending distinct taxonomy and release evidence.
@@ -2050,22 +2051,27 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   </p>}
                   <p style={{fontSize:12,margin:0,color:'#475569'}}>Project tasks, attachments and approvals are evidence of development work, not proof of CI, deployment approval, completed release, or production incident resolution.</p>
                 </section>
-                {platformOwnerWorkspace && <section aria-label="Engineering isolated test execution" style={{display:'grid',gap:7,padding:12,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
-                  <h2 style={{fontSize:15,fontWeight:750,margin:0,color:'#142b49'}}>Local isolated verification runner</h2>
-                  <p style={{fontSize:12,color:'#334155',margin:0}}>Runs approved existing test files and records actual pass/fail evidence on the developer machine. No live tenant or deployed provider is certified.</p>
-                  <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/isolated_verification_runner.py --list</code>
-                  <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/isolated_verification_runner.py --suite interview-access</code>
-                  <h3 style={{fontSize:13,fontWeight:750,margin:'6px 0 0',color:'#142b49'}}>Run all source-owned verification suites</h3>
-                  <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/engineering_acceptance.py</code>
-                  <p style={{fontSize:12,color:'#334155',margin:0}}>Produces a unique local manifest and individual pass/fail reports. Every required suite must pass; skipped evidence is denied.</p>
-                  <h3 style={{fontSize:13,fontWeight:750,margin:'6px 0 0',color:'#142b49'}}>Add the disposable Mongo transaction certificate</h3>
-                  <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated python3 tools/eos/engineering/engineering_acceptance.py --include-mongo</code>
-                  <p style={{fontSize:12,color:'#854d0e',WebkitTextFillColor:'#854d0e',margin:0}}>Uses dedicated loopback port 27019 and removes its own temporary Docker database. Source-test results do not prove authenticated browser acceptance, deployed runtime or release approval.</p>
-                  <h3 style={{fontSize:13,fontWeight:750,margin:'6px 0 0',color:'#142b49'}}>Run the authenticated browser laboratory</h3>
-                  <code style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:9,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>WILSY_ENGINEERING_TEST_MODE=isolated bash tools/eos/engineering/run_isolated_browser_verification.sh</code>
-                  <p style={{fontSize:12,color:'#334155',margin:0}}>Runs the actual EOS/Playwright Headquarters work journey against a synthetic disposable tenant on loopback port 27020. Captures the real browser result and contrast evidence; no production identity, interview outcome or deployment is created.</p>
+                {platformOwnerWorkspace && <section aria-label="Engineering isolated test execution"
+                  style={{display:'grid',gap:7,padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
+                  <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Engineering UI test lab</h2>
+                  <p style={{fontSize:12,color:'#334155',margin:0}}>Inspect real WILSY screens using a disposable authenticated tenant, not live employee or paying-tenant records.</p>
+                  <code data-testid="engineering-interactive-ui-command" style={{display:'block',background:'#eef3ff',color:'#173c70',WebkitTextFillColor:'#173c70',padding:7,borderRadius:6,overflowWrap:'anywhere',fontSize:12}}>
+                    WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test bash tools/eos/engineering/run_isolated_browser_verification.sh --interactive
+                  </code>
+                  <p style={{fontSize:12,margin:0,color:'#334155'}}>Run from the repository root on your Mac. A separate Chrome window opens after browser checks; inspect modules there, then press Enter in Terminal to clean up. Full module fixtures remain independently outstanding.</p>
+                  <details>
+                    <summary style={{cursor:'pointer',fontSize:12,fontWeight:700,color:'#173c70'}}>Automated suites and evidence commands</summary>
+                    <div style={{display:'grid',gap:7,marginTop:8}}>
+                      <h3 style={{fontSize:13,fontWeight:750,margin:0}}>Local isolated verification runner</h3>
+                      <code style={{fontSize:12,overflowWrap:'anywhere'}}>WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test python3 tools/eos/engineering/isolated_verification_runner.py --list</code>
+                      <code style={{fontSize:12,overflowWrap:'anywhere'}}>WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test python3 tools/eos/engineering/isolated_verification_runner.py --suite hiring-client</code>
+                      <code style={{fontSize:12,overflowWrap:'anywhere'}}>WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test python3 tools/eos/engineering/engineering_acceptance.py --include-mongo</code>
+                      <code style={{fontSize:12,overflowWrap:'anywhere'}}>WILSY_ENGINEERING_TEST_MODE=isolated ENV=test WILSY_ENV=test bash tools/eos/engineering/run_isolated_browser_verification.sh</code>
+                      <p style={{fontSize:12,margin:0}}>Source-backed isolated results do not authorize production release.</p>
+                    </div>
+                  </details>
                 </section>}
-                {platformOwnerWorkspace && <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
+                                {platformOwnerWorkspace && <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
                     <div style={{display:'grid',gap:3}}>
                       <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Module verification catalogue · {ENGINEERING_SURFACES.length} surfaces</h2>
@@ -2747,7 +2753,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY
+ * VERSION: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
