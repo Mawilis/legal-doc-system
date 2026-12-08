@@ -1,7 +1,8 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.2.0-CANONICAL-FOUNDER-ROLE-GATE
+VERSION: v1.3.0-HR-PRACTICE-BROWSER-ALLOWLIST
 CERTIFICATION / UPDATE DATE: 2026-12-08
+CHANGELOG: v1.3.0-HR-PRACTICE-BROWSER-ALLOWLIST asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
@@ -79,6 +80,7 @@ def test_local_engineering_is_fixed_allowlist_and_readonly_scope():
     assert set(api._SUITES) == {
         "hiring-client", "interview-access", "interview-workflow",
         "interview-provider-blocked", "workforce-admission",
+        "hr-test-business-browser",
     }
     assert api._public(None) == {
         "status": "IDLE", "production_certified": False, "results": [],
@@ -96,6 +98,6 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.2.0-CANONICAL-FOUNDER-ROLE-GATE
+# VERSION: v1.3.0-HR-PRACTICE-BROWSER-ALLOWLIST
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # END OF WILSY OS SOVEREIGN ARTIFACT
