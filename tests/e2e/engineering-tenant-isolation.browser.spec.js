@@ -1,0 +1,103 @@
+/**
+ * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
+ * VERSION: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER
+ * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
+ * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
+ *   tenant, while source-owned delivery stays accessible and readable.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-tenant-isolation.browser.spec.js
+ * COLLABORATION / OWNERSHIP: Canonical L8-8M EOS/Playwright browser fixture,
+ *   Headquarters Engineering view and tenant authorization.
+ * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER independently gates
+ *   authenticated Engineering on desktop and mobile, source-access affordance,
+ *   no internal catalogue/runner/release claims, actual computed contrast and
+ *   no synthetic Engineering writes. The legacy Headquarters full-journey
+ *   certificate remains separate and must not be claimed as passing.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No token, candidate PII or source payload in screenshot.
+ * TENANT BOUNDARY: Disposable UUID synthetic paying tenant, no platform grant.
+ * AUTHORITY BOUNDARY: Read-only browser checks never certify a deployment.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+
+const state = JSON.parse(fs.readFileSync(process.env.BROWSER_CERT_STATE, 'utf8'));
+if (!/^wilsy_l8_8m_r3_[a-zA-Z0-9_-]+$/.test(state.database_name || '')) {
+  throw new Error('ENGINEERING_DISPOSABLE_DATABASE_REQUIRED');
+}
+const evidence = process.env.WILSY_HEADQUARTERS_EVIDENCE_DIR;
+if (!evidence) throw new Error('ENGINEERING_EVIDENCE_DIRECTORY_REQUIRED');
+fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`paying tenant Engineering is source-bound and readable at ${viewport.width}px`, async ({ browser }) => {
+    const actor = state.actors.tenant_owner;
+    const context = await browser.newContext({ viewport, timezoneId: 'Africa/Johannesburg' });
+    const page = await context.newPage();
+    const writes = [];
+    const errors = [];
+    try {
+      page.on('request', request => {
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
+          writes.push(new URL(request.url()).pathname);
+        }
+      });
+      page.on('pageerror', error => errors.push(error.name));
+      await page.addInitScript(({ token }) => {
+        localStorage.setItem('wilsy_auth_token', token);
+        localStorage.setItem('token', token);
+      }, { token: actor.access_token });
+
+      await page.goto('/headquarters?section=engineering');
+      const desk = page.locator('[data-hq-engineering-desk="true"]');
+      await expect(desk.getByRole('heading', { name: 'Engineering delivery', exact: true })).toBeVisible();
+      await expect(desk.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeVisible();
+      await expect(desk.getByRole('button', { name: 'Open governed Projects work' })).toBeVisible();
+      await expect(desk.getByRole('button', { name: 'Browse and search all modules' })).toHaveCount(0);
+      await expect(desk.getByText('WILSY OS Product Storefront', { exact: true })).toHaveCount(0);
+      await expect(desk.getByRole('heading', { name: 'Local isolated verification runner' })).toHaveCount(0);
+      await expect(desk.getByRole('heading', { name: 'Release gates · evidence required' })).toHaveCount(0);
+      await expect(desk.getByText('Test environment not certified.')).toHaveCount(0);
+
+      const contrast = await desk.evaluate(root => {
+        const title = root.querySelector('h1');
+        const description = root.querySelector('header p');
+        if (!title || !description) throw new Error('ENGINEERING_READABLE_TEXT_REQUIRED');
+        const parse = css => {
+          const value = css.match(/[0-9.]+/g)?.slice(0, 3).map(Number);
+          if (!value || value.length !== 3) throw new Error('ENGINEERING_COMPUTED_COLOR_MISSING');
+          return value;
+        };
+        const luminance = rgb => rgb.map(value => {
+          const v = value / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const ratio = (fg, bg) => {
+          const a = luminance(parse(fg));
+          const b = luminance(parse(bg));
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        };
+        return [title, description].map(el => ratio(
+          getComputedStyle(el).color, getComputedStyle(root).backgroundColor,
+        ));
+      });
+      expect(contrast).toHaveLength(2);
+      expect(contrast.every(value => value >= 4.5)).toBe(true);
+      expect(writes.filter(value => value.startsWith('/api/engineering/'))).toEqual([]);
+      expect(errors).toEqual([]);
+      await page.screenshot({ path: path.join(evidence, `engineering-paying-tenant-${viewport.width}.png`) });
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+// ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
+// VERSION: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER
+// AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
+// TENANT POSTURE: Exact ephemeral synthetic tenant
+// FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails
+// FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+// END OF WILSY OS SOVEREIGN ARTIFACT
