@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.1.0-LOCAL-ORIGIN-AND-REVISION-GATE
+VERSION: v1.1.1-CANONICAL-TENANT-OWNER-ROLE
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -76,7 +76,8 @@ def _admit(request: Request, context: TenantAuthorizationContext) -> None:
         raise HTTPException(status_code=403, detail="ENGINEERING_FORWARDING_DENIED")
     if context.tenant_id != WILSY_COMPANY_TENANT_ID:
         raise HTTPException(status_code=403, detail="ENGINEERING_PLATFORM_TENANT_REQUIRED")
-    if "OWNER" not in {str(role).upper() for role in context.identity.roles}:
+    if not ({str(role).upper() for role in context.identity.roles}
+            & {"OWNER", "TENANT_OWNER"}):
         raise HTTPException(status_code=403, detail="ENGINEERING_OWNER_AUTHORITY_REQUIRED")
     if not (_ROOT / "tools/eos/engineering/isolated_verification_runner.py").is_file():
         raise HTTPException(status_code=503, detail="ENGINEERING_RUNNER_UNAVAILABLE")
@@ -196,7 +197,7 @@ def start_local_hr_tests(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.1.0-LOCAL-ORIGIN-AND-REVISION-GATE
+# VERSION: v1.1.1-CANONICAL-TENANT-OWNER-ROLE
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
