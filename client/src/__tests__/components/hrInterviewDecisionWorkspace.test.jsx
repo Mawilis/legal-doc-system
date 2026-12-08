@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.2.1-HR19-REPEATED-REVIEWER-READBACK
+ * VERSION: v1.3.0-VERIFIED-SELECTION-HANDOFF-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Test real mounted React controls for reviewer evidence and independent
  *          selection with explicit current source, 403 and non-checker posture.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewDecisionWorkspace; hrService mock only.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.2.1-HR19-REPEATED-REVIEWER-READBACK accepts the same reviewer name shown in both session context and immutable recommendation evidence.
+ * CHANGELOG: v1.3.0-VERIFIED-SELECTION-HANDOFF-CERT verifies green EOS-approved selection and explicit separate candidate-stage transition handoff only for currently admitted reference-check source.\n * HISTORICAL CHANGELOG: v1.2.1-HR19-REPEATED-REVIEWER-READBACK accepts the same reviewer name shown in both session context and immutable recommendation evidence.
  * HISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-ROUND-ONLY-RECOMMENDATION-TEST tests reviewer recommendations only with current IRS source scorecards; V1 history is separate read-only evidence.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-ROUND-SCORECARD-MERGED-READBACK verifies combined source-scoped V1 history and V2 interview-round scoring read while preserving maker/checker UX.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-TASK-FIRST-SOURCE-READBACK certifies reviewer/readback,
  *            independent checker, non-checker and denied source boundaries.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
@@ -124,6 +124,27 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     await screen.findByText('Selection approved · verified');
   });
 
+  it('offers governed candidate-stage work only after verified independent selection',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    const complete={...interview,status:'COMPLETED'};
+    const continueCandidate=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection.mockResolvedValue(decision);
+    mount({candidate:current,principalId:'director-A',
+      capacity:'tenant_hr_director',onContinueCandidate:continueCandidate});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    expect(await screen.findByText(/Independent interview selection approved/))
+      .toHaveAttribute('data-wilsy-status-family','success');
+    expect(screen.getByText(/Candidate stage, reference checks, approved offer/))
+      .toHaveAttribute('data-wilsy-status-family','attention');
+    fireEvent.click(screen.getByRole('button',{name:'Continue candidate-stage work'}));
+    expect(continueCandidate).toHaveBeenCalledTimes(1);
+    expect(continueCandidate).toHaveBeenCalledWith(current);
+    expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
+  });
+
   it('never renders a checker action for HR Manager capacity',async()=>{
     const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
     service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,status:'COMPLETED'}],
@@ -146,7 +167,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.2.1-HR19-REPEATED-REVIEWER-READBACK
+ * VERSION: v1.3.0-VERIFIED-SELECTION-HANDOFF-CERT
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.

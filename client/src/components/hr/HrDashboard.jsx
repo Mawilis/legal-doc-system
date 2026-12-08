@@ -6,10 +6,11 @@
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
+ * CHANGELOG: v2.84.8-HR11-HIRE-TO-ONBOARDING-CONTINUITY connects source-owned empty onboarding to Hiring and Offers, suppresses unrelated generic disconnected banner and preserves separately governed admission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v2.84.7-PANEL-WORKFORCE-REMEDIATION
+ * VERSION: v2.84.8-HR11-HIRE-TO-ONBOARDING-CONTINUITY
  * CERTIFICATION / UPDATE DATE: 2026-12-07
  * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v2.84.7-PANEL-WORKFORCE-REMEDIATION passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -5781,7 +5782,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             </div>
           )}
           {activeTab !== 'overview' && <React.Fragment>
-          {(activeTab!=='offers' && (!isSourceConnected || shownState?.status === HR_READ_STATE.ACCESS_DENIED
+          {(activeTab!=='offers' && activeTab!=='onboarding' && (!isSourceConnected || shownState?.status === HR_READ_STATE.ACCESS_DENIED
             || shownState?.status === HR_READ_STATE.SOURCE_UNAVAILABLE))
             && <div data-tone={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'denied' : 'unavailable'}
               role={shownState?.status === HR_READ_STATE.ACCESS_DENIED ? 'alert' : 'status'}
@@ -6746,6 +6747,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       key={'decision:' + tenantScopeKey + ':' + item.candidate_id}
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item} capacity={currentCapacity}
+                      onContinueCandidate={sourceCandidate=>{
+                        if(sourceCandidate?.candidate_id!==item.candidate_id
+                          ||sourceCandidate?.revision!==item.revision
+                          ||sourceCandidate?.tenant_id!==tenantId
+                          ||sourceCandidate?.stage!=='REFERENCE_CHECK')return;
+                        beginHiringCommand('candidateTransition',item);
+                      }}
                     />
                   )}
                 </article>;
@@ -6756,7 +6764,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 style={{padding:'9px 12px',border:'1px solid #afc2d8',color:'#173c70',borderRadius:7,justifySelf:'start',fontWeight:700}}>Previous candidates</button>}
             </div>}
           </section>}
-          {activeTab === 'onboarding' && <HrOnboardingPreparationWorkspace tenantId={tenantId} scopeKey={tenantScopeKey} />}
+          {activeTab === 'onboarding' && <HrOnboardingPreparationWorkspace tenantId={tenantId} scopeKey={tenantScopeKey}
+             onOpenHiring={()=>changeTab('candidates')} onOpenOffers={()=>changeTab('offers')}/>}
           {activeTab !== 'employees' && activeTab !== 'candidates' && activeTab !== 'onboarding' && <section className="rounded-xl border border-slate-200 bg-white" aria-labelledby="people-current-heading">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
               <div>
@@ -8209,7 +8218,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v2.84.7-PANEL-WORKFORCE-REMEDIATION
+ * VERSION: v2.84.8-HR11-HIRE-TO-ONBOARDING-CONTINUITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.3.0-HR19-ONLY-CURRENT-ROUND-RECOMMENDABLE
+ * VERSION: v1.4.0-VERIFIED-SELECTION-TO-CANDIDATE-WORK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: HrDashboard, exact-tenant hrService and EOS
  *                           interview evidence/decision router.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.0-HR19-ONLY-CURRENT-ROUND-RECOMMENDABLE prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
+ * CHANGELOG: v1.4.0-VERIFIED-SELECTION-TO-CANDIDATE-WORK provides a direct authorized candidate-stage work handoff only after independent EOS selection approval and exact current candidate scope; no automatic stage transition, employment admission or access grant.\n * HISTORICAL CHANGELOG: v1.3.0-HR19-ONLY-CURRENT-ROUND-RECOMMENDABLE prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
  *            stage-aware reviewer and checker tasks with immutable proof readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Opaque candidate/scorecard references only;
@@ -50,7 +50,7 @@ const scoped = (row, tenantId, candidateId, interviewId) =>
  * @returns {React.ReactElement | null} Evidence-backed task-first controls.
  */
 export default function HrInterviewDecisionWorkspace({
-  tenantId, principalId, scopeKey, candidate, capacity,
+  tenantId, principalId, scopeKey, candidate, capacity, onContinueCandidate,
 }) {
   const candidateId = candidate?.candidate_id;
   const eligible = Boolean(tenantId && principalId && scopeKey && candidateId
@@ -399,8 +399,27 @@ export default function HrInterviewDecisionWorkspace({
         </form>}
         {selected?.status==='COMPLETED'&&!selection&&!isChecker&&
           <p style={{fontSize:12,color:tones.pending.color}}>Independent HR Director selection is pending.</p>}
-        {selection?.decision==='APPROVE'&&
-          <p style={{fontSize:12,color:ink}}>Approval is verified. The existing candidate-stage command must separately confirm reference checks before preparing an offer.</p>}
+        {selection?.decision==='APPROVE'&&<div style={{display:'grid',gap:8}}>
+          <p role="status" data-wilsy-status-family="success"
+            style={{margin:0,fontSize:12,fontWeight:700,
+              color:'var(--wilsy-status-success-text, #166534)',
+              WebkitTextFillColor:'var(--wilsy-status-success-text, #166534)'}}>
+            Independent interview selection approved and verified in EOS.
+          </p>
+          <p role="status" data-wilsy-status-family="attention"
+            style={{margin:0,fontSize:12,
+              color:'var(--wilsy-status-attention-text, #92400e)',
+              WebkitTextFillColor:'var(--wilsy-status-attention-text, #92400e)'}}>
+            Candidate stage, reference checks, approved offer, signed acceptance,
+            employee admission and tenant IAM remain separate requirements.
+          </p>
+          {typeof onContinueCandidate==='function'&&candidate?.stage==='REFERENCE_CHECK'&&
+            <button type="button" style={{...action,justifySelf:'start',
+              background:'#174078',color:'#fff',WebkitTextFillColor:'#fff'}}
+              disabled={busy} onClick={()=>onContinueCandidate(candidate)}>
+              Continue candidate-stage work
+            </button>}
+        </div>}
       </>}
       <button type="button" style={action} disabled={busy}
         onClick={()=>{commandKey.current=null;void load(selectedId);}}>Refresh source evidence</button>
@@ -409,7 +428,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.3.0-HR19-ONLY-CURRENT-ROUND-RECOMMENDABLE
+ * VERSION: v1.4.0-VERIFIED-SELECTION-TO-CANDIDATE-WORK
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.

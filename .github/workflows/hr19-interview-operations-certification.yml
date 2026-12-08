@@ -1,16 +1,16 @@
 # TITLE: WILSY HR19 Interview Operations Exact-Head Certification
-# VERSION: v1.41.0-ACTIVATION-REAL-MONGO-CI
+# VERSION: v1.42.0-PROVIDER-INDEPENDENT-HR-CI
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
 #   and certify the exact mounted hiring client with production Vite build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr19-interview-operations-certification.yml
 # COLLABORATION / OWNERSHIP: HR19 interview-session registry, API, Hiring React and transport owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.41.0-ACTIVATION-REAL-MONGO-CI compiles source-owned candidate portal access request registry and certifies request-only Python and mounted React UX against exact-head source; candidate identity and email sending remain independently gated.
+# CHANGELOG: v1.42.0-PROVIDER-INDEPENDENT-HR-CI compiles source-owned candidate portal access request registry and certifies request-only Python and mounted React UX against exact-head source; candidate identity and email sending remain independently gated.
 # HISTORICAL CHANGELOG: v1.37.1-CANONICAL-CANDIDATE-ROUTER-CI certifies the already mounted interview candidate portal, not the separate protected-offer portal; prevents overlapping consent routes.
-# CHANGELOG: v1.41.0-ACTIVATION-REAL-MONGO-CI compiles and runs authenticated candidate-only consent and RSVP HTTP tests plus the candidate portal React consent UX; exact-head coverage retains HR19 registry and interview tests.
-# CHANGELOG: v1.41.0-ACTIVATION-REAL-MONGO-CI executes mounted type-specific booking/panel selection plus source regression in exact-head HR19 client build.
-# CHANGELOG: v1.41.0-ACTIVATION-REAL-MONGO-CI includes exact-head Founder interview-plan HTTP authority and worker-thread dispatch regression tests alongside HR19 real-Mongo interview contracts.
+# CHANGELOG: v1.42.0-PROVIDER-INDEPENDENT-HR-CI compiles and runs authenticated candidate-only consent and RSVP HTTP tests plus the candidate portal React consent UX; exact-head coverage retains HR19 registry and interview tests.
+# CHANGELOG: v1.42.0-PROVIDER-INDEPENDENT-HR-CI executes mounted type-specific booking/panel selection plus source regression in exact-head HR19 client build.
+# CHANGELOG: v1.42.0-PROVIDER-INDEPENDENT-HR-CI includes exact-head Founder interview-plan HTTP authority and worker-thread dispatch regression tests alongside HR19 real-Mongo interview contracts.
 # HISTORICAL CHANGELOG: v1.34.0-HR21-CALENDAR-OAUTH-UI-AND-SOURCE-CERT certifies authenticated calendar consent UI, source-only connection listing, denial and revision-fenced revocation with exact-head Python and client suites.\n# HISTORICAL CHANGELOG: v1.33.0-HR21-CALENDAR-OAUTH-EXACT-HEAD-CERT adds pinned Google/Microsoft code/PKCE scope tests, own-principal OAuth router and real mounted enrollment to exact-head interview certification.\n# HISTORICAL CHANGELOG: v1.32.0-HR21-CALENDAR-STATUS-EXACT-HEAD-CERT includes new exact-interview calendar status API/source regression in Python certification and mounted React build.\n# HISTORICAL CHANGELOG: v1.31.0-HR-DIRECTOR-SUBMITTED-OVERVIEW-CERT adds source-backed checker-authorized submitted assessment task list contract and exact HR Director deep-link source tests.\n# HISTORICAL CHANGELOG: v1.30.0-HR21-PROVIDER-WORKER-MONGO-CERT certifies privileged event worker source checks, actual provider API contract calls, KMS token use, and persisted event receipts against real Mongo.\n# HISTORICAL CHANGELOG: v1.29.0-HR21-AUTHENTICATED-EVENT-QUEUE-CERT certifies guarded EOS calendar enqueue HTTP source and connection checks, denying stale, unassigned or unapproved scheduling.\n# HISTORICAL CHANGELOG: v1.28.0-HR21-EVENT-OUTBOX-REAL-MONGO-CERT certifies durable calendar event outbox lease/replay and provider-proof transactions against a real Mongo replica set.\n# HISTORICAL CHANGELOG: v1.27.0-HR21-CALENDAR-KMS-OAUTH-CERT certifies KMS-encrypted tenant calendar connection and one-use OAuth state under majority Mongo transactions.\n# HISTORICAL CHANGELOG: v1.26.0-HR21-PANEL-COLLISION-REAL-MONGO-CERT certifies real Mongo slot locking, overlap denial, cross-tenant isolation and cancellation release alongside Google/Graph provider contracts.\n# HISTORICAL CHANGELOG: v1.25.0-HR21-CALENDAR-PROVIDER-ISOLATION-CERT compiles and exercises Google/Microsoft free-busy, exact event readback and fail-closed provider contract on the HR interview exact head.\n# HISTORICAL CHANGELOG: v1.24.0-HR20-CUSTODY-READINESS-GATE certifies KMS configuration fail-closed readiness and source-approved role basis on exact head.
 # HISTORICAL CHANGELOG: v1.23.0-HR20-SOURCE-OWNED-ROLE-BASIS verifies approved requisition source-derived reference, rejected forged job-analysis IDs and revised assessment UX in CI.
 # HISTORICAL CHANGELOG: v1.22.0-HR20-PROTECTED-APPLICANT-STRICT-TRANSPORT runs the actual Axios canonical hiring-body test and rejects forbidden timestamp injection in protected applicant creation.
@@ -87,7 +87,7 @@ on:
       - tools/eos/saas/hr/interview_calendar_oauth_provider.py
       - tools/eos/api/interview_calendar_oauth_router.py
       - client/src/components/hr/HrCalendarConnectionEnrollment.jsx
-      - client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
+      - client/src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
       - tests/unit/test_hr21_director_plan_queue_http.py
       - tools/eos/saas/hr/interview_calendar_event_worker.py
       - tests/integration/test_hr21_calendar_worker_real_mongo.py
@@ -107,6 +107,9 @@ on:
       - tests/integration/test_hr19_interview_sessions_real_mongo.py
       - client/src/components/hr/HrDashboard.jsx
       - client/src/components/hr/HrInterviewOperationsWorkspace.jsx
+      - client/src/components/hr/HrOnboardingPreparationWorkspace.jsx
+      - client/src/components/hr/HrDashboard.jsx
+      - client/src/__tests__/components/hrOnboardingPreparationRuntime.test.jsx
       - client/src/components/hr/HrInterviewCalendarStatus.jsx
       - client/src/components/hr/HrInterviewDecisionWorkspace.jsx
       - client/src/components/hr/HrInterviewScoreInput.jsx
@@ -357,7 +360,7 @@ jobs:
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
-# VERSION: v1.41.0-ACTIVATION-REAL-MONGO-CI
+# VERSION: v1.42.0-PROVIDER-INDEPENDENT-HR-CI
 # AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
 # TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
 # FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
