@@ -5,8 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.56.0-FOUNDER-HQ-NATIVE-HR-TESTS
- * CHANGELOG: v4.56.0-FOUNDER-HQ-NATIVE-HR-TESTS removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
+ * VERSION: v4.56.1-HR-TEST-CONTROL-SEMANTICS
+ * CHANGELOG: v4.56.1-HR-TEST-CONTROL-SEMANTICS removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
@@ -2002,7 +2002,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;
                     background:#fffbeb !important;border-left:4px solid #d97706 !important;
                   }
-                  [data-hq-engineering-desk="true"] button {
+                  [data-hq-engineering-desk="true"] button:not([data-engineering-hr-action="true"]) {
                     color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;
                     background:#fff !important;border:1px solid #94a3b8 !important;
                     border-radius:8px !important;padding:9px 12px !important;
@@ -2755,7 +2755,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.56.0-FOUNDER-HQ-NATIVE-HR-TESTS
+ * VERSION: v4.56.1-HR-TEST-CONTROL-SEMANTICS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
