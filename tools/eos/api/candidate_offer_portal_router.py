@@ -1,11 +1,12 @@
 """TITLE: WILSY EOS HR18 authenticated candidate offer-review HTTP boundary.
-VERSION: v1.2.0-CANDIDATE-SIGNED-PDF-READBACK
+VERSION: v1.3.0-CANDIDATE-INTERVIEW-CONTACT-OPTIN
 AUTHORITY: Wilsy OS Core Governance.
-EPITOME: Connect EOS current candidate identity to exact signed-offer custody and cryptographically verified invitation review, with no acceptance or public PDF access.
+EPITOME: Independently admit candidate identity for pre-offer interview contact consent and protected signed-offer review without granting HR proxy consent, delivery, acceptance or public access.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_offer_portal_router.py
 COLLABORATION / OWNERSHIP: Canonical EOS authenticated identity, candidate session enrollment, hiring source, protected evidence custody and independent issuer trust.
-CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.2.0-CANDIDATE-SIGNED-PDF-READBACK adds read-only candidate-document PDF streaming from exact encrypted S3 custody after current candidate, invitation, offer revision and issuer admission; does not enable acceptance.\nHISTORICAL CHANGELOG: v1.1.2-STABLE-BSON-DATETIME-TYPE restores BSON UTC issuer-trust dates safely.\nHISTORICAL CHANGELOG: v1.1.1-BSON-TRUST-UTC-BOUNDARY restores UTC for MongoDB issuer-trust timestamps.\nHISTORICAL CHANGELOG: v1.1.0-UNIFORM-TENANT-DENIAL denies source/issuer/tenant absence uniformly.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API mounts authenticated candidate-only protected review metadata.
+CERTIFICATION / UPDATE DATE: 2026-12-08.
+CHANGELOG: v1.3.0-CANDIDATE-INTERVIEW-CONTACT-OPTIN adds exact-candidate-only current consent read and idempotent opt-in/withdraw with independently approved portal enrollment and EOS audit, never HR self-attestation, invitation delivery or offer acceptance.
+HISTORICAL CHANGELOG: v1.2.0-CANDIDATE-SIGNED-PDF-READBACK adds read-only candidate-document PDF streaming from exact encrypted S3 custody after current candidate, invitation, offer revision and issuer admission; does not enable acceptance.\nHISTORICAL CHANGELOG: v1.1.2-STABLE-BSON-DATETIME-TYPE restores BSON UTC issuer-trust dates safely.\nHISTORICAL CHANGELOG: v1.1.1-BSON-TRUST-UTC-BOUNDARY restores UTC for MongoDB issuer-trust timestamps.\nHISTORICAL CHANGELOG: v1.1.0-UNIFORM-TENANT-DENIAL denies source/issuer/tenant absence uniformly.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-PRINCIPAL-READONLY-PORTAL-API mounts authenticated candidate-only protected review metadata.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: POST token body not logged, no bearer token or protected evidence bytes returned, uniform response denials.
 TENANT BOUNDARY: Exact authenticated principal enrollment, tenant, candidate, current offer revision, approved signed PDF custody and issuer attestation required in one snapshot.
@@ -48,6 +49,11 @@ from tools.eos.saas.hr.candidate_evidence_s3_storage_adapter import (
 from tools.eos.saas.hr.offer_candidate_session_admission import (
     CandidatePortalSessionAdmission, CandidatePortalSessionError,
 )
+from tools.eos.saas.hr.interview_contact_consent_registry import (
+    InterviewContactConsentRegistry, InterviewConsentError, InterviewConsentConflict,
+    COLLECTION as INTERVIEW_CONTACT_CONSENTS,
+    EVENT_COLLECTION as INTERVIEW_CONTACT_CONSENT_EVENTS,
+)
 from tools.eos.saas.hr.offer_candidate_portal_invitation import (
     OfferPortalInvitationRegistry, OfferPortalInvitationError,
 )
@@ -59,6 +65,180 @@ from tools.eos.saas.hr.offer_candidate_identity_attestation import CandidateIden
 
 
 router = APIRouter(prefix="/candidate-portal", tags=["Candidate Offer Portal"])
+
+
+class CandidateInterviewContactConsentCommand(BaseModel):
+    """Candidate-only decision: opt in or withdraw interview-contact consent.
+
+    No tenant, candidate principal, subject digest or evidence references can
+    be supplied in the body. They come exclusively from the authenticated EOS
+    session and current independently approved candidate enrollment.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    consent: bool = Field(strict=True)
+    expected_revision: int | None = Field(default=None, strict=True, ge=1)
+
+
+def _candidate_interview_consent_admission(
+    *, db: Any, tenant_id: str, candidate_id: str,
+    identity: SovereignIdentity, session: Any,
+) -> dict[str, str]:
+    """Read and verify candidate source plus independently approved enrollment.
+
+    A bearer session or HR/Owner capacity cannot manufacture candidate consent.
+    The subject digest is read solely from exact current tenant/candidate/principal
+    enrollment and revalidated by canonical CandidatePortalSessionAdmission.
+    """
+    if identity.tenant_id != tenant_id:
+        raise HTTPException(status_code=403, detail="HR19_CANDIDATE_CONSENT_NOT_ADMITTED")
+    lifecycle = HiringLifecycleRegistry(
+        db[CANDIDATE_COLLECTION], db[OFFER_COLLECTION], db[EVENT_COLLECTION],
+    )
+    lifecycle.get_candidate(
+        tenant_id=tenant_id, candidate_id=candidate_id, session=session,
+    )
+    enrollment = db[CandidatePortalSessionAdmission.COLLECTION].find_one({
+        "tenant_id": tenant_id,
+        "candidate_id": candidate_id,
+        "principal_id": identity.identity_id,
+        "role": "CANDIDATE",
+        "state": "ACTIVE",
+        "revoked_at": None,
+        "approval_state": "APPROVED",
+    }, session=session)
+    if not isinstance(enrollment, Mapping):
+        raise HTTPException(status_code=403, detail="HR19_CANDIDATE_CONSENT_NOT_ADMITTED")
+    expected_subject = enrollment.get("subject_binding_sha3_512")
+    return CandidatePortalSessionAdmission(
+        db[CandidatePortalSessionAdmission.COLLECTION],
+    ).authorize(
+        identity=identity, tenant_id=tenant_id, candidate_id=candidate_id,
+        expected_subject_binding_sha3_512=expected_subject,
+        now=datetime.now(timezone.utc), session=session,
+    )
+
+
+def _interview_consent_receipt(row: Mapping[str, Any] | None,
+                               *, candidate_id: str) -> dict[str, Any]:
+    """Expose only candidate-owned state and EOS revision, not identity digests."""
+    if row is None:
+        return {"candidate_id": candidate_id, "status": "NOT_RECORDED",
+                "revision": None}
+    return {
+        "candidate_id": candidate_id,
+        "status": row["status"],
+        "revision": row["revision"],
+        "consent_reference": row["consent_reference"],
+        "recorded_at": row["recorded_at"],
+    }
+
+
+@router.get("/interviews/candidates/{candidate_id}/contact-consent")
+def read_candidate_interview_contact_consent(
+    candidate_id: str,
+    tenant_id: str = Header(alias="X-Tenant-ID", min_length=1, max_length=180),
+    identity: SovereignIdentity = Depends(get_current_identity),
+) -> dict[str, Any]:
+    """Read exact current consent only as the independently admitted candidate."""
+    db, client = get_database(), get_client()
+    if db is None or client is None:
+        raise HTTPException(status_code=503, detail="HR19_CONSENT_SOURCE_UNAVAILABLE")
+
+    def read(tx: Any) -> dict[str, Any]:
+        _candidate_interview_consent_admission(
+            db=db, tenant_id=tenant_id, candidate_id=candidate_id,
+            identity=identity, session=tx,
+        )
+        current = InterviewContactConsentRegistry(
+            db[INTERVIEW_CONTACT_CONSENTS],
+            db[INTERVIEW_CONTACT_CONSENT_EVENTS],
+        ).get(tenant_id=tenant_id, candidate_id=candidate_id, session=tx)
+        return _interview_consent_receipt(current, candidate_id=candidate_id)
+
+    try:
+        with client.start_session() as session:
+            return session.with_transaction(
+                read, read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+                read_preference=ReadPreference.PRIMARY,
+            )
+    except HTTPException:
+        raise
+    except (CandidatePortalSessionError, HiringLifecycleRegistryError) as exc:
+        raise HTTPException(
+            status_code=403, detail="HR19_CANDIDATE_CONSENT_NOT_ADMITTED",
+        ) from exc
+    except InterviewConsentError as exc:
+        raise HTTPException(status_code=503, detail=exc.code) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503, detail="HR19_CONSENT_SOURCE_UNAVAILABLE",
+        ) from exc
+
+
+@router.post("/interviews/candidates/{candidate_id}/contact-consent")
+def decide_candidate_interview_contact_consent(
+    candidate_id: str,
+    body: CandidateInterviewContactConsentCommand,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    tenant_id: str = Header(alias="X-Tenant-ID", min_length=1, max_length=180),
+    identity: SovereignIdentity = Depends(get_current_identity),
+) -> dict[str, Any]:
+    """Record actual candidate-authored opt-in/withdrawal with immutable event.
+
+    Consent does not send an invitation, prove delivery, grant HR access, enroll
+    a candidate or imply acceptance of an offer. Transaction and key replay are
+    delegated to the canonical consent registry.
+    """
+    db, client = get_database(), get_client()
+    if db is None or client is None:
+        raise HTTPException(status_code=503, detail="HR19_CONSENT_SOURCE_UNAVAILABLE")
+    registry = InterviewContactConsentRegistry(
+        db[INTERVIEW_CONTACT_CONSENTS],
+        db[INTERVIEW_CONTACT_CONSENT_EVENTS],
+    )
+    try:
+        InterviewContactConsentRegistry.ensure_indexes(
+            db[INTERVIEW_CONTACT_CONSENTS],
+            db[INTERVIEW_CONTACT_CONSENT_EVENTS],
+        )
+
+        def decide(tx: Any) -> dict[str, Any]:
+            admitted = _candidate_interview_consent_admission(
+                db=db, tenant_id=tenant_id, candidate_id=candidate_id,
+                identity=identity, session=tx,
+            )
+            receipt = registry.record(
+                tenant_id=tenant_id, candidate_id=candidate_id,
+                principal_id=admitted["authenticated_candidate_principal_id"],
+                source_subject_sha3_512=admitted["subject_binding_sha3_512"],
+                expected_revision=body.expected_revision,
+                consent=body.consent, idempotency_key=idempotency_key,
+                session=tx,
+            )
+            return _interview_consent_receipt(receipt, candidate_id=candidate_id)
+
+        with client.start_session() as session:
+            return session.with_transaction(
+                decide, read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+                read_preference=ReadPreference.PRIMARY,
+            )
+    except HTTPException:
+        raise
+    except (CandidatePortalSessionError, HiringLifecycleRegistryError) as exc:
+        raise HTTPException(
+            status_code=403, detail="HR19_CANDIDATE_CONSENT_NOT_ADMITTED",
+        ) from exc
+    except InterviewConsentConflict as exc:
+        raise HTTPException(status_code=409, detail=exc.code) from exc
+    except InterviewConsentError as exc:
+        raise HTTPException(status_code=503, detail=exc.code) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503, detail="HR19_CONSENT_SOURCE_UNAVAILABLE",
+        ) from exc
 
 
 class ProtectedOfferReviewRequest(BaseModel):
@@ -377,7 +557,7 @@ def review_candidate_offer_document(
 
 
 # ARTIFACT: tools/eos/api/candidate_offer_portal_router.py
-# VERSION: v1.2.0-CANDIDATE-SIGNED-PDF-READBACK
+# VERSION: v1.3.0-CANDIDATE-INTERVIEW-CONTACT-OPTIN
 # AUTHORITY BOUNDARY: EOS authenticates session, governed records approve candidate enrollment and issuer; no automatic offer acceptance.
 # TENANT POSTURE: All reads are exact tenant, candidate, principal, offer revision and signed document source.
 # FAIL-CLOSED POSTURE: Missing source/issuer, wrong tenant/session, unsigned PDF or expired invitation denies metadata and never streams bytes.
