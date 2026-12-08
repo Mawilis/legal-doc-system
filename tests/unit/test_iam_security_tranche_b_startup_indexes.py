@@ -1,13 +1,14 @@
 """WILSY OS IAM Security Tranche-B Startup Index Certificate.
 TITLE: IAM Security Tranche-B Startup Index Certificate
-VERSION: v1.0.1-IAM-SECURITY-STARTUP-V1.43-ALIGNMENT
+VERSION: v1.0.2-IAM-SECURITY-CURRENT-SERVER-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies canonical startup index registration for the five Tranche-B
          security registries without issuing security or business authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_iam_security_tranche_b_startup_indexes.py
 COLLABORATION / OWNERSHIP: Python EOS startup composition and security registry owners.
-CERTIFICATION / UPDATE DATE: 2026-11-10
-CHANGELOG: v1.0.1-IAM-SECURITY-STARTUP-V1.43-ALIGNMENT pins the startup certificate to the current server release; index assertions are unchanged.
+CERTIFICATION / UPDATE DATE: 2026-12-08
+CHANGELOG: v1.0.2-IAM-SECURITY-CURRENT-SERVER-CERT reconciles strict current server runtime/header/seal version while retaining source-owned startup index and denial assertions.
+HISTORICAL CHANGELOG: v1.0.2-IAM-SECURITY-CURRENT-SERVER-CERT pins the startup certificate to the current server release; index assertions are unchanged.
 CHANGELOG: v1.0.0-P3-R3G-S6-A2-IAM-SECURITY-STARTUP-INDEX-BOOTSTRAP established the five Tranche-B startup index assertions.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Static startup inspection only; no credentials, tenant data, or evidence rows are read.
@@ -81,12 +82,12 @@ def test_startup_bootstrap_creates_no_security_or_business_authority() -> None:
 def test_server_version_is_tranche_b_bootstrap_version() -> None:
     assert (
         server.VERSION
-        == "v1.43.0-AUTHENTICATED-LEGACY-QR-ROUTER-MOUNT"
+        == "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
     )
 
 
 # ARTIFACT: test_iam_security_tranche_b_startup_indexes.py
-# VERSION: v1.0.1-IAM-SECURITY-STARTUP-V1.43-ALIGNMENT
+# VERSION: v1.0.2-IAM-SECURITY-CURRENT-SERVER-CERT
 # AUTHORITY BOUNDARY: Startup index observation only; no IAM/security issuance.
 # TENANT POSTURE: No tenant authority created.
 # FAIL-CLOSED POSTURE: Missing startup ownership or authority-bearing behavior fails.
