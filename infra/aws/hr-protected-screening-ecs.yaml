@@ -1,11 +1,11 @@
 # TITLE: WILSY OS HR Protected Applicant Private ECS Runtime
-# VERSION: v1.0.1-KMS-DESCRIBE-KEY-SEPARATION
+# VERSION: v1.1.0-PRIVATE-ENDPOINT-ONLY-EGRESS
 # AUTHORITY: WILSY OS Engineering Infrastructure as Code
 # EPITOME: A stopped-by-default isolated Fargate service with exact KMS role, protected DB secret and digest-pinned EOS image.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/hr-protected-screening-ecs.yaml
 # COLLABORATION / OWNERSHIP: EOS HR, AWS IAM, Secrets Manager, KMS and ECS release owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.0.1-KMS-DESCRIBE-KEY-SEPARATION distinguishes context-restricted Encrypt/Decrypt from DescribeKey (which has no encryption context); remains stopped by default.
+# CHANGELOG: v1.1.0-PRIVATE-ENDPOINT-ONLY-EGRESS confines task egress to private endpoint and database security groups rather than internet CIDR, retaining context-bound KMS permissions and zero running tasks.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Never places candidate plaintext, bearer material or Mongo credentials in templates/logs.
 # TENANT BOUNDARY: EOS tenant authorizer and exact profile KMS context remain separate.
@@ -49,6 +49,12 @@ Parameters:
   ExternalIngressSecurityGroupId:
     Type: AWS::EC2::SecurityGroup::Id
     Description: Independently enrolled internal application ingress only.
+  PrivateEndpointSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Private AWS VPC endpoint group for KMS, ECR, logs and Secrets Manager.
+  PrivateDatabaseSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Verified private MongoDB network destination, not public internet.
 Resources:
   EosPrivateSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -64,7 +70,11 @@ Resources:
         - IpProtocol: tcp
           FromPort: 443
           ToPort: 443
-          CidrIp: 0.0.0.0/0
+          DestinationSecurityGroupId: !Ref PrivateEndpointSecurityGroupId
+        - IpProtocol: tcp
+          FromPort: 27017
+          ToPort: 27017
+          DestinationSecurityGroupId: !Ref PrivateDatabaseSecurityGroupId
       Tags:
         - Key: WilsySystem
           Value: HR-Protected-Screening
@@ -214,7 +224,7 @@ Outputs:
   Warning:
     Value: 'STOPPED BY DEFAULT. Requires private VPC endpoints, external KMS key policy enrollment and authenticated readback before activation.'
 # ARTIFACT: infra/aws/hr-protected-screening-ecs.yaml
-# VERSION: v1.0.1-KMS-DESCRIBE-KEY-SEPARATION
+# VERSION: v1.1.0-PRIVATE-ENDPOINT-ONLY-EGRESS
 # AUTHORITY BOUNDARY: Declarative only, no deployment performed.
 # TENANT POSTURE: EOS tenant checks remain in application, not network perimeter.
 # FAIL-CLOSED POSTURE: Zero desired tasks unless explicitly overridden.
