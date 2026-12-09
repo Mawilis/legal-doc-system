@@ -1,12 +1,12 @@
 """
 TITLE: WILSY OS HR Protected Applicant Production Release Gate
-VERSION: v1.6.0-ECR-ACCOUNT-AND-ROLLOUT-PINNING
+VERSION: v1.7.0-PRIVATE-AWS-ENDPOINT-REQUIREMENT
 AUTHORITY: WILSY OS production release engineering; read-only verification.
 EPITOME: Reject deployment when the chosen ECS runtime lacks durable applicant KMS identity, role isolation or a running service.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS HR protected applicant registry; AWS KMS, IAM, ECS.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.6.0-ECR-ACCOUNT-AND-ROLLOUT-PINNING also requires digest-pinned ECR images from the protected key account/region and every running task to be healthy on the promoted revision.
+CHANGELOG: v1.7.0-PRIVATE-AWS-ENDPOINT-REQUIREMENT requires active private KMS, Secrets Manager, ECR API/DKR, CloudWatch Logs interface endpoints and S3 gateway; no NAT substitution proves isolation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No applicant record access, tokens, secret values, key plaintext or document bytes; only whitelisted release states.
 TENANT BOUNDARY: Runtime task must not enable disposable isolated test crypto.
@@ -26,7 +26,7 @@ KEY_ENV = "WILSY_HR_APPLICANT_KMS_KEY_ID"
 DISPOSABLE = {"WILSY_ENGINEERING_MANAGED_HR", "WILSY_ENGINEERING_TEST_MODE"}
 KMS_KEY_ARN = re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[0-9a-f-]{36}$")
 _ALLOWED_ENV = {KEY_ENV, "AWS_REGION", "WILSY_ENV", "WILSY_HR_APPLICANT_KMS_PROVIDER"}
-VERSION = "v1.6.0-ECR-ACCOUNT-AND-ROLLOUT-PINNING"
+VERSION = "v1.7.0-PRIVATE-AWS-ENDPOINT-REQUIREMENT"
 
 
 def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str) -> list[str]:
@@ -190,6 +190,42 @@ def audit_private_routes(
     return sorted(set(failures))
 
 
+REQUIRED_VPC_ENDPOINTS = frozenset({
+    "kms", "secretsmanager", "ecr.api", "ecr.dkr", "logs", "s3",
+})
+
+
+def audit_vpc_endpoints(
+    *, vpc_id: str, endpoints: list[dict[str, Any]],
+) -> list[str]:
+    """Verify available private AWS control/data plane endpoints for EOS.
+
+    Provider networking and application readback are separate gates.
+    """
+    failures: list[str] = []
+    for name in sorted(REQUIRED_VPC_ENDPOINTS):
+        service = f"com.amazonaws.{REGION}.{name}"
+        matching = [
+            e for e in endpoints if e.get("VpcId") == vpc_id
+            and e.get("ServiceName") == service
+            and e.get("State") == "available"
+        ]
+        if len(matching) != 1:
+            failures.append("HR_PRIVATE_VPC_ENDPOINT_MISSING_" + name.replace(".", "_").upper())
+            continue
+        endpoint = matching[0]
+        if name == "s3":
+            if endpoint.get("VpcEndpointType") != "Gateway" or not endpoint.get("RouteTableIds"):
+                failures.append("HR_S3_PRIVATE_GATEWAY_NOT_VERIFIED")
+        else:
+            if (endpoint.get("VpcEndpointType") != "Interface"
+                or endpoint.get("PrivateDnsEnabled") is not True
+                or len(endpoint.get("SubnetIds") or []) < 2
+                or not endpoint.get("Groups")):
+                failures.append("HR_PRIVATE_INTERFACE_ENDPOINT_NOT_VERIFIED")
+    return sorted(set(failures))
+
+
 def evaluate_service(description: dict[str, Any], running_tasks: list[dict[str, Any]]) -> list[str]:
     reasons = []
     if description.get("status") != "ACTIVE":
@@ -263,6 +299,15 @@ def main() -> int:
         if subnet_ids else []
     )
     failures.extend(audit_private_routes(subnet_ids, route_tables))
+    if len(chosen_vpc_ids) == 1:
+        endpoint_inventory = ec2.describe_vpc_endpoints(Filters=[
+            {"Name":"vpc-id", "Values":chosen_vpc_ids},
+        ]).get("VpcEndpoints", [])
+        failures.extend(audit_vpc_endpoints(
+            vpc_id=chosen_vpc_ids[0], endpoints=endpoint_inventory,
+        ))
+    else:
+        failures.append("HR_PRIVATE_VPC_ENDPOINT_INVENTORY_UNAVAILABLE")
     selected_security_groups = network_config.get("securityGroups") or []
     security_group_inventory = (
         ec2.describe_security_groups(GroupIds=selected_security_groups).get("SecurityGroups", [])
@@ -303,7 +348,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_release_gate.py
-# VERSION: v1.6.0-ECR-ACCOUNT-AND-ROLLOUT-PINNING
+# VERSION: v1.7.0-PRIVATE-AWS-ENDPOINT-REQUIREMENT
 # AUTHORITY BOUNDARY: Read-only release checks; no service or IAM mutation.
 # TENANT POSTURE: Rejects temporary test providers and region/key substitutions.
 # FAIL-CLOSED POSTURE: All missing task, service, IAM or key conditions deny promotion.
