@@ -37,7 +37,7 @@ jobs:
       - name: Install locked client dependencies
         run: npm ci --prefix client
       - name: Certify task-first evidence UX contract
-        run: npm --prefix client exec vitest run src/__tests__/components/hrScreeningTaskFirstEvidenceUX.test.js -- --config vitest.config.js
+        run: cd client && npx vitest run src/__tests__/components/hrScreeningTaskFirstEvidenceUX.test.js --config vitest.config.js
       - name: Compile production React UI
         run: npm --prefix client run build
 # ARTIFACT: .github/workflows/hr-screening-evidence-ui-cert.yml
