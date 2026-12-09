@@ -4,10 +4,11 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
- * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
- * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
- * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
+ * CHANGELOG: v4.76.0-SOVEREIGN-BRANDED-SCREENING-REPORT constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.76.0-SOVEREIGN-BRANDED-SCREENING-REPORT pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
+ * CHANGELOG: v4.76.0-SOVEREIGN-BRANDED-SCREENING-REPORT overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
+ * CHANGELOG: v4.76.0-SOVEREIGN-BRANDED-SCREENING-REPORT replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
+ * CHANGELOG: v4.76.0-SOVEREIGN-BRANDED-SCREENING-REPORT adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
+ * CHANGELOG: v4.76.0-SOVEREIGN-BRANDED-SCREENING-REPORT delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.\n
  * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
@@ -19,7 +20,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW
+ * VERSION: v4.76.0-SOVEREIGN-BRANDED-SCREENING-REPORT
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -212,6 +213,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sha3_512 } from 'js-sha3';
 import { jsPDF } from 'jspdf';
+import { composeWilsyBrandedPdf } from '../../services/artifacts/wilsyBrandedPdfComposer';
 import {
   Activity,
   Briefcase,
@@ -3897,49 +3899,57 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    * @description Prepare a reviewer-authored, role-scoped screening record, never
    * an independent verification or automatically completed interview.
    */
-  const generateScreeningReport = () => {
+  const generateScreeningReport = async () => {
     const candidate=hiringCommand.item;
     const role=hiringApprovedRoles.find(row=>row.id===candidate?.requisition_id);
     const notes=String(hiringForm.reason||'').trim();
     const source=String(hiringForm.screening_source||'').trim();
+    const scope=tenantScopeKey;
     if(hiringCommand.kind!=='candidateTransition' || candidate?.stage!=='SCREENING'
-       || hiringForm.target_stage!=='INTERVIEW' || hiringCommand.scopeKey!==tenantScopeKey
+       || hiringForm.target_stage!=='INTERVIEW' || hiringCommand.scopeKey!==scope
        || !role || !principalId || !source || notes.length<60
        || ['UPLOADING','VERIFYING','VERIFIED'].includes(candidateEvidenceState.status)){
       setHiringCommandState({status:'INPUT_INVALID',detail:'An approved role, reviewed source and at least 60 characters of screening findings are required.'});
       return;
     }
-    try{
-      const pdf=new jsPDF({unit:'pt',format:'a4'});
-      pdf.setFont('helvetica','bold');pdf.setFontSize(15);
-      pdf.text('WILSY OS | Screening assessment',40,50);
-      pdf.setFont('helvetica','normal');pdf.setFontSize(10);
-      const fields=[
-        'Record: reviewer-authored screening assessment',
-        'Candidate: '+candidate.candidate_id,
-        'Requisition: '+candidate.requisition_id,
-        'Role: '+(role.title||'Approved role'),
-        'Reviewer principal: '+principalId,
-        'Recorded at: '+new Date().toISOString(),
-        'Materials reviewed: '+source,
-        'Screening findings:',
-        ...pdf.splitTextToSize(notes,510),
-        '',
-        'These are reviewer observations, not independently verified candidate facts.',
-      ];
-      let y=78;
-      for(const field of fields){
-        for(const line of pdf.splitTextToSize(field,510)){
-          if(y>775){pdf.addPage();y=40;}
-          pdf.text(line,40,y);y+=15;
-        }
+    setHiringCommandState({status:'PENDING',detail:'Preparing the official WILSY OS branded assessment…'});
+    try {
+      // No tenant fallbacks: the report must not impersonate the Founder company
+      // when created under the disposable browser certification tenant.
+      const companyName=activeTenant?.legalName || activeTenant?.companyName || activeTenant?.name
+        || 'WILSY OS | Tenant identity not supplied';
+      const recordedAt=new Date().toISOString();
+      const pdf=await composeWilsyBrandedPdf({
+        companyName,tenantId,area:'People | Hiring',
+        title:'Candidate screening assessment',
+        documentRef:candidate.candidate_id+' / '+candidate.requisition_id,
+        recordedAt,
+        metadata:[
+          {label:'Candidate',value:candidate.candidate_id},
+          {label:'Requisition',value:candidate.requisition_id},
+          {label:'Approved role',value:role.title||'Approved position'},
+          {label:'Reviewer principal',value:principalId},
+          {label:'Materials reviewed',value:source},
+          {label:'Assessment posture',value:'Reviewer-authored recommendation; human decision pending'},
+        ],
+        sections:[
+          {title:'Purpose and assessment scope',text:'Document the authorised human review of the application against the approved job requirements. The record does not independently verify candidate assertions.'},
+          {title:'Screening findings',text:notes},
+          {title:'Decision recommendation',text:'Proceed to structured interview assessment only if the authorised reviewer confirms the documented job-related screening findings. Preparation of this report does not advance the candidate.'},
+          {title:'Authority and verification boundary',text:'Candidate screening recommendations are subject to authorised human judgment. EOS separately verifies evidence custody and the subsequent candidate-stage command. This document is not an employment offer, interview booking or admission.'},
+        ],
+        custodyText:'Reviewer-authored source document. EOS authenticated upload, exact-version readback and SHA3-512 integrity are required before candidate stage progression.',
+      });
+      if(tenantScopeKeyRef.current!==scope || hiringCommand.scopeKey!==scope) {
+        setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Tenant or session changed while composing. No document was selected.'});
+        return;
       }
       const file=new File([pdf.output('blob')],'wilsy-screening-assessment.pdf',{type:'application/pdf'});
       selectCandidateEvidenceFile({target:{files:[file],value:''}});
       setHiringForm(previous=>({...previous,screening_report_reason:notes,screening_report_source:source}));
-      setHiringCommandState({status:'IDLE',detail:'Assessment PDF generated and selected. Upload and verify it with EOS, then use View verified assessment PDF to inspect the document before submitting the interview-stage decision.'});
+      setHiringCommandState({status:'IDLE',detail:'Branded assessment generated. Upload and verify with EOS, then inspect the verified PDF before deciding.'});
     }catch{
-      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Screening report creation failed; no evidence or stage was recorded.'});
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'The official branded assessment could not be generated. No evidence or candidate stage was changed.'});
     }
   };
 
@@ -8364,7 +8374,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW
+ * VERSION: v4.76.0-SOVEREIGN-BRANDED-SCREENING-REPORT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
