@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Named Screening Enterprise Safe Local Reconciliation
-VERSION: v1.0.3-SCOPED-SERVICE-CONFLICT-RECOVERY
+VERSION: v1.0.4-SEMANTIC-SCREENING-HEADING-LOCATOR
 AUTHORITY: Local operator-executed, explicit source change admission.
 EPITOME: Three-way reconcile named-screening source with modified Mac checkout without resetting Git or restarting EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_safe_eos_named_screening_sync.py
 COLLABORATION / OWNERSHIP: Reviewed HR branch and original Engineering runtime.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.3-SCOPED-SERVICE-CONFLICT-RECOVERY falls back from a conflicting full-dashboard merge to exact screening-only function, identity hook, form, action, and CSS replacement, with backups and no service restart.
+CHANGELOG: v1.0.4-SEMANTIC-SCREENING-HEADING-LOCATOR matches the unique visible screening-report heading irrespective of its legacy style, bounds the replacement by the exact evidence section, and fails closed on ambiguous local structure. Previously falls back from a conflicting full-dashboard merge to exact screening-only function, identity hook, form, action, and CSS replacement, with backups and no service restart.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No candidate or reviewer PII logged; originals preserved before any replacement.
 TENANT BOUNDARY: Existing EOS tenant authorization and encrypted custody untouched.
@@ -119,12 +119,32 @@ def merge_dashboard_scoped(local, base, remote):
     merged=_replace_scoped(merged,remote,hook_start,hook_end,"EOS_IDENTITY_HOOK")
 
     # Replace only the screening report work area, not other Hiring UI.
-    merged=_replace_scoped(
-        merged,remote,
-        '                      <strong className="screeningReportTitle">',
-        '                  <div className="screeningEvidence md:col-span-2"',
-        "SCREENING_REPORT_FORM",
+    # The local HR heading exists in multiple historical render styles:
+    # inline colour, className, or a custom wrapper. Match the invariant
+    # user-visible heading rather than one exact CSS presentation.
+    import re
+    heading = re.compile(
+        r'<strong\\b[^>]*>\\s*Create screening report in WILSY\\s*</strong>'
     )
+    local_matches = list(heading.finditer(merged))
+    remote_matches = list(heading.finditer(remote))
+    if len(local_matches) != 1 or len(remote_matches) != 1:
+        fail("SCREENING_REPORT_HEADING_NOT_UNIQUE_LOCAL_" +
+             str(len(local_matches)) + "_REMOTE_" + str(len(remote_matches)))
+    form_end = '                  <div className="screeningEvidence md:col-span-2"'
+    if merged.count(form_end) != 1 or remote.count(form_end) != 1:
+        fail("SCREENING_REPORT_EVIDENCE_END_NOT_UNIQUE")
+    local_start = local_matches[0].start()
+    local_end = merged.index(form_end)
+    remote_start = remote_matches[0].start()
+    remote_end = remote.index(form_end)
+    if not (0 < local_end - local_start < 18000 and
+            0 < remote_end - remote_start < 18000):
+        fail("SCREENING_REPORT_SECTION_BOUNDARY_INVALID")
+    # Only the screening form body is replaced. Parent modal structure and
+    # evidence custody block remain in the local version.
+    merged = (merged[:local_start] + remote[remote_start:remote_end] +
+              merged[local_end:])
     merged=_replace_scoped(
         merged,remote,
         '                    <div className="screeningEvidenceActions">',
@@ -284,7 +304,7 @@ if __name__ == "__main__":
     run()
 
 # ARTIFACT: scripts/hr_safe_eos_named_screening_sync.py
-# VERSION: v1.0.3-SCOPED-SERVICE-CONFLICT-RECOVERY
+# VERSION: v1.0.4-SEMANTIC-SCREENING-HEADING-LOCATOR
 # AUTHORITY BOUNDARY: Local source integration, never runtime authority or profile key migration.
 # TENANT POSTURE: Existing source isolation and exact IAM unchanged.
 # FAIL-CLOSED POSTURE: Any conflict, unavailable source or invalid Python stops before changes.
