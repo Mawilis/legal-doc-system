@@ -5,18 +5,18 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET
+ * VERSION: v1.19.4-MANAGED-DURABLE-APPLICANT-PREFLIGHT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
- * ABSOLUTE CANONICAL PATH:
- *   /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
- * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
- * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
+ * CERTIFICATION / UPDATE DATE: 2026-12-09
+ * CHANGELOG: v1.19.4-MANAGED-DURABLE-APPLICANT-PREFLIGHT verifies the managed launcher-provisioned applicant key using the canonical isolated adapter before any EOS or fixture start; retains the same key across runner-owned EOS replacement and never reads its bytes into JavaScript.
+ * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
+ * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
+ * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
  * CHANGELOG: v1.18.0-HQ-MANAGED-ENGINEERING-PORTS selects a free EOS port for Founder-triggered disposable browser certification, not only terminal interactive testing; retains separate independent Vite/Mongo services, existing exact-scope fixture/readback and unconditional cleanup.
  * CHANGELOG: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT selects a fresh loopback EOS port for explicitly isolated Engineering sessions rather than hardcoding 19095; preserves exact optional non-Engineering EOS port with occupied-port failure and uses that selected port for startup, proxy, preflights and bounded cleanup.
  * CHANGELOG: v1.16.0-INTERACTIVE-ENGINEERING-LAB permits an exact isolated Engineering fixture to remain available in a separate authenticated manual Chromium window after automated browser checks, with bounded evidence, prompt-driven exit and existing unconditional cleanup; no live tenant access.
@@ -73,7 +73,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains exclusive.
  */
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createConnection, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
@@ -160,10 +160,11 @@ const environment = {
   // operator's real history key or expose this random value in test output.
   WILSY_AI_HISTORY_KEY_B64: randomBytes(32).toString('base64'),
   // Never delegate developer AWS credentials into this disposable company.
-  // Only managed HR exercises receive the process-ephemeral, context-bound
+  // Only managed HR exercises receive the database-bound, restart-stable
   // AES-GCM adapter. Real/company and other browser suites keep KMS fail-closed.
   ...(managedHrPractice ? {
     WILSY_HR_APPLICANT_KMS_PROVIDER: 'ISOLATED_AESGCM',
+    WILSY_HR_APPLICANT_KEY_FILE: process.env.WILSY_HR_APPLICANT_KEY_FILE || '',
     WILSY_ENV: 'test',
   } : {}),
   WILSY_PLATFORM_WORKFORCE_SCOPE_ID: 'browser-cert-platform-workforce',
@@ -171,6 +172,18 @@ const environment = {
   WILSY_KENNEL_DB_TLS: '0',
   PYTHONPATH: [repo, process.env.PYTHONPATH].filter(Boolean).join(':'),
 };
+
+if (managedHrPractice) {
+  // The trusted shell launcher owns creation for a new database. This runner
+  // only checks existing custody, never provisions or replaces a missing key.
+  const keyCheck = spawnSync(python, [
+    '-c',
+    'from tools.eos.engineering.isolated_applicant_kms import read_isolated_applicant_key; read_isolated_applicant_key()',
+  ], { cwd: repo, env: environment, stdio: 'ignore', timeout: 10000 });
+  if (keyCheck.error || keyCheck.status !== 0) {
+    throw new Error('BROWSER_CERT_MANAGED_APPLICANT_KEY_CUSTODY_UNVERIFIED');
+  }
+}
 
 const ownedProcesses = [];
 let shutdownInProgress = false;
@@ -982,7 +995,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET
+// VERSION: v1.19.4-MANAGED-DURABLE-APPLICANT-PREFLIGHT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
