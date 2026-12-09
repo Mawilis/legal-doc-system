@@ -324,7 +324,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_practice_checkpoint.py
-# VERSION: v1.0.0-DISPOSABLE-HR-CHECKPOINT
+# VERSION: v1.1.0-ONE-COMMAND-ACTIVE-CAPTURE
 # AUTHORITY BOUNDARY: Encrypted isolated synthetic data only, no IAM grant.
 # TENANT POSTURE: Exact disposable browser tenant; local replica set only.
 # FAIL-CLOSED POSTURE: Failed snapshot and readback cannot be certified.
