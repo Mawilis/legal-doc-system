@@ -1,11 +1,11 @@
 # TITLE: WILSY No-Restart Candidate Evidence Sidecar Gate
-# VERSION: v1.0.0-LIVE-SYNTHETIC-EVIDENCE-SIDECAR-CERT
+# VERSION: v1.1.0-SCREENING-SYNC-EXECUTION-GATE
 # AUTHORITY: Engineering synthetic HR workflow verification
 # EPITOME: Verify only evidence binary routes are exposed and React bridge compiles without affecting an existing candidate application.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-live-evidence-sidecar-no-restart.yml
 # COLLABORATION / OWNERSHIP: Narrow EOS evidence service, original HR issuer, frontend evidence-only routing.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.0.0-LIVE-SYNTHETIC-EVIDENCE-SIDECAR-CERT checks isolation, exact header CORS, source compilation and browser production bundle.
+# CHANGELOG: v1.1.0-SCREENING-SYNC-EXECUTION-GATE adds a disposable Git working-tree execution gate for the compact screening adopter, including invalid JSX, absent parser, replay and unrelated-edit preservation; retains sidecar and production bundle checks.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No real credentials or applicant bytes.
 # TENANT BOUNDARY: Synthetic only.
@@ -21,6 +21,8 @@ on:
       - "tools/eos/engineering/isolated_candidate_evidence_sidecar.py"
       - "tests/unit/test_hr_isolated_candidate_evidence_sidecar.py"
       - "client/src/services/hrService.js"
+      - "client/src/components/hr/HrDashboard.jsx"
+      - "scripts/hr_compact_screening_ux_sync.py"
       - ".github/workflows/hr-live-evidence-sidecar-no-restart.yml"
   workflow_dispatch:
 permissions:
@@ -47,10 +49,90 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - name: Install React dependencies
         run: npm ci --prefix client
+      - name: Exercise compact screening adoption in disposable Git workspace
+        run: |
+          python -m py_compile scripts/hr_compact_screening_ux_sync.py
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import runpy
+          import subprocess
+          import sys
+          import tempfile
+
+          root = Path.cwd()
+          script = root / "scripts/hr_compact_screening_ux_sync.py"
+          contract = runpy.run_path(str(script))
+          target = contract["TARGET"]
+          reviewed = (root / target).read_text()
+          marker = contract["MARKER"]
+          end_marker = contract["STYLE_END"]
+          start = reviewed.index(marker)
+          end = reviewed.index(end_marker, start)
+          assert reviewed.count(marker) == 1
+          baseline = (reviewed[:start] + reviewed[end:]).replace(
+              contract["REVISED_COPY"], contract["LEGACY_COPY"], 1
+          )
+          sentinel = "\n// Disposable unrelated local edit must survive.\n"
+          assert baseline != reviewed
+          with tempfile.TemporaryDirectory(prefix="wilsy-screening-ci-") as tmp:
+              work = Path(tmp)
+              home = work / "home"
+              home.mkdir()
+              env = dict(os.environ, HOME=str(home))
+              def git(*args):
+                  return subprocess.check_output(
+                      ["git", "-C", str(work), *args], env=env, text=True
+                  ).strip()
+              local = work / target
+              local.parent.mkdir(parents=True)
+              (work / "AGENTS.md").write_text("Disposable test workspace only.\n")
+              local.write_text(reviewed)
+              git("init", "-q")
+              git("add", target.as_posix())
+              git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid",
+                  "-c", "commit.gpgsign=false", "commit", "-qm", "Reviewed fixture")
+              head = git("rev-parse", "HEAD")
+              (work / ".git/FETCH_HEAD").write_text(head + "\n")
+              modules = work / "client/node_modules"
+              modules.symlink_to(root / "client/node_modules", target_is_directory=True)
+              def adopt():
+                  return subprocess.run(
+                      [sys.executable, str(script)], cwd=work, env=env,
+                      capture_output=True, text=True, timeout=90
+                  )
+              local.write_text(baseline + sentinel)
+              missing = modules.with_name("node_modules.disabled")
+              modules.rename(missing)
+              result = adopt()
+              assert result.returncode != 0 and "DECLARED_BABEL_CORE_MISSING" in result.stderr, result.stderr
+              assert local.read_text() == baseline + sentinel
+              missing.rename(modules)
+              invalid = baseline + sentinel + "\nconst invalid = <;\n"
+              local.write_text(invalid)
+              result = adopt()
+              assert result.returncode != 0 and "JSX_PARSE_REJECTED" in result.stderr, result.stderr
+              assert local.read_text() == invalid
+              assert not (home / "wilsy-hr-checkpoints").exists()
+              local.write_text(baseline + sentinel)
+              result = adopt()
+              assert result.returncode == 0, result.stderr
+              assert "WILSY_SCREENING_JSX_SYNTAX_PASS" in result.stdout
+              assert local.read_text() == reviewed + sentinel
+              backups = list((home / "wilsy-hr-checkpoints").glob("*.jsx"))
+              assert len(backups) == 1 and backups[0].read_text() == baseline + sentinel
+              result = adopt()
+              assert result.returncode == 0, result.stderr
+              assert "WILSY_SCREENING_COMPACT_UX_ALREADY_APPLIED" in result.stdout
+              assert local.read_text() == reviewed + sentinel
+              assert len(list((home / "wilsy-hr-checkpoints").glob("*.jsx"))) == 1
+              assert git("rev-parse", "HEAD") == head
+          print("WILSY_SCREENING_DISPOSABLE_ADOPTION_CERTIFICATE=PASS")
+          PY
       - name: Compile frontend evidence-only transport
         run: npm --prefix client run build
 # ARTIFACT: .github/workflows/hr-live-evidence-sidecar-no-restart.yml
-# VERSION: v1.0.0-LIVE-SYNTHETIC-EVIDENCE-SIDECAR-CERT
+# VERSION: v1.1.0-SCREENING-SYNC-EXECUTION-GATE
 # AUTHORITY BOUNDARY: Synthetic only; unchanged source IAM.
 # TENANT POSTURE: Exact local test.
 # FAIL-CLOSED POSTURE: No live business state mutated by CI.
