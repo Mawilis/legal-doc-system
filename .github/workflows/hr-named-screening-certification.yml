@@ -1,11 +1,11 @@
 # TITLE: WILSY HR Protected Identity and Enterprise Screening Certification
-# VERSION: v1.1.0-KMS-NAMED-SCREENING-RELEASE-GATES
+# VERSION: v1.2.0-AUTHENTICATED-READBACK-CERTIFICATION
 # AUTHORITY: WILSY OS Engineering CI
 # EPITOME: Automated frontend build, PDF pagination, EOS identity and KMS-custody regression gates.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-named-screening-certification.yml
 # COLLABORATION / OWNERSHIP: WILSY HR, protected applicant registry, authenticated EOS API, shared PDF composer.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.1.0-KMS-NAMED-SCREENING-RELEASE-GATES adds source-owned identity and durable KMS release tests plus fail-closed ECS task-definition and service-health regression coverage, without live applicant credentials.
+# CHANGELOG: v1.2.0-AUTHENTICATED-READBACK-CERTIFICATION adds source-owned identity and durable KMS release tests plus fail-closed ECS task-definition and service-health regression coverage, without live applicant credentials.
 # COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
 # SECURITY / PRIVACY POSTURE: Synthetic fixtures only, no tenant data or cloud keys.
 # TENANT BOUNDARY: Tests require exact candidate/requisition scoping and source-bound PDF identity.
@@ -44,7 +44,7 @@ jobs:
           python -m pip install -r requirements.txt pytest
       - name: Certify protected profile and named identity
         run: |
-          python -m pytest -q             tests/unit/test_hr_screening_identity_source.py             tests/unit/test_hr_protected_name_kms_continuity.py             tests/unit/test_hr_screening_release_gate.py
+          python -m pytest -q             tests/unit/test_hr_screening_identity_source.py             tests/unit/test_hr_protected_name_kms_continuity.py             tests/unit/test_hr_screening_release_gate.py             tests/unit/test_hr_screening_authenticated_readback.py
 
   branded-document:
     name: Screening document layout and frontend build
@@ -67,7 +67,7 @@ jobs:
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr-named-screening-certification.yml
-# VERSION: v1.1.0-KMS-NAMED-SCREENING-RELEASE-GATES
+# VERSION: v1.2.0-AUTHENTICATED-READBACK-CERTIFICATION
 # AUTHORITY BOUNDARY: CI checks only; no source data or runtime authorization mutation.
 # TENANT POSTURE: Test fixtures are synthetic and scoped.
 # FAIL-CLOSED POSTURE: Any pytest, PDF layout or production bundle failure denies certification.
