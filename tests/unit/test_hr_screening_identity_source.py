@@ -1,7 +1,7 @@
 """WILSY HR screening identity route: exact tenant and protected name contract.
 
 TITLE: WILSY HR Screening Identity Source Tests
-VERSION: v1.1.0-DURABLE-KEY-ROUTER-READBACK
+VERSION: v1.2.0-DURABLE-PRINCIPAL-REVIEWER-READBACK
 AUTHORITY: EOS authenticated screening identity contract
 EPITOME: Prove the new endpoint only projects two protected name fields and
          source-owned principal capacity, denying absent identity rather than
@@ -9,7 +9,7 @@ EPITOME: Prove the new endpoint only projects two protected name fields and
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_screening_identity_source.py
 COLLABORATION / OWNERSHIP: hiring_lifecycle_router, profile registry and tenant IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.1.0-DURABLE-KEY-ROUTER-READBACK exercises the real EOS profile composition and encrypted screening readback with independent adapter instances; denies missing key and legacy ephemeral ciphertext without replacing custody.
+CHANGELOG: v1.2.0-DURABLE-PRINCIPAL-REVIEWER-READBACK verifies exact tenant/principal display-name resolution, denies absent durable names independently of JWT claims, preserves actual encrypted applicant key continuity.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic only; no real applicant data.
 TENANT BOUNDARY: Exact session tenant controls candidate and encrypted profile lookups.
@@ -25,6 +25,7 @@ import pytest
 from fastapi import HTTPException, Response
 
 from tools.eos.api import hiring_lifecycle_router as module
+from tools.eos.saas.auth.auth_registry import AuthRegistry, AuthRegistryTenantError
 
 
 @dataclass
@@ -57,12 +58,22 @@ class FakeProfile:
         }
 
 
-def _context(username="Reviewed Operator"):
+def _context(username=None):
     return SimpleNamespace(
         tenant_id="browser-tenant-test",
         identity=SimpleNamespace(identity_id="EOS-PRINCIPAL", username=username),
         decision=SimpleNamespace(business_role="HR_MANAGER"),
     )
+
+
+@pytest.fixture(autouse=True)
+def durable_reviewer_name(monkeypatch):
+    def exact_name(self, tenant_id, user_id, *, session):
+        assert tenant_id == "browser-tenant-test"
+        assert user_id == "EOS-PRINCIPAL"
+        assert session is not None
+        return "Reviewed Operator"
+    monkeypatch.setattr(AuthRegistry, "read_tenant_principal_display_name", exact_name)
 
 
 def test_screening_identity_returns_only_bounded_profile_names(monkeypatch):
@@ -82,6 +93,7 @@ def test_screening_identity_returns_only_bounded_profile_names(monkeypatch):
     assert result["candidate_family_name"] == "Applicant"
     assert result["candidate_name_source"] == "EOS_PROTECTED_APPLICANT_PROFILE"
     assert result["reviewer_display_name"] == "Reviewed Operator"
+    assert result["reviewer_name_source"] == "EOS_DURABLE_PRINCIPAL_PROFILE"
     assert result["reviewer_capacity"] == "HR_MANAGER"
     assert result["tenant_id"] == "browser-tenant-test"
     assert set(result).isdisjoint({"contact_email", "contact_phone", "identity_document"})
@@ -112,6 +124,9 @@ def test_screening_identity_rejects_non_screening_stage_without_decrypt(monkeypa
 
 
 def test_screening_identity_denies_absent_reviewer_name(monkeypatch):
+    def missing(self, tenant_id, user_id, *, session):
+        raise AuthRegistryTenantError("AUTH_PRINCIPAL_NAME_UNAVAILABLE")
+    monkeypatch.setattr(AuthRegistry, "read_tenant_principal_display_name", missing)
     monkeypatch.setattr(module, "get_database", lambda: object())
     monkeypatch.setattr(module, "_profile_registry", lambda db, *, initialize_indexes: FakeProfile() if initialize_indexes is False else None)
     monkeypatch.setattr(
@@ -120,7 +135,7 @@ def test_screening_identity_denies_absent_reviewer_name(monkeypatch):
     )
     with pytest.raises(HTTPException) as exc:
         asyncio.run(module.read_screening_identity(
-            "CND-TEST", response=Response(), context=_context(username=None),
+            "CND-TEST", response=Response(), context=_context(username="Untrusted Token Display Name"),
         ))
     assert exc.value.status_code == 503
     assert exc.value.detail == "REVIEWER_NAMED_IDENTITY_UNAVAILABLE"
@@ -225,7 +240,7 @@ def test_screening_router_reads_same_encrypted_profile_with_durable_key(monkeypa
 
 
 # ARTIFACT: tests/unit/test_hr_screening_identity_source.py
-# VERSION: v1.1.0-DURABLE-KEY-ROUTER-READBACK
+# VERSION: v1.2.0-DURABLE-PRINCIPAL-REVIEWER-READBACK
 # AUTHORITY BOUNDARY: Tests only; no IAM mutation.
 # TENANT POSTURE: Synthetic exact-scope contract.
 # FAIL-CLOSED POSTURE: Missing names do not become printable identities.
