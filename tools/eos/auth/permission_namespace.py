@@ -289,7 +289,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY"
+VERSION = "v1.74.0-PROTECTED-SCREENING-NAME-VOCABULARY"
 
 
 class PermissionDisposition(StrEnum):
