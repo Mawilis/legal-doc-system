@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Institutional PDF Composition Regression Tests
- * VERSION: v1.0.0-PAGINATION-AND-CUSTODY-POSTURE
+ * VERSION: v1.0.1-VALID-PNG-FIXTURE
  * AUTHORITY: Frontend document presentation tests
  * EPITOME: Assert a compact named screening record remains on one page and longer reports paginate without inventing source identity.
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/services/wilsyBrandedPdfComposer.test.js
  * COLLABORATION / OWNERSHIP: Official brand PDF composer; Vite/Vitest.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.0.0-PAGINATION-AND-CUSTODY-POSTURE adds compact and expanded document layout checks.
+ * CHANGELOG: v1.0.1-VALID-PNG-FIXTURE adds compact and expanded document layout checks.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic names only, no real candidate content.
  * TENANT BOUNDARY: Document fixture is scoped to disposable test company.
@@ -16,7 +16,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { composeWilsyBrandedPdf } from '../../services/artifacts/wilsyBrandedPdfComposer';
 
-const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1a0AAAAASUVORK5CYII=';
+const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGPkVbBgYGBgYmBgYGBgAAAEuwBphHZtRwAAAABJRU5ErkJggg==';
 
 const context = {
   companyName: 'Synthetic HR Test Company',
@@ -93,7 +93,7 @@ describe('WILSY branded screening document composition', () => {
 });
 
 // ARTIFACT: client/src/__tests__/services/wilsyBrandedPdfComposer.test.js
-// VERSION: v1.0.0-PAGINATION-AND-CUSTODY-POSTURE
+// VERSION: v1.0.1-VALID-PNG-FIXTURE
 // AUTHORITY BOUNDARY: PDF layout tests only.
 // TENANT POSTURE: Synthetic fixture only.
 // FAIL-CLOSED POSTURE: Absent scope cannot create a document.
