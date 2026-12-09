@@ -3,7 +3,7 @@
  * VERSION: v1.1.0-COMPACT-DECISION-AND-CASE-GUIDANCE
  * AUTHORITY: WILSY OS frontend release checks
  * EPITOME: Prevent white-on-light report heading, uppercase help, and manual candidate-name regression.
- * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, protected-name EOS reader and shared design system.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v1.1.0-COMPACT-DECISION-AND-CASE-GUIDANCE adds compact header, semantic color and radio-choice size checks, as well as sentence-case reviewer guidance anti-regression.
