@@ -97,6 +97,10 @@ async def reject_unowned_requests(request: Request, call_next):
     )
     if not evidence_path or request.method not in ("PUT", "GET", "OPTIONS"):
         return JSONResponse(status_code=404, content={"detail":"SIDECAR_ROUTE_NOT_EXPOSED"})
+    if request.method == "OPTIONS":
+        if request.headers.get("origin") != ORIGIN:
+            return JSONResponse(status_code=403, content={"detail":"SIDECAR_ORIGIN_DENIED"})
+        return await call_next(request)
     if request.headers.get("x-tenant-id") != TENANT:
         return JSONResponse(status_code=403, content={"detail":"SIDECAR_TENANT_MISMATCH"})
     # Explicit browser origin restriction; non-browser requests still need EOS IAM.
