@@ -1,0 +1,58 @@
+# TITLE: WILSY No-Restart Candidate Evidence Sidecar Gate
+# VERSION: v1.0.0-LIVE-SYNTHETIC-EVIDENCE-SIDECAR-CERT
+# AUTHORITY: Engineering synthetic HR workflow verification
+# EPITOME: Verify only evidence binary routes are exposed and React bridge compiles without affecting an existing candidate application.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-live-evidence-sidecar-no-restart.yml
+# COLLABORATION / OWNERSHIP: Narrow EOS evidence service, original HR issuer, frontend evidence-only routing.
+# CERTIFICATION / UPDATE DATE: 2026-12-09
+# CHANGELOG: v1.0.0-LIVE-SYNTHETIC-EVIDENCE-SIDECAR-CERT checks isolation, exact header CORS, source compilation and browser production bundle.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No real credentials or applicant bytes.
+# TENANT BOUNDARY: Synthetic only.
+# AUTHORITY BOUNDARY: No stages or access rights issued.
+# FINANCIAL AUTHORITY BOUNDARY: None.
+# TRANSACTION BOUNDARY: No real Mongo or cloud changes.
+# FAIL-CLOSED POSTURE: Failed UI or server test blocks certification.
+name: WILSY HR Live Evidence Sidecar No Restart
+on:
+  pull_request:
+    paths:
+      - "scripts/hr_isolated_evidence_sidecar_launch.py"
+      - "tools/eos/engineering/isolated_candidate_evidence_sidecar.py"
+      - "tests/unit/test_hr_isolated_candidate_evidence_sidecar.py"
+      - "client/src/services/hrService.js"
+      - ".github/workflows/hr-live-evidence-sidecar-no-restart.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sidecar-no-restart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install synthetic service test dependencies
+        run: python -m pip install pytest==9.1.1 fastapi httpx pymongo mongomock cryptography boto3 botocore python-dotenv psutil
+      - name: Compile sidecar and guarded launcher
+        run: python -m py_compile scripts/hr_isolated_evidence_sidecar_launch.py tools/eos/engineering/isolated_candidate_evidence_sidecar.py
+      - name: Verify network exposure and exact synthetic authority
+        run: python -m pytest -q tests/unit/test_hr_isolated_candidate_evidence_sidecar.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install React dependencies
+        run: npm ci --prefix client
+      - name: Compile frontend evidence-only transport
+        run: npm --prefix client run build
+# ARTIFACT: .github/workflows/hr-live-evidence-sidecar-no-restart.yml
+# VERSION: v1.0.0-LIVE-SYNTHETIC-EVIDENCE-SIDECAR-CERT
+# AUTHORITY BOUNDARY: Synthetic only; unchanged source IAM.
+# TENANT POSTURE: Exact local test.
+# FAIL-CLOSED POSTURE: No live business state mutated by CI.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
