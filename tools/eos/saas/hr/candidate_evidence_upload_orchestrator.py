@@ -71,7 +71,7 @@ class CandidateEvidenceUploadOrchestrator:
             evidence_version_id=intent.evidence_version_id,
             ingestion_reference=intent.ingestion_reference,
             intent_fingerprint=intent.fingerprint,
-            provider_id=PROVIDER_ID,
+            provider_id=getattr(self._storage, "provider_id", PROVIDER_ID),
             provider_upload_id=None,
             provider_object_reference=None,
             status=UploadAttemptStatus.INITIATING,
