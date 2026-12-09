@@ -120,24 +120,28 @@ def _snapshot(client: MongoClient, database_name: str, tenant: str) -> dict:
     database = client[database_name]
     if not TENANT.fullmatch(tenant):
         raise ValueError("CHECKPOINT_TENANT_ID_INVALID")
+    # MongoDB metadata commands are not valid inside all transaction contexts.
+    # Discover the catalog and indexes before the snapshot transaction, then
+    # read all document bytes under one consistent majority-backed snapshot.
+    names = sorted(n for n in database.list_collection_names()
+                   if not n.startswith("system."))
+    if not names:
+        raise ValueError("CHECKPOINT_DATABASE_EMPTY")
+    catalog = {}
+    for name in names:
+        catalog[name] = [{
+            "name": ix["name"],
+            "keys": list(ix["key"].items()),
+            "options": {k: v for k, v in ix.items()
+                        if k not in {"v", "key", "ns", "name", "background"}}
+        } for ix in database[name].list_indexes()]
     collections: dict[str, dict] = {}
     with client.start_session() as session:
         session.start_transaction(read_concern=ReadConcern("snapshot"))
         try:
-            names = sorted(n for n in database.list_collection_names(session=session)
-                           if not n.startswith("system."))
-            if not names:
-                raise ValueError("CHECKPOINT_DATABASE_EMPTY")
             for name in names:
-                collection = database[name]
-                rows = list(collection.find({}, session=session))
-                indexes = [{
-                    "name": ix["name"],
-                    "keys": list(ix["key"].items()),
-                    "options": {k: v for k, v in ix.items()
-                                if k not in {"v", "key", "ns", "name", "background"}}
-                } for ix in collection.list_indexes()]
-                collections[name] = {"documents": rows, "indexes": indexes}
+                rows = list(database[name].find({}, session=session))
+                collections[name] = {"documents": rows, "indexes": catalog[name]}
             if len(list(database["tenants"].find({"tenant_id": tenant},
                                                  session=session))) != 1:
                 raise ValueError("CHECKPOINT_EXPECTED_TENANT_MISSING")
