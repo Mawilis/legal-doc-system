@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS hiring list and command real-Mongo HTTP regressions.
-VERSION: v1.9.0-APPROVED-REQUISITION-PII-CERT
+VERSION: v1.11.0-AUTHENTICATED-ISOLATED-ROUTE-PROVIDER-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies authenticated hiring commands and bounded candidate/offer reads
          against an isolated writable MongoDB replica set.
@@ -7,6 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Direct HTTP integration coverage for hiring_lifecycle_router.py.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.11.0-AUTHENTICATED-ISOLATED-ROUTE-PROVIDER-CERT runs exact managed-HR isolation admission in the actual authenticated router against writable disposable Mongo, without KMS client mocking or AWS credentials; certifies encrypted candidate storage and denies non-tenant attempts.
+  v1.10.0-REAL-AEAD-ENCRYPTED-CANDIDATE-CERT replaces XOR protocol stub with real disposable AES-GCM for authenticated approved headcount -> protected profile -> candidate intake -> readback on real Mongo, checks ciphertext bytes and preserves IAM denial cases.
   v1.9.0-APPROVED-REQUISITION-PII-CERT — Rejects applicant personal-data admission while requisition is draft and binds all encrypted profile creation and replay commands to the approved requisition.
   v1.8.0-PROTECTED-APPLICANT-REPLAY-CERT — Asserts exact profile and candidate replay, rejects divergent profile PII and missing profile reference without creating a second candidate.
   v1.7.0-PROTECTED-APPLICANT-HTTP-CERT — Tests encrypted-profile creation followed by server-ID candidate intake, exact-tenant durable Mongo readback and no plaintext profile persistence, rather than inventing a candidate profile reference.
@@ -227,7 +229,7 @@ def test_hiring_routes_keep_exact_employer_pairs_and_no_acceptance_override():
 def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and_wrong_grant(monkeypatch):
     """Persist a candidate, read exact-tenant pages, and deny a mismatched scope."""
     client = MongoClient(URI, serverSelectionTimeoutMS=5000)
-    db_name = f"hiring_http_iam_{uuid.uuid4().hex}"
+    db_name = f"wilsy_l8_8m_r3_engineering_{uuid.uuid4().hex}"
     db = client[db_name]
     try:
         hello = client.admin.command("hello")
@@ -277,37 +279,29 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
         monkeypatch.setattr(headcount_router, "get_database", lambda: db)
         assert AuthRegistry().get_credential_revision(tenant, manager) == 0
 
-        class _DisposableKms:
-            """Deterministic cryptographic-protocol double; never a production cipher."""
-
-            @staticmethod
-            def _scope(context):
-                return hashlib.sha3_512(
-                    json.dumps(context, sort_keys=True).encode("utf-8")
-                ).digest()
-
-            def encrypt(self, *, KeyId, Plaintext, EncryptionContext):
-                assert KeyId == "alias/wilsy-applicant-http-test"
-                return {
-                    "CiphertextBlob": self._scope(EncryptionContext)
-                    + bytes(byte ^ 0xA5 for byte in Plaintext)
-                }
-
-            def decrypt(self, *, CiphertextBlob, EncryptionContext):
-                binding = self._scope(EncryptionContext)
-                if not CiphertextBlob.startswith(binding):
-                    return {"Plaintext": b""}
-                return {
-                    "Plaintext": bytes(byte ^ 0xA5 for byte in CiphertextBlob[len(binding):])
-                }
-
-        monkeypatch.setenv("WILSY_HR_APPLICANT_KMS_KEY_ID", "alias/wilsy-applicant-http-test")
-        monkeypatch.setenv("AWS_REGION", "af-south-1")
+        # The real isolated-provider selection executes in the authenticated
+        # HTTP router and reads a fresh disposable MongoDB identity. The test
+        # does NOT patch boto3, pass a KMS key, or reach cloud services.
+        import os
+        from urllib.parse import urlparse, urlunparse
+        parsed = urlparse(URI)
+        assert parsed.hostname in ("127.0.0.1", "localhost")
+        assert parsed.scheme == "mongodb" and not parsed.username and not parsed.password
+        selected_uri = urlunparse(parsed._replace(path="/" + db_name))
+        monkeypatch.setenv("MONGODB_URI", selected_uri)
+        monkeypatch.setenv("WILSY_HR_APPLICANT_KMS_PROVIDER", "ISOLATED_AESGCM")
+        monkeypatch.setenv("WILSY_ENGINEERING_MANAGED_HR", "1")
+        monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
+        monkeypatch.setenv("WILSY_ENV", "test")
+        monkeypatch.setenv("ENV", "development")
+        monkeypatch.setenv("AWS_EC2_METADATA_DISABLED", "true")
+        monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", os.devnull)
+        monkeypatch.setenv("AWS_CONFIG_FILE", os.devnull)
+        monkeypatch.delenv("WILSY_HR_APPLICANT_KMS_KEY_ID", raising=False)
+        monkeypatch.delenv("AWS_REGION", raising=False)
         monkeypatch.setattr(
             hiring_router.boto3, "client",
-            lambda service, region_name: _DisposableKms()
-            if service == "kms" and region_name == "af-south-1"
-            else pytest.fail("unexpected KMS transport"),
+            lambda *args, **kwargs: pytest.fail("test provider must not invoke AWS KMS"),
         )
 
         app = FastAPI()
@@ -414,6 +408,14 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
             assert db["wilsy_hr_protected_applicant_profiles"].count_documents(
                 {"tenant_id": tenant}
             ) == 1
+            # Assert actual stored ciphertext, not merely a provider response.
+            stored_profile = db["wilsy_hr_protected_applicant_profiles"].find_one(
+                {"tenant_id": tenant, "profile_reference": profile_reference}
+            )
+            assert stored_profile and stored_profile["kms_key_id"] == "WILSY-ISOLATED-HR-APPLICANT"
+            assert bytes(stored_profile["ciphertext"]).startswith(b"WILSY-HR-ISOLATED-V1:")
+            assert b"example.applicant@example.invalid" not in bytes(stored_profile["ciphertext"])
+            assert b"Example" not in bytes(stored_profile["ciphertext"])
 
             profile_replay = http.post(
                 "/api/hr/hiring/profiles",

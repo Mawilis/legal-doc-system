@@ -159,6 +159,13 @@ const environment = {
   // Disposable fixture history must have its own AEAD key. Never borrow an
   // operator's real history key or expose this random value in test output.
   WILSY_AI_HISTORY_KEY_B64: randomBytes(32).toString('base64'),
+  // Never delegate developer AWS credentials into this disposable company.
+  // Only managed HR exercises receive the process-ephemeral, context-bound
+  // AES-GCM adapter. Real/company and other browser suites keep KMS fail-closed.
+  ...(managedHrPractice ? {
+    WILSY_HR_APPLICANT_KMS_PROVIDER: 'ISOLATED_AESGCM',
+    WILSY_ENV: 'test',
+  } : {}),
   WILSY_PLATFORM_WORKFORCE_SCOPE_ID: 'browser-cert-platform-workforce',
   ENV: 'development',
   WILSY_KENNEL_DB_TLS: '0',
