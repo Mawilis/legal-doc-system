@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.19.1-ATOMIC-HR-COMPANY-HANDOFF
+ * VERSION: v1.19.2-RETRY-BOUNDED-HR-HANDOFF
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +14,8 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.19.1-ATOMIC-HR-COMPANY-HANDOFF serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
+ * CHANGELOG: v1.19.2-RETRY-BOUNDED-HR-HANDOFF makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
+ * CHANGELOG: v1.19.2-RETRY-BOUNDED-HR-HANDOFF serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
  * CHANGELOG: v1.18.0-HQ-MANAGED-ENGINEERING-PORTS selects a free EOS port for Founder-triggered disposable browser certification, not only terminal interactive testing; retains separate independent Vite/Mongo services, existing exact-scope fixture/readback and unconditional cleanup.
  * CHANGELOG: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT selects a fresh loopback EOS port for explicitly isolated Engineering sessions rather than hardcoding 19095; preserves exact optional non-Engineering EOS port with occupied-port failure and uses that selected port for startup, proxy, preflights and bounded cleanup.
  * CHANGELOG: v1.16.0-INTERACTIVE-ENGINEERING-LAB permits an exact isolated Engineering fixture to remain available in a separate authenticated manual Chromium window after automated browser checks, with bounded evidence, prompt-driven exit and existing unconditional cleanup; no live tenant access.
@@ -726,16 +727,32 @@ try {
 <title>WILSY HR practice company</title></head><body>
 <p>Connecting isolated HR practice company...</p>
 <script>
-window.addEventListener('message',function(event){
-  if(event.origin!=='http://localhost:5173')return;
-  var data=event.data;
-  if(!data||data.type!=='WILSY_HR_PRACTICE_SESSION'
-    ||typeof data.token!=='string'||data.token.length<50)return;
-  localStorage.setItem('wilsy_auth_token',data.token);
-  localStorage.setItem('token',data.token);
-  location.replace('/people/hiring');
-});
-window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},'http://localhost:5173');
+if(window.parent===window){
+  document.body.textContent='This isolated test company opens inside WILSY Headquarters > Engineering. Return to the existing Headquarters tab; do not sign in here.';
+}else{
+  var readyAttempts=0;
+  var readyTimer=null;
+  function requestFounderHandoff(){
+    if(++readyAttempts>30){
+      clearInterval(readyTimer);
+      document.body.textContent='HR test session handoff not received. Return to Headquarters > Engineering and refresh the test company.';
+      return;
+    }
+    window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},'http://localhost:5173');
+  }
+  window.addEventListener('message',function(event){
+    if(event.source!==window.parent||event.origin!=='http://localhost:5173')return;
+    var data=event.data;
+    if(!data||data.type!=='WILSY_HR_PRACTICE_SESSION'
+      ||typeof data.token!=='string'||data.token.length<50)return;
+    clearInterval(readyTimer);
+    localStorage.setItem('wilsy_auth_token',data.token);
+    localStorage.setItem('token',data.token);
+    location.replace('/people/hiring');
+  });
+  readyTimer=setInterval(requestFounderHandoff,750);
+  requestFounderHandoff();
+}
 </script></body></html>`;
     const plugin = `const isolatedHrPracticeBootstrap = {
       name:'wilsy-isolated-hr-practice-only',
@@ -945,7 +962,7 @@ window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},'http://localhost:517
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.19.1-ATOMIC-HR-COMPANY-HANDOFF
+// VERSION: v1.19.2-RETRY-BOUNDED-HR-HANDOFF
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
