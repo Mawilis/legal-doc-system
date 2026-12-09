@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Production Release Gate Regression Suite.
-VERSION: v1.4.1-REJECT-CONFLICTING-ECS-SECRETS
+VERSION: v1.5.0-PRIVATE-EGRESS-SECURITY-GATE
 AUTHORITY: CI-only gate regression certification.
 EPITOME: Reject missing KMS, disposable crypto, missing roles, and absent runtime.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS deployment HR screening gate.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.4.1-REJECT-CONFLICTING-ECS-SECRETS certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
+CHANGELOG: v1.5.0-PRIVATE-EGRESS-SECURITY-GATE certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic configurations only; no credentials or live KMS usage.
 TENANT BOUNDARY: Crypto scope is a pinned exact-region, exact-key production identity.
@@ -210,6 +210,19 @@ def test_release_denies_public_security_group_ingress():
     assert "HR_PUBLIC_IPV6_INGRESS_PRESENT" in errors
 
 
+def test_release_rejects_public_and_unrestricted_egress():
+    groups = [{
+        "GroupId":"sg-app",
+        "IpPermissions":[],
+        "IpPermissionsEgress":[{"IpProtocol":"-1",
+            "IpRanges":[{"CidrIp":"0.0.0.0/0"}]}],
+    }]
+    errors = audit_security_groups(["sg-app"],groups)
+    assert "HR_UNRESTRICTED_EGRESS_PRESENT" in errors
+    assert "HR_IP_CIDR_EGRESS_PRESENT" in errors
+    assert "HR_EGRESS_PEER_GROUP_NOT_VERIFIED" in errors
+
+
 def test_release_accepts_security_group_without_public_ingress():
     groups = [{
         "GroupId":"sg-app",
@@ -217,6 +230,9 @@ def test_release_accepts_security_group_without_public_ingress():
             {"FromPort":9095,"ToPort":9095,"IpRanges":[],
              "Ipv6Ranges":[],"UserIdGroupPairs":[{"GroupId":"sg-internal-ingress"}]},
         ],
+        "IpPermissionsEgress":[{"IpProtocol":"tcp","FromPort":443,
+            "ToPort":443,"IpRanges":[],"Ipv6Ranges":[],
+            "UserIdGroupPairs":[{"GroupId":"sg-vpc-endpoint"}]}],
     }]
     assert audit_security_groups(["sg-app"],groups) == []
 
@@ -233,7 +249,7 @@ def test_release_rejects_secret_override_of_approved_kms_key():
 
 
 # ARTIFACT: tests/unit/test_hr_screening_release_gate.py
-# VERSION: v1.4.1-REJECT-CONFLICTING-ECS-SECRETS
+# VERSION: v1.5.0-PRIVATE-EGRESS-SECURITY-GATE
 # AUTHORITY BOUNDARY: Tests only.
 # TENANT POSTURE: Synthetic crypto and IAM inputs only.
 # FAIL-CLOSED POSTURE: A missing key or runtime rejects promotion.
