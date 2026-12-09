@@ -1423,6 +1423,8 @@ const resolveIsolatedCandidateEvidenceTransport = async (tenantId) => {
     || manifest.vite_origin !== window.location.origin
     || parsed.protocol !== 'http:' || parsed.hostname !== '127.0.0.1'
     || !/^[0-9]+$/.test(parsed.port)
+    || Number(parsed.port) < 1024 || Number(parsed.port) > 65535
+    || parsed.origin === window.location.origin
     || parsed.username || parsed.password
     || parsed.pathname !== '/' || parsed.search || parsed.hash
     || origin !== parsed.origin
