@@ -1,7 +1,7 @@
 """WILSY HR screening identity route: exact tenant and protected name contract.
 
 TITLE: WILSY HR Screening Identity Source Tests
-VERSION: v1.0.2-STAGE-RESTRICTED-PROTECTED-NAME
+VERSION: v1.0.3-PRIVATE-NONCACHEABLE-IDENTITY
 AUTHORITY: EOS authenticated screening identity contract
 EPITOME: Prove the new endpoint only projects two protected name fields and
          source-owned principal capacity, denying absent identity rather than
@@ -9,7 +9,7 @@ EPITOME: Prove the new endpoint only projects two protected name fields and
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_identity_source.py
 COLLABORATION / OWNERSHIP: hiring_lifecycle_router, profile registry and tenant IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.2-STAGE-RESTRICTED-PROTECTED-NAME adds source and denial regressions.
+CHANGELOG: v1.0.3-PRIVATE-NONCACHEABLE-IDENTITY adds source and denial regressions.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic only; no real applicant data.
 TENANT BOUNDARY: Exact session tenant controls candidate and encrypted profile lookups.
@@ -22,7 +22,7 @@ from types import SimpleNamespace
 import asyncio
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 
 from tools.eos.api import hiring_lifecycle_router as module
 
@@ -72,9 +72,12 @@ def test_screening_identity_returns_only_bounded_profile_names(monkeypatch):
         module, "_transaction",
         lambda callback, **kwargs: callback(FakeRegistry(), object()),
     )
+    response = Response()
     result = asyncio.run(module.read_screening_identity(
-        "CND-TEST", context=_context(),
+        "CND-TEST", response=response, context=_context(),
     ))
+    assert response.headers["cache-control"] == "no-store, private"
+    assert response.headers["pragma"] == "no-cache"
     assert result["candidate_given_name"] == "Sample"
     assert result["candidate_family_name"] == "Applicant"
     assert result["candidate_name_source"] == "EOS_PROTECTED_APPLICANT_PROFILE"
@@ -103,7 +106,7 @@ def test_screening_identity_rejects_non_screening_stage_without_decrypt(monkeypa
     monkeypatch.setattr(module, "_transaction",
                         lambda callback, **kwargs: callback(NonScreeningRegistry(), object()))
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(module.read_screening_identity("CND-TEST", context=_context()))
+        asyncio.run(module.read_screening_identity("CND-TEST", response=Response(), context=_context()))
     assert exc.value.status_code == 409
     assert exc.value.detail == "HR_SCREENING_STAGE_REQUIRED"
 
@@ -117,14 +120,14 @@ def test_screening_identity_denies_absent_reviewer_name(monkeypatch):
     )
     with pytest.raises(HTTPException) as exc:
         asyncio.run(module.read_screening_identity(
-            "CND-TEST", context=_context(username=None),
+            "CND-TEST", response=Response(), context=_context(username=None),
         ))
     assert exc.value.status_code == 503
     assert exc.value.detail == "REVIEWER_NAMED_IDENTITY_UNAVAILABLE"
 
 
 # ARTIFACT: tests/unit/test_hr_screening_identity_source.py
-# VERSION: v1.0.2-STAGE-RESTRICTED-PROTECTED-NAME
+# VERSION: v1.0.3-PRIVATE-NONCACHEABLE-IDENTITY
 # AUTHORITY BOUNDARY: Tests only; no IAM mutation.
 # TENANT POSTURE: Synthetic exact-scope contract.
 # FAIL-CLOSED POSTURE: Missing names do not become printable identities.
