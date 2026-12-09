@@ -1,11 +1,11 @@
 # TITLE: WILSY No-Restart Candidate Evidence Sidecar Gate
-# VERSION: v1.2.1-SUPPORTED-CHROMIUM-RUNNER
+# VERSION: v1.3.0-STANDALONE-HR-LAUNCHER-GATE
 # AUTHORITY: Engineering synthetic HR workflow verification
 # EPITOME: Verify only evidence binary routes are exposed and React bridge compiles without affecting an existing candidate application.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-live-evidence-sidecar-no-restart.yml
 # COLLABORATION / OWNERSHIP: Narrow EOS evidence service, original HR issuer, frontend evidence-only routing.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.2.1-SUPPORTED-CHROMIUM-RUNNER pins Ubuntu 24.04 for Playwright 1.57 Chromium support; retains actual stylesheet geometry, disposable adoption, sidecar and build gates.
+# CHANGELOG: v1.3.0-STANDALONE-HR-LAUNCHER-GATE checks standalone HR runner syntax, terminal-only admission, production denial and the exact launcher dual-key provisioning snippets with private disposable custody; preserves sidecar and Chromium geometry gates.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No real credentials or applicant bytes.
 # TENANT BOUNDARY: Synthetic only.
@@ -23,6 +23,11 @@ on:
       - "client/src/services/hrService.js"
       - "client/src/components/hr/HrDashboard.jsx"
       - "scripts/hr_compact_screening_ux_sync.py"
+      - "tools/eos/engineering/run_isolated_browser_verification.sh"
+      - "tests/e2e/run-browser-cert.mjs"
+      - "tests/e2e/engineering-hr-durable-lab.mjs"
+      - "tools/eos/engineering/isolated_applicant_kms.py"
+      - "tools/eos/engineering/isolated_candidate_evidence_storage.py"
       - ".github/workflows/hr-live-evidence-sidecar-no-restart.yml"
   workflow_dispatch:
 permissions:
@@ -47,6 +52,71 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: client/package-lock.json
+      - name: Certify standalone HR admission and dual-key provisioning
+        run: |
+          bash -n tools/eos/engineering/run_isolated_browser_verification.sh
+          node --check tests/e2e/run-browser-cert.mjs
+          node --check tests/e2e/engineering-hr-durable-lab.mjs
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          import stat
+          import subprocess
+          import sys
+          import tempfile
+          from tools.eos.engineering.isolated_applicant_kms import read_isolated_applicant_key
+          from tools.eos.engineering.isolated_candidate_evidence_storage import read_local_key
+
+          launcher = Path("tools/eos/engineering/run_isolated_browser_verification.sh")
+          source = launcher.read_text()
+          env = {**os.environ, "ENV": "test", "WILSY_ENV": "test",
+                 "WILSY_ENGINEERING_TEST_MODE": "isolated"}
+          result = subprocess.run(["bash", str(launcher), "--hr-interactive"],
+              env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5)
+          assert result.returncode == 2
+          assert "Standalone HR requires an explicit isolated test terminal" in result.stderr
+          result = subprocess.run(["bash", str(launcher), "--hr-interactive"],
+              env={**env, "WILSY_ENV": "production"}, stdin=subprocess.DEVNULL,
+              capture_output=True, text=True, timeout=5)
+          assert result.returncode == 2
+          assert "Explicit non-production isolation acknowledgement required" in result.stderr
+          programs = re.findall(r"<<'PY'\n(.*?)\nPY", source, re.S)
+          applicant_program = next(p for p in programs if 'target = directory / (database + ".key")' in p)
+          evidence_program = next(p for p in programs if 'target = directory / (applicant.stem + ".evidence.key")' in p)
+          with tempfile.TemporaryDirectory(prefix="wilsy-dual-key-ci-") as root:
+              home = Path(root).resolve()
+              database = "wilsy_l8_8m_r3_engineering_" + "a" * 20
+              fixture_env = {**env, "HOME": str(home)}
+              def execute(program, value):
+                  return subprocess.run([sys.executable, "-", str(value)], input=program,
+                      text=True, env=fixture_env, capture_output=True, timeout=10)
+              a = execute(applicant_program, database)
+              assert a.returncode == 0, a.stderr
+              applicant = Path(a.stdout.strip())
+              b = execute(evidence_program, applicant)
+              assert b.returncode == 0, b.stderr
+              evidence = Path(b.stdout.strip())
+              assert applicant.parent == evidence.parent
+              assert stat.S_IMODE(applicant.stat().st_mode) == 0o600
+              assert stat.S_IMODE(evidence.stat().st_mode) == 0o600
+              original = applicant.read_bytes(), evidence.read_bytes()
+              assert original[0] != original[1]
+              assert execute(applicant_program, database).returncode != 0
+              assert execute(evidence_program, applicant).returncode != 0
+              assert original == (applicant.read_bytes(), evidence.read_bytes())
+              scoped = {**fixture_env, "ENV": "development",
+                  "WILSY_ENGINEERING_MANAGED_HR": "1",
+                  "WILSY_HR_APPLICANT_KMS_PROVIDER": "ISOLATED_AESGCM",
+                  "WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER": "ISOLATED_AESGCM_MONGO",
+                  "AWS_EC2_METADATA_DISABLED": "true",
+                  "AWS_CONFIG_FILE": os.devnull, "AWS_SHARED_CREDENTIALS_FILE": os.devnull,
+                  "MONGODB_URI": "mongodb://127.0.0.1:27020/" + database + "?replicaSet=wilsyVendorCertRS&directConnection=true",
+                  "WILSY_HR_APPLICANT_KEY_FILE": str(applicant)}
+              assert read_isolated_applicant_key(scoped) == original[0]
+              assert read_local_key(str(evidence), environ=scoped) == original[1]
+          print("WILSY_STANDALONE_HR_DUAL_KEY_ADMISSION=PASS")
+          PY
       - name: Install React dependencies
         run: npm ci --prefix client
       - name: Exercise compact screening adoption in disposable Git workspace
@@ -221,7 +291,7 @@ jobs:
       - name: Compile frontend evidence-only transport
         run: npm --prefix client run build
 # ARTIFACT: .github/workflows/hr-live-evidence-sidecar-no-restart.yml
-# VERSION: v1.2.1-SUPPORTED-CHROMIUM-RUNNER
+# VERSION: v1.3.0-STANDALONE-HR-LAUNCHER-GATE
 # AUTHORITY BOUNDARY: Synthetic only; unchanged source IAM.
 # TENANT POSTURE: Exact local test.
 # FAIL-CLOSED POSTURE: No live business state mutated by CI.
