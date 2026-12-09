@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Production Release Gate Regression Suite.
-VERSION: v1.2.0-PRIVATE-NONDEFAULT-ECS-RELEASE
+VERSION: v1.3.0-PRIVATE-ROUTE-ECS-RELEASE
 AUTHORITY: CI-only gate regression certification.
 EPITOME: Reject missing KMS, disposable crypto, missing roles, and absent runtime.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS deployment HR screening gate.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.2.0-PRIVATE-NONDEFAULT-ECS-RELEASE certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
+CHANGELOG: v1.3.0-PRIVATE-ROUTE-ECS-RELEASE certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic configurations only; no credentials or live KMS usage.
 TENANT BOUNDARY: Crypto scope is a pinned exact-region, exact-key production identity.
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from tools.eos.deployment.hr_screening_release_gate import (
     audit_task_definition, evaluate_service, audit_network_isolation,
+    audit_private_routes,
 )
 
 KEY = "arn:aws:kms:af-south-1:123456789012:key/01234567-89ab-cdef-0123-456789abcdef"
@@ -167,8 +168,28 @@ def test_network_gate_denies_unknown_parent_vpc():
     )
 
 
+def test_route_gate_rejects_internet_gateway_and_implicit_main_table():
+    routes = [{
+        "Associations":[{"SubnetId":"subnet-a"}],
+        "Routes":[{"DestinationCidrBlock":"0.0.0.0/0",
+                   "GatewayId":"igw-public"}],
+    }]
+    reasons = audit_private_routes(["subnet-a","subnet-b"], routes)
+    assert "HR_PUBLIC_INTERNET_GATEWAY_ROUTE_PRESENT" in reasons
+    assert "HR_PRIVATE_SUBNET_ROUTE_NOT_EXPLICIT" in reasons
+
+
+def test_route_gate_allows_controlled_nat_egress():
+    routes = [{
+        "Associations":[{"SubnetId":"subnet-a"}],
+        "Routes":[{"DestinationCidrBlock":"0.0.0.0/0",
+                   "NatGatewayId":"nat-controlled"}],
+    }]
+    assert audit_private_routes(["subnet-a"],routes) == []
+
+
 # ARTIFACT: tests/unit/test_hr_screening_release_gate.py
-# VERSION: v1.2.0-PRIVATE-NONDEFAULT-ECS-RELEASE
+# VERSION: v1.3.0-PRIVATE-ROUTE-ECS-RELEASE
 # AUTHORITY BOUNDARY: Tests only.
 # TENANT POSTURE: Synthetic crypto and IAM inputs only.
 # FAIL-CLOSED POSTURE: A missing key or runtime rejects promotion.
