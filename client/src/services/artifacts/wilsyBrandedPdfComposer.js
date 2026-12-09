@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Sovereign Branded PDF Composition
- * VERSION: v1.1.0-COMPACT-INSTITUTIONAL-REPORT-LAYOUT
+ * VERSION: v1.2.0-WIDOW-ORPHAN-PAGINATION
  * AUTHORITY: WILSY OS Core Governance — presentation only
  * EPITOME: Reusable tenant-scoped letterhead, metadata, paginated sections and custody-neutral footer for EOS-owned records.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/artifacts/wilsyBrandedPdfComposer.js
  * COLLABORATION / OWNERSHIP: Official WILSY logo asset, jsPDF, HR, Legal, Finance, Projects and authorized document exports.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.1.0-COMPACT-INSTITUTIONAL-REPORT-LAYOUT calculates metadata row position after pagination and rejects oversized rows, keeping brand layout and EOS custody semantics unchanged.
- * CHANGELOG: v1.1.0-COMPACT-INSTITUTIONAL-REPORT-LAYOUT tightens repeated metadata and section spacing while retaining page guards, official brand artwork and readable body typography.\n
+ * CHANGELOG: v1.2.0-WIDOW-ORPHAN-PAGINATION calculates metadata row position after pagination and rejects oversized rows, keeping brand layout and EOS custody semantics unchanged.
+ * CHANGELOG: v1.2.0-WIDOW-ORPHAN-PAGINATION tightens repeated metadata and section spacing while retaining page guards, official brand artwork and readable body typography.\n
+ * CHANGELOG: v1.2.0-WIDOW-ORPHAN-PAGINATION keeps short paragraphs intact across page boundaries, and ensures at least two continued lines for longer blocks.\n
  * HISTORICAL CHANGELOG: v1.0.0-ENTERPRISE-DOCUMENT-FOUNDATION established first-party branded document composition.\n * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: No external logos, requests or document persistence; confidential record stays in-memory until canonical EOS custody.
  * TENANT BOUNDARY: Caller supplies verified tenant-owned branding and exact record context; no inferred tenant values.
@@ -125,9 +126,15 @@ export const composeWilsyBrandedPdf = async (source) => {
     pdf.setFontSize(size);
     pdf.setTextColor(...(options.color || INK));
     const lines = pdf.splitTextToSize(String(value ?? ''), available);
-    for (const line of lines) {
-      guard(leading);
-      pdf.text(String(line), left, y);
+    const remaining = FOOTER_TOP - 17 - y;
+    const completeHeight = lines.length * leading;
+    // Never orphan a final sentence or leave a one-line continuation.
+    // If the paragraph can fit on a fresh page, move the entire paragraph.
+    if (completeHeight <= FOOTER_TOP - 17 - 150 && completeHeight > remaining) newPage();
+    for (let i=0; i<lines.length; i++) {
+      const leftOnPage = Math.floor((FOOTER_TOP - 17 - y) / leading);
+      if (leftOnPage < Math.min(2, lines.length - i)) newPage();
+      pdf.text(String(lines[i]), left, y);
       y += leading;
     }
     return lines.length;
@@ -182,7 +189,7 @@ export const composeWilsyBrandedPdf = async (source) => {
 export default composeWilsyBrandedPdf;
 
 /* ARTIFACT: client/src/services/artifacts/wilsyBrandedPdfComposer.js
- * VERSION: v1.1.0-COMPACT-INSTITUTIONAL-REPORT-LAYOUT
+ * VERSION: v1.2.0-WIDOW-ORPHAN-PAGINATION
  * AUTHORITY BOUNDARY: Formatting only; no EOS business authority.
  * TENANT POSTURE: Exact caller-provided tenant and record context required.
  * FAIL-CLOSED POSTURE: Unavailable official artwork or invalid record context aborts document creation.
