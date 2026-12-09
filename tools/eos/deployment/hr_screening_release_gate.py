@@ -1,12 +1,12 @@
 """
 TITLE: WILSY OS HR Protected Applicant Production Release Gate
-VERSION: v1.0.1-EXACT-RUNNING-REVISION-GATE
+VERSION: v1.1.0-IMMUTABLE-PRODUCTION-RUNTIME
 AUTHORITY: WILSY OS production release engineering; read-only verification.
 EPITOME: Reject deployment when the chosen ECS runtime lacks durable applicant KMS identity, role isolation or a running service.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS HR protected applicant registry; AWS KMS, IAM, ECS.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.0.1-EXACT-RUNNING-REVISION-GATE checks exact running ECS task definition (not a stale revision), task role, pinned KMS ARN/key state and simulated crypto grants; never installs them implicitly.
+CHANGELOG: v1.1.0-IMMUTABLE-PRODUCTION-RUNTIME requires exact production environment, immutable container digest, same-account IAM roles and previously enforced healthy ECS, scoped KMS and revision checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No applicant record access, tokens, secret values, key plaintext or document bytes; only whitelisted release states.
 TENANT BOUNDARY: Runtime task must not enable disposable isolated test crypto.
@@ -26,7 +26,7 @@ KEY_ENV = "WILSY_HR_APPLICANT_KMS_KEY_ID"
 DISPOSABLE = {"WILSY_ENGINEERING_MANAGED_HR", "WILSY_ENGINEERING_TEST_MODE"}
 KMS_KEY_ARN = re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[0-9a-f-]{36}$")
 _ALLOWED_ENV = {KEY_ENV, "AWS_REGION", "WILSY_ENV", "WILSY_HR_APPLICANT_KMS_PROVIDER"}
-VERSION = "v1.0.1-EXACT-RUNNING-REVISION-GATE"
+VERSION = "v1.1.0-IMMUTABLE-PRODUCTION-RUNTIME"
 
 
 def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str) -> list[str]:
@@ -48,8 +48,19 @@ def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str)
         failures.append("DISPOSABLE_CRYPTO_PROVIDER_PRESENT")
     if any(name in names for name in DISPOSABLE):
         failures.append("ENGINEERING_ISOLATION_FLAG_PRESENT")
-    if env.get("WILSY_ENV") in ("test", "development", "isolated"):
-        failures.append("NONPRODUCTION_ENVIRONMENT_IDENTITY")
+    if env.get("WILSY_ENV") != "production":
+        failures.append("PRODUCTION_ENVIRONMENT_IDENTITY_REQUIRED")
+    # Mutable image tags can silently replace a certified running revision.
+    # Production requires an image manifest digest pinned in the ECS task.
+    image = item.get("image", "")
+    if not isinstance(image, str) or not re.search(r"@sha256:[0-9a-f]{64}$", image):
+        failures.append("HR_CONTAINER_IMAGE_DIGEST_NOT_PINNED")
+    # IAM roles must belong to the exact AWS account that owns the KMS key.
+    owner_account = key_arn.split(":")[4]
+    for role_field in ("taskRoleArn", "executionRoleArn"):
+        role = task.get(role_field, "")
+        if role and not role.startswith(f"arn:aws:iam::{owner_account}:role/"):
+            failures.append("HR_RUNTIME_ROLE_ACCOUNT_MISMATCH")
     if not task.get("taskRoleArn"):
         failures.append("HR_TASK_ROLE_MISSING")
     if not task.get("executionRoleArn"):
@@ -139,7 +150,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_release_gate.py
-# VERSION: v1.0.1-EXACT-RUNNING-REVISION-GATE
+# VERSION: v1.1.0-IMMUTABLE-PRODUCTION-RUNTIME
 # AUTHORITY BOUNDARY: Read-only release checks; no service or IAM mutation.
 # TENANT POSTURE: Rejects temporary test providers and region/key substitutions.
 # FAIL-CLOSED POSTURE: All missing task, service, IAM or key conditions deny promotion.
