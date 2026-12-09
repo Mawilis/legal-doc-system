@@ -523,33 +523,14 @@ def _project_my_work(
     return _transaction(read)
 
 
-def _isolated_applicant_crypto_admitted() -> bool:
-    """Exact disposable runtime proof; never substitutes for production KMS."""
-    from urllib.parse import urlparse
-    mongo = urlparse(os.environ.get("MONGODB_URI", ""))
-    return (
-        os.environ.get("WILSY_HR_APPLICANT_KMS_PROVIDER") == "ISOLATED_AESGCM"
-        and os.environ.get("WILSY_ENGINEERING_MANAGED_HR") == "1"
-        and os.environ.get("WILSY_ENGINEERING_TEST_MODE") == "isolated"
-        and os.environ.get("WILSY_ENV") == "test"
-        and os.environ.get("ENV") == "development"
-        and mongo.scheme == "mongodb"
-        and mongo.hostname in ("127.0.0.1", "localhost")
-        and mongo.path.startswith("/wilsy_l8_8m_r3_engineering_")
-        and mongo.username is None and mongo.password is None
-        and os.environ.get("AWS_EC2_METADATA_DISABLED") == "true"
-        and os.environ.get("AWS_SHARED_CREDENTIALS_FILE") == os.devnull
-        and os.environ.get("AWS_CONFIG_FILE") == os.devnull
-    )
-
-
 def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
     """Bind exact-tenant KMS-backed custody; never fall back to plaintext."""
     key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
     region = os.environ.get("AWS_REGION", "").strip()
     isolated = os.environ.get("WILSY_HR_APPLICANT_KMS_PROVIDER") == "ISOLATED_AESGCM"
     if isolated:
-        if not _isolated_applicant_crypto_admitted():
+        from tools.eos.engineering.isolated_applicant_kms import isolated_applicant_crypto_admitted
+        if not isolated_applicant_crypto_admitted():
             raise HTTPException(status_code=503, detail="APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED")
         from tools.eos.engineering.isolated_applicant_kms import IsolatedApplicantKms
         # Stable for this disposable EOS process only, never persisted to Mongo.
@@ -608,7 +589,9 @@ async def applicant_profile_readiness(
     key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
     region = os.environ.get("AWS_REGION", "").strip()
     isolated_requested = os.environ.get("WILSY_HR_APPLICANT_KMS_PROVIDER") == "ISOLATED_AESGCM"
-    if isolated_requested and not _isolated_applicant_crypto_admitted():
+    if isolated_requested:
+        from tools.eos.engineering.isolated_applicant_kms import isolated_applicant_crypto_admitted
+    if isolated_requested and not isolated_applicant_crypto_admitted():
         return {
             "state": "BLOCKED",
             "reason": "APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED",
