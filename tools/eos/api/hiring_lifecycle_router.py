@@ -1,13 +1,14 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.27.4-NONCACHEABLE-PROTECTED-NAME
+VERSION: v2.27.5-ISOLATED-KEY-CONTINUITY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hiring_lifecycle_router.py
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG:
-  CHANGELOG: v2.27.4-NONCACHEABLE-PROTECTED-NAME exposes a separately authorized candidate-specific protected-name read and current authenticated reviewer account/capacity without exposing email or applicant profile content.
+  CHANGELOG: v2.27.5-ISOLATED-KEY-CONTINUITY requires existing protected isolated applicant key custody for both readiness and registry composition, preserving canonical production KMS and exact authorization.
+  HISTORICAL CHANGELOG: v2.27.4-NONCACHEABLE-PROTECTED-NAME exposes a separately authorized candidate-specific protected-name read and current authenticated reviewer account/capacity without exposing email or applicant profile content.
   v2.27.4-NONCACHEABLE-PROTECTED-NAME — Mounts independently authenticated own-principal calendar OAuth start, completion, status and revocation routes; no secret or provider truth shortcut.\n  HISTORICAL v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
   HISTORICAL v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
   HISTORICAL v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
@@ -167,7 +168,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.27.4-NONCACHEABLE-PROTECTED-NAME"
+VERSION = "v2.27.5-ISOLATED-KEY-CONTINUITY"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -538,11 +539,13 @@ def _profile_registry(database: Any, *, initialize_indexes: bool = True) -> Prot
         from tools.eos.engineering.isolated_applicant_kms import isolated_applicant_crypto_admitted
         if not isolated_applicant_crypto_admitted():
             raise HTTPException(status_code=503, detail="APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED")
-        from tools.eos.engineering.isolated_applicant_kms import IsolatedApplicantKms
-        # Stable for this disposable EOS process only, never persisted to Mongo.
-        if not hasattr(_profile_registry, "_isolated_kms"):
-            _profile_registry._isolated_kms = IsolatedApplicantKms()
-        kms = _profile_registry._isolated_kms
+        from tools.eos.engineering.isolated_applicant_kms import (
+            IsolatedApplicantKms, IsolatedApplicantKeyError,
+        )
+        try:
+            kms = IsolatedApplicantKms.from_environment()
+        except IsolatedApplicantKeyError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
         key_id = "WILSY-ISOLATED-HR-APPLICANT"
     else:
         if not key_id or not region:
@@ -604,6 +607,14 @@ async def applicant_profile_readiness(
             "reason": "APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED",
             "encryption_verified": False,
         }
+    if isolated_requested:
+        from tools.eos.engineering.isolated_applicant_kms import (
+            read_isolated_applicant_key, IsolatedApplicantKeyError,
+        )
+        try:
+            read_isolated_applicant_key()
+        except IsolatedApplicantKeyError as error:
+            return {"state": "BLOCKED", "reason": str(error), "encryption_verified": False}
     if not isolated_requested and (not key_id or not region):
         return {
             "state": "BLOCKED",
@@ -1931,7 +1942,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.27.4-NONCACHEABLE-PROTECTED-NAME
+# VERSION: v2.27.5-ISOLATED-KEY-CONTINUITY
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
