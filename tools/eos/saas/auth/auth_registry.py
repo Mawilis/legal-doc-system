@@ -7,16 +7,17 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 Wilsy OS canonical authentication registry.
 
 TITLE: WILSY OS Authentication Registry
-VERSION: v1.17.0-COMBINED-LEGACY-IDENTITY-READ
+VERSION: v1.18.0-EXACT-TENANT-PRINCIPAL-NAME
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Owns password, JWT, OTP, session, and refresh-token business semantics
          while consuming the caller-established canonical Kernel database.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/auth/auth_registry.py
 COLLABORATION / OWNERSHIP: Auth router delegates here; tools.eos.kernel.db owns
                            the sole Mongo lifecycle and connection recovery.
-CERTIFICATION / UPDATE DATE: 2026-11-15
+CERTIFICATION / UPDATE DATE: 2026-12-09
 CHANGELOG:
-  v1.17.0-COMBINED-LEGACY-IDENTITY-READ — Combines exact canonical and
+  v1.18.0-EXACT-TENANT-PRINCIPAL-NAME exposes only exact tenant/principal durable given and family names through the existing collision-checked credential resolver and caller-owned transaction; no JWT metadata, credential material or authorization is returned.
+  v1.18.0-EXACT-TENANT-PRINCIPAL-NAME — Combines exact canonical and
     ObjectId identity predicates into one tenant-scoped Mongo read for
     ObjectId-shaped principals, retaining bounded collision detection and
     caller ClientSession propagation.
@@ -248,7 +249,7 @@ from tools.eos.auth.principal_authority_repository import (
 )
 from tools.eos.auth.principal_status import PrincipalStatus
 
-VERSION = "v1.17.0-COMBINED-LEGACY-IDENTITY-READ"
+VERSION = "v1.18.0-EXACT-TENANT-PRINCIPAL-NAME"
 
 # Configuration
 JWT_EXPIRY_HOURS = 24
@@ -1152,6 +1153,28 @@ class AuthRegistry:
             raise AuthRegistryTenantError("AUTH_PRINCIPAL_IDENTITY_AMBIGUOUS")
         return user
 
+    def read_tenant_principal_display_name(
+        self, tenant_id: str, user_id: str, *, session: Any = None,
+    ) -> str:
+        """Read only current descriptive names for an already authorized tenant principal.
+
+        The existing exact scoped credential resolver rejects competing identity
+        paths and foreign records. The caller owns the session and authorization;
+        this method returns no credential, permission or lifecycle authority.
+        Missing or malformed names deny rather than substituting email or ID.
+        """
+        _document, _filter, user, _revision = self._resolve_exact_credential_identity(
+            tenant_id, user_id, session=session,
+        )
+        given, family = user.firstName, user.lastName
+        if not all(
+            isinstance(name, str) and name and name == name.strip()
+            and len(name) <= 180 and not any(ord(char) < 32 for char in name)
+            for name in (given, family)
+        ):
+            raise AuthRegistryTenantError("AUTH_PRINCIPAL_NAME_UNAVAILABLE")
+        return given + " " + family
+
     def get_credential_revision(
         self,
         tenant_id: str,
@@ -1427,7 +1450,7 @@ __all__ = ["AuthRegistry", "AuthRegistryTenantError", "get_auth_registry"]
 
 """
 ARTIFACT: tools/eos/saas/auth/auth_registry.py
-VERSION: v1.17.0-COMBINED-LEGACY-IDENTITY-READ
+VERSION: v1.18.0-EXACT-TENANT-PRINCIPAL-NAME
 AUTHORITY BOUNDARY: authentication business semantics; TenantRegistry owns canonical tenant validation; registration and its tenant validation may participate in but never own a caller transaction
 TENANT POSTURE: users, JWTs, sessions, credential reads/CAS, and refresh validation require one ACTIVE canonical tenant_id; revocations are tenant_id + user_id scoped
 FAIL-CLOSED POSTURE: invalid identity types, malformed BSON fallbacks, competing identity rows, invalid tenant/revision/refresh state, or missing principal authority issue no final auth material; compatibility reads never migrate identities
