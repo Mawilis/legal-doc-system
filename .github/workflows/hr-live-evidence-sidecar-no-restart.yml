@@ -1,11 +1,11 @@
 # TITLE: WILSY No-Restart Candidate Evidence Sidecar Gate
-# VERSION: v1.4.0-HQ-DURABLE-BRIDGE-CERT
+# VERSION: v1.5.0-HQ-SCREENING-ENTRY-REAL-RUNTIME
 # AUTHORITY: Engineering synthetic HR workflow verification
 # EPITOME: Verify only evidence binary routes are exposed and React bridge compiles without affecting an existing candidate application.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-live-evidence-sidecar-no-restart.yml
 # COLLABORATION / OWNERSHIP: Narrow EOS evidence service, original HR issuer, frontend evidence-only routing.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.4.0-HQ-DURABLE-BRIDGE-CERT verifies the local HQ durable bridge authorization and descriptor tests and embedded-company source contract, preserving standalone dual-key and screening geometry gates.
+# CHANGELOG: v1.5.0-HQ-SCREENING-ENTRY-REAL-RUNTIME runs the actual managed disposable EOS/Vite/Mongo fixture with authenticated maker-checker approval, application custody and protected identity readback; validates Screening entry only, then tears down only CI-owned resources.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No real credentials or applicant bytes.
 # TENANT BOUNDARY: Synthetic only.
@@ -30,6 +30,7 @@ on:
       - "tools/eos/engineering/run_isolated_browser_verification.sh"
       - "tests/e2e/run-browser-cert.mjs"
       - "tests/e2e/engineering-hr-durable-lab.mjs"
+      - "tests/e2e/engineering-hr-screening-fixture.mjs"
       - "tools/eos/engineering/isolated_applicant_kms.py"
       - "tools/eos/engineering/isolated_candidate_evidence_storage.py"
       - ".github/workflows/hr-live-evidence-sidecar-no-restart.yml"
@@ -61,6 +62,7 @@ jobs:
           bash -n tools/eos/engineering/run_isolated_browser_verification.sh
           node --check tests/e2e/run-browser-cert.mjs
           node --check tests/e2e/engineering-hr-durable-lab.mjs
+          node --check tests/e2e/engineering-hr-screening-fixture.mjs
           python - <<'PY'
           import os
           from pathlib import Path
@@ -294,8 +296,88 @@ jobs:
           PY
       - name: Compile frontend evidence-only transport
         run: npm --prefix client run build
+
+  screening-entry-real-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install pinned runtime and browser
+        run: |
+          python -m pip install -r requirements.txt pytest==9.1.1 psutil
+          HUSKY=0 npm ci --legacy-peer-deps
+          HUSKY=0 npm --prefix client ci
+          npx playwright install --with-deps chromium
+      - name: Execute actual HQ managed Screening entry
+        env:
+          ENV: test
+          WILSY_ENV: test
+          WILSY_ENGINEERING_TEST_MODE: isolated
+          WILSY_ENGINEERING_MANAGED_HR: "1"
+          WILSY_ENGINEERING_PREPARE_SCREENING: "1"
+          WILSY_ENGINEERING_PYTHON: python
+          AWS_EC2_METADATA_DISABLED: "true"
+          AWS_CONFIG_FILE: /dev/null
+          AWS_SHARED_CREDENTIALS_FILE: /dev/null
+        run: |
+          set -euo pipefail
+          export WILSY_ENGINEERING_SOURCE_REVISION="$(git rev-parse HEAD)"
+          export WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE="$(python -c 'import tempfile, os; fd,p=tempfile.mkstemp(prefix="wilsy-hr-practice-",suffix=".json"); os.close(fd); os.unlink(p); print(p)')"
+          trap 'rm -f "$WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE" "$WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE.pending"' EXIT
+          # Supply exactly one stop instruction only after the verified ready
+          # descriptor exists; the runner owns this newly created CI company.
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import time
+
+          descriptor = Path(os.environ["WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE"])
+          proc = subprocess.Popen(
+              ["bash", "tools/eos/engineering/run_isolated_browser_verification.sh", "--managed"],
+              stdin=subprocess.PIPE, text=True,
+          )
+          try:
+              deadline = time.monotonic() + 600
+              while not descriptor.is_file():
+                  if proc.poll() is not None:
+                      raise RuntimeError("SCREENING_ENTRY_RUNNER_EXITED")
+                  if time.monotonic() > deadline:
+                      raise RuntimeError("SCREENING_ENTRY_DEADLINE_EXCEEDED")
+                  time.sleep(1)
+              data = json.loads(descriptor.read_text())
+              entry = data.get("screening_entry", {})
+              assert data["production_certified"] is False
+              assert data["protected_identity_route_verified"] is True
+              assert entry["stage"] == "SCREENING" and entry["revision"] == 2
+              assert entry["application_evidence_verified"] is True
+              assert entry["protected_identity_verified"] is True
+              assert entry["screening_decision_recorded"] is False
+              proc.stdin.write("\n")
+              proc.stdin.flush()
+              assert proc.wait(timeout=120) == 0
+              print("WILSY_HQ_SCREENING_ENTRY_REAL_RUNTIME=PASS")
+          finally:
+              if proc.poll() is None:
+                  proc.terminate()
+                  try:
+                      proc.wait(timeout=90)
+                  except subprocess.TimeoutExpired:
+                      proc.kill()
+                      proc.wait()
+          PY
+
 # ARTIFACT: .github/workflows/hr-live-evidence-sidecar-no-restart.yml
-# VERSION: v1.4.0-HQ-DURABLE-BRIDGE-CERT
+# VERSION: v1.5.0-HQ-SCREENING-ENTRY-REAL-RUNTIME
 # AUTHORITY BOUNDARY: Synthetic only; unchanged source IAM.
 # TENANT POSTURE: Exact local test.
 # FAIL-CLOSED POSTURE: No live business state mutated by CI.
