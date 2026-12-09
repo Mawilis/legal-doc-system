@@ -1,0 +1,63 @@
+"""TITLE: WILSY HR Authenticated Identity Readback Contract Tests.
+VERSION: v1.0.0-READBACK-PROJECTION-SCOPE
+AUTHORITY: CI read-only identity source verification.
+EPITOME: Confirm release probe rejects incorrect candidate, tenant, reviewer or excessive PII and admits only scoped source-readback projection.
+ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_authenticated_readback.py
+COLLABORATION / OWNERSHIP: EOS release production readback.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.0.0-READBACK-PROJECTION-SCOPE establishes fail-closed authenticated readback projection tests.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic names, no credentials or network.
+TENANT BOUNDARY: Exact scope remains mandatory.
+AUTHORITY BOUNDARY: Pure response validation tests.
+FINANCIAL AUTHORITY BOUNDARY: None.
+"""
+from tools.eos.deployment.hr_screening_authenticated_readback import verify_identity
+
+VALID = {
+    "candidate_given_name":"Example",
+    "candidate_family_name":"Applicant",
+    "reviewer_display_name":"Example Reviewer",
+    "candidate_id":"CND-001",
+    "requisition_id":"REQ-002",
+    "reviewer_principal_id":"PID-003",
+    "tenant_id":"tenant-004",
+    "candidate_name_source":"EOS_PROTECTED_APPLICANT_PROFILE",
+    "reviewer_name_source":"EOS_AUTHENTICATED_USERNAME",
+    "reviewer_capacity":"HR_MANAGER",
+}
+
+
+def check(body):
+    return verify_identity(body,tenant="tenant-004",candidate="CND-001",
+                           requisition="REQ-002",principal="PID-003")
+
+
+def test_valid_source_exact_readback():
+    assert check(VALID) == []
+
+
+def test_tenant_or_candidate_mismatch_fails():
+    assert "EOS_SCOPE_OR_PRINCIPAL_MISMATCH" in check({**VALID,"tenant_id":"other"})
+    assert "EOS_SCOPE_OR_PRINCIPAL_MISMATCH" in check({**VALID,"candidate_id":"CND-OTHER"})
+    assert "EOS_SCOPE_OR_PRINCIPAL_MISMATCH" in check({**VALID,"reviewer_principal_id":"PID-OTHER"})
+
+
+def test_no_names_or_untrusted_identity_source_fail():
+    assert "EOS_NAMED_IDENTITY_UNAVAILABLE" in check({**VALID,"candidate_given_name":""})
+    assert "EOS_IDENTITY_SOURCE_INVALID" in check({**VALID,"candidate_name_source":"MANUAL"})
+
+
+def test_leaked_contact_details_block_release():
+    assert "PROTECTED_PROFILE_EXCESS_DATA" in check({
+        **VALID,"contact_email":"hidden@example.invalid",
+    })
+
+
+# ARTIFACT: tests/unit/test_hr_screening_authenticated_readback.py
+# VERSION: v1.0.0-READBACK-PROJECTION-SCOPE
+# AUTHORITY BOUNDARY: Tests only; no PII or IAM mutation.
+# TENANT POSTURE: Synthetic exact scope.
+# FAIL-CLOSED POSTURE: Wrong principal, scope, missing name or excess data rejects release.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
