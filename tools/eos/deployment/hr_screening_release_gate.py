@@ -82,7 +82,7 @@ def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str)
         failures.append("HR_CONTAINER_IMAGE_DIGEST_NOT_PINNED")
     owner_account = key_arn.split(":")[4]
     if not re.fullmatch(
-        rf"{owner_account}\\.dkr\\.ecr\\.af-south-1\\.amazonaws\\.com/"
+        rf"{owner_account}\.dkr\.ecr\.af-south-1\.amazonaws\.com/"
         r"[A-Za-z0-9_./-]+@sha256:[0-9a-f]{64}", str(image),
     ):
         failures.append("HR_IMAGE_ACCOUNT_OR_REGION_MISMATCH")
