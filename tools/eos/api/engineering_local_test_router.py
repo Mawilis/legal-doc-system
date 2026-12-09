@@ -5,8 +5,9 @@ AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
-CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.4.0-LIVE-PRACTICE-RECONNECT recovers a running isolated HR company after Founder gateway restart using a private descriptor, exact live process provenance and authenticated HR Manager EOS readiness; denies duplicate start and unowned stop. No synthetic token issuance or Mongo mutation.\nHISTORICAL CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.4.0-LIVE-PRACTICE-RECONNECT recovers a running isolated HR company after Founder gateway restart using a private descriptor, exact live process provenance and authenticated HR Manager EOS readiness; denies duplicate start and unowned stop. No synthetic token issuance or Mongo mutation.
+HISTORICAL CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
 SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
@@ -474,7 +475,9 @@ def start_hr_practice_company(
         # A restarted Founder gateway must never seed a second test tenant
         # while a still-running original company is recoverable.
         recovered, _ = _recover_running_hr_practice()
-        if recovered["status"] in {"READY", "SOURCE_UNVERIFIED"}:
+        if recovered["status"] in {"READY", "SOURCE_UNVERIFIED"} or any(
+            file.is_file() for file in Path(tempfile.gettempdir()).glob("wilsy-hr-practice-*.json")
+        ):
             raise HTTPException(status_code=409, detail="ENGINEERING_HR_COMPANY_RECOVERY_REQUIRED")
         source = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=_ROOT,
