@@ -51,7 +51,7 @@ def _target(uri: str) -> tuple[MongoClient, str]:
     if (target.scheme != "mongodb"
         or target.hostname not in ("127.0.0.1", "localhost")
         or not target.port or not (1024 <= target.port <= 65535)
-        or target.username or target.password or not DATABASE.fullmatch(database)
+        or target.username or target.password or len(database.encode('utf-8')) > 63 or not DATABASE.fullmatch(database)
         or ("replicaSet=wilsyVendorCertRS" not in query
             and "directConnection=true" not in query)):
         raise ValueError("CHECKPOINT_DISPOSABLE_MONGO_SCOPE_REQUIRED")
