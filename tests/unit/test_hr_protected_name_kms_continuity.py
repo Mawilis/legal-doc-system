@@ -1,13 +1,12 @@
 """TITLE: WILSY EOS Protected Applicant Restart-Safe KMS Read Certification.
-VERSION: v1.0.0-PROTECTED-KMS-RESTART-CONTINUITY
+VERSION: v1.1.0-LEGACY-RECOVERY-CAPSULE-CERT
 AUTHORITY: Unit-level cryptographic custody contract; no production IAM bypass.
 EPITOME: Confirm a new registry instance can read the same encrypted record with
          a durable KMS key, but cannot read a foreign requisition or tenant.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_protected_name_kms_continuity.py
 COLLABORATION / OWNERSHIP: ProtectedApplicantProfileRegistry, EOS hiring identity.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-PROTECTED-KMS-RESTART-CONTINUITY adds synthetic cryptographic
-         restart continuity and cross-requisition pre-decryption denial tests.
+CHANGELOG: v1.1.0-LEGACY-RECOVERY-CAPSULE-CERT adds exact legacy replay source-equality and authenticated recovery-capsule encryption tests; retains synthetic restart continuity and cross-requisition pre-decryption denial.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic data, no AWS credentials or plaintext logging.
 TENANT BOUNDARY: Exact tenant and approved requisition bound to KMS AAD.
@@ -136,8 +135,49 @@ def test_foreign_tenant_cannot_find_the_profile():
     assert kms.calls == 0
 
 
+
+def test_legacy_recovery_capsule_rejects_divergence_and_source_mutation():
+    """No capsule is allowed unless the original exact profile replay succeeded."""
+    from scripts.hr_original_applicant_recovery_capsule import (
+        RecoveryDenied, verify_exact_replay,
+    )
+    candidate = {"candidate_profile_reference": REFERENCE}
+    before = (candidate, {"ciphertext": b"old"}, {"idempotency_key": "old-key"})
+    response = {"profile_reference": REFERENCE, "custody_state": "ENCRYPTED"}
+    verify_exact_replay(before, before, 201, response)
+    for status, result in [(409, {}), (401, {}), (503, {}), (201, {**response, "profile_reference": "different"})]:
+        with pytest.raises(RecoveryDenied, match="REPLAY_NOT_VERIFIED"):
+            verify_exact_replay(before, before, status, result)
+    with pytest.raises(RecoveryDenied, match="SOURCE_CHANGED"):
+        verify_exact_replay(before, (candidate, {"ciphertext": b"changed"}, before[2]), 201, response)
+
+
+def test_recovery_capsule_private_encryption_and_authenticated_readback(tmp_path):
+    """Recovery custody never persists plaintext or accepts a wrong passphrase."""
+    import stat
+    from cryptography.exceptions import InvalidTag
+    from scripts.hr_original_applicant_recovery_capsule import (
+        open_capsule, seal_capsule, write_capsule,
+    )
+    record = {"source_candidate": {"candidate_id": "CND-SYNTHETIC"},
+              "applicant_fields": FIELDS, "source_replay_verified": True}
+    password = "synthetic-only-test-password"
+    blob = seal_capsule(record, password)
+    assert b"example@example.invalid" not in blob
+    assert open_capsule(blob, password) == record
+    with pytest.raises(InvalidTag):
+        open_capsule(blob, "wrong-synthetic-password")
+    with pytest.raises(InvalidTag):
+        open_capsule(blob[:-1] + bytes([blob[-1] ^ 1]), password)
+    target = write_capsule(tmp_path.resolve() / "private", blob)
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    assert open_capsule(target.read_bytes(), password) == record
+    second = write_capsule(target.parent, blob)
+    assert second != target and target.read_bytes() == blob
+
+
 # ARTIFACT: tests/unit/test_hr_protected_name_kms_continuity.py
-# VERSION: v1.0.0-PROTECTED-KMS-RESTART-CONTINUITY
+# VERSION: v1.1.0-LEGACY-RECOVERY-CAPSULE-CERT
 # AUTHORITY BOUNDARY: Tests storage and key-continuity only.
 # TENANT POSTURE: Synthetic scope and data only.
 # FAIL-CLOSED POSTURE: No persisted key, foreign tenant or requisition read.
