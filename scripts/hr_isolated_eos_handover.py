@@ -6,7 +6,9 @@ EPITOME: Certify a corrected EOS sidecar against an existing authenticated test 
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_isolated_eos_handover.py
 COLLABORATION / OWNERSHIP: Managed HR browser runner, protected applicant custody and disposable test Mongo.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.2.0-MANAGED-LIFETIME-AND-ROLLBACK verifies the original Node runner and supervised API lifecycle, uses the actual Python venv interpreter, and restores the old API when replacement fails.\nHISTORICAL CHANGELOG: v1.1.0-TRUSTED-ARCHIVE-DECRYPT verifies checkpoint with in-process authenticated AES-GCM rather than loading a writable temporary Python script; confirms exact loopback EOS origin.\nHISTORICAL CHANGELOG: v1.0.0-PRESERVED-REQUISITION-HANDOVER checks exact approved requisition, original Founder-owned test descriptor, verified AES checkpoint and zero old-key ciphertext; probes new EOS and authenticated HR readiness before API cutover and rolls back on failed replacement.
+CHANGELOG: v1.2.0-MANAGED-LIFETIME-AND-ROLLBACK verifies the original Node runner and supervised API lifecycle, uses the actual Python venv interpreter, and restores the old API when replacement fails.
+HISTORICAL CHANGELOG: v1.1.0-TRUSTED-ARCHIVE-DECRYPT verifies checkpoint with in-process authenticated AES-GCM rather than loading a writable temporary Python script; confirms exact loopback EOS origin.
+HISTORICAL CHANGELOG: v1.0.0-PRESERVED-REQUISITION-HANDOVER checks exact approved requisition, original Founder-owned test descriptor, verified AES checkpoint and zero old-key ciphertext; probes new EOS and authenticated HR readiness before API cutover and rolls back on failed replacement.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Original JWT and process history keys remain in process memory; never logged or copied to disk; no AWS keys.
 TENANT BOUNDARY: Only named UUID synthetic browser tenant in a 127.0.0.1 isolated replica.
@@ -409,7 +411,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_isolated_eos_handover.py
-# VERSION: v1.0.0-PRESERVED-REQUISITION-HANDOVER
+# VERSION: v1.2.0-MANAGED-LIFETIME-AND-ROLLBACK
 # AUTHORITY BOUNDARY: Existing synthetic HR Manager IAM only; no capability issuance.
 # TENANT POSTURE: Exact local disposable browser tenant and requisition.
 # FAIL-CLOSED POSTURE: Unverified process, token, archive or source denies API handover.
