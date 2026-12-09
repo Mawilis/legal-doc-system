@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Sovereign Branded PDF Composition
- * VERSION: v1.0.1-METADATA-PAGE-INTEGRITY
+ * VERSION: v1.1.0-COMPACT-INSTITUTIONAL-REPORT-LAYOUT
  * AUTHORITY: WILSY OS Core Governance — presentation only
  * EPITOME: Reusable tenant-scoped letterhead, metadata, paginated sections and custody-neutral footer for EOS-owned records.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/artifacts/wilsyBrandedPdfComposer.js
  * COLLABORATION / OWNERSHIP: Official WILSY logo asset, jsPDF, HR, Legal, Finance, Projects and authorized document exports.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.0.1-METADATA-PAGE-INTEGRITY calculates metadata row position after pagination and rejects oversized rows, keeping brand layout and EOS custody semantics unchanged.
+ * CHANGELOG: v1.1.0-COMPACT-INSTITUTIONAL-REPORT-LAYOUT calculates metadata row position after pagination and rejects oversized rows, keeping brand layout and EOS custody semantics unchanged.
+ * CHANGELOG: v1.1.0-COMPACT-INSTITUTIONAL-REPORT-LAYOUT tightens repeated metadata and section spacing while retaining page guards, official brand artwork and readable body typography.\n
  * HISTORICAL CHANGELOG: v1.0.0-ENTERPRISE-DOCUMENT-FOUNDATION established first-party branded document composition.\n * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: No external logos, requests or document persistence; confidential record stays in-memory until canonical EOS custody.
  * TENANT BOUNDARY: Caller supplies verified tenant-owned branding and exact record context; no inferred tenant values.
@@ -143,7 +144,7 @@ export const composeWilsyBrandedPdf = async (source) => {
     const labelLines = pdf.splitTextToSize(String(entry.label), 125);
     const valueLines = pdf.splitTextToSize(String(entry.value ?? 'Not recorded'), contentWidth - 155);
     const count = Math.max(labelLines.length, valueLines.length);
-    const rowHeight = Math.max(33, count * 14 + 14);
+    const rowHeight = Math.max(27, count * 12 + 12);
     if (rowHeight > FOOTER_TOP - 190) throw new Error('WILSY_DOCUMENT_METADATA_TOO_LONG');
     guard(rowHeight);
     const rowStart = y;
@@ -152,24 +153,24 @@ export const composeWilsyBrandedPdf = async (source) => {
     pdf.setTextColor(...MUTED);
     pdf.setFont('helvetica','bold');
     pdf.setFontSize(9);
-    pdf.text(labelLines, PAGE_MARGIN + 12, rowStart + 19);
+    pdf.text(labelLines, PAGE_MARGIN + 12, rowStart + 17);
     pdf.setTextColor(...INK);
     pdf.setFont('helvetica','normal');
-    pdf.text(valueLines, PAGE_MARGIN + 146, rowStart + 19);
-    y += rowHeight + 4;
+    pdf.text(valueLines, PAGE_MARGIN + 146, rowStart + 17);
+    y += rowHeight + 3;
   }
-  y += 20;
+  y += 10;
   for (const section of source.sections) {
     if (!section?.title || typeof section.text !== 'string') {
       throw new Error('WILSY_DOCUMENT_SECTION_INVALID');
     }
-    guard(48);
+    guard(34);
     pdf.setFillColor(...NAVY);
     pdf.rect(PAGE_MARGIN, y - 10, 3, 19, 'F');
     textBlock(section.title, {size:11.5, leading:20, bold:true, color:NAVY, left:PAGE_MARGIN+12,width:contentWidth-12});
-    y += 7;
-    textBlock(section.text, {size:10,leading:16});
-    y += 20;
+    y += 3;
+    textBlock(section.text, {size:10,leading:14.5});
+    y += 11;
   }
   guard(42);
   pdf.setTextColor(...MUTED);
@@ -181,7 +182,7 @@ export const composeWilsyBrandedPdf = async (source) => {
 export default composeWilsyBrandedPdf;
 
 /* ARTIFACT: client/src/services/artifacts/wilsyBrandedPdfComposer.js
- * VERSION: v1.0.1-METADATA-PAGE-INTEGRITY
+ * VERSION: v1.1.0-COMPACT-INSTITUTIONAL-REPORT-LAYOUT
  * AUTHORITY BOUNDARY: Formatting only; no EOS business authority.
  * TENANT POSTURE: Exact caller-provided tenant and record context required.
  * FAIL-CLOSED POSTURE: Unavailable official artwork or invalid record context aborts document creation.
