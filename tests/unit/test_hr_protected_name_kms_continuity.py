@@ -95,13 +95,18 @@ def build_registry(key, *, record_requisition=REQUISITION):
 
 def test_new_registry_instance_reads_with_same_persistent_kms_key():
     key = secrets.token_bytes(32)
-    first, _, _ = build_registry(key)
+    first, _, collection = build_registry(key)
     assert first.read_profile(
         tenant_id=TENANT, profile_reference=REFERENCE,
         expected_requisition_id=REQUISITION, session=object(),
     ) == FIELDS
-    # A new registry and new KMS adapter with the SAME external key succeed.
-    replacement, _, _ = build_registry(key)
+    # A new registry + KMS adapter decrypt the EXACT SAME ciphertext row.
+    # This simulates an ordinary durable-key process restart.
+    replacement = ProtectedApplicantProfileRegistry(
+        collection, FakeCollection({}),
+        kms_client=DurableTestKMS(key),
+        kms_key_id="test-persistent-key",
+    )
     assert replacement.read_profile(
         tenant_id=TENANT, profile_reference=REFERENCE,
         expected_requisition_id=REQUISITION, session=object(),
