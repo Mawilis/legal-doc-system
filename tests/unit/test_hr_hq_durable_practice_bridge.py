@@ -1,13 +1,13 @@
 """
 TITLE: WILSY HQ Durable HR Bridge Boundary Certificate
-VERSION: v1.0.0-HQ-BRIDGE-AUTHORITY-CERT
+VERSION: v1.1.0-SCREENING-ENTRY-DESCRIPTOR-CERT
 AUTHORITY: Synthetic HTTP boundary and source custody verification only.
 EPITOME: Exercise bridge instance admission, canonical Owner forwarding,
          protected descriptor validation and deny-by-default role handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_hq_durable_practice_bridge.py
 COLLABORATION / OWNERSHIP: HQ Engineering local durable practice bridge.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-HQ-BRIDGE-AUTHORITY-CERT tests bridge without running Docker, launching processes, exposing tokens or changing business records.
+CHANGELOG: v1.1.0-SCREENING-ENTRY-DESCRIPTOR-CERT rejects a ready descriptor without exact verified Screening entry, application bytes and protected identity; retains canonical owner boundary tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic tokens and mocked canonical HTTP only.
 TENANT BOUNDARY: Exact isolated fixture and canonical Owner guard.
@@ -73,6 +73,9 @@ def test_descriptor_requires_source_and_protected_identity_route(tmp_path):
     descriptor = {"schema":"WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1",
                   "scope":"DISPOSABLE_HR_BUSINESS_ONLY", "source_revision":revision,
                   "protected_identity_route_verified":True, "production_certified":False,
+                  "screening_entry":{"candidate_id":"CND-"+"A"*32,"requisition_id":"REQ-"+"B"*24,
+                      "stage":"SCREENING","revision":2,"application_evidence_verified":True,
+                      "protected_identity_verified":True,"screening_decision_recorded":False},
                   "origin":"http://127.0.0.1:65433", "tenant_id":"browser-tenant-"+"b"*32,
                   "actors":{role:{"access_token":"c"*80+role,"principal_id":role}
                             for role in bridge.ROLES}}
@@ -83,6 +86,12 @@ def test_descriptor_requires_source_and_protected_identity_route(tmp_path):
                             ("origin","https://untrusted.invalid"),
                             ("source_revision","d"*40),("production_certified",True)]:
         path.write_text(json.dumps({**descriptor,field:invalid}))
+        with pytest.raises(HTTPException):
+            bridge.read_descriptor(path, revision)
+    for bad in [None, {**descriptor["screening_entry"], "stage":"INTERVIEW"},
+                {**descriptor["screening_entry"], "screening_decision_recorded":True},
+                {**descriptor["screening_entry"], "application_evidence_verified":False}]:
+        path.write_text(json.dumps({**descriptor,"screening_entry":bad}))
         with pytest.raises(HTTPException):
             bridge.read_descriptor(path, revision)
     path.write_text(json.dumps(descriptor))
@@ -118,7 +127,7 @@ def test_http_bridge_denies_without_instance_and_owner_authorization(monkeypatch
 
 
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
-# VERSION: v1.0.0-HQ-BRIDGE-AUTHORITY-CERT
+# VERSION: v1.1.0-SCREENING-ENTRY-DESCRIPTOR-CERT
 # AUTHORITY BOUNDARY: Mock-only tests; no real IAM.
 # TENANT POSTURE: Synthetic only.
 # FAIL-CLOSED POSTURE: No unauthorized child launch or session handoff.
