@@ -2,7 +2,7 @@
 VERSION: v1.7.0-REQUIRE-PRIVATE-AWS-ENDPOINTS
 AUTHORITY: CI-only gate regression certification.
 EPITOME: Reject missing KMS, disposable crypto, missing roles, and absent runtime.
-ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_release_gate.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS deployment HR screening gate.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG: v1.7.0-REQUIRE-PRIVATE-AWS-ENDPOINTS certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
