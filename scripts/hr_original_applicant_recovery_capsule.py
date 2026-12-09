@@ -1,13 +1,13 @@
 """
 TITLE: WILSY Original Synthetic Applicant Recovery Capsule
-VERSION: v1.0.3-VERIFIED-DIRECT-EOS-PORT
+VERSION: v1.0.4-REDACTED-REPLAY-DIAGNOSTICS
 AUTHORITY: Explicit local operator of the existing disposable HR company only.
 EPITOME: Preserve operator-supplied original applicant fields only after the
          original EOS verifies exact encrypted-profile replay; never extract a key.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_original_applicant_recovery_capsule.py
 COLLABORATION / OWNERSHIP: Original managed HR EOS, protected applicant registry, encrypted recovery custody.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.3-VERIFIED-DIRECT-EOS-PORT distinguishes the browser proxy origin from the actual original EOS command port; validates strict Mongo URI semantics, descriptor actor and stable process identity; emits precise nonsecret denial codes.
+CHANGELOG: v1.0.4-REDACTED-REPLAY-DIAGNOSTICS retains direct process and exact database provenance, validates original field syntax locally, classifies EOS denial using only allowlisted error codes, and defers passphrase input until exact replay succeeds.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No PII, tokens, key bytes, response bodies or raw exceptions printed; no process memory inspection; no plaintext file.
 TENANT BOUNDARY: Exact existing disposable local HR tenant, database, process and candidate; never production.
@@ -157,6 +157,65 @@ def original_session() -> tuple[float, str, str, str]:
     return proc.create_time(), token, direct_origin, principal
 
 
+SAFE_EOS_ERRORS = frozenset({
+    "APPLICANT_PROFILE_DIVERGENT_REPLAY",
+    "APPLICANT_PROFILE_DECRYPTION_UNAVAILABLE",
+    "APPLICANT_PROFILE_EVENT_INCONSISTENT",
+    "APPLICANT_PROFILE_FIELDS_INVALID",
+    "APPLICANT_PROFILE_EMAIL_INVALID",
+    "APPLICANT_PROFILE_PHONE_E164_REQUIRED",
+    "APPLICANT_PROFILE_TOO_LARGE",
+    "APPLICANT_PROFILE_INDEX_UNAVAILABLE",
+    "APPLICANT_PROFILE_WRITE_UNAVAILABLE",
+    "APPLICANT_PROFILE_READ_UNAVAILABLE",
+    "APPLICANT_PROFILE_PAYLOAD_CORRUPT",
+    "APPLICANT_PROFILE_SCHEMA_INVALID",
+    "APPLICANT_PROFILE_CIPHERTEXT_INVALID",
+    "APPLICANT_PROFILE_DEPENDENCY_UNAVAILABLE",
+    "APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED",
+    "APPLICANT_PROFILE_CONCURRENT_CREATE",
+    "APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED",
+    "HIRING_APPROVED_REQUISITION_REQUIRED",
+    "HIRING_DATABASE_UNAVAILABLE",
+    "FORBIDDEN",
+    "UNAUTHORIZED",
+    "VALIDATION_ERROR",
+    "REQUEST_VALIDATION_ERROR",
+    "INTERNAL_SERVER_ERROR",
+})
+
+
+def safe_eos_error(raw: bytes) -> dict:
+    """Project only known institutional error codes, never PII or validation inputs."""
+    if len(raw) > 32768:
+        return {}
+    try:
+        value = json.loads(raw)
+    except (ValueError, UnicodeError):
+        return {}
+    if not isinstance(value, dict):
+        return {}
+    for field in ("detail", "error_code", "code"):
+        code = value.get(field)
+        if isinstance(code, str) and code in SAFE_EOS_ERRORS:
+            return {"safe_error": code}
+    if isinstance(value.get("detail"), list):
+        return {"safe_error": "REQUEST_VALIDATION_ERROR"}
+    return {}
+
+
+def validate_original_fields(fields: dict[str, str]) -> None:
+    """Reject invalid syntax locally without changing any user-entered value."""
+    if any(not value or value != value.strip() or len(value) > 240
+           or any(ord(c) < 32 for c in value) for value in fields.values()):
+        deny("RECOVERY_ORIGINAL_FIELDS_INVALID")
+    email = fields["contact_email"]
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        deny("RECOVERY_ORIGINAL_EMAIL_INVALID")
+    if "contact_phone" in fields and not re.fullmatch(r"\+[1-9]\d{1,14}", fields["contact_phone"]):
+        deny("RECOVERY_ORIGINAL_PHONE_E164_REQUIRED")
+
+
 def request_eos(origin: str, token: str, suffix: str, *, payload: dict | None = None,
                 idempotency_key: str | None = None) -> tuple[int, dict]:
     """Invoke only the exact source candidate read or prior profile replay."""
@@ -184,7 +243,8 @@ def request_eos(origin: str, token: str, suffix: str, *, payload: dict | None = 
                 deny("ORIGINAL_RESPONSE_INVALID")
             return response.status, value
     except HTTPError as error:
-        return error.code, {}
+        with error:
+            return error.code, safe_eos_error(error.read(32769))
     except (URLError, OSError, ValueError):
         deny("ORIGINAL_EOS_READ_UNAVAILABLE")
 
@@ -236,9 +296,13 @@ def verify_exact_replay(before: tuple[dict, dict, dict], after: tuple[dict, dict
     """Require the prior profile reference and unchanged original records."""
     if before != after:
         deny("ORIGINAL_SOURCE_CHANGED_DURING_RECOVERY")
-    if status != 201 or record.get("custody_state") != "ENCRYPTED" or (
+    if status != 201:
+        code = record.get("safe_error")
+        suffix = code if isinstance(code, str) and code in SAFE_EOS_ERRORS else "UNCLASSIFIED"
+        deny("ORIGINAL_PROFILE_REPLAY_NOT_VERIFIED_HTTP_" + str(status) + "_" + suffix)
+    if record.get("custody_state") != "ENCRYPTED" or (
             record.get("profile_reference") != before[0].get("candidate_profile_reference")):
-        deny("ORIGINAL_PROFILE_REPLAY_NOT_VERIFIED")
+        deny("ORIGINAL_PROFILE_REPLAY_NOT_VERIFIED_RESPONSE_MISMATCH")
 
 
 def capsule_key(passphrase: str, salt: bytes) -> bytes:
@@ -317,12 +381,7 @@ def main() -> None:
         phone = getpass.getpass("Original E.164 phone (empty only if omitted): ")
         if phone:
             fields["contact_phone"] = phone
-        if any(not value or value != value.strip() for value in fields.values()):
-            deny("RECOVERY_ORIGINAL_FIELDS_REQUIRED")
-        passphrase = getpass.getpass("New recovery capsule passphrase (12+ characters): ")
-        if len(passphrase) < 12 or not hmac.compare_digest(
-                passphrase.encode("utf-8"), getpass.getpass("Repeat recovery passphrase: ").encode("utf-8")):
-            deny("RECOVERY_PASSPHRASE_DENIED")
+        validate_original_fields(fields)
         if original_session() != session_proof or source_snapshot(client) != before:
             deny("ORIGINAL_SOURCE_CHANGED_BEFORE_REPLAY")
         status, result = request_eos(
@@ -335,6 +394,14 @@ def main() -> None:
         verify_candidate_read(candidate, *request_eos(origin, token, "/api/hr/hiring/candidates/" + CANDIDATE))
         if original_session() != session_proof:
             deny("ORIGINAL_PROCESS_CHANGED_DURING_RECOVERY")
+        print("ORIGINAL_PROFILE_EXACT_REPLAY_VERIFIED")
+        print("ORIGINAL_CANDIDATE_AND_PROFILE_UNCHANGED")
+        passphrase = getpass.getpass("New recovery capsule passphrase (12+ characters): ")
+        if len(passphrase) < 12 or not hmac.compare_digest(
+                passphrase.encode("utf-8"), getpass.getpass("Repeat recovery passphrase: ").encode("utf-8")):
+            deny("RECOVERY_PASSPHRASE_DENIED")
+        if original_session() != session_proof or source_snapshot(client) != before:
+            deny("ORIGINAL_SOURCE_CHANGED_BEFORE_CAPSULE")
         recovery = {
             "schema": "WILSY-HR-ORIGINAL-RECOVERY/V1",
             "source_database": DATABASE,
@@ -348,8 +415,6 @@ def main() -> None:
         path = write_capsule(Path.home().resolve() / "wilsy-hr-checkpoints", blob)
         if open_capsule(path.read_bytes(), passphrase) != recovery:
             deny("RECOVERY_CAPSULE_FILE_READBACK_FAILED")
-        print("ORIGINAL_PROFILE_EXACT_REPLAY_VERIFIED")
-        print("ORIGINAL_CANDIDATE_AND_PROFILE_UNCHANGED")
         print("RECOVERY_CAPSULE_ENCRYPTED_READBACK_VERIFIED")
         print("CAPSULE_PATH=" + str(path))
         print("EOS_NOT_RESTARTED; RUNTIME_REPLACEMENT_NOT_AUTHORIZED")
@@ -366,7 +431,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
 # ARTIFACT: scripts/hr_original_applicant_recovery_capsule.py
-# VERSION: v1.0.3-VERIFIED-DIRECT-EOS-PORT
+# VERSION: v1.0.4-REDACTED-REPLAY-DIAGNOSTICS
 # AUTHORITY BOUNDARY: Exact original EOS replay only; no migration or independent profile grant.
 # TENANT POSTURE: Fixed disposable original tenant, database, candidate and process.
 # FAIL-CLOSED POSTURE: Divergent replay, missing evidence or unsafe local custody prevents capsule.
