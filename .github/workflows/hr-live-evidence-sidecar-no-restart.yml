@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install synthetic service test dependencies
-        run: python -m pip install pytest==9.1.1 fastapi httpx pymongo mongomock cryptography boto3 botocore python-dotenv psutil
+        run: python -m pip install -r requirements.txt pytest==9.1.1 mongomock boto3 botocore psutil
       - name: Compile sidecar and guarded launcher
         run: python -m py_compile scripts/hr_isolated_evidence_sidecar_launch.py tools/eos/engineering/isolated_candidate_evidence_sidecar.py
       - name: Verify network exposure and exact synthetic authority
