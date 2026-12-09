@@ -1,12 +1,12 @@
 """
 TITLE: WILSY Live HR Evidence Sidecar Non-Destructive Launcher
-VERSION: v1.0.0-EXACT-OWNED-NONDESTRUCTIVE-SIDECAR
+VERSION: v1.1.0-MANAGED-SIDECAR-LIFETIME
 AUTHORITY: Local authenticated WILSY Engineering synthetic HR operator only.
 EPITOME: Start a sidecar limited to evidence transport using the existing test company IAM while retaining its original applicant key process.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_isolated_evidence_sidecar_launch.py
 COLLABORATION / OWNERSHIP: Existing isolated HR runner, corrected evidence source, EOS test auth, protected synthetic Mongo and Vite public bridge.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-EXACT-OWNED-NONDESTRUCTIVE-SIDECAR checks exact source company, token issuer, Mongo, Vite and backup before launching a narrow second process and publishing only its loopback port.
+CHANGELOG: v1.1.0-MANAGED-SIDECAR-LIFETIME adds a process-identity-bound lifetime guard that stops the evidence API on original EOS termination and removes only its own bridge file, keeping encrypted storage and key intact.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-OWNED-NONDESTRUCTIVE-SIDECAR checks exact source company, token issuer, Mongo, Vite and backup before launching a narrow second process and publishing only its loopback port.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Never prints credentials, candidate details, JWT or crypto key; key is 32 random bytes in a mode-0600 owner file.
 TENANT BOUNDARY: Exact recovered browser tenant and localhost replica set only.
@@ -240,6 +240,52 @@ def main():
                 "vite_origin":origin,
             },separators=(",",":")))
             bridge.chmod(0o600)
+            # The original managed EOS owns this disposable test company's
+            # lifetime. Stop the evidence service if that exact source exits;
+            # encrypted records and their owner-only key remain recoverable.
+            guardian = """
+import json, os, pathlib, psutil, signal, sys, time
+parent_pid, parent_birth, child_pid, child_birth = int(sys.argv[1]),float(sys.argv[2]),int(sys.argv[3]),float(sys.argv[4])
+bridge = pathlib.Path(sys.argv[5])
+while True:
+    try:
+        parent=psutil.Process(parent_pid)
+        child=psutil.Process(child_pid)
+        if (abs(parent.create_time()-parent_birth)>0.5 or
+            not parent.is_running() or parent.status()==psutil.STATUS_ZOMBIE):
+            break
+        if abs(child.create_time()-child_birth)>0.5 or not child.is_running():
+            sys.exit(0)
+    except (psutil.NoSuchProcess, psutil.AccessDenied):
+        break
+    time.sleep(2)
+try:
+    child=psutil.Process(child_pid)
+    if abs(child.create_time()-child_birth)<0.5:
+        child.terminate()
+except (psutil.NoSuchProcess, psutil.AccessDenied):
+    pass
+try:
+    obj=json.loads(bridge.read_text())
+    if obj.get("origin")=="http://127.0.0.1:"+sys.argv[6]:
+        bridge.unlink()
+except (OSError,ValueError):
+    pass
+"""
+            watchdog_env={key:os.environ[key] for key in ("PATH","HOME","VIRTUAL_ENV")
+                          if key in os.environ}
+            with log.open("ab") as output:
+                watcher=subprocess.Popen(
+                    [sys.executable,"-c",guardian,str(proc.pid),
+                     repr(proc.create_time()),str(child.pid),
+                     repr(psutil.Process(child.pid).create_time()),
+                     str(bridge),str(port)],
+                    stdin=subprocess.DEVNULL,stdout=output,stderr=subprocess.STDOUT,
+                    env=watchdog_env,cwd=repo,start_new_session=True,
+                )
+            if watcher.poll() is not None:
+                bridge.unlink(missing_ok=True)
+                deny("SIDECAR_LIFETIME_GUARD_FAILED")
             print("EVIDENCE_SIDECAR_AUTHORIZED_READ_VERIFIED")
             print("EVIDENCE_SIDECAR_RUNNING_PORT="+str(port))
             print("EVIDENCE_BRIDGE_PUBLISHED")
@@ -259,7 +305,7 @@ if __name__=="__main__":
     main()
 
 # ARTIFACT: scripts/hr_isolated_evidence_sidecar_launch.py
-# VERSION: v1.0.0-EXACT-OWNED-NONDESTRUCTIVE-SIDECAR
+# VERSION: v1.1.0-MANAGED-SIDECAR-LIFETIME
 # AUTHORITY BOUNDARY: Local guarded process launcher; existing exact source IAM required.
 # TENANT POSTURE: Original synthetic tenant and old issuer process preserved.
 # FAIL-CLOSED POSTURE: No working candidate evidence endpoint or key = no published bridge.
