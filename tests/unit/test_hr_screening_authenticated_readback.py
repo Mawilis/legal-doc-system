@@ -1,18 +1,23 @@
 """TITLE: WILSY HR Authenticated Identity Readback Contract Tests.
-VERSION: v1.0.1-REVIEWER-CAPACITY-FAILCLOSED
+VERSION: v1.1.0-BEARER-REDIRECT-DENIAL
 AUTHORITY: CI read-only identity source verification.
 EPITOME: Confirm release probe rejects incorrect candidate, tenant, reviewer or excessive PII and admits only scoped source-readback projection.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_authenticated_readback.py
 COLLABORATION / OWNERSHIP: EOS release production readback.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.0.1-REVIEWER-CAPACITY-FAILCLOSED establishes fail-closed authenticated readback projection tests.
+CHANGELOG: v1.1.0-BEARER-REDIRECT-DENIAL establishes fail-closed authenticated readback projection tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic names, no credentials or network.
 TENANT BOUNDARY: Exact scope remains mandatory.
 AUTHORITY BOUNDARY: Pure response validation tests.
 FINANCIAL AUTHORITY BOUNDARY: None.
 """
-from tools.eos.deployment.hr_screening_authenticated_readback import verify_identity
+from urllib.request import Request
+import pytest
+
+from tools.eos.deployment.hr_screening_authenticated_readback import (
+    verify_identity, _DenyRedirect,
+)
 
 VALID = {
     "candidate_given_name":"Example",
@@ -60,8 +65,21 @@ def test_leaked_contact_details_block_release():
     })
 
 
+def test_bearer_token_is_never_forwarded_through_http_redirect():
+    request = Request(
+        "https://eos.example.invalid/api/hr/hiring/candidates/CND-001/screening-identity",
+        headers={"Authorization": "Bearer synthetic-not-a-real-token"},
+    )
+    handler = _DenyRedirect()
+    with pytest.raises(ValueError, match="EOS_IDENTITY_REDIRECT_NOT_ALLOWED"):
+        handler.redirect_request(
+            request, None, 302, "Found", {},
+            "https://another-domain.example.invalid/collect",
+        )
+
+
 # ARTIFACT: tests/unit/test_hr_screening_authenticated_readback.py
-# VERSION: v1.0.1-REVIEWER-CAPACITY-FAILCLOSED
+# VERSION: v1.1.0-BEARER-REDIRECT-DENIAL
 # AUTHORITY BOUNDARY: Tests only; no PII or IAM mutation.
 # TENANT POSTURE: Synthetic exact scope.
 # FAIL-CLOSED POSTURE: Wrong principal, scope, missing name or excess data rejects release.
