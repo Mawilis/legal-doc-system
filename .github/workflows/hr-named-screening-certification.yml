@@ -1,0 +1,75 @@
+# TITLE: WILSY HR Protected Identity and Enterprise Screening Certification
+# VERSION: v1.0.0-KMS-NAMED-SCREENING-RELEASE-GATES
+# AUTHORITY: WILSY OS Engineering CI
+# EPITOME: Automated frontend build, PDF pagination, EOS identity and KMS-custody regression gates.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-named-screening-certification.yml
+# COLLABORATION / OWNERSHIP: WILSY HR, protected applicant registry, authenticated EOS API, shared PDF composer.
+# CERTIFICATION / UPDATE DATE: 2026-12-09
+# CHANGELOG: v1.0.0-KMS-NAMED-SCREENING-RELEASE-GATES adds exact-head tests without requiring human browser repetition or live applicant credentials.
+# COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
+# SECURITY / PRIVACY POSTURE: Synthetic fixtures only, no tenant data or cloud keys.
+# TENANT BOUNDARY: Tests require exact candidate/requisition scoping and source-bound PDF identity.
+# AUTHORITY BOUNDARY: CI certification only; no IAM enrollment or stage transition.
+# FINANCIAL AUTHORITY BOUNDARY: None.
+
+name: WILSY HR Named Screening Certification
+
+on:
+  push:
+    branches:
+      - eos/hr-live-evidence-sidecar-no-restart-20261209
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hr-named-screening-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  protected-names:
+    name: EOS encrypted identity and key continuity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install Python EOS and regression dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+      - name: Certify protected profile and named identity
+        run: |
+          python -m pytest -q             tests/unit/test_hr_screening_identity_source.py             tests/unit/test_hr_protected_name_kms_continuity.py
+
+  branded-document:
+    name: Screening document layout and frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install locked frontend dependencies
+        working-directory: client
+        run: npm ci
+      - name: Test institutional PDF layout
+        working-directory: client
+        run: npx vitest run src/__tests__/services/wilsyBrandedPdfComposer.test.js
+      - name: Compile production frontend
+        working-directory: client
+        run: npm run build
+
+# ARTIFACT: .github/workflows/hr-named-screening-certification.yml
+# VERSION: v1.0.0-KMS-NAMED-SCREENING-RELEASE-GATES
+# AUTHORITY BOUNDARY: CI checks only; no source data or runtime authorization mutation.
+# TENANT POSTURE: Test fixtures are synthetic and scoped.
+# FAIL-CLOSED POSTURE: Any pytest, PDF layout or production bundle failure denies certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
