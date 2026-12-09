@@ -7,6 +7,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 TITLE: WILSY OS Tenant Authorization Composition.
 VERSION: v1.73.1-HR-DEDICATED-PROFILE-IDENTITY-READ
 AUTHORITY: Read-only composition of current principal, membership, role and permission truth.
+CHANGELOG: v1.73.1-HR-DEDICATED-PROFILE-IDENTITY-READ registers dedicated tenant and canonical-employer applicant protected-name read operations, with existing exact IAM and HR currentness gates.
 EPITOME: Produces deterministic fail-closed tenant authorization decisions,
 including the own-tenant WILSY AI usage-capacity and billing-intelligence
 evidence read bindings, authenticated field-service command bindings, sheriff
@@ -695,7 +696,7 @@ _BINDINGS = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authorization.py
-# VERSION: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS
+# VERSION: v1.73.1-HR-DEDICATED-PROFILE-IDENTITY-READ
 # AUTHORITY BOUNDARY: current-truth composition only; no mutation or transport
 # TENANT POSTURE: platform_employer and the internal Projects Platform Owner grant are restricted to the canonical WILSY company tenant; all operations still require exact active membership, eligible business role, exact permission-operation pair, and active granting role
 # FAIL-CLOSED POSTURE: unknown, inactive, missing, ambiguous, unavailable, out-of-scope, mismatched, or financial requests deny; admission has no route or command and offer acceptance remains unbound
