@@ -1,13 +1,13 @@
 """
 TITLE: WILSY Original Synthetic Applicant Recovery Capsule
-VERSION: v1.0.2-LOCAL-PROCESS-DEPENDENCY
+VERSION: v1.0.3-VERIFIED-DIRECT-EOS-PORT
 AUTHORITY: Explicit local operator of the existing disposable HR company only.
 EPITOME: Preserve operator-supplied original applicant fields only after the
          original EOS verifies exact encrypted-profile replay; never extract a key.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_original_applicant_recovery_capsule.py
 COLLABORATION / OWNERSHIP: Original managed HR EOS, protected applicant registry, encrypted recovery custody.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.2-LOCAL-PROCESS-DEPENDENCY binds the known original synthetic process, candidate and immutable profile event to a private encrypted capsule; checks before/after source equality and disables proxy and redirect forwarding, and confines psutil dependency to the local process provenance check so cryptographic capsule tests remain independently runnable.
+CHANGELOG: v1.0.3-VERIFIED-DIRECT-EOS-PORT distinguishes the browser proxy origin from the actual original EOS command port; validates strict Mongo URI semantics, descriptor actor and stable process identity; emits precise nonsecret denial codes.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No PII, tokens, key bytes, response bodies or raw exceptions printed; no process memory inspection; no plaintext file.
 TENANT BOUNDARY: Exact existing disposable local HR tenant, database, process and candidate; never production.
@@ -30,6 +30,7 @@ import stat
 import sys
 import tempfile
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit, parse_qsl
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -41,7 +42,7 @@ TENANT = "browser-tenant-4a0dd5530e8f485594164053e534c0df"
 DATABASE = "wilsy_l8_8m_r3_engineering_c46322e9ce964db7829a"
 CANDIDATE = "CND-7AA9E1CDE8964C1798D06A53E7F716D1"
 PID = 3371
-EOS = "http://127.0.0.1:65436"
+BROWSER_ORIGIN = "http://127.0.0.1:65436"
 MONGO = (
     "mongodb://127.0.0.1:65418/" + DATABASE
     + "?replicaSet=wilsyVendorCertRS&directConnection=true"
@@ -91,37 +92,72 @@ def read_private_descriptor(path: Path) -> dict:
     return data
 
 
-def original_session() -> tuple[float, str]:
-    """Verify the exact original process and obtain its existing synthetic HR session."""
-    import psutil
-    proc = psutil.Process(PID)
-    if not proc.is_running() or proc.uids().real != os.getuid():
-        deny("ORIGINAL_PROCESS_UNAVAILABLE")
-    args = proc.cmdline()
-    if ("tools.eos.api.server:app" not in args
-            or "--port" not in args or args[args.index("--port") + 1] != "65436"
-            or "--host" not in args or args[args.index("--host") + 1] != "127.0.0.1"):
-        deny("ORIGINAL_PROCESS_SCOPE_DENIED")
-    env = proc.environ()
+def verified_eos_origin(args: list[str]) -> str:
+    """Derive the direct loopback EOS endpoint from its owned process arguments."""
+    if ("tools.eos.api.server:app" not in args or "uvicorn" not in args
+            or args.count("--host") != 1 or args.count("--port") != 1):
+        deny("ORIGINAL_EOS_COMMAND_UNVERIFIED")
+    try:
+        host = args[args.index("--host") + 1]
+        raw_port = args[args.index("--port") + 1]
+        port = int(raw_port)
+    except (IndexError, ValueError):
+        deny("ORIGINAL_EOS_COMMAND_UNVERIFIED")
+    if host != "127.0.0.1" or not 1024 <= port <= 65535 or str(port) != raw_port:
+        deny("ORIGINAL_EOS_LOOPBACK_BIND_DENIED")
+    return "http://127.0.0.1:" + str(port)
+
+
+def verify_original_environment(env: dict[str, str]) -> None:
+    """Require exact managed synthetic scope; compare URI options structurally."""
     expected = {
         "WILSY_ENGINEERING_MANAGED_HR": "1",
         "WILSY_ENGINEERING_TEST_MODE": "isolated",
         "WILSY_HR_APPLICANT_KMS_PROVIDER": "ISOLATED_AESGCM",
-        "WILSY_ENV": "test", "ENV": "development", "MONGODB_URI": MONGO,
+        "WILSY_ENV": "test", "ENV": "development",
         "AWS_EC2_METADATA_DISABLED": "true",
         "AWS_SHARED_CREDENTIALS_FILE": os.devnull,
         "AWS_CONFIG_FILE": os.devnull,
     }
-    if any(env.get(k) != v for k, v in expected.items()) or env.get("WILSY_HR_APPLICANT_KEY_FILE"):
-        deny("ORIGINAL_PROCESS_SCOPE_DENIED")
+    for name, value in expected.items():
+        if env.get(name) != value:
+            deny("ORIGINAL_ENV_GUARD_FAILED_" + name)
+    if env.get("WILSY_HR_APPLICANT_KEY_FILE"):
+        deny("ORIGINAL_LEGACY_KEY_MODE_CHANGED")
+    try:
+        parsed = urlsplit(env.get("MONGODB_URI", ""))
+        options = parse_qsl(parsed.query, keep_blank_values=True, strict_parsing=True)
+        if (parsed.scheme != "mongodb" or parsed.netloc != "127.0.0.1:65418"
+                or parsed.path != "/" + DATABASE or parsed.fragment
+                or sorted(options) != sorted([("replicaSet", "wilsyVendorCertRS"),
+                                               ("directConnection", "true")])):
+            deny("ORIGINAL_MONGO_SCOPE_DENIED")
+    except ValueError:
+        deny("ORIGINAL_MONGO_SCOPE_DENIED")
+
+
+def original_session() -> tuple[float, str, str, str]:
+    """Verify original owned process and matching private browser descriptor."""
+    import psutil
+    proc = psutil.Process(PID)
+    if not proc.is_running() or proc.uids().real != os.getuid():
+        deny("ORIGINAL_PROCESS_UNAVAILABLE")
+    direct_origin = verified_eos_origin(proc.cmdline())
+    env = proc.environ()
+    verify_original_environment(env)
     descriptor = read_private_descriptor(Path(env.get("WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE", "")))
-    token = descriptor.get("actors", {}).get("hr_manager", {}).get("access_token")
-    if not isinstance(token, str) or len(token) < 50:
+    if descriptor.get("origin") != BROWSER_ORIGIN:
+        deny("ORIGINAL_BROWSER_ORIGIN_MISMATCH")
+    actor = descriptor.get("actors", {}).get("hr_manager", {})
+    token = actor.get("access_token")
+    principal = actor.get("principal_id")
+    if (not isinstance(token, str) or len(token) < 50
+            or not isinstance(principal, str) or not principal):
         deny("ORIGINAL_HR_MANAGER_SESSION_UNAVAILABLE")
-    return proc.create_time(), token
+    return proc.create_time(), token, direct_origin, principal
 
 
-def request_eos(token: str, suffix: str, *, payload: dict | None = None,
+def request_eos(origin: str, token: str, suffix: str, *, payload: dict | None = None,
                 idempotency_key: str | None = None) -> tuple[int, dict]:
     """Invoke only the exact source candidate read or prior profile replay."""
     candidate_suffix = "/api/hr/hiring/candidates/" + CANDIDATE
@@ -135,7 +171,9 @@ def request_eos(token: str, suffix: str, *, payload: dict | None = None,
                "Accept": "application/json"}
     if body is not None:
         headers.update({"Content-Type": "application/json", "Idempotency-Key": idempotency_key})
-    request = Request(EOS + suffix, data=body, headers=headers, method=method)
+    if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{4,5}", origin):
+        deny("ORIGINAL_DIRECT_EOS_ORIGIN_DENIED")
+    request = Request(origin + suffix, data=body, headers=headers, method=method)
     try:
         with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=10) as response:
             raw = response.read(32769)
@@ -258,14 +296,17 @@ def main() -> None:
     """Execute an operator-confirmed, exact replay; retain original source unchanged."""
     if not sys.stdin.isatty():
         deny("INTERACTIVE_PRIVATE_INPUT_REQUIRED")
-    birth, token = original_session()
+    session_proof = original_session()
+    _, token, origin, principal = session_proof
     with MongoClient(MONGO, serverSelectionTimeoutMS=3000) as client:
         hello = client.admin.command("hello")
         if hello.get("setName") != "wilsyVendorCertRS" or hello.get("isWritablePrimary") is not True:
             deny("ORIGINAL_REPLICA_SET_UNVERIFIED")
         before = source_snapshot(client)
         candidate, profile, event = before
-        verify_candidate_read(candidate, *request_eos(token, "/api/hr/hiring/candidates/" + CANDIDATE))
+        if event.get("actor_principal_id") != principal:
+            deny("ORIGINAL_PROFILE_CREATOR_SESSION_MISMATCH")
+        verify_candidate_read(candidate, *request_eos(origin, token, "/api/hr/hiring/candidates/" + CANDIDATE))
         print("ORIGINAL_SCOPE_AND_PROFILE_EVENT_VERIFIED")
         print("Enter the EXACT original synthetic applicant fields; do not guess.")
         fields = {
@@ -282,17 +323,17 @@ def main() -> None:
         if len(passphrase) < 12 or not hmac.compare_digest(
                 passphrase.encode("utf-8"), getpass.getpass("Repeat recovery passphrase: ").encode("utf-8")):
             deny("RECOVERY_PASSPHRASE_DENIED")
-        if original_session()[0] != birth or source_snapshot(client) != before:
+        if original_session() != session_proof or source_snapshot(client) != before:
             deny("ORIGINAL_SOURCE_CHANGED_BEFORE_REPLAY")
         status, result = request_eos(
-            token, "/api/hr/hiring/profiles",
+            origin, token, "/api/hr/hiring/profiles",
             payload={"requisition_id": candidate["requisition_id"], **fields},
             idempotency_key=event["idempotency_key"],
         )
         after = source_snapshot(client)
         verify_exact_replay(before, after, status, result)
-        verify_candidate_read(candidate, *request_eos(token, "/api/hr/hiring/candidates/" + CANDIDATE))
-        if original_session()[0] != birth:
+        verify_candidate_read(candidate, *request_eos(origin, token, "/api/hr/hiring/candidates/" + CANDIDATE))
+        if original_session() != session_proof:
             deny("ORIGINAL_PROCESS_CHANGED_DURING_RECOVERY")
         recovery = {
             "schema": "WILSY-HR-ORIGINAL-RECOVERY/V1",
@@ -325,7 +366,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
 # ARTIFACT: scripts/hr_original_applicant_recovery_capsule.py
-# VERSION: v1.0.2-LOCAL-PROCESS-DEPENDENCY
+# VERSION: v1.0.3-VERIFIED-DIRECT-EOS-PORT
 # AUTHORITY BOUNDARY: Exact original EOS replay only; no migration or independent profile grant.
 # TENANT POSTURE: Fixed disposable original tenant, database, candidate and process.
 # FAIL-CLOSED POSTURE: Divergent replay, missing evidence or unsafe local custody prevents capsule.
