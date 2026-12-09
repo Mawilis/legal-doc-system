@@ -1,11 +1,11 @@
 # TITLE: WILSY OS HR Protected Applicant Private ECS Runtime
-# VERSION: v1.0.0-PRIVATE-PROTECTED-KMS-CANDIDATE
+# VERSION: v1.0.1-KMS-DESCRIBE-KEY-SEPARATION
 # AUTHORITY: WILSY OS Engineering Infrastructure as Code
 # EPITOME: A stopped-by-default isolated Fargate service with exact KMS role, protected DB secret and digest-pinned EOS image.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/hr-protected-screening-ecs.yaml
 # COLLABORATION / OWNERSHIP: EOS HR, AWS IAM, Secrets Manager, KMS and ECS release owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.0.0-PRIVATE-PROTECTED-KMS-CANDIDATE declares release-candidate resources; does not prove deployment.
+# CHANGELOG: v1.0.1-KMS-DESCRIBE-KEY-SEPARATION distinguishes context-restricted Encrypt/Decrypt from DescribeKey (which has no encryption context); remains stopped by default.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Never places candidate plaintext, bearer material or Mongo credentials in templates/logs.
 # TENANT BOUNDARY: EOS tenant authorizer and exact profile KMS context remain separate.
@@ -121,11 +121,14 @@ Resources:
                 Action:
                   - kms:Encrypt
                   - kms:Decrypt
-                  - kms:DescribeKey
                 Resource: !Ref ApplicantKmsKeyArn
                 Condition:
                   StringEquals:
                     kms:EncryptionContext:schema: wilsy.hr.applicant_profile.v1
+              - Effect: Allow
+                Action:
+                  - kms:DescribeKey
+                Resource: !Ref ApplicantKmsKeyArn
   EosLogGroup:
     Type: AWS::Logs::LogGroup
     DeletionPolicy: Retain
@@ -211,7 +214,7 @@ Outputs:
   Warning:
     Value: 'STOPPED BY DEFAULT. Requires private VPC endpoints, external KMS key policy enrollment and authenticated readback before activation.'
 # ARTIFACT: infra/aws/hr-protected-screening-ecs.yaml
-# VERSION: v1.0.0-PRIVATE-PROTECTED-KMS-CANDIDATE
+# VERSION: v1.0.1-KMS-DESCRIBE-KEY-SEPARATION
 # AUTHORITY BOUNDARY: Declarative only, no deployment performed.
 # TENANT POSTURE: EOS tenant checks remain in application, not network perimeter.
 # FAIL-CLOSED POSTURE: Zero desired tasks unless explicitly overridden.
