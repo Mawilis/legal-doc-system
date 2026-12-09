@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
+ * CHANGELOG: v4.81.1-SCREENING-INTRINSIC-LAYOUT prevents screening form track compression with content-sized nonshrinking sections, a wrapping minimum-height role summary and native radio sizing; preserves EOS stage and custody gates.
+ * HISTORICAL CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
  * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
  * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
  * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
@@ -29,7 +30,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE
+ * VERSION: v4.81.1-SCREENING-INTRINSIC-LAYOUT
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -7974,18 +7975,21 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision>header>div{display:grid!important;gap:2px!important;margin:0!important}
           .wilsyScreeningDecision>header>div>span{font-size:11px!important;line-height:1.3!important;letter-spacing:normal!important;text-transform:none!important;font-weight:600!important}
           .wilsyScreeningDecision>header h2{font-size:18px!important;line-height:1.2!important;letter-spacing:-.02em!important;font-weight:750!important;margin:0!important;text-transform:none!important}
-          .wilsyScreeningDecision>form{padding:10px 14px 0!important;gap:9px!important}
-          .wilsyScreeningDecision .screeningContext{padding:6px 10px!important;gap:5px 10px!important;background:#f3f7fc!important;border-radius:7px!important;min-height:0!important}
-          .wilsyScreeningDecision .screeningContext strong{font-size:13px!important;line-height:1.35!important;font-weight:750!important;text-transform:none!important}
-          .wilsyScreeningDecision .screeningContext span{font-size:12px!important;line-height:1.35!important;padding:2px 7px!important;border-radius:999px!important;background:#e4ecf7!important;color:#294768!important;-webkit-text-fill-color:#294768!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyScreeningDecision>form{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important;min-height:0!important;padding:10px 14px 0!important;gap:9px!important}
+          .wilsyScreeningDecision>form>*{flex:0 0 auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+          .wilsyScreeningDecision>form>footer{max-width:none!important;margin:0 -14px!important;padding:10px 14px!important}
+          .wilsyScreeningDecision .screeningContext{display:flex!important;flex-wrap:wrap!important;align-items:center!important;align-content:center!important;height:auto!important;min-height:34px!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;padding:6px 10px!important;gap:5px 10px!important;background:#f3f7fc!important;border-radius:7px!important}
+          .wilsyScreeningDecision .screeningContext strong{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;font-size:13px!important;line-height:1.35!important;font-weight:750!important;text-transform:none!important}
+          .wilsyScreeningDecision .screeningContext span{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;font-size:12px!important;line-height:1.35!important;padding:2px 7px!important;border-radius:999px!important;background:#e4ecf7!important;color:#294768!important;-webkit-text-fill-color:#294768!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyScreeningDecision .screeningOutcomes{display:block!important;min-width:0!important;min-height:min-content!important;overflow:visible!important}
           .wilsyScreeningDecision .screeningOutcomes>legend{font-size:13px!important;line-height:1.35!important;margin-bottom:2px!important}
           .wilsyScreeningDecision .screeningChoices{gap:7px!important;margin:5px 0!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
           .wilsyScreeningDecision .screeningChoices label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:54px!important;padding:8px 10px!important;box-sizing:border-box!important;text-align:left!important;border-radius:8px!important}
-          .wilsyScreeningDecision .screeningChoices label>input{width:16px!important;height:16px!important;margin:0!important;flex:0 0 16px!important}
+          .wilsyScreeningDecision .screeningChoices label>input{width:16px!important;height:16px!important;min-height:16px!important;min-width:16px!important;max-height:16px!important;padding:0!important;margin:0!important;flex:0 0 16px!important}
           .wilsyScreeningDecision .screeningChoices label>span{font-size:13px!important;line-height:1.3!important;text-align:left!important;font-weight:700!important;text-transform:none!important;letter-spacing:normal!important}
           .wilsyScreeningDecision .screeningChoices label[data-selected=true]{outline:2px solid #1d4ed8!important;outline-offset:1px!important}
           .wilsyScreeningDecision .screeningCustodyGuidance{display:block!important;font-size:12px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#526781!important;-webkit-text-fill-color:#526781!important;opacity:1!important}
-          @media(max-width:640px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>header h2{font-size:17px!important}.wilsyScreeningDecision>form{padding:9px 12px 0!important}.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr!important}.wilsyScreeningDecision .screeningChoices label{justify-content:flex-start!important;min-height:44px!important}}
+          @media(max-width:640px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>header h2{font-size:17px!important}.wilsyScreeningDecision>form{padding:9px 12px 0!important}.wilsyScreeningDecision>form>footer{margin:0 -12px!important;padding:10px 12px!important}.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr!important}.wilsyScreeningDecision .screeningChoices label{justify-content:flex-start!important;min-height:44px!important}}
           @media(max-height:680px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>form{gap:7px!important}}
         `}</style>}
         {showHiringCommand && hiringCommand.scopeKey === tenantScopeKey && (
@@ -8501,7 +8505,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE
+ * VERSION: v4.81.1-SCREENING-INTRINSIC-LAYOUT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
