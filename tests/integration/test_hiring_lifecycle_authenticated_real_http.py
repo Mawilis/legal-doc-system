@@ -1,13 +1,14 @@
 """TITLE: WILSY EOS hiring list and command real-Mongo HTTP regressions.
-VERSION: v1.11.0-AUTHENTICATED-ISOLATED-ROUTE-PROVIDER-CERT
+VERSION: v1.11.1-AUTHENTICATED-DURABLE-KEY-FIXTURE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies authenticated hiring commands and bounded candidate/offer reads
          against an isolated writable MongoDB replica set.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hiring_lifecycle_authenticated_real_http.py
 COLLABORATION / OWNERSHIP: Direct HTTP integration coverage for hiring_lifecycle_router.py.
-CERTIFICATION / UPDATE DATE: 2026-11-29.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG:
-  v1.11.0-AUTHENTICATED-ISOLATED-ROUTE-PROVIDER-CERT runs exact managed-HR isolation admission in the actual authenticated router against writable disposable Mongo, without KMS client mocking or AWS credentials; certifies encrypted candidate storage and denies non-tenant attempts.
+  v1.11.1-AUTHENTICATED-DURABLE-KEY-FIXTURE provisions a unique owner-only fixture key for the exact managed database; retains real Mongo and IAM denial, replay and encrypted readback checks.
+  HISTORICAL v1.11.0-AUTHENTICATED-ISOLATED-ROUTE-PROVIDER-CERT runs exact managed-HR isolation admission in the actual authenticated router against writable disposable Mongo, without KMS client mocking or AWS credentials; certifies encrypted candidate storage and denies non-tenant attempts.
   v1.10.0-REAL-AEAD-ENCRYPTED-CANDIDATE-CERT replaces XOR protocol stub with real disposable AES-GCM for authenticated approved headcount -> protected profile -> candidate intake -> readback on real Mongo, checks ciphertext bytes and preserves IAM denial cases.
   v1.9.0-APPROVED-REQUISITION-PII-CERT — Rejects applicant personal-data admission while requisition is draft and binds all encrypted profile creation and replay commands to the approved requisition.
   v1.8.0-PROTECTED-APPLICANT-REPLAY-CERT — Asserts exact profile and candidate replay, rejects divergent profile PII and missing profile reference without creating a second candidate.
@@ -226,10 +227,10 @@ def test_hiring_routes_keep_exact_employer_pairs_and_no_acceptance_override():
 
 
 @pytest.mark.skipif(not URI, reason="HIRING_TEST_MONGODB_URI is not configured")
-def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and_wrong_grant(monkeypatch):
+def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and_wrong_grant(monkeypatch, tmp_path):
     """Persist a candidate, read exact-tenant pages, and deny a mismatched scope."""
     client = MongoClient(URI, serverSelectionTimeoutMS=5000)
-    db_name = f"wilsy_l8_8m_r3_engineering_{uuid.uuid4().hex}"
+    db_name = f"wilsy_l8_8m_r3_engineering_{uuid.uuid4().hex[:20]}"
     db = client[db_name]
     try:
         hello = client.admin.command("hello")
@@ -281,7 +282,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
 
         # The real isolated-provider selection executes in the authenticated
         # HTTP router and reads a fresh disposable MongoDB identity. The test
-        # does NOT patch boto3, pass a KMS key, or reach cloud services.
+        # uses an explicitly provisioned synthetic key file; AWS is denied.
         import os
         from urllib.parse import urlparse, urlunparse
         parsed = urlparse(URI)
@@ -289,6 +290,13 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
         assert parsed.scheme == "mongodb" and not parsed.username and not parsed.password
         selected_uri = urlunparse(parsed._replace(path="/" + db_name))
         monkeypatch.setenv("MONGODB_URI", selected_uri)
+        private = tmp_path.resolve() / "applicant-keys"
+        private.mkdir(mode=0o700)
+        key_path = private / (db_name + ".key")
+        fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as key_stream:
+            key_stream.write(os.urandom(32))
+        monkeypatch.setenv("WILSY_HR_APPLICANT_KEY_FILE", str(key_path))
         monkeypatch.setenv("WILSY_HR_APPLICANT_KMS_PROVIDER", "ISOLATED_AESGCM")
         monkeypatch.setenv("WILSY_ENGINEERING_MANAGED_HR", "1")
         monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
@@ -564,7 +572,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
 
 
 # ARTIFACT: tests/integration/test_hiring_lifecycle_authenticated_real_http.py
-# VERSION: v1.9.0-APPROVED-REQUISITION-PII-CERT
+# VERSION: v1.11.1-AUTHENTICATED-DURABLE-KEY-FIXTURE
 # AUTHORITY BOUNDARY: Customer HTTP cases use durable synthetic active D22B2 HR entitlement plus exact IAM; platform-employer route contracts remain separately pinned.
 # TENANT POSTURE: UUID-isolated replica-set database; mismatched scopes deny.
 # FAIL-CLOSED POSTURE: Readback, authorization, or cleanup failures fail the test.
