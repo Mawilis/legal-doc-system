@@ -907,6 +907,7 @@ async def read_screening_identity(
             "candidate_name_source": "EOS_PROTECTED_APPLICANT_PROFILE",
             "reviewer_display_name": reviewer.strip(),
             "reviewer_name_source": "EOS_AUTHENTICATED_USERNAME",
+            "reviewer_capacity": context.decision.business_role or "CAPACITY_NOT_AVAILABLE",
             "reviewer_principal_id": principal.identity_id,
             "tenant_id": context.tenant_id,
         }
