@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.1-HQ-MANAGED-AND-SMOKE-SEPARATION
+ * VERSION: v1.20.2-HQ-PROTECTED-IDENTITY-PREFLIGHT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,7 +13,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.20.1-HQ-MANAGED-AND-SMOKE-SEPARATION distinguishes Founder HQ managed practice, bounded route-smoke verification, and explicit standalone testing; only actual practice sessions require dual keys and persistent session lifecycle. HQ iframe bootstrap remains canonical.
+ * CHANGELOG: v1.20.2-HQ-PROTECTED-IDENTITY-PREFLIGHT requires an authenticated protected applicant readiness read and governed missing-candidate response through the new HQ iframe proxy before publishing READY; never exposes profile data or creates a candidate during preflight.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
@@ -927,11 +927,39 @@ if(window.parent===window){
       }
       actors[key] = { access_token:actor.access_token, principal_id:actor.principal_id };
     }
+    // Prove the actual mounted source through the same Vite origin used by
+    // the HQ iframe. A generic FastAPI 404 is not a governed missing candidate.
+    // This is a read-only route/custody admission check, not name decryption
+    // or a completed screening journey certificate.
+    const practiceOrigin = 'http://127.0.0.1:' + vitePort;
+    const headers = {
+      Authorization: 'Bearer ' + actors.hr_manager.access_token,
+      'X-Tenant-ID': state.tenant_id, Accept: 'application/json',
+    };
+    const readinessResponse = await fetch(practiceOrigin + '/api/hr/hiring/profiles/readiness', {
+      headers, redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    const readiness = await readinessResponse.json();
+    if (readinessResponse.status !== 200 || readiness.state !== 'CONFIGURED_UNVERIFIED'
+        || readiness.encryption_verified !== false) {
+      throw new Error('ENGINEERING_HR_APPLICANT_CUSTODY_PREFLIGHT_DENIED');
+    }
+    const nonexistent = 'CND-' + randomBytes(16).toString('hex').toUpperCase();
+    const identityResponse = await fetch(practiceOrigin + '/api/hr/hiring/candidates/'
+      + nonexistent + '/screening-identity', {
+      headers, redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    const identityResult = await identityResponse.json();
+    if (identityResponse.status !== 404 || identityResult.detail !== 'HIRING_CANDIDATE_NOT_FOUND') {
+      throw new Error('ENGINEERING_HR_PROTECTED_IDENTITY_ROUTE_UNVERIFIED');
+    }
+    console.info('[ENGINEERING-HR-PRACTICE] protected_identity_route=verified scope=read_only');
     const descriptor = {
       schema:'WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1',
       scope:'DISPOSABLE_HR_BUSINESS_ONLY',
       origin:'http://127.0.0.1:'+vitePort,
       tenant_id:state.tenant_id,
+      protected_identity_route_verified:true,
       source_revision:(process.env.WILSY_ENGINEERING_SOURCE_REVISION || 'UNVERIFIED'),
       actors,
       production_certified:false,
@@ -1026,7 +1054,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.20.1-HQ-MANAGED-AND-SMOKE-SEPARATION
+// VERSION: v1.20.2-HQ-PROTECTED-IDENTITY-PREFLIGHT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
