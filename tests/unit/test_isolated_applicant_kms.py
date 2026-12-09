@@ -55,16 +55,46 @@ def test_rejects_wrong_key_identifier():
         )
 
 
-def test_provider_is_not_a_production_fallback():
+def test_isolated_provider_admission_requires_all_guards():
+    import os
+    from tools.eos.engineering.isolated_applicant_kms import isolated_applicant_crypto_admitted
+    valid = {
+        "WILSY_HR_APPLICANT_KMS_PROVIDER": "ISOLATED_AESGCM",
+        "WILSY_ENGINEERING_MANAGED_HR": "1",
+        "WILSY_ENGINEERING_TEST_MODE": "isolated",
+        "WILSY_ENV": "test",
+        "ENV": "development",
+        "MONGODB_URI": "mongodb://127.0.0.1:27020/wilsy_l8_8m_r3_engineering_test?replicaSet=wilsyVendorCertRS&directConnection=true",
+        "AWS_EC2_METADATA_DISABLED": "true",
+        "AWS_SHARED_CREDENTIALS_FILE": os.devnull,
+        "AWS_CONFIG_FILE": os.devnull,
+    }
+    assert isolated_applicant_crypto_admitted(valid) is True
+    for key in valid:
+        denied = dict(valid)
+        denied.pop(key)
+        assert isolated_applicant_crypto_admitted(denied) is False, key
+    for key, value in [
+        ("ENV", "production"),
+        ("WILSY_ENV", "production"),
+        ("WILSY_ENGINEERING_TEST_MODE", "general"),
+        ("MONGODB_URI", "mongodb://prod.example.com:27017/wilsy_l8_8m_r3_engineering_test"),
+        ("MONGODB_URI", "mongodb://127.0.0.1:27017/wilsy_prod"),
+        ("MONGODB_URI", "mongodb://user:password@127.0.0.1:27017/wilsy_l8_8m_r3_engineering_test"),
+    ]:
+        denied = dict(valid)
+        denied[key] = value
+        assert isolated_applicant_crypto_admitted(denied) is False, (key, value)
+
+
+def test_hiring_route_keeps_real_kms_and_uses_same_test_admission():
     from pathlib import Path
-    path = Path("tools/eos/api/hiring_lifecycle_router.py")
-    source = path.read_text(encoding="utf-8")
-    assert 'os.environ.get("WILSY_ENGINEERING_MANAGED_HR") == "1"' in source
-    assert 'os.environ.get("WILSY_ENGINEERING_TEST_MODE") == "isolated"' in source
-    assert 'os.environ.get("WILSY_ENV") == "test"' in source
-    assert 'mongo.path.startswith("/wilsy_l8_8m_r3_engineering_")' in source
-    assert 'raise HTTPException(status_code=503, detail="APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED")' in source
+    source = Path("tools/eos/api/hiring_lifecycle_router.py").read_text(encoding="utf-8")
+    assert 'if not isolated_applicant_crypto_admitted():' in source
+    assert 'if isolated_requested and not isolated_applicant_crypto_admitted():' in source
     assert 'kms = boto3.client("kms", region_name=region)' in source
+    assert 'APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED' in source
+
 
 # ARTIFACT: tests/unit/test_isolated_applicant_kms.py
 # VERSION: v1.0.0-ENGINEERING-ISOLATED-APPLICANT-CUSTODY
