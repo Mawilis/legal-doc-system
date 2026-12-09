@@ -2,7 +2,7 @@
 VERSION: v1.1.1-EXACT-FIELD-PROJECTION
 AUTHORITY: CI read-only identity source verification.
 EPITOME: Confirm release probe rejects incorrect candidate, tenant, reviewer or excessive PII and admits only scoped source-readback projection.
-ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_authenticated_readback.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_screening_authenticated_readback.py
 COLLABORATION / OWNERSHIP: EOS release production readback.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG: v1.1.1-EXACT-FIELD-PROJECTION establishes fail-closed authenticated readback projection tests.
