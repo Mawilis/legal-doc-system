@@ -1,0 +1,140 @@
+"""TITLE: WILSY EOS Protected Applicant Restart-Safe KMS Read Certification.
+VERSION: v1.0.0-PROTECTED-KMS-RESTART-CONTINUITY
+AUTHORITY: Unit-level cryptographic custody contract; no production IAM bypass.
+EPITOME: Confirm a new registry instance can read the same encrypted record with
+         a durable KMS key, but cannot read a foreign requisition or tenant.
+ABSOLUTE CANONICAL PATH: tests/unit/test_hr_protected_name_kms_continuity.py
+COLLABORATION / OWNERSHIP: ProtectedApplicantProfileRegistry, EOS hiring identity.
+CERTIFICATION / UPDATE DATE: 2026-12-09
+CHANGELOG: v1.0.0-PROTECTED-KMS-RESTART-CONTINUITY adds synthetic cryptographic
+         restart continuity and cross-requisition pre-decryption denial tests.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic data, no AWS credentials or plaintext logging.
+TENANT BOUNDARY: Exact tenant and approved requisition bound to KMS AAD.
+AUTHORITY BOUNDARY: Tests registry storage contract only, not a production API grant.
+FINANCIAL AUTHORITY BOUNDARY: None.
+"""
+from __future__ import annotations
+
+import json
+import secrets
+
+import pytest
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+from tools.eos.saas.hr.protected_applicant_profile_registry import (
+    SCHEMA,
+    ProtectedApplicantProfileRegistry,
+    ApplicantProfileError,
+    _context,
+    _profile_bytes,
+)
+
+
+TENANT = "browser-tenant-regression"
+REFERENCE = "applicant-profile://" + "a" * 32
+REQUISITION = "REQ-PROTECTED-TEST"
+FIELDS = {
+    "legal_given_name": "Example",
+    "legal_family_name": "Candidate",
+    "contact_email": "example@example.invalid",
+}
+
+
+class DurableTestKMS:
+    def __init__(self, key):
+        self._aes = AESGCM(key)
+        self.calls = 0
+
+    def decrypt(self, *, CiphertextBlob, EncryptionContext):
+        self.calls += 1
+        raw = bytes(CiphertextBlob)
+        return {"Plaintext": self._aes.decrypt(
+            raw[:12], raw[12:],
+            json.dumps(EncryptionContext, sort_keys=True,
+                       separators=(",", ":")).encode("utf-8"),
+        )}
+
+
+class FakeCollection:
+    def __init__(self, record):
+        self.record = record
+        self.filters = []
+
+    def find_one(self, query, *, session):
+        assert session is not None
+        self.filters.append(query)
+        if (query.get("tenant_id") != TENANT or
+                query.get("profile_reference") != REFERENCE):
+            return None
+        return self.record
+
+
+def build_registry(key, *, record_requisition=REQUISITION):
+    plaintext = _profile_bytes(FIELDS)
+    aad = json.dumps(
+        _context(TENANT, REFERENCE, record_requisition),
+        sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+    nonce = secrets.token_bytes(12)
+    row = {
+        "tenant_id": TENANT,
+        "profile_reference": REFERENCE,
+        "schema": SCHEMA,
+        "requisition_id": record_requisition,
+        "ciphertext": nonce + AESGCM(key).encrypt(nonce, plaintext, aad),
+    }
+    collection = FakeCollection(row)
+    kms = DurableTestKMS(key)
+    registry = ProtectedApplicantProfileRegistry(
+        collection, FakeCollection({}), kms_client=kms,
+        kms_key_id="test-persistent-key",
+    )
+    return registry, kms, collection
+
+
+def test_new_registry_instance_reads_with_same_persistent_kms_key():
+    key = secrets.token_bytes(32)
+    first, _, _ = build_registry(key)
+    assert first.read_profile(
+        tenant_id=TENANT, profile_reference=REFERENCE,
+        expected_requisition_id=REQUISITION, session=object(),
+    ) == FIELDS
+    # A new registry and new KMS adapter with the SAME external key succeed.
+    replacement, _, _ = build_registry(key)
+    assert replacement.read_profile(
+        tenant_id=TENANT, profile_reference=REFERENCE,
+        expected_requisition_id=REQUISITION, session=object(),
+    ) == FIELDS
+
+
+def test_foreign_requisition_is_denied_before_kms_decrypt():
+    registry, kms, _ = build_registry(secrets.token_bytes(32))
+    with pytest.raises(ApplicantProfileError) as exc:
+        registry.read_profile(
+            tenant_id=TENANT, profile_reference=REFERENCE,
+            expected_requisition_id="REQ-FOREIGN", session=object(),
+        )
+    assert exc.value.code == "APPLICANT_PROFILE_REQUISITION_BINDING_MISMATCH"
+    assert kms.calls == 0
+
+
+def test_foreign_tenant_cannot_find_the_profile():
+    from tools.eos.saas.hr.protected_applicant_profile_registry import ApplicantProfileNotFound
+    registry, kms, collection = build_registry(secrets.token_bytes(32))
+    with pytest.raises(ApplicantProfileNotFound):
+        registry.read_profile(
+            tenant_id="browser-tenant-other", profile_reference=REFERENCE,
+            expected_requisition_id=REQUISITION, session=object(),
+        )
+    assert collection.filters[-1]["tenant_id"] == "browser-tenant-other"
+    assert kms.calls == 0
+
+
+# ARTIFACT: tests/unit/test_hr_protected_name_kms_continuity.py
+# VERSION: v1.0.0-PROTECTED-KMS-RESTART-CONTINUITY
+# AUTHORITY BOUNDARY: Tests storage and key-continuity only.
+# TENANT POSTURE: Synthetic scope and data only.
+# FAIL-CLOSED POSTURE: No persisted key, foreign tenant or requisition read.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
