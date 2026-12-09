@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.30.0-FOCUSED-HIRING-REGION-TRUTH
- * CHANGELOG: v1.30.0-FOCUSED-HIRING-REGION-TRUTH verifies focused candidate execution has its own accessible name, while regular Hiring keeps the original labelled queue and unchanged color-contrast thresholds.
+ * VERSION: v1.31.0-EMPTY-HIRING-HEADING-LEGIBILITY
+ * CHANGELOG: v1.31.0-EMPTY-HIRING-HEADING-LEGIBILITY guards verified Hiring empty-state heading color and WebKit text fill on white against inherited gold; applies to both candidates and interviews.
+ * HISTORICAL CHANGELOG: v1.30.0-FOCUSED-HIRING-REGION-TRUTH verifies focused candidate execution has its own accessible name, while regular Hiring keeps the original labelled queue and unchanged color-contrast thresholds.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Enforce readable Hiring dialog labels, controls, help text and
  *          governance-safe candidate workflow copy on white workspace surfaces.
@@ -81,6 +82,21 @@ const ratio=(foreground,background)=>{
   const a=luminosity(foreground),b=luminosity(background);
   return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
 };
+
+describe('People light-surface Hiring empty-state heading accessibility',()=>{
+  it('protects both verified empty candidate and interview headings against inherited gold',()=>{
+    expect(dashboard).toContain('data-testid="people-hiring-empty-heading"');
+    expect(dashboard).toContain('className={styles.hiringEmptyHeading}');
+    expect(dashboard).toContain("'No interviews ready to schedule':'No candidates yet'");
+    const heading=css.match(/\\.peopleSurface \\.hiringEmptyHeading \\{([^}]+)\\}/)?.[1];
+    expect(heading).toBeTruthy();
+    expect(heading).toContain('color: #142d4b !important');
+    expect(heading).toContain('-webkit-text-fill-color: #142d4b !important');
+    expect(heading).toContain('text-transform: none !important');
+    expect(heading).toContain('opacity: 1 !important');
+    expect(ratio('#142d4b','#ffffff')).toBeGreaterThanOrEqual(4.5);
+  });
+});
 
 describe('HR18 canonical source retry transport ownership',()=>{
   it('permits the selected Offers and Candidates GET to reach EOS when the user retries',()=>{
