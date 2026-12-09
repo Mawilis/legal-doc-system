@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.27.1-EXACT-REQUISITION-PROTECTED-NAME-READ
+VERSION: v2.27.2-READONLY-PROFILE-NAME-PROJECTION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,8 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  CHANGELOG: v2.27.1-EXACT-REQUISITION-PROTECTED-NAME-READ exposes a separately authorized candidate-specific protected-name read and current authenticated reviewer account/capacity without exposing email or applicant profile content.
-  v2.27.1-EXACT-REQUISITION-PROTECTED-NAME-READ — Mounts independently authenticated own-principal calendar OAuth start, completion, status and revocation routes; no secret or provider truth shortcut.\n  HISTORICAL v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
+  CHANGELOG: v2.27.2-READONLY-PROFILE-NAME-PROJECTION exposes a separately authorized candidate-specific protected-name read and current authenticated reviewer account/capacity without exposing email or applicant profile content.
+  v2.27.2-READONLY-PROFILE-NAME-PROJECTION — Mounts independently authenticated own-principal calendar OAuth start, completion, status and revocation routes; no secret or provider truth shortcut.\n  HISTORICAL v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
   HISTORICAL v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
   HISTORICAL v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
   v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE — Permits multiple independently verified terminal interview rounds at one candidate revision, but denies reference-check progression with any unfinished round, duplicates or incomplete bounded source.
@@ -167,7 +167,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.27.1-EXACT-REQUISITION-PROTECTED-NAME-READ"
+VERSION = "v2.27.2-READONLY-PROFILE-NAME-PROJECTION"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -529,7 +529,7 @@ def _project_my_work(
     return _transaction(read)
 
 
-def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
+def _profile_registry(database: Any, *, initialize_indexes: bool = True) -> ProtectedApplicantProfileRegistry:
     """Bind exact-tenant KMS-backed custody; never fall back to plaintext."""
     key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
     region = os.environ.get("AWS_REGION", "").strip()
@@ -560,7 +560,8 @@ def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
             PROFILE_EVENT_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
             read_concern=ReadConcern("majority"),
         )
-        ProtectedApplicantProfileRegistry.ensure_indexes(profiles, events)
+        if initialize_indexes:
+            ProtectedApplicantProfileRegistry.ensure_indexes(profiles, events)
         return ProtectedApplicantProfileRegistry(
             profiles, events, kms_client=kms, kms_key_id=key_id,
         )
@@ -881,7 +882,7 @@ async def read_screening_identity(
     database = get_database()
     if database is None:
         raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
-    custody = _profile_registry(database)
+    custody = _profile_registry(database, initialize_indexes=False)
 
     def read(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, str]:
         candidate = registry.get_candidate(
@@ -1925,7 +1926,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.27.1-EXACT-REQUISITION-PROTECTED-NAME-READ
+# VERSION: v2.27.2-READONLY-PROFILE-NAME-PROJECTION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
