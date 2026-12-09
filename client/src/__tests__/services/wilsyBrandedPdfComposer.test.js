@@ -3,7 +3,7 @@
  * VERSION: v1.0.1-VALID-PNG-FIXTURE
  * AUTHORITY: Frontend document presentation tests
  * EPITOME: Assert a compact named screening record remains on one page and longer reports paginate without inventing source identity.
- * ABSOLUTE CANONICAL PATH: client/src/__tests__/services/wilsyBrandedPdfComposer.test.js
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/wilsyBrandedPdfComposer.test.js
  * COLLABORATION / OWNERSHIP: Official brand PDF composer; Vite/Vitest.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v1.0.1-VALID-PNG-FIXTURE adds compact and expanded document layout checks.
