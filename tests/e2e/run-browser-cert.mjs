@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.19.4-MANAGED-DURABLE-APPLICANT-PREFLIGHT
+ * VERSION: v1.19.5-MANAGED-DUAL-KEY-PREFLIGHT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,7 +13,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.19.4-MANAGED-DURABLE-APPLICANT-PREFLIGHT verifies the managed launcher-provisioned applicant key using the canonical isolated adapter before any EOS or fixture start; retains the same key across runner-owned EOS replacement and never reads its bytes into JavaScript.
+ * CHANGELOG: v1.19.5-MANAGED-DUAL-KEY-PREFLIGHT verifies both launcher-provisioned applicant and binary evidence keys for the same isolated database before runtime start; rejects identical key material and preserves existing authorization.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
@@ -165,6 +165,8 @@ const environment = {
   ...(managedHrPractice ? {
     WILSY_HR_APPLICANT_KMS_PROVIDER: 'ISOLATED_AESGCM',
     WILSY_HR_APPLICANT_KEY_FILE: process.env.WILSY_HR_APPLICANT_KEY_FILE || '',
+    WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER: 'ISOLATED_AESGCM_MONGO',
+    WILSY_HR_EVIDENCE_KEY_FILE: process.env.WILSY_HR_EVIDENCE_KEY_FILE || '',
     WILSY_ENV: 'test',
   } : {}),
   WILSY_PLATFORM_WORKFORCE_SCOPE_ID: 'browser-cert-platform-workforce',
@@ -178,10 +180,19 @@ if (managedHrPractice) {
   // only checks existing custody, never provisions or replaces a missing key.
   const keyCheck = spawnSync(python, [
     '-c',
-    'from tools.eos.engineering.isolated_applicant_kms import read_isolated_applicant_key; read_isolated_applicant_key()',
+    [
+      'import hmac, os',
+      'from pathlib import Path',
+      'from tools.eos.engineering.isolated_applicant_kms import read_isolated_applicant_key',
+      'from tools.eos.engineering.isolated_candidate_evidence_storage import read_local_key',
+      'applicant = Path(os.environ["WILSY_HR_APPLICANT_KEY_FILE"])',
+      'evidence = Path(os.environ["WILSY_HR_EVIDENCE_KEY_FILE"])',
+      'assert evidence == applicant.with_name(applicant.stem + ".evidence.key")',
+      'assert not hmac.compare_digest(read_isolated_applicant_key(), read_local_key(str(evidence)))',
+    ].join('\n'),
   ], { cwd: repo, env: environment, stdio: 'ignore', timeout: 10000 });
   if (keyCheck.error || keyCheck.status !== 0) {
-    throw new Error('BROWSER_CERT_MANAGED_APPLICANT_KEY_CUSTODY_UNVERIFIED');
+    throw new Error('BROWSER_CERT_MANAGED_DUAL_KEY_CUSTODY_UNVERIFIED');
   }
 }
 
@@ -994,8 +1005,8 @@ if(window.parent===window){
 
 if (failed) process.exitCode = 1;
 
-// ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.19.4-MANAGED-DURABLE-APPLICANT-PREFLIGHT
+// ARTIFACT: tests/e2e/run-browser-cert.mjs
+// VERSION: v1.19.5-MANAGED-DUAL-KEY-PREFLIGHT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
