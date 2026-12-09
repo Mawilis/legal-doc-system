@@ -1,11 +1,11 @@
 # TITLE: WILSY No-Restart Candidate Evidence Sidecar Gate
-# VERSION: v1.3.0-STANDALONE-HR-LAUNCHER-GATE
+# VERSION: v1.4.0-HQ-DURABLE-BRIDGE-CERT
 # AUTHORITY: Engineering synthetic HR workflow verification
 # EPITOME: Verify only evidence binary routes are exposed and React bridge compiles without affecting an existing candidate application.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-live-evidence-sidecar-no-restart.yml
 # COLLABORATION / OWNERSHIP: Narrow EOS evidence service, original HR issuer, frontend evidence-only routing.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.3.0-STANDALONE-HR-LAUNCHER-GATE checks standalone HR runner syntax, terminal-only admission, production denial and the exact launcher dual-key provisioning snippets with private disposable custody; preserves sidecar and Chromium geometry gates.
+# CHANGELOG: v1.4.0-HQ-DURABLE-BRIDGE-CERT verifies the local HQ durable bridge authorization and descriptor tests and embedded-company source contract, preserving standalone dual-key and screening geometry gates.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No real credentials or applicant bytes.
 # TENANT BOUNDARY: Synthetic only.
@@ -23,6 +23,10 @@ on:
       - "client/src/services/hrService.js"
       - "client/src/components/hr/HrDashboard.jsx"
       - "scripts/hr_compact_screening_ux_sync.py"
+      - "scripts/hr_hq_durable_practice_bridge.py"
+      - "tests/unit/test_hr_hq_durable_practice_bridge.py"
+      - "tests/unit/test_engineering_hr_practice_company_contract.py"
+      - "client/src/components/engineering/FounderHrEngineeringTests.jsx"
       - "tools/eos/engineering/run_isolated_browser_verification.sh"
       - "tests/e2e/run-browser-cert.mjs"
       - "tests/e2e/engineering-hr-durable-lab.mjs"
@@ -46,7 +50,7 @@ jobs:
       - name: Compile sidecar and guarded launcher
         run: python -m py_compile scripts/hr_isolated_evidence_sidecar_launch.py tools/eos/engineering/isolated_candidate_evidence_sidecar.py
       - name: Verify network exposure and exact synthetic authority
-        run: python -m pytest -q tests/unit/test_hr_isolated_candidate_evidence_sidecar.py
+        run: python -m pytest -q tests/unit/test_hr_isolated_candidate_evidence_sidecar.py tests/unit/test_hr_hq_durable_practice_bridge.py tests/unit/test_engineering_hr_practice_company_contract.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -291,7 +295,7 @@ jobs:
       - name: Compile frontend evidence-only transport
         run: npm --prefix client run build
 # ARTIFACT: .github/workflows/hr-live-evidence-sidecar-no-restart.yml
-# VERSION: v1.3.0-STANDALONE-HR-LAUNCHER-GATE
+# VERSION: v1.4.0-HQ-DURABLE-BRIDGE-CERT
 # AUTHORITY BOUNDARY: Synthetic only; unchanged source IAM.
 # TENANT POSTURE: Exact local test.
 # FAIL-CLOSED POSTURE: No live business state mutated by CI.
