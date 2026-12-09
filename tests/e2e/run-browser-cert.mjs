@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.4-HQ-SCREENING-ENTRY-ADMISSION
+ * VERSION: v1.20.5-PROTECTED-IDENTITY-REDACTED-PREFLIGHT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,7 +13,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.20.4-HQ-SCREENING-ENTRY-ADMISSION runs explicitly requested synthetic Screening preparation after authenticated browser and durable fixture checks; publishes the HQ descriptor only after protected-name and exact evidence readback; no screening decision is issued.
+ * CHANGELOG: v1.20.5-PROTECTED-IDENTITY-REDACTED-PREFLIGHT retains strict authenticated identity route admission and emits only HTTP status and bounded institutional error codes on rejection; avoids opaque startup failures without weakening IAM.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
@@ -956,7 +956,10 @@ if(window.parent===window){
     });
     const identityResult = await identityResponse.json();
     if (identityResponse.status !== 404 || identityResult.detail !== 'HIRING_CANDIDATE_NOT_FOUND') {
-      throw new Error('ENGINEERING_HR_PROTECTED_IDENTITY_ROUTE_UNVERIFIED');
+      const sourceCode = [identityResult?.detail, identityResult?.error_code]
+        .find(value => typeof value === 'string' && SAFE_DIAGNOSTIC_CODE.test(value)) || 'NO_STRUCTURED_CODE';
+      throw new Error('ENGINEERING_HR_PROTECTED_IDENTITY_ROUTE_UNVERIFIED_HTTP_'
+        + identityResponse.status + '_' + sourceCode);
     }
     console.info('[ENGINEERING-HR-PRACTICE] protected_identity_route=verified scope=read_only');
     const screeningEntry = prepareScreening ? await prepareScreeningEntry({
@@ -1064,7 +1067,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.20.4-HQ-SCREENING-ENTRY-ADMISSION
+// VERSION: v1.20.5-PROTECTED-IDENTITY-REDACTED-PREFLIGHT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
