@@ -4,8 +4,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.73.2-SCREENING-REPORT-SCOPED-CONTRAST constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.73.2-SCREENING-REPORT-SCOPED-CONTRAST pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
- * CHANGELOG: v4.73.2-SCREENING-REPORT-SCOPED-CONTRAST overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
+ * CHANGELOG: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
+ * CHANGELOG: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
+ * CHANGELOG: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
  * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
@@ -17,7 +18,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.73.2-SCREENING-REPORT-SCOPED-CONTRAST
+ * VERSION: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -3935,7 +3936,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const file=new File([pdf.output('blob')],'wilsy-screening-assessment.pdf',{type:'application/pdf'});
       selectCandidateEvidenceFile({target:{files:[file],value:''}});
       setHiringForm(previous=>({...previous,screening_report_reason:notes,screening_report_source:source}));
-      setHiringCommandState({status:'IDLE',detail:'Assessment prepared. Upload and verify the generated PDF with EOS before moving the candidate.'});
+      setHiringCommandState({status:'IDLE',detail:'Assessment PDF generated and selected. Use Upload and verify evidence; only after EOS custody readback can the authorized reviewer advance the candidate.'});
     }catch{
       setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Screening report creation failed; no evidence or stage was recorded.'});
     }
@@ -8038,12 +8039,18 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         ? 'Attach a completed reference-check report or documented role-related selection assessment.'
                         : 'Attach the withdrawal instruction or job-related decision record that supports closing the application.'}
                     </p>
-                    <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
-                      <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
-                        disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
-                        onChange={selectCandidateEvidenceFile}/>
-                    </label>
-                    {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
+                    {hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.file
+                      ? <div role="status" aria-live="polite" style={{display:'grid',gap:4,padding:'9px 11px',border:'1px solid #9fcfaf',borderRadius:7,background:'#effaf3',color:'#173451'}}>
+                          <strong style={{color:'#166534',WebkitTextFillColor:'#166534'}}>Screening assessment generated — ready for EOS upload</strong>
+                          <span style={{fontSize:13}}>Selected document: {candidateEvidenceState.file.name} · {candidateEvidenceState.file.size.toLocaleString('en-ZA')} bytes</span>
+                          <small>Next: select Upload and verify evidence. The candidate remains in Screening until EOS confirms custody and accepts the separate stage decision.</small>
+                        </div>
+                      : <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
+                          <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
+                            disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
+                            onChange={selectCandidateEvidenceFile}/>
+                        </label>}
+                    {candidateEvidenceState.file && !(hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW') && <p>Selected: {candidateEvidenceState.file.name}</p>}
                     <div className="screeningEvidenceActions">
                       <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
                         onClick={()=>void verifyCandidateEvidence({upload:true})}>
@@ -8295,7 +8302,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.73.2-SCREENING-REPORT-SCOPED-CONTRAST
+ * VERSION: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
