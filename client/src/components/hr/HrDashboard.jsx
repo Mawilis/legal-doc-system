@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
+ * CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
+ * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY preserves an explicit accessible region name when the hiring header is suppressed in exact candidate interview focus.
@@ -14,7 +15,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.71.1-HIRING-EMPTY-STATE-READABILITY
+ * VERSION: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -5941,7 +5942,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',flexWrap:'wrap',gap:16,marginBottom:20}}>
                 <div style={{display:'grid',gap:5}}>
                   <h2 id="workforce-organization-heading" style={{fontSize:22,fontWeight:750,color:'#102744',margin:0,scrollMarginTop:185}}>{organizationFormOpen ? 'New ' + (organizationKind === 'departments' ? 'department' : 'position') + ' draft' : 'Organization & positions'}</h2>
-                  <p style={{fontSize:13,color:'#4c6078',margin:0}}>{organizationFormOpen ? 'Create an EOS proposal. Approval remains a separate independent action.' : organizationFocusedRecordId ? 'Saved and independently verified. Continue with the authorized approval lifecycle.' : 'Create and approve governed departments and positions before assigning people.'}</p>
+                  <p style={{fontSize:13,color:'#4c6078',margin:0}}>{organizationFormOpen ? 'Create an EOS proposal. Approval remains a separate independent action.' : organizationFocusedRecordId ? 'Verified record · choose the next authorized action below.' : 'Create and approve governed departments and positions before assigning people.'}</p>
                 </div>
                 {organizationFocusedRecordId && !organizationFormOpen && <button type="button" onClick={() => focusOrganizationRecord(null)}
                     style={{border:'1px solid #aabdd3',borderRadius:8,background:'#fff',color:'#173c70',fontSize:13,fontWeight:700,padding:'10px 13px',minHeight:40}}>View all organization work</button>}
@@ -6013,11 +6014,47 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               <strong style={{fontSize:13,color:'#143454'}}>{item.name}</strong>
                               <p style={{fontSize:12,color:'#526781',marginTop:4}}>{item.kind === 'POSITION' ? 'Position' : 'Department'} · {item.record_id} · {item.status} · Revision {item.revision}</p>
                               {item.kind === 'POSITION' && <p style={{fontSize:12,color:'#526781'}}>Department {item.department_id} · Planned capacity {item.capacity}</p>}
+                              {item.status === 'APPROVED' && item.kind === 'DEPARTMENT' &&
+                                <p role="status" style={{fontSize:12,color:'#166534',marginTop:5}}>
+                                  Approved department. Next: create an independently governed position under this department.
+                                </p>}
+                              {item.status === 'APPROVED' && item.kind === 'POSITION' &&
+                                <p role="status" style={{fontSize:12,color:'#166534',marginTop:5}}>
+                                  Approved position. Continue with a governed headcount request; candidate intake requires an approved requisition.
+                                </p>}
                             </div>
                             <div style={{display:'flex',gap:7}}>
                               {!organizationFocusedRecordId && <button type="button"
                                 onClick={() => focusOrganizationRecord(item.record_id)}
                                 style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Open record</button>}
+                              {item.status === 'APPROVED' && item.kind === 'DEPARTMENT' && <button type="button"
+                                aria-label={`Create a position in ${item.name}`}
+                                onClick={() => {
+                                  setOrganizationKind('positions');
+                                  setPositionCatalogSearch('');
+                                  setPositionCatalogSelection('');
+                                  setPositionProductReference('ALL');
+                                  setOrganizationForm({
+                                    record_id:'',name:'',parent_id:'',department_id:item.record_id,
+                                    effective_from:'',capacity:'1',
+                                  });
+                                  setOrganizationCommandState({status:'IDLE',message:''});
+                                  setOrganizationFormOpen(true);
+                                  beginOrganizationDraftUsage();
+                                }}
+                                style={{border:'1px solid #173c70',borderRadius:8,padding:'9px 13px',background:'#173c70',color:'#fff',fontWeight:700}}>
+                                Create position in department
+                              </button>}
+                              {item.status === 'APPROVED' && item.kind === 'POSITION' && <button type="button"
+                                onClick={() => changeTab('jobOpenings')}
+                                style={{border:'1px solid #173c70',borderRadius:8,padding:'9px 13px',background:'#173c70',color:'#fff',fontWeight:700}}>
+                                Open headcount &amp; roles
+                              </button>}
+                              {item.status === 'APPROVED' && item.kind === 'POSITION' && <button type="button"
+                                onClick={() => changeTab('candidates')}
+                                style={{border:'1px solid #aabbd0',borderRadius:8,padding:'9px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>
+                                Go to hiring
+                              </button>}
                               {item.status === 'DRAFT' && <button type="button" disabled={organizationCommandState.status === 'PENDING'} onClick={() => runOrganizationCommand('submit',item)}
                                 style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Submit for approval</button>}
                               {item.status === 'SUBMITTED' && (!item.current_principal_is_maker || canonicalFounderDecisionEligible) && <button type="button"
@@ -8225,7 +8262,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.71.1-HIRING-EMPTY-STATE-READABILITY
+ * VERSION: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
