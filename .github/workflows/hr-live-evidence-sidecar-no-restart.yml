@@ -1,11 +1,11 @@
 # TITLE: WILSY No-Restart Candidate Evidence Sidecar Gate
-# VERSION: v1.2.0-SCREENING-BROWSER-GEOMETRY-GATE
+# VERSION: v1.2.1-SUPPORTED-CHROMIUM-RUNNER
 # AUTHORITY: Engineering synthetic HR workflow verification
 # EPITOME: Verify only evidence binary routes are exposed and React bridge compiles without affecting an existing candidate application.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-live-evidence-sidecar-no-restart.yml
 # COLLABORATION / OWNERSHIP: Narrow EOS evidence service, original HR issuer, frontend evidence-only routing.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.2.0-SCREENING-BROWSER-GEOMETRY-GATE adds Chromium geometry checks with actual screening CSS and inherited HR styles at desktop, short and mobile viewports; preserves the disposable adoption, sidecar and production build gates.
+# CHANGELOG: v1.2.1-SUPPORTED-CHROMIUM-RUNNER pins Ubuntu 24.04 for Playwright 1.57 Chromium support; retains actual stylesheet geometry, disposable adoption, sidecar and build gates.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No real credentials or applicant bytes.
 # TENANT BOUNDARY: Synthetic only.
@@ -29,7 +29,7 @@ permissions:
   contents: read
 jobs:
   sidecar-no-restart:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -221,7 +221,7 @@ jobs:
       - name: Compile frontend evidence-only transport
         run: npm --prefix client run build
 # ARTIFACT: .github/workflows/hr-live-evidence-sidecar-no-restart.yml
-# VERSION: v1.2.0-SCREENING-BROWSER-GEOMETRY-GATE
+# VERSION: v1.2.1-SUPPORTED-CHROMIUM-RUNNER
 # AUTHORITY BOUNDARY: Synthetic only; unchanged source IAM.
 # TENANT POSTURE: Exact local test.
 # FAIL-CLOSED POSTURE: No live business state mutated by CI.
