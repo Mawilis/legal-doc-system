@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HQ Synthetic Screening Entry Fixture
- * VERSION: v1.0.0-GOVERNED-SCREENING-ENTRY
+ * VERSION: v1.0.1-DURABLE-REVIEWER-NAME-READBACK
  * AUTHORITY: Explicitly requested isolated HR practice only, using real EOS fixture sessions.
  * EPITOME: Prepare approved organization, headcount, applicant and application evidence by
  *   authenticated commands, then stop at SCREENING before any screening decision.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-hr-screening-fixture.mjs
  * COLLABORATION / OWNERSHIP: Engineering HQ managed browser runner, People source routers.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.0.0-GOVERNED-SCREENING-ENTRY adds strictly scoped HTTP-only fixture preparation with independent maker/checker and exact evidence readback.
+ * CHANGELOG: v1.0.1-DURABLE-REVIEWER-NAME-READBACK requires the actual persisted synthetic HR Manager name and durable source before publishing Screening readiness.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Synthetic fields only; no tokens, response bodies or protected names logged.
  * TENANT BOUNDARY: Fresh runner-owned UUID synthetic tenant; never original or production company.
@@ -187,8 +187,8 @@ export async function prepareScreeningEntry({ origin, tenant, actors, environmen
   requireThat(named.tenant_id === tenant && named.candidate_id === id && named.requisition_id === req
     && named.candidate_given_name === GIVEN && named.candidate_family_name === FAMILY
     && named.candidate_name_source === 'EOS_PROTECTED_APPLICANT_PROFILE'
-    && named.reviewer_name_source === 'EOS_AUTHENTICATED_USERNAME'
-    && named.reviewer_principal_id === manager.principal_id && named.reviewer_display_name,
+    && named.reviewer_name_source === 'EOS_DURABLE_PRINCIPAL_PROFILE'
+    && named.reviewer_principal_id === manager.principal_id && named.reviewer_display_name === 'Synthetic HRManager',
   'SCREENING_IDENTITY_UNVERIFIED');
   const finalPage = await get('hiring/candidates?limit=5&offset=0','FINAL_CANDIDATES');
   const offers = await get('hiring/offers?limit=5&offset=0','FINAL_OFFERS');
@@ -200,7 +200,7 @@ export async function prepareScreeningEntry({ origin, tenant, actors, environmen
 }
 
 // ARTIFACT: tests/e2e/engineering-hr-screening-fixture.mjs
-// VERSION: v1.0.0-GOVERNED-SCREENING-ENTRY
+// VERSION: v1.0.1-DURABLE-REVIEWER-NAME-READBACK
 // AUTHORITY BOUNDARY: Synthetic EOS-authorized commands only.
 // TENANT POSTURE: Fresh isolated runner-owned tenant.
 // FAIL-CLOSED POSTURE: Missing source, scope, stage or evidence readback blocks readiness.
