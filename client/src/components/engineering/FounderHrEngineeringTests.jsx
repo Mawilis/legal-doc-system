@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.0-HQ-DURABLE-PRACTICE-SELECTION
+ * VERSION: v1.4.1-HQ-DURABLE-FIRST-ADMISSION
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,7 @@
  * TENANT BOUNDARY: Separate original and durable synthetic tenants; Founder context unchanged.
  * AUTHORITY BOUNDARY: EOS Owner IAM revalidated for every action.
  * FINANCIAL AUTHORITY BOUNDARY: None.
- * CHANGELOG: v1.4.0-HQ-DURABLE-PRACTICE-SELECTION exposes a separately owned durable test company in the existing HQ iframe, with explicit company and capacity selection and verified local bridge instance; preserves the original company without changing its data or IAM.
+ * CHANGELOG: v1.4.1-HQ-DURABLE-FIRST-ADMISSION selects the explicitly launched verified durable bridge on first load before contacting any legacy company status; prevents an automatic legacy TTL/status evaluation during new-company adoption.
  * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
  * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
  * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
@@ -82,11 +82,23 @@ export default function FounderHrEngineeringTests() {
   const [practiceError,setPracticeError] = useState('');
   const frameRef = useRef(null);
   const [bridge,setBridge] = useState(null);
+  const [bridgeChecked,setBridgeChecked] = useState(false);
+  const initialBridgeCheck = useRef(true);
   const [companyMode,setCompanyMode] = useState('legacy');
   const companyModeRef = useRef('legacy');
   const refreshBridge = useCallback(async () => {
-    try { setBridge(await discoverDurableBridge()); }
-    catch { setBridge(null); }
+    let verified = null;
+    try { verified = await discoverDurableBridge(); }
+    catch { /* Never infer a local bridge from an unavailable source. */ }
+    setBridge(verified);
+    if (initialBridgeCheck.current) {
+      initialBridgeCheck.current = false;
+      if (verified) {
+        companyModeRef.current = 'durable';
+        setCompanyMode('durable');
+      }
+    }
+    setBridgeChecked(true);
   }, []);
   useEffect(() => { refreshBridge(); }, [refreshBridge]);
   const companyRoute = companyMode === 'durable' ? DURABLE_COMPANY : COMPANY;
@@ -124,6 +136,7 @@ export default function FounderHrEngineeringTests() {
   }, []);
 
   const refreshPractice = useCallback(async () => {
+    if (!bridgeChecked) return;
     try {
       if (companyMode === 'durable' && !bridgeConfig) throw Error('HQ_DURABLE_BRIDGE_UNAVAILABLE');
       const {data} = await api.get(companyRoute, bridgeConfig || {});
@@ -180,7 +193,7 @@ export default function FounderHrEngineeringTests() {
         detail ? 'EOS detail: '+detail : ''].filter(Boolean).join(' · '));
 
     }
-  }, [companyMode,companyRoute,bridgeConfig]);
+  }, [companyMode,companyRoute,bridgeConfig,bridgeChecked]);
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => { refreshPractice(); }, [refreshPractice]);
   useEffect(() => {
@@ -194,7 +207,7 @@ export default function FounderHrEngineeringTests() {
     return () => clearInterval(id);
   }, [practice.status, refreshPractice]);
   useEffect(() => {
-    if (practice.status !== 'READY' || !practice.origin) return undefined;
+    if (practice.status !== 'READY' || !practice.origin || (companyMode === 'durable' && !bridgeConfig)) return undefined;
     let cancelled = false;
     setPracticeSession(null);
     api.get(companyRoute+'/session/'+practiceRole, bridgeConfig || {}).then(({data})=>{
@@ -205,7 +218,7 @@ export default function FounderHrEngineeringTests() {
       }
     }).catch(()=>{if(!cancelled)setPracticeError('The test HR role could not be authenticated.');});
     return ()=>{cancelled=true;};
-  }, [practice.status,practice.origin,practiceRole,companyRoute,bridgeConfig]);
+  }, [practice.status,practice.origin,practiceRole,companyRoute,bridgeConfig,companyMode]);
   useEffect(() => {
     if (!practiceSession || !practice.origin) return undefined;
     const onMessage = event => {
@@ -382,7 +395,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.0-HQ-DURABLE-PRACTICE-SELECTION
+ * VERSION: v1.4.1-HQ-DURABLE-FIRST-ADMISSION
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Exact selected isolated company; no real business writes.
  * FAIL-CLOSED POSTURE: Missing bridge, instance, origin or authority denies handoff.
