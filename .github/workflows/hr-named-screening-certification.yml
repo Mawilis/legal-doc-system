@@ -1,11 +1,11 @@
 # TITLE: WILSY HR Protected Identity and Enterprise Screening Certification
-# VERSION: v1.5.0-PRIVATE-NETWORK-IAC-CERTIFICATION
+# VERSION: v1.5.1-CFN-LINT-TEMPLATE-FLAG
 # AUTHORITY: WILSY OS Engineering CI
 # EPITOME: Automated frontend build, PDF pagination, EOS identity and KMS-custody regression gates.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-named-screening-certification.yml
 # COLLABORATION / OWNERSHIP: WILSY HR, protected applicant registry, authenticated EOS API, shared PDF composer.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.5.0-PRIVATE-NETWORK-IAC-CERTIFICATION separates push and pull-request concurrency while cancelling superseded commits within each event/branch to avoid redundant CI queues.
+# CHANGELOG: v1.5.1-CFN-LINT-TEMPLATE-FLAG separates push and pull-request concurrency while cancelling superseded commits within each event/branch to avoid redundant CI queues.
 # COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
 # SECURITY / PRIVACY POSTURE: Synthetic fixtures only, no tenant data or cloud keys.
 # TENANT BOUNDARY: Tests require exact candidate/requisition scoping and source-bound PDF identity.
@@ -40,7 +40,9 @@ jobs:
       - name: Install AWS CloudFormation schema linter
         run: python -m pip install --disable-pip-version-check 'cfn-lint>=1.30,<2'
       - name: Lint stopped-by-default private HR service
-        run: cfn-lint -r af-south-1 infra/aws/hr-protected-screening-ecs.yaml infra/aws/hr-protected-screening-network.yaml
+        run: |
+          cfn-lint --regions af-south-1 --template infra/aws/hr-protected-screening-ecs.yaml
+          cfn-lint --regions af-south-1 --template infra/aws/hr-protected-screening-network.yaml
   protected-names:
     name: EOS encrypted identity and key continuity
     runs-on: ubuntu-latest
@@ -83,7 +85,7 @@ jobs:
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr-named-screening-certification.yml
-# VERSION: v1.5.0-PRIVATE-NETWORK-IAC-CERTIFICATION
+# VERSION: v1.5.1-CFN-LINT-TEMPLATE-FLAG
 # AUTHORITY BOUNDARY: CI checks only; no source data or runtime authorization mutation.
 # TENANT POSTURE: Test fixtures are synthetic and scoped.
 # FAIL-CLOSED POSTURE: Any pytest, PDF layout or production bundle failure denies certification.
