@@ -1,4 +1,21 @@
-"""Verify disposable-only applicant ciphertext; never certify production KMS."""
+"""
+TITLE: WILSY Isolated Applicant Encryption Regression Certificate
+VERSION: v1.0.0-ENGINEERING-ISOLATED-APPLICANT-CUSTODY
+AUTHORITY: WILSY OS Engineering local testing only
+EPITOME: Validate authenticated ciphertext and denial boundaries without cloud credentials.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_isolated_applicant_kms.py
+COLLABORATION / OWNERSHIP: Engineering isolated HR certification
+CERTIFICATION / UPDATE DATE: 2026-12-09
+CHANGELOG: v1.0.0-ENGINEERING-ISOLATED-APPLICANT-CUSTODY establishes isolated encryption and regression assertions.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32
+SECURITY / PRIVACY POSTURE: Synthetic data only; no production keys or plaintext custody.
+TENANT BOUNDARY: Exact authenticated encryption context; isolated tenant only.
+AUTHORITY BOUNDARY: Does not grant employment, IAM, or candidate approval.
+FINANCIAL AUTHORITY BOUNDARY: No settlement or financial operations.
+TRANSACTION BOUNDARY: No independent database authority.
+FAIL-CLOSED POSTURE: Missing scope or tampered ciphertext is denied.
+"""
+
 import pytest
 from botocore.exceptions import ClientError
 
@@ -48,3 +65,11 @@ def test_provider_is_not_a_production_fallback():
     assert 'mongo.path.startswith("/wilsy_l8_8m_r3_engineering_")' in source
     assert 'raise HTTPException(status_code=503, detail="APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED")' in source
     assert 'kms = boto3.client("kms", region_name=region)' in source
+
+# ARTIFACT: tests/unit/test_isolated_applicant_kms.py
+# VERSION: v1.0.0-ENGINEERING-ISOLATED-APPLICANT-CUSTODY
+# AUTHORITY BOUNDARY: Test encryption only, no tenant or IAM authority.
+# TENANT POSTURE: Disposable synthetic tenant only.
+# FAIL-CLOSED POSTURE: Cryptographic failures deny reads and writes.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
