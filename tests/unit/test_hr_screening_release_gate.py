@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Production Release Gate Regression Suite.
-VERSION: v1.5.0-PRIVATE-EGRESS-SECURITY-GATE
+VERSION: v1.6.0-IMAGE-ACCOUNT-AND-MIXED-REVISION-FAILCLOSED
 AUTHORITY: CI-only gate regression certification.
 EPITOME: Reject missing KMS, disposable crypto, missing roles, and absent runtime.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS deployment HR screening gate.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.5.0-PRIVATE-EGRESS-SECURITY-GATE certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
+CHANGELOG: v1.6.0-IMAGE-ACCOUNT-AND-MIXED-REVISION-FAILCLOSED certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic configurations only; no credentials or live KMS usage.
 TENANT BOUNDARY: Crypto scope is a pinned exact-region, exact-key production identity.
@@ -72,6 +72,30 @@ def test_release_denies_mutable_image_and_missing_production_environment():
     issues = audit_task_definition(mutable, container="python-eos", key_arn=KEY)
     assert "HR_CONTAINER_IMAGE_DIGEST_NOT_PINNED" in issues
     assert "PRODUCTION_ENVIRONMENT_IDENTITY_REQUIRED" in issues
+
+
+def test_release_denies_foreign_account_image_even_if_digest_pinned():
+    configured = task()
+    configured["containerDefinitions"][0]["image"] = (
+        "999999999999.dkr.ecr.af-south-1.amazonaws.com/wilsy-eos@sha256:" + "a" * 64
+    )
+    assert "HR_IMAGE_ACCOUNT_OR_REGION_MISMATCH" in audit_task_definition(
+        configured, container="python-eos", key_arn=KEY,
+    )
+
+
+def test_release_denies_healthy_mixed_revision_rollout():
+    service = {
+        "status":"ACTIVE", "desiredCount":1, "runningCount":2,
+        "taskDefinition":"task-revision:9",
+    }
+    issues = evaluate_service(service, [
+        {"lastStatus":"RUNNING","healthStatus":"HEALTHY",
+         "taskDefinitionArn":"task-revision:9"},
+        {"lastStatus":"RUNNING","healthStatus":"HEALTHY",
+         "taskDefinitionArn":"task-revision:8"},
+    ])
+    assert "HR_RUNTIME_HEALTH_OR_REVISION_NOT_VERIFIED" in issues
 
 
 def test_release_denies_foreign_account_iam_role():
@@ -249,7 +273,7 @@ def test_release_rejects_secret_override_of_approved_kms_key():
 
 
 # ARTIFACT: tests/unit/test_hr_screening_release_gate.py
-# VERSION: v1.5.0-PRIVATE-EGRESS-SECURITY-GATE
+# VERSION: v1.6.0-IMAGE-ACCOUNT-AND-MIXED-REVISION-FAILCLOSED
 # AUTHORITY BOUNDARY: Tests only.
 # TENANT POSTURE: Synthetic crypto and IAM inputs only.
 # FAIL-CLOSED POSTURE: A missing key or runtime rejects promotion.
