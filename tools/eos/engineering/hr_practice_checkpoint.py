@@ -248,7 +248,7 @@ def locate() -> None:
             text=True, timeout=8, check=True,
         )
         endpoints = inspect.stdout.strip().splitlines()
-        if len(endpoints) != 1 or not re.fullmatch(r"127\\.0\\.0\\.1:[0-9]{4,5}", endpoints[0]):
+        if len(endpoints) != 1 or not re.fullmatch(r"127\.0\.0\.1:[0-9]{4,5}", endpoints[0]):
             continue
         port = int(endpoints[0].rsplit(":", 1)[1])
         client = MongoClient(
