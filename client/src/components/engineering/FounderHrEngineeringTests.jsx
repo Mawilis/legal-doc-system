@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.1-HQ-DURABLE-FIRST-ADMISSION
+ * VERSION: v1.4.2-HQ-SCREENING-ENTRY-HANDOFF
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,7 @@
  * TENANT BOUNDARY: Separate original and durable synthetic tenants; Founder context unchanged.
  * AUTHORITY BOUNDARY: EOS Owner IAM revalidated for every action.
  * FINANCIAL AUTHORITY BOUNDARY: None.
- * CHANGELOG: v1.4.1-HQ-DURABLE-FIRST-ADMISSION selects the explicitly launched verified durable bridge on first load before contacting any legacy company status; prevents an automatic legacy TTL/status evaluation during new-company adoption.
+ * CHANGELOG: v1.4.2-HQ-SCREENING-ENTRY-HANDOFF projects only the verified synthetic Screening entry from the durable bridge, stops the setup journey before any human screening decision, and keeps the original company separately selectable.
  * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
  * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
  * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
@@ -143,6 +143,15 @@ export default function FounderHrEngineeringTests() {
       if (companyModeRef.current !== companyMode) return;
       if (data?.production_certified !== false || typeof data.status !== 'string') {
         throw Error('ENGINEERING_HR_COMPANY_UNVERIFIED');
+      }
+      if (companyMode === 'durable' && data.status === 'READY') {
+        const entry = data.screening_entry;
+        if (data.protected_identity_route_verified !== true || entry?.stage !== 'SCREENING'
+            || entry.revision !== 2 || entry.application_evidence_verified !== true
+            || entry.protected_identity_verified !== true || entry.screening_decision_recorded !== false
+            || !/^CND-[A-F0-9]{32}$/.test(entry.candidate_id || '')) {
+          throw Error('HQ_SCREENING_ENTRY_UNVERIFIED');
+        }
       }
       setPractice(data);
       if (data.status !== 'READY') setPracticeSession(null);
@@ -304,7 +313,7 @@ export default function FounderHrEngineeringTests() {
               style={{...button,background:'#173f75',color:'#fff'}}
               onClick={startPractice}
               disabled={practiceBusy||['CHECKING','STARTING','STOPPING','EXPIRING','UNAVAILABLE'].includes(practice.status)}>
-              {practice.status==='STARTING'?'Preparing test company…':'Start HR test business'}
+              {practice.status==='STARTING'?'Preparing test company…':companyMode==='durable'?'Prepare Screening practice':'Start HR test business'}
             </button>}
         </div>
       </div>
@@ -318,6 +327,7 @@ export default function FounderHrEngineeringTests() {
       {companyMode==='durable'&&<p style={neutral}>New independent company. The original candidate and evidence are not copied or changed. {practice.protected_identity_route_verified?'Protected identity route verified by EOS.':'Protected identity route must pass before admission.'}</p>}
       <p style={neutral}><strong>Test company: {practice.status}</strong>
         {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}</p>
+      {companyMode==='durable'&&practice.status==='READY'&&practice.screening_entry&&<p role="status" style={{...neutral,color:'#166534',fontWeight:700}}>Setup verified through Screening entry. Open Hiring → Applicants → Review screening outcome. No screening decision has been recorded by setup.</p>}
       {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
       {practice.status==='READY'&&practice.origin&&
         <div aria-label="Isolated real HR practice application" style={{display:'grid',gap:7}}>
@@ -395,7 +405,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.1-HQ-DURABLE-FIRST-ADMISSION
+ * VERSION: v1.4.2-HQ-SCREENING-ENTRY-HANDOFF
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Exact selected isolated company; no real business writes.
  * FAIL-CLOSED POSTURE: Missing bridge, instance, origin or authority denies handoff.
