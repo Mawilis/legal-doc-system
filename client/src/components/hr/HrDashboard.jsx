@@ -4,17 +4,18 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS makes the verified screening document review a compact secondary action with legible contrasting text and a file icon, leaving governed decision as the primary action.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS captures a reviewer-confirmed name for the locally generated report only, preserves the canonical candidate reference, and aligns verified custody and view actions without redundant disabled upload controls.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS removes manually entered candidate identity, resolves names through a separately authorized EOS protected-profile route, labels reviewer username provenance, and blocks document generation on identity mismatch or source denial.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS adds reviewed source, role-fit outcome, explicitly documented evidence gaps, governed recommendation and audit-lineage for enterprise PDFs without manufacturing approved competency thresholds.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS reduces nonessential document rows, combines reviewer findings into four coherent sections and retains exact audit IDs in PDF metadata for compact print-friendly output.\n
- * CHANGELOG: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS labels the generated screening PDF as human decision pending, distinct from separately authorized EOS progression.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY makes the verified screening document review a compact secondary action with legible contrasting text and a file icon, leaving governed decision as the primary action.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY captures a reviewer-confirmed name for the locally generated report only, preserves the canonical candidate reference, and aligns verified custody and view actions without redundant disabled upload controls.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY removes manually entered candidate identity, resolves names through a separately authorized EOS protected-profile route, labels reviewer username provenance, and blocks document generation on identity mismatch or source denial.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY adds reviewed source, role-fit outcome, explicitly documented evidence gaps, governed recommendation and audit-lineage for enterprise PDFs without manufacturing approved competency thresholds.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY reduces nonessential document rows, combines reviewer findings into four coherent sections and retains exact audit IDs in PDF metadata for compact print-friendly output.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY labels the generated screening PDF as human decision pending, distinct from separately authorized EOS progression.\n
+ * CHANGELOG: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY restores enforced navy screening heading text, removes inherited all-caps identity guidance, classifies denied versus unmounted EOS identity routes, and adds manual retry without allowing unverified document names.\n
  * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
@@ -26,7 +27,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS
+ * VERSION: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -2727,6 +2728,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [candidateEvidenceState, setCandidateEvidenceState] = useState(createEmptyCandidateEvidenceState);
   const candidateEvidenceOperationRef = useRef(null);
   const [screeningIdentity,setScreeningIdentity] = useState({status:'IDLE',record:null});
+  const [screeningIdentityRefresh,setScreeningIdentityRefresh] = useState(0);
   useEffect(()=>{
     const candidate=hiringCommand.item;
     if(!showHiringCommand || hiringCommand.kind!=='candidateTransition'
@@ -2742,10 +2744,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         if(active && record.candidate_id===candidate.candidate_id)
           setScreeningIdentity({status:'VERIFIED',record});
       })
-      .catch(()=>{if(active)setScreeningIdentity({status:'UNAVAILABLE',record:null});});
+      .catch(error=>{
+        if(!active)return;
+        const code=error?.response?.status;
+        setScreeningIdentity({status:code===404||code===405?'ROUTE_UNAVAILABLE':code===401||code===403?'DENIED':'UNAVAILABLE',record:null});
+      });
     return ()=>{active=false;};
   },[showHiringCommand,hiringCommand.kind,hiringCommand.item?.candidate_id,
-     hiringCommand.item?.stage,hiringCommand.scopeKey,tenantId,tenantScopeKey]);
+     hiringCommand.item?.stage,hiringCommand.scopeKey,tenantId,tenantScopeKey,screeningIdentityRefresh]);
 
   const hiringCommandKeysRef = useRef(new Map());
   const hiringCommandInFlightRef = useRef(null);
@@ -8115,17 +8121,24 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </label>}
                   {hiringCommand.item?.stage==='SCREENING' && hiringForm.target_stage==='INTERVIEW' &&
                     <div className="md:col-span-2" style={{display:'grid',gap:8,padding:'11px 13px',border:'1px solid #bfd1e5',borderRadius:8,background:'#f7fbff'}}>
-                      <strong className="screeningReportTitle">Create screening report in WILSY</strong>
+                      <strong className="screeningReportTitle" style={{display:'block',color:'#173451',WebkitTextFillColor:'#173451',fontSize:15,fontWeight:800,letterSpacing:'normal',textTransform:'none',opacity:1}}>Create screening report in WILSY</strong>
                       <p style={{fontSize:13,color:'#405a73'}}>WILSY prepares and stores a screening assessment from the material and job-related findings you enter. A human reviewer must verify those findings and authorize the outcome; WILSY does not independently approve or reject applicants.</p>
-                      <div role="status" aria-live="polite" style={{display:'grid',gap:5}}>
-                        <strong style={{color:'#183451',WebkitTextFillColor:'#183451'}}>Candidate and reviewer — EOS source</strong>
-                        <span style={{fontSize:13,color:screeningIdentity.status==='VERIFIED'?'#166534':'#92400e'}}>
+                      <div role="status" aria-live="polite" style={{display:'grid',gap:5,background:'#fff',border:'1px solid #d8e4ef',borderRadius:7,padding:'9px 11px',textTransform:'none'}}>
+                        <strong style={{color:'#183451',WebkitTextFillColor:'#183451',fontSize:13,fontWeight:750,textTransform:'none',letterSpacing:'normal'}}>Candidate and reviewer</strong>
+                        <span style={{fontSize:13,lineHeight:1.45,textTransform:'none',letterSpacing:'normal',color:screeningIdentity.status==='VERIFIED'?'#166534':'#92400e',WebkitTextFillColor:screeningIdentity.status==='VERIFIED'?'#166534':'#92400e'}}>
                           {screeningIdentity.status==='VERIFIED'
                             ? screeningIdentity.record.candidate_given_name+' '+screeningIdentity.record.candidate_family_name+' · Reviewer: '+screeningIdentity.record.reviewer_display_name
-                            :screeningIdentity.status==='LOADING'?'Reading authorized protected identities from EOS…'
-                            :'EOS named identity unavailable. Document generation is blocked; no manual name substitution.'}
+                            : screeningIdentity.status==='LOADING'?'Checking EOS identities…'
+                            : screeningIdentity.status==='ROUTE_UNAVAILABLE'?'The current EOS process does not expose the protected-name read. Keep the current HR session running; the document cannot be regenerated with unverified names.'
+                            : screeningIdentity.status==='DENIED'?'EOS did not authorize this protected-name read for the selected capacity.'
+                            : 'Protected candidate or reviewer identity could not be verified by EOS.'}
                         </span>
-                        <small style={{color:'#526781'}}>Applicant name comes from protected profile custody. Reviewer label is the EOS-authenticated username, not a separately certified legal identity.</small>
+                        {screeningIdentity.status!=='VERIFIED' && screeningIdentity.status!=='LOADING' &&
+                          <button type="button" onClick={()=>setScreeningIdentityRefresh(value=>value+1)}
+                            style={{justifySelf:'start',minHeight:34,padding:'5px 10px',border:'1px solid #9db4ce',borderRadius:6,background:'#fff',color:'#173451',WebkitTextFillColor:'#173451',fontSize:12,fontWeight:700,textTransform:'none'}}>Retry identity check</button>}
+                        <span style={{fontSize:12,lineHeight:1.4,color:'#526781',WebkitTextFillColor:'#526781',textTransform:'none',letterSpacing:'normal'}}>
+                          Names come from authorized EOS records. Reviewer display is an authenticated account label, not independent legal-name proof.
+                        </span>
                       </div>
                       <label style={{fontSize:13,color:'#183451',display:'grid',gap:5}}>Material reviewed
                         <select value={hiringForm.screening_source||''}
@@ -8456,7 +8469,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS
+ * VERSION: v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
