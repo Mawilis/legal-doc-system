@@ -1,0 +1,49 @@
+# TITLE: WILSY HR Engineering Isolated Applicant Encryption Gate
+# VERSION: v1.0.0-ISOLATED-HR-CRYPTO-CI
+# AUTHORITY: WILSY OS engineering verification
+# EPITOME: Certifies disposable-only AES-GCM custody without AWS access or production fixtures.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-engineering-isolated-applicant-encryption.yml
+# COLLABORATION / OWNERSHIP: HR Engineering and applicant custody source.
+# CERTIFICATION / UPDATE DATE: 2026-12-09
+# CHANGELOG: v1.0.0-ISOLATED-HR-CRYPTO-CI adds exact-source isolated encryption unit and fail-closed gate.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No cloud credentials, production candidate data or real keys.
+# TENANT BOUNDARY: Synthetic isolated context only.
+# AUTHORITY BOUNDARY: Test verification, never production IAM or release approval.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution.
+# TRANSACTION BOUNDARY: No database persistence.
+# FAIL-CLOSED POSTURE: Missing or failed crypto tests block this verification gate.
+name: WILSY HR Isolated Applicant Encryption
+on:
+  pull_request:
+    paths:
+      - "tools/eos/engineering/isolated_applicant_kms.py"
+      - "tools/eos/api/hiring_lifecycle_router.py"
+      - "tests/unit/test_isolated_applicant_kms.py"
+      - "tests/e2e/run-browser-cert.mjs"
+      - ".github/workflows/hr-engineering-isolated-applicant-encryption.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-applicant-custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install offline test dependencies
+        run: python -m pip install pytest==9.0.2 cryptography botocore
+      - name: Compile disposable provider and security tests
+        run: python -m py_compile tools/eos/engineering/isolated_applicant_kms.py tests/unit/test_isolated_applicant_kms.py
+      - name: Verify encrypted custody and production separation
+        run: python -m pytest -q tests/unit/test_isolated_applicant_kms.py
+# ARTIFACT: .github/workflows/hr-engineering-isolated-applicant-encryption.yml
+# VERSION: v1.0.0-ISOLATED-HR-CRYPTO-CI
+# AUTHORITY BOUNDARY: Read-only isolated encryption tests.
+# TENANT POSTURE: Synthetic-only.
+# FAIL-CLOSED POSTURE: Failing test blocks certification.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
