@@ -4,24 +4,25 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
- * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
- * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST preserves an explicit accessible region name when the hiring header is suppressed in exact candidate interview focus.
+ * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
+ * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
+ * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
+ * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY preserves an explicit accessible region name when the hiring header is suppressed in exact candidate interview focus.
  * HISTORICAL CHANGELOG: v4.70.0-INTERVIEW-TASK-FIRST-COMPACT-FOCUS removed inactive header/standards slabs.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST
+ * VERSION: v4.71.1-HIRING-EMPTY-STATE-READABILITY
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
- * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
- * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST moves interview-standard administration into a collapsed on-demand disclosure, keeping candidate scheduling first when a current approved plan is available without weakening approval or session command gates.
+ * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
+ * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
+ * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY moves interview-standard administration into a collapsed on-demand disclosure, keeping candidate scheduling first when a current approved plan is available without weakening approval or session command gates.
  * CHANGELOG: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE removes redundant Overview quick-navigation actions which duplicated the canonical People tabs, restoring unambiguous accessible navigation without changing EOS operations.
- * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
- * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
- * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
+ * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
+ * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
+ * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
  * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
  * from authenticated My Work deep links, with all source authorization rechecked.
  * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
@@ -6504,7 +6505,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             {shownState?.status === HR_READ_STATE.ACCESS_DENIED && <p role="alert" style={{padding:22,color:'#455e79'}}>This capacity cannot access the hiring pipeline.</p>}
             {isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total === 0 && <div style={{padding:'27px 24px',display:'grid',gap:13}}>
               <div>
-                <h3 style={{fontSize:17,fontWeight:750,color:'#142d4b'}}>{hiringView==='interviews'?'No interviews ready to schedule':'No candidates yet'}</h3>
+                <h3 data-testid="people-hiring-empty-heading" className={styles.hiringEmptyHeading} style={{fontSize:17,fontWeight:750,color:'#142d4b',WebkitTextFillColor:'#142d4b'}}>{hiringView==='interviews'?'No interviews ready to schedule':'No candidates yet'}</h3>
                 <p style={{color:'#4b607a',fontSize:13,marginTop:6,lineHeight:1.6}}>{hiringView==='interviews'?'No authorized candidate exists on this page. Admit a real candidate against an approved role, complete screening with evidence, then return here to schedule an interview.':'Start with approved headcount, then create your first candidate. Each application follows its own review and evidence process.'}</p>
               </div>
               <div style={{display:'flex',gap:9,flexWrap:'wrap'}}>
@@ -8224,7 +8225,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST
+ * VERSION: v4.71.1-HIRING-EMPTY-STATE-READABILITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
