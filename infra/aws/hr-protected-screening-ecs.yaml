@@ -35,7 +35,8 @@ Parameters:
     Description: Certified ECR image pinned to SHA256 manifest, never latest.
   ContainerRepositoryArn:
     Type: String
-    AllowedPattern: '^arn:aws:ecr:af-south-1:[0-9]{12}:repository/[A-Za-z0-9_./-]+
+    AllowedPattern: '^arn:aws:ecr:af-south-1:[0-9]{12}:repository/[A-Za-z0-9_./-]+$'
+    Description: Exact ECR repository for the audited container image.
   ApplicantKmsKeyArn:
     Type: String
     AllowedPattern: '^arn:aws:kms:af-south-1:[0-9]{12}:key/[a-f0-9-]{36}$'
