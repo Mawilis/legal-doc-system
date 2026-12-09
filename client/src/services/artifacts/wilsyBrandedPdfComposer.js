@@ -1,15 +1,16 @@
 /**
  * TITLE: WILSY OS Sovereign Branded PDF Composition
- * VERSION: v1.2.1-SECTION-KEEP-WITH-NEXT
+ * VERSION: v1.3.0-ENTERPRISE-DOCUMENT-STATUS
  * AUTHORITY: WILSY OS Core Governance — presentation only
  * EPITOME: Reusable tenant-scoped letterhead, metadata, paginated sections and custody-neutral footer for EOS-owned records.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/artifacts/wilsyBrandedPdfComposer.js
  * COLLABORATION / OWNERSHIP: Official WILSY logo asset, jsPDF, HR, Legal, Finance, Projects and authorized document exports.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.2.1-SECTION-KEEP-WITH-NEXT calculates metadata row position after pagination and rejects oversized rows, keeping brand layout and EOS custody semantics unchanged.
- * CHANGELOG: v1.2.1-SECTION-KEEP-WITH-NEXT tightens repeated metadata and section spacing while retaining page guards, official brand artwork and readable body typography.\n
- * CHANGELOG: v1.2.1-SECTION-KEEP-WITH-NEXT keeps short paragraphs intact across page boundaries, and ensures at least two continued lines for longer blocks.\n
- * CHANGELOG: v1.2.1-SECTION-KEEP-WITH-NEXT keeps section titles and at least two body lines together when moving to a new page.\n
+ * CHANGELOG: v1.3.0-ENTERPRISE-DOCUMENT-STATUS calculates metadata row position after pagination and rejects oversized rows, keeping brand layout and EOS custody semantics unchanged.
+ * CHANGELOG: v1.3.0-ENTERPRISE-DOCUMENT-STATUS tightens repeated metadata and section spacing while retaining page guards, official brand artwork and readable body typography.\n
+ * CHANGELOG: v1.3.0-ENTERPRISE-DOCUMENT-STATUS keeps short paragraphs intact across page boundaries, and ensures at least two continued lines for longer blocks.\n
+ * CHANGELOG: v1.3.0-ENTERPRISE-DOCUMENT-STATUS keeps section titles and at least two body lines together when moving to a new page.\n
+ * CHANGELOG: v1.3.0-ENTERPRISE-DOCUMENT-STATUS renders a compact source-labelled document status aligned with the title without changing page flow or claiming approval.\n
  * HISTORICAL CHANGELOG: v1.0.0-ENTERPRISE-DOCUMENT-FOUNDATION established first-party branded document composition.\n * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: No external logos, requests or document persistence; confidential record stays in-memory until canonical EOS custody.
  * TENANT BOUNDARY: Caller supplies verified tenant-owned branding and exact record context; no inferred tenant values.
@@ -57,7 +58,7 @@ const officialLogoImage = async () => {
  *
  * @param {{companyName:string,tenantId:string,area:string,title:string,
  * documentRef:string,recordedAt:string,metadata:Array<{label:string,value:string}>,
- * sections:Array<{title:string,text:string}>,classification?:string,
+ * sections:Array<{title:string,text:string}>,documentStatus?:string,classification?:string,
  * custodyText?:string}} source - Caller-authorized business context.
  * @returns {Promise<jsPDF>} Paginated document ready for original EOS evidence upload.
  */
@@ -142,6 +143,18 @@ export const composeWilsyBrandedPdf = async (source) => {
   };
   header();
   textBlock(source.title, {size:19, leading:25, bold:true, color:NAVY});
+  if (typeof source.documentStatus === 'string' && source.documentStatus.trim()) {
+    // Source-labelled review state, never a synthetic approval badge.
+    const label=source.documentStatus.trim().slice(0,48).toUpperCase();
+    const boxWidth=156;
+    pdf.setDrawColor(146, 166, 187);
+    pdf.setFillColor(240, 246, 253);
+    pdf.roundedRect(width-PAGE_MARGIN-boxWidth, y-19, boxWidth, 20, 4, 4, 'FD');
+    pdf.setFont('helvetica','bold');
+    pdf.setFontSize(8.5);
+    pdf.setTextColor(...NAVY);
+    pdf.text(label, width-PAGE_MARGIN-boxWidth/2, y-5, {align:'center'});
+  }
   textBlock('Record reference  ' + source.documentRef, {size:8.5,leading:15,color:MUTED});
   textBlock('Recorded  ' + source.recordedAt, {size:8.5,leading:15,color:MUTED});
   y += 13;
@@ -195,7 +208,7 @@ export const composeWilsyBrandedPdf = async (source) => {
 export default composeWilsyBrandedPdf;
 
 /* ARTIFACT: client/src/services/artifacts/wilsyBrandedPdfComposer.js
- * VERSION: v1.2.1-SECTION-KEEP-WITH-NEXT
+ * VERSION: v1.3.0-ENTERPRISE-DOCUMENT-STATUS
  * AUTHORITY BOUNDARY: Formatting only; no EOS business authority.
  * TENANT POSTURE: Exact caller-provided tenant and record context required.
  * FAIL-CLOSED POSTURE: Unavailable official artwork or invalid record context aborts document creation.
