@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.19.5-MANAGED-DUAL-KEY-PREFLIGHT
+ * VERSION: v1.20.0-STANDALONE-HR-LAB-ADMISSION
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,7 +13,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.19.5-MANAGED-DUAL-KEY-PREFLIGHT verifies both launcher-provisioned applicant and binary evidence keys for the same isolated database before runtime start; rejects identical key material and preserves existing authorization.
+ * CHANGELOG: v1.20.0-STANDALONE-HR-LAB-ADMISSION separates explicit terminal HR lab lifecycle from Founder-managed HQ descriptor lifecycle; both independently preflight per-database dual keys and use real EOS-issued synthetic capacity sessions.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
@@ -91,8 +91,18 @@ const python = process.env.BROWSER_CERT_PYTHON
 const fixture = join(repo, 'tests/e2e/browser_cert_fixture.py');
 const scopeVerifier = join(repo, 'tests/e2e/browser_cert_scope_verify.py');
 const interactiveEngineering = process.env.WILSY_ENGINEERING_INTERACTIVE === '1';
-const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
+const standaloneHrPractice = process.env.WILSY_ENGINEERING_STANDALONE_HR === '1';
+const isolatedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
   && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated';
+const managedHrPractice = isolatedHrPractice && !standaloneHrPractice;
+if (standaloneHrPractice && (!isolatedHrPractice || !interactiveEngineering
+  || process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE
+  || process.env.ENV !== 'test' || process.env.WILSY_ENV !== 'test'
+  || !process.stdin.isTTY || !process.stdout.isTTY
+  || process.argv.slice(2).length !== 1
+  || process.argv[2] !== 'tests/e2e/engineering-tenant-isolation.browser.spec.js')) {
+  throw new Error('BROWSER_CERT_STANDALONE_HR_SCOPE_DENIED');
+}
 const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE || '';
 const companyDocumentSuite = process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/company-operating-documents.browser.spec.js';
@@ -162,7 +172,7 @@ const environment = {
   // Never delegate developer AWS credentials into this disposable company.
   // Only managed HR exercises receive the database-bound, restart-stable
   // AES-GCM adapter. Real/company and other browser suites keep KMS fail-closed.
-  ...(managedHrPractice ? {
+  ...(isolatedHrPractice ? {
     WILSY_HR_APPLICANT_KMS_PROVIDER: 'ISOLATED_AESGCM',
     WILSY_HR_APPLICANT_KEY_FILE: process.env.WILSY_HR_APPLICANT_KEY_FILE || '',
     WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER: 'ISOLATED_AESGCM_MONGO',
@@ -175,7 +185,7 @@ const environment = {
   PYTHONPATH: [repo, process.env.PYTHONPATH].filter(Boolean).join(':'),
 };
 
-if (managedHrPractice) {
+if (isolatedHrPractice) {
   // The trusted shell launcher owns creation for a new database. This runner
   // only checks existing custody, never provisions or replaces a missing key.
   const keyCheck = spawnSync(python, [
@@ -939,7 +949,9 @@ if(window.parent===window){
     setPhase('engineering_manual_ui', 'synthetic_authenticated_chromium');
     await runAndWait(
       process.execPath,
-      [join(repo, 'tests/e2e/engineering-interactive-lab.mjs')],
+      [join(repo, standaloneHrPractice
+        ? 'tests/e2e/engineering-hr-durable-lab.mjs'
+        : 'tests/e2e/engineering-interactive-lab.mjs')],
       { env: { ...playwrightEnvironment, WILSY_ENGINEERING_TEST_MODE: 'isolated' },
         stdio: ['inherit', 'inherit', 'inherit'] },
       'ENGINEERING_MANUAL_UI',
@@ -1006,7 +1018,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.19.5-MANAGED-DUAL-KEY-PREFLIGHT
+// VERSION: v1.20.0-STANDALONE-HR-LAB-ADMISSION
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
