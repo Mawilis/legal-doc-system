@@ -43,7 +43,8 @@ class FakeRegistry:
 
 
 class FakeProfile:
-    def read_profile(self, *, tenant_id, profile_reference, session):
+    def read_profile(self, *, tenant_id, profile_reference, session, expected_requisition_id):
+        assert expected_requisition_id == "REQ-APPROVED"
         assert tenant_id == "browser-tenant-test"
         assert profile_reference == Candidate.candidate_profile_reference
         assert session is not None
