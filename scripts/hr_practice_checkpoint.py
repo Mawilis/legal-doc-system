@@ -1,12 +1,12 @@
 """
 TITLE: WILSY Engineering Encrypted Disposable HR Checkpoint
-VERSION: v1.0.0-DISPOSABLE-HR-CHECKPOINT
+VERSION: v1.1.0-ONE-COMMAND-ACTIVE-CAPTURE
 AUTHORITY: Local Engineering operator for synthetic disposable HR data only
 EPITOME: Capture and verify an authenticated encrypted Mongo snapshot without touching production or ending a test company.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_practice_checkpoint.py
 COLLABORATION / OWNERSHIP: Engineering browser fixture, protected synthetic HR source registries and Mongo history.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-DISPOSABLE-HR-CHECKPOINT implements exact loopback disposable database guards, snapshot transactions, encrypted authenticated archive, empty-target restore, and document readback.
+CHANGELOG: v1.1.0-ONE-COMMAND-ACTIVE-CAPTURE adds exact one-company auto-discovery and encrypted capture without requiring a Git checkout or user-entered database credentials.\nHISTORICAL CHANGELOG: v1.0.0-DISPOSABLE-HR-CHECKPOINT implements exact loopback disposable database guards, snapshot transactions, encrypted authenticated archive, empty-target restore, and document readback.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: AES-GCM encrypted archival data and PBKDF2-derived key; no plaintext backup or passphrase output.
 TENANT BOUNDARY: UUID browser-tenant fixture plus exact disposable DB, locally bound isolated replica set only.
@@ -237,8 +237,8 @@ def restore(uri: str, tenant: str, source: Path, password: str) -> str:
         client.close()
 
 
-def locate() -> None:
-    """Read-only discover an active Engineering-owned Mongo container and tenant."""
+def _discover() -> tuple[str, str]:
+    """Locate exactly one active Engineering-owned Mongo database and browser tenant."""
     listing = subprocess.run(
         ["docker", "ps", "--filter", "label=com.docker.compose.service=browser-mongo",
          "--format", "{{.ID}}"], capture_output=True, text=True, timeout=8, check=True,
@@ -279,30 +279,40 @@ def locate() -> None:
     if len(matches) != 1:
         raise ValueError("CHECKPOINT_MULTIPLE_COMPANIES_REQUIRE_MANUAL_SELECTION")
     port, database, tenant = matches[0]
-    print(f"CHECKPOINT_SOURCE_URI=mongodb://127.0.0.1:{port}/{database}?replicaSet=wilsyVendorCertRS&directConnection=true")
+    return (f"mongodb://127.0.0.1:{port}/{database}"
+            "?replicaSet=wilsyVendorCertRS&directConnection=true"), tenant
+
+
+def locate() -> None:
+    uri, tenant = _discover()
+    print("CHECKPOINT_SOURCE_URI=" + uri)
     print("CHECKPOINT_TENANT=" + tenant)
     print("CHECKPOINT_READY_FOR_ENCRYPTED_CAPTURE=true")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Encrypted disposable HR evidence checkpoint")
-    parser.add_argument("operation", choices=["locate", "capture", "restore"])
+    parser.add_argument("operation", choices=["locate", "capture", "capture-auto", "restore"])
     parser.add_argument("--uri", help="Exact loopback disposable Mongo URI")
     parser.add_argument("--tenant", help="Exact synthetic browser tenant ID")
     parser.add_argument("--file", type=Path)
     args = parser.parse_args()
-    if args.operation != "locate" and (
+    if args.operation in {"capture", "restore"} and (
         not args.uri or not args.file or not args.tenant or not TENANT.fullmatch(args.tenant)
     ):
         parser.error("capture/restore require --uri, --file and exact --tenant")
+    if args.operation == "capture-auto" and (args.uri or args.tenant or not args.file):
+        parser.error("capture-auto accepts only --file and discovers its guarded source")
     try:
         if args.operation == "locate":
             locate()
             return
+        uri, tenant = (_discover() if args.operation == "capture-auto"
+                       else (args.uri, args.tenant))
         password = _passphrase()
-        digest = (capture(args.uri, args.tenant, args.file, password)
-                  if args.operation == "capture"
-                  else restore(args.uri, args.tenant, args.file, password))
+        digest = (capture(uri, tenant, args.file, password)
+                  if args.operation in {"capture", "capture-auto"}
+                  else restore(uri, tenant, args.file, password))
         print("CHECKPOINT_" + args.operation.upper() + "_VERIFIED sha3_256=" + digest)
         print("LIVE_EMPLOYMENT_CERTIFIED=false")
     except Exception as exc:
