@@ -50,7 +50,7 @@ def test_archive_ciphertext_and_denials():
 def test_disposable_hr_history_encrypted_checkpoint_restores_exact_documents(tmp_path: Path):
     root = os.environ["CHECKPOINT_TEST_MONGODB_URI"]
     base = MongoClient(root, serverSelectionTimeoutMS=4000)
-    suffix = uuid.uuid4().hex
+    suffix = uuid.uuid4().hex[:20]
     origin = "wilsy_l8_8m_r3_engineering_" + suffix
     copy = "wilsy_l8_8m_r3_engineering_restore_" + suffix
     tenant = "browser-tenant-" + uuid.uuid4().hex
