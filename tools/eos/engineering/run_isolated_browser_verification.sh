@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.4.1-MANAGED-APPLICANT-KEY-CUSTODY
+# VERSION: v1.4.2-MANAGED-DUAL-KEY-CUSTODY
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.4.1-MANAGED-APPLICANT-KEY-CUSTODY provisions a unique protected applicant key only for the fresh owned managed HR database; retains the key across EOS replacement, refuses overwrite and never recovers an older process-only key. Existing Docker lifecycle remains unchanged.
+# CHANGELOG: v1.4.2-MANAGED-DUAL-KEY-CUSTODY provisions independent applicant and binary-evidence keys for each newly owned managed HR database; no existing key is overwritten and production providers are untouched.
 # CHANGELOG: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT reads the exact Docker-published localhost port from this run's UUID Compose project, validates loopback and port bounds, and verifies the dedicated replica set before creating test fixtures. Does not modify other containers.
 # CHANGELOG: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB adds exact --interactive opt-in to open real authenticated WILSY Engineering in a disposable browser after source checks, retaining separate Mongo, Chromium and unconditional teardown.
 # CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT adds same Mac/CI
@@ -146,6 +146,35 @@ PY
   [[ -n "$WILSY_HR_APPLICANT_KEY_FILE" ]] || exit 2
   export WILSY_HR_APPLICANT_KEY_FILE
   echo "ENGINEERING_MANAGED_APPLICANT_KEY_PROVISIONED"
+  WILSY_HR_EVIDENCE_KEY_FILE="$("$python" - "$WILSY_HR_APPLICANT_KEY_FILE" <<'PY'
+import os
+from pathlib import Path
+import secrets
+import stat
+import sys
+
+applicant = Path(sys.argv[1])
+directory = applicant.parent
+info = directory.lstat()
+if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+        or stat.S_IMODE(info.st_mode) != 0o700 or directory.resolve() != directory):
+    raise SystemExit("ENGINEERING_DENIED: Evidence key directory not private")
+target = directory / (applicant.stem + ".evidence.key")
+try:
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+except OSError:
+    raise SystemExit("ENGINEERING_DENIED: Evidence key creation refused") from None
+with os.fdopen(fd, "wb") as stream:
+    stream.write(secrets.token_bytes(32))
+    stream.flush()
+    os.fsync(stream.fileno())
+print(target)
+PY
+)" || exit 2
+  [[ -n "$WILSY_HR_EVIDENCE_KEY_FILE" ]] || exit 2
+  export WILSY_HR_EVIDENCE_KEY_FILE
+  export WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER="ISOLATED_AESGCM_MONGO"
+  echo "ENGINEERING_MANAGED_EVIDENCE_KEY_PROVISIONED"
 fi
 
 # Browser runner independently generates disposable EOS credentials and tenant.
@@ -165,7 +194,7 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.4.1-MANAGED-APPLICANT-KEY-CUSTODY
+# VERSION: v1.4.2-MANAGED-DUAL-KEY-CUSTODY
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture and ephemeral Mongo only
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
