@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.3-HQ-IFRAME-NO-AUTOMATIC-BROWSER
+ * VERSION: v1.20.4-HQ-SCREENING-ENTRY-ADMISSION
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,7 +13,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.20.3-HQ-IFRAME-NO-AUTOMATIC-BROWSER disables Vite automatic browser opening for the managed HQ runner, retains authenticated protected identity preflight and publishes the ready descriptor only after EOS admission.
+ * CHANGELOG: v1.20.4-HQ-SCREENING-ENTRY-ADMISSION runs explicitly requested synthetic Screening preparation after authenticated browser and durable fixture checks; publishes the HQ descriptor only after protected-name and exact evidence readback; no screening decision is issued.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
@@ -75,6 +75,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { prepareScreeningEntry } from './engineering-hr-screening-fixture.mjs';
 import { createConnection, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
 import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -101,6 +102,8 @@ const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
 const isolatedHrPractice = managedHrPractice || (standaloneHrPractice
   && process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
   && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated');
+const prepareScreening = process.env.WILSY_ENGINEERING_PREPARE_SCREENING === '1';
+if (prepareScreening && !managedHrPractice) throw new Error('ENGINEERING_SCREENING_FIXTURE_SCOPE_DENIED');
 if (managedDescriptor && !managedHrPractice) {
   throw new Error('BROWSER_CERT_MANAGED_DESCRIPTOR_SCOPE_DENIED');
 }
@@ -956,12 +959,17 @@ if(window.parent===window){
       throw new Error('ENGINEERING_HR_PROTECTED_IDENTITY_ROUTE_UNVERIFIED');
     }
     console.info('[ENGINEERING-HR-PRACTICE] protected_identity_route=verified scope=read_only');
+    const screeningEntry = prepareScreening ? await prepareScreeningEntry({
+      origin:practiceOrigin, tenant:state.tenant_id, actors, environment,
+    }) : null;
+    if (screeningEntry) console.info('[ENGINEERING-HR-PRACTICE] SCREENING_ENTRY_VERIFIED; SCREENING_DECISION_RECORDED=false');
     const descriptor = {
       schema:'WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1',
       scope:'DISPOSABLE_HR_BUSINESS_ONLY',
       origin:'http://127.0.0.1:'+vitePort,
       tenant_id:state.tenant_id,
       protected_identity_route_verified:true,
+      ...(screeningEntry ? {screening_entry:screeningEntry} : {}),
       source_revision:(process.env.WILSY_ENGINEERING_SOURCE_REVISION || 'UNVERIFIED'),
       actors,
       production_certified:false,
@@ -1056,7 +1064,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.20.3-HQ-IFRAME-NO-AUTOMATIC-BROWSER
+// VERSION: v1.20.4-HQ-SCREENING-ENTRY-ADMISSION
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
