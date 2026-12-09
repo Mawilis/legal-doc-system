@@ -124,7 +124,7 @@ def merge_dashboard_scoped(local, base, remote):
     # user-visible heading rather than one exact CSS presentation.
     import re
     heading = re.compile(
-        r'<strong\\b[^>]*>\\s*Create screening report in WILSY\\s*</strong>'
+        r'<strong\b[^>]*>\s*Create screening report in WILSY\s*</strong>'
     )
     local_matches = list(heading.finditer(merged))
     remote_matches = list(heading.finditer(remote))
