@@ -1,0 +1,47 @@
+# TITLE: WILSY HR Isolated EOS Handover Safety CI
+# VERSION: v1.0.0-HR-LIVE-HANDOVER-GATE
+# AUTHORITY: Synthetic Engineering HR branch certification
+# EPITOME: Validate encrypted backup, denied unauthorized test session and sidecar readiness without altering any Mac.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-isolated-live-handover.yml
+# COLLABORATION / OWNERSHIP: EOS isolated handover script, CI and Founder Engineering.
+# CERTIFICATION / UPDATE DATE: 2026-12-09
+# CHANGELOG: v1.0.0-HR-LIVE-HANDOVER-GATE tests exact synthetic handover scope and fail-closed checks.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Synthetic in-memory secrets only, no AWS or real database.
+# TENANT BOUNDARY: Exact synthetic test tenant identifier only.
+# AUTHORITY BOUNDARY: CI cannot replace any live Mac process or grant IAM.
+# FINANCIAL AUTHORITY BOUNDARY: No finance operations.
+# TRANSACTION BOUNDARY: In-memory test only; no production or remote calls.
+# FAIL-CLOSED POSTURE: Test failure denies handover.
+name: WILSY HR Isolated Live EOS Handover
+on:
+  pull_request:
+    paths:
+      - "scripts/hr_isolated_eos_handover.py"
+      - "tests/unit/test_hr_isolated_eos_handover.py"
+      - ".github/workflows/hr-isolated-live-handover.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-handover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install isolated verification dependencies
+        run: python -m pip install pytest==9.1.1 pymongo cryptography psutil
+      - name: Compile governed handover source and tests
+        run: python -m py_compile scripts/hr_isolated_eos_handover.py tests/unit/test_hr_isolated_eos_handover.py
+      - name: Verify synthetic encrypted archive and readiness fail-closed
+        run: python -m pytest -q tests/unit/test_hr_isolated_eos_handover.py
+# ARTIFACT: .github/workflows/hr-isolated-live-handover.yml
+# VERSION: v1.0.0-HR-LIVE-HANDOVER-GATE
+# AUTHORITY BOUNDARY: Isolated test API only.
+# TENANT POSTURE: Exact synthetic-only scenario.
+# FAIL-CLOSED POSTURE: No successful CI = no validated handover.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
