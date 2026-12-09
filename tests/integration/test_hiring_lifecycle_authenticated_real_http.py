@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS hiring list and command real-Mongo HTTP regressions.
-VERSION: v1.10.0-REAL-AEAD-ENCRYPTED-CANDIDATE-CERT
+VERSION: v1.11.0-AUTHENTICATED-ISOLATED-ROUTE-PROVIDER-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies authenticated hiring commands and bounded candidate/offer reads
          against an isolated writable MongoDB replica set.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Direct HTTP integration coverage for hiring_lifecycle_router.py.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.11.0-AUTHENTICATED-ISOLATED-ROUTE-PROVIDER-CERT runs exact managed-HR isolation admission in the actual authenticated router against writable disposable Mongo, without KMS client mocking or AWS credentials; certifies encrypted candidate storage and denies non-tenant attempts.
   v1.10.0-REAL-AEAD-ENCRYPTED-CANDIDATE-CERT replaces XOR protocol stub with real disposable AES-GCM for authenticated approved headcount -> protected profile -> candidate intake -> readback on real Mongo, checks ciphertext bytes and preserves IAM denial cases.
   v1.9.0-APPROVED-REQUISITION-PII-CERT — Rejects applicant personal-data admission while requisition is draft and binds all encrypted profile creation and replay commands to the approved requisition.
   v1.8.0-PROTECTED-APPLICANT-REPLAY-CERT — Asserts exact profile and candidate replay, rejects divergent profile PII and missing profile reference without creating a second candidate.
@@ -228,7 +229,7 @@ def test_hiring_routes_keep_exact_employer_pairs_and_no_acceptance_override():
 def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and_wrong_grant(monkeypatch):
     """Persist a candidate, read exact-tenant pages, and deny a mismatched scope."""
     client = MongoClient(URI, serverSelectionTimeoutMS=5000)
-    db_name = f"hiring_http_iam_{uuid.uuid4().hex}"
+    db_name = f"wilsy_l8_8m_r3_engineering_{uuid.uuid4().hex}"
     db = client[db_name]
     try:
         hello = client.admin.command("hello")
@@ -278,19 +279,29 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
         monkeypatch.setattr(headcount_router, "get_database", lambda: db)
         assert AuthRegistry().get_credential_revision(tenant, manager) == 0
 
-        # Exercise real AES-GCM ciphertext against a writable Mongo replica,
-        # not the legacy reversible XOR-only protocol double. This fixture
-        # remains synthetic and never grants production KMS credentials.
-        from tools.eos.engineering.isolated_applicant_kms import IsolatedApplicantKms
-        encrypted_kms = IsolatedApplicantKms()
-        monkeypatch.setenv("WILSY_HR_APPLICANT_KMS_KEY_ID", "WILSY-ISOLATED-HR-APPLICANT")
-        monkeypatch.setenv("AWS_REGION", "af-south-1")
-        monkeypatch.delenv("WILSY_HR_APPLICANT_KMS_PROVIDER", raising=False)
+        # The real isolated-provider selection executes in the authenticated
+        # HTTP router and reads a fresh disposable MongoDB identity. The test
+        # does NOT patch boto3, pass a KMS key, or reach cloud services.
+        import os
+        from urllib.parse import urlparse, urlunparse
+        parsed = urlparse(URI)
+        assert parsed.hostname in ("127.0.0.1", "localhost")
+        assert parsed.scheme == "mongodb" and not parsed.username and not parsed.password
+        selected_uri = urlunparse(parsed._replace(path="/" + db_name))
+        monkeypatch.setenv("MONGODB_URI", selected_uri)
+        monkeypatch.setenv("WILSY_HR_APPLICANT_KMS_PROVIDER", "ISOLATED_AESGCM")
+        monkeypatch.setenv("WILSY_ENGINEERING_MANAGED_HR", "1")
+        monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
+        monkeypatch.setenv("WILSY_ENV", "test")
+        monkeypatch.setenv("ENV", "development")
+        monkeypatch.setenv("AWS_EC2_METADATA_DISABLED", "true")
+        monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", os.devnull)
+        monkeypatch.setenv("AWS_CONFIG_FILE", os.devnull)
+        monkeypatch.delenv("WILSY_HR_APPLICANT_KMS_KEY_ID", raising=False)
+        monkeypatch.delenv("AWS_REGION", raising=False)
         monkeypatch.setattr(
             hiring_router.boto3, "client",
-            lambda service, region_name: encrypted_kms
-            if service == "kms" and region_name == "af-south-1"
-            else pytest.fail("unexpected KMS transport"),
+            lambda *args, **kwargs: pytest.fail("test provider must not invoke AWS KMS"),
         )
 
         app = FastAPI()
