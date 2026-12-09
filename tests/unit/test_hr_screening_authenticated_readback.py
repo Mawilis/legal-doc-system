@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Authenticated Identity Readback Contract Tests.
-VERSION: v1.1.1-EXACT-FIELD-PROJECTION
+VERSION: v1.1.2-DURABLE-REVIEWER-SOURCE-CERT
 AUTHORITY: CI read-only identity source verification.
 EPITOME: Confirm release probe rejects incorrect candidate, tenant, reviewer or excessive PII and admits only scoped source-readback projection.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_screening_authenticated_readback.py
 COLLABORATION / OWNERSHIP: EOS release production readback.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.1.1-EXACT-FIELD-PROJECTION establishes fail-closed authenticated readback projection tests.
+CHANGELOG: v1.1.2-DURABLE-REVIEWER-SOURCE-CERT pins the durable reviewer source in the exact ten-field identity projection.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic names, no credentials or network.
 TENANT BOUNDARY: Exact scope remains mandatory.
@@ -28,7 +28,7 @@ VALID = {
     "reviewer_principal_id":"PID-003",
     "tenant_id":"tenant-004",
     "candidate_name_source":"EOS_PROTECTED_APPLICANT_PROFILE",
-    "reviewer_name_source":"EOS_AUTHENTICATED_USERNAME",
+    "reviewer_name_source":"EOS_DURABLE_PRINCIPAL_PROFILE",
     "reviewer_capacity":"HR_MANAGER",
 }
 
@@ -86,7 +86,7 @@ def test_bearer_token_is_never_forwarded_through_http_redirect():
 
 
 # ARTIFACT: tests/unit/test_hr_screening_authenticated_readback.py
-# VERSION: v1.1.1-EXACT-FIELD-PROJECTION
+# VERSION: v1.1.2-DURABLE-REVIEWER-SOURCE-CERT
 # AUTHORITY BOUNDARY: Tests only; no PII or IAM mutation.
 # TENANT POSTURE: Synthetic exact scope.
 # FAIL-CLOSED POSTURE: Wrong principal, scope, missing name or excess data rejects release.
