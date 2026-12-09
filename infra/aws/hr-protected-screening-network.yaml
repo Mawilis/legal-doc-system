@@ -1,0 +1,171 @@
+# TITLE: WILSY OS HR Private Network Foundation
+# VERSION: v1.0.0-AIRGAPPED-PRIVATE-ECS-NETWORK
+# AUTHORITY: WILSY OS Engineering AWS infrastructure as code
+# EPITOME: Private VPC, two isolated subnets and opt-in AWS interface endpoints without Internet Gateway or NAT.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/hr-protected-screening-network.yaml
+# COLLABORATION / OWNERSHIP: EOS infrastructure, security, private networking, cost governance.
+# CERTIFICATION / UPDATE DATE: 2026-12-09
+# CHANGELOG: v1.0.0-AIRGAPPED-PRIVATE-ECS-NETWORK defines private topology and optional billable endpoints, disabled by default; no deployment or Atlas connectivity asserted.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No public task routing, no plaintext secrets and no customer data.
+# TENANT BOUNDARY: Network separation is not a replacement for EOS current tenant IAM.
+# AUTHORITY BOUNDARY: Requires explicit approval to create billable endpoints or connect Atlas private networking.
+# FINANCIAL AUTHORITY BOUNDARY: EndpointActivation disabled by default; no AWS resource created by this file.
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  WILSY OS isolated private HR network; endpoint deployment disabled by default.
+  Atlas/private database connectivity is independent and remains an acceptance gate.
+Parameters:
+  EndpointActivation:
+    Type: String
+    Default: disabled
+    AllowedValues:
+      - disabled
+      - enabled
+    Description: Explicit opt-in to recurring-cost interface endpoints; never enable without budget authorization.
+Conditions:
+  EnableEndpoints: !Equals [!Ref EndpointActivation, enabled]
+Resources:
+  HrPrivateVpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.88.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: wilsy-hr-private
+  HrPrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.88.10.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: wilsy-hr-private-a
+  HrPrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.88.20.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: wilsy-hr-private-b
+  HrRouteTableA:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+  HrRouteTableB:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+  HrRouteAssociationA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref HrPrivateSubnetA
+      RouteTableId: !Ref HrRouteTableA
+  HrRouteAssociationB:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref HrPrivateSubnetB
+      RouteTableId: !Ref HrRouteTableB
+  HrEndpointSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+      GroupDescription: Private VPC-only TLS access to AWS infrastructure endpoints
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 10.88.0.0/16
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 10.88.0.0/16
+  HrS3GatewayEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: EnableEndpoints
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      VpcEndpointType: Gateway
+      RouteTableIds:
+        - !Ref HrRouteTableA
+        - !Ref HrRouteTableB
+  HrKmsEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: EnableEndpoints
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.kms'
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds: [!Ref HrPrivateSubnetA, !Ref HrPrivateSubnetB]
+      SecurityGroupIds: [!Ref HrEndpointSecurityGroup]
+  HrSecretsEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: EnableEndpoints
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.secretsmanager'
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds: [!Ref HrPrivateSubnetA, !Ref HrPrivateSubnetB]
+      SecurityGroupIds: [!Ref HrEndpointSecurityGroup]
+  HrEcrApiEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: EnableEndpoints
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.ecr.api'
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds: [!Ref HrPrivateSubnetA, !Ref HrPrivateSubnetB]
+      SecurityGroupIds: [!Ref HrEndpointSecurityGroup]
+  HrEcrDkrEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: EnableEndpoints
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.ecr.dkr'
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds: [!Ref HrPrivateSubnetA, !Ref HrPrivateSubnetB]
+      SecurityGroupIds: [!Ref HrEndpointSecurityGroup]
+  HrLogsEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: EnableEndpoints
+    Properties:
+      VpcId: !Ref HrPrivateVpc
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.logs'
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds: [!Ref HrPrivateSubnetA, !Ref HrPrivateSubnetB]
+      SecurityGroupIds: [!Ref HrEndpointSecurityGroup]
+Outputs:
+  PrivateVpcId:
+    Value: !Ref HrPrivateVpc
+  PrivateSubnetAId:
+    Value: !Ref HrPrivateSubnetA
+  PrivateSubnetBId:
+    Value: !Ref HrPrivateSubnetB
+  PrivateEndpointSecurityGroupId:
+    Value: !Ref HrEndpointSecurityGroup
+  EndpointActivationState:
+    Value: !Ref EndpointActivation
+  DeploymentBoundary:
+    Value: 'External MongoDB private connectivity, managed secret, IAM and live EOS readback remain required.'
+# ARTIFACT: infra/aws/hr-protected-screening-network.yaml
+# VERSION: v1.0.0-AIRGAPPED-PRIVATE-ECS-NETWORK
+# AUTHORITY BOUNDARY: Declarative only; no AWS stack deployed.
+# TENANT POSTURE: Zero public routing by design; EOS must enforce tenant IAM.
+# FAIL-CLOSED POSTURE: Recurring-cost endpoints disabled until budget and rollout approval.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
