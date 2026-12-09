@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Screening Contrast and EOS Identity UX Safe Hotfix
-VERSION: v1.0.0-SCREENING-READABILITY-SCOPED-HOTFIX
+VERSION: v1.0.1-REINFORCED-ACCESSIBLE-CSS
 AUTHORITY: Local engineering operator; presentation-only reconciliation.
 EPITOME: Apply readable screening heading and actionable EOS identity states to modified frontend.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_screening_readability_hotfix.py
 COLLABORATION / OWNERSHIP: HR canonical React workspace.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-SCREENING-READABILITY-SCOPED-HOTFIX restores accessible heading, humane case and route-specific name status without touching EOS or applicant custody.
+CHANGELOG: v1.0.1-REINFORCED-ACCESSIBLE-CSS restores accessible heading, humane case and route-specific name status without touching EOS or applicant custody.
 COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Candidate and reviewer names remain EOS-only; no local identity substitutions.
 TENANT BOUNDARY: Existing authorized current exact-tenant request retained.
@@ -23,7 +23,7 @@ import tempfile
 
 TARGET = Path("client/src/components/hr/HrDashboard.jsx")
 REF = "FETCH_HEAD"
-NEW_VERSION = "v4.80.0-SCREENING-CONTRAST-IDENTITY-READABILITY"
+NEW_VERSION = "v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT"
 
 def stop(code):
     raise SystemExit("WILSY_SCREENING_UX_STOP: " + code)
@@ -72,6 +72,19 @@ def main():
     start='                      <div role="status" aria-live="polite" style={{display:\'grid\',gap:5'
     end='                      <label style={{fontSize:13,color:\'#183451\',display:\'grid\',gap:5}}>Material reviewed'
     updated=replace_range(updated,remote,start,end,"IDENTITY_PRESENTATION")
+
+    # Match the scoped CSS rule, not a generic application stylesheet.
+    # The stronger selector enforces contrast even when legacy typography has
+    # important white/gold text-fill declarations.
+    css_anchor=".wilsyScreeningDecision .screeningEvidenceHeading strong{color:#173451!important;-webkit-text-fill-color:#173451!important}"
+    css_start=".wilsyScreeningDecision strong.screeningReportTitle{"
+    if css_start not in updated:
+        idx=one(updated,css_anchor,"SCREENING_EVIDENCE_CSS")
+        remote_begin=one(remote,css_start,"REMOTE_TITLE_STYLE")
+        remote_end=one(remote,css_anchor,"REMOTE_EVIDENCE_STYLE")
+        if remote_begin>=remote_end:
+            stop("REMOTE_STYLE_BOUNDARIES_INVALID")
+        updated=updated[:idx]+remote[remote_begin:remote_end]+updated[idx:]
 
     state="  const [screeningIdentity,setScreeningIdentity] = useState({status:'IDLE',record:null});"
     retry="  const [screeningIdentityRefresh,setScreeningIdentityRefresh] = useState(0);"
@@ -140,7 +153,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_screening_readability_hotfix.py
-# VERSION: v1.0.0-SCREENING-READABILITY-SCOPED-HOTFIX
+# VERSION: v1.0.1-REINFORCED-ACCESSIBLE-CSS
 # AUTHORITY BOUNDARY: Local presentation-only integration.
 # TENANT POSTURE: Existing exact tenant identity read unchanged.
 # FAIL-CLOSED POSTURE: Unknown markup or invalid parser blocks file mutation.
