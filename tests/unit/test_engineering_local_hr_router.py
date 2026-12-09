@@ -1,8 +1,18 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.6.3-SOURCE-DRIFT-PRESERVATION
+VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
+AUTHORITY: Synthetic unit verification of the Founder Engineering local HTTP boundary.
+EPITOME: Verify exact local Founder admission, synthetic role handoff, source drift denial and preserved test company custody.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
+COLLABORATION / OWNERSHIP: Engineering local test router and HQ managed practice.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic test fixtures only; no real credentials, applicant data or process execution.
+TENANT BOUNDARY: Canonical Founder and separate disposable synthetic tenant fixtures.
+AUTHORITY BOUNDARY: Tests never grant IAM, employment or deployment authority.
+FINANCIAL AUTHORITY BOUNDARY: None.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.6.3-SOURCE-DRIFT-PRESERVATION verifies source drift denies new session admission without destroying the existing company; retains owner-only start, stop and session gates.
+CHANGELOG: v1.6.4-SOVEREIGN-TEST-CUSTODY completes sovereign test metadata and preserves the source-drift custody regression.
+HISTORICAL CHANGELOG: v1.6.3-SOURCE-DRIFT-PRESERVATION verifies source drift denies new session admission without destroying the existing company; retains owner-only start, stop and session gates.
 HISTORICAL CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
 CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
 CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
@@ -224,6 +234,9 @@ def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.6.3-SOURCE-DRIFT-PRESERVATION
+# VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
+# TENANT POSTURE: Synthetic exact tenant and owner fixtures only.
+# FAIL-CLOSED POSTURE: Stale or missing authority and source evidence deny handoff.
+# FINANCIAL EXECUTION AUTHORITY: None.
 # END OF WILSY OS SOVEREIGN ARTIFACT
