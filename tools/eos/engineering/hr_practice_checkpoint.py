@@ -25,6 +25,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import subprocess
 import sys
 from urllib.parse import urlsplit
 
@@ -232,17 +233,69 @@ def restore(uri: str, tenant: str, source: Path, password: str) -> str:
         client.close()
 
 
+def locate() -> None:
+    """Read-only discover an active Engineering-owned Mongo container and tenant."""
+    listing = subprocess.run(
+        ["docker", "ps", "--filter", "label=com.docker.compose.service=browser-mongo",
+         "--format", "{{.ID}}"], capture_output=True, text=True, timeout=8, check=True,
+    )
+    matches = []
+    for container_id in listing.stdout.splitlines():
+        if not re.fullmatch(r"[0-9a-f]{12,64}", container_id):
+            continue
+        inspect = subprocess.run(
+            ["docker", "port", container_id, "27017/tcp"], capture_output=True,
+            text=True, timeout=8, check=True,
+        )
+        endpoints = inspect.stdout.strip().splitlines()
+        if len(endpoints) != 1 or not re.fullmatch(r"127\\.0\\.0\\.1:[0-9]{4,5}", endpoints[0]):
+            continue
+        port = int(endpoints[0].rsplit(":", 1)[1])
+        client = MongoClient(
+            f"mongodb://127.0.0.1:{port}/?directConnection=true",
+            serverSelectionTimeoutMS=3000, tz_aware=True,
+        )
+        try:
+            hello = client.admin.command("hello")
+            if hello.get("setName") != "wilsyVendorCertRS" or hello.get("isWritablePrimary") is not True:
+                continue
+            for name in client.list_database_names():
+                if not DATABASE.fullmatch(name):
+                    continue
+                ids = [row["tenant_id"] for row in client[name]["tenants"].find(
+                    {"tenant_id": {"$regex": "^browser-tenant-[0-9a-f]{32}$"}},
+                    {"_id": 0, "tenant_id": 1},
+                )]
+                if len(ids) == 1:
+                    matches.append((port, name, ids[0]))
+        finally:
+            client.close()
+    if not matches:
+        raise ValueError("CHECKPOINT_ACTIVE_DISPOSABLE_COMPANY_NOT_FOUND")
+    if len(matches) != 1:
+        raise ValueError("CHECKPOINT_MULTIPLE_COMPANIES_REQUIRE_MANUAL_SELECTION")
+    port, database, tenant = matches[0]
+    print(f"CHECKPOINT_SOURCE_URI=mongodb://127.0.0.1:{port}/{database}?replicaSet=wilsyVendorCertRS&directConnection=true")
+    print("CHECKPOINT_TENANT=" + tenant)
+    print("CHECKPOINT_READY_FOR_ENCRYPTED_CAPTURE=true")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Encrypted disposable HR evidence checkpoint")
-    parser.add_argument("operation", choices=["capture", "restore"])
-    parser.add_argument("--uri", required=True, help="Exact loopback disposable Mongo URI")
-    parser.add_argument("--tenant", required=True, help="Exact synthetic browser tenant ID")
-    parser.add_argument("--file", required=True, type=Path)
+    parser.add_argument("operation", choices=["locate", "capture", "restore"])
+    parser.add_argument("--uri", help="Exact loopback disposable Mongo URI")
+    parser.add_argument("--tenant", help="Exact synthetic browser tenant ID")
+    parser.add_argument("--file", type=Path)
     args = parser.parse_args()
-    if not TENANT.fullmatch(args.tenant):
-        parser.error("Only exact synthetic browser tenant IDs are accepted")
-    password = _passphrase()
+    if args.operation != "locate" and (
+        not args.uri or not args.file or not args.tenant or not TENANT.fullmatch(args.tenant)
+    ):
+        parser.error("capture/restore require --uri, --file and exact --tenant")
     try:
+        if args.operation == "locate":
+            locate()
+            return
+        password = _passphrase()
         digest = (capture(args.uri, args.tenant, args.file, password)
                   if args.operation == "capture"
                   else restore(args.uri, args.tenant, args.file, password))
