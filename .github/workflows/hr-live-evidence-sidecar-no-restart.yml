@@ -137,7 +137,7 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          from playwright.sync_api import sync_playwright
+          from playwright.sync_api import expect, sync_playwright
 
           source = Path("client/src/components/hr/HrDashboard.jsx").read_text()
           shared = Path("client/src/components/hr/HrDashboard.module.css").read_text()
@@ -213,7 +213,7 @@ jobs:
                   assert form.evaluate("(e)=>e.scrollHeight > e.clientHeight")
                   form.evaluate("(e)=>e.scrollTop=e.scrollHeight")
                   assert page.get_by_role("button", name="Move to interview").is_disabled()
-                  assert page.get_by_role("button", name="Cancel").is_in_viewport()
+                  expect(page.get_by_role("button", name="Cancel")).to_be_in_viewport()
                   page.close()
               browser.close()
           print("WILSY_SCREENING_BROWSER_GEOMETRY=PASS")
