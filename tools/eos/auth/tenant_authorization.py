@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Authorization Composition.
-VERSION: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS
+VERSION: v1.73.1-HR-DEDICATED-PROFILE-IDENTITY-READ
 AUTHORITY: Read-only composition of current principal, membership, role and permission truth.
 EPITOME: Produces deterministic fail-closed tenant authorization decisions,
 including the own-tenant WILSY AI usage-capacity and billing-intelligence
@@ -587,9 +587,10 @@ _BINDINGS = MappingProxyType({
     "pos_movement_authorize": "pos:payment:authorize",
 })
 
-# Candidate and offer commands have independent exact tenant IAM bindings.
+# Candidate protected-name identity read is a distinct, narrowly scoped permission,\n# never inherited from the general candidate list read.\n# Candidate and offer commands have independent exact tenant IAM bindings.
 _BINDINGS = MappingProxyType({**_BINDINGS,
     "hr_hiring_candidate_read": "hr:hiring_candidate:read",
+    "hr_hiring_candidate_profile_read": "hr:hiring_candidate:profile_read",
     "hr_hiring_candidate_create": "hr:hiring_candidate:create",
     "hr_hiring_candidate_transition": "hr:hiring_candidate:transition",
     "hr_hiring_offer_read": "hr:hiring_offer:read",
@@ -624,6 +625,8 @@ _BINDINGS = MappingProxyType({
         "platform_employer:organization:decide",
     "platform_employer_hiring_candidate_read":
         "platform_employer:hiring_candidate:read",
+    "platform_employer_hiring_candidate_profile_read":
+        "platform_employer:hiring_candidate:profile_read",
     "platform_employer_hiring_candidate_create":
         "platform_employer:hiring_candidate:create",
     "platform_employer_hiring_candidate_transition":
