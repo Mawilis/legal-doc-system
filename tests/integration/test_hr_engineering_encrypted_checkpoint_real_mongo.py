@@ -25,7 +25,7 @@ from bson import Binary
 from pymongo import MongoClient
 import pytest
 
-from tools.eos.engineering import hr_practice_checkpoint as checkpoint
+from scripts import hr_practice_checkpoint as checkpoint
 
 
 def test_archive_ciphertext_and_denials():
