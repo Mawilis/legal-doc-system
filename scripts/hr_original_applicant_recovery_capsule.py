@@ -1,13 +1,13 @@
 """
 TITLE: WILSY Original Synthetic Applicant Recovery Capsule
-VERSION: v1.0.1-LOOPBACK-ONLY-RECOVERY
+VERSION: v1.0.2-LOCAL-PROCESS-DEPENDENCY
 AUTHORITY: Explicit local operator of the existing disposable HR company only.
 EPITOME: Preserve operator-supplied original applicant fields only after the
          original EOS verifies exact encrypted-profile replay; never extract a key.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_original_applicant_recovery_capsule.py
 COLLABORATION / OWNERSHIP: Original managed HR EOS, protected applicant registry, encrypted recovery custody.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.1-LOOPBACK-ONLY-RECOVERY binds the known original synthetic process, candidate and immutable profile event to a private encrypted capsule; checks before/after source equality and disables proxy and redirect forwarding.
+CHANGELOG: v1.0.2-LOCAL-PROCESS-DEPENDENCY binds the known original synthetic process, candidate and immutable profile event to a private encrypted capsule; checks before/after source equality and disables proxy and redirect forwarding, and confines psutil dependency to the local process provenance check so cryptographic capsule tests remain independently runnable.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No PII, tokens, key bytes, response bodies or raw exceptions printed; no process memory inspection; no plaintext file.
 TENANT BOUNDARY: Exact existing disposable local HR tenant, database, process and candidate; never production.
@@ -32,7 +32,6 @@ import tempfile
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
-import psutil
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from pymongo import MongoClient
@@ -94,6 +93,7 @@ def read_private_descriptor(path: Path) -> dict:
 
 def original_session() -> tuple[float, str]:
     """Verify the exact original process and obtain its existing synthetic HR session."""
+    import psutil
     proc = psutil.Process(PID)
     if not proc.is_running() or proc.uids().real != os.getuid():
         deny("ORIGINAL_PROCESS_UNAVAILABLE")
@@ -325,7 +325,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
 # ARTIFACT: scripts/hr_original_applicant_recovery_capsule.py
-# VERSION: v1.0.1-LOOPBACK-ONLY-RECOVERY
+# VERSION: v1.0.2-LOCAL-PROCESS-DEPENDENCY
 # AUTHORITY BOUNDARY: Exact original EOS replay only; no migration or independent profile grant.
 # TENANT POSTURE: Fixed disposable original tenant, database, candidate and process.
 # FAIL-CLOSED POSTURE: Divergent replay, missing evidence or unsafe local custody prevents capsule.
