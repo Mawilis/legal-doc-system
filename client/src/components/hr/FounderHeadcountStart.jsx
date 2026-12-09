@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
  * CHANGELOG: v3.4.4-VERIFIED-POSITION-HANDOFF reads an optional position deep-link only after exact-tenant EOS approval verification, prefills untouched headcount fields for HR Manager and never submits or grants employment.
- * CHANGELOG: v3.4.3-DECISION-REASON-DRAFT-SAFETY prevents recording unresolved bracketed drafting instructions; requires human-completed evidence rationale.
+ * CHANGELOG: v3.4.4-TASK-FIRST-DECISION-REVIEW makes headcount review compact: current decision and required reason first, optional rationale suggestions secondary and requisition facts accessible in disclosure, with sticky actions and original EOS idempotency/authority unchanged.
+ * HISTORICAL CHANGELOG: v3.4.3-DECISION-REASON-DRAFT-SAFETY prevents recording unresolved bracketed drafting instructions; requires human-completed evidence rationale.
  * CHANGELOG: v3.4.2-DECISION-SENTENCE-CASE restores calm sentence-case typography to the decision dialog, removes inherited tracking/uppercase at its scoped boundary and shortens explicit Founder acknowledgement without altering the EOS decision payload or legal audit consent.
  * CHANGELOG: v3.4.1-FOUNDER-BASIS-READBACK verifies the exact EOS compensating decision basis before reporting the Founder approval as accepted; normal independent decisions retain their existing readback contract.
  * CHANGELOG: v3.4.0-FOUNDER-COMPENSATING-HEADCOUNT-REVIEW adds explicit canonical Owner self-decision acknowledgement and 20-character substantive reason before sending a distinct EOS decision body, while preserving separate HR Director review and server-only authorization.
@@ -889,10 +890,10 @@ export function HeadcountIndependentDecision({
         <section role="dialog" aria-modal="true" aria-labelledby={dialogHeadingId}
           aria-describedby={dialogHelpId} tabIndex={-1} ref={dialogRef}
           className="wilsyDecisionDialog flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-300 bg-white text-slate-900 shadow-2xl focus:outline-none">
-          <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
+          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
             <div>
               <p className="text-xs font-semibold text-slate-600">People · Headcount decision</p>
-              <h2 id={dialogHeadingId} className="mt-1 text-xl font-bold leading-snug text-slate-950">Review requisition</h2>
+              <h2 id={dialogHeadingId} className="mt-1 text-lg font-bold leading-snug text-slate-950">Review headcount decision</h2>
               <p className="mt-1 text-sm text-slate-600">{requisition.id}</p>
             </div>
             <button type="button" aria-label="Close requisition review" onClick={closeDialog}
@@ -901,26 +902,28 @@ export function HeadcountIndependentDecision({
               Close
             </button>
           </header>
-          <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-semibold text-slate-600">Submitted requisition</p>
-              <h3 className="mt-1 text-lg font-bold text-slate-950">{requisition.title || 'Position not verified'}</h3>
-              <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-                <div><dt className="font-semibold text-slate-600">Department</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.department || 'Unavailable'}</dd></div>
-                <div><dt className="font-semibold text-slate-600">Requested seats</dt><dd className="mt-1 font-medium text-slate-900">{Number.isSafeInteger(requisition.headcount) ? requisition.headcount : 'Unavailable'}</dd></div>
-                <div><dt className="font-semibold text-slate-600">Work location</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.location || 'Unavailable'}</dd></div>
-                <div><dt className="font-semibold text-slate-600">EOS status</dt><dd className="mt-1"><span className="wilsyDecisionStatus inline-flex rounded-md border border-amber-700 bg-amber-700 px-2 py-1 text-xs font-bold text-white">SUBMITTED</span></dd></div>
+          <div className="min-h-0 overflow-y-auto px-4 py-3 sm:px-5" style={{scrollPaddingBottom:88}}>
+            <details className="rounded-lg border border-slate-200 bg-slate-50" data-testid="headcount-review-facts">
+              <summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800">
+                {requisition.title || 'Position not verified'} · {Number.isSafeInteger(requisition.headcount) ? requisition.headcount : 'Unverified'} seat(s) · SUBMITTED
+                <span className="ml-2 font-normal text-slate-600">Review request facts</span>
+              </summary>
+              <dl className="grid gap-3 border-t border-slate-200 px-3 py-3 text-sm sm:grid-cols-2">
+                <div><dt className="font-semibold text-slate-700">Department</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.department || 'Unavailable'}</dd></div>
+                <div><dt className="font-semibold text-slate-700">Requested seats</dt><dd className="mt-1 font-medium text-slate-900">{Number.isSafeInteger(requisition.headcount) ? requisition.headcount : 'Unavailable'}</dd></div>
+                <div><dt className="font-semibold text-slate-700">Work location</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.location || 'Unavailable'}</dd></div>
+                <div><dt className="font-semibold text-slate-700">EOS status</dt><dd className="mt-1"><span className="wilsyDecisionStatus inline-flex rounded-md border border-amber-700 bg-amber-700 px-2 py-1 text-xs font-bold text-white">SUBMITTED</span></dd></div>
               </dl>
-            </div>
-            <p id={dialogHelpId} className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-slate-800">
+            </details>
+            <p id={dialogHelpId} className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-slate-800">
               {compensatingReview
                 ? 'Canonical WILSY Founder compensating review: you are the original maker. This is not an independent review. Python EOS will require active Owner capacity, a separately assigned headcount decision permission, your acknowledgement and a documented reason.'
                 : 'EOS requires an independent reviewer. A request creator cannot approve or reject their own requisition merely by changing HR capacity. The canonical WILSY Owner compensating process is separate and explicitly governed.'}
             </p>
-            <form id="wilsy-headcount-decision-form" onSubmit={send} className="mt-5 space-y-5">
+            <form id="wilsy-headcount-decision-form" onSubmit={send} className="mt-3 space-y-3">
               <fieldset disabled={state.kind === 'PENDING'}>
                 <legend className="mb-2 text-sm font-bold text-slate-900">Your decision</legend>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-2 sm:grid-cols-2">
                   <label className={'flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 px-4 py-3 text-sm font-bold focus-within:ring-2 focus-within:ring-blue-800 ' +
                     (decision === 'APPROVE' ? 'border-emerald-700 bg-emerald-50 text-emerald-950' : 'border-slate-300 bg-white text-slate-800')}>
                     <input type="radio" name="headcount-decision" value="APPROVE" checked={decision === 'APPROVE'}
@@ -935,6 +938,24 @@ export function HeadcountIndependentDecision({
                   </label>
                 </div>
               </fieldset>
+              {compensatingReview && <label className="flex items-start gap-3 rounded-lg border border-blue-300 bg-blue-50 p-3 text-sm font-semibold leading-6 text-slate-950">
+                <input type="checkbox" checked={founderAcknowledged} disabled={state.kind==='PENDING'}
+                  onChange={event=>{setFounderAcknowledged(event.target.checked);keyRef.current=null;setState({kind:'IDLE',text:''});}}
+                  className="mt-1 h-4 w-4 shrink-0 accent-blue-800" />
+                I understand that I created this requisition and am making a Founder decision rather than an independent review. EOS will record my identity, decision and reason for audit.
+              </label>}
+              <label className="block text-sm font-bold text-slate-900" htmlFor="wilsy-headcount-decision-reason">
+                {decision === 'APPROVE' ? 'Reason for approval' : 'Reason for rejection'} <span aria-hidden="true">*</span>
+              </label>
+              <textarea id="wilsy-headcount-decision-reason" required minLength={1} maxLength={2000}
+                rows={4} value={reason} disabled={state.kind === 'PENDING'}
+                onChange={event => updateReason(event.target.value)}
+                aria-describedby="wilsy-headcount-decision-reason-help"
+                placeholder={decision === 'APPROVE' ? 'State the business rationale and what has been verified.' : 'Explain the concern and what must change before resubmission.'}
+                className="block min-h-24 w-full resize-y rounded-lg border border-slate-400 bg-white p-3 text-base font-medium text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-800 disabled:opacity-60"/>
+              <p id="wilsy-headcount-decision-reason-help" className="text-xs text-slate-600">
+                {compensatingReview?'At least 20 characters · ':''}{reason.length.toLocaleString()}/2,000 characters. Your reason will be recorded with the decision. Unresolved bracketed drafting instructions cannot be submitted.
+              </p>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                 <button type="button" aria-expanded={showSuggestions}
                   onClick={()=>setShowSuggestions(v=>!v)}
@@ -951,24 +972,6 @@ export function HeadcountIndependentDecision({
                   <p className="text-xs font-semibold text-slate-700">Selecting inserts an editable starting point, not verified evidence. Replace all bracketed prompts with your own documented findings before recording the decision.</p>
                 </div>}
               </div>
-              {compensatingReview && <label className="flex items-start gap-3 rounded-lg border border-blue-300 bg-blue-50 p-3 text-sm font-semibold leading-6 text-slate-950">
-                <input type="checkbox" checked={founderAcknowledged} disabled={state.kind==='PENDING'}
-                  onChange={event=>{setFounderAcknowledged(event.target.checked);keyRef.current=null;setState({kind:'IDLE',text:''});}}
-                  className="mt-1 h-4 w-4 shrink-0 accent-blue-800" />
-                I understand that I created this requisition and am making a Founder decision rather than an independent review. EOS will record my identity, decision and reason for audit.
-              </label>}
-              <label className="block text-sm font-bold text-slate-900" htmlFor="wilsy-headcount-decision-reason">
-                {decision === 'APPROVE' ? 'Reason for approval' : 'Reason for rejection'} <span aria-hidden="true">*</span>
-              </label>
-              <textarea id="wilsy-headcount-decision-reason" required minLength={1} maxLength={2000}
-                rows={4} value={reason} disabled={state.kind === 'PENDING'}
-                onChange={event => updateReason(event.target.value)}
-                aria-describedby="wilsy-headcount-decision-reason-help"
-                placeholder={decision === 'APPROVE' ? 'State the business rationale and what has been verified.' : 'Explain the concern and what must change before resubmission.'}
-                className="mt-[-12px] block min-h-28 w-full resize-y rounded-lg border border-slate-400 bg-white p-3 text-base font-medium text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-800 disabled:opacity-60"/>
-              <p id="wilsy-headcount-decision-reason-help" className="mt-[-12px] text-xs text-slate-600">
-                {compensatingReview?'At least 20 characters · ':''}{reason.length.toLocaleString()}/2,000 characters. Your reason will be recorded with the decision. Unresolved bracketed drafting instructions cannot be submitted.
-              </p>
               {containsHeadcountDecisionDraftInstructions(reason) && <p role="alert" className="mt-1 text-sm font-semibold text-red-800">Complete the bracketed evidence prompts in your own words before submitting this decision.</p>}
               {state.kind !== 'IDLE' && <p role={state.kind === 'ERROR' ? 'alert' : 'status'}
                 className={'rounded-lg border p-3 text-sm font-semibold leading-6 ' + (state.kind === 'ERROR'
@@ -976,7 +979,7 @@ export function HeadcountIndependentDecision({
                   : 'border-blue-200 bg-blue-50 text-blue-950')}>{state.text}</p>}
             </form>
           </div>
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:px-6">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
             <button type="button" onClick={closeDialog} disabled={state.kind === 'PENDING'}
               className="min-h-11 rounded-lg border border-slate-400 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-800 disabled:opacity-50">
               Cancel
@@ -999,7 +1002,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.4.3-DECISION-REASON-DRAFT-SAFETY
+ * VERSION: v3.4.4-TASK-FIRST-DECISION-REVIEW
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
