@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Sovereign Branded PDF Composition
- * VERSION: v1.2.0-WIDOW-ORPHAN-PAGINATION
+ * VERSION: v1.2.1-SECTION-KEEP-WITH-NEXT
  * AUTHORITY: WILSY OS Core Governance — presentation only
  * EPITOME: Reusable tenant-scoped letterhead, metadata, paginated sections and custody-neutral footer for EOS-owned records.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/artifacts/wilsyBrandedPdfComposer.js
  * COLLABORATION / OWNERSHIP: Official WILSY logo asset, jsPDF, HR, Legal, Finance, Projects and authorized document exports.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.2.0-WIDOW-ORPHAN-PAGINATION calculates metadata row position after pagination and rejects oversized rows, keeping brand layout and EOS custody semantics unchanged.
- * CHANGELOG: v1.2.0-WIDOW-ORPHAN-PAGINATION tightens repeated metadata and section spacing while retaining page guards, official brand artwork and readable body typography.\n
- * CHANGELOG: v1.2.0-WIDOW-ORPHAN-PAGINATION keeps short paragraphs intact across page boundaries, and ensures at least two continued lines for longer blocks.\n
+ * CHANGELOG: v1.2.1-SECTION-KEEP-WITH-NEXT calculates metadata row position after pagination and rejects oversized rows, keeping brand layout and EOS custody semantics unchanged.
+ * CHANGELOG: v1.2.1-SECTION-KEEP-WITH-NEXT tightens repeated metadata and section spacing while retaining page guards, official brand artwork and readable body typography.\n
+ * CHANGELOG: v1.2.1-SECTION-KEEP-WITH-NEXT keeps short paragraphs intact across page boundaries, and ensures at least two continued lines for longer blocks.\n
+ * CHANGELOG: v1.2.1-SECTION-KEEP-WITH-NEXT keeps section titles and at least two body lines together when moving to a new page.\n
  * HISTORICAL CHANGELOG: v1.0.0-ENTERPRISE-DOCUMENT-FOUNDATION established first-party branded document composition.\n * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: No external logos, requests or document persistence; confidential record stays in-memory until canonical EOS custody.
  * TENANT BOUNDARY: Caller supplies verified tenant-owned branding and exact record context; no inferred tenant values.
@@ -171,7 +172,12 @@ export const composeWilsyBrandedPdf = async (source) => {
     if (!section?.title || typeof section.text !== 'string') {
       throw new Error('WILSY_DOCUMENT_SECTION_INVALID');
     }
-    guard(34);
+    // Keep the section heading together with at least the first two lines of
+    // body text; a heading alone at the page foot is not an acceptable report.
+    pdf.setFont('helvetica','normal');
+    pdf.setFontSize(10);
+    const bodyLines = pdf.splitTextToSize(section.text, contentWidth);
+    guard(20 + 3 + Math.min(bodyLines.length,2) * 14.5);
     pdf.setFillColor(...NAVY);
     pdf.rect(PAGE_MARGIN, y - 10, 3, 19, 'F');
     textBlock(section.title, {size:11.5, leading:20, bold:true, color:NAVY, left:PAGE_MARGIN+12,width:contentWidth-12});
@@ -189,7 +195,7 @@ export const composeWilsyBrandedPdf = async (source) => {
 export default composeWilsyBrandedPdf;
 
 /* ARTIFACT: client/src/services/artifacts/wilsyBrandedPdfComposer.js
- * VERSION: v1.2.0-WIDOW-ORPHAN-PAGINATION
+ * VERSION: v1.2.1-SECTION-KEEP-WITH-NEXT
  * AUTHORITY BOUNDARY: Formatting only; no EOS business authority.
  * TENANT POSTURE: Exact caller-provided tenant and record context required.
  * FAIL-CLOSED POSTURE: Unavailable official artwork or invalid record context aborts document creation.
