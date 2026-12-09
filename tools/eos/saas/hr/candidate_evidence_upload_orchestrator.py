@@ -1,8 +1,22 @@
-"""Durable orchestration for streamed candidate-evidence multipart uploads.
+"""TITLE: WILSY Candidate Evidence Governed Provider-Neutral Upload Orchestrator
+VERSION: v1.1.0-EXACT-PROVIDER-EVIDENCE-ID
+AUTHORITY: Python EOS transactional candidate evidence custody.
+EPITOME: Persist upload attempt before provider initiation, store exact provider identity and verify bytes before governed custody.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_evidence_upload_orchestrator.py
+COLLABORATION / OWNERSHIP: Candidate evidence upload router, S3 storage, isolated synthetic storage and Mongo attempt registry.
+CERTIFICATION / UPDATE DATE: 2026-12-09
+CHANGELOG: v1.1.0-EXACT-PROVIDER-EVIDENCE-ID records the real storage port provider id for exact source custody, preserving S3 as default and requiring explicit synthetic scope separately.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Bytes remain within authorized provider custody, not the attempt ledger; no plaintext logs.
+TENANT BOUNDARY: Exact tenant, candidate, evidence version, and ingestion scope.
+AUTHORITY BOUNDARY: No independent employee admission, IAM or candidate stage authority.
+FINANCIAL AUTHORITY BOUNDARY: No financial operations.
+TRANSACTION BOUNDARY: Mongo attempt events committed outside provider calls and verified independently.
+FAIL-CLOSED POSTURE: Uncertain or missing provider confirmation cannot become registered custody.
 
-Mongo transactions are caller-owned and never span S3 network calls. The
-INITIATING attempt is committed before provider initiation; provider progress
-is committed after each accepted part. Uncertain outcomes remain explicit.
+Mongo transactions are caller-owned and never span network calls. Upload
+INITIATING is committed before provider access. Missing final confirmation
+remains an explicit unresolved state.
 """
 from __future__ import annotations
 
@@ -246,3 +260,11 @@ __all__ = [
     "CandidateEvidenceUploadOrchestrationError",
     "CandidateEvidenceUploadOrchestrator",
 ]
+
+# ARTIFACT: tools/eos/saas/hr/candidate_evidence_upload_orchestrator.py
+# VERSION: v1.1.0-EXACT-PROVIDER-EVIDENCE-ID
+# AUTHORITY BOUNDARY: Existing EOS authorized upstream transactions only.
+# TENANT POSTURE: Exact tenant scoped existing attempt record and storage.
+# FAIL-CLOSED POSTURE: No custody is claimed without verified provider evidence.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
