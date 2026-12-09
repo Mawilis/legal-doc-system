@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR Screening Report Accessibility Anti-Regression Contract
- * VERSION: v1.1.1-VITEST-SOURCE-PATH-CORRECTION
+ * VERSION: v1.1.2-SCREENING-INTRINSIC-LAYOUT-CONTRACT
  * AUTHORITY: WILSY OS frontend release checks
  * EPITOME: Prevent white-on-light report heading, uppercase help, and manual candidate-name regression.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, protected-name EOS reader and shared design system.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.1.1-VITEST-SOURCE-PATH-CORRECTION adds compact header, semantic color and radio-choice size checks, as well as sentence-case reviewer guidance anti-regression.
+ * CHANGELOG: v1.1.2-SCREENING-INTRINSIC-LAYOUT-CONTRACT checks the current nonshrinking screening form, intrinsic role summary and radio dimensions independently of declaration order while retaining compact typography and source identity gates.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Source-only checks; no candidate information or live requests.
  * TENANT BOUNDARY: Candidate display names remain authorized EOS projections.
@@ -37,9 +37,19 @@ describe('screening report UX and protected identity anti-regressions', () => {
     // The final override must win against earlier legacy modal typography.
     expect(source).toContain('.wilsyScreeningDecision>header h2{font-size:18px!important');
     expect(source).toContain('.wilsyScreeningDecision>header>div>span{font-size:11px!important');
-    expect(source).toContain('.wilsyScreeningDecision .screeningContext{padding:6px 10px!important');
-    expect(source).toContain('.wilsyScreeningDecision .screeningContext span{font-size:12px!important');
-    expect(source).toContain("background:#e4ecf7!important");
+    const rules = (selector) => {
+      const blocks = [...source.matchAll(/([^{}]+)\{([^{}]+)\}/g)];
+      return blocks.filter(([, key]) => key.trim() === selector).map(([, , body]) => body);
+    };
+    const context = rules('.wilsyScreeningDecision .screeningContext').at(-1);
+    expect(context).toBeDefined();
+    expect(context).toContain('padding:6px 10px!important');
+    expect(context).toContain('min-height:34px!important');
+    expect(context).toContain('flex-wrap:wrap!important');
+    const stage = rules('.wilsyScreeningDecision .screeningContext span').at(-1);
+    expect(stage).toContain('font-size:12px!important');
+    expect(stage).toContain('background:#e4ecf7!important');
+    expect(source).toContain('.wilsyScreeningDecision>form>*{flex:0 0 auto!important');
   });
 
   it('keeps the three colored outcomes compact without changing source decisions', () => {
@@ -75,7 +85,7 @@ describe('screening report UX and protected identity anti-regressions', () => {
 });
 
 // ARTIFACT: client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
-// VERSION: v1.1.1-VITEST-SOURCE-PATH-CORRECTION
+// VERSION: v1.1.2-SCREENING-INTRINSIC-LAYOUT-CONTRACT
 // AUTHORITY BOUNDARY: Static UX contract only; browser contrast acceptance is separate.
 // TENANT POSTURE: No synthetic or real PII projected.
 // FAIL-CLOSED POSTURE: Heading and identity regressions fail the build gate.
