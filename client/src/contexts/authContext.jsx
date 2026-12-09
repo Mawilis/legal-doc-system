@@ -5,15 +5,16 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authoritative Browser Authentication Context
- * VERSION: v58.7.0-GOVERNED-OWNER-CAPACITY-SELECTION
+ * VERSION: v58.8.0-TRANSIENT-SESSION-RELIABILITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Represents server-issued authentication and MFA challenge state
  *          without fabricating tenant, role, permission, or enrollment truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/contexts/authContext.jsx
  * COLLABORATION / OWNERSHIP: Python EOS auth_router owns credential/MFA truth;
  *                            this context owns browser projection and navigation state.
- * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: 2026-11-27 v58.7.0-GOVERNED-OWNER-CAPACITY-SELECTION admits only EOS-listed Owner capacity in the explicit Owner sign-in group, reusing selected-membership MFA, exact workspace readback, refresh and revocation. HR choices remain independently filtered; no IAM grant is created.
+ * CERTIFICATION / UPDATE DATE: 2026-12-09
+ * CHANGELOG: 2026-12-09 v58.8.0-TRANSIENT-SESSION-RELIABILITY gives authenticated global login and EOS refresh an explicit 45-second transport budget; retryable 502/503/504, timeout or network errors no longer falsely declare a previously authenticated session revoked. Protected requests still fail, prior bearers cannot become new authority, and definitive denial/scope mismatch still invalidates. No IAM or credential changes.
+ * HISTORICAL CHANGELOG: 2026-11-27 v58.7.0-GOVERNED-OWNER-CAPACITY-SELECTION admits only EOS-listed Owner capacity in the explicit Owner sign-in group, reusing selected-membership MFA, exact workspace readback, refresh and revocation. HR choices remain independently filtered; no IAM grant is created.
  * CHANGELOG: 2026-11-27 v58.6.3-EXACT-GLOBAL-TENANT-MFA-BINDING binds Global Principal MFA session promotion to both exact EOS-selected business role and tenant ID before any bearer persistence.
  * CHANGELOG: 2026-11-27 v58.6.2-GLOBAL-TENANT-REFRESH-CONTINUITY retains a non-authoritative global tenant logout-origin marker after same-identity/capacity bootstrap refresh and credential rotation; fresh authority is still EOS verified.
  * CHANGELOG: 2026-11-27 v58.6.1-GLOBAL-TENANT-SESSION-REVOCATION routes explicitly selected Global Principal tenant logout to the existing exact-session EOS global revocation endpoint, without altering authority or legacy signout.
@@ -1121,6 +1122,7 @@ export const AuthProvider = ({ children }) => {
         if (!refreshToken) throw new Error('SESSION_REFRESH_CREDENTIAL_REQUIRED');
         const response = await api.post('/auth/global/refresh', { refresh_token: refreshToken }, {
           skipAuth: true, skipAuthRedirect: true, headers: { Authorization: '' },
+          timeout: 45000,
         });
         ensureCurrent(epoch);
         const data = response?.data || {};
@@ -1166,12 +1168,21 @@ export const AuthProvider = ({ children }) => {
         setSessionGeneration((generation) => generation + 1);
         return data.access_token;
       } catch (failure) {
+        // Transport timeouts and 5xx do not prove EOS revoked credentials.
+        // Preserve last verified presentation; the protected request still
+        // fails closed and no token gains refreshed authority.
+        const transient = !failure?.response
+          || [502, 503, 504].includes(failure?.response?.status);
         if (mountedRef.current && epoch === authEpochRef.current) {
-          invalidateSession();
-          setAuthStage(AUTH_STATES.IDLE);
-          setLoading(false);
-          setError('SESSION_EXPIRED');
-          emitAuthState(AUTH_STATES.IDLE);
+          if (transient) {
+            setError('SESSION_REFRESH_SOURCE_UNAVAILABLE');
+          } else {
+            invalidateSession();
+            setAuthStage(AUTH_STATES.IDLE);
+            setLoading(false);
+            setError('SESSION_EXPIRED');
+            emitAuthState(AUTH_STATES.IDLE);
+          }
         }
         throw failure;
       } finally {
@@ -1325,7 +1336,7 @@ export const AuthProvider = ({ children }) => {
     setAuthStage(AUTH_STATES.PRIMARY_AUTHENTICATING);
     try {
       const response = await api.post('/auth/global/login', { email, password }, {
-        skipAuth: true, skipAuthRedirect: true,
+        skipAuth: true, skipAuthRedirect: true, timeout: 45000,
       });
       ensureCurrent(epoch);
       const data = response?.data || {};
@@ -1662,7 +1673,7 @@ export default AuthContext;
 
 /**
  * ARTIFACT: client/src/contexts/authContext.jsx
- * VERSION: v58.7.0-GOVERNED-OWNER-CAPACITY-SELECTION
+ * VERSION: v58.8.0-TRANSIENT-SESSION-RELIABILITY
  * AUTHORITY BOUNDARY: browser projection only; workspace branding is exact D21B7 presentation provenance, workspace firstName/lastName are descriptive authenticated-person projection, and workspace legalPermissions are presentation provenance from Python EOS; none is browser authorization authority and Python EOS owns authentication/authorization/branding truth
  * TENANT POSTURE: authenticated tenant must match the discovered server-issued tenant and any non-null D21B7 branding tenant must match that exact workspace tenant
  * FAIL-CLOSED POSTURE: unrecognized/incomplete workspace responses, absent/malformed/foreign branding, malformed principal names, and malformed/duplicate/unknown legalPermissions fail closed; explicit branding null is authoritative no-branding, legacy branding aliases are removed, optional names are never inferred, and absent legalPermissions retains legacy role-baseline presentation only
