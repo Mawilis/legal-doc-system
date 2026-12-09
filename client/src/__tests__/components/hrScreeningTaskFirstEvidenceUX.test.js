@@ -15,9 +15,8 @@
  */
 import {describe,it,expect} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
 
-const source = readFileSync(fileURLToPath(new URL('../../components/hr/HrDashboard.jsx', import.meta.url)), 'utf8');
+const source = readFileSync('src/components/hr/HrDashboard.jsx', 'utf8');
 
 describe('screening evidence first interaction', () => {
   it('keeps the task and mandatory document reachable within a bounded modal scrollport', () => {
