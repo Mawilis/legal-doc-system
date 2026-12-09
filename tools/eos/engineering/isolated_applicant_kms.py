@@ -19,10 +19,35 @@ FAIL-CLOSED POSTURE: Missing scope or tampered ciphertext is denied.
 from __future__ import annotations
 
 import json
+import os
 import secrets
+from urllib.parse import urlparse
 
 from botocore.exceptions import ClientError
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+
+def isolated_applicant_crypto_admitted(environ: dict[str, str] | None = None) -> bool:
+    """Require a disposable HR browser runtime; never a generic test or production host."""
+    env = os.environ if environ is None else environ
+    try:
+        mongo = urlparse(env.get("MONGODB_URI", ""))
+        return (
+            env.get("WILSY_HR_APPLICANT_KMS_PROVIDER") == "ISOLATED_AESGCM"
+            and env.get("WILSY_ENGINEERING_MANAGED_HR") == "1"
+            and env.get("WILSY_ENGINEERING_TEST_MODE") == "isolated"
+            and env.get("WILSY_ENV") == "test"
+            and env.get("ENV") == "development"
+            and mongo.scheme == "mongodb"
+            and mongo.hostname in ("127.0.0.1", "localhost")
+            and mongo.path.startswith("/wilsy_l8_8m_r3_engineering_")
+            and mongo.username is None and mongo.password is None
+            and env.get("AWS_EC2_METADATA_DISABLED") == "true"
+            and env.get("AWS_SHARED_CREDENTIALS_FILE") == os.devnull
+            and env.get("AWS_CONFIG_FILE") == os.devnull
+        )
+    except (ValueError, TypeError):
+        return False
 
 
 class IsolatedApplicantKms:
