@@ -1,12 +1,12 @@
 """
 TITLE: WILSY OS HR Protected Applicant Production Release Gate
-VERSION: v1.4.0-PROTECTED-DB-AND-SECURITY-GROUP-GATE
+VERSION: v1.4.1-SECRET-OVERRIDE-RESISTANCE
 AUTHORITY: WILSY OS production release engineering; read-only verification.
 EPITOME: Reject deployment when the chosen ECS runtime lacks durable applicant KMS identity, role isolation or a running service.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS HR protected applicant registry; AWS KMS, IAM, ECS.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.4.0-PROTECTED-DB-AND-SECURITY-GROUP-GATE rejects plaintext database credentials, missing managed-secrets injection and world-open security-group ingress in addition to private ECS routes.
+CHANGELOG: v1.4.1-SECRET-OVERRIDE-RESISTANCE rejects secret injection that overrides the audited KMS key, region, or environment designation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No applicant record access, tokens, secret values, key plaintext or document bytes; only whitelisted release states.
 TENANT BOUNDARY: Runtime task must not enable disposable isolated test crypto.
@@ -26,7 +26,7 @@ KEY_ENV = "WILSY_HR_APPLICANT_KMS_KEY_ID"
 DISPOSABLE = {"WILSY_ENGINEERING_MANAGED_HR", "WILSY_ENGINEERING_TEST_MODE"}
 KMS_KEY_ARN = re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[0-9a-f-]{36}$")
 _ALLOWED_ENV = {KEY_ENV, "AWS_REGION", "WILSY_ENV", "WILSY_HR_APPLICANT_KMS_PROVIDER"}
-VERSION = "v1.4.0-PROTECTED-DB-AND-SECURITY-GROUP-GATE"
+VERSION = "v1.4.1-SECRET-OVERRIDE-RESISTANCE"
 
 
 def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str) -> list[str]:
@@ -51,6 +51,12 @@ def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str)
     secret_names = [secret.get("name") for secret in item.get("secrets", [])]
     if len(secret_names) != len(set(secret_names)):
         failures.append("DUPLICATE_SECRET_NAME")
+    # ECS can inject secrets after plain environment values. A secret with the
+    # same name could silently override the audited key, region or env label.
+    if set(names).intersection(secret_names):
+        failures.append("ENVIRONMENT_SECRET_NAME_COLLISION")
+    if any(key in secret_names for key in (KEY_ENV, "WILSY_ENV", "AWS_REGION")):
+        failures.append("RELEASE_IDENTITY_SECRET_OVERRIDE")
     if "MONGODB_URI" not in secret_names:
         failures.append("DATABASE_URI_SECRET_NOT_MOUNTED")
     for secret in item.get("secrets", []):
@@ -283,7 +289,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_release_gate.py
-# VERSION: v1.4.0-PROTECTED-DB-AND-SECURITY-GROUP-GATE
+# VERSION: v1.4.1-SECRET-OVERRIDE-RESISTANCE
 # AUTHORITY BOUNDARY: Read-only release checks; no service or IAM mutation.
 # TENANT POSTURE: Rejects temporary test providers and region/key substitutions.
 # FAIL-CLOSED POSTURE: All missing task, service, IAM or key conditions deny promotion.
