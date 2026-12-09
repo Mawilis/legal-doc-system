@@ -1,0 +1,141 @@
+"""
+TITLE: WILSY OS HR Protected Applicant Production Release Gate
+VERSION: v1.0.0-APPLICANT-KMS-RUNTIME-RELEASE-GATE
+AUTHORITY: WILSY OS production release engineering; read-only verification.
+EPITOME: Reject deployment when the chosen ECS runtime lacks durable applicant KMS identity, role isolation or a running service.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_release_gate.py
+COLLABORATION / OWNERSHIP: EOS HR protected applicant registry; AWS KMS, IAM, ECS.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.0.0-APPLICANT-KMS-RUNTIME-RELEASE-GATE checks deployed ECS service, task role, exact KMS ARN, key state and independently simulated crypto grants; never installs them implicitly.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No applicant record access, tokens, secret values, key plaintext or document bytes; only whitelisted release states.
+TENANT BOUNDARY: Runtime task must not enable disposable isolated test crypto.
+AUTHORITY BOUNDARY: Read-only AWS preflight; no IAM, ECS, KMS or database mutation.
+FINANCIAL AUTHORITY BOUNDARY: No purchasing, budgeting or financial execution.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from typing import Any
+
+REGION = "af-south-1"
+KEY_ENV = "WILSY_HR_APPLICANT_KMS_KEY_ID"
+DISPOSABLE = {"WILSY_ENGINEERING_MANAGED_HR", "WILSY_ENGINEERING_TEST_MODE"}
+KMS_KEY_ARN = re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[0-9a-f-]{36}$")
+_ALLOWED_ENV = {KEY_ENV, "AWS_REGION", "WILSY_ENV", "WILSY_HR_APPLICANT_KMS_PROVIDER"}
+VERSION = "v1.0.0-APPLICANT-KMS-RUNTIME-RELEASE-GATE"
+
+
+def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str) -> list[str]:
+    """Deterministic pure check; does not read secret values or applicant records."""
+    failures: list[str] = []
+    matching = [c for c in task.get("containerDefinitions", []) if c.get("name") == container]
+    if len(matching) != 1:
+        return ["HR_CONTAINER_NOT_UNIQUE"]
+    item = matching[0]
+    names = [e.get("name") for e in item.get("environment", [])]
+    if len(names) != len(set(names)):
+        failures.append("DUPLICATE_ENVIRONMENT_VARIABLE")
+    env = {x.get("name"): x.get("value") for x in item.get("environment", []) if x.get("name") in _ALLOWED_ENV}
+    if env.get(KEY_ENV) != key_arn or not KMS_KEY_ARN.fullmatch(str(key_arn)):
+        failures.append("APPLICANT_KMS_KEY_NOT_PINNED")
+    if env.get("AWS_REGION") != REGION:
+        failures.append("APPLICANT_KMS_REGION_MISSING")
+    if env.get("WILSY_HR_APPLICANT_KMS_PROVIDER"):
+        failures.append("DISPOSABLE_CRYPTO_PROVIDER_PRESENT")
+    if any(name in names for name in DISPOSABLE):
+        failures.append("ENGINEERING_ISOLATION_FLAG_PRESENT")
+    if env.get("WILSY_ENV") in ("test", "development", "isolated"):
+        failures.append("NONPRODUCTION_ENVIRONMENT_IDENTITY")
+    if not task.get("taskRoleArn"):
+        failures.append("HR_TASK_ROLE_MISSING")
+    if not task.get("executionRoleArn"):
+        failures.append("HR_EXECUTION_ROLE_MISSING")
+    return failures
+
+
+def evaluate_service(description: dict[str, Any], running_tasks: list[dict[str, Any]]) -> list[str]:
+    reasons = []
+    if description.get("status") != "ACTIVE":
+        reasons.append("HR_SERVICE_NOT_ACTIVE")
+    if description.get("desiredCount", 0) < 1:
+        reasons.append("HR_SERVICE_DESIRED_COUNT_ZERO")
+    if description.get("runningCount", 0) < 1:
+        reasons.append("HR_SERVICE_HAS_NO_RUNNING_TASK")
+    if not any(t.get("lastStatus") == "RUNNING" and t.get("healthStatus") == "HEALTHY" for t in running_tasks):
+        reasons.append("HR_RUNTIME_HEALTH_NOT_VERIFIED")
+    return reasons
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Read-only HR candidate-identity production release gate")
+    parser.add_argument("--cluster", required=True)
+    parser.add_argument("--service", required=True)
+    parser.add_argument("--container", default="python-eos")
+    parser.add_argument("--kms-key-arn", required=True)
+    parser.add_argument("--region", default=REGION)
+    args = parser.parse_args()
+    if args.region != REGION or not KMS_KEY_ARN.fullmatch(args.kms_key_arn):
+        print("HR_PRODUCTION_GATE_DENIED: INVALID_REGION_OR_KEY_IDENTIFIER")
+        return 2
+    import boto3
+
+    ecs = boto3.client("ecs", region_name=args.region)
+    kms = boto3.client("kms", region_name=args.region)
+    iam = boto3.client("iam")
+    failures: list[str] = []
+    services = ecs.describe_services(cluster=args.cluster, services=[args.service]).get("services", [])
+    if len(services) != 1:
+        print("HR_PRODUCTION_GATE_DENIED: HR_SERVICE_NOT_FOUND")
+        return 1
+    service = services[0]
+    arn = service.get("taskDefinition")
+    if not arn:
+        print("HR_PRODUCTION_GATE_DENIED: TASK_DEFINITION_UNAVAILABLE")
+        return 1
+    task = ecs.describe_task_definition(taskDefinition=arn)["taskDefinition"]
+    failures.extend(audit_task_definition(task, container=args.container, key_arn=args.kms_key_arn))
+    task_arns = ecs.list_tasks(cluster=args.cluster, serviceName=args.service, desiredStatus="RUNNING").get("taskArns", [])
+    running = ecs.describe_tasks(cluster=args.cluster, tasks=task_arns).get("tasks", []) if task_arns else []
+    failures.extend(evaluate_service(service, running))
+    metadata = kms.describe_key(KeyId=args.kms_key_arn)["KeyMetadata"]
+    if metadata.get("KeyState") != "Enabled" or metadata.get("KeyUsage") != "ENCRYPT_DECRYPT" or metadata.get("KeyManager") != "CUSTOMER":
+        failures.append("HR_APPLICANT_KMS_KEY_UNUSABLE")
+    # Principal simulation checks possession, but key policies/grants and runtime
+    # network conditions must still be accepted by actual protected reads.
+    role_arn = task.get("taskRoleArn", "")
+    if role_arn:
+        permission = iam.simulate_principal_policy(
+            PolicySourceArn=role_arn,
+            ActionNames=["kms:Encrypt", "kms:Decrypt"],
+            ResourceArns=[args.kms_key_arn],
+            ContextEntries=[{
+                "ContextKeyName": "kms:EncryptionContext:schema",
+                "ContextKeyValues": ["wilsy.hr.applicant_profile.v1"],
+                "ContextKeyType": "string",
+            }],
+        )
+        for item in permission.get("EvaluationResults", []):
+            if item.get("EvalDecision") != "allowed":
+                failures.append("HR_TASK_ROLE_KMS_PERMISSION_DENIED")
+                break
+    result = "HR_PRODUCTION_GATE_PASS" if not failures else "HR_PRODUCTION_GATE_DENIED"
+    print(json.dumps({"status":result, "reasons":sorted(set(failures)),
+                      "taskDefinition":arn, "keyState":metadata.get("KeyState"),
+                      "runningTaskCount":len(running)}, sort_keys=True))
+    return 0 if not failures else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+# ARTIFACT: tools/eos/deployment/hr_screening_release_gate.py
+# VERSION: v1.0.0-APPLICANT-KMS-RUNTIME-RELEASE-GATE
+# AUTHORITY BOUNDARY: Read-only release checks; no service or IAM mutation.
+# TENANT POSTURE: Rejects temporary test providers and region/key substitutions.
+# FAIL-CLOSED POSTURE: All missing task, service, IAM or key conditions deny promotion.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
