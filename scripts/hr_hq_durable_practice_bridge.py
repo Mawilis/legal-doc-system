@@ -1,13 +1,13 @@
 """
 TITLE: WILSY HQ Durable HR Practice Local Bridge
-VERSION: v1.0.0-HQ-ISOLATED-COMPANY-BRIDGE
+VERSION: v1.1.0-SCREENING-READY-HQ-COMPANY
 AUTHORITY: Existing canonical local EOS Founder authorization; operator-owned isolated launcher.
 EPITOME: Start and select a separate durable HR company inside the existing HQ
          without restarting the Founder gateway or touching the legacy company.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_hq_durable_practice_bridge.py
 COLLABORATION / OWNERSHIP: Founder Engineering console and canonical managed HR runner.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-HQ-ISOLATED-COMPANY-BRIDGE adds a loopback-only, nonce-bound bridge with fresh EOS Owner authorization on every operation; owns only its newly launched child and its private descriptor.
+CHANGELOG: v1.1.0-SCREENING-READY-HQ-COMPANY requests the synthetic governed Screening entry on each new durable company and requires exact verified stage, revision, applicant identity and application evidence before admitting its iframe.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No secrets in the public discovery manifest, no token logging, no redirect or proxy forwarding.
 TENANT BOUNDARY: Canonical local Founder authorization and one new UUID synthetic practice company.
@@ -112,6 +112,15 @@ def read_descriptor(path: Path, revision: str) -> dict:
                    or not actors[role].get("principal_id") for role in ROLES)
             or actors[ROLES[0]]["principal_id"] == actors[ROLES[1]]["principal_id"]):
         reject("HQ_BRIDGE_DESCRIPTOR_UNVERIFIED")
+    screening = data.get("screening_entry")
+    if (not isinstance(screening, dict)
+            or not re.fullmatch(r"CND-[A-F0-9]{32}", str(screening.get("candidate_id", "")))
+            or not re.fullmatch(r"REQ-[A-F0-9]{24}", str(screening.get("requisition_id", "")))
+            or screening.get("stage") != "SCREENING" or screening.get("revision") != 2
+            or screening.get("application_evidence_verified") is not True
+            or screening.get("protected_identity_verified") is not True
+            or screening.get("screening_decision_recorded") is not False):
+        reject("HQ_BRIDGE_SCREENING_ENTRY_UNVERIFIED")
     return data
 
 
@@ -140,7 +149,8 @@ class Practice:
             except (OSError, ValueError, TypeError, KeyError, HTTPException):
                 return {**result, "status": "FAILED"}, None
             return {**result, "status": "READY", "origin": data["origin"],
-                    "roles": list(ROLES), "protected_identity_route_verified": True}, data
+                    "roles": list(ROLES), "protected_identity_route_verified": True,
+                    "screening_entry": data["screening_entry"]}, data
 
     def start(self):
         with self.lock:
@@ -163,6 +173,7 @@ class Practice:
                 AWS_CONFIG_FILE=os.devnull, WILSY_ENGINEERING_MANAGED_HR="1",
                 WILSY_ENGINEERING_PYTHON=sys.executable,
                 WILSY_ENGINEERING_SOURCE_REVISION=self.revision,
+                WILSY_ENGINEERING_PREPARE_SCREENING="1",
                 WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE=str(self.descriptor),
                 PYTHONPATH=str(ROOT),
             )
@@ -294,7 +305,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_hq_durable_practice_bridge.py
-# VERSION: v1.0.0-HQ-ISOLATED-COMPANY-BRIDGE
+# VERSION: v1.1.0-SCREENING-READY-HQ-COMPANY
 # AUTHORITY BOUNDARY: Canonical local Owner check on every protected action.
 # TENANT POSTURE: Only a new owned synthetic company.
 # FAIL-CLOSED POSTURE: Missing source, identity, nonce or scope denies readiness.
