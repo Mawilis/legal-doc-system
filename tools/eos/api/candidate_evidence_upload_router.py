@@ -6,14 +6,15 @@ EPITOME: Streams tenant-scoped candidate and offer evidence, verifies provider
          proof of candidate identity or accepted employment.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_evidence_upload_router.py
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api; consumed by authenticated candidate and offer workflows.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG:
+  v1.1.0-ISOLATED-CIPHER-CUSTODY-GATE — Enables explicitly scoped synthetic encrypted binary custody with externally held local key only in the engineering test runtime; normal tenants retain verified S3/KMS and IAM checks unchanged.
   v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY — Resolve missing local candidate-evidence storage from the verified AWS nonproduction CloudFormation stack, without production fallback, cross-account KMS binding, partial-env substitution, or tenant-IAM bypass.
   v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY — Corrects the release marker so the header, current changelog and end seal agree exactly; transport and authority behavior are unchanged.
   v1.0.1-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY-TYPE-CERT — Repeats the signed-offer id guard inside the transaction closure so the exact offer scope is statically and dynamically non-null before registry lookup; tenant authorization, evidence transport, custody and failure semantics are unchanged.
   v1.0.0-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY — Adds exact-WILSY platform-employer IAM pairs for evidence upload/read while retaining customer HR entitlement gates and source-owned custody behavior.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
-SECURITY / PRIVACY POSTURE: Evidence bytes use configured KMS-backed S3 custody; downloads require authenticated tenant IAM, verify content, and disable browser caching. Logs and responses exclude raw contents.
+SECURITY / PRIVACY POSTURE: Production evidence bytes use KMS-backed S3. Synthetic managed HR test evidence may use separately enabled AES-GCM Mongo ciphertext with owner-only external key; authenticated exact-tenant reads verify content and disable browser caching. Logs and responses exclude raw contents.
 TENANT BOUNDARY: Candidate, offer, attempt, evidence, and provider references are bound to the exact authenticated tenant. Platform-employer pairs are selected only for canonical WILSY.
 AUTHORITY BOUNDARY: Customer HR evidence access requires exact-tenant HR entitlement and tenant IAM. Canonical WILSY evidence operations use separately assigned platform-employer capability through the same EOS resolver. Evidence custody is not identity proof; offer acceptance and employee admission remain blocked pending candidate identity binding.
 FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, execution, settlement, or commercial entitlement authority.
