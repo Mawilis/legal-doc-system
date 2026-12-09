@@ -1,7 +1,7 @@
 """WILSY HR screening identity route: exact tenant and protected name contract.
 
 TITLE: WILSY HR Screening Identity Source Tests
-VERSION: v1.0.0-EXACT-CANDIDATE-PROTECTED-NAME
+VERSION: v1.0.1-READONLY-PROTECTED-NAME
 AUTHORITY: EOS authenticated screening identity contract
 EPITOME: Prove the new endpoint only projects two protected name fields and
          source-owned principal capacity, denying absent identity rather than
@@ -9,7 +9,7 @@ EPITOME: Prove the new endpoint only projects two protected name fields and
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_identity_source.py
 COLLABORATION / OWNERSHIP: hiring_lifecycle_router, profile registry and tenant IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-EXACT-CANDIDATE-PROTECTED-NAME adds source and denial regressions.
+CHANGELOG: v1.0.1-READONLY-PROTECTED-NAME adds source and denial regressions.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic only; no real applicant data.
 TENANT BOUNDARY: Exact session tenant controls candidate and encrypted profile lookups.
@@ -66,7 +66,7 @@ def _context(username="Reviewed Operator"):
 
 def test_screening_identity_returns_only_bounded_profile_names(monkeypatch):
     monkeypatch.setattr(module, "get_database", lambda: object())
-    monkeypatch.setattr(module, "_profile_registry", lambda db: FakeProfile())
+    monkeypatch.setattr(module, "_profile_registry", lambda db, *, initialize_indexes: FakeProfile() if initialize_indexes is False else None)
     monkeypatch.setattr(
         module, "_transaction",
         lambda callback, **kwargs: callback(FakeRegistry(), object()),
@@ -85,7 +85,7 @@ def test_screening_identity_returns_only_bounded_profile_names(monkeypatch):
 
 def test_screening_identity_denies_absent_reviewer_name(monkeypatch):
     monkeypatch.setattr(module, "get_database", lambda: object())
-    monkeypatch.setattr(module, "_profile_registry", lambda db: FakeProfile())
+    monkeypatch.setattr(module, "_profile_registry", lambda db, *, initialize_indexes: FakeProfile() if initialize_indexes is False else None)
     monkeypatch.setattr(
         module, "_transaction",
         lambda callback, **kwargs: callback(FakeRegistry(), object()),
@@ -99,7 +99,7 @@ def test_screening_identity_denies_absent_reviewer_name(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr_screening_identity_source.py
-# VERSION: v1.0.0-EXACT-CANDIDATE-PROTECTED-NAME
+# VERSION: v1.0.1-READONLY-PROTECTED-NAME
 # AUTHORITY BOUNDARY: Tests only; no IAM mutation.
 # TENANT POSTURE: Synthetic exact-scope contract.
 # FAIL-CLOSED POSTURE: Missing names do not become printable identities.
