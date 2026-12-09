@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Compact Screening UX Protected Local Adoption
-VERSION: v1.0.0-SCREENING-UX-SCOPED-THREE-WAY-PRESERVATION
+VERSION: v1.0.1-SCREENING-UX-DECLARED-JSX-PARSER
 AUTHORITY: Local operator-executed, reviewed GitHub HR UX branch.
 EPITOME: Apply only compact screening modal styles and reviewer custody copy without overwriting local work.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_compact_screening_ux_sync.py
 COLLABORATION / OWNERSHIP: Canonical HR dashboard, exact reviewed Git source.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-SCREENING-UX-SCOPED-THREE-WAY-PRESERVATION introduces scoped, atomic UX-only reconciliation with protected backup, source marker and optional JSX parse.
+CHANGELOG: v1.0.1-SCREENING-UX-DECLARED-JSX-PARSER uses the declared client Babel Core JSX parser without network installation; preserves scoped atomic reconciliation, protected backup and mandatory syntax verification.
 COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Local source-only patch; no private records or passwords read.
 TENANT BOUNDARY: EOS authorization and tenant routes untouched.
@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import tempfile
 
+
 TARGET = Path("client/src/components/hr/HrDashboard.jsx")
 REVIEWED_VERSION = "v4.81.0-COMPACT-SCREENING-DECISION-SURFACE"
 MARKER = "/* HR screening work-first contract:"
@@ -34,10 +35,12 @@ REVISED_COPY = ('<small className="screeningCustodyGuidance">Reviewer-authored r
 
 
 def fail(reason: str) -> None:
+    """Stop with a structured local integration error before replacement."""
     raise SystemExit("WILSY_COMPACT_SCREENING_STOP: " + reason)
 
 
 def get_reviewed_source() -> str:
+    """Read the fetched reviewed dashboard; never change Git or EOS state."""
     process = subprocess.run(
         ["git", "show", "FETCH_HEAD:" + TARGET.as_posix()],
         capture_output=True, text=True,
@@ -47,7 +50,63 @@ def get_reviewed_source() -> str:
     return process.stdout
 
 
+def verify_jsx(source: str) -> None:
+    """Parse candidate source locally before any write; no EOS or tenant access.
+
+    Uses the explicitly declared client Babel Core dependency. No package
+    installation, application import, Babel configuration or plugin execution
+    is permitted by this syntax gate. Missing tooling and invalid syntax
+    both stop before source replacement.
+    """
+    node = shutil.which("node")
+    if node is None:
+        fail("NODE_RUNTIME_MISSING; NO_FILES_CHANGED")
+    client = Path("client").resolve()
+    babel = client / "node_modules" / "@babel" / "core"
+    if not (babel / "package.json").is_file():
+        fail("DECLARED_BABEL_CORE_MISSING; NO_FILES_CHANGED")
+    parser_program = """
+const fs = require('node:fs');
+let babel;
+try {
+  babel = require(process.argv[1]);
+  if (typeof babel.parseSync !== 'function') process.exit(2);
+} catch {
+  process.exit(2);
+}
+try {
+  const ast = babel.parseSync(fs.readFileSync(process.argv[2], 'utf8'), {
+    filename: 'HrDashboard.jsx',
+    babelrc: false,
+    configFile: false,
+    sourceType: 'module',
+    parserOpts: { plugins: ['jsx'] }
+  });
+  if (!ast || ast.type !== 'File') process.exit(3);
+} catch {
+  process.exit(3);
+}
+"""
+    with tempfile.TemporaryDirectory(prefix="wilsy-screening-compact-") as tmpdir:
+        scratch = Path(tmpdir) / TARGET.name
+        scratch.write_text(source, encoding="utf-8")
+        try:
+            check = subprocess.run(
+                [node, "-e", parser_program, str(babel), str(scratch)],
+                cwd=client, capture_output=True, text=True, timeout=60,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            fail("JSX_PARSER_EXECUTION_FAILED; NO_FILES_CHANGED")
+        if check.returncode == 2:
+            fail("DECLARED_BABEL_CORE_UNAVAILABLE; NO_FILES_CHANGED")
+        if check.returncode == 3:
+            fail("JSX_PARSE_REJECTED; NO_FILES_CHANGED")
+        if check.returncode:
+            fail("JSX_PARSER_EXECUTION_FAILED; NO_FILES_CHANGED")
+
+
 def main() -> None:
+    """Adopt only reviewed screening styles and guidance; no business mutations."""
     if not Path("AGENTS.md").is_file() or not TARGET.is_file():
         fail("EXECUTE_FROM_REPOSITORY_ROOT")
     original = TARGET.read_text()
@@ -104,23 +163,15 @@ def main() -> None:
     if TARGET.read_text() != original:
         fail("CONCURRENT_LOCAL_CHANGE")
 
-    with tempfile.TemporaryDirectory(prefix="wilsy-screening-compact-") as tmpdir:
-        scratch = Path(tmpdir) / TARGET.name
-        scratch.write_text(updated)
-        candidates = [
-            Path("client/node_modules/.bin/esbuild"),
-            Path("node_modules/.bin/esbuild"),
-        ]
-        parser = next((item.resolve() for item in candidates if item.is_file()), None)
-        if parser is None:
-            fail("JSX_PARSER_MISSING; NO_FILES_CHANGED")
-        check = subprocess.run(
-            [str(parser), str(scratch), "--loader:.jsx=jsx",
-             "--outfile=" + str(Path(tmpdir) / "parsed.js")],
-            capture_output=True, text=True,
-        )
-        if check.returncode:
-            fail("JSX_PARSE_REJECTED; NO_FILES_CHANGED")
+    verify_jsx(updated)
+    if TARGET.read_text() != original:
+        fail("CONCURRENT_LOCAL_CHANGE")
+    if updated == original:
+        print("WILSY_SCREENING_COMPACT_UX_ALREADY_APPLIED")
+        print("WILSY_SCREENING_JSX_SYNTAX_PASS")
+        print("EOS_PROCESS_NOT_RESTARTED")
+        print("GIT_HEAD_UNCHANGED")
+        return
     backup_dir = Path.home() / "wilsy-hr-checkpoints"
     backup_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     backup = backup_dir / ("HrDashboard-before-compact-ux-" +
@@ -150,7 +201,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_compact_screening_ux_sync.py
-# VERSION: v1.0.0-SCREENING-UX-SCOPED-THREE-WAY-PRESERVATION
+# VERSION: v1.0.1-SCREENING-UX-DECLARED-JSX-PARSER
 # AUTHORITY BOUNDARY: UX-only; no EOS mutation or IAM side effect.
 # TENANT POSTURE: Existing HR authorization preserved.
 # FAIL-CLOSED POSTURE: Unknown local markup and invalid JSX stop before replacement.
