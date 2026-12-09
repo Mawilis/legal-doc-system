@@ -1,0 +1,66 @@
+# TITLE: WILSY Engineering Encrypted HR Source Checkpoint CI
+# VERSION: v1.0.0-REAL-MONGO-CHECKPOINT-CI
+# AUTHORITY: WILSY isolated Engineering verification
+# EPITOME: Certify AES-GCM encrypted snapshot and independent Mongo restore with exact synthetic tenant readback.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-engineering-encrypted-checkpoint.yml
+# COLLABORATION / OWNERSHIP: Engineering HR, isolated Mongo and fixture certification.
+# CERTIFICATION / UPDATE DATE: 2026-12-09
+# CHANGELOG: v1.0.0-REAL-MONGO-CHECKPOINT-CI proves immutable source/evidence retention in a separate disposable replica database.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No production secrets, real tenant data or AWS.
+# TENANT BOUNDARY: UUID synthetic browser test tenant.
+# AUTHORITY BOUNDARY: Archival testing only; no employment admission or IAM.
+# FINANCIAL AUTHORITY BOUNDARY: No finance operations.
+# TRANSACTION BOUNDARY: Read-only snapshot source and empty-target restore.
+# FAIL-CLOSED POSTURE: Any tamper, missing tenant or failed readback blocks certification.
+name: WILSY Engineering Encrypted HR Checkpoint
+on:
+  pull_request:
+    paths:
+      - "tools/eos/engineering/hr_practice_checkpoint.py"
+      - "tests/integration/test_hr_engineering_encrypted_checkpoint_real_mongo.py"
+      - ".github/workflows/hr-engineering-encrypted-checkpoint.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  encrypted-checkpoint-real-mongo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHECKPOINT_TEST_MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=wilsyVendorCertRS
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start only the isolated test MongoDB
+        run: docker run --detach --name hr-checkpoint-mongo --publish 127.0.0.1:27017:27017 mongo:7.0 --replSet wilsyVendorCertRS --bind_ip_all
+      - name: Initialize isolated single-node replica set
+        run: |
+          for attempt in $(seq 1 40); do
+            if docker exec hr-checkpoint-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' 2>/dev/null | grep -qx 1; then break; fi
+            sleep 1
+          done
+          docker exec hr-checkpoint-mongo mongosh --quiet --eval 'rs.initiate({_id:"wilsyVendorCertRS",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 40); do
+            if docker exec hr-checkpoint-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary' 2>/dev/null | grep -qx true; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Install isolated archive dependencies
+        run: python -m pip install pytest==9.1.1 pymongo cryptography
+      - name: Compile checkpoint and integration test
+        run: python -m py_compile tools/eos/engineering/hr_practice_checkpoint.py tests/integration/test_hr_engineering_encrypted_checkpoint_real_mongo.py
+      - name: Certify encrypted source and empty-target restoration
+        run: python -m pytest -q tests/integration/test_hr_engineering_encrypted_checkpoint_real_mongo.py
+      - name: Destroy only this job's replica
+        if: always()
+        run: docker rm -f hr-checkpoint-mongo || true
+# ARTIFACT: .github/workflows/hr-engineering-encrypted-checkpoint.yml
+# VERSION: v1.0.0-REAL-MONGO-CHECKPOINT-CI
+# AUTHORITY BOUNDARY: Isolated synthetic verification only.
+# TENANT POSTURE: Random disposable test tenant only.
+# FAIL-CLOSED POSTURE: Failed AES, restore or digest denies certificate.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
