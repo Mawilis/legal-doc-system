@@ -1,12 +1,19 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND
+VERSION: v1.4.0-LIVE-PRACTICE-RECONNECT
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
-CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
+COLLABORATION / OWNERSHIP: Founder Engineering test gateway and standalone isolated HR browser runner.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Owner-gated loopback only; private synthetic session descriptors; no real employee authority.
+TENANT BOUNDARY: The platform Founder controls a separate UUID synthetic browser tenant only.
+AUTHORITY BOUNDARY: No independent role, token, employment or financial authorization is issued.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS is the sole financial execution authority; this router executes none.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.4.0-LIVE-PRACTICE-RECONNECT recovers a running isolated HR company after Founder gateway restart using a private descriptor, exact live process provenance and authenticated HR Manager EOS readiness; denies duplicate start and unowned stop. No synthetic token issuance or Mongo mutation.
+HISTORICAL CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
 SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
@@ -27,6 +34,8 @@ import subprocess
 import sys
 import threading
 import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request as UrlRequest, urlopen
 from urllib.parse import urlsplit
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -265,6 +274,132 @@ def _close_practice() -> None:
 atexit.register(_close_practice)
 
 
+def _recover_running_hr_practice() -> tuple[dict[str, object], dict[str, object] | None]:
+    """Reattach a *running* synthetic company after a main EOS restart.
+
+    A legacy managed session was registered only in the main EOS process's
+    memory. Recovery reads the existing owner-only 0600 descriptor; proves
+    both the isolated Vite and corrected EOS processes still own that exact
+    descriptor; and independently asks EOS to authenticate the manager token.
+    This is a read-only projection, not ownership transfer or a restart.
+    No recovery occurs if any proof is missing, duplicate or inconsistent.
+    """
+    try:
+        import psutil
+    except ImportError:
+        return {"status": "STOPPED", "production_certified": False}, None
+    try:
+        revision_result = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=_ROOT, capture_output=True,
+            text=True, timeout=3, check=False,
+        )
+        revision = revision_result.stdout.strip() if revision_result.returncode == 0 else ""
+        if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
+            return {"status": "SOURCE_UNVERIFIED", "production_certified": False}, None
+        viable: list[tuple[dict[str, object], dict[str, object]]] = []
+        for path in Path(tempfile.gettempdir()).glob("wilsy-hr-practice-*.json"):
+            try:
+                if path.is_symlink() or not path.is_file():
+                    continue
+                file_stat = path.stat()
+                if (file_stat.st_uid != os.getuid() or file_stat.st_mode & 0o077
+                        or file_stat.st_size > 8192 or file_stat.st_size < 100):
+                    continue
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if (data.get("schema") != "WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1"
+                        or data.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY"
+                        or data.get("production_certified") is not False
+                        or data.get("source_revision") != revision):
+                    continue
+                origin = urlsplit(str(data.get("origin", "")))
+                if (origin.scheme != "http" or origin.hostname != "127.0.0.1"
+                        or not origin.port or not 1024 <= origin.port <= 65535
+                        or origin.username or origin.password or origin.path
+                        or origin.query or origin.fragment):
+                    continue
+                tenant = str(data.get("tenant_id", ""))
+                if not tenant.startswith("browser-tenant-") or len(tenant) != 47:
+                    continue
+                actors = data.get("actors")
+                if (not isinstance(actors, dict)
+                        or set(actors) != {"hr_manager", "hr_director"}
+                        or not all(isinstance(actors[k], dict)
+                                   and isinstance(actors[k].get("principal_id"), str)
+                                   and bool(actors[k]["principal_id"])
+                                   and isinstance(actors[k].get("access_token"), str)
+                                   and len(actors[k]["access_token"]) > 50
+                                   for k in actors)):
+                    continue
+                matching_eos: list[int] = []
+                matching_vite: list[int] = []
+                for process in psutil.process_iter():
+                    try:
+                        argv = process.cmdline()
+                        environment = process.environ()
+                        if environment.get("WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE") != str(path):
+                            continue
+                        if (environment.get("WILSY_ENGINEERING_MANAGED_HR") != "1"
+                                or environment.get("WILSY_ENGINEERING_TEST_MODE") != "isolated"
+                                or environment.get("WILSY_ENV") != "test"):
+                            continue
+                        if ("tools.eos.api.server:app" in argv
+                                and "uvicorn" in argv and "--port" in argv
+                                and environment.get("WILSY_HR_APPLICANT_KMS_PROVIDER") == "ISOLATED_AESGCM"):
+                            mongo = urlsplit(environment.get("MONGODB_URI", ""))
+                            if (mongo.scheme != "mongodb"
+                                    or mongo.hostname != "127.0.0.1"
+                                    or not mongo.path.startswith("/wilsy_l8_8m_r3_engineering_")
+                                    or mongo.username or mongo.password):
+                                continue
+                            port = int(argv[argv.index("--port") + 1])
+                            if 1024 <= port <= 65535:
+                                matching_eos.append(port)
+                        elif (any("vite" in arg for arg in argv)
+                              and "--port" in argv
+                              and int(argv[argv.index("--port") + 1]) == origin.port):
+                            matching_vite.append(process.pid)
+                    except (psutil.NoSuchProcess, psutil.AccessDenied, ValueError,
+                            IndexError, TypeError, OSError):
+                        continue
+                if len(matching_eos) != 1 or len(matching_vite) != 1:
+                    continue
+                # Authenticate the currently issued test HR Manager token using
+                # the real running EOS IAM stack; no synthetic bypass or mint.
+                request = UrlRequest(
+                    f"http://127.0.0.1:{matching_eos[0]}/api/hr/hiring/profiles/readiness",
+                    headers={"X-Tenant-ID": tenant,
+                             "Authorization": "Bearer " + actors["hr_manager"]["access_token"]},
+                )
+                try:
+                    with urlopen(request, timeout=3) as result:
+                        payload = json.loads(result.read(2048).decode("utf-8"))
+                        if (result.status != 200
+                                or payload.get("state") != "CONFIGURED_UNVERIFIED"
+                                or payload.get("encryption_verified") is not False):
+                            continue
+                except (HTTPError, URLError, OSError, ValueError, UnicodeError):
+                    continue
+                with urlopen(f"http://127.0.0.1:{origin.port}/", timeout=3) as vite:
+                    if vite.status != 200:
+                        continue
+                viable.append(({
+                    "status": "READY", "origin": data["origin"],
+                    "scope": "DISPOSABLE_HR_BUSINESS_ONLY",
+                    "source_revision": revision,
+                    "roles": ["hr_manager", "hr_director"],
+                    "reconnected": True,
+                    "production_certified": False,
+                }, data))
+            except (OSError, ValueError, TypeError, KeyError, HTTPError, URLError):
+                continue
+        if len(viable) == 1:
+            return viable[0]
+        return {"status": "STOPPED" if not viable else "SOURCE_UNVERIFIED",
+                "production_certified": False}, None
+    except (OSError, subprocess.TimeoutExpired, ValueError, TypeError):
+        return {"status": "SOURCE_UNVERIFIED", "production_certified": False}, None
+
+
 def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
     with _practice_lock:
         process = _practice_process
@@ -272,7 +407,7 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
         started_at = _practice_started_at
         revision = _practice_revision
     if process is None:
-        return {"status": "STOPPED", "production_certified": False}, None
+        return _recover_running_hr_practice()
     if process.poll() is not None:
         return {"status": "FAILED", "production_certified": False}, None
     if time.monotonic() - started_at > _PRACTICE_TTL_SECONDS:
@@ -343,6 +478,13 @@ def start_hr_practice_company(
     with _practice_lock:
         if _practice_process is not None and _practice_process.poll() is None:
             raise HTTPException(status_code=409, detail="ENGINEERING_HR_COMPANY_ALREADY_RUNNING")
+        # A restarted Founder gateway must never seed a second test tenant
+        # while a still-running original company is recoverable.
+        recovered, _ = _recover_running_hr_practice()
+        if recovered["status"] in {"READY", "SOURCE_UNVERIFIED"} or any(
+            file.is_file() for file in Path(tempfile.gettempdir()).glob("wilsy-hr-practice-*.json")
+        ):
+            raise HTTPException(status_code=409, detail="ENGINEERING_HR_COMPANY_RECOVERY_REQUIRED")
         source = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=_ROOT,
             capture_output=True, text=True, check=False, timeout=3,
@@ -418,12 +560,17 @@ def stop_hr_practice_company(
     request: Request, context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
     _admit(request, context)
+    with _practice_lock:
+        if _practice_process is None:
+            raise HTTPException(
+                status_code=409, detail="ENGINEERING_RECOVERED_COMPANY_NOT_OWNED_BY_THIS_GATEWAY",
+            )
     threading.Thread(target=_close_practice, daemon=True).start()
     return {"status": "STOPPING", "production_certified": False}
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND
+# VERSION: v1.4.0-LIVE-PRACTICE-RECONNECT
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
