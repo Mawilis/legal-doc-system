@@ -4,23 +4,24 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
- * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION preserves an explicit accessible region name when the hiring header is suppressed in exact candidate interview focus.
+ * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
+ * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
+ * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST preserves an explicit accessible region name when the hiring header is suppressed in exact candidate interview focus.
  * HISTORICAL CHANGELOG: v4.70.0-INTERVIEW-TASK-FIRST-COMPACT-FOCUS removed inactive header/standards slabs.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION
- * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
- * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
- * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION moves interview-standard administration into a collapsed on-demand disclosure, keeping candidate scheduling first when a current approved plan is available without weakening approval or session command gates.
+ * VERSION: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST
+ * CERTIFICATION / UPDATE DATE: 2026-12-09
+ * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
+ * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
+ * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST moves interview-standard administration into a collapsed on-demand disclosure, keeping candidate scheduling first when a current approved plan is available without weakening approval or session command gates.
  * CHANGELOG: v2.84.1-P0-PEOPLE-OVERVIEW-NAV-DEDUPE removes redundant Overview quick-navigation actions which duplicated the canonical People tabs, restoring unambiguous accessible navigation without changing EOS operations.
- * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
- * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
- * CHANGELOG: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
+ * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST includes source-verified interview-stage candidate work in People Overview, opens the actual interview operations workspace, and avoids false all-clear decision claims; no approval or interview is inferred.
+ * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST carries the source-verified candidate requisition into the role interview standard on scheduler open and return, avoiding manual re-selection without changing EOS approval authority.
+ * CHANGELOG: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST keeps Manager interview preparation outside the Director's personal actions and distinguishes independently actionable Director decisions from same-principal blocked submissions and collapses optional calendar enrollment without changing EOS policy or source facts.
  * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
  * from authenticated My Work deep links, with all source authorization rechecked.
  * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
@@ -6033,7 +6034,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       (entry.current_principal_is_maker && !canonicalFounderDecisionEligible)) return null;
                     return <section aria-label={entry.current_principal_is_maker ? 'Governed Founder decision' : 'Organization independent review'} style={{padding:'15px 17px',borderTop:'1px solid #dce6f1',display:'grid',gap:11}}>
                       <strong style={{color:'#142f50',fontSize:14}}>Review {entry.name}</strong>
-                      <label style={{display:'grid',gap:5,fontSize:12,color:'#304e6e',fontWeight:650}}>
+                      <style>{`
+                        [data-wilsy-org-decision-reason="true"] {
+                          color: #17324f !important;
+                          -webkit-text-fill-color: #17324f !important;
+                          text-transform: none !important;
+                          letter-spacing: normal !important;
+                          opacity: 1 !important;
+                          text-shadow: none !important;
+                        }
+                      `}</style>
+                      <label data-wilsy-org-decision-reason="true" style={{display:'grid',gap:5,fontSize:13,color:'#17324f',fontWeight:700,textTransform:'none',letterSpacing:'normal'}}>
                         Your decision reason
                         <textarea rows={3} minLength={5} maxLength={2000} required value={organizationDecisionReason}
                           onChange={event => setOrganizationDecisionReason(event.target.value)}
@@ -8213,7 +8224,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.70.1-FOCUSED-INTERVIEW-ACCESSIBLE-REGION
+ * VERSION: v4.71.0-ORGANIZATION-REVIEW-LABEL-CONTRAST
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
