@@ -1,11 +1,12 @@
 # TITLE: WILSY No-Restart Candidate Evidence Sidecar Gate
-# VERSION: v1.5.0-HQ-SCREENING-ENTRY-REAL-RUNTIME
+# VERSION: v1.5.1-HQ-VISIBLE-REFRESH-INTERACTION
 # AUTHORITY: Engineering synthetic HR workflow verification
 # EPITOME: Verify only evidence binary routes are exposed and React bridge compiles without affecting an existing candidate application.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-live-evidence-sidecar-no-restart.yml
 # COLLABORATION / OWNERSHIP: Narrow EOS evidence service, original HR issuer, frontend evidence-only routing.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.5.0-HQ-SCREENING-ENTRY-REAL-RUNTIME runs the actual managed disposable EOS/Vite/Mongo fixture with authenticated maker-checker approval, application custody and protected identity readback; validates Screening entry only, then tears down only CI-owned resources.
+# CHANGELOG: v1.5.1-HQ-VISIBLE-REFRESH-INTERACTION certifies actual mounted company refresh feedback, duplicate prevention and read-only recovery before existing browser and runtime checks.
+# HISTORICAL CHANGELOG: v1.5.0-HQ-SCREENING-ENTRY-REAL-RUNTIME runs the actual managed disposable EOS/Vite/Mongo fixture with authenticated maker-checker approval, application custody and protected identity readback; validates Screening entry only, then tears down only CI-owned resources.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No real credentials or applicant bytes.
 # TENANT BOUNDARY: Synthetic only.
@@ -27,6 +28,7 @@ on:
       - "tests/unit/test_hr_hq_durable_practice_bridge.py"
       - "tests/unit/test_engineering_hr_practice_company_contract.py"
       - "client/src/components/engineering/FounderHrEngineeringTests.jsx"
+      - "client/src/__tests__/components/founderHrCompanyRefresh.test.jsx"
       - "tools/eos/engineering/run_isolated_browser_verification.sh"
       - "tests/e2e/run-browser-cert.mjs"
       - "tests/e2e/engineering-hr-durable-lab.mjs"
@@ -125,6 +127,9 @@ jobs:
           PY
       - name: Install React dependencies
         run: npm ci --prefix client
+      - name: Verify mounted HQ company refresh interaction
+        working-directory: client
+        run: npx vitest run src/__tests__/components/founderHrCompanyRefresh.test.jsx
       - name: Exercise compact screening adoption in disposable Git workspace
         run: |
           python -m py_compile scripts/hr_compact_screening_ux_sync.py
@@ -377,7 +382,7 @@ jobs:
           PY
 
 # ARTIFACT: .github/workflows/hr-live-evidence-sidecar-no-restart.yml
-# VERSION: v1.5.0-HQ-SCREENING-ENTRY-REAL-RUNTIME
+# VERSION: v1.5.1-HQ-VISIBLE-REFRESH-INTERACTION
 # AUTHORITY BOUNDARY: Synthetic only; unchanged source IAM.
 # TENANT POSTURE: Exact local test.
 # FAIL-CLOSED POSTURE: No live business state mutated by CI.
