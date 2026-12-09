@@ -1,12 +1,19 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS
+ * VERSION: v1.4.0-HQ-DURABLE-PRACTICE-SELECTION
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
- * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/FounderHrEngineeringTests.jsx
+ * CERTIFICATION / UPDATE DATE: 2026-12-09
+ * COLLABORATION / OWNERSHIP: HQ Engineering, canonical EOS Owner guard and isolated practice launcher.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Exact local origin and instance proof before canonical authenticated transport; no tokens in manifests.
+ * TENANT BOUNDARY: Separate original and durable synthetic tenants; Founder context unchanged.
+ * AUTHORITY BOUNDARY: EOS Owner IAM revalidated for every action.
+ * FINANCIAL AUTHORITY BOUNDARY: None.
+ * CHANGELOG: v1.4.0-HQ-DURABLE-PRACTICE-SELECTION exposes a separately owned durable test company in the existing HQ iframe, with explicit company and capacity selection and verified local bridge instance; preserves the original company without changing its data or IAM.
+ * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
  * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
  * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
  * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
@@ -19,6 +26,33 @@ import api from '../../services/api.js';
 
 const ROOT = '/api/engineering/local-tests/hr';
 const COMPANY = '/api/engineering/local-tests/hr-company';
+const DURABLE_COMPANY = '/api/engineering/local-tests/durable-hr-company';
+const BRIDGE_SCHEMA = 'WILSY-HQ-DURABLE-HR-BRIDGE/V1';
+
+async function discoverDurableBridge() {
+  if (!import.meta.env.DEV || window.location.origin !== 'http://localhost:5173') return null;
+  const response = await fetch('/wilsy-hq-durable-hr-bridge.json', {
+    cache:'no-store', credentials:'omit', redirect:'error',
+    headers:{Accept:'application/json'},
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  if (data?.schema !== BRIDGE_SCHEMA || data.hq_origin !== window.location.origin
+    || !/^http:\/\/127\.0\.0\.1:[1-9]\d{3,4}$/.test(data.origin || '')
+    || Number(new URL(data.origin).port) < 1024 || Number(new URL(data.origin).port) > 65535
+    || !/^[a-f0-9]{64}$/.test(data.nonce || '')) return null;
+  const probe = await fetch(data.origin + '/probe', {
+    cache:'no-store', credentials:'omit', redirect:'error',
+    headers:{'X-Wilsy-HQ-Bridge':data.nonce, Accept:'application/json'},
+    signal:AbortSignal.timeout(5000),
+  });
+  if (!probe.ok) return null;
+  const proof = await probe.json();
+  if (proof.schema !== BRIDGE_SCHEMA || proof.nonce !== data.nonce
+      || proof.production_certified !== false) return null;
+  return {origin:data.origin, nonce:data.nonce};
+}
+
 const neutral = { fontSize:12, color:'#344563', margin:0 };
 const button = { fontSize:13, minHeight:34, padding:'6px 11px', borderRadius:7,
   border:'1px solid #8295af', background:'#fff', color:'#173c70', fontWeight:700 };
@@ -47,6 +81,27 @@ export default function FounderHrEngineeringTests() {
   const [practiceBusy,setPracticeBusy] = useState(false);
   const [practiceError,setPracticeError] = useState('');
   const frameRef = useRef(null);
+  const [bridge,setBridge] = useState(null);
+  const [companyMode,setCompanyMode] = useState('legacy');
+  const companyModeRef = useRef('legacy');
+  const refreshBridge = useCallback(async () => {
+    try { setBridge(await discoverDurableBridge()); }
+    catch { setBridge(null); }
+  }, []);
+  useEffect(() => { refreshBridge(); }, [refreshBridge]);
+  const companyRoute = companyMode === 'durable' ? DURABLE_COMPANY : COMPANY;
+  const bridgeConfig = React.useMemo(() => companyMode === 'durable' && bridge
+    ? {baseURL:bridge.origin+'/api',withCredentials:false,disableSourceBackoff:true,
+       headers:{'X-Wilsy-HQ-Bridge':bridge.nonce}}
+    : null, [companyMode,bridge]);
+  const selectCompany = mode => {
+    if (practiceBusy || mode === companyMode || (mode === 'durable' && !bridge)) return;
+    companyModeRef.current = mode;
+    setPracticeSession(null);
+    setPractice({status:'CHECKING'});
+    setPracticeError('');
+    setCompanyMode(mode);
+  };
 
   const refresh = useCallback(async () => {
     try {
@@ -70,7 +125,9 @@ export default function FounderHrEngineeringTests() {
 
   const refreshPractice = useCallback(async () => {
     try {
-      const {data} = await api.get(COMPANY);
+      if (companyMode === 'durable' && !bridgeConfig) throw Error('HQ_DURABLE_BRIDGE_UNAVAILABLE');
+      const {data} = await api.get(companyRoute, bridgeConfig || {});
+      if (companyModeRef.current !== companyMode) return;
       if (data?.production_certified !== false || typeof data.status !== 'string') {
         throw Error('ENGINEERING_HR_COMPANY_UNVERIFIED');
       }
@@ -79,6 +136,7 @@ export default function FounderHrEngineeringTests() {
       if (data.status === 'FAILED') setPracticeError('The isolated HR company runner exited or its session descriptor failed verification. Inspect local EOS logs; no test business is admitted.');
       else setPracticeError('');
     } catch(failure) {
+      if (companyModeRef.current !== companyMode) return;
       setPractice({status:'UNAVAILABLE'});
       setPracticeSession(null);
       const status = failure?.response?.status;
@@ -122,8 +180,9 @@ export default function FounderHrEngineeringTests() {
         detail ? 'EOS detail: '+detail : ''].filter(Boolean).join(' · '));
 
     }
-  }, []);
-  useEffect(() => { refresh(); refreshPractice(); }, [refresh, refreshPractice]);
+  }, [companyMode,companyRoute,bridgeConfig]);
+  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { refreshPractice(); }, [refreshPractice]);
   useEffect(() => {
     if (job.status !== 'RUNNING' || !available) return undefined;
     const handle = setInterval(refresh, 1800);
@@ -138,7 +197,7 @@ export default function FounderHrEngineeringTests() {
     if (practice.status !== 'READY' || !practice.origin) return undefined;
     let cancelled = false;
     setPracticeSession(null);
-    api.get(COMPANY+'/session/'+practiceRole).then(({data})=>{
+    api.get(companyRoute+'/session/'+practiceRole, bridgeConfig || {}).then(({data})=>{
       if(!cancelled && data?.origin===practice.origin &&
          data?.role===practiceRole && data?.production_certified===false &&
          typeof data?.token==='string'){
@@ -146,7 +205,7 @@ export default function FounderHrEngineeringTests() {
       }
     }).catch(()=>{if(!cancelled)setPracticeError('The test HR role could not be authenticated.');});
     return ()=>{cancelled=true;};
-  }, [practice.status,practice.origin,practiceRole]);
+  }, [practice.status,practice.origin,practiceRole,companyRoute,bridgeConfig]);
   useEffect(() => {
     if (!practiceSession || !practice.origin) return undefined;
     const onMessage = event => {
@@ -166,7 +225,8 @@ export default function FounderHrEngineeringTests() {
     if(practiceBusy || ['STARTING','READY','STOPPING'].includes(practice.status)) return;
     setPracticeBusy(true);setPracticeError('');
     try {
-      const {data}=await api.post(COMPANY,{});
+      if (companyMode === 'durable' && !bridgeConfig) throw Error('HQ_DURABLE_BRIDGE_UNAVAILABLE');
+      const {data}=await api.post(companyRoute,{},bridgeConfig || {});
       if(data?.status!=='STARTING'||data?.production_certified!==false)
         throw Error('ENGINEERING_HR_COMPANY_START_UNVERIFIED');
       setPractice(data);
@@ -180,7 +240,8 @@ export default function FounderHrEngineeringTests() {
     if(practiceBusy||practice.status!=='READY')return;
     setPracticeBusy(true);setPracticeError('');
     try {
-      const {data}=await api.post(COMPANY+'/stop',{});
+      if (companyMode === 'durable' && !bridgeConfig) throw Error('HQ_DURABLE_BRIDGE_UNAVAILABLE');
+      const {data}=await api.post(companyRoute+'/stop',{},bridgeConfig || {});
       if(data?.status!=='STOPPING'||data?.production_certified!==false)
         throw Error('ENGINEERING_HR_COMPANY_STOP_UNVERIFIED');
       setPractice(data);setPracticeSession(null);
@@ -214,14 +275,15 @@ export default function FounderHrEngineeringTests() {
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="PASSED"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="FAILED"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
-      `}</style>\n      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
+      `}</style>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
         <div>
           <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR test business · Hire to Exit</h2>
           <p style={neutral}>Operate the real People application as an isolated HR Manager or Director. No real employees, tenants or providers.</p>
         </div>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
           <button type="button" data-engineering-hr-action="true" style={button}
-            onClick={refreshPractice}>Refresh company</button>
+            onClick={()=>{refreshBridge();refreshPractice();}}>Refresh company</button>
           {practice.status==='READY'?
             <button type="button" data-engineering-hr-action="true" style={button}
               onClick={stopPractice} disabled={practiceBusy}>End test business</button>:
@@ -233,6 +295,14 @@ export default function FounderHrEngineeringTests() {
             </button>}
         </div>
       </div>
+      {bridge&&<label style={{...neutral,fontWeight:700}}>Test company
+        <select aria-label="Test company selection" value={companyMode} disabled={practiceBusy}
+          onChange={event=>selectCompany(event.target.value)} style={{marginLeft:8,padding:'7px 9px',border:'1px solid #94a3b8',borderRadius:6,color:'#172b46',background:'#fff'}}>
+          <option value="legacy">Original company — preserve</option>
+          <option value="durable">Durable HR company — new isolated records</option>
+        </select>
+      </label>}
+      {companyMode==='durable'&&<p style={neutral}>New independent company. The original candidate and evidence are not copied or changed. {practice.protected_identity_route_verified?'Protected identity route verified by EOS.':'Protected identity route must pass before admission.'}</p>}
       <p style={neutral}><strong>Test company: {practice.status}</strong>
         {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}</p>
       {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
@@ -248,7 +318,7 @@ export default function FounderHrEngineeringTests() {
             </select>
           </label>
           {practiceSession?
-            <iframe ref={frameRef} key={practiceRole+'-'+practice.origin}
+            <iframe ref={frameRef} key={companyMode+'-'+practiceRole+'-'+practice.origin}
               title="Isolated HR practice company - real WILSY People application"
               src={practice.origin+'/__wilsy_hr_practice'}
               style={{border:'1px solid #b7c4d5',borderRadius:8,width:'100%',height:680,
@@ -312,7 +382,10 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS
+ * VERSION: v1.4.0-HQ-DURABLE-PRACTICE-SELECTION
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
+ * TENANT POSTURE: Exact selected isolated company; no real business writes.
+ * FAIL-CLOSED POSTURE: Missing bridge, instance, origin or authority denies handoff.
+ * FINANCIAL EXECUTION AUTHORITY: None.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
