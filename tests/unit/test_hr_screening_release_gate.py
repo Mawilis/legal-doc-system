@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Production Release Gate Regression Suite.
-VERSION: v1.0.0-HR-KMS-DEPLOYMENT-FAILCLOSED
+VERSION: v1.0.1-RUNNING-TASK-REVISION-REQUIRED
 AUTHORITY: CI-only gate regression certification.
 EPITOME: Reject missing KMS, disposable crypto, missing roles, and absent runtime.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS deployment HR screening gate.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.0.0-HR-KMS-DEPLOYMENT-FAILCLOSED certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
+CHANGELOG: v1.0.1-RUNNING-TASK-REVISION-REQUIRED certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic configurations only; no credentials or live KMS usage.
 TENANT BOUNDARY: Crypto scope is a pinned exact-region, exact-key production identity.
@@ -72,21 +72,30 @@ def test_release_denies_missing_iam_role():
 
 
 def test_release_denies_stopped_service_or_unhealthy_tasks():
-    service = {"status":"ACTIVE", "desiredCount":1, "runningCount":0}
+    service = {"status":"ACTIVE", "desiredCount":1, "runningCount":0, "taskDefinition":"task-revision:9"}
     errors = evaluate_service(service, [])
     assert "HR_SERVICE_HAS_NO_RUNNING_TASK" in errors
-    assert "HR_RUNTIME_HEALTH_NOT_VERIFIED" in errors
+    assert "HR_RUNTIME_HEALTH_OR_REVISION_NOT_VERIFIED" in errors
 
 
 def test_release_accepts_healthy_running_task():
-    service = {"status":"ACTIVE", "desiredCount":1, "runningCount":1}
+    service = {"status":"ACTIVE", "desiredCount":1, "runningCount":1, "taskDefinition":"task-revision:9"}
     assert evaluate_service(service, [{
-        "lastStatus":"RUNNING", "healthStatus":"HEALTHY",
+        "lastStatus":"RUNNING", "healthStatus":"HEALTHY", "taskDefinitionArn":"task-revision:9",
     }]) == []
 
 
+
+
+def test_release_denies_stale_healthy_task_revision():
+    service = {"status":"ACTIVE", "desiredCount":1, "runningCount":1, "taskDefinition":"task-revision:9"}
+    errors = evaluate_service(service, [{
+        "lastStatus":"RUNNING", "healthStatus":"HEALTHY", "taskDefinitionArn":"task-revision:8",
+    }])
+    assert "HR_RUNTIME_HEALTH_OR_REVISION_NOT_VERIFIED" in errors
+
 # ARTIFACT: tests/unit/test_hr_screening_release_gate.py
-# VERSION: v1.0.0-HR-KMS-DEPLOYMENT-FAILCLOSED
+# VERSION: v1.0.1-RUNNING-TASK-REVISION-REQUIRED
 # AUTHORITY BOUNDARY: Tests only.
 # TENANT POSTURE: Synthetic crypto and IAM inputs only.
 # FAIL-CLOSED POSTURE: A missing key or runtime rejects promotion.
