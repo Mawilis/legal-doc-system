@@ -1,12 +1,12 @@
 """
 TITLE: WILSY Isolated HR Live EOS Encryption Handover
-VERSION: v1.1.0-TRUSTED-ARCHIVE-DECRYPT
+VERSION: v1.2.0-MANAGED-LIFETIME-AND-ROLLBACK
 AUTHORITY: Local Engineering operator of an existing synthetic company only.
 EPITOME: Certify a corrected EOS sidecar against an existing authenticated test tenant before replacing only its Python API.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_isolated_eos_handover.py
 COLLABORATION / OWNERSHIP: Managed HR browser runner, protected applicant custody and disposable test Mongo.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.1.0-TRUSTED-ARCHIVE-DECRYPT verifies checkpoint with in-process authenticated AES-GCM rather than loading a writable temporary Python script; confirms exact loopback EOS origin.\nHISTORICAL CHANGELOG: v1.0.0-PRESERVED-REQUISITION-HANDOVER checks exact approved requisition, original Founder-owned test descriptor, verified AES checkpoint and zero old-key ciphertext; probes new EOS and authenticated HR readiness before API cutover and rolls back on failed replacement.
+CHANGELOG: v1.2.0-MANAGED-LIFETIME-AND-ROLLBACK verifies the original Node runner and supervised API lifecycle, uses the actual Python venv interpreter, and restores the old API when replacement fails.\nHISTORICAL CHANGELOG: v1.1.0-TRUSTED-ARCHIVE-DECRYPT verifies checkpoint with in-process authenticated AES-GCM rather than loading a writable temporary Python script; confirms exact loopback EOS origin.\nHISTORICAL CHANGELOG: v1.0.0-PRESERVED-REQUISITION-HANDOVER checks exact approved requisition, original Founder-owned test descriptor, verified AES checkpoint and zero old-key ciphertext; probes new EOS and authenticated HR readiness before API cutover and rolls back on failed replacement.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Original JWT and process history keys remain in process memory; never logged or copied to disk; no AWS keys.
 TENANT BOUNDARY: Only named UUID synthetic browser tenant in a 127.0.0.1 isolated replica.
@@ -245,6 +245,46 @@ def _free_port() -> int:
         return server.getsockname()[1]
 
 
+def _guard_process(parent_pid: int, parent_creation: float, api_pid: int,
+                   api_creation: float, logfile: Path) -> None:
+    """Keep recovered API alive only for its original managed Engineering runner."""
+    watcher = r"""
+import psutil, sys, time
+parent_pid, parent_birth, api_pid, api_birth = (
+    int(sys.argv[1]), float(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4])
+)
+while True:
+    try:
+        parent = psutil.Process(parent_pid)
+        api = psutil.Process(api_pid)
+        if abs(parent.create_time()-parent_birth) >= 1.0 or (
+            not parent.is_running() or parent.status() == psutil.STATUS_ZOMBIE
+        ):
+            break
+        if abs(api.create_time()-api_birth) >= 1.0 or not api.is_running():
+            sys.exit(0)
+    except (psutil.NoSuchProcess, psutil.AccessDenied):
+        break
+    time.sleep(2)
+try:
+    api = psutil.Process(api_pid)
+    if abs(api.create_time()-api_birth) < 1.0:
+        api.terminate()
+except (psutil.NoSuchProcess, psutil.AccessDenied):
+    pass
+"""
+    minimal = {key: os.environ[key] for key in ("PATH", "HOME", "VIRTUAL_ENV")
+               if os.environ.get(key)}
+    with logfile.open("ab") as output:
+        started = subprocess.Popen(
+            [sys.executable, "-c", watcher,
+             str(parent_pid), repr(parent_creation), str(api_pid), repr(api_creation)],
+            env=minimal, stdin=subprocess.DEVNULL,
+            stdout=output, stderr=subprocess.STDOUT, start_new_session=True,
+        )
+    _require(started.poll() is None, "HANDOVER_RUNNER_GUARD_NOT_STARTED")
+
+
 def _handover(repo: Path, original, env: dict, api_port: int, token: str) -> None:
     import psutil
     # Worktree is separate: the active checkout's HEAD remains unchanged, so
@@ -261,8 +301,15 @@ def _handover(repo: Path, original, env: dict, api_port: int, token: str) -> Non
     _git(repo, "worktree", "add", "--detach", str(worktree), CERTIFIED_REVISION)
     log = working / "eos-health.log"
     old_cwd = Path(original.cwd())
-    old_exe = original.exe()
+    initial_executable = original.cmdline()[0]
+    old_exe = (initial_executable if Path(initial_executable).is_file()
+               else original.exe())
     _require(Path(old_exe).is_file(), "HANDOVER_OLD_PYTHON_NOT_VERIFIED")
+    parent = psutil.Process(original.ppid())
+    parent_args = parent.cmdline()
+    _require(any("run-browser-cert.mjs" in argument for argument in parent_args),
+             "HANDOVER_OWNED_NODE_RUNNER_NOT_VERIFIED")
+    parent_creation = parent.create_time()
     newenv = dict(env)
     newenv.update({
         "WILSY_HR_APPLICANT_KMS_PROVIDER": "ISOLATED_AESGCM",
@@ -278,28 +325,36 @@ def _handover(repo: Path, original, env: dict, api_port: int, token: str) -> Non
         _probe(shadow_port, token)
         _require(shadow.poll() is None, "HANDOVER_SHADOW_EOS_EXITED")
         # Preconditions all passed; stop only this exact identified EOS.
+        _require(parent.is_running() and parent.create_time() == parent_creation,
+                 "HANDOVER_MANAGED_RUNNER_EXPIRED")
         _require(original.is_running(), "HANDOVER_ORIGINAL_EOS_GONE")
         original.terminate()
         try:
             original.wait(timeout=8)
         except psutil.TimeoutExpired as error:
             raise HandoverDenied("HANDOVER_ORIGINAL_EOS_DID_NOT_RELEASE_PORT") from error
-        upgraded = _spawn(old_exe, worktree, newenv, api_port, log)
+        upgraded = None
         try:
+            upgraded = _spawn(old_exe, worktree, newenv, api_port, log)
             _probe(api_port, token)
             _require(upgraded.poll() is None, "HANDOVER_NEW_EOS_EXITED")
+            _guard_process(parent.pid, parent_creation, upgraded.pid,
+                           psutil.Process(upgraded.pid).create_time(), log)
             print("HANDOVER: ACTIVE_ISOLATED_EOS_RECONNECTED")
             print("CONTINUE: Refresh the existing HR Manager iframe; do not start another company.")
         except Exception:
-            upgraded.terminate()
-            try:
-                upgraded.wait(timeout=7)
-            except subprocess.TimeoutExpired:
-                upgraded.kill()
+            if upgraded is not None and upgraded.poll() is None:
+                upgraded.terminate()
+                try:
+                    upgraded.wait(timeout=7)
+                except subprocess.TimeoutExpired:
+                    upgraded.kill()
             # Rollback only restores the old API executable, not any data.
-            rollback = _spawn(old_exe, old_cwd, env, api_port, log)
             try:
+                rollback = _spawn(old_exe, old_cwd, env, api_port, log)
                 _probe_kernel_only(api_port)
+                _guard_process(parent.pid, parent_creation, rollback.pid,
+                               psutil.Process(rollback.pid).create_time(), log)
                 print("HANDOVER: ROLLED_BACK_ORIGINAL_EOS")
             except Exception:
                 print("HANDOVER: ROLLBACK_REQUIRES_OPERATOR_ATTENTION")
