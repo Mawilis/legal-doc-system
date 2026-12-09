@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Production Release Gate Regression Suite.
-VERSION: v1.3.0-PRIVATE-ROUTE-ECS-RELEASE
+VERSION: v1.4.0-DB-SECRET-AND-INGRESS-DENIAL
 AUTHORITY: CI-only gate regression certification.
 EPITOME: Reject missing KMS, disposable crypto, missing roles, and absent runtime.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS deployment HR screening gate.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.3.0-PRIVATE-ROUTE-ECS-RELEASE certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
+CHANGELOG: v1.4.0-DB-SECRET-AND-INGRESS-DENIAL certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic configurations only; no credentials or live KMS usage.
 TENANT BOUNDARY: Crypto scope is a pinned exact-region, exact-key production identity.
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from tools.eos.deployment.hr_screening_release_gate import (
     audit_task_definition, evaluate_service, audit_network_isolation,
-    audit_private_routes,
+    audit_private_routes, audit_security_groups,
 )
 
 KEY = "arn:aws:kms:af-south-1:123456789012:key/01234567-89ab-cdef-0123-456789abcdef"
@@ -35,7 +35,8 @@ def task(config=None, names=None):
         "containerDefinitions": [
             {"name": "python-eos",
              "image": "123456789012.dkr.ecr.af-south-1.amazonaws.com/wilsy-eos@sha256:" + "a" * 64,
-             "environment": [{"name":name, "value":value} for name,value in environment.items()]},
+             "environment": [{"name":name, "value":value} for name,value in environment.items()],
+             "secrets":[{"name":"MONGODB_URI","valueFrom":"arn:aws:secretsmanager:af-south-1:123456789012:secret:wilsy/eos/mongodb-TEST"}]},
         ],
     }
 
@@ -188,8 +189,40 @@ def test_route_gate_allows_controlled_nat_egress():
     assert audit_private_routes(["subnet-a"],routes) == []
 
 
+def test_release_requires_managed_database_uri_not_cleartext():
+    invalid = task({"MONGODB_URI":"mongodb://user:password@database"})
+    invalid["containerDefinitions"][0]["secrets"] = []
+    errors = audit_task_definition(invalid, container="python-eos", key_arn=KEY)
+    assert "PLAINTEXT_DATABASE_URI_IN_TASK_DEFINITION" in errors
+    assert "DATABASE_URI_SECRET_NOT_MOUNTED" in errors
+
+
+def test_release_denies_public_security_group_ingress():
+    groups = [{
+        "GroupId":"sg-app",
+        "IpPermissions":[
+            {"FromPort":9095,"ToPort":9095,"IpRanges":[{"CidrIp":"0.0.0.0/0"}],
+             "Ipv6Ranges":[{"CidrIpv6":"::/0"}]},
+        ],
+    }]
+    errors = audit_security_groups(["sg-app"],groups)
+    assert "HR_PUBLIC_IPV4_INGRESS_PRESENT" in errors
+    assert "HR_PUBLIC_IPV6_INGRESS_PRESENT" in errors
+
+
+def test_release_accepts_security_group_without_public_ingress():
+    groups = [{
+        "GroupId":"sg-app",
+        "IpPermissions":[
+            {"FromPort":9095,"ToPort":9095,"IpRanges":[],
+             "Ipv6Ranges":[],"UserIdGroupPairs":[{"GroupId":"sg-internal-ingress"}]},
+        ],
+    }]
+    assert audit_security_groups(["sg-app"],groups) == []
+
+
 # ARTIFACT: tests/unit/test_hr_screening_release_gate.py
-# VERSION: v1.3.0-PRIVATE-ROUTE-ECS-RELEASE
+# VERSION: v1.4.0-DB-SECRET-AND-INGRESS-DENIAL
 # AUTHORITY BOUNDARY: Tests only.
 # TENANT POSTURE: Synthetic crypto and IAM inputs only.
 # FAIL-CLOSED POSTURE: A missing key or runtime rejects promotion.
