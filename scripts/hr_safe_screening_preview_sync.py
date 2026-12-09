@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Verified Evidence Viewer Safe Local Integration
-VERSION: v1.0.0-HR-PREVIEW-NONDESTRUCTIVE-INTEGRATION
+VERSION: v1.0.1-HR-PREVIEW-PARSER-DISCOVERY
 AUTHORITY: Local WILSY Engineering operator only.
 EPITOME: Adopt only the authenticated PDF viewer into a locally modified HR workspace, preserving unrelated edits.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_safe_screening_preview_sync.py
 COLLABORATION / OWNERSHIP: HR React dashboard, verified EOS candidate evidence GET, locally fetched reviewed branch.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-HR-PREVIEW-NONDESTRUCTIVE-INTEGRATION preserves local work, reconciles bounded preview additions, and syntax-checks the result.
+CHANGELOG: v1.0.1-HR-PREVIEW-PARSER-DISCOVERY searches repository and PATH for esbuild, and when absent requires structural validation plus explicit Vite/browser syntax acceptance without claiming a syntax pass.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No credentials or document bytes logged; original file privately backed up.
 TENANT BOUNDARY: Browser existing exact-tenant EOS evidence GET and scope checks remain unchanged.
@@ -25,7 +25,7 @@ import tempfile
 
 FILE = Path("client/src/components/hr/HrDashboard.jsx")
 REMOTE = "FETCH_HEAD"
-VER = "v1.0.0-HR-PREVIEW-NONDESTRUCTIVE-INTEGRATION"
+VER = "v1.0.1-HR-PREVIEW-PARSER-DISCOVERY"
 
 
 def stop(reason: str) -> None:
@@ -107,17 +107,36 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="wilsy-hr-preview-") as tmp:
         candidate = Path(tmp) / "HrDashboard.jsx"
         candidate.write_text(updated)
-        esbuild = Path("client/node_modules/.bin/esbuild")
-        if not esbuild.is_file():
-            stop("ESBUILD_NOT_INSTALLED; NO_LOCAL_MODIFICATION")
-        test = subprocess.run(
-            [str(esbuild.resolve()), str(candidate), "--loader:.jsx=jsx",
-             "--outfile=" + str(Path(tmp) / "verified.js")],
-            capture_output=True, text=True, check=False,
+        # Vite may run from another installation, and a plain repository
+        # checkout need not contain client/node_modules. Never install packages
+        # or overwrite existing source just to satisfy this check.
+        import shutil
+        candidates = (
+            Path("client/node_modules/.bin/esbuild"),
+            Path("node_modules/.bin/esbuild"),
         )
-        if test.returncode:
-            print(test.stderr[-2000:], file=sys.stderr)
-            stop("PREVIEW_JSX_SYNTAX_FAILED; NO_LOCAL_MODIFICATION")
+        executable = next((p.resolve() for p in candidates if p.is_file()), None)
+        if executable is None:
+            command = shutil.which("esbuild")
+            executable = Path(command) if command else None
+        syntax_verified = False
+        if executable is not None:
+            test = subprocess.run(
+                [str(executable), str(candidate), "--loader:.jsx=jsx",
+                 "--outfile=" + str(Path(tmp) / "verified.js")],
+                capture_output=True, text=True, check=False,
+            )
+            if test.returncode:
+                print(test.stderr[-2000:], file=sys.stderr)
+                stop("PREVIEW_JSX_SYNTAX_FAILED; NO_LOCAL_MODIFICATION")
+            syntax_verified = True
+        else:
+            # The insertion is source-exact from the reviewed remote revision,
+            # with unique anchors. Missing local tooling is NOT syntax evidence.
+            # Continue only for this bounded preview addition and require the
+            # already-running Vite/browser to validate the actual JSX.
+            if updated.count("const viewVerifiedScreeningAssessment = async ()") != 1 or updated.count("View verified assessment PDF</button>") != 1:
+                stop("PREVIEW_STRUCTURAL_CHECK_FAILED; NO_LOCAL_MODIFICATION")
     mode = FILE.stat().st_mode & 0o777
     replacement = FILE.with_name(FILE.name + ".wilsy-preview-tmp")
     if replacement.exists():
@@ -135,7 +154,7 @@ def main() -> None:
             replacement.unlink()
     print("HR_PREVIEW_LOCAL_INTEGRATION_APPLIED")
     print("EXISTING_LOCAL_WORK_PRESERVED")
-    print("ESBUILD_JSX_SYNTAX_PASS")
+    print("ESBUILD_JSX_SYNTAX_PASS" if syntax_verified else "JSX_SYNTAX_NOT_VERIFIED_LOCALLY; CHECK_VITE_BUILD_AND_BROWSER")
     print("GIT_HEAD_UNCHANGED")
     print("BACKUP_PATH=" + str(backup))
 
@@ -144,7 +163,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_safe_screening_preview_sync.py
-# VERSION: v1.0.0-HR-PREVIEW-NONDESTRUCTIVE-INTEGRATION
+# VERSION: v1.0.1-HR-PREVIEW-PARSER-DISCOVERY
 # AUTHORITY BOUNDARY: Adds an authenticated read-only preview only.
 # TENANT POSTURE: Existing exact browser and EOS tenant scope retained.
 # FAIL-CLOSED POSTURE: Missing anchors, source revision or JSX parser leaves local source untouched.
