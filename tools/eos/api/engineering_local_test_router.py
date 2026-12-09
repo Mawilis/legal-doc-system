@@ -5,6 +5,12 @@ AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
+COLLABORATION / OWNERSHIP: Founder Engineering test gateway and standalone isolated HR browser runner.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Owner-gated loopback only; private synthetic session descriptors; no real employee authority.
+TENANT BOUNDARY: The platform Founder controls a separate UUID synthetic browser tenant only.
+AUTHORITY BOUNDARY: No independent role, token, employment or financial authorization is issued.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS is the sole financial execution authority; this router executes none.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG: v1.4.0-LIVE-PRACTICE-RECONNECT recovers a running isolated HR company after Founder gateway restart using a private descriptor, exact live process provenance and authenticated HR Manager EOS readiness; denies duplicate start and unowned stop. No synthetic token issuance or Mongo mutation.
 HISTORICAL CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
