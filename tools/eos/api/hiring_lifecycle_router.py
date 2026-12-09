@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.27.5-ISOLATED-KEY-CONTINUITY
+VERSION: v2.27.6-DURABLE-REVIEWER-NAME
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG:
-  CHANGELOG: v2.27.5-ISOLATED-KEY-CONTINUITY requires existing protected isolated applicant key custody for both readiness and registry composition, preserving canonical production KMS and exact authorization.
+  CHANGELOG: v2.27.6-DURABLE-REVIEWER-NAME obtains the current authorized reviewer's exact tenant-bound durable given and family names under the same read session as the applicant; no JWT username, email or caller-provided fallback.
+  HISTORICAL CHANGELOG: v2.27.5-ISOLATED-KEY-CONTINUITY requires existing protected isolated applicant key custody for both readiness and registry composition, preserving canonical production KMS and exact authorization.
   HISTORICAL CHANGELOG: v2.27.4-NONCACHEABLE-PROTECTED-NAME exposes a separately authorized candidate-specific protected-name read and current authenticated reviewer account/capacity without exposing email or applicant profile content.
   v2.27.4-NONCACHEABLE-PROTECTED-NAME — Mounts independently authenticated own-principal calendar OAuth start, completion, status and revocation routes; no secret or provider truth shortcut.\n  HISTORICAL v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
   HISTORICAL v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
@@ -168,7 +169,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.27.5-ISOLATED-KEY-CONTINUITY"
+VERSION = "v2.27.6-DURABLE-REVIEWER-NAME"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -914,9 +915,16 @@ async def read_screening_identity(
         if not all(isinstance(value, str) and value.strip() for value in (given, family)):
             raise HTTPException(status_code=503, detail="APPLICANT_PROTECTED_NAME_UNAVAILABLE")
         principal = context.identity
-        reviewer = principal.username
+        from tools.eos.saas.auth.auth_registry import AuthRegistry
+        try:
+            reviewer = AuthRegistry().read_tenant_principal_display_name(
+                context.tenant_id, principal.identity_id, session=tx,
+            )
+        except Exception as error:
+            raise HTTPException(
+                status_code=503, detail="REVIEWER_NAMED_IDENTITY_UNAVAILABLE",
+            ) from error
         if not isinstance(reviewer, str) or not reviewer.strip():
-            # A principal ID is never to be presented as a named reviewer.
             raise HTTPException(status_code=503, detail="REVIEWER_NAMED_IDENTITY_UNAVAILABLE")
         return {
             "candidate_id": candidate.candidate_id,
@@ -925,7 +933,7 @@ async def read_screening_identity(
             "candidate_family_name": family.strip(),
             "candidate_name_source": "EOS_PROTECTED_APPLICANT_PROFILE",
             "reviewer_display_name": reviewer.strip(),
-            "reviewer_name_source": "EOS_AUTHENTICATED_USERNAME",
+            "reviewer_name_source": "EOS_DURABLE_PRINCIPAL_PROFILE",
             "reviewer_capacity": context.decision.business_role or "CAPACITY_NOT_AVAILABLE",
             "reviewer_principal_id": principal.identity_id,
             "tenant_id": context.tenant_id,
@@ -1942,7 +1950,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.27.5-ISOLATED-KEY-CONTINUITY
+# VERSION: v2.27.6-DURABLE-REVIEWER-NAME
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
