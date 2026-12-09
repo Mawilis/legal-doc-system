@@ -97,7 +97,7 @@ def merge_dashboard_scoped(local, base, remote):
         fail("SCOPED_BASE_SCREENING_CONTRACT_MISSING")
     merged = local
     func_first = "  const generateScreeningReport = "
-    func_last = "  /**\\n   * @description Opens only the authenticated"
+    func_last = "  /**\n   * @description Opens only the authenticated"
     # Already-branded historical implementations differ only at declaration
     # suffix; use the exact named function signature in the reviewed source.
     if "  const generateScreeningReport = async () => {" in merged:
@@ -141,7 +141,7 @@ def merge_dashboard_scoped(local, base, remote):
         import_anchor="import { jsPDF } from 'jspdf';"
         if merged.count(import_anchor)!=1:
             fail("DASHBOARD_IMPORT_ANCHOR_MISSING")
-        merged=merged.replace(import_anchor,import_anchor+"\\n"+import_line,1)
+        merged=merged.replace(import_anchor,import_anchor+"\n"+import_line,1)
     for item in (
         "const generateScreeningReport = async () =>",
         "getHiringScreeningIdentity(",
