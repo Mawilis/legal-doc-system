@@ -1,13 +1,13 @@
 """
 TITLE: WILSY Original Synthetic Applicant Recovery Capsule
-VERSION: v1.0.0-EXACT-LEGACY-REPLAY-RECOVERY
+VERSION: v1.0.1-LOOPBACK-ONLY-RECOVERY
 AUTHORITY: Explicit local operator of the existing disposable HR company only.
 EPITOME: Preserve operator-supplied original applicant fields only after the
          original EOS verifies exact encrypted-profile replay; never extract a key.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_original_applicant_recovery_capsule.py
 COLLABORATION / OWNERSHIP: Original managed HR EOS, protected applicant registry, encrypted recovery custody.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-EXACT-LEGACY-REPLAY-RECOVERY binds the known original synthetic process, candidate and immutable profile event to a private encrypted capsule; checks before/after source equality.
+CHANGELOG: v1.0.1-LOOPBACK-ONLY-RECOVERY binds the known original synthetic process, candidate and immutable profile event to a private encrypted capsule; checks before/after source equality and disables proxy and redirect forwarding.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No PII, tokens, key bytes, response bodies or raw exceptions printed; no process memory inspection; no plaintext file.
 TENANT BOUNDARY: Exact existing disposable local HR tenant, database, process and candidate; never production.
@@ -30,7 +30,7 @@ import stat
 import sys
 import tempfile
 from urllib.error import HTTPError, URLError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 import psutil
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -137,7 +137,7 @@ def request_eos(token: str, suffix: str, *, payload: dict | None = None,
         headers.update({"Content-Type": "application/json", "Idempotency-Key": idempotency_key})
     request = Request(EOS + suffix, data=body, headers=headers, method=method)
     try:
-        with build_opener(NoRedirect()).open(request, timeout=10) as response:
+        with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=10) as response:
             raw = response.read(32769)
             if len(raw) > 32768:
                 deny("ORIGINAL_RESPONSE_LIMIT_EXCEEDED")
@@ -325,7 +325,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
 # ARTIFACT: scripts/hr_original_applicant_recovery_capsule.py
-# VERSION: v1.0.0-EXACT-LEGACY-REPLAY-RECOVERY
+# VERSION: v1.0.1-LOOPBACK-ONLY-RECOVERY
 # AUTHORITY BOUNDARY: Exact original EOS replay only; no migration or independent profile grant.
 # TENANT POSTURE: Fixed disposable original tenant, database, candidate and process.
 # FAIL-CLOSED POSTURE: Divergent replay, missing evidence or unsafe local custody prevents capsule.
