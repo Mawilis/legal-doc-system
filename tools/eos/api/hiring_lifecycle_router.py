@@ -28,7 +28,7 @@ CHANGELOG:
   HISTORICAL v2.4.0-ATOMIC-OFFER-DELIVERY-INTENT — Couples authorized OFFER_SENT to transactional tenant-bound dispatch intent and separate receipt readback. No provider or recipient delivery is claimed.\n  HISTORICAL v2.3.0-GOVERNED-ONBOARDING-PREPARATION — Adds authorized, source-verified non-admission onboarding preparation and revision-controlled operational task confirmations; proof of identity, signed acceptance, employee admission, IAM and payroll remain blocked.
   v2.2.0-POLICY-ROUTED-OFFER-DECISIONS — Couples existing offer submit/decision to exact-tenant policy capacity work edges and immutable events in the same transaction, with limited legacy-source adoption and a capacity-scoped pending offer queue.
   v2.1.0-EXACT-SCORECARD-READBACK — Adds direct scorecard proof read and bounded paginated interview history with independent exact candidate authorization, avoiding false complete-history claims.
-  v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS — Adds candidate-stage-gated numeric interview scorecards with source evidence digest validation, immutable tenant-scoped events and revision-bound readback. Existing candidate transition authorization is required; scorecards do not decide offers or employment.
+  v2.25.1-ISOLATED-APPLICANT-CRYPTO-TEST requires exact disposable managed HR isolation to use process-only AES-GCM; all other runtimes remain on configured AWS KMS and fail closed.\n  v2.0.0-EVIDENCE-BACKED-INTERVIEW-SCORECARDS — Adds candidate-stage-gated numeric interview scorecards with source evidence digest validation, immutable tenant-scoped events and revision-bound readback. Existing candidate transition authorization is required; scorecards do not decide offers or employment.
   v1.9.0-APPROVED-REQUISITION-PII-ADMISSION — Requires currently approved same-tenant headcount before encrypted PII custody is recorded; profile, replay and candidate binding remain requisition scoped.
   v1.8.0-ENCRYPTED-PROFILE-BINDING — Adds KMS-encrypted applicant profile creation and exact-tenant profile custody verification to both candidate create routes; offer acceptance remains disabled.
   v1.7.0-SERVER-ISSUED-CANDIDATE-INTAKE — Adds a distinct authorized candidate intake route with server-issued opaque identity, exact-tenant approved-requisition checks, existing protected profile-reference contract, and transactionally reconciled idempotency replay. Does not claim to store PII or perform identity proofing.
@@ -527,10 +527,41 @@ def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
     """Bind exact-tenant KMS-backed custody; never fall back to plaintext."""
     key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
     region = os.environ.get("AWS_REGION", "").strip()
-    if not key_id or not region:
-        raise HTTPException(status_code=503, detail="APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED")
+    isolated = os.environ.get("WILSY_HR_APPLICANT_KMS_PROVIDER") == "ISOLATED_AESGCM"
+    if isolated:
+        # A deliberately narrow disposable-only adapter. Production, generic
+        # test processes and non-loopback Mongo must NEVER activate this path.
+        from urllib.parse import urlparse
+        mongo = urlparse(os.environ.get("MONGODB_URI", ""))
+        safe = (
+            os.environ.get("WILSY_ENGINEERING_MANAGED_HR") == "1"
+            and os.environ.get("WILSY_ENGINEERING_TEST_MODE") == "isolated"
+            and os.environ.get("WILSY_ENV") == "test"
+            and os.environ.get("ENV") == "development"
+            and mongo.scheme == "mongodb"
+            and mongo.hostname in ("127.0.0.1", "localhost")
+            and mongo.path.startswith("/wilsy_l8_8m_r3_engineering_")
+            and mongo.username is None and mongo.password is None
+            and os.environ.get("AWS_EC2_METADATA_DISABLED") == "true"
+            and os.environ.get("AWS_SHARED_CREDENTIALS_FILE") == os.devnull
+            and os.environ.get("AWS_CONFIG_FILE") == os.devnull
+        )
+        if not safe:
+            raise HTTPException(status_code=503, detail="APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED")
+        from tools.eos.engineering.isolated_applicant_kms import IsolatedApplicantKms
+        # Stable for this disposable EOS process only, never persisted to Mongo.
+        if not hasattr(_profile_registry, "_isolated_kms"):
+            _profile_registry._isolated_kms = IsolatedApplicantKms()
+        kms = _profile_registry._isolated_kms
+        key_id = "WILSY-ISOLATED-HR-APPLICANT"
+    else:
+        if not key_id or not region:
+            raise HTTPException(status_code=503, detail="APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED")
+        try:
+            kms = boto3.client("kms", region_name=region)
+        except Exception as error:
+            raise HTTPException(status_code=503, detail="APPLICANT_PROFILE_DEPENDENCY_UNAVAILABLE") from error
     try:
-        kms = boto3.client("kms", region_name=region)
         profiles = database.get_collection(
             PROFILE_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
             read_concern=ReadConcern("majority"),
