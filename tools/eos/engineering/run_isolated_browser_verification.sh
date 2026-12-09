@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.4.0-FOUNDER-MANAGED-HR-PRACTICE
+# VERSION: v1.4.1-MANAGED-APPLICANT-KEY-CUSTODY
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
-# CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.4.0-FOUNDER-MANAGED-HR-PRACTICE allows only an explicitly opted-in local EOS-managed HR company session, keeps disposable services alive for Founder-driven HR UI actions, and destroys owned Docker project when signaled to stop.
+# CERTIFICATION / UPDATE DATE: 2026-12-09
+# CHANGELOG: v1.4.1-MANAGED-APPLICANT-KEY-CUSTODY provisions a unique protected applicant key only for the fresh owned managed HR database; retains the key across EOS replacement, refuses overwrite and never recovers an older process-only key. Existing Docker lifecycle remains unchanged.
 # CHANGELOG: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT reads the exact Docker-published localhost port from this run's UUID Compose project, validates loopback and port bounds, and verifies the dedicated replica set before creating test fixtures. Does not modify other containers.
 # CHANGELOG: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB adds exact --interactive opt-in to open real authenticated WILSY Engineering in a disposable browser after source checks, retaining separate Mongo, Chromium and unconditional teardown.
 # CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT adds same Mac/CI
@@ -111,6 +111,43 @@ finally:
     client.close()
 PY
 
+# Only this launcher owns the fresh UUID database above. Never generate a key
+# during EOS startup, on reconnect, or against an existing practice database.
+if [[ "$managed" == true ]]; then
+  WILSY_HR_APPLICANT_KEY_FILE="$("$python" - "$database" <<'PY'
+import os
+from pathlib import Path
+import re
+import secrets
+import stat
+import sys
+
+database = sys.argv[1]
+if not re.fullmatch(r"wilsy_l8_8m_r3_engineering_[a-f0-9]{20}", database):
+    raise SystemExit("ENGINEERING_DENIED: Applicant key scope invalid")
+directory = Path.home().resolve(strict=True) / ".wilsy-isolated-applicant-keys"
+directory.mkdir(mode=0o700, exist_ok=True)
+info = directory.lstat()
+if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+        or stat.S_IMODE(info.st_mode) != 0o700):
+    raise SystemExit("ENGINEERING_DENIED: Applicant key directory not private")
+target = directory / (database + ".key")
+try:
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+except OSError:
+    raise SystemExit("ENGINEERING_DENIED: Applicant key creation refused") from None
+with os.fdopen(fd, "wb") as stream:
+    stream.write(secrets.token_bytes(32))
+    stream.flush()
+    os.fsync(stream.fileno())
+print(target)
+PY
+)" || exit 2
+  [[ -n "$WILSY_HR_APPLICANT_KEY_FILE" ]] || exit 2
+  export WILSY_HR_APPLICANT_KEY_FILE
+  echo "ENGINEERING_MANAGED_APPLICANT_KEY_PROVISIONED"
+fi
+
 # Browser runner independently generates disposable EOS credentials and tenant.
 export BROWSER_CERT_PYTHON="$python"
 export BROWSER_CERT_MONGO_URI="mongodb://127.0.0.1:${browser_mongo_port}/${database}?replicaSet=wilsyVendorCertRS&directConnection=true"
@@ -128,7 +165,7 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.4.0-FOUNDER-MANAGED-HR-PRACTICE
+# VERSION: v1.4.1-MANAGED-APPLICANT-KEY-CUSTODY
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture and ephemeral Mongo only
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
