@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Screening Contrast and EOS Identity UX Safe Hotfix
-VERSION: v1.0.1-REINFORCED-ACCESSIBLE-CSS
+VERSION: v1.0.2-EXISTING-VERIFIED-EVIDENCE-GUIDANCE
 AUTHORITY: Local engineering operator; presentation-only reconciliation.
 EPITOME: Apply readable screening heading and actionable EOS identity states to modified frontend.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_screening_readability_hotfix.py
 COLLABORATION / OWNERSHIP: HR canonical React workspace.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.1-REINFORCED-ACCESSIBLE-CSS restores accessible heading, humane case and route-specific name status without touching EOS or applicant custody.
+CHANGELOG: v1.0.2-EXISTING-VERIFIED-EVIDENCE-GUIDANCE restores accessible heading, humane case and route-specific name status without touching EOS or applicant custody.
 COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Candidate and reviewer names remain EOS-only; no local identity substitutions.
 TENANT BOUNDARY: Existing authorized current exact-tenant request retained.
@@ -23,7 +23,7 @@ import tempfile
 
 TARGET = Path("client/src/components/hr/HrDashboard.jsx")
 REF = "FETCH_HEAD"
-NEW_VERSION = "v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT"
+NEW_VERSION = "v4.80.2-EVIDENCE-DECISION-SEPARATION"
 
 def stop(code):
     raise SystemExit("WILSY_SCREENING_UX_STOP: " + code)
@@ -153,7 +153,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_screening_readability_hotfix.py
-# VERSION: v1.0.1-REINFORCED-ACCESSIBLE-CSS
+# VERSION: v1.0.2-EXISTING-VERIFIED-EVIDENCE-GUIDANCE
 # AUTHORITY BOUNDARY: Local presentation-only integration.
 # TENANT POSTURE: Existing exact tenant identity read unchanged.
 # FAIL-CLOSED POSTURE: Unknown markup or invalid parser blocks file mutation.
