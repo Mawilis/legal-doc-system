@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS hiring list and command real-Mongo HTTP regressions.
-VERSION: v1.12.0-AUTHENTICATED-PROTECTED-NAME-IAM
+VERSION: v1.12.1-PROTECTED-NAME-EXACT-NEGATIVE-CASES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies authenticated hiring commands and bounded candidate/offer reads
          against an isolated writable MongoDB replica set.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Direct HTTP integration coverage for hiring_lifecycle_router.py.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG:
-  v1.12.0-AUTHENTICATED-PROTECTED-NAME-IAM proves the actual authenticated protected-name route reaches the governed missing-candidate and non-screening gates for independent HR roles, rejecting foreign and mismatched IAM.
+  v1.12.1-PROTECTED-NAME-EXACT-NEGATIVE-CASES proves the actual authenticated protected-name route reaches the governed missing-candidate and non-screening gates for independent HR roles, rejecting foreign and unentitled tenants; both HR roles intentionally possess the bounded read permission.
   v1.11.1-AUTHENTICATED-DURABLE-KEY-FIXTURE provisions a unique owner-only fixture key for the exact managed database; retains real Mongo and IAM denial, replay and encrypted readback checks.
   HISTORICAL v1.11.0-AUTHENTICATED-ISOLATED-ROUTE-PROVIDER-CERT runs exact managed-HR isolation admission in the actual authenticated router against writable disposable Mongo, without KMS client mocking or AWS credentials; certifies encrypted candidate storage and denies non-tenant attempts.
   v1.10.0-REAL-AEAD-ENCRYPTED-CANDIDATE-CERT replaces XOR protocol stub with real disposable AES-GCM for authenticated approved headcount -> protected profile -> candidate intake -> readback on real Mongo, checks ciphertext bytes and preserves IAM denial cases.
@@ -334,9 +334,8 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
                 missing = http.get(missing_identity, headers=_headers(authorized_actor, tenant))
                 assert missing.status_code == 404, missing.text
                 assert missing.json()["detail"] == "HIRING_CANDIDATE_NOT_FOUND"
-            for denied_actor, denied_tenant in ((mismatch, tenant), (unentitled_manager, unentitled_tenant)):
-                denied = http.get(missing_identity, headers=_headers(denied_actor, denied_tenant))
-                assert denied.status_code == 403, denied.text
+            denied = http.get(missing_identity, headers=_headers(unentitled_manager, unentitled_tenant))
+            assert denied.status_code == 403, denied.text
             foreign = http.get(missing_identity, headers={
                 "Authorization": f"Bearer {_token(manager, tenant)}", "X-Tenant-ID": other_tenant,
             })
@@ -595,7 +594,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
 
 
 # ARTIFACT: tests/integration/test_hiring_lifecycle_authenticated_real_http.py
-# VERSION: v1.12.0-AUTHENTICATED-PROTECTED-NAME-IAM
+# VERSION: v1.12.1-PROTECTED-NAME-EXACT-NEGATIVE-CASES
 # AUTHORITY BOUNDARY: Customer HTTP cases use durable synthetic active D22B2 HR entitlement plus exact IAM; platform-employer route contracts remain separately pinned.
 # TENANT POSTURE: UUID-isolated replica-set database; mismatched scopes deny.
 # FAIL-CLOSED POSTURE: Readback, authorization, or cleanup failures fail the test.
