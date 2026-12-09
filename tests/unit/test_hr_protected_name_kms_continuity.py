@@ -1,12 +1,12 @@
 """TITLE: WILSY EOS Protected Applicant Restart-Safe KMS Read Certification.
-VERSION: v1.1.0-LEGACY-RECOVERY-CAPSULE-CERT
+VERSION: v1.1.1-ORIGINAL-EOS-PORT-PROVENANCE-CERT
 AUTHORITY: Unit-level cryptographic custody contract; no production IAM bypass.
 EPITOME: Confirm a new registry instance can read the same encrypted record with
          a durable KMS key, but cannot read a foreign requisition or tenant.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_protected_name_kms_continuity.py
 COLLABORATION / OWNERSHIP: ProtectedApplicantProfileRegistry, EOS hiring identity.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.1.0-LEGACY-RECOVERY-CAPSULE-CERT adds exact legacy replay source-equality and authenticated recovery-capsule encryption tests; retains synthetic restart continuity and cross-requisition pre-decryption denial.
+CHANGELOG: v1.1.1-ORIGINAL-EOS-PORT-PROVENANCE-CERT adds strict direct EOS process-port and original database URI admission tests; preserves capsule, replay and encrypted continuity checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic data, no AWS credentials or plaintext logging.
 TENANT BOUNDARY: Exact tenant and approved requisition bound to KMS AAD.
@@ -176,8 +176,57 @@ def test_recovery_capsule_private_encryption_and_authenticated_readback(tmp_path
     assert second != target and target.read_bytes() == blob
 
 
+
+def test_recovery_uses_direct_process_port_not_browser_proxy():
+    """The Vite origin is distinct from the owned direct EOS bind."""
+    from scripts.hr_original_applicant_recovery_capsule import (
+        RecoveryDenied, verified_eos_origin,
+    )
+    args = ["python", "-m", "uvicorn", "tools.eos.api.server:app",
+            "--host", "127.0.0.1", "--port", "65435"]
+    assert verified_eos_origin(args) == "http://127.0.0.1:65435"
+    for invalid in [
+        [*args[:-1], "0"], [*args[:-1], "65536"],
+        [*args[:5], "0.0.0.0", *args[6:]],
+        args + ["--port", "65436"], args[:-1],
+        ["python", "-m", "other", *args[3:]],
+    ]:
+        with pytest.raises(RecoveryDenied):
+            verified_eos_origin(invalid)
+
+
+def test_recovery_original_mongo_scope_is_exact_but_query_order_independent():
+    import os
+    from scripts.hr_original_applicant_recovery_capsule import (
+        DATABASE, RecoveryDenied, verify_original_environment,
+    )
+    uri = "mongodb://127.0.0.1:65418/" + DATABASE + "?"
+    env = {
+        "WILSY_ENGINEERING_MANAGED_HR": "1",
+        "WILSY_ENGINEERING_TEST_MODE": "isolated",
+        "WILSY_HR_APPLICANT_KMS_PROVIDER": "ISOLATED_AESGCM",
+        "WILSY_ENV": "test", "ENV": "development",
+        "AWS_EC2_METADATA_DISABLED": "true",
+        "AWS_SHARED_CREDENTIALS_FILE": os.devnull,
+        "AWS_CONFIG_FILE": os.devnull,
+        "MONGODB_URI": uri + "directConnection=true&replicaSet=wilsyVendorCertRS",
+    }
+    verify_original_environment(env)
+    for wrong in [
+        uri + "directConnection=false&replicaSet=wilsyVendorCertRS",
+        uri + "directConnection=true&replicaSet=wilsyVendorCertRS&tls=false",
+        uri + "directConnection=true&replicaSet=wilsyVendorCertRS&directConnection=true",
+        env["MONGODB_URI"].replace(DATABASE, "foreign"),
+        env["MONGODB_URI"].replace("127.0.0.1", "example.invalid"),
+    ]:
+        with pytest.raises(RecoveryDenied, match="ORIGINAL_MONGO_SCOPE_DENIED"):
+            verify_original_environment({**env, "MONGODB_URI": wrong})
+    with pytest.raises(RecoveryDenied, match="ORIGINAL_ENV_GUARD_FAILED_WILSY_ENV"):
+        verify_original_environment({**env, "WILSY_ENV": "production"})
+
+
 # ARTIFACT: tests/unit/test_hr_protected_name_kms_continuity.py
-# VERSION: v1.1.0-LEGACY-RECOVERY-CAPSULE-CERT
+# VERSION: v1.1.1-ORIGINAL-EOS-PORT-PROVENANCE-CERT
 # AUTHORITY BOUNDARY: Tests storage and key-continuity only.
 # TENANT POSTURE: Synthetic scope and data only.
 # FAIL-CLOSED POSTURE: No persisted key, foreign tenant or requisition read.
