@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Production Release Gate Regression Suite.
-VERSION: v1.4.0-DB-SECRET-AND-INGRESS-DENIAL
+VERSION: v1.4.1-REJECT-CONFLICTING-ECS-SECRETS
 AUTHORITY: CI-only gate regression certification.
 EPITOME: Reject missing KMS, disposable crypto, missing roles, and absent runtime.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS deployment HR screening gate.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.4.0-DB-SECRET-AND-INGRESS-DENIAL certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
+CHANGELOG: v1.4.1-REJECT-CONFLICTING-ECS-SECRETS certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic configurations only; no credentials or live KMS usage.
 TENANT BOUNDARY: Crypto scope is a pinned exact-region, exact-key production identity.
@@ -221,8 +221,19 @@ def test_release_accepts_security_group_without_public_ingress():
     assert audit_security_groups(["sg-app"],groups) == []
 
 
+def test_release_rejects_secret_override_of_approved_kms_key():
+    configured = task()
+    configured["containerDefinitions"][0]["secrets"].append({
+        "name":"WILSY_HR_APPLICANT_KMS_KEY_ID",
+        "valueFrom":"arn:aws:secretsmanager:af-south-1:123456789012:secret:untrusted",
+    })
+    errors = audit_task_definition(configured, container="python-eos", key_arn=KEY)
+    assert "ENVIRONMENT_SECRET_NAME_COLLISION" in errors
+    assert "RELEASE_IDENTITY_SECRET_OVERRIDE" in errors
+
+
 # ARTIFACT: tests/unit/test_hr_screening_release_gate.py
-# VERSION: v1.4.0-DB-SECRET-AND-INGRESS-DENIAL
+# VERSION: v1.4.1-REJECT-CONFLICTING-ECS-SECRETS
 # AUTHORITY BOUNDARY: Tests only.
 # TENANT POSTURE: Synthetic crypto and IAM inputs only.
 # FAIL-CLOSED POSTURE: A missing key or runtime rejects promotion.
