@@ -80,6 +80,8 @@ app.add_middleware(
     allow_headers=[
         "Authorization", "X-Tenant-ID", "Content-Type", "X-Evidence-Media-Type",
         "X-Evidence-Filename", "X-Evidence-Kind", "X-Offer-Id",
+        "X-Quantum-Verified", "X-Trace-Id", "X-Forensic-Timestamp",
+        "X-Cryptographic-Nonce", "X-Request-Seal",
     ],
     expose_headers=["Content-Length", "X-Content-Digest-SHA3-512"],
     max_age=300,
