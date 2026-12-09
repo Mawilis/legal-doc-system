@@ -1,12 +1,12 @@
 """
 TITLE: WILSY OS HR Protected Applicant Production Release Gate
-VERSION: v1.2.1-EXPLICIT-NONDEFAULT-VPC
+VERSION: v1.3.0-PRIVATE-ROUTE-CERTIFICATION
 AUTHORITY: WILSY OS production release engineering; read-only verification.
 EPITOME: Reject deployment when the chosen ECS runtime lacks durable applicant KMS identity, role isolation or a running service.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS HR protected applicant registry; AWS KMS, IAM, ECS.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.2.1-EXPLICIT-NONDEFAULT-VPC additionally resolves the parent VPC and rejects AWS default VPC placement instead of inferring isolation from subnet settings.
+CHANGELOG: v1.3.0-PRIVATE-ROUTE-CERTIFICATION additionally requires an explicit private route table for each selected ECS subnet and rejects internet-gateway routes.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No applicant record access, tokens, secret values, key plaintext or document bytes; only whitelisted release states.
 TENANT BOUNDARY: Runtime task must not enable disposable isolated test crypto.
@@ -26,7 +26,7 @@ KEY_ENV = "WILSY_HR_APPLICANT_KMS_KEY_ID"
 DISPOSABLE = {"WILSY_ENGINEERING_MANAGED_HR", "WILSY_ENGINEERING_TEST_MODE"}
 KMS_KEY_ARN = re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[0-9a-f-]{36}$")
 _ALLOWED_ENV = {KEY_ENV, "AWS_REGION", "WILSY_ENV", "WILSY_HR_APPLICANT_KMS_PROVIDER"}
-VERSION = "v1.2.1-EXPLICIT-NONDEFAULT-VPC"
+VERSION = "v1.3.0-PRIVATE-ROUTE-CERTIFICATION"
 
 
 def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str) -> list[str]:
@@ -102,6 +102,33 @@ def audit_network_isolation(
     return sorted(set(failures))
 
 
+def audit_private_routes(
+    selected_subnets: list[str], route_tables: list[dict[str, Any]],
+) -> list[str]:
+    """Fail when any service subnet uses an unspecified or public IGW route.
+
+    A private route table may use NAT for controlled outbound traffic; endpoint,
+    security-group and data-store admission still require separate validation.
+    """
+    failures: list[str] = []
+    for subnet_id in selected_subnets:
+        matched = [
+            route_table for route_table in route_tables
+            if any(assoc.get("SubnetId") == subnet_id
+                   for assoc in route_table.get("Associations", []))
+        ]
+        if len(matched) != 1:
+            failures.append("HR_PRIVATE_SUBNET_ROUTE_NOT_EXPLICIT")
+            continue
+        if any(
+            route.get("GatewayId", "").startswith("igw-")
+            or route.get("EgressOnlyInternetGatewayId")
+            for route in matched[0].get("Routes", [])
+        ):
+            failures.append("HR_PUBLIC_INTERNET_GATEWAY_ROUTE_PRESENT")
+    return sorted(set(failures))
+
+
 def evaluate_service(description: dict[str, Any], running_tasks: list[dict[str, Any]]) -> list[str]:
     reasons = []
     if description.get("status") != "ACTIVE":
@@ -166,6 +193,13 @@ def main() -> int:
     failures.extend(audit_network_isolation(
         service, subnets=subnet_inventory, vpcs=vpc_inventory,
     ))
+    route_tables = (
+        ec2.describe_route_tables(Filters=[
+            {"Name":"association.subnet-id", "Values":subnet_ids},
+        ]).get("RouteTables", [])
+        if subnet_ids else []
+    )
+    failures.extend(audit_private_routes(subnet_ids, route_tables))
     metadata = kms.describe_key(KeyId=args.kms_key_arn)["KeyMetadata"]
     if metadata.get("KeyState") != "Enabled" or metadata.get("KeyUsage") != "ENCRYPT_DECRYPT" or metadata.get("KeyManager") != "CUSTOMER":
         failures.append("HR_APPLICANT_KMS_KEY_UNUSABLE")
@@ -198,7 +232,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_release_gate.py
-# VERSION: v1.2.1-EXPLICIT-NONDEFAULT-VPC
+# VERSION: v1.3.0-PRIVATE-ROUTE-CERTIFICATION
 # AUTHORITY BOUNDARY: Read-only release checks; no service or IAM mutation.
 # TENANT POSTURE: Rejects temporary test providers and region/key substitutions.
 # FAIL-CLOSED POSTURE: All missing task, service, IAM or key conditions deny promotion.
