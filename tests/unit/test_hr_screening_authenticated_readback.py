@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Authenticated Identity Readback Contract Tests.
-VERSION: v1.0.0-READBACK-PROJECTION-SCOPE
+VERSION: v1.0.1-REVIEWER-CAPACITY-FAILCLOSED
 AUTHORITY: CI read-only identity source verification.
 EPITOME: Confirm release probe rejects incorrect candidate, tenant, reviewer or excessive PII and admits only scoped source-readback projection.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_authenticated_readback.py
 COLLABORATION / OWNERSHIP: EOS release production readback.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.0.0-READBACK-PROJECTION-SCOPE establishes fail-closed authenticated readback projection tests.
+CHANGELOG: v1.0.1-REVIEWER-CAPACITY-FAILCLOSED establishes fail-closed authenticated readback projection tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic names, no credentials or network.
 TENANT BOUNDARY: Exact scope remains mandatory.
@@ -48,6 +48,12 @@ def test_no_names_or_untrusted_identity_source_fail():
     assert "EOS_IDENTITY_SOURCE_INVALID" in check({**VALID,"candidate_name_source":"MANUAL"})
 
 
+def test_unavailable_reviewer_capacity_blocks_release():
+    assert "EOS_REVIEWER_CAPACITY_UNAVAILABLE" in check({
+        **VALID, "reviewer_capacity":"CAPACITY_NOT_AVAILABLE",
+    })
+
+
 def test_leaked_contact_details_block_release():
     assert "PROTECTED_PROFILE_EXCESS_DATA" in check({
         **VALID,"contact_email":"hidden@example.invalid",
@@ -55,7 +61,7 @@ def test_leaked_contact_details_block_release():
 
 
 # ARTIFACT: tests/unit/test_hr_screening_authenticated_readback.py
-# VERSION: v1.0.0-READBACK-PROJECTION-SCOPE
+# VERSION: v1.0.1-REVIEWER-CAPACITY-FAILCLOSED
 # AUTHORITY BOUNDARY: Tests only; no PII or IAM mutation.
 # TENANT POSTURE: Synthetic exact scope.
 # FAIL-CLOSED POSTURE: Wrong principal, scope, missing name or excess data rejects release.
