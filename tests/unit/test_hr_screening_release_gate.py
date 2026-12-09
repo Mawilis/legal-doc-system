@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Production Release Gate Regression Suite.
-VERSION: v1.1.0-IMMUTABLE-RELEASE-TASK
+VERSION: v1.2.0-PRIVATE-NONDEFAULT-ECS-RELEASE
 AUTHORITY: CI-only gate regression certification.
 EPITOME: Reject missing KMS, disposable crypto, missing roles, and absent runtime.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS deployment HR screening gate.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.1.0-IMMUTABLE-RELEASE-TASK certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
+CHANGELOG: v1.2.0-PRIVATE-NONDEFAULT-ECS-RELEASE certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic configurations only; no credentials or live KMS usage.
 TENANT BOUNDARY: Crypto scope is a pinned exact-region, exact-key production identity.
@@ -15,7 +15,7 @@ FINANCIAL AUTHORITY BOUNDARY: None.
 from __future__ import annotations
 
 from tools.eos.deployment.hr_screening_release_gate import (
-    audit_task_definition, evaluate_service,
+    audit_task_definition, evaluate_service, audit_network_isolation,
 )
 
 KEY = "arn:aws:kms:af-south-1:123456789012:key/01234567-89ab-cdef-0123-456789abcdef"
@@ -111,8 +111,64 @@ def test_release_denies_stale_healthy_task_revision():
     }])
     assert "HR_RUNTIME_HEALTH_OR_REVISION_NOT_VERIFIED" in errors
 
+def test_network_gate_denies_default_vpc_and_public_ip():
+    service = {
+        "networkConfiguration": {"awsvpcConfiguration": {
+            "assignPublicIp": "ENABLED",
+            "subnets": ["subnet-example-1"],
+            "securityGroups": ["sg-example-1"],
+        }},
+    }
+    subnets = [{
+        "SubnetId": "subnet-example-1", "VpcId": "vpc-default",
+        "DefaultForAz": True, "MapPublicIpOnLaunch": True,
+    }]
+    issues = audit_network_isolation(
+        service, subnets=subnets,
+        vpcs=[{"VpcId":"vpc-default", "IsDefault":True}],
+    )
+    assert "HR_PUBLIC_TASK_ADDRESS_NOT_DISABLED" in issues
+    assert "HR_PRIVATE_SUBNET_NOT_VERIFIED" in issues
+    assert "HR_NONDEFAULT_VPC_NOT_VERIFIED" in issues
+
+
+def test_network_gate_allows_private_nondefault_vpc_configuration():
+    service = {
+        "networkConfiguration": {"awsvpcConfiguration": {
+            "assignPublicIp": "DISABLED",
+            "subnets": ["subnet-private-1", "subnet-private-2"],
+            "securityGroups": ["sg-application"],
+        }},
+    }
+    subnets = [
+        {"SubnetId":"subnet-private-1","VpcId":"vpc-isolated",
+         "DefaultForAz":False,"MapPublicIpOnLaunch":False},
+        {"SubnetId":"subnet-private-2","VpcId":"vpc-isolated",
+         "DefaultForAz":False,"MapPublicIpOnLaunch":False},
+    ]
+    assert audit_network_isolation(
+        service, subnets=subnets,
+        vpcs=[{"VpcId":"vpc-isolated", "IsDefault":False}],
+    ) == []
+
+
+def test_network_gate_denies_unknown_parent_vpc():
+    service = {
+        "networkConfiguration": {"awsvpcConfiguration": {
+            "assignPublicIp": "DISABLED", "subnets":["subnet-private-1"],
+            "securityGroups":["sg-application"],
+        }},
+    }
+    assert "HR_NONDEFAULT_VPC_NOT_VERIFIED" in audit_network_isolation(
+        service,
+        subnets=[{"SubnetId":"subnet-private-1","VpcId":"vpc-unknown",
+                  "DefaultForAz":False,"MapPublicIpOnLaunch":False}],
+        vpcs=[],
+    )
+
+
 # ARTIFACT: tests/unit/test_hr_screening_release_gate.py
-# VERSION: v1.1.0-IMMUTABLE-RELEASE-TASK
+# VERSION: v1.2.0-PRIVATE-NONDEFAULT-ECS-RELEASE
 # AUTHORITY BOUNDARY: Tests only.
 # TENANT POSTURE: Synthetic crypto and IAM inputs only.
 # FAIL-CLOSED POSTURE: A missing key or runtime rejects promotion.
