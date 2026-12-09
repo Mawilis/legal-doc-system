@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.4.2-MANAGED-DUAL-KEY-CUSTODY
+# VERSION: v1.5.0-EXPLICIT-STANDALONE-HR-LAB
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.4.2-MANAGED-DUAL-KEY-CUSTODY provisions independent applicant and binary-evidence keys for each newly owned managed HR database; no existing key is overwritten and production providers are untouched.
+# CHANGELOG: v1.5.0-EXPLICIT-STANDALONE-HR-LAB admits an explicit terminal-only separate HR practice lab with independent applicant and evidence keys, fresh UUID database, no HQ descriptor and disabled cloud credentials; original managed company remains untouched.
 # CHANGELOG: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT reads the exact Docker-published localhost port from this run's UUID Compose project, validates loopback and port bounds, and verifies the dedicated replica set before creating test fixtures. Does not modify other containers.
 # CHANGELOG: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB adds exact --interactive opt-in to open real authenticated WILSY Engineering in a disposable browser after source checks, retaining separate Mongo, Chromium and unconditional teardown.
 # CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT adds same Mac/CI
@@ -31,8 +31,23 @@ if [[ "${WILSY_ENGINEERING_TEST_MODE:-}" != "isolated" || "${WILSY_ENV:-}" == "p
 fi
 interactive=false
 managed=false
+standalone_hr=false
 if [[ "$#" -eq 1 && "$1" == "--interactive" ]]; then
   interactive=true
+elif [[ "$#" -eq 1 && "$1" == "--hr-interactive" ]]; then
+  if [[ ! -t 0 || ! -t 1 || -n "${WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE:-}" ||
+        "${WILSY_ENV:-}" != "test" || "${ENV:-}" != "test" ]]; then
+    echo "ENGINEERING_DENIED: Standalone HR requires an explicit isolated test terminal without a managed descriptor" >&2
+    exit 2
+  fi
+  interactive=true
+  standalone_hr=true
+  export WILSY_ENGINEERING_STANDALONE_HR=1
+  export WILSY_ENGINEERING_MANAGED_HR=1
+  export AWS_EC2_METADATA_DISABLED=true
+  export AWS_SHARED_CREDENTIALS_FILE=/dev/null
+  export AWS_CONFIG_FILE=/dev/null
+  unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_DEFAULT_PROFILE AWS_WEB_IDENTITY_TOKEN_FILE AWS_ROLE_ARN AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
 elif [[ "$#" -eq 1 && "$1" == "--managed" ]]; then
   managed=true
   if [[ "${WILSY_ENGINEERING_MANAGED_HR:-}" != "1" ||
@@ -41,7 +56,11 @@ elif [[ "$#" -eq 1 && "$1" == "--managed" ]]; then
     exit 2
   fi
 elif [[ "$#" -ne 0 ]]; then
-  echo "ENGINEERING_DENIED: Only --interactive or --managed are admitted" >&2
+  echo "ENGINEERING_DENIED: Only --interactive, --hr-interactive or --managed are admitted" >&2
+  exit 2
+fi
+if [[ "$standalone_hr" == false && -n "${WILSY_ENGINEERING_STANDALONE_HR:-}" ]]; then
+  echo "ENGINEERING_DENIED: Standalone HR mode requires its exact launcher argument" >&2
   exit 2
 fi
 if [[ "$interactive" == true && ! -t 0 ]]; then
@@ -113,7 +132,7 @@ PY
 
 # Only this launcher owns the fresh UUID database above. Never generate a key
 # during EOS startup, on reconnect, or against an existing practice database.
-if [[ "$managed" == true ]]; then
+if [[ "$managed" == true || "$standalone_hr" == true ]]; then
   WILSY_HR_APPLICANT_KEY_FILE="$("$python" - "$database" <<'PY'
 import os
 from pathlib import Path
@@ -188,13 +207,17 @@ echo "Engineering browser evidence directory: $WILSY_HEADQUARTERS_EVIDENCE_DIR"
 if [[ "$interactive" == true ]]; then
   [[ -f "$repo/tests/e2e/engineering-interactive-lab.mjs" ]] ||
     { echo "ENGINEERING_DENIED: Interactive lab source missing" >&2; exit 2; }
+  if [[ "$standalone_hr" == true && ! -f "$repo/tests/e2e/engineering-hr-durable-lab.mjs" ]]; then
+    echo "ENGINEERING_DENIED: Standalone HR lab source missing" >&2
+    exit 2
+  fi
   export WILSY_ENGINEERING_INTERACTIVE=1
 fi
 node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.browser.spec.js
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.4.2-MANAGED-DUAL-KEY-CUSTODY
+# VERSION: v1.5.0-EXPLICIT-STANDALONE-HR-LAB
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture and ephemeral Mongo only
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
