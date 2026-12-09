@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Production Release Gate Regression Suite.
-VERSION: v1.6.0-IMAGE-ACCOUNT-AND-MIXED-REVISION-FAILCLOSED
+VERSION: v1.7.0-REQUIRE-PRIVATE-AWS-ENDPOINTS
 AUTHORITY: CI-only gate regression certification.
 EPITOME: Reject missing KMS, disposable crypto, missing roles, and absent runtime.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS deployment HR screening gate.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.6.0-IMAGE-ACCOUNT-AND-MIXED-REVISION-FAILCLOSED certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
+CHANGELOG: v1.7.0-REQUIRE-PRIVATE-AWS-ENDPOINTS certifies task identity custody, isolated test provider denial, and no-task deployment boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic configurations only; no credentials or live KMS usage.
 TENANT BOUNDARY: Crypto scope is a pinned exact-region, exact-key production identity.
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from tools.eos.deployment.hr_screening_release_gate import (
     audit_task_definition, evaluate_service, audit_network_isolation,
-    audit_private_routes, audit_security_groups,
+    audit_private_routes, audit_security_groups, audit_vpc_endpoints,
 )
 
 KEY = "arn:aws:kms:af-south-1:123456789012:key/01234567-89ab-cdef-0123-456789abcdef"
@@ -272,8 +272,36 @@ def test_release_rejects_secret_override_of_approved_kms_key():
     assert "RELEASE_IDENTITY_SECRET_OVERRIDE" in errors
 
 
+def test_release_denies_missing_private_control_plane_endpoints():
+    problems = audit_vpc_endpoints(vpc_id="vpc-private", endpoints=[])
+    assert "HR_PRIVATE_VPC_ENDPOINT_MISSING_KMS" in problems
+    assert "HR_PRIVATE_VPC_ENDPOINT_MISSING_ECR_API" in problems
+    assert "HR_PRIVATE_VPC_ENDPOINT_MISSING_S3" in problems
+
+
+def test_release_accepts_available_private_endpoint_topology():
+    names = ("kms", "secretsmanager", "ecr.api", "ecr.dkr", "logs", "s3")
+    endpoints = []
+    for name in names:
+        values = {
+            "VpcId":"vpc-private",
+            "ServiceName":"com.amazonaws.af-south-1." + name,
+            "State":"available",
+        }
+        if name == "s3":
+            values.update({"VpcEndpointType":"Gateway",
+                           "RouteTableIds":["rtb-a","rtb-b"]})
+        else:
+            values.update({"VpcEndpointType":"Interface",
+                           "PrivateDnsEnabled":True,
+                           "SubnetIds":["subnet-a","subnet-b"],
+                           "Groups":[{"GroupId":"sg-endpoints"}]})
+        endpoints.append(values)
+    assert audit_vpc_endpoints(vpc_id="vpc-private", endpoints=endpoints) == []
+
+
 # ARTIFACT: tests/unit/test_hr_screening_release_gate.py
-# VERSION: v1.6.0-IMAGE-ACCOUNT-AND-MIXED-REVISION-FAILCLOSED
+# VERSION: v1.7.0-REQUIRE-PRIVATE-AWS-ENDPOINTS
 # AUTHORITY BOUNDARY: Tests only.
 # TENANT POSTURE: Synthetic crypto and IAM inputs only.
 # FAIL-CLOSED POSTURE: A missing key or runtime rejects promotion.
