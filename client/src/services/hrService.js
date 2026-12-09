@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.36.1-OPTIONAL-LOCAL-EVIDENCE-DISCOVERY
+ * VERSION: v1.36.2-DURABLE-SCREENING-REVIEWER-TRANSPORT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.36.1-OPTIONAL-LOCAL-EVIDENCE-DISCOVERY requests JSON-only discovery for the optional legacy evidence bridge so a fresh durable company uses canonical EOS rather than Vite SPA HTML; exact tenant and provider checks remain unchanged.
+ * CHANGELOG: v1.36.2-DURABLE-SCREENING-REVIEWER-TRANSPORT validates the exact durable principal name source in the bounded EOS screening identity projection.
  * HISTORICAL CHANGELOG: v1.36.0-SOURCE-OWNED-SCREENING-IDENTITY routes only the exact local synthetic tenant's candidate evidence binary PUT/GET via a validated loopback sidecar manifest, preserving existing bearer transport and leaving every candidate stage and actual tenant on canonical EOS.\n * HISTORICAL CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
@@ -1533,7 +1533,7 @@ export const getHiringScreeningIdentity = async (candidateId, tenantId) => {
   if (!value || value.tenant_id!==scopedTenantId
       || value.candidate_id!==candidateId
       || value.candidate_name_source!=='EOS_PROTECTED_APPLICANT_PROFILE'
-      || value.reviewer_name_source!=='EOS_AUTHENTICATED_USERNAME'
+      || value.reviewer_name_source!=='EOS_DURABLE_PRINCIPAL_PROFILE'
       || typeof value.candidate_given_name!=='string' || !value.candidate_given_name.trim()
       || typeof value.candidate_family_name!=='string' || !value.candidate_family_name.trim()
       || typeof value.reviewer_display_name!=='string' || !value.reviewer_display_name.trim()
@@ -2094,7 +2094,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.36.1-OPTIONAL-LOCAL-EVIDENCE-DISCOVERY
+ * VERSION: v1.36.2-DURABLE-SCREENING-REVIEWER-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
