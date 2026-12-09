@@ -1,12 +1,12 @@
 """
 TITLE: WILSY Isolated HR Live EOS Encryption Handover
-VERSION: v1.0.0-PRESERVED-REQUISITION-HANDOVER
+VERSION: v1.1.0-TRUSTED-ARCHIVE-DECRYPT
 AUTHORITY: Local Engineering operator of an existing synthetic company only.
 EPITOME: Certify a corrected EOS sidecar against an existing authenticated test tenant before replacing only its Python API.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_isolated_eos_handover.py
 COLLABORATION / OWNERSHIP: Managed HR browser runner, protected applicant custody and disposable test Mongo.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-PRESERVED-REQUISITION-HANDOVER checks exact approved requisition, original Founder-owned test descriptor, verified AES checkpoint and zero old-key ciphertext; probes new EOS and authenticated HR readiness before API cutover and rolls back on failed replacement.
+CHANGELOG: v1.1.0-TRUSTED-ARCHIVE-DECRYPT verifies checkpoint with in-process authenticated AES-GCM rather than loading a writable temporary Python script; confirms exact loopback EOS origin.\nHISTORICAL CHANGELOG: v1.0.0-PRESERVED-REQUISITION-HANDOVER checks exact approved requisition, original Founder-owned test descriptor, verified AES checkpoint and zero old-key ciphertext; probes new EOS and authenticated HR readiness before API cutover and rolls back on failed replacement.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Original JWT and process history keys remain in process memory; never logged or copied to disk; no AWS keys.
 TENANT BOUNDARY: Only named UUID synthetic browser tenant in a 127.0.0.1 isolated replica.
@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import getpass
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -35,6 +34,9 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from bson import json_util
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+from cryptography.hazmat.primitives import hashes
 from pymongo import MongoClient
 
 EXPECTED_REQUISITION = "REQ-B2738F6B017A122E2C6E1273"
@@ -69,15 +71,22 @@ def _checkpoint() -> None:
     _require(BACKUP_FILE.is_file(), "HANDOVER_VERIFIED_CHECKPOINT_MISSING")
     _require(not BACKUP_FILE.is_symlink(), "HANDOVER_BACKUP_SYMLINK_DENIED")
     _require(BACKUP_FILE.stat().st_mode & 0o077 == 0, "HANDOVER_BACKUP_MODE_UNSAFE")
-    path = Path(tempfile.gettempdir()) / "wilsy-hr-checkpoint.py"
-    _require(path.is_file(), "HANDOVER_CHECKPOINT_VERIFIER_NOT_FOUND")
-    spec = importlib.util.spec_from_file_location("hr_verified_checkpoint", path)
-    _require(spec is not None and spec.loader is not None, "HANDOVER_CHECKPOINT_IMPORT_UNAVAILABLE")
-    checkpoint = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(checkpoint)
+    blob = BACKUP_FILE.read_bytes()
+    _require(blob.startswith(b"WILSY-HR-CP1") and 48 <= len(blob) <= 48 * 1024 * 1024 + 256,
+             "HANDOVER_CHECKPOINT_FORMAT_INVALID")
     password = getpass.getpass("Verified HR checkpoint passphrase (not echoed): ")
     _require(len(password) >= 16, "HANDOVER_CHECKPOINT_PASSPHRASE_REQUIRED")
-    raw = checkpoint._unpack(BACKUP_FILE.read_bytes(), password)
+    key = PBKDF2HMAC(
+        algorithm=hashes.SHA256(), length=32,
+        salt=blob[12:28], iterations=600_000,
+    ).derive(password.encode("utf-8"))
+    try:
+        raw = AESGCM(key).decrypt(
+            blob[28:40], blob[40:],
+            b"WILSY-ENGINEERING-DISPOSABLE-HR-CHECKPOINT-V1",
+        )
+    except Exception as error:
+        raise HandoverDenied("HANDOVER_CHECKPOINT_AUTHENTICATION_FAILED") from error
     _require(hashlib.sha3_256(raw).hexdigest() == EXPECTED_DIGEST,
              "HANDOVER_CHECKPOINT_DIGEST_MISMATCH")
     document = json_util.loads(raw.decode("utf-8"))
@@ -145,6 +154,8 @@ def _existing_eos():
                      "HANDOVER_MANAGED_PROCESS_ENV_INVALID")
             index = args.index("--port")
             api_port = int(args[index + 1])
+            _require("--host" in args and args[args.index("--host") + 1] == "127.0.0.1",
+                     "HANDOVER_EOS_MUST_BE_LOOPBACK")
             _require(1024 <= api_port <= 65535, "HANDOVER_EOS_PORT_DENIED")
             matches.append((process, env, api_port))
         except (psutil.NoSuchProcess, psutil.AccessDenied, ValueError, IndexError):
