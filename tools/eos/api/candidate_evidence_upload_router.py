@@ -1,19 +1,20 @@
 """TITLE: WILSY EOS authenticated candidate and offer evidence transport.
-VERSION: v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY
+VERSION: v1.1.0-ISOLATED-CIPHER-CUSTODY-GATE
 AUTHORITY: Python EOS tenant IAM, evidence custody registries, and verified S3 provider adapter.
 EPITOME: Streams tenant-scoped candidate and offer evidence, verifies provider
          bytes, and records immutable custody without making evidence itself
          proof of candidate identity or accepted employment.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_evidence_upload_router.py
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api; consumed by authenticated candidate and offer workflows.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG:
+  v1.1.0-ISOLATED-CIPHER-CUSTODY-GATE — Enables explicitly scoped synthetic encrypted binary custody with externally held local key only in the engineering test runtime; normal tenants retain verified S3/KMS and IAM checks unchanged.
   v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY — Resolve missing local candidate-evidence storage from the verified AWS nonproduction CloudFormation stack, without production fallback, cross-account KMS binding, partial-env substitution, or tenant-IAM bypass.
   v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY — Corrects the release marker so the header, current changelog and end seal agree exactly; transport and authority behavior are unchanged.
   v1.0.1-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY-TYPE-CERT — Repeats the signed-offer id guard inside the transaction closure so the exact offer scope is statically and dynamically non-null before registry lookup; tenant authorization, evidence transport, custody and failure semantics are unchanged.
   v1.0.0-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY — Adds exact-WILSY platform-employer IAM pairs for evidence upload/read while retaining customer HR entitlement gates and source-owned custody behavior.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
-SECURITY / PRIVACY POSTURE: Evidence bytes use configured KMS-backed S3 custody; downloads require authenticated tenant IAM, verify content, and disable browser caching. Logs and responses exclude raw contents.
+SECURITY / PRIVACY POSTURE: Production evidence bytes use KMS-backed S3. Synthetic managed HR test evidence may use separately enabled AES-GCM Mongo ciphertext with owner-only external key; authenticated exact-tenant reads verify content and disable browser caching. Logs and responses exclude raw contents.
 TENANT BOUNDARY: Candidate, offer, attempt, evidence, and provider references are bound to the exact authenticated tenant. Platform-employer pairs are selected only for canonical WILSY.
 AUTHORITY BOUNDARY: Customer HR evidence access requires exact-tenant HR entitlement and tenant IAM. Canonical WILSY evidence operations use separately assigned platform-employer capability through the same EOS resolver. Evidence custody is not identity proof; offer acceptance and employee admission remain blocked pending candidate identity binding.
 FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, execution, settlement, or commercial entitlement authority.
@@ -59,6 +60,13 @@ from tools.eos.saas.hr.candidate_evidence_s3_storage_adapter import (
 from tools.eos.saas.hr.candidate_evidence_storage import (
     MAX_OBJECT_BYTES,
     CandidateEvidenceWriteIntent,
+)
+from tools.eos.engineering.isolated_candidate_evidence_storage import (
+    COLLECTION as ISOLATED_EVIDENCE_COLLECTION,
+    PROVIDER_ID as ISOLATED_EVIDENCE_PROVIDER_ID,
+    IsolatedCandidateEvidenceStorage,
+    isolated_evidence_admitted,
+    read_local_key,
 )
 from tools.eos.saas.hr.candidate_evidence_upload_attempt_registry import (
     COLLECTION as ATTEMPT_COLLECTION,
@@ -144,7 +152,7 @@ def ensure_candidate_evidence_upload_indexes() -> None:
     )
 
 
-def _storage() -> CandidateEvidenceS3StorageAdapter:
+def _storage() -> CandidateEvidenceS3StorageAdapter | IsolatedCandidateEvidenceStorage:
     """Resolve explicit provider config, or independently verified local-only AWS custody.
 
     Missing explicit configuration in production remains an availability denial.
@@ -152,6 +160,20 @@ def _storage() -> CandidateEvidenceS3StorageAdapter:
     Local development may discover the dedicated *nonproduction* CloudFormation
     output through its AWS workload principal; this does not grant EOS IAM.
     """
+    selected = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER", "")
+    if selected:
+        if selected != "ISOLATED_AESGCM_MONGO" or not isolated_evidence_admitted():
+            raise HTTPException(
+                status_code=503, detail="CANDIDATE_EVIDENCE_ISOLATED_PROVIDER_DENIED",
+            )
+        try:
+            _, database = _database()
+            key = read_local_key(os.getenv("WILSY_HR_EVIDENCE_KEY_FILE", ""))
+            return IsolatedCandidateEvidenceStorage(
+                database[ISOLATED_EVIDENCE_COLLECTION], key,
+            )
+        except CandidateEvidenceS3Error as error:
+            raise HTTPException(status_code=503, detail=error.code) from error
     bucket = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_BUCKET", "").strip()
     region = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_REGION", "").strip()
     kms_key_id = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_KMS_KEY_ID", "").strip()
@@ -349,7 +371,7 @@ async def upload_candidate_evidence(
         original_filename=original_filename,
         byte_length=verified.byte_length,
         content_digest_sha3_512=verified.content_digest_sha3_512,
-        storage_provider_id="aws_s3",
+        storage_provider_id=getattr(storage, "provider_id", "aws_s3"),
         storage_object_reference=verified.storage_object_reference,
         object_version_reference=verified.object_version_reference,
         provider_integrity_reference=verified.provider_integrity_reference,
@@ -418,6 +440,9 @@ async def read_candidate_evidence(
 
     metadata = _transaction(load)
     storage = _storage()
+    provider_identity = getattr(storage, "provider_id", "aws_s3")
+    if metadata.storage_provider_id != provider_identity:
+        raise HTTPException(status_code=503, detail="CANDIDATE_EVIDENCE_PROVIDER_MISMATCH")
     try:
         verified_file = await asyncio.to_thread(storage.read_verified_object, metadata)
     except CandidateEvidenceS3Error as error:
@@ -440,7 +465,7 @@ __all__ = ["router", "upload_candidate_evidence", "read_candidate_evidence"]
 
 
 # ARTIFACT: candidate_evidence_upload_router.py
-# VERSION: v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY
+# VERSION: v1.1.0-ISOLATED-CIPHER-CUSTODY-GATE
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM and evidence custody only; candidate evidence is not candidate identity proof or accepted employment.
 # TENANT POSTURE: Candidate, offer, evidence, attempt and provider scopes are exact-tenant bound; employer alternates apply only to canonical WILSY.
 # FAIL-CLOSED POSTURE: Missing authorization, provider configuration, verified bytes, transaction or custody evidence never reports successful registration.
