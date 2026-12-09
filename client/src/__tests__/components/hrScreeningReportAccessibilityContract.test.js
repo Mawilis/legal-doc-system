@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR Screening Report Accessibility Anti-Regression Contract
- * VERSION: v1.1.0-COMPACT-DECISION-AND-CASE-GUIDANCE
+ * VERSION: v1.1.1-VITEST-SOURCE-PATH-CORRECTION
  * AUTHORITY: WILSY OS frontend release checks
  * EPITOME: Prevent white-on-light report heading, uppercase help, and manual candidate-name regression.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, protected-name EOS reader and shared design system.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.1.0-COMPACT-DECISION-AND-CASE-GUIDANCE adds compact header, semantic color and radio-choice size checks, as well as sentence-case reviewer guidance anti-regression.
+ * CHANGELOG: v1.1.1-VITEST-SOURCE-PATH-CORRECTION adds compact header, semantic color and radio-choice size checks, as well as sentence-case reviewer guidance anti-regression.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Source-only checks; no candidate information or live requests.
  * TENANT BOUNDARY: Candidate display names remain authorized EOS projections.
@@ -15,8 +15,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const source = readFileSync(new URL('../../components/hr/HrDashboard.jsx', import.meta.url), 'utf8');
+// Vitest transforms import.meta.url for source tests; use the declared client cwd.
+const source = readFileSync(resolve(process.cwd(), 'src/components/hr/HrDashboard.jsx'), 'utf8');
 
 describe('screening report UX and protected identity anti-regressions', () => {
   it('renders the unique report heading in legible navy despite legacy text-fill overrides', () => {
@@ -73,7 +75,7 @@ describe('screening report UX and protected identity anti-regressions', () => {
 });
 
 // ARTIFACT: client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
-// VERSION: v1.1.0-COMPACT-DECISION-AND-CASE-GUIDANCE
+// VERSION: v1.1.1-VITEST-SOURCE-PATH-CORRECTION
 // AUTHORITY BOUNDARY: Static UX contract only; browser contrast acceptance is separate.
 // TENANT POSTURE: No synthetic or real PII projected.
 // FAIL-CLOSED POSTURE: Heading and identity regressions fail the build gate.
