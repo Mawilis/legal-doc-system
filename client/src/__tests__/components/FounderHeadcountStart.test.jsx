@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY HR14 Headcount Request Source and Navigation Certification
- * VERSION: v3.2.2-APPROVED-POSITION-HANDOFF-CERT
+ * VERSION: v3.3.0-TASK-FIRST-REVIEW-CONTRACT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test task-first request, verified department picker, user-selected
  *          context help, protected drafts and two-command approval submission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: EOS organization source, HR create and submit.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v3.2.2-APPROVED-POSITION-HANDOFF-CERT ensures a position deep link prefills only after exact-tenant approved source readback and never mutates headcount on its own.
+ * CHANGELOG: v3.3.0-TASK-FIRST-REVIEW-CONTRACT protects compact review first-action ordering, visible source facts, preserved EOS version and idempotency behavior.
+ * HISTORICAL CHANGELOG: v3.2.2-APPROVED-POSITION-HANDOFF-CERT ensures a position deep link prefills only after exact-tenant approved source readback and never mutates headcount on its own.
  * CHANGELOG: v3.2.1-DECISION-REASON-DRAFT-CERT verifies bracketed evidence instructions cannot be submitted and completed rationale is accepted.
  * CHANGELOG: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET replaces retired
  *    draft-only, HR-prefilled assumptions with exact-tenant org choices,
@@ -19,6 +20,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No payroll or remuneration mutation.
  */
 import React from 'react';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import FounderHeadcountStart, {
@@ -265,6 +268,25 @@ describe('First HR headcount independent-review submission', () => {
   });
 });
 
+describe('HR headcount review task-first UX contract', () => {
+  it('keeps a source-backed request summary available without burying the required decision', () => {
+    const source=readFileSync(resolve(process.cwd(),'src/components/hr/FounderHeadcountStart.jsx'),'utf8');
+    expect(source).toContain('data-testid="headcount-review-facts"');
+    const start=source.indexOf('data-testid="headcount-review-facts"');
+    const decision=source.indexOf('Your decision',start);
+    const reason=source.indexOf('Reason for approval',decision);
+    const optional=source.indexOf('Suggest a decision reason',reason);
+    expect(start).toBeGreaterThan(0);
+    expect(decision).toBeGreaterThan(start);
+    expect(reason).toBeGreaterThan(decision);
+    expect(optional).toBeGreaterThan(reason);
+    expect(source).toContain('scrollPaddingBottom:88');
+    expect(source).toContain('form="wilsy-headcount-decision-form"');
+    expect(source).toContain('expected_revision: requisition.revision, decision, reason: reason.trim()');
+    expect(source).toContain("'Idempotency-Key': keyRef.current");
+  });
+});
+
 describe('First HR independent headcount decision', () => {
   const record = { id: SOURCE.requisition_id, status: 'SUBMITTED', revision: 2 };
 
@@ -326,7 +348,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v3.2.2-APPROVED-POSITION-HANDOFF-CERT
+ * VERSION: v3.3.0-TASK-FIRST-REVIEW-CONTRACT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.
