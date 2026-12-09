@@ -1,12 +1,12 @@
 """
 TITLE: WILSY OS HR Protected Applicant Production Release Gate
-VERSION: v1.3.0-PRIVATE-ROUTE-CERTIFICATION
+VERSION: v1.4.0-PROTECTED-DB-AND-SECURITY-GROUP-GATE
 AUTHORITY: WILSY OS production release engineering; read-only verification.
 EPITOME: Reject deployment when the chosen ECS runtime lacks durable applicant KMS identity, role isolation or a running service.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS HR protected applicant registry; AWS KMS, IAM, ECS.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.3.0-PRIVATE-ROUTE-CERTIFICATION additionally requires an explicit private route table for each selected ECS subnet and rejects internet-gateway routes.
+CHANGELOG: v1.4.0-PROTECTED-DB-AND-SECURITY-GROUP-GATE rejects plaintext database credentials, missing managed-secrets injection and world-open security-group ingress in addition to private ECS routes.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No applicant record access, tokens, secret values, key plaintext or document bytes; only whitelisted release states.
 TENANT BOUNDARY: Runtime task must not enable disposable isolated test crypto.
@@ -26,7 +26,7 @@ KEY_ENV = "WILSY_HR_APPLICANT_KMS_KEY_ID"
 DISPOSABLE = {"WILSY_ENGINEERING_MANAGED_HR", "WILSY_ENGINEERING_TEST_MODE"}
 KMS_KEY_ARN = re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[0-9a-f-]{36}$")
 _ALLOWED_ENV = {KEY_ENV, "AWS_REGION", "WILSY_ENV", "WILSY_HR_APPLICANT_KMS_PROVIDER"}
-VERSION = "v1.3.0-PRIVATE-ROUTE-CERTIFICATION"
+VERSION = "v1.4.0-PROTECTED-DB-AND-SECURITY-GROUP-GATE"
 
 
 def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str) -> list[str]:
@@ -44,6 +44,25 @@ def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str)
         failures.append("APPLICANT_KMS_KEY_NOT_PINNED")
     if env.get("AWS_REGION") != REGION:
         failures.append("APPLICANT_KMS_REGION_MISSING")
+    # Database connection strings may contain passwords. Never allow them as
+    # cleartext task-definition environment values.
+    if any(name in names for name in ("MONGODB_URI", "MONGO_URI", "DATABASE_URL")):
+        failures.append("PLAINTEXT_DATABASE_URI_IN_TASK_DEFINITION")
+    secret_names = [secret.get("name") for secret in item.get("secrets", [])]
+    if len(secret_names) != len(set(secret_names)):
+        failures.append("DUPLICATE_SECRET_NAME")
+    if "MONGODB_URI" not in secret_names:
+        failures.append("DATABASE_URI_SECRET_NOT_MOUNTED")
+    for secret in item.get("secrets", []):
+        if secret.get("name") == "MONGODB_URI":
+            secret_ref = secret.get("valueFrom", "")
+            if not isinstance(secret_ref, str) or not (
+                secret_ref.startswith("arn:aws:secretsmanager:af-south-1:")
+                or secret_ref.startswith("arn:aws:ssm:af-south-1:")
+            ):
+                failures.append("DATABASE_URI_SECRET_SOURCE_INVALID")
+    if any(name in secret_names for name in DISPOSABLE):
+        failures.append("ENGINEERING_ISOLATION_SECRET_PRESENT")
     if env.get("WILSY_HR_APPLICANT_KMS_PROVIDER"):
         failures.append("DISPOSABLE_CRYPTO_PROVIDER_PRESENT")
     if any(name in names for name in DISPOSABLE):
@@ -99,6 +118,30 @@ def audit_network_isolation(
             failures.append("HR_NONDEFAULT_VPC_NOT_VERIFIED")
     if not config.get("securityGroups"):
         failures.append("HR_SECURITY_GROUP_REQUIRED")
+    return sorted(set(failures))
+
+
+def audit_security_groups(
+    selected: list[str], groups: list[dict[str, Any]],
+) -> list[str]:
+    """Reject Internet-origin database/API ingress; no open-world shortcuts."""
+    failures: list[str] = []
+    inventory = {group.get("GroupId"): group for group in groups}
+    if not selected:
+        return ["HR_SECURITY_GROUP_REQUIRED"]
+    if any(group_id not in inventory for group_id in selected):
+        failures.append("HR_SECURITY_GROUP_NOT_RESOLVED")
+    for group_id in selected:
+        group = inventory.get(group_id)
+        if not group:
+            continue
+        for permission in group.get("IpPermissions", []):
+            if any(block.get("CidrIp") in ("0.0.0.0/0",)
+                   for block in permission.get("IpRanges", [])):
+                failures.append("HR_PUBLIC_IPV4_INGRESS_PRESENT")
+            if any(block.get("CidrIpv6") == "::/0"
+                   for block in permission.get("Ipv6Ranges", [])):
+                failures.append("HR_PUBLIC_IPV6_INGRESS_PRESENT")
     return sorted(set(failures))
 
 
@@ -200,6 +243,14 @@ def main() -> int:
         if subnet_ids else []
     )
     failures.extend(audit_private_routes(subnet_ids, route_tables))
+    selected_security_groups = network_config.get("securityGroups") or []
+    security_group_inventory = (
+        ec2.describe_security_groups(GroupIds=selected_security_groups).get("SecurityGroups", [])
+        if subnet_ids and selected_security_groups else []
+    )
+    failures.extend(audit_security_groups(
+        selected_security_groups, security_group_inventory,
+    ))
     metadata = kms.describe_key(KeyId=args.kms_key_arn)["KeyMetadata"]
     if metadata.get("KeyState") != "Enabled" or metadata.get("KeyUsage") != "ENCRYPT_DECRYPT" or metadata.get("KeyManager") != "CUSTOMER":
         failures.append("HR_APPLICANT_KMS_KEY_UNUSABLE")
@@ -232,7 +283,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_release_gate.py
-# VERSION: v1.3.0-PRIVATE-ROUTE-CERTIFICATION
+# VERSION: v1.4.0-PROTECTED-DB-AND-SECURITY-GROUP-GATE
 # AUTHORITY BOUNDARY: Read-only release checks; no service or IAM mutation.
 # TENANT POSTURE: Rejects temporary test providers and region/key substitutions.
 # FAIL-CLOSED POSTURE: All missing task, service, IAM or key conditions deny promotion.
