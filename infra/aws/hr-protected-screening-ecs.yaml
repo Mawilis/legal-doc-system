@@ -1,11 +1,11 @@
 # TITLE: WILSY OS HR Protected Applicant Private ECS Runtime
-# VERSION: v1.2.0-EXACT-ECR-REPOSITORY-PRIVILEGES
+# VERSION: v1.2.1-ECR-IMAGE-PATTERN-CORRECTION
 # AUTHORITY: WILSY OS Engineering Infrastructure as Code
 # EPITOME: A stopped-by-default isolated Fargate service with exact KMS role, protected DB secret and digest-pinned EOS image.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/hr-protected-screening-ecs.yaml
 # COLLABORATION / OWNERSHIP: EOS HR, AWS IAM, Secrets Manager, KMS and ECS release owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.2.0-EXACT-ECR-REPOSITORY-PRIVILEGES confines task egress to private endpoint and database security groups rather than internet CIDR, retaining context-bound KMS permissions and zero running tasks.
+# CHANGELOG: v1.2.1-ECR-IMAGE-PATTERN-CORRECTION confines task egress to private endpoint and database security groups rather than internet CIDR, retaining context-bound KMS permissions and zero running tasks.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Never places candidate plaintext, bearer material or Mongo credentials in templates/logs.
 # TENANT BOUNDARY: EOS tenant authorizer and exact profile KMS context remain separate.
@@ -31,7 +31,7 @@ Parameters:
     AllowedPattern: '^arn:aws:ecs:af-south-1:[0-9]{12}:cluster/[A-Za-z0-9_-]+$'
   ContainerImageDigest:
     Type: String
-    AllowedPattern: '^[0-9]{12}\\.dkr\\.ecr\\.af-south-1\\.amazonaws\\.com/[A-Za-z0-9_./-]+@sha256:[0-9a-f]{64}$'
+    AllowedPattern: '^[0-9]{12}\.dkr\.ecr\.af-south-1\.amazonaws\.com/[A-Za-z0-9_./-]+@sha256:[0-9a-f]{64}$'
     Description: Certified ECR image pinned to SHA256 manifest, never latest.
   ContainerRepositoryArn:
     Type: String
@@ -228,7 +228,7 @@ Outputs:
   Warning:
     Value: 'STOPPED BY DEFAULT. Requires private VPC endpoints, external KMS key policy enrollment and authenticated readback before activation.'
 # ARTIFACT: infra/aws/hr-protected-screening-ecs.yaml
-# VERSION: v1.2.0-EXACT-ECR-REPOSITORY-PRIVILEGES
+# VERSION: v1.2.1-ECR-IMAGE-PATTERN-CORRECTION
 # AUTHORITY BOUNDARY: Declarative only, no deployment performed.
 # TENANT POSTURE: EOS tenant checks remain in application, not network perimeter.
 # FAIL-CLOSED POSTURE: Zero desired tasks unless explicitly overridden.
