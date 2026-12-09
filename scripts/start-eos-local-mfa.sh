@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY EOS Local-Development Global Principal MFA Launcher
-# VERSION: v1.4.0-CIPC-STORAGE-RUNTIME-ADMISSION
+# VERSION: v1.5.0-LOCAL-ENGINEERING-ROUTE-ADMISSION
 # AUTHORITY: Local-development runtime startup only; no production authority.
 # EPITOME: Resolve MONGODB_URI through the canonical EOS kernel precedence (process environment first, nonproduction repository dotenv second), validate the selected target, then verify the dedicated local-development AWS identity and KMS round trip before starting Python EOS.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-eos-local-mfa.sh
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS owns authentication, database connection and application runtime.
-# CERTIFICATION OR UPDATE DATE: 2026-11-16
+# CERTIFICATION OR UPDATE DATE: 2026-12-09
 # CHANGELOG:
+#   v1.5.0-LOCAL-ENGINEERING-ROUTE-ADMISSION explicitly marks the verified loopback MFA launcher as development and mounts the existing Owner-IAM-gated Engineering local test router. Rejects non-loopback listening before enabling process-based test execution; no production or cross-tenant execution route.
 #   v1.4.0-CIPC-STORAGE-RUNTIME-ADMISSION binds the deployed custody bucket,
 #   KMS key and dedicated assume-role profile before starting EOS, checking
 #   the actual Python router session independently of the MFA runtime role.
@@ -36,7 +37,7 @@
 # TENANT BOUNDARY: Launcher performs no tenant or identity record operations; EOS retains all tenant scoping.
 # AUTHORITY BOUNDARY: Local-development role only; database identity remains the canonical MONGODB_URI resolved by the EOS kernel, with process-environment precedence and nonproduction dotenv fallback.
 # FINANCIAL AUTHORITY BOUNDARY: No financial execution authority; Kennel EOS remains the exclusive financial execution authority.
-# FAIL-CLOSED DECLARATION: Missing or structurally unsafe MONGODB_URI after canonical nonproduction resolution, production environment marker, AWS CLI, Python, KMS key ARN, expected role or KMS probe success prevents API startup.
+# FAIL-CLOSED DECLARATION: Missing or structurally unsafe MONGODB_URI after canonical nonproduction resolution, production environment marker, non-loopback listener, AWS CLI, Python, KMS key ARN, expected role or KMS probe success prevents API startup.
 
 # Reproducible local EOS launch with the dedicated local-development MFA role.
 # Resolve through tools.eos.kernel.db so launcher selection matches EOS exactly:
@@ -150,6 +151,18 @@ STACK_NAME="${WILSY_EOS_MFA_LOCAL_STACK_NAME:-wilsy-eos-global-principal-mfa-loc
 HOST="${EOS_HOST:-127.0.0.1}"
 PORT="${EOS_PORT:-9095}"
 
+# This launcher is the governed LOCAL Engineering verification entrypoint.
+# The router is mounted at EOS construction only when all three flags exist;
+# MFA-only bootstrap previously omitted them and returned HTTP 404.
+# Never expose process-based Engineering tests on a LAN listener.
+if [[ "$HOST" != "127.0.0.1" ]]; then
+  echo "EOS_LOCAL_MFA_CONFIG_ERROR=ENGINEERING_LOOPBACK_LISTENER_REQUIRED" >&2
+  exit 2
+fi
+export ENV=development
+export WILSY_ENV=development
+export WILSY_ENGINEERING_LOCAL_TESTS_ENABLED=1
+
 command -v aws >/dev/null 2>&1 || {
   echo "EOS_LOCAL_MFA_CONFIG_ERROR=AWS_CLI_REQUIRED" >&2
   exit 2
@@ -248,9 +261,9 @@ echo "EOS_LOCAL_CIPC_STORAGE_IDENTITY=VERIFIED"
 exec "$PYTHON" -m uvicorn tools.eos.api.server:app --host "$HOST" --port "$PORT"
 
 # ARTIFACT: scripts/start-eos-local-mfa.sh
-# VERSION: v1.4.0-CIPC-STORAGE-RUNTIME-ADMISSION
+# VERSION: v1.5.0-LOCAL-ENGINEERING-ROUTE-ADMISSION
 # AUTHORITY BOUNDARY: Local-development KMS identity verification and Python EOS startup only; MONGODB_URI remains the sole database connection authority and is selected through the canonical kernel resolver.
 # TENANT POSTURE: No tenant, membership, factor or session state is created by the launcher.
-# FAIL-CLOSED POSTURE: Missing or unverifiable canonical database target and failed local AWS identity/KMS validation prevent API startup.
+# FAIL-CLOSED POSTURE: Missing or unverifiable canonical database target, non-loopback listener and failed local AWS identity/KMS validation prevent API startup.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
