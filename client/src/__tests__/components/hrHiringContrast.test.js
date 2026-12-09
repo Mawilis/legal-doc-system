@@ -88,7 +88,7 @@ describe('People light-surface Hiring empty-state heading accessibility',()=>{
     expect(dashboard).toContain('data-testid="people-hiring-empty-heading"');
     expect(dashboard).toContain('className={styles.hiringEmptyHeading}');
     expect(dashboard).toContain("'No interviews ready to schedule':'No candidates yet'");
-    const heading=css.match(/\\.peopleSurface \\.hiringEmptyHeading \\{([^}]+)\\}/)?.[1];
+    const heading=css.match(/\.peopleSurface \.hiringEmptyHeading \{([^}]+)\}/)?.[1];
     expect(heading).toBeTruthy();
     expect(heading).toContain('color: #142d4b !important');
     expect(heading).toContain('-webkit-text-fill-color: #142d4b !important');
