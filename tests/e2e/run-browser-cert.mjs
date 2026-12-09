@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.0-STANDALONE-HR-LAB-ADMISSION
+ * VERSION: v1.20.1-HQ-MANAGED-AND-SMOKE-SEPARATION
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,7 +13,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.20.0-STANDALONE-HR-LAB-ADMISSION separates explicit terminal HR lab lifecycle from Founder-managed HQ descriptor lifecycle; both independently preflight per-database dual keys and use real EOS-issued synthetic capacity sessions.
+ * CHANGELOG: v1.20.1-HQ-MANAGED-AND-SMOKE-SEPARATION distinguishes Founder HQ managed practice, bounded route-smoke verification, and explicit standalone testing; only actual practice sessions require dual keys and persistent session lifecycle. HQ iframe bootstrap remains canonical.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
@@ -92,9 +92,18 @@ const fixture = join(repo, 'tests/e2e/browser_cert_fixture.py');
 const scopeVerifier = join(repo, 'tests/e2e/browser_cert_scope_verify.py');
 const interactiveEngineering = process.env.WILSY_ENGINEERING_INTERACTIVE === '1';
 const standaloneHrPractice = process.env.WILSY_ENGINEERING_STANDALONE_HR === '1';
-const isolatedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
-  && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated';
-const managedHrPractice = isolatedHrPractice && !standaloneHrPractice;
+// The bounded HQ route-smoke command also uses the managed flag solely for
+// dynamic ports. It has no practice descriptor and must not wait for stdin.
+const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE || '';
+const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
+  && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated'
+  && Boolean(managedDescriptor) && !standaloneHrPractice;
+const isolatedHrPractice = managedHrPractice || (standaloneHrPractice
+  && process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
+  && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated');
+if (managedDescriptor && !managedHrPractice) {
+  throw new Error('BROWSER_CERT_MANAGED_DESCRIPTOR_SCOPE_DENIED');
+}
 if (standaloneHrPractice && (!isolatedHrPractice || !interactiveEngineering
   || process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE
   || process.env.ENV !== 'test' || process.env.WILSY_ENV !== 'test'
@@ -103,7 +112,6 @@ if (standaloneHrPractice && (!isolatedHrPractice || !interactiveEngineering
   || process.argv[2] !== 'tests/e2e/engineering-tenant-isolation.browser.spec.js')) {
   throw new Error('BROWSER_CERT_STANDALONE_HR_SCOPE_DENIED');
 }
-const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE || '';
 const companyDocumentSuite = process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/company-operating-documents.browser.spec.js';
 const playwright = join(repo, 'node_modules/.bin/playwright');
@@ -1018,7 +1026,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.20.0-STANDALONE-HR-LAB-ADMISSION
+// VERSION: v1.20.1-HQ-MANAGED-AND-SMOKE-SEPARATION
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
