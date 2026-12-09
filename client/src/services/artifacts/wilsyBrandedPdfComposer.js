@@ -1,0 +1,190 @@
+/**
+ * TITLE: WILSY OS Sovereign Branded PDF Composition
+ * VERSION: v1.0.0-ENTERPRISE-DOCUMENT-FOUNDATION
+ * AUTHORITY: WILSY OS Core Governance — presentation only
+ * EPITOME: Reusable tenant-scoped letterhead, metadata, paginated sections and custody-neutral footer for EOS-owned records.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/artifacts/wilsyBrandedPdfComposer.js
+ * COLLABORATION / OWNERSHIP: Official WILSY logo asset, jsPDF, HR, Legal, Finance, Projects and authorized document exports.
+ * CERTIFICATION / UPDATE DATE: 2026-12-09
+ * CHANGELOG: v1.0.0-ENTERPRISE-DOCUMENT-FOUNDATION provides official-logo rendering, structured typography, page-safe text layout, and neutral custody semantics.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
+ * SECURITY / PRIVACY POSTURE: No external logos, requests or document persistence; confidential record stays in-memory until canonical EOS custody.
+ * TENANT BOUNDARY: Caller supplies verified tenant-owned branding and exact record context; no inferred tenant values.
+ * AUTHORITY BOUNDARY: Document presentation does not authorize screening, admission, hiring, payments or custody.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
+ */
+import { jsPDF } from 'jspdf';
+import wilsyLogoUrl from '../../assets/logo/wilsy-logo.svg';
+
+const NAVY = [15, 35, 64];
+const INK = [24, 52, 81];
+const MUTED = [70, 91, 111];
+const RULE = [210, 222, 235];
+const PAGE_MARGIN = 43;
+const FOOTER_TOP = 791;
+
+/**
+ * Load the existing Founder-approved logo as an in-memory bitmap. Fail closed:
+ * a branded export must never quietly replace the official mark with a fake.
+ */
+const officialLogoImage = async () => {
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = wilsyLogoUrl;
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = () => reject(new Error('WILSY_OFFICIAL_BRAND_ASSET_UNAVAILABLE'));
+    if (img.complete && img.naturalWidth > 0) resolve();
+  });
+  if (!img.naturalWidth || !img.naturalHeight) {
+    throw new Error('WILSY_OFFICIAL_BRAND_ASSET_INVALID');
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = 900;
+  canvas.height = 260;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('WILSY_OFFICIAL_BRAND_RENDER_UNAVAILABLE');
+  ctx.drawImage(img, 0, 0, 900, 260);
+  return canvas.toDataURL('image/png');
+};
+
+/**
+ * Creates an entirely in-memory institutional PDF. No external authority, PII
+ * logging, persistent storage or tenant fallback is introduced.
+ *
+ * @param {{companyName:string,tenantId:string,area:string,title:string,
+ * documentRef:string,recordedAt:string,metadata:Array<{label:string,value:string}>,
+ * sections:Array<{title:string,text:string}>,classification?:string,
+ * custodyText?:string}} source - Caller-authorized business context.
+ * @returns {Promise<jsPDF>} Paginated document ready for original EOS evidence upload.
+ */
+export const composeWilsyBrandedPdf = async (source) => {
+  const required = ['companyName', 'tenantId', 'area', 'title', 'documentRef', 'recordedAt'];
+  for (const key of required) {
+    if (typeof source?.[key] !== 'string' || !source[key].trim()) {
+      throw new Error('WILSY_DOCUMENT_CONTEXT_REQUIRED_' + key.toUpperCase());
+    }
+  }
+  if (!Array.isArray(source.metadata) || !Array.isArray(source.sections)
+    || source.sections.length === 0) {
+    throw new Error('WILSY_DOCUMENT_CONTENT_REQUIRED');
+  }
+  const logo = await officialLogoImage();
+  const pdf = new jsPDF({unit:'pt', format:'a4', compress:true});
+  const width = pdf.internal.pageSize.getWidth();
+  const height = pdf.internal.pageSize.getHeight();
+  const contentWidth = width - PAGE_MARGIN * 2;
+  let y = 150;
+  let page = 1;
+
+  const header = () => {
+    pdf.setFillColor(...NAVY);
+    pdf.rect(0, 0, width, 108, 'F');
+    // Official composite artwork (square mark + WILSY wordmark), no substitute.
+    pdf.addImage(logo, 'PNG', PAGE_MARGIN, 17, 170, 49);
+    pdf.setDrawColor(191, 158, 95);
+    pdf.setLineWidth(1.5);
+    pdf.line(PAGE_MARGIN, 112, width - PAGE_MARGIN, 112);
+    pdf.setTextColor(255, 255, 255);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(10);
+    pdf.text(source.companyName, width - PAGE_MARGIN, 36, {align:'right'});
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8);
+    pdf.text(source.area, width - PAGE_MARGIN, 51, {align:'right'});
+    pdf.text('INTERNAL RECORD', width - PAGE_MARGIN, 65, {align:'right'});
+    y = 150;
+  };
+  const footer = () => {
+    pdf.setDrawColor(...RULE);
+    pdf.setLineWidth(.75);
+    pdf.line(PAGE_MARGIN, FOOTER_TOP, width - PAGE_MARGIN, FOOTER_TOP);
+    pdf.setTextColor(...MUTED);
+    pdf.setFont('helvetica','normal');
+    pdf.setFontSize(8);
+    pdf.text(source.classification || 'CONFIDENTIAL - AUTHORIZED ACCESS ONLY', PAGE_MARGIN, FOOTER_TOP + 14);
+    pdf.text('WILSY OS | ' + source.area, PAGE_MARGIN, FOOTER_TOP + 27);
+    pdf.text('Page ' + page, width - PAGE_MARGIN, FOOTER_TOP + 27, {align:'right'});
+  };
+  const newPage = () => {
+    footer();
+    pdf.addPage();
+    page += 1;
+    header();
+  };
+  const guard = (needed) => {
+    if (y + needed > FOOTER_TOP - 17) newPage();
+  };
+  const textBlock = (value, options = {}) => {
+    const size = options.size || 10;
+    const leading = options.leading || 15;
+    const left = options.left ?? PAGE_MARGIN;
+    const available = options.width || contentWidth;
+    pdf.setFont('helvetica', options.bold ? 'bold' : 'normal');
+    pdf.setFontSize(size);
+    pdf.setTextColor(...(options.color || INK));
+    const lines = pdf.splitTextToSize(String(value ?? ''), available);
+    for (const line of lines) {
+      guard(leading);
+      pdf.text(String(line), left, y);
+      y += leading;
+    }
+    return lines.length;
+  };
+  header();
+  textBlock(source.title, {size:19, leading:25, bold:true, color:NAVY});
+  textBlock('Record reference  ' + source.documentRef, {size:8.5,leading:15,color:MUTED});
+  textBlock('Recorded  ' + source.recordedAt, {size:8.5,leading:15,color:MUTED});
+  y += 13;
+
+  // Structured metadata rows flow naturally to multiple pages when values wrap.
+  for (const entry of source.metadata) {
+    if (!entry || !entry.label) continue;
+    guard(38);
+    pdf.setFillColor(246, 249, 253);
+    const rowStart = y;
+    const labelLines = pdf.splitTextToSize(String(entry.label), 125);
+    const valueLines = pdf.splitTextToSize(String(entry.value ?? 'Not recorded'), contentWidth - 155);
+    const count = Math.max(labelLines.length, valueLines.length);
+    const rowHeight = Math.max(33, count * 14 + 14);
+    guard(rowHeight);
+    pdf.roundedRect(PAGE_MARGIN, y, contentWidth, rowHeight, 4, 4, 'F');
+    pdf.setTextColor(...MUTED);
+    pdf.setFont('helvetica','bold');
+    pdf.setFontSize(9);
+    pdf.text(labelLines, PAGE_MARGIN + 12, rowStart + 19);
+    pdf.setTextColor(...INK);
+    pdf.setFont('helvetica','normal');
+    pdf.text(valueLines, PAGE_MARGIN + 146, rowStart + 19);
+    y += rowHeight + 4;
+  }
+  y += 20;
+  for (const section of source.sections) {
+    if (!section?.title || typeof section.text !== 'string') {
+      throw new Error('WILSY_DOCUMENT_SECTION_INVALID');
+    }
+    guard(48);
+    pdf.setFillColor(...NAVY);
+    pdf.rect(PAGE_MARGIN, y - 10, 3, 19, 'F');
+    textBlock(section.title, {size:11.5, leading:20, bold:true, color:NAVY, left:PAGE_MARGIN+12,width:contentWidth-12});
+    y += 7;
+    textBlock(section.text, {size:10,leading:16});
+    y += 20;
+  }
+  guard(42);
+  pdf.setTextColor(...MUTED);
+  textBlock(source.custodyText || 'Prepared for independent EOS custody verification. Generation is not proof of approval, signature or employment.', {size:8.5,leading:14,color:MUTED});
+  footer();
+  return pdf;
+};
+
+export default composeWilsyBrandedPdf;
+
+/* ARTIFACT: client/src/services/artifacts/wilsyBrandedPdfComposer.js
+ * VERSION: v1.0.0-ENTERPRISE-DOCUMENT-FOUNDATION
+ * AUTHORITY BOUNDARY: Formatting only; no EOS business authority.
+ * TENANT POSTURE: Exact caller-provided tenant and record context required.
+ * FAIL-CLOSED POSTURE: Unavailable official artwork or invalid record context aborts document creation.
+ * FINANCIAL EXECUTION AUTHORITY: None.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
