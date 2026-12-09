@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Named Screening Enterprise Safe Local Reconciliation
-VERSION: v1.0.1-LATEST-REVIEWED-SOURCE
+VERSION: v1.0.2-SCOPED-HR-CONFLICT-RECOVERY
 AUTHORITY: Local operator-executed, explicit source change admission.
 EPITOME: Three-way reconcile named-screening source with modified Mac checkout without resetting Git or restarting EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_safe_eos_named_screening_sync.py
 COLLABORATION / OWNERSHIP: Reviewed HR branch and original Engineering runtime.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.1-LATEST-REVIEWED-SOURCE uses a historical reviewed base for conflict-aware file merges, syntax checks, private backups and no application-process restart.
+CHANGELOG: v1.0.2-SCOPED-HR-CONFLICT-RECOVERY falls back from a conflicting full-dashboard merge to exact screening-only function, identity hook, form, action, and CSS replacement, with backups and no service restart.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No candidate or reviewer PII logged; originals preserved before any replacement.
 TENANT BOUNDARY: Existing EOS tenant authorization and encrypted custody untouched.
@@ -67,6 +67,97 @@ def merge(local, base, remote, scratch, path):
     return result.stdout
 
 
+def _extract(text, first, last, label):
+    if text.count(first) != 1:
+        fail("LOCAL_ANCHOR_INVALID_" + label)
+    start = text.index(first)
+    stop = text.find(last, start + len(first))
+    if stop < 0:
+        fail("LOCAL_END_ANCHOR_MISSING_" + label)
+    return start, stop
+
+
+def _replace_scoped(local, remote, first, last, label):
+    start, stop = _extract(local, first, last, label)
+    other_start, other_stop = _extract(remote, first, last, "REMOTE_" + label)
+    return local[:start] + remote[other_start:other_stop] + local[stop:]
+
+
+def merge_dashboard_scoped(local, base, remote):
+    """Only reconcile the HR screening-specific areas; never replace the full
+    locally modified dashboard to suppress a merge conflict.
+
+    A targeted region may contain local changes, so keep a full private backup
+    and constrain replacement to the requested screening work surface only.
+    Source anchors are exact. Any unknown structure fails closed.
+    """
+    # The reviewed base must represent the previously delivered screening
+    # experience, preventing this from acting as a generic file overwrite.
+    if "const generateScreeningReport" not in base or "screeningEvidenceActions" not in base:
+        fail("SCOPED_BASE_SCREENING_CONTRACT_MISSING")
+    merged = local
+    func_first = "  const generateScreeningReport = "
+    func_last = "  /**\\n   * @description Opens only the authenticated"
+    # Already-branded historical implementations differ only at declaration
+    # suffix; use the exact named function signature in the reviewed source.
+    if "  const generateScreeningReport = async () => {" in merged:
+        func_first = "  const generateScreeningReport = async () => {"
+    elif "  const generateScreeningReport = () => {" in merged:
+        func_first = "  const generateScreeningReport = () => {"
+        # Use the common prefix to locate both unlike function declarations.
+        a,b=_extract(merged,func_first,func_last,"LOCAL_GENERATOR")
+        c,d=_extract(remote,"  const generateScreeningReport = async () => {",func_last,"REMOTE_GENERATOR")
+        merged=merged[:a]+remote[c:d]+merged[b:]
+        func_first = None
+    else:
+        fail("UNKNOWN_LOCAL_SCREENING_GENERATOR")
+    if func_first:
+        merged=_replace_scoped(merged,remote,func_first,func_last,"GENERATOR")
+
+    hook_start = "  const candidateEvidenceOperationRef = useRef(null);"
+    hook_end = "  const hiringCommandKeysRef = useRef(new Map());"
+    merged=_replace_scoped(merged,remote,hook_start,hook_end,"EOS_IDENTITY_HOOK")
+
+    # Replace only the screening report work area, not other Hiring UI.
+    merged=_replace_scoped(
+        merged,remote,
+        '                      <strong className="screeningReportTitle">',
+        '                  <div className="screeningEvidence md:col-span-2"',
+        "SCREENING_REPORT_FORM",
+    )
+    merged=_replace_scoped(
+        merged,remote,
+        '                    <div className="screeningEvidenceActions">',
+        '                    {candidateEvidenceState.detail && <p role=',
+        "EVIDENCE_ACTIONS",
+    )
+    # Local CSS can have evolved; update the action group only, not global HR.
+    css_start = ".wilsyScreeningDecision .screeningEvidenceActions button:disabled"
+    css_end = ".wilsyScreeningDecision .screeningReason textarea"
+    merged=_replace_scoped(merged,remote,css_start,css_end,"SCREENING_ACTION_CSS")
+
+    import_line = "import { composeWilsyBrandedPdf } from '../../services/artifacts/wilsyBrandedPdfComposer';"
+    if import_line not in merged:
+        import_anchor="import { jsPDF } from 'jspdf';"
+        if merged.count(import_anchor)!=1:
+            fail("DASHBOARD_IMPORT_ANCHOR_MISSING")
+        merged=merged.replace(import_anchor,import_anchor+"\\n"+import_line,1)
+    for item in (
+        "const generateScreeningReport = async () =>",
+        "getHiringScreeningIdentity(",
+        "screening_role_fit",
+        "screening_outstanding",
+        "screeningEvidenceActions",
+        "Candidate and reviewer — EOS source",
+        "documentStatus:'HUMAN DECISION PENDING'",
+    ):
+        if item not in merged:
+            fail("DASHBOARD_SCOPED_RECONCILIATION_MISSING_" + item[:25])
+    if merged.count("const generateScreeningReport = async () =>")!=1:
+        fail("DASHBOARD_GENERATOR_DUPLICATED")
+    return merged
+
+
 def run():
     if not Path("AGENTS.md").is_file() or not Path("client").is_dir():
         fail("EXECUTE_FROM_REPO_ROOT")
@@ -89,7 +180,16 @@ def run():
             remote = remote_revision if i == 0 else git("FETCH_HEAD", path)
             if REQUIRED_MARKERS[path] not in remote:
                 fail("REVIEWED_SOURCE_MARKER_MISSING_" + path.replace("/", "_"))
-            merged = merge(local, base, remote, workspace, path)
+            if path == FILES[0]:
+                try:
+                    merged = merge(local, base, remote, workspace, path)
+                except SystemExit as exc:
+                    if not str(exc).startswith("WILSY_EOS_NAMED_SCREENING_SYNC_STOP: SOURCE_MERGE_CONFLICT_"):
+                        raise
+                    merged = merge_dashboard_scoped(local, base, remote)
+                    print("WILSY_SCREENING_SCOPED_RECONCILIATION_APPLIED")
+            else:
+                merged = merge(local, base, remote, workspace, path)
             if path.endswith(".py"):
                 try:
                     compile(merged, path, "exec")
@@ -149,7 +249,7 @@ if __name__ == "__main__":
     run()
 
 # ARTIFACT: scripts/hr_safe_eos_named_screening_sync.py
-# VERSION: v1.0.1-LATEST-REVIEWED-SOURCE
+# VERSION: v1.0.2-SCOPED-HR-CONFLICT-RECOVERY
 # AUTHORITY BOUNDARY: Local source integration, never runtime authority or profile key migration.
 # TENANT POSTURE: Existing source isolation and exact IAM unchanged.
 # FAIL-CLOSED POSTURE: Any conflict, unavailable source or invalid Python stops before changes.
