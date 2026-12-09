@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.19.2-RETRY-BOUNDED-HR-HANDOFF
+ * VERSION: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,8 +14,9 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.19.2-RETRY-BOUNDED-HR-HANDOFF makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
- * CHANGELOG: v1.19.2-RETRY-BOUNDED-HR-HANDOFF serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
+ * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
+ * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
+ * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
  * CHANGELOG: v1.18.0-HQ-MANAGED-ENGINEERING-PORTS selects a free EOS port for Founder-triggered disposable browser certification, not only terminal interactive testing; retains separate independent Vite/Mongo services, existing exact-scope fixture/readback and unconditional cleanup.
  * CHANGELOG: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT selects a fresh loopback EOS port for explicitly isolated Engineering sessions rather than hardcoding 19095; preserves exact optional non-Engineering EOS port with occupied-port failure and uses that selected port for startup, proxy, preflights and bounded cleanup.
  * CHANGELOG: v1.16.0-INTERACTIVE-ENGINEERING-LAB permits an exact isolated Engineering fixture to remain available in a separate authenticated manual Chromium window after automated browser checks, with bounded evidence, prompt-driven exit and existing unconditional cleanup; no live tenant access.
@@ -746,6 +747,18 @@ if(window.parent===window){
     if(!data||data.type!=='WILSY_HR_PRACTICE_SESSION'
       ||typeof data.token!=='string'||data.token.length<50)return;
     clearInterval(readyTimer);
+    // HR Manager and HR Director share this *disposable* Vite origin, not
+    // the Founder origin. Remove the previous test actor's projections before
+    // AuthProvider reads them: stale principal/tenant comparisons must not
+    // redirect an independently authorized new role to discovery.
+    // The new bearer remains only a candidate until EOS workspace-bootstrap
+    // revalidates current principal, tenant, role and membership.
+    [
+      'wilsy_auth_token','token','wilsy_sovereign_user',
+      'wilsy_refresh_token','wilsy_active_tenant',
+      'discoveredTenant','wilsy_tenant_id','tenantId'
+    ].forEach(function(key){localStorage.removeItem(key);});
+    sessionStorage.removeItem('token');
     localStorage.setItem('wilsy_auth_token',data.token);
     localStorage.setItem('token',data.token);
     location.replace('/people/hiring');
@@ -962,7 +975,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.19.2-RETRY-BOUNDED-HR-HANDOFF
+// VERSION: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
