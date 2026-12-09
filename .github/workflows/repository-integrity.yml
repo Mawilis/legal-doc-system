@@ -1,12 +1,12 @@
 # TITLE: WILSY Repository Integrity Certification
-# VERSION: v1.0.0-CHANGED-GIT-BLOB-ARTIFACT-GUARD
+# VERSION: v1.0.1-EVENT-ISOLATED-REPOSITORY-CERTIFICATION
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Validates the exact Git snapshot, changed-file sovereign contracts,
 #          repository paths, production surfaces, and public status consistency.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/repository-integrity.yml
 # COLLABORATION / OWNERSHIP: Python EOS governance and repository integrity owners.
 # CERTIFICATION / UPDATE DATE: 2026-11-10
-# CHANGELOG: v1.0.0-CHANGED-GIT-BLOB-ARTIFACT-GUARD validates changed Git blobs
+# CHANGELOG: v1.0.1-EVENT-ISOLATED-REPOSITORY-CERTIFICATION validates changed Git blobs
 #            for complete sovereign metadata in the existing integrity gate.
 # COMPLIANCE: AGENTS.md v1.2.0; repository production-surface policy.
 # SECURITY / PRIVACY POSTURE: Read-only repository snapshot checks; no secrets or tenant records.
@@ -21,9 +21,9 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Keep only the newest certification for this source branch; superseded pending runs are cancelled.
+# Keep newest certification separately per push/PR event; avoid cross-event cancellation of exact-head evidence.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
           python tools/eos/governance/public_status.py --check
 
 # ARTIFACT: WILSY Repository Integrity Certification
-# VERSION: v1.0.0-CHANGED-GIT-BLOB-ARTIFACT-GUARD
+# VERSION: v1.0.1-EVENT-ISOLATED-REPOSITORY-CERTIFICATION
 # AUTHORITY BOUNDARY: CI repository-integrity evidence only.
 # TENANT POSTURE: No tenant records or authority are accessed.
 # FAIL-CLOSED POSTURE: Any changed applicable artifact contract failure blocks CI.
