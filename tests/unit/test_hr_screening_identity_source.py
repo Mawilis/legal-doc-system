@@ -6,7 +6,7 @@ AUTHORITY: EOS authenticated screening identity contract
 EPITOME: Prove the new endpoint only projects two protected name fields and
          source-owned principal capacity, denying absent identity rather than
          inventing or accepting a caller-supplied name.
-ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_identity_source.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_screening_identity_source.py
 COLLABORATION / OWNERSHIP: hiring_lifecycle_router, profile registry and tenant IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-09
 CHANGELOG: v1.0.3-PRIVATE-NONCACHEABLE-IDENTITY adds source and denial regressions.
