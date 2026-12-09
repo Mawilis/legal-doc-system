@@ -3,7 +3,7 @@ VERSION: v1.0.0-PROTECTED-KMS-RESTART-CONTINUITY
 AUTHORITY: Unit-level cryptographic custody contract; no production IAM bypass.
 EPITOME: Confirm a new registry instance can read the same encrypted record with
          a durable KMS key, but cannot read a foreign requisition or tenant.
-ABSOLUTE CANONICAL PATH: tests/unit/test_hr_protected_name_kms_continuity.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_protected_name_kms_continuity.py
 COLLABORATION / OWNERSHIP: ProtectedApplicantProfileRegistry, EOS hiring identity.
 CERTIFICATION / UPDATE DATE: 2026-12-09
 CHANGELOG: v1.0.0-PROTECTED-KMS-RESTART-CONTINUITY adds synthetic cryptographic
