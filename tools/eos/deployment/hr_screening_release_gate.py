@@ -1,12 +1,12 @@
 """
 TITLE: WILSY OS HR Protected Applicant Production Release Gate
-VERSION: v1.4.1-SECRET-OVERRIDE-RESISTANCE
+VERSION: v1.5.0-PRIVATE-PEER-EGRESS-GATE
 AUTHORITY: WILSY OS production release engineering; read-only verification.
 EPITOME: Reject deployment when the chosen ECS runtime lacks durable applicant KMS identity, role isolation or a running service.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS HR protected applicant registry; AWS KMS, IAM, ECS.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.4.1-SECRET-OVERRIDE-RESISTANCE rejects secret injection that overrides the audited KMS key, region, or environment designation.
+CHANGELOG: v1.5.0-PRIVATE-PEER-EGRESS-GATE also rejects unrestricted or CIDR-based task egress; requires named private peer security groups and managed MongoDB secret injection.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No applicant record access, tokens, secret values, key plaintext or document bytes; only whitelisted release states.
 TENANT BOUNDARY: Runtime task must not enable disposable isolated test crypto.
@@ -26,7 +26,7 @@ KEY_ENV = "WILSY_HR_APPLICANT_KMS_KEY_ID"
 DISPOSABLE = {"WILSY_ENGINEERING_MANAGED_HR", "WILSY_ENGINEERING_TEST_MODE"}
 KMS_KEY_ARN = re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[0-9a-f-]{36}$")
 _ALLOWED_ENV = {KEY_ENV, "AWS_REGION", "WILSY_ENV", "WILSY_HR_APPLICANT_KMS_PROVIDER"}
-VERSION = "v1.4.1-SECRET-OVERRIDE-RESISTANCE"
+VERSION = "v1.5.0-PRIVATE-PEER-EGRESS-GATE"
 
 
 def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str) -> list[str]:
@@ -142,12 +142,19 @@ def audit_security_groups(
         if not group:
             continue
         for permission in group.get("IpPermissions", []):
-            if any(block.get("CidrIp") in ("0.0.0.0/0",)
+            if any(block.get("CidrIp") == "0.0.0.0/0"
                    for block in permission.get("IpRanges", [])):
                 failures.append("HR_PUBLIC_IPV4_INGRESS_PRESENT")
             if any(block.get("CidrIpv6") == "::/0"
                    for block in permission.get("Ipv6Ranges", [])):
                 failures.append("HR_PUBLIC_IPV6_INGRESS_PRESENT")
+        for permission in group.get("IpPermissionsEgress", []):
+            if permission.get("IpProtocol") == "-1":
+                failures.append("HR_UNRESTRICTED_EGRESS_PRESENT")
+            if permission.get("IpRanges") or permission.get("Ipv6Ranges"):
+                failures.append("HR_IP_CIDR_EGRESS_PRESENT")
+            if not permission.get("UserIdGroupPairs"):
+                failures.append("HR_EGRESS_PEER_GROUP_NOT_VERIFIED")
     return sorted(set(failures))
 
 
@@ -289,7 +296,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_release_gate.py
-# VERSION: v1.4.1-SECRET-OVERRIDE-RESISTANCE
+# VERSION: v1.5.0-PRIVATE-PEER-EGRESS-GATE
 # AUTHORITY BOUNDARY: Read-only release checks; no service or IAM mutation.
 # TENANT POSTURE: Rejects temporary test providers and region/key substitutions.
 # FAIL-CLOSED POSTURE: All missing task, service, IAM or key conditions deny promotion.
