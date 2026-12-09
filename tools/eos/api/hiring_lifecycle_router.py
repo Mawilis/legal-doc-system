@@ -166,12 +166,17 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ"
+VERSION = "v2.27.0-PROTECTED-NAMED-SCREENING-IDENTITY"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
     platform_employer_permission_id="platform_employer:hiring_candidate:read",
     platform_employer_operation="platform_employer_hiring_candidate_read",
+)
+_CANDIDATE_PROFILE_READ = RequireTenantAuthorization(
+    "hr:hiring_candidate:profile_read", "hr_hiring_candidate_profile_read",
+    platform_employer_permission_id="platform_employer:hiring_candidate:profile_read",
+    platform_employer_operation="platform_employer_hiring_candidate_profile_read",
 )
 _CANDIDATE_CREATE = RequireTenantAuthorization(
     "hr:hiring_candidate:create", "hr_hiring_candidate_create",
@@ -859,6 +864,59 @@ async def read_candidate(candidate_id: str, context: TenantAuthorizationContext 
     return _transaction(lambda registry, tx: registry.get_candidate(
         tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
     ), read_only=True).to_dict()
+
+
+@router.get("/candidates/{candidate_id}/screening-identity")
+async def read_screening_identity(
+    candidate_id: str,
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_PROFILE_READ),
+) -> dict[str, str]:
+    """Exact-candidate protected-name read for an authorized screening reviewer.
+
+    No contact data, broad profile search, applicant snapshots or identity
+    verification claim. All information is sourced from authenticated EOS
+    candidate and independently encrypted applicant profile custody.
+    """
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    custody = _profile_registry(database)
+
+    def read(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, str]:
+        candidate = registry.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        fields = custody.read_profile(
+            tenant_id=context.tenant_id,
+            profile_reference=candidate.candidate_profile_reference, session=tx,
+        )
+        given = fields.get("legal_given_name", "")
+        family = fields.get("legal_family_name", "")
+        if not all(isinstance(value, str) and value.strip() for value in (given, family)):
+            raise HTTPException(status_code=503, detail="APPLICANT_PROTECTED_NAME_UNAVAILABLE")
+        principal = context.identity
+        reviewer = principal.username
+        if not isinstance(reviewer, str) or not reviewer.strip():
+            # A principal ID is never to be presented as a named reviewer.
+            raise HTTPException(status_code=503, detail="REVIEWER_NAMED_IDENTITY_UNAVAILABLE")
+        return {
+            "candidate_id": candidate.candidate_id,
+            "requisition_id": candidate.requisition_id,
+            "candidate_given_name": given.strip(),
+            "candidate_family_name": family.strip(),
+            "candidate_name_source": "EOS_PROTECTED_APPLICANT_PROFILE",
+            "reviewer_display_name": reviewer.strip(),
+            "reviewer_name_source": "EOS_AUTHENTICATED_USERNAME",
+            "reviewer_principal_id": principal.identity_id,
+            "tenant_id": context.tenant_id,
+        }
+
+    try:
+        return _transaction(read, read_only=True)
+    except ApplicantProfileNotFound as error:
+        raise HTTPException(status_code=404, detail="APPLICANT_PROFILE_NOT_FOUND") from error
+    except ApplicantProfileError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
 
 
 @router.get("/candidates/{candidate_id}/activity")
