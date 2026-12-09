@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Authenticated Named Screening Readback Gate
-VERSION: v1.1.0-NONREDIRECTING-IDENTITY-PROBE
+VERSION: v1.1.1-EXACT-FIELD-PROJECTION
 AUTHORITY: Explicit release operator with current EOS HR profile-read permission.
 EPITOME: Verify the deployed candidate/reviewer name read without printing, caching or exporting protected PII.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_authenticated_readback.py
 COLLABORATION / OWNERSHIP: EOS HR hiring lifecycle, current auth and protected KMS custody.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.1.0-NONREDIRECTING-IDENTITY-PROBE forbids redirects that could forward bearer credentials and requires JSON plus no-store protected-name responses, retaining PII-free scope verification.
+CHANGELOG: v1.1.1-EXACT-FIELD-PROJECTION restricts readback to an exact source-owned identity field allowlist; redirects, cacheable responses and non-JSON fail closed.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Token read only from a permission-restricted local file; no PII, token, or response body in logs.
 TENANT BOUNDARY: Explicit full tenant and candidate/requisition IDs required; all returned scope must match.
@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "v1.1.0-NONREDIRECTING-IDENTITY-PROBE"
+VERSION = "v1.1.1-EXACT-FIELD-PROJECTION"
 IDENTITY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$")
 REQUIRED = frozenset({
     "candidate_given_name", "candidate_family_name", "reviewer_display_name",
@@ -56,7 +56,9 @@ def verify_identity(body: object, *, tenant: str, candidate: str,
         if not isinstance(value, str) or not value.strip() or len(value) > 240:
             errors.append("EOS_NAMED_IDENTITY_UNAVAILABLE")
             break
-    if "contact_email" in body or "contact_phone" in body or "identity_document" in body:
+    # The release contract is deliberately an exact projection: no address,
+    # contact detail, birth date or future field may leak through this endpoint.
+    if set(body) - REQUIRED:
         errors.append("PROTECTED_PROFILE_EXCESS_DATA")
     if (not isinstance(body.get("reviewer_capacity"), str)
         or not body["reviewer_capacity"].strip()
@@ -145,7 +147,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_authenticated_readback.py
-# VERSION: v1.1.0-NONREDIRECTING-IDENTITY-PROBE
+# VERSION: v1.1.1-EXACT-FIELD-PROJECTION
 # AUTHORITY BOUNDARY: Authenticated GET only, no business mutation.
 # TENANT POSTURE: Exact tenant, candidate, requisition, and reviewer scope required.
 # FAIL-CLOSED POSTURE: Denial, source unavailability or excess PII fails promotion.
