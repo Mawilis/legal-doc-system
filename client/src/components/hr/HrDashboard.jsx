@@ -4,21 +4,21 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING makes the verified screening document review a compact secondary action with legible contrasting text and a file icon, leaving governed decision as the primary action.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING captures a reviewer-confirmed name for the locally generated report only, preserves the canonical candidate reference, and aligns verified custody and view actions without redundant disabled upload controls.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING removes manually entered candidate identity, resolves names through a separately authorized EOS protected-profile route, labels reviewer username provenance, and blocks document generation on identity mismatch or source denial.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING adds reviewed source, role-fit outcome, explicitly documented evidence gaps, governed recommendation and audit-lineage for enterprise PDFs without manufacturing approved competency thresholds.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING reduces nonessential document rows, combines reviewer findings into four coherent sections and retains exact audit IDs in PDF metadata for compact print-friendly output.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING labels the generated screening PDF as human decision pending, distinct from separately authorized EOS progression.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING restores enforced navy screening heading text, removes inherited all-caps identity guidance, classifies denied versus unmounted EOS identity routes, and adds manual retry without allowing unverified document names.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING distinguishes an unavailable new name-enriched PDF from previously verified EOS screening evidence, without weakening protected identity controls, existing evidence verification or authorization.\n
- * CHANGELOG: v4.80.3-FAILCLOSED-TENANT-BRANDING refuses to brand protected screening reports with guessed tenant names and binds exact candidate requisition/tenant to EOS protected-name readback before generating evidence.\n
- * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE makes the verified screening document review a compact secondary action with legible contrasting text and a file icon, leaving governed decision as the primary action.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE captures a reviewer-confirmed name for the locally generated report only, preserves the canonical candidate reference, and aligns verified custody and view actions without redundant disabled upload controls.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE removes manually entered candidate identity, resolves names through a separately authorized EOS protected-profile route, labels reviewer username provenance, and blocks document generation on identity mismatch or source denial.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE adds reviewed source, role-fit outcome, explicitly documented evidence gaps, governed recommendation and audit-lineage for enterprise PDFs without manufacturing approved competency thresholds.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE reduces nonessential document rows, combines reviewer findings into four coherent sections and retains exact audit IDs in PDF metadata for compact print-friendly output.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE labels the generated screening PDF as human decision pending, distinct from separately authorized EOS progression.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE restores enforced navy screening heading text, removes inherited all-caps identity guidance, classifies denied versus unmounted EOS identity routes, and adds manual retry without allowing unverified document names.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE distinguishes an unavailable new name-enriched PDF from previously verified EOS screening evidence, without weakening protected identity controls, existing evidence verification or authorization.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE refuses to brand protected screening reports with guessed tenant names and binds exact candidate requisition/tenant to EOS protected-name readback before generating evidence.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE restores compact work-first HR screening header, colored 54px decision choices, source stage pill and readable sentence-case custody guidance with terminal CSS specificity guards.\n *\n * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
@@ -29,7 +29,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.80.3-FAILCLOSED-TENANT-BRANDING
+ * VERSION: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -7968,6 +7968,25 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision>form>footer [data-primary=true]{background:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173c70!important}
           .wilsyScreeningDecision>form>footer [data-primary=true]:disabled{background:#dce5ef!important;color:#475569!important;-webkit-text-fill-color:#475569!important}
           @media(max-width:640px){.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr}.wilsyScreeningDecision>form{padding:10px 12px 0!important}.wilsyScreeningDecision>form>footer{margin:0 -12px!important;padding:10px 12px!important}}
+          /* HR screening work-first contract: these final overrides win over legacy
+             oversized modal/card rules without changing EOS authorization. */
+          .wilsyScreeningDecision>header{padding:9px 14px!important;min-height:0!important;gap:8px!important}
+          .wilsyScreeningDecision>header>div{display:grid!important;gap:2px!important;margin:0!important}
+          .wilsyScreeningDecision>header>div>span{font-size:11px!important;line-height:1.3!important;letter-spacing:normal!important;text-transform:none!important;font-weight:600!important}
+          .wilsyScreeningDecision>header h2{font-size:18px!important;line-height:1.2!important;letter-spacing:-.02em!important;font-weight:750!important;margin:0!important;text-transform:none!important}
+          .wilsyScreeningDecision>form{padding:10px 14px 0!important;gap:9px!important}
+          .wilsyScreeningDecision .screeningContext{padding:6px 10px!important;gap:5px 10px!important;background:#f3f7fc!important;border-radius:7px!important;min-height:0!important}
+          .wilsyScreeningDecision .screeningContext strong{font-size:13px!important;line-height:1.35!important;font-weight:750!important;text-transform:none!important}
+          .wilsyScreeningDecision .screeningContext span{font-size:12px!important;line-height:1.35!important;padding:2px 7px!important;border-radius:999px!important;background:#e4ecf7!important;color:#294768!important;-webkit-text-fill-color:#294768!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyScreeningDecision .screeningOutcomes>legend{font-size:13px!important;line-height:1.35!important;margin-bottom:2px!important}
+          .wilsyScreeningDecision .screeningChoices{gap:7px!important;margin:5px 0!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+          .wilsyScreeningDecision .screeningChoices label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:54px!important;padding:8px 10px!important;box-sizing:border-box!important;text-align:left!important;border-radius:8px!important}
+          .wilsyScreeningDecision .screeningChoices label>input{width:16px!important;height:16px!important;margin:0!important;flex:0 0 16px!important}
+          .wilsyScreeningDecision .screeningChoices label>span{font-size:13px!important;line-height:1.3!important;text-align:left!important;font-weight:700!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyScreeningDecision .screeningChoices label[data-selected=true]{outline:2px solid #1d4ed8!important;outline-offset:1px!important}
+          .wilsyScreeningDecision .screeningCustodyGuidance{display:block!important;font-size:12px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#526781!important;-webkit-text-fill-color:#526781!important;opacity:1!important}
+          @media(max-width:640px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>header h2{font-size:17px!important}.wilsyScreeningDecision>form{padding:9px 12px 0!important}.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr!important}.wilsyScreeningDecision .screeningChoices label{justify-content:flex-start!important;min-height:44px!important}}
+          @media(max-height:680px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>form{gap:7px!important}}
         `}</style>}
         {showHiringCommand && hiringCommand.scopeKey === tenantScopeKey && (
           <div className={styles.hrModal} role="dialog" aria-modal="true" aria-label={hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : 'Python EOS hiring command'}>
@@ -8195,7 +8214,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <button type="button" onClick={generateScreeningReport}
                         disabled={!hiringForm.screening_source || screeningIdentity.status!=='VERIFIED' || !hiringForm.screening_role_fit || String(hiringForm.screening_outstanding||'').trim().length<10 || String(hiringForm.reason||'').trim().length<60 || candidateEvidenceState.status==='VERIFIED'}
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
-                      <small style={{color:'#405a73'}}>Reviewer-authored record only. EOS still verifies document custody, authorization and the stage decision separately.</small>
+                      <small className="screeningCustodyGuidance">Reviewer-authored record only. EOS verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
                   <div className="screeningEvidence md:col-span-2" aria-label="Required protected application evidence">
                     <p className="screeningProgress">Step 3 of 3 · Select and verify supporting evidence.</p>
@@ -8482,7 +8501,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.80.3-FAILCLOSED-TENANT-BRANDING
+ * VERSION: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
