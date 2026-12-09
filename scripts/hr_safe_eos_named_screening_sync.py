@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Named Screening Enterprise Safe Local Reconciliation
-VERSION: v1.0.2-SCOPED-HR-CONFLICT-RECOVERY
+VERSION: v1.0.3-SCOPED-SERVICE-CONFLICT-RECOVERY
 AUTHORITY: Local operator-executed, explicit source change admission.
 EPITOME: Three-way reconcile named-screening source with modified Mac checkout without resetting Git or restarting EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_safe_eos_named_screening_sync.py
 COLLABORATION / OWNERSHIP: Reviewed HR branch and original Engineering runtime.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.2-SCOPED-HR-CONFLICT-RECOVERY falls back from a conflicting full-dashboard merge to exact screening-only function, identity hook, form, action, and CSS replacement, with backups and no service restart.
+CHANGELOG: v1.0.3-SCOPED-SERVICE-CONFLICT-RECOVERY falls back from a conflicting full-dashboard merge to exact screening-only function, identity hook, form, action, and CSS replacement, with backups and no service restart.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No candidate or reviewer PII logged; originals preserved before any replacement.
 TENANT BOUNDARY: Existing EOS tenant authorization and encrypted custody untouched.
@@ -158,6 +158,34 @@ def merge_dashboard_scoped(local, base, remote):
     return merged
 
 
+def merge_hr_service_scoped(local, remote):
+    """Preserve local isolated evidence transport while adding the exact
+    independently authorized EOS named identity read and export.
+    """
+    declaration="export const getHiringScreeningIdentity = async (candidateId, tenantId) => {"
+    next_read="export const readHiringCandidateEvidence = async ("
+    if declaration in local:
+        # Already present locally: preserve operator's version rather than
+        # replace a possibly customized authenticated service adapter.
+        if local.count(declaration)!=1:
+            fail("LOCAL_IDENTITY_ADAPTER_DUPLICATE")
+        merged=local
+    else:
+        a,b=_extract(remote,declaration,next_read,"REMOTE_HR_IDENTITY_ADAPTER")
+        if local.count(next_read)!=1:
+            fail("LOCAL_EVIDENCE_READ_ANCHOR_MISSING")
+        merged=local.replace(next_read,remote[a:b]+next_read,1)
+    exported="  getHiringScreeningIdentity,"
+    if exported not in merged:
+        anchor="  readHiringCandidateEvidence,"
+        if merged.count(anchor)!=1:
+            fail("LOCAL_SERVICE_EXPORT_ANCHOR_MISSING")
+        merged=merged.replace(anchor,anchor+"\n"+exported,1)
+    if merged.count(declaration)!=1 or merged.count(exported)!=1:
+        fail("HR_SERVICE_IDENTITY_CONTRACT_NOT_UNIQUE")
+    return merged
+
+
 def run():
     if not Path("AGENTS.md").is_file() or not Path("client").is_dir():
         fail("EXECUTE_FROM_REPO_ROOT")
@@ -189,7 +217,14 @@ def run():
                     merged = merge_dashboard_scoped(local, base, remote)
                     print("WILSY_SCREENING_SCOPED_RECONCILIATION_APPLIED")
             else:
-                merged = merge(local, base, remote, workspace, path)
+                try:
+                    merged = merge(local, base, remote, workspace, path)
+                except SystemExit as exc:
+                    expected = "WILSY_EOS_NAMED_SCREENING_SYNC_STOP: SOURCE_MERGE_CONFLICT_"
+                    if not str(exc).startswith(expected) or path != FILES[1]:
+                        raise
+                    merged = merge_hr_service_scoped(local, remote)
+                    print("WILSY_HR_SERVICE_SCOPED_RECONCILIATION_APPLIED")
             if path.endswith(".py"):
                 try:
                     compile(merged, path, "exec")
@@ -249,7 +284,7 @@ if __name__ == "__main__":
     run()
 
 # ARTIFACT: scripts/hr_safe_eos_named_screening_sync.py
-# VERSION: v1.0.2-SCOPED-HR-CONFLICT-RECOVERY
+# VERSION: v1.0.3-SCOPED-SERVICE-CONFLICT-RECOVERY
 # AUTHORITY BOUNDARY: Local source integration, never runtime authority or profile key migration.
 # TENANT POSTURE: Existing source isolation and exact IAM unchanged.
 # FAIL-CLOSED POSTURE: Any conflict, unavailable source or invalid Python stops before changes.
