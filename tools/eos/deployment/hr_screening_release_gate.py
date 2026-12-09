@@ -1,12 +1,12 @@
 """
 TITLE: WILSY OS HR Protected Applicant Production Release Gate
-VERSION: v1.2.0-ISOLATED-ECS-NETWORK-GATE
+VERSION: v1.2.1-EXPLICIT-NONDEFAULT-VPC
 AUTHORITY: WILSY OS production release engineering; read-only verification.
 EPITOME: Reject deployment when the chosen ECS runtime lacks durable applicant KMS identity, role isolation or a running service.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS HR protected applicant registry; AWS KMS, IAM, ECS.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.2.0-ISOLATED-ECS-NETWORK-GATE verifies no public ECS task IP, non-default private subnets, one VPC and nonempty security groups in addition to immutable image, KMS and task safety.
+CHANGELOG: v1.2.1-EXPLICIT-NONDEFAULT-VPC additionally resolves the parent VPC and rejects AWS default VPC placement instead of inferring isolation from subnet settings.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No applicant record access, tokens, secret values, key plaintext or document bytes; only whitelisted release states.
 TENANT BOUNDARY: Runtime task must not enable disposable isolated test crypto.
@@ -26,7 +26,7 @@ KEY_ENV = "WILSY_HR_APPLICANT_KMS_KEY_ID"
 DISPOSABLE = {"WILSY_ENGINEERING_MANAGED_HR", "WILSY_ENGINEERING_TEST_MODE"}
 KMS_KEY_ARN = re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[0-9a-f-]{36}$")
 _ALLOWED_ENV = {KEY_ENV, "AWS_REGION", "WILSY_ENV", "WILSY_HR_APPLICANT_KMS_PROVIDER"}
-VERSION = "v1.2.0-ISOLATED-ECS-NETWORK-GATE"
+VERSION = "v1.2.1-EXPLICIT-NONDEFAULT-VPC"
 
 
 def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str) -> list[str]:
@@ -70,6 +70,7 @@ def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str)
 
 def audit_network_isolation(
     service: dict[str, Any], *, subnets: list[dict[str, Any]],
+    vpcs: list[dict[str, Any]],
 ) -> list[str]:
     """Demand a non-default VPC, private subnet configuration and no public IP.
 
@@ -89,9 +90,13 @@ def audit_network_isolation(
         if subnet is None or subnet.get("MapPublicIpOnLaunch") or subnet.get("DefaultForAz"):
             failures.append("HR_PRIVATE_SUBNET_NOT_VERIFIED")
             break
-    vpcs = {subnet.get("VpcId") for subnet in subnets if subnet.get("SubnetId") in chosen}
-    if len(vpcs) != 1:
+    chosen_vpcs = {subnet.get("VpcId") for subnet in subnets if subnet.get("SubnetId") in chosen}
+    if len(chosen_vpcs) != 1:
         failures.append("HR_SINGLE_ISOLATED_VPC_REQUIRED")
+    else:
+        matches = [record for record in vpcs if record.get("VpcId") in chosen_vpcs]
+        if len(matches) != 1 or matches[0].get("IsDefault") is not False:
+            failures.append("HR_NONDEFAULT_VPC_NOT_VERIFIED")
     if not config.get("securityGroups"):
         failures.append("HR_SECURITY_GROUP_REQUIRED")
     return sorted(set(failures))
@@ -153,7 +158,14 @@ def main() -> int:
     if subnet_ids:
         ec2 = boto3.client("ec2", region_name=args.region)
         subnet_inventory = ec2.describe_subnets(SubnetIds=subnet_ids).get("Subnets", [])
-    failures.extend(audit_network_isolation(service, subnets=subnet_inventory))
+    chosen_vpc_ids = sorted({row["VpcId"] for row in subnet_inventory if row.get("VpcId")})
+    vpc_inventory = (
+        ec2.describe_vpcs(VpcIds=chosen_vpc_ids).get("Vpcs", [])
+        if subnet_ids and chosen_vpc_ids else []
+    )
+    failures.extend(audit_network_isolation(
+        service, subnets=subnet_inventory, vpcs=vpc_inventory,
+    ))
     metadata = kms.describe_key(KeyId=args.kms_key_arn)["KeyMetadata"]
     if metadata.get("KeyState") != "Enabled" or metadata.get("KeyUsage") != "ENCRYPT_DECRYPT" or metadata.get("KeyManager") != "CUSTOMER":
         failures.append("HR_APPLICANT_KMS_KEY_UNUSABLE")
@@ -186,7 +198,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_release_gate.py
-# VERSION: v1.2.0-ISOLATED-ECS-NETWORK-GATE
+# VERSION: v1.2.1-EXPLICIT-NONDEFAULT-VPC
 # AUTHORITY BOUNDARY: Read-only release checks; no service or IAM mutation.
 # TENANT POSTURE: Rejects temporary test providers and region/key substitutions.
 # FAIL-CLOSED POSTURE: All missing task, service, IAM or key conditions deny promotion.
