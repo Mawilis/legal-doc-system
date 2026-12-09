@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Compact Screening UX Protected Local Adoption
-VERSION: v1.0.1-SCREENING-UX-DECLARED-JSX-PARSER
+VERSION: v1.0.2-SCREENING-INTRINSIC-LAYOUT-ADOPTION
 AUTHORITY: Local operator-executed, reviewed GitHub HR UX branch.
 EPITOME: Apply only compact screening modal styles and reviewer custody copy without overwriting local work.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_compact_screening_ux_sync.py
 COLLABORATION / OWNERSHIP: Canonical HR dashboard, exact reviewed Git source.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.1-SCREENING-UX-DECLARED-JSX-PARSER uses the declared client Babel Core JSX parser without network installation; preserves scoped atomic reconciliation, protected backup and mandatory syntax verification.
+CHANGELOG: v1.0.2-SCREENING-INTRINSIC-LAYOUT-ADOPTION requires reviewed intrinsic form sizing and minimum-height context guards; retains declared Babel parser, scoped atomic reconciliation, protected backup and mandatory syntax verification.
 COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Local source-only patch; no private records or passwords read.
 TENANT BOUNDARY: EOS authorization and tenant routes untouched.
@@ -25,7 +25,7 @@ import tempfile
 
 
 TARGET = Path("client/src/components/hr/HrDashboard.jsx")
-REVIEWED_VERSION = "v4.81.0-COMPACT-SCREENING-DECISION-SURFACE"
+REVIEWED_VERSION = "v4.81.1-SCREENING-INTRINSIC-LAYOUT"
 MARKER = "/* HR screening work-first contract:"
 STYLE_END = "\n        `}</style>}"
 LEGACY_COPY = ("<small style={{color:'#405a73'}}>Reviewer-authored record only. "
@@ -124,6 +124,10 @@ def main() -> None:
         ".wilsyScreeningDecision>header h2{font-size:18px!important",
         ".wilsyScreeningDecision .screeningChoices label{display:flex!important;flex-direction:row!important",
         ".wilsyScreeningDecision .screeningCustodyGuidance{",
+        ".wilsyScreeningDecision>form{display:flex!important;flex-direction:column!important",
+        ".wilsyScreeningDecision>form>*{flex:0 0 auto!important",
+        "height:auto!important;min-height:34px!important;max-height:none!important",
+        "min-height:16px!important;min-width:16px!important",
         "@media(max-width:640px)",
     )
     if not all(marker in reviewed_styles for marker in required):
@@ -201,7 +205,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_compact_screening_ux_sync.py
-# VERSION: v1.0.1-SCREENING-UX-DECLARED-JSX-PARSER
+# VERSION: v1.0.2-SCREENING-INTRINSIC-LAYOUT-ADOPTION
 # AUTHORITY BOUNDARY: UX-only; no EOS mutation or IAM side effect.
 # TENANT POSTURE: Existing HR authorization preserved.
 # FAIL-CLOSED POSTURE: Unknown local markup and invalid JSX stop before replacement.
