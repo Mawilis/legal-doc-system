@@ -4,18 +4,19 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT makes the verified screening document review a compact secondary action with legible contrasting text and a file icon, leaving governed decision as the primary action.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT captures a reviewer-confirmed name for the locally generated report only, preserves the canonical candidate reference, and aligns verified custody and view actions without redundant disabled upload controls.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT removes manually entered candidate identity, resolves names through a separately authorized EOS protected-profile route, labels reviewer username provenance, and blocks document generation on identity mismatch or source denial.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT adds reviewed source, role-fit outcome, explicitly documented evidence gaps, governed recommendation and audit-lineage for enterprise PDFs without manufacturing approved competency thresholds.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT reduces nonessential document rows, combines reviewer findings into four coherent sections and retains exact audit IDs in PDF metadata for compact print-friendly output.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT labels the generated screening PDF as human decision pending, distinct from separately authorized EOS progression.\n
- * CHANGELOG: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT restores enforced navy screening heading text, removes inherited all-caps identity guidance, classifies denied versus unmounted EOS identity routes, and adds manual retry without allowing unverified document names.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION makes the verified screening document review a compact secondary action with legible contrasting text and a file icon, leaving governed decision as the primary action.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION captures a reviewer-confirmed name for the locally generated report only, preserves the canonical candidate reference, and aligns verified custody and view actions without redundant disabled upload controls.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION removes manually entered candidate identity, resolves names through a separately authorized EOS protected-profile route, labels reviewer username provenance, and blocks document generation on identity mismatch or source denial.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION adds reviewed source, role-fit outcome, explicitly documented evidence gaps, governed recommendation and audit-lineage for enterprise PDFs without manufacturing approved competency thresholds.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION reduces nonessential document rows, combines reviewer findings into four coherent sections and retains exact audit IDs in PDF metadata for compact print-friendly output.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION labels the generated screening PDF as human decision pending, distinct from separately authorized EOS progression.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION restores enforced navy screening heading text, removes inherited all-caps identity guidance, classifies denied versus unmounted EOS identity routes, and adds manual retry without allowing unverified document names.\n
+ * CHANGELOG: v4.80.2-EVIDENCE-DECISION-SEPARATION distinguishes an unavailable new name-enriched PDF from previously verified EOS screening evidence, without weakening protected identity controls, existing evidence verification or authorization.\n
  * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
@@ -27,7 +28,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT
+ * VERSION: v4.80.2-EVIDENCE-DECISION-SEPARATION
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -8131,7 +8132,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           {screeningIdentity.status==='VERIFIED'
                             ? screeningIdentity.record.candidate_given_name+' '+screeningIdentity.record.candidate_family_name+' · Reviewer: '+screeningIdentity.record.reviewer_display_name
                             : screeningIdentity.status==='LOADING'?'Checking EOS identities…'
-                            : screeningIdentity.status==='ROUTE_UNAVAILABLE'?'The current EOS process does not expose the protected-name read. Keep the current HR session running; the document cannot be regenerated with unverified names.'
+                            : screeningIdentity.status==='ROUTE_UNAVAILABLE'
+                              ? candidateEvidenceState.status==='VERIFIED'
+                                ? 'A new name-enriched report is unavailable in this EOS session. Your existing verified screening assessment remains available for review and an authorized decision.'
+                                : 'This EOS session does not yet support name-enriched report generation. Existing evidence is unaffected; keep the session running.'
                             : screeningIdentity.status==='DENIED'?'EOS did not authorize this protected-name read for the selected capacity.'
                             : 'Protected candidate or reviewer identity could not be verified by EOS.'}
                         </span>
@@ -8139,7 +8143,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           <button type="button" onClick={()=>setScreeningIdentityRefresh(value=>value+1)}
                             style={{justifySelf:'start',minHeight:34,padding:'5px 10px',border:'1px solid #9db4ce',borderRadius:6,background:'#fff',color:'#173451',WebkitTextFillColor:'#173451',fontSize:12,fontWeight:700,textTransform:'none'}}>Retry identity check</button>}
                         <span data-screening-identity-help style={{fontSize:12,lineHeight:1.4,color:'#526781',WebkitTextFillColor:'#526781',textTransform:'none',letterSpacing:'normal'}}>
-                          Names come from authorized EOS records. Reviewer display is an authenticated account label, not independent legal-name proof.
+                          {candidateEvidenceState.status==='VERIFIED' && screeningIdentity.status!=='VERIFIED'
+                            ? 'You can view the already-verified PDF and, if authorized, submit the screening decision. Only generating a new named report is blocked.'
+                            : 'Names are read from authorized EOS records. An account label is not independent legal-name proof.'}
                         </span>
                       </div>
                       <label style={{fontSize:13,color:'#183451',display:'grid',gap:5}}>Material reviewed
@@ -8471,7 +8477,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.80.1-SCREENING-OVERRIDE-CSS-ENFORCEMENT
+ * VERSION: v4.80.2-EVIDENCE-DECISION-SEPARATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
