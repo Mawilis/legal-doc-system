@@ -1,12 +1,12 @@
 """
 TITLE: WILSY OS HR Protected Applicant Production Release Gate
-VERSION: v1.0.0-APPLICANT-KMS-RUNTIME-RELEASE-GATE
+VERSION: v1.0.1-EXACT-RUNNING-REVISION-GATE
 AUTHORITY: WILSY OS production release engineering; read-only verification.
 EPITOME: Reject deployment when the chosen ECS runtime lacks durable applicant KMS identity, role isolation or a running service.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_release_gate.py
 COLLABORATION / OWNERSHIP: EOS HR protected applicant registry; AWS KMS, IAM, ECS.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.0.0-APPLICANT-KMS-RUNTIME-RELEASE-GATE checks deployed ECS service, task role, exact KMS ARN, key state and independently simulated crypto grants; never installs them implicitly.
+CHANGELOG: v1.0.1-EXACT-RUNNING-REVISION-GATE checks exact running ECS task definition (not a stale revision), task role, pinned KMS ARN/key state and simulated crypto grants; never installs them implicitly.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No applicant record access, tokens, secret values, key plaintext or document bytes; only whitelisted release states.
 TENANT BOUNDARY: Runtime task must not enable disposable isolated test crypto.
@@ -26,7 +26,7 @@ KEY_ENV = "WILSY_HR_APPLICANT_KMS_KEY_ID"
 DISPOSABLE = {"WILSY_ENGINEERING_MANAGED_HR", "WILSY_ENGINEERING_TEST_MODE"}
 KMS_KEY_ARN = re.compile(r"^arn:aws:kms:af-south-1:[0-9]{12}:key/[0-9a-f-]{36}$")
 _ALLOWED_ENV = {KEY_ENV, "AWS_REGION", "WILSY_ENV", "WILSY_HR_APPLICANT_KMS_PROVIDER"}
-VERSION = "v1.0.0-APPLICANT-KMS-RUNTIME-RELEASE-GATE"
+VERSION = "v1.0.1-EXACT-RUNNING-REVISION-GATE"
 
 
 def audit_task_definition(task: dict[str, Any], *, container: str, key_arn: str) -> list[str]:
@@ -65,8 +65,14 @@ def evaluate_service(description: dict[str, Any], running_tasks: list[dict[str, 
         reasons.append("HR_SERVICE_DESIRED_COUNT_ZERO")
     if description.get("runningCount", 0) < 1:
         reasons.append("HR_SERVICE_HAS_NO_RUNNING_TASK")
-    if not any(t.get("lastStatus") == "RUNNING" and t.get("healthStatus") == "HEALTHY" for t in running_tasks):
-        reasons.append("HR_RUNTIME_HEALTH_NOT_VERIFIED")
+    expected_definition = description.get("taskDefinition")
+    if not expected_definition or not any(
+        t.get("lastStatus") == "RUNNING"
+        and t.get("healthStatus") == "HEALTHY"
+        and t.get("taskDefinitionArn") == expected_definition
+        for t in running_tasks
+    ):
+        reasons.append("HR_RUNTIME_HEALTH_OR_REVISION_NOT_VERIFIED")
     return reasons
 
 
@@ -133,7 +139,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_release_gate.py
-# VERSION: v1.0.0-APPLICANT-KMS-RUNTIME-RELEASE-GATE
+# VERSION: v1.0.1-EXACT-RUNNING-REVISION-GATE
 # AUTHORITY BOUNDARY: Read-only release checks; no service or IAM mutation.
 # TENANT POSTURE: Rejects temporary test providers and region/key substitutions.
 # FAIL-CLOSED POSTURE: All missing task, service, IAM or key conditions deny promotion.
