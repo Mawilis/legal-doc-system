@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HQ Company Refresh Interaction Regression
- * VERSION: v1.0.0-SINGLE-FLIGHT-REFRESH-CERT
+ * VERSION: v1.0.1-NORMALIZED-STATUS-TEXT-CERT
  * AUTHORITY: Frontend regression only; EOS remains authority.
  * EPITOME: Exercise visible checking, duplicate prevention, fail-closed errors,
  * and manual recovery of the actual mounted Headquarters HR component.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/founderHrCompanyRefresh.test.jsx
  * COLLABORATION / OWNERSHIP: HQ Engineering and frontend verification.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.0.0-SINGLE-FLIGHT-REFRESH-CERT tests pending and recovered status, disabled mutations and no false readiness.
+ * CHANGELOG: v1.0.1-NORMALIZED-STATUS-TEXT-CERT matches normalized visible status wording; tests pending and recovered status, disabled mutations and no false readiness.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Mock transport only; no real bearer or personal records.
  * TENANT BOUNDARY: Selected source only.
@@ -57,13 +57,13 @@ describe('HQ company refresh feedback',()=>{
     expect(refreshing).toBeDisabled();
     expect(refreshing).toHaveAttribute('aria-busy','true');
     expect(refreshing.querySelector('[data-company-refresh-spinner]')).not.toBeNull();
-    expect(screen.getByText(' · Checking existing company…',{exact:false})).toBeVisible();
+    expect(screen.getByText(/Checking existing company…/)).toBeVisible();
     expect(screen.getByRole('button',{name:'Start HR test business'})).toBeDisabled();
     fireEvent.click(refreshing);
     await waitFor(()=>expect(count()).toBe(initialCount+1));
     await act(async()=>pending.resolve(response('STOPPED')));
     expect(await screen.findByRole('button',{name:'Refresh company'})).toBeEnabled();
-    expect(screen.getByText(' · Status checked',{exact:false})).toBeVisible();
+    expect(screen.getByText(/Status checked/)).toBeVisible();
     expect(count()).toBe(initialCount+1);
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -86,7 +86,7 @@ describe('HQ company refresh feedback',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/founderHrCompanyRefresh.test.jsx
- * VERSION: v1.0.0-SINGLE-FLIGHT-REFRESH-CERT
+ * VERSION: v1.0.1-NORMALIZED-STATUS-TEXT-CERT
  * AUTHORITY BOUNDARY: Mocked frontend regression, not EOS certification.
  * TENANT POSTURE: No actual records.
  * FAIL-CLOSED POSTURE: A failed read cannot enable launch.
