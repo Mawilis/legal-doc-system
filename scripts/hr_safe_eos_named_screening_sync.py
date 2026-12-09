@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Named Screening Enterprise Safe Local Reconciliation
-VERSION: v1.0.0-THREE-WAY-NONDESTRUCTIVE
+VERSION: v1.0.1-LATEST-REVIEWED-SOURCE
 AUTHORITY: Local operator-executed, explicit source change admission.
 EPITOME: Three-way reconcile named-screening source with modified Mac checkout without resetting Git or restarting EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_safe_eos_named_screening_sync.py
 COLLABORATION / OWNERSHIP: Reviewed HR branch and original Engineering runtime.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.0.0-THREE-WAY-NONDESTRUCTIVE uses a historical reviewed base for conflict-aware file merges, syntax checks, private backups and no application-process restart.
+CHANGELOG: v1.0.1-LATEST-REVIEWED-SOURCE uses a historical reviewed base for conflict-aware file merges, syntax checks, private backups and no application-process restart.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No candidate or reviewer PII logged; originals preserved before any replacement.
 TENANT BOUNDARY: Existing EOS tenant authorization and encrypted custody untouched.
@@ -31,9 +31,9 @@ FILES = [
     "tools/eos/api/hiring_lifecycle_router.py",
 ]
 REQUIRED_MARKERS = {
-    FILES[0]: "v4.79.1-ENTERPRISE-SCREENING-LAYOUT-CONSOLIDATION",
+    FILES[0]: "v4.79.2-SOURCE-TRUTH-DOCUMENT-STATUS",
     FILES[1]: "getHiringScreeningIdentity",
-    FILES[2]: "v1.2.1-SECTION-KEEP-WITH-NEXT",
+    FILES[2]: "v1.3.0-ENTERPRISE-DOCUMENT-STATUS",
     FILES[3]: "hr:hiring_candidate:profile_read",
     FILES[4]: "hr_hiring_candidate_profile_read",
     FILES[5]: '"/candidates/{candidate_id}/screening-identity"',
@@ -149,7 +149,7 @@ if __name__ == "__main__":
     run()
 
 # ARTIFACT: scripts/hr_safe_eos_named_screening_sync.py
-# VERSION: v1.0.0-THREE-WAY-NONDESTRUCTIVE
+# VERSION: v1.0.1-LATEST-REVIEWED-SOURCE
 # AUTHORITY BOUNDARY: Local source integration, never runtime authority or profile key migration.
 # TENANT POSTURE: Existing source isolation and exact IAM unchanged.
 # FAIL-CLOSED POSTURE: Any conflict, unavailable source or invalid Python stops before changes.
