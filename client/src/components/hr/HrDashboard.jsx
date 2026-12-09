@@ -4,9 +4,10 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
- * CHANGELOG: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
- * CHANGELOG: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
+ * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
+ * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
+ * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
+ * CHANGELOG: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
  * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
@@ -18,7 +19,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF
+ * VERSION: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -3936,9 +3937,67 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const file=new File([pdf.output('blob')],'wilsy-screening-assessment.pdf',{type:'application/pdf'});
       selectCandidateEvidenceFile({target:{files:[file],value:''}});
       setHiringForm(previous=>({...previous,screening_report_reason:notes,screening_report_source:source}));
-      setHiringCommandState({status:'IDLE',detail:'Assessment PDF generated and selected. Use Upload and verify evidence; only after EOS custody readback can the authorized reviewer advance the candidate.'});
+      setHiringCommandState({status:'IDLE',detail:'Assessment PDF generated and selected. Upload and verify it with EOS, then use View verified assessment PDF to inspect the document before submitting the interview-stage decision.'});
     }catch{
       setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Screening report creation failed; no evidence or stage was recorded.'});
+    }
+  };
+
+  /**
+   * @description Opens only the authenticated, reverified generated PDF in a temporary
+   * browser tab for human inspection; creates no public evidence URL or decision.
+   * @returns {Promise<void>} No stage mutation. Denial and integrity errors fail closed.
+   */
+  const viewVerifiedScreeningAssessment = async () => {
+    const selection=candidateEvidenceState;
+    const scope=tenantScopeKey;
+    if (!scope || !tenantId || hiringCommand.scopeKey!==scope
+      || hiringCommand.kind!=='candidateTransition'
+      || hiringCommand.item?.stage!=='SCREENING'
+      || hiringForm.target_stage!=='INTERVIEW'
+      || selection.status!=='VERIFIED' || selection.scopeKey!==scope
+      || selection.candidateId!==hiringCommand.item?.candidate_id
+      || !hiringForm.screening_report_reason || !selection.evidenceId
+      || !selection.evidenceVersionId
+      || !/^[0-9a-f]{128}$/.test(selection.contentDigestSha3_512||'')) {
+      setHiringCommandState({status:'INPUT_INVALID',detail:'A verified screening PDF for the current candidate is required before viewing.'});
+      return;
+    }
+    // Open synchronously on user gesture; delayed window.open after network awaits
+    // is routinely blocked. Do not assign a URL until EOS digest validation passes.
+    const tab=window.open('about:blank','_blank');
+    if(!tab){
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'The browser blocked the assessment preview. Allow a new tab for this action and retry.'});
+      return;
+    }
+    try {
+      tab.opener=null;
+      tab.document.title='WILSY — Verifying screening assessment';
+      tab.document.body.textContent='Verifying the screening assessment with EOS…';
+      const record=await hrService.readHiringCandidateEvidence(
+        selection.candidateId,selection.evidenceId,selection.evidenceVersionId,tenantId,
+      );
+      const actual=sha3_512(new Uint8Array(await record.blob.arrayBuffer()));
+      if (tenantScopeKeyRef.current!==scope
+        || candidateEvidenceOperationRef.current
+        || actual!==selection.contentDigestSha3_512
+        || actual!==record.contentDigestSha3_512
+        || record.blob.type!=='application/pdf') {
+        throw new Error('HR_SCREENING_PREVIEW_INTEGRITY_OR_SCOPE_DENIED');
+      }
+      const url=window.URL.createObjectURL(record.blob);
+      try {
+        tab.location.replace(url);
+        // Keep the temporary URL alive for browser PDF rendering; revoke shortly
+        // after the handoff to avoid retaining sensitive document bytes indefinitely.
+        window.setTimeout(()=>window.URL.revokeObjectURL(url),120000);
+      } catch(error) {
+        window.URL.revokeObjectURL(url);
+        throw error;
+      }
+    } catch {
+      try{tab.close();}catch{}
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Unable to open the verified screening assessment. EOS access, document integrity or browser preview failed. No stage decision was recorded.'});
     }
   };
 
@@ -8058,6 +8117,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
                         onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
+                      {candidateEvidenceState.status==='VERIFIED' && hiringForm.target_stage==='INTERVIEW' && hiringForm.screening_report_reason &&
+                        <button type="button" onClick={()=>void viewVerifiedScreeningAssessment()}
+                          aria-label="View verified screening assessment PDF">View verified assessment PDF</button>}
                     </div>
                     {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
                   </div>
@@ -8302,7 +8364,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.74.0-GENERATED-SCREENING-EVIDENCE-HANDOFF
+ * VERSION: v4.75.0-SCREENING-EVIDENCE-AUTHENTICATED-PREVIEW
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
