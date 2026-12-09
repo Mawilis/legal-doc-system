@@ -1,12 +1,12 @@
 """TITLE: WILSY EOS Protected Applicant Restart-Safe KMS Read Certification.
-VERSION: v1.1.1-ORIGINAL-EOS-PORT-PROVENANCE-CERT
+VERSION: v1.1.2-REDACTED-REPLAY-DENIAL-CERT
 AUTHORITY: Unit-level cryptographic custody contract; no production IAM bypass.
 EPITOME: Confirm a new registry instance can read the same encrypted record with
          a durable KMS key, but cannot read a foreign requisition or tenant.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_protected_name_kms_continuity.py
 COLLABORATION / OWNERSHIP: ProtectedApplicantProfileRegistry, EOS hiring identity.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.1.1-ORIGINAL-EOS-PORT-PROVENANCE-CERT adds strict direct EOS process-port and original database URI admission tests; preserves capsule, replay and encrypted continuity checks.
+CHANGELOG: v1.1.2-REDACTED-REPLAY-DENIAL-CERT verifies only allowlisted replay errors survive projection; rejects raw validation inputs and malformed phone syntax while retaining original source and capsule checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic data, no AWS credentials or plaintext logging.
 TENANT BOUNDARY: Exact tenant and approved requisition bound to KMS AAD.
@@ -225,8 +225,34 @@ def test_recovery_original_mongo_scope_is_exact_but_query_order_independent():
         verify_original_environment({**env, "WILSY_ENV": "production"})
 
 
+
+def test_recovery_denial_diagnostics_do_not_disclose_source_fields():
+    """Only fixed error codes survive HTTP error body projection."""
+    from scripts.hr_original_applicant_recovery_capsule import (
+        RecoveryDenied, safe_eos_error, verify_exact_replay, validate_original_fields,
+    )
+    assert safe_eos_error(b'{"detail":"APPLICANT_PROFILE_DIVERGENT_REPLAY"}') == {
+        "safe_error": "APPLICANT_PROFILE_DIVERGENT_REPLAY"}
+    assert safe_eos_error(b'{"detail":"APPLICANT_PROFILE_DECRYPTION_UNAVAILABLE"}') == {
+        "safe_error": "APPLICANT_PROFILE_DECRYPTION_UNAVAILABLE"}
+    assert safe_eos_error(b'{"detail":"private@example.invalid"}') == {}
+    assert safe_eos_error(b'{"detail":[{"input":"private@example.invalid"}]}') == {
+        "safe_error": "REQUEST_VALIDATION_ERROR"}
+    assert safe_eos_error(b'{"detail":{"code":"private@example.invalid"}}') == {}
+    assert safe_eos_error(b'x' * 32769) == {}
+    candidate = {"candidate_profile_reference": REFERENCE}
+    before = (candidate, {"ciphertext": b"old"}, {"idempotency_key": "old-key"})
+    with pytest.raises(RecoveryDenied, match="HTTP_409_APPLICANT_PROFILE_DIVERGENT_REPLAY"):
+        verify_exact_replay(before, before, 409, {"safe_error":"APPLICANT_PROFILE_DIVERGENT_REPLAY"})
+    with pytest.raises(RecoveryDenied, match="HTTP_503_UNCLASSIFIED"):
+        verify_exact_replay(before, before, 503, {"safe_error":"private@example.invalid"})
+    validate_original_fields(FIELDS)
+    with pytest.raises(RecoveryDenied, match="PHONE_E164_REQUIRED"):
+        validate_original_fields({**FIELDS, "contact_phone":"0821234567"})
+
+
 # ARTIFACT: tests/unit/test_hr_protected_name_kms_continuity.py
-# VERSION: v1.1.1-ORIGINAL-EOS-PORT-PROVENANCE-CERT
+# VERSION: v1.1.2-REDACTED-REPLAY-DENIAL-CERT
 # AUTHORITY BOUNDARY: Tests storage and key-continuity only.
 # TENANT POSTURE: Synthetic scope and data only.
 # FAIL-CLOSED POSTURE: No persisted key, foreign tenant or requisition read.
