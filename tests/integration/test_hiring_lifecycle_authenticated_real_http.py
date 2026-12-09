@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS hiring list and command real-Mongo HTTP regressions.
-VERSION: v1.9.0-APPROVED-REQUISITION-PII-CERT
+VERSION: v1.10.0-REAL-AEAD-ENCRYPTED-CANDIDATE-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies authenticated hiring commands and bounded candidate/offer reads
          against an isolated writable MongoDB replica set.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Direct HTTP integration coverage for hiring_lifecycle_router.py.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
+  v1.10.0-REAL-AEAD-ENCRYPTED-CANDIDATE-CERT replaces XOR protocol stub with real disposable AES-GCM for authenticated approved headcount -> protected profile -> candidate intake -> readback on real Mongo, checks ciphertext bytes and preserves IAM denial cases.
   v1.9.0-APPROVED-REQUISITION-PII-CERT — Rejects applicant personal-data admission while requisition is draft and binds all encrypted profile creation and replay commands to the approved requisition.
   v1.8.0-PROTECTED-APPLICANT-REPLAY-CERT — Asserts exact profile and candidate replay, rejects divergent profile PII and missing profile reference without creating a second candidate.
   v1.7.0-PROTECTED-APPLICANT-HTTP-CERT — Tests encrypted-profile creation followed by server-ID candidate intake, exact-tenant durable Mongo readback and no plaintext profile persistence, rather than inventing a candidate profile reference.
@@ -277,35 +278,17 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
         monkeypatch.setattr(headcount_router, "get_database", lambda: db)
         assert AuthRegistry().get_credential_revision(tenant, manager) == 0
 
-        class _DisposableKms:
-            """Deterministic cryptographic-protocol double; never a production cipher."""
-
-            @staticmethod
-            def _scope(context):
-                return hashlib.sha3_512(
-                    json.dumps(context, sort_keys=True).encode("utf-8")
-                ).digest()
-
-            def encrypt(self, *, KeyId, Plaintext, EncryptionContext):
-                assert KeyId == "alias/wilsy-applicant-http-test"
-                return {
-                    "CiphertextBlob": self._scope(EncryptionContext)
-                    + bytes(byte ^ 0xA5 for byte in Plaintext)
-                }
-
-            def decrypt(self, *, CiphertextBlob, EncryptionContext):
-                binding = self._scope(EncryptionContext)
-                if not CiphertextBlob.startswith(binding):
-                    return {"Plaintext": b""}
-                return {
-                    "Plaintext": bytes(byte ^ 0xA5 for byte in CiphertextBlob[len(binding):])
-                }
-
-        monkeypatch.setenv("WILSY_HR_APPLICANT_KMS_KEY_ID", "alias/wilsy-applicant-http-test")
+        # Exercise real AES-GCM ciphertext against a writable Mongo replica,
+        # not the legacy reversible XOR-only protocol double. This fixture
+        # remains synthetic and never grants production KMS credentials.
+        from tools.eos.engineering.isolated_applicant_kms import IsolatedApplicantKms
+        encrypted_kms = IsolatedApplicantKms()
+        monkeypatch.setenv("WILSY_HR_APPLICANT_KMS_KEY_ID", "WILSY-ISOLATED-HR-APPLICANT")
         monkeypatch.setenv("AWS_REGION", "af-south-1")
+        monkeypatch.delenv("WILSY_HR_APPLICANT_KMS_PROVIDER", raising=False)
         monkeypatch.setattr(
             hiring_router.boto3, "client",
-            lambda service, region_name: _DisposableKms()
+            lambda service, region_name: encrypted_kms
             if service == "kms" and region_name == "af-south-1"
             else pytest.fail("unexpected KMS transport"),
         )
@@ -414,6 +397,14 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
             assert db["wilsy_hr_protected_applicant_profiles"].count_documents(
                 {"tenant_id": tenant}
             ) == 1
+            # Assert actual stored ciphertext, not merely a provider response.
+            stored_profile = db["wilsy_hr_protected_applicant_profiles"].find_one(
+                {"tenant_id": tenant, "profile_reference": profile_reference}
+            )
+            assert stored_profile and stored_profile["kms_key_id"] == "WILSY-ISOLATED-HR-APPLICANT"
+            assert bytes(stored_profile["ciphertext"]).startswith(b"WILSY-HR-ISOLATED-V1:")
+            assert b"example.applicant@example.invalid" not in bytes(stored_profile["ciphertext"])
+            assert b"Example" not in bytes(stored_profile["ciphertext"])
 
             profile_replay = http.post(
                 "/api/hr/hiring/profiles",
