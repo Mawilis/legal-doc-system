@@ -3115,3 +3115,14 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   line-height:1.4;
 }
 .overviewDirectorPlanRow:focus-visible {outline:3px solid #2563eb;outline-offset:2px}
+
+/* HR Hiring: light-surface empty states must never inherit dark-chrome gold.
+   Covers both empty candidate and empty interview headings for all tenants. */
+.peopleSurface .hiringEmptyHeading {
+  color: #142d4b !important;
+  -webkit-text-fill-color: #142d4b !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  text-shadow: none !important;
+}
