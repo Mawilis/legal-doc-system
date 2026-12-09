@@ -1,12 +1,12 @@
 """
 TITLE: WILSY HR Authenticated Named Screening Readback Gate
-VERSION: v1.0.1-REVIEWER-CAPACITY-FAILCLOSED
+VERSION: v1.1.0-NONREDIRECTING-IDENTITY-PROBE
 AUTHORITY: Explicit release operator with current EOS HR profile-read permission.
 EPITOME: Verify the deployed candidate/reviewer name read without printing, caching or exporting protected PII.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/deployment/hr_screening_authenticated_readback.py
 COLLABORATION / OWNERSHIP: EOS HR hiring lifecycle, current auth and protected KMS custody.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.0.1-REVIEWER-CAPACITY-FAILCLOSED verifies exact candidate/requisition/principal/tenant and source attestations using an authorized GET, with no raw PII output.
+CHANGELOG: v1.1.0-NONREDIRECTING-IDENTITY-PROBE forbids redirects that could forward bearer credentials and requires JSON plus no-store protected-name responses, retaining PII-free scope verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Token read only from a permission-restricted local file; no PII, token, or response body in logs.
 TENANT BOUNDARY: Explicit full tenant and candidate/requisition IDs required; all returned scope must match.
@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "v1.0.1-REVIEWER-CAPACITY-FAILCLOSED"
+VERSION = "v1.1.0-NONREDIRECTING-IDENTITY-PROBE"
 IDENTITY_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$")
 REQUIRED = frozenset({
     "candidate_given_name", "candidate_family_name", "reviewer_display_name",
@@ -65,6 +65,13 @@ def verify_identity(body: object, *, tenant: str, candidate: str,
     return sorted(set(errors))
 
 
+class _DenyRedirect(urllib.request.HTTPRedirectHandler):
+    """Never forward the bearer token to a redirected URL or altered host."""
+
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        raise ValueError("EOS_IDENTITY_REDIRECT_NOT_ALLOWED")
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Read-only named screening EOS production acceptance gate")
     p.add_argument("--base-url", required=True)
@@ -99,9 +106,17 @@ def main() -> int:
             "Accept": "application/json",
             "Cache-Control": "no-store",
         })
-        with urllib.request.urlopen(request, timeout=12) as response:
+        opener = urllib.request.build_opener(_DenyRedirect())
+        with opener.open(request, timeout=12) as response:
             if response.status != 200:
                 raise ValueError("EOS_IDENTITY_RESPONSE_NON_200")
+            # Refuse a cached identity response or a silent content-type swap.
+            directive = response.headers.get("Cache-Control", "").lower()
+            if "no-store" not in directive:
+                raise ValueError("EOS_IDENTITY_RESPONSE_CACHEABLE")
+            content_type = response.headers.get("Content-Type", "").lower()
+            if not content_type.startswith("application/json"):
+                raise ValueError("EOS_IDENTITY_CONTENT_TYPE_INVALID")
             payload = response.read(8193)
             if len(payload) > 8192:
                 raise ValueError("EOS_IDENTITY_RESPONSE_UNEXPECTED_SIZE")
@@ -130,7 +145,7 @@ if __name__ == "__main__":
     sys.exit(main())
 
 # ARTIFACT: tools/eos/deployment/hr_screening_authenticated_readback.py
-# VERSION: v1.0.1-REVIEWER-CAPACITY-FAILCLOSED
+# VERSION: v1.1.0-NONREDIRECTING-IDENTITY-PROBE
 # AUTHORITY BOUNDARY: Authenticated GET only, no business mutation.
 # TENANT POSTURE: Exact tenant, candidate, requisition, and reviewer scope required.
 # FAIL-CLOSED POSTURE: Denial, source unavailability or excess PII fails promotion.
