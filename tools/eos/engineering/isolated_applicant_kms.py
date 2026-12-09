@@ -1,9 +1,21 @@
-"""Ephemeral AES-GCM applicant custody adapter for disposable Engineering HR runs.
-
-Only the explicitly isolated managed browser runner may invoke this class.
-This is NOT AWS KMS, a production key, or an acceptable general fallback.
-A fresh process key is intentionally unrecoverable after runner teardown.
 """
+TITLE: WILSY Isolated Applicant Encryption Adapter
+VERSION: v1.0.0-ENGINEERING-ISOLATED-APPLICANT-CUSTODY
+AUTHORITY: WILSY OS Engineering local testing only
+EPITOME: Encrypt synthetic applicant records only inside an explicitly disposable test process.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/isolated_applicant_kms.py
+COLLABORATION / OWNERSHIP: Engineering isolated HR certification
+CERTIFICATION / UPDATE DATE: 2026-12-09
+CHANGELOG: v1.0.0-ENGINEERING-ISOLATED-APPLICANT-CUSTODY establishes isolated encryption and regression assertions.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32
+SECURITY / PRIVACY POSTURE: Synthetic data only; no production keys or plaintext custody.
+TENANT BOUNDARY: Exact authenticated encryption context; isolated tenant only.
+AUTHORITY BOUNDARY: Does not grant employment, IAM, or candidate approval.
+FINANCIAL AUTHORITY BOUNDARY: No settlement or financial operations.
+TRANSACTION BOUNDARY: No independent database authority.
+FAIL-CLOSED POSTURE: Missing scope or tampered ciphertext is denied.
+"""
+
 from __future__ import annotations
 
 import json
@@ -58,3 +70,11 @@ class IsolatedApplicantKms:
             )}
         except Exception as exc:
             raise self._error("Decrypt") from exc
+
+# ARTIFACT: tools/eos/engineering/isolated_applicant_kms.py
+# VERSION: v1.0.0-ENGINEERING-ISOLATED-APPLICANT-CUSTODY
+# AUTHORITY BOUNDARY: Test encryption only, no tenant or IAM authority.
+# TENANT POSTURE: Disposable synthetic tenant only.
+# FAIL-CLOSED POSTURE: Cryptographic failures deny reads and writes.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
