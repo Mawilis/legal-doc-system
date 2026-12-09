@@ -1,11 +1,11 @@
 """TITLE: WILSY HR Authenticated Identity Readback Contract Tests.
-VERSION: v1.1.0-BEARER-REDIRECT-DENIAL
+VERSION: v1.1.1-EXACT-FIELD-PROJECTION
 AUTHORITY: CI read-only identity source verification.
 EPITOME: Confirm release probe rejects incorrect candidate, tenant, reviewer or excessive PII and admits only scoped source-readback projection.
 ABSOLUTE CANONICAL PATH: tests/unit/test_hr_screening_authenticated_readback.py
 COLLABORATION / OWNERSHIP: EOS release production readback.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.1.0-BEARER-REDIRECT-DENIAL establishes fail-closed authenticated readback projection tests.
+CHANGELOG: v1.1.1-EXACT-FIELD-PROJECTION establishes fail-closed authenticated readback projection tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic names, no credentials or network.
 TENANT BOUNDARY: Exact scope remains mandatory.
@@ -59,6 +59,13 @@ def test_unavailable_reviewer_capacity_blocks_release():
     })
 
 
+def test_unexpected_profile_fields_are_rejected_by_exact_projection():
+    for field in ("birth_date", "home_address", "identity_number", "private_notes"):
+        assert "PROTECTED_PROFILE_EXCESS_DATA" in check({
+            **VALID, field:"synthetic-confidential-value",
+        })
+
+
 def test_leaked_contact_details_block_release():
     assert "PROTECTED_PROFILE_EXCESS_DATA" in check({
         **VALID,"contact_email":"hidden@example.invalid",
@@ -79,7 +86,7 @@ def test_bearer_token_is_never_forwarded_through_http_redirect():
 
 
 # ARTIFACT: tests/unit/test_hr_screening_authenticated_readback.py
-# VERSION: v1.1.0-BEARER-REDIRECT-DENIAL
+# VERSION: v1.1.1-EXACT-FIELD-PROJECTION
 # AUTHORITY BOUNDARY: Tests only; no PII or IAM mutation.
 # TENANT POSTURE: Synthetic exact scope.
 # FAIL-CLOSED POSTURE: Wrong principal, scope, missing name or excess data rejects release.
