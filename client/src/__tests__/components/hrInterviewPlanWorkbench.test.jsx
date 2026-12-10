@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.7.0-SUBMISSION-HANDOFF-SEMANTICS
- * CHANGELOG: v1.7.0-SUBMISSION-HANDOFF-SEMANTICS asserts independent submission and approval semantics, compact handoff and unchanged maker-checker authority.
+ * VERSION: v1.8.0-INDEPENDENT-REVIEW-REASONS
+ * CHANGELOG: v1.8.0-INDEPENDENT-REVIEW-REASONS verifies evidence-first review, explicit decision selection, editable suggestions and stale reason clearing before exact EOS command.
+ * HISTORICAL CHANGELOG: v1.7.0-SUBMISSION-HANDOFF-SEMANTICS asserts independent submission and approval semantics, compact handoff and unchanged maker-checker authority.
  * CHANGELOG: v1.6.0-SEMANTIC-STANDARDS-CONTRACT verifies semantic readiness and collapsed exact role references while retaining independent source and command assertions.
  * CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT updates stale exact-status assertions for the verified amber blocked handoff without relaxing distinct-principal decision checks.
  * CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
@@ -209,10 +210,20 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Open plan actions'}));
     expect(screen.getByRole('region',{name:'Assessment plan next action'})).toBeInTheDocument();
     const details=screen.getByText(/Review role questions, scoring anchors and source evidence/).closest('details');
-    fireEvent.click(screen.getByText(/Review role questions, scoring anchors and source evidence/));
     expect(details).toHaveAttribute('open');
     expect(screen.getByText(rubric[0].question)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Decision reason *'),{
+    const outcome=screen.getByRole('combobox',{name:/Independent decision/});
+    expect(outcome).toHaveValue('');
+    expect(screen.queryByRole('group',{name:'Suggested decision reasons'})).not.toBeInTheDocument();
+    fireEvent.change(outcome,{target:{value:'REJECT'}});
+    fireEvent.click(screen.getByRole('button',{name:/Revise questions to reflect approved role requirements/}));
+    expect(screen.getByRole('textbox',{name:'Decision reason'})).toHaveValue('Revise questions to reflect approved role requirements and relevant qualifications.');
+    expect(service.transitionHiringInterviewPlan).not.toHaveBeenCalled();
+    fireEvent.change(outcome,{target:{value:'APPROVE'}});
+    expect(screen.getByRole('textbox',{name:'Decision reason'})).toHaveValue('');
+    expect(screen.getByRole('button',{name:'Record independent decision'})).toBeDisabled();
+    fireEvent.click(screen.getByRole('button',{name:/Reviewed role-related questions and observable rating anchors/}));
+    fireEvent.change(screen.getByRole('textbox',{name:'Decision reason'}),{
       target:{value:'calibrated job requirements confirmed'},
     });
     fireEvent.click(screen.getByRole('button',{name:'Record independent decision'}));
@@ -238,7 +249,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.7.0-SUBMISSION-HANDOFF-SEMANTICS
+ * VERSION: v1.8.0-INDEPENDENT-REVIEW-REASONS
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
