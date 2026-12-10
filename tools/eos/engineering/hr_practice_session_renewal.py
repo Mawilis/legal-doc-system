@@ -1,0 +1,157 @@
+"""Owner-authorized renewal of one synthetic HR practice actor in its own EOS runtime.
+
+This module is invoked only as a short-lived subprocess with the exact isolated
+company EOS process environment. It never creates tenants, principals, roles or
+business records; it rotates authentication state for one existing synthetic
+HR Manager or HR Director in the disposable practice database.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import stat
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+from typing import Any
+
+
+class RenewalDenied(RuntimeError):
+    """Safe, non-secret renewal failure code."""
+
+
+def _load_descriptor(role: str, principal_id: str, tenant_id: str, descriptor_path: str) -> dict[str, Any]:
+    env = os.environ
+    if (env.get("ENV") != "test" or env.get("WILSY_ENV") != "test"
+            or env.get("WILSY_ENGINEERING_TEST_MODE") != "isolated"
+            or env.get("WILSY_ENGINEERING_MANAGED_HR") != "1"):
+        raise RenewalDenied("HR_PRACTICE_TEST_MODE_REQUIRED")
+    if env.get("WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE") != descriptor_path:
+        raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_BINDING_INVALID")
+    revision = env.get("WILSY_ENGINEERING_SOURCE_REVISION", "")
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise RenewalDenied("HR_PRACTICE_SOURCE_REVISION_INVALID")
+    if not env.get("WILSY_JWT_SECRET"):
+        raise RenewalDenied("HR_PRACTICE_SIGNING_AUTHORITY_UNAVAILABLE")
+    if (env.get("AWS_EC2_METADATA_DISABLED", "").lower() != "true"
+            or env.get("AWS_SHARED_CREDENTIALS_FILE") != os.devnull
+            or env.get("AWS_CONFIG_FILE") != os.devnull
+            or any(env.get(key) for key in (
+                "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+                "AWS_PROFILE", "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_ROLE_ARN",
+                "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "AWS_CONTAINER_CREDENTIALS_FULL_URI",
+            ))):
+        raise RenewalDenied("HR_PRACTICE_CLOUD_CREDENTIALS_FORBIDDEN")
+    mongo = urlsplit(env.get("MONGODB_URI", ""))
+    if (mongo.scheme != "mongodb" or mongo.hostname != "127.0.0.1"
+            or not mongo.port or not 1024 <= mongo.port <= 65535
+            or not re.fullmatch(r"/wilsy_l8_8m_r3_engineering_[a-f0-9]{20}", mongo.path)
+            or mongo.username or mongo.password):
+        raise RenewalDenied("HR_PRACTICE_DATABASE_SCOPE_INVALID")
+    if role not in {"hr_manager", "hr_director"}:
+        raise RenewalDenied("HR_PRACTICE_ROLE_INVALID")
+    if not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant_id):
+        raise RenewalDenied("HR_PRACTICE_TENANT_INVALID")
+    if not principal_id or len(principal_id) > 128:
+        raise RenewalDenied("HR_PRACTICE_PRINCIPAL_INVALID")
+
+    path = Path(descriptor_path)
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size > 8192):
+                raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_CUSTODY_INVALID")
+            data = json.load(stream)
+    except (OSError, ValueError, TypeError):
+        raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_UNAVAILABLE") from None
+
+    actors = data.get("actors")
+    actor = actors.get(role) if isinstance(actors, dict) else None
+    expected_role = "HR_MANAGER" if role == "hr_manager" else "HR_DIRECTOR"
+    if (data.get("schema") != "WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1"
+            or data.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY"
+            or data.get("production_certified") is not False
+            or data.get("source_revision") != revision
+            or data.get("tenant_id") != tenant_id
+            or not isinstance(actor, dict)
+            or actor.get("principal_id") != principal_id
+            or not isinstance(actor.get("access_token"), str)
+            or len(actor["access_token"]) < 50):
+        raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_AUTHORITY_MISMATCH")
+    if set(actors) != {"hr_manager", "hr_director"}:
+        raise RenewalDenied("HR_PRACTICE_ACTOR_SET_INVALID")
+    return data
+
+
+def renew_session(
+    role: str,
+    tenant_id: str,
+    principal_id: str,
+    descriptor_path: str,
+    *,
+    registry: Any = None,
+    mongo_client: Any = None,
+) -> str:
+    """Rotate only the existing synthetic actor's sessions in its own Mongo."""
+    data = _load_descriptor(role, principal_id, tenant_id, descriptor_path)
+    from tools.eos.kernel import db as kernel_db
+    from tools.eos.saas.auth.auth_registry import get_auth_registry
+
+    client = mongo_client or kernel_db.get_client()
+    if client is None:
+        raise RenewalDenied("HR_PRACTICE_DATABASE_UNAVAILABLE")
+    authority = registry or get_auth_registry(None)
+    session = client.start_session()
+    try:
+        session.start_transaction()
+        user = authority.get_user_by_id(principal_id, session=session)
+        expected_role = "HR_MANAGER" if role == "hr_manager" else "HR_DIRECTOR"
+        if (user is None or user.tenantId != tenant_id
+                or str(user.role).upper() != expected_role
+                or getattr(user, "mfaRegistered", False) is not True):
+            raise RenewalDenied("HR_PRACTICE_ACTOR_AUTHORITY_DENIED")
+        # create_session independently rechecks canonical tenant and ACTIVE
+        # principal authority. These writes affect auth state only.
+        authority.revoke_sessions(tenant_id, principal_id, session=session)
+        authority.revoke_refresh_tokens(tenant_id, principal_id, session=session)
+        created = authority.create_session(user, session=session)
+        token = getattr(created, "token", None)
+        if not isinstance(token, str) or len(token) < 50:
+            raise RenewalDenied("HR_PRACTICE_SESSION_ISSUANCE_INVALID")
+        session.commit_transaction()
+        return token
+    except Exception:
+        if bool(getattr(session, "in_transaction", False)):
+            session.abort_transaction()
+        if isinstance(_, RenewalDenied):
+            pass
+        raise
+    finally:
+        session.end_session()
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) != 4:
+        return 2
+    role, tenant_id, principal_id, descriptor_path = args
+    try:
+        token = renew_session(role, tenant_id, principal_id, descriptor_path)
+        print(json.dumps({
+            "role": role, "tenant_id": tenant_id,
+            "principal_id": principal_id, "token": token,
+        }, separators=(",", ":")))
+        return 0
+    except RenewalDenied as error:
+        print(str(error), file=sys.stderr)
+        return 3
+    except Exception:
+        print("HR_PRACTICE_SESSION_RENEWAL_FAILED", file=sys.stderr)
+        return 4
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
