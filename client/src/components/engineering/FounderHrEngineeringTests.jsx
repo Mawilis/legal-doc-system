@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
  * VERSION: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL
- * CHANGELOG: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL shares one in-flight renewal across React effect replay for the same company, role and refresh generation, preventing duplicate credential rotations and out-of-order iframe tokens.\n * CHANGELOG: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL sends durable-company session refresh through the explicit POST renewal command after Founder refresh; legacy session reads remain read-only.
+ * CHANGELOG: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL shares one in-flight renewal across React effect replay for the same company, role and refresh generation, preventing duplicate credential rotations and out-of-order iframe tokens.
+ * CHANGELOG: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL sends durable-company session refresh through the explicit POST renewal command after Founder refresh; legacy session reads remain read-only.
  * CHANGELOG: v1.4.5-PRACTICE-SESSION-REFRESH re-requests the exact selected HR actor session after every successful company status refresh, including explicit Founder refresh, without starting or stopping the company.
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
