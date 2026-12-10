@@ -244,6 +244,80 @@ def read_descriptor(path: Path, revision: str) -> dict:
     return data
 
 
+def _existing_child_eos_is_live(descriptor_path: Path, descriptor: dict) -> bool:
+    """Require one exact live child EOS process before reattaching a durable company."""
+    try:
+        import psutil
+    except ImportError:
+        return False
+    tenant = descriptor.get("tenant_id", "")
+    revision = descriptor.get("source_revision", "")
+    matches = []
+    for process in psutil.process_iter():
+        try:
+            argv = process.cmdline()
+            environment = process.environ()
+            if environment.get("WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE") != str(descriptor_path):
+                continue
+            if ("tools.eos.api.server:app" not in argv or "uvicorn" not in argv
+                    or environment.get("WILSY_ENGINEERING_MANAGED_HR") != "1"
+                    or environment.get("WILSY_ENGINEERING_TEST_MODE") != "isolated"
+                    or environment.get("WILSY_ENV") != "test"
+                    or environment.get("ENV") != "test"
+                    or environment.get("WILSY_ENGINEERING_SOURCE_REVISION") != revision
+                    or not environment.get("WILSY_JWT_SECRET")
+                    or environment.get("AWS_EC2_METADATA_DISABLED", "").lower() != "true"
+                    or environment.get("AWS_SHARED_CREDENTIALS_FILE") != os.devnull
+                    or environment.get("AWS_CONFIG_FILE") != os.devnull
+                    or any(environment.get(key) for key in (
+                        "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+                        "AWS_PROFILE", "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_ROLE_ARN",
+                        "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "AWS_CONTAINER_CREDENTIALS_FULL_URI",
+                    ))):
+                continue
+            mongo = urlsplit(environment.get("MONGODB_URI", ""))
+            if (mongo.scheme != "mongodb" or mongo.hostname != "127.0.0.1"
+                    or not mongo.port or not 1024 <= mongo.port <= 65535
+                    or not re.fullmatch(r"/wilsy_l8_8m_r3_engineering_[a-f0-9]{20}", mongo.path)
+                    or mongo.username or mongo.password):
+                continue
+            matches.append(process)
+        except (psutil.NoSuchProcess, psutil.AccessDenied, OSError, ValueError, TypeError):
+            continue
+    if len(matches) != 1:
+        return False
+    try:
+        origin = descriptor.get("origin", "")
+        with urlopen(origin, timeout=3) as response:
+            return response.status == 200
+    except (HTTPError, URLError, OSError, ValueError):
+        return False
+
+
+def _recoverable_practice_descriptor() -> tuple[Path, dict] | None:
+    """Find one owner-only descriptor whose exact child EOS and Vite remain live."""
+    candidates = []
+    for path in Path(tempfile.gettempdir()).glob("wilsy-hr-practice-*.json"):
+        try:
+            if path.is_symlink() or not path.is_file():
+                continue
+            info = path.stat()
+            if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size > 8192:
+                continue
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            revision = raw.get("source_revision") if isinstance(raw, dict) else None
+            if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}", revision):
+                continue
+            data = read_descriptor(path, revision)
+            if _existing_child_eos_is_live(path, data):
+                candidates.append((path, data))
+        except (OSError, ValueError, TypeError, KeyError, HTTPException):
+            continue
+    if len(candidates) > 1:
+        reject("HQ_BRIDGE_MULTIPLE_PRACTICE_COMPANIES_UNVERIFIED", 503)
+    return candidates[0] if candidates else None
+
+
 class Practice:
     def __init__(self, revision: str):
         self.revision = revision
@@ -259,7 +333,18 @@ class Practice:
             if self.stopping:
                 return {**result, "status": "STOPPING"}, None
             if self.process is None:
-                return {**result, "status": "STOPPED"}, None
+                try:
+                    recovered = _recoverable_practice_descriptor()
+                except HTTPException:
+                    return {**result, "status": "SOURCE_UNVERIFIED"}, None
+                if recovered is None:
+                    return {**result, "status": "STOPPED"}, None
+                self.descriptor, data = recovered
+                result["source_revision"] = data["source_revision"]
+                result["reconnected"] = True
+                return {**result, "status": "READY", "origin": data["origin"],
+                        "roles": list(ROLES), "protected_identity_route_verified": True,
+                        "screening_entry": data["screening_entry"]}, data
             if self.process.poll() is not None:
                 return {**result, "status": "FAILED"}, None
             if self.descriptor is None or not self.descriptor.is_file():
@@ -285,6 +370,11 @@ class Practice:
         with self.lock:
             if self.stopping or (self.process is not None and self.process.poll() is None):
                 reject("HQ_BRIDGE_COMPANY_ALREADY_RUNNING", 409)
+            existing, _ = self.state()
+            if existing.get("status") != "STOPPED" or any(
+                Path(tempfile.gettempdir()).glob("wilsy-hr-practice-*.json")
+            ):
+                reject("HQ_BRIDGE_COMPANY_RECOVERY_REQUIRED", 409)
             if subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
                                        text=True, timeout=5).strip() != self.revision:
                 reject("HQ_BRIDGE_SOURCE_REVISION_CHANGED")
