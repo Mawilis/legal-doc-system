@@ -83,7 +83,8 @@ class CandidateEnrollmentRegistry:
             "subject_binding_sha3_512", "enrollment_evidence_sha3_512")}
         for key in ("state", "approval_state", "valid_from", "valid_until", "revoked_at"):
             if key in row:
-                payload[key] = row[key]
+                value = row[key]
+                payload[key] = value.isoformat() if isinstance(value, datetime) else value
         payload.update(actor_principal_id=actor, action=action)
         self.events.insert_one({**payload, "occurred_at": datetime.now(timezone.utc),
             "fingerprint": sha3_512(json.dumps(payload, sort_keys=True,
