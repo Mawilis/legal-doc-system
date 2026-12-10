@@ -14,10 +14,10 @@ FINANCIAL EXECUTION AUTHORITY: None.
 """
 from __future__ import annotations
 import base64, hashlib, json, os, re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
-from pymongo import ASCENDING
+from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 COLLECTION="hr_candidate_activation_delivery_outbox"
@@ -108,9 +108,9 @@ class CandidateActivationDeliveryOutbox:
             {"tenant_id":tenant,"outbox_id":_ident(outbox_id,"ID"),
              "state":"PENDING_DISPATCH","expires_at":{"$gt":now}},
             {"$set":{"state":"IN_FLIGHT","worker_id":worker,
-                     "lease_expires_at":now.replace(microsecond=now.microsecond)+__import__("datetime").timedelta(minutes=3),
+                     "lease_expires_at":now+timedelta(minutes=3),
                      "last_claimed_at":now}},
-            return_document=__import__("pymongo").ReturnDocument.AFTER,session=session)
+            return_document=ReturnDocument.AFTER,session=session)
         if not isinstance(row,dict): raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_NOT_DISPATCHABLE")
         try:
             cipher=base64.b64decode(row["ciphertext_base64"],validate=True)
