@@ -166,7 +166,7 @@ def test_activation_requires_mfa_and_exact_approved_candidate_enrollment(monkeyp
     challenges = ChallengeCollection()
     result = subject.activate_candidate_principal(
         tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
-        actor_principal_id="checker-A", challenge_token="x" * 64,
+        actor_principal_id=PRINCIPAL, challenge_token="x" * 64,
         enrollment_registry=Enrollment(state="ACTIVE"), principal_collection=object(),
         credential_collection=object(), membership_collection=object(),
         challenge_collection=challenges, session=Session(), now=NOW,
@@ -188,7 +188,7 @@ def test_activation_denies_without_mfa_and_does_not_consume_challenge(monkeypatc
     with pytest.raises(subject.CandidatePrincipalActivationError, match="MFA_ENROLLMENT_REQUIRED"):
         subject.activate_candidate_principal(
             tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
-            actor_principal_id="checker-A", challenge_token="x" * 64,
+            actor_principal_id=PRINCIPAL, challenge_token="x" * 64,
             enrollment_registry=Enrollment(state="ACTIVE"), principal_collection=object(),
             credential_collection=object(), membership_collection=object(),
             challenge_collection=challenges, session=Session(), now=NOW,
@@ -200,7 +200,7 @@ def test_activation_requires_caller_owned_transaction():
     with pytest.raises(subject.CandidatePrincipalActivationError, match="TRANSACTION_REQUIRED"):
         subject.activate_candidate_principal(
             tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
-            actor_principal_id="checker-A", challenge_token="x" * 64,
+            actor_principal_id=PRINCIPAL, challenge_token="x" * 64,
             enrollment_registry=Enrollment(state="ACTIVE"), principal_collection=object(),
             credential_collection=object(), membership_collection=object(),
             challenge_collection=ChallengeCollection(), session=object(), now=NOW,
