@@ -19,8 +19,8 @@ exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
-CHANGELOG: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY completes dedicated exact-tenant and canonical employer protected-name read eligibility only for HR Manager and HR Director; independent assigned IAM and tenant scope remain mandatory.
+CHANGELOG: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
+CHANGELOG: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY completes dedicated exact-tenant and canonical employer protected-name read eligibility only for HR Manager and HR Director; independent assigned IAM and tenant scope remain mandatory.
 HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY defines Customer Success case business operations independently of CRM; reassignment requires Owner/Admin business capacity and separately held permission.
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-ASSIGNMENT-INDEPENDENT-ELIGIBILITY introduced independently gated CRM source reassignment eligibility for verified tenant manager/owner/admin capacity, never IAM possession, source ownership, or recipient admission.
 HISTORICAL CHANGELOG: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION restores shared Projects participant-only eligibility after the distinct Finance Controller role enters the tenant catalogue; eligibility is never IAM, membership or project access.
