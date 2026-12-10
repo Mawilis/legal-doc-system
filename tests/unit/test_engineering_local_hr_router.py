@@ -233,6 +233,109 @@ def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch
     assert exc.value.detail == "ENGINEERING_HR_PRACTICE_NOT_READY"
 
 
+
+def test_practice_session_read_renews_same_actor_under_owner_transaction(monkeypatch):
+    from types import SimpleNamespace
+    from tools.eos.kernel import db as kernel_db
+    from tools.eos.saas.auth import auth_registry as auth_module
+
+    tenant_id = "browser-tenant-" + "a" * 32
+    actor = {"principal_id": "synthetic-hr-manager"}
+    data = {"tenant_id": tenant_id, "actors": {"hr_manager": actor}}
+    events = []
+
+    class MongoSession:
+        in_transaction = False
+        def start_transaction(self): self.in_transaction = True; events.append("begin")
+        def commit_transaction(self): self.in_transaction = False; events.append("commit")
+        def abort_transaction(self): self.in_transaction = False; events.append("abort")
+        def end_session(self): events.append("end")
+
+    mongo_session = MongoSession()
+    class Client:
+        def start_session(self): return mongo_session
+
+    user = SimpleNamespace(
+        id=actor["principal_id"], tenantId=tenant_id,
+        role="HR_MANAGER", mfaRegistered=True,
+    )
+    class Registry:
+        def get_user_by_id(self, principal_id, *, session):
+            assert principal_id == user.id and session is mongo_session
+            events.append("identity-read")
+            return user
+        def revoke_sessions(self, tenant, principal, *, session):
+            assert (tenant, principal, session) == (tenant_id, user.id, mongo_session)
+            events.append("revoke-sessions")
+        def revoke_refresh_tokens(self, tenant, principal, *, session):
+            assert (tenant, principal, session) == (tenant_id, user.id, mongo_session)
+            events.append("revoke-refresh")
+        def create_session(self, admitted_user, *, session):
+            assert admitted_user is user and session is mongo_session
+            events.append("issue")
+            return SimpleNamespace(token="renewed-actor-token-" + "x" * 64)
+
+    monkeypatch.setattr(api, "_admit", lambda *args: None)
+    monkeypatch.setattr(api, "_practice_details", lambda: (
+        {"status": "READY", "origin": "http://127.0.0.1:58762"}, data
+    ))
+    monkeypatch.setattr(kernel_db, "get_client", lambda: Client())
+    monkeypatch.setattr(auth_module, "get_auth_registry", lambda _tenant: Registry())
+    persisted = []
+    monkeypatch.setattr(api, "_persist_practice_actor_token",
+                        lambda payload, role, token: persisted.append((payload, role, token)))
+    response = SimpleNamespace(headers={})
+    result = api.read_hr_practice_session(
+        "hr_manager", _request(), response, _context(),
+    )
+    assert result["token"] == "renewed-actor-token-" + "x" * 64
+    assert result["role"] == "hr_manager"
+    assert result["production_certified"] is False
+    assert response.headers["Cache-Control"] == "no-store"
+    assert persisted == [(data, "hr_manager", result["token"])]
+    assert events == [
+        "begin", "identity-read", "revoke-sessions", "revoke-refresh",
+        "issue", "commit", "end",
+    ]
+
+
+def test_practice_session_renewal_rejects_changed_actor_tenant(monkeypatch):
+    from types import SimpleNamespace
+    from tools.eos.kernel import db as kernel_db
+    from tools.eos.saas.auth import auth_registry as auth_module
+
+    session_events = []
+    class MongoSession:
+        in_transaction = False
+        def start_transaction(self): self.in_transaction = True
+        def abort_transaction(self): self.in_transaction = False; session_events.append("abort")
+        def end_session(self): session_events.append("end")
+    mongo_session = MongoSession()
+    class Client:
+        def start_session(self): return mongo_session
+    class Registry:
+        def get_user_by_id(self, _principal, *, session):
+            return SimpleNamespace(
+                id="synthetic-hr-manager", tenantId="browser-tenant-" + "b" * 32,
+                role="HR_MANAGER", mfaRegistered=True,
+            )
+    data = {
+        "tenant_id": "browser-tenant-" + "a" * 32,
+        "actors": {"hr_manager": {"principal_id": "synthetic-hr-manager"}},
+    }
+    monkeypatch.setattr(api, "_admit", lambda *args: None)
+    monkeypatch.setattr(api, "_practice_details", lambda: (
+        {"status": "READY", "origin": "http://127.0.0.1:58762"}, data
+    ))
+    monkeypatch.setattr(kernel_db, "get_client", lambda: Client())
+    monkeypatch.setattr(auth_module, "get_auth_registry", lambda _tenant: Registry())
+    with pytest.raises(HTTPException) as exc:
+        api.read_hr_practice_session("hr_manager", _request(),
+                                     SimpleNamespace(headers={}), _context())
+    assert exc.value.status_code == 403
+    assert exc.value.detail == "ENGINEERING_HR_ACTOR_AUTHORITY_DENIED"
+    assert session_events == ["abort", "end"]
+
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
 # VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
