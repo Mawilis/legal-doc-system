@@ -1272,7 +1272,7 @@ PLATFORM_EMPLOYER_PERMISSIONS = (
 
 def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadata() -> None:
     """Vocabulary and static role definitions create no assignment or IAM."""
-    from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP
+    from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP, get_roles_granting_permission
 
     assert set(get_roles_granting_permission("hr:interview_calendar:read")) == {"HR_MANAGER", "HR_DIRECTOR"}
     assert set(get_roles_granting_permission("hr:interview_calendar:manage")) == {"HR_MANAGER", "HR_DIRECTOR"}
