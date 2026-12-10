@@ -18,6 +18,7 @@ from datetime import datetime,timezone,timedelta
 from types import SimpleNamespace
 from fastapi import HTTPException
 import pytest
+from pydantic import ValidationError
 from tools.eos.api import interview_calendar_oauth_router as route
 from tools.eos.saas.hr.interview_calendar_oauth_provider import pkce_challenge
 
@@ -90,6 +91,14 @@ def configure(monkeypatch):
     monkeypatch.setattr(route,"_provider_config",lambda kind:OAuth(registry))
     context=SimpleNamespace(tenant_id=TENANT,identity=SimpleNamespace(identity_id=ACTOR))
     return registry,context
+
+def test_outlook_provider_is_rejected_while_deferred():
+    with pytest.raises(ValidationError):
+        route.OAuthStart(provider="MICROSOFT",code_challenge=pkce_challenge(VERIFIER))
+    with pytest.raises(ValidationError):
+        route.OAuthComplete(provider="MICROSOFT",state=STATE,
+            code="synthetic-code",code_verifier=VERIFIER)
+
 
 def test_start_returns_consent_url_and_no_tokens(monkeypatch):
     registry,context=configure(monkeypatch)
