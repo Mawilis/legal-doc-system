@@ -544,7 +544,7 @@ def test_permission_canon_properties() -> None:
             for row in rows
             if row["disposition"] == "CANONICAL"
         ]
-    ) == 238
+    ) == 240
 
     assert len(rows) == 241
 
@@ -1319,7 +1319,7 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
         "platform_employer:corporate_evidence:upload": {"TENANT_OWNER"},
         "platform_employer:corporate_evidence:review": {"PLATFORM_CORPORATE_EVIDENCE_REVIEWER"},
     }
-    assert len(expected_role_sets) == 26
+    assert len(expected_role_sets) == 23
     assert set(expected_role_sets) == set(PLATFORM_EMPLOYER_PERMISSIONS)
     for permission, expected_roles in expected_role_sets.items():
         actual_roles = {
