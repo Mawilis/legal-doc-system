@@ -3385,25 +3385,29 @@ def test_platform_employer_admission_requires_current_exact_tenant_workforce(
 def test_owner_aggregate_requires_exact_current_owner_and_does_not_grant_directory(
     tenant_id, permission, operation,
 ):
-    common = dict(tenant_id=tenant_id, membership_repository=_membership(tenant_id=tenant_id))
+    membership = _membership(tenant_id=tenant_id)
     owner = _business("tenant_owner", tenant_id=tenant_id)
     owner_iam = _assignments("TENANT_OWNER", tenant_id=tenant_id)
     assert _decision(permission_id=permission, operation=operation,
-        business_repository=owner, assignment_repository=owner_iam, **common).authorized
+        business_repository=owner, assignment_repository=owner_iam,
+        tenant_id=tenant_id, membership_repository=membership).authorized
     assert not _decision(permission_id=permission, operation=operation,
         business_repository=_business("tenant_hr_manager", tenant_id=tenant_id),
-        assignment_repository=owner_iam, **common).authorized
+        assignment_repository=owner_iam, tenant_id=tenant_id,
+        membership_repository=membership).authorized
     assert not _decision(permission_id=permission, operation=operation,
         business_repository=owner, assignment_repository=_assignments("HR_MANAGER", tenant_id=tenant_id),
-        **common).authorized
+        tenant_id=tenant_id, membership_repository=membership).authorized
     directory = "platform_employer" if tenant_id == WILSY_COMPANY_TENANT_ID else "hr"
     assert not _decision(permission_id=directory + ":employee_directory:read",
         operation=directory + "_employee_directory_read",
-        business_repository=owner, assignment_repository=owner_iam, **common).authorized
+        business_repository=owner, assignment_repository=owner_iam,
+        tenant_id=tenant_id, membership_repository=membership).authorized
     if tenant_id != WILSY_COMPANY_TENANT_ID:
         assert not _decision(permission_id="platform_employer:workforce_overview:read",
             operation="platform_employer_workforce_overview_read",
-            business_repository=owner, assignment_repository=owner_iam, **common).authorized
+            business_repository=owner, assignment_repository=owner_iam,
+            tenant_id=tenant_id, membership_repository=membership).authorized
 
 
 # ARTIFACT: tests/unit/test_tenant_authorization.py
