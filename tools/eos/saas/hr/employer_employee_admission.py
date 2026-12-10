@@ -1,0 +1,185 @@
+"""TITLE: WILSY EOS employer-authorized employee admission command.
+VERSION: v1.0.0-EMPLOYER-EMPLOYEE-ADMISSION
+AUTHORITY: Explicit employer admission after accepted offer and independently verified identity.
+EPITOME: Transactionally reserves approved headcount, creates canonical employee, grants only EMPLOYEE role and records immutable admission evidence.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/employer_employee_admission.py
+CERTIFICATION / UPDATE DATE: 2026-12-10.
+CHANGELOG: First distinct employer admission command; no offer acceptance side effect or generic invitation path.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Employer supplies complete employee source record; identity documents remain outside this command.
+TENANT BOUNDARY: Exact WILSY employer tenant across offer, candidate, principal, requisition and employee.
+AUTHORITY BOUNDARY: Requires caller's canonical employer authorization and a distinct checker from offer/identity actors.
+TRANSACTION BOUNDARY: One caller-owned Mongo transaction across all sources, slot reservation, employee, IAM and audit.
+FINANCIAL EXECUTION AUTHORITY: None.
+"""
+from __future__ import annotations
+from datetime import datetime, timezone
+from typing import Any, Mapping
+import re
+from pymongo import ASCENDING, ReturnDocument
+from pymongo.errors import DuplicateKeyError
+
+from tools.eos.saas.domain.employee import EmployeeEntity
+from tools.eos.saas.domain.headcount_requisition import RequisitionStatus
+from tools.eos.saas.domain.hiring_lifecycle import OfferStatus
+from tools.eos.saas.hr.hiring_lifecycle_registry import HiringLifecycleRegistry
+from tools.eos.saas.hr.headcount_requisition_registry import HeadcountRequisitionRegistry
+from tools.eos.auth.principal_authority_repository import PrincipalAuthorityRepository
+from tools.eos.auth.principal_status import PrincipalStatus
+from tools.eos.auth.tenant_membership_repository import TenantMembershipRepository
+from tools.eos.auth.tenant_membership import TenantMembershipStatus
+from tools.eos.auth.role_assignment import RoleAssignmentAuthority, RoleAssignmentStatus
+from tools.eos.auth.role_assignment_repository import RoleAssignmentRepository
+
+EMPLOYEES="employees"
+SLOTS="hr_employee_admission_headcount_slots"
+EVENTS="hr_employee_admission_events"
+CANDIDATE_ENROLLMENTS="hr_offer_candidate_portal_session_enrollments"
+STAGED_BINDINGS="hr_employee_admission_staged_bindings"
+
+class EmployeeAdmissionError(RuntimeError):
+    def __init__(self, code: str):
+        self.code=code
+        super().__init__(code)
+
+def _id(value: Any, label: str) -> str:
+    if not isinstance(value,str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,179}",value) is None:
+        raise EmployeeAdmissionError(f"EMPLOYEE_ADMISSION_{label}_INVALID")
+    return value
+
+def _tx(session: Any) -> None:
+    marker=getattr(session,"in_transaction",None)
+    if not (marker() if callable(marker) else marker):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_TRANSACTION_REQUIRED")
+
+def ensure_indexes(database: Any) -> None:
+    database[EMPLOYEES].create_index([("tenantId",ASCENDING),("employeeId",ASCENDING)],unique=True,name="uq_employee_tenant_id")
+    database[SLOTS].create_index([("tenant_id",ASCENDING),("requisition_id",ASCENDING)],unique=True,name="uq_employee_admission_requisition_slots")
+    database[EVENTS].create_index([("tenant_id",ASCENDING),("event_id",ASCENDING)],unique=True,name="uq_employee_admission_event")
+    database[EVENTS].create_index([("tenant_id",ASCENDING),("candidate_id",ASCENDING)],unique=True,name="uq_employee_admission_candidate")
+
+def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
+    headcount_registry: HeadcountRequisitionRegistry, capacity_authority: Any,
+    tenant_id: str, offer_id: str, employee_record: Mapping[str,Any],
+    employer_principal_id: str, session: Any, now: datetime | None = None) -> dict[str,Any]:
+    """Commit employee creation and narrow IAM only after all independent gates pass.
+
+    employee_record is an employer-entered canonical EmployeeEntity document.
+    This command does not infer identity, compensation, bank, tax or personal data.
+    """
+    _tx(session)
+    if not isinstance(hiring_registry,HiringLifecycleRegistry) or not isinstance(headcount_registry,HeadcountRequisitionRegistry):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANONICAL_REGISTRIES_REQUIRED")
+    if not callable(getattr(capacity_authority,"release_candidate_capacity",None)):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANDIDATE_CAPACITY_AUTHORITY_REQUIRED")
+    tenant,offer_key,actor=(_id(tenant_id,"TENANT"),_id(offer_id,"OFFER"),_id(employer_principal_id,"ACTOR"))
+    instant=now or datetime.now(timezone.utc)
+    if not isinstance(instant,datetime) or instant.tzinfo is None or instant.utcoffset() is None:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_TIME_INVALID")
+    instant=instant.astimezone(timezone.utc)
+    if not isinstance(employee_record,Mapping):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYER_RECORD_REQUIRED")
+    try: employee=EmployeeEntity.from_dict(dict(employee_record))
+    except Exception as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_RECORD_INVALID") from error
+    employee_id=_id(employee.employeeId,"EMPLOYEE")
+    if employee.tenantId!=tenant or employee.isActive is not True or employee.status!="ACTIVE":
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_SCOPE_OR_STATE_INVALID")
+    if employee.deletedAt is not None:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_DELETED")
+    if employee.hireDate.tzinfo is None or employee.hireDate.utcoffset() is None:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_HIRE_DATE_INVALID")
+
+    offer=hiring_registry.get_offer(tenant_id=tenant,offer_id=offer_key,session=session)
+    if offer.status is not OfferStatus.ACCEPTED or offer.acceptance is None:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_SIGNED_ACCEPTED_OFFER_REQUIRED")
+    if instant>=offer.terms.expires_at or offer.acceptance.accepted_at>=offer.terms.expires_at:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_OFFER_EXPIRED")
+    requisition=headcount_registry.get(tenant_id=tenant,requisition_id=offer.requisition_id,session=session)
+    if requisition.status is not RequisitionStatus.APPROVED or requisition.approval is None:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_APPROVED_HEADCOUNT_REQUIRED")
+    if (employee.jobTitle!=offer.terms.position_title or employee.employmentType!=offer.terms.employment_type
+        or employee.workLocation!=offer.terms.work_location or employee.department!=requisition.department_id
+        or employee.hireDate.date()!=offer.terms.start_date):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYMENT_TERMS_MISMATCH")
+
+    binding=database[STAGED_BINDINGS].find_one({"tenant_id":tenant,"candidate_id":offer.candidate_id,
+        "employee_id":employee_id,"status":"VERIFIED","revision":2,
+        "proof_expires_at":{"$gt":instant}},session=session)
+    if not isinstance(binding,dict) or not binding.get("evidence_fingerprint") or not binding.get("checker_principal_id"):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_VERIFIED_IDENTITY_BINDING_REQUIRED")
+    principal_id=_id(binding.get("principal_id"),"PRINCIPAL")
+    if actor in {principal_id,binding.get("maker_principal_id"),binding.get("checker_principal_id"),
+                 offer.prepared_by_principal_id,offer.decision.actor_principal_id if offer.decision else None}:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_INDEPENDENT_EMPLOYER_AUTHORITY_REQUIRED")
+    enrollment=database[CANDIDATE_ENROLLMENTS].find_one({"tenant_id":tenant,"candidate_id":offer.candidate_id,
+        "principal_id":principal_id,"role":"CANDIDATE","state":"ACTIVE","approval_state":"APPROVED",
+        "revoked_at":None,"valid_until":{"$gt":instant}},session=session)
+    if not isinstance(enrollment,dict):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANDIDATE_ENROLLMENT_NOT_CURRENT")
+    principal=PrincipalAuthorityRepository.get(principal_id,database["principal_authorities"],session=session)
+    membership=TenantMembershipRepository.resolve(principal_id,tenant,database["tenant_memberships"],session=session)
+    if principal.status is not PrincipalStatus.ACTIVE or membership.status is not TenantMembershipStatus.ACTIVE:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANDIDATE_IAM_NOT_ACTIVE")
+
+    prior=database[EVENTS].find_one({"tenant_id":tenant,"candidate_id":offer.candidate_id},session=session)
+    if prior is not None:
+        if prior.get("offer_id")==offer_key and prior.get("employee_id")==employee_id and prior.get("principal_id")==principal_id:
+            return {k:v for k,v in prior.items() if k!="_id"}
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANDIDATE_ALREADY_ADMITTED")
+
+    slot=database[SLOTS].find_one({"tenant_id":tenant,"requisition_id":requisition.requisition_id},session=session)
+    if slot is None:
+        try:
+            database[SLOTS].insert_one({"tenant_id":tenant,"requisition_id":requisition.requisition_id,
+                "approved_headcount":requisition.headcount,"requisition_fingerprint":requisition.fingerprint,
+                "reserved_count":0,"created_at":instant},session=session)
+        except DuplicateKeyError:
+            pass
+        slot=database[SLOTS].find_one({"tenant_id":tenant,"requisition_id":requisition.requisition_id},session=session)
+    if (not isinstance(slot,dict) or slot.get("approved_headcount")!=requisition.headcount
+        or slot.get("requisition_fingerprint")!=requisition.fingerprint):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_HEADCOUNT_SLOT_SOURCE_CHANGED")
+    reserved=database[SLOTS].find_one_and_update({"tenant_id":tenant,"requisition_id":requisition.requisition_id,
+        "approved_headcount":requisition.headcount,"requisition_fingerprint":requisition.fingerprint,
+        "$expr":{"$lt":["$reserved_count","$approved_headcount"]}},
+        {"$inc":{"reserved_count":1}},return_document=ReturnDocument.AFTER,session=session)
+    if reserved is None: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_APPROVED_HEADCOUNT_EXHAUSTED")
+
+    document=employee.to_dict()
+    document["admission"]={"state":"ADMITTED","candidateId":offer.candidate_id,"principalId":principal_id,
+        "offerId":offer_key,"requisitionId":requisition.requisition_id,
+        "identityEvidenceFingerprint":binding["evidence_fingerprint"],
+        "admittedByPrincipalId":actor,"admittedAt":instant.isoformat()}
+    document["isActive"]=True
+    try: database[EMPLOYEES].insert_one(document,session=session)
+    except DuplicateKeyError as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_ALREADY_EXISTS") from error
+    try:
+        RoleAssignmentRepository.insert(RoleAssignmentAuthority(
+            principal_id=principal_id,tenant_id=tenant,role_id="EMPLOYEE",
+            status=RoleAssignmentStatus.ACTIVE,revision=0),
+            collection=database["role_assignments"],session=session)
+    except Exception as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_ROLE_ISSUANCE_FAILED") from error
+    try:
+        capacity_authority.release_candidate_capacity(tenant_id=tenant,candidate_id=offer.candidate_id,
+            principal_id=principal_id,employee_id=employee_id,session=session)
+    except Exception as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANDIDATE_CAPACITY_CONVERSION_FAILED") from error
+    event={"tenant_id":tenant,"event_id":f"EMPLOYEE_ADMITTED:{offer.candidate_id}",
+        "candidate_id":offer.candidate_id,"employee_id":employee_id,"principal_id":principal_id,
+        "offer_id":offer_key,"requisition_id":requisition.requisition_id,
+        "admitted_by_principal_id":actor,"accepted_offer_fingerprint":offer.fingerprint,
+        "acceptance_evidence_fingerprint":offer.acceptance.evidence_fingerprint,
+        "identity_evidence_fingerprint":binding["evidence_fingerprint"],
+        "headcount_revision":requisition.revision,"headcount_fingerprint":requisition.fingerprint,
+        "occurred_at":instant,"schema":"wilsy.hr.employee_admission_event.v1"}
+    try: database[EVENTS].insert_one(event,session=session)
+    except DuplicateKeyError as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EVENT_CONFLICT") from error
+    return {k:v for k,v in event.items() if k!="_id"}
+
+__all__=["EMPLOYEES","SLOTS","EVENTS","EmployeeAdmissionError","ensure_indexes","admit_employee"]
+# ARTIFACT: tools/eos/saas/hr/employer_employee_admission.py
+# VERSION: v1.0.0-EMPLOYER-EMPLOYEE-ADMISSION
+# AUTHORITY BOUNDARY: Employer admission only after signed offer and independent identity verification.
+# TENANT POSTURE: Exact tenant on every source, employee, membership, role and audit write.
+# FAIL-CLOSED POSTURE: No approved offer, identity proof, headcount, active candidate IAM or capacity conversion => deny.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
