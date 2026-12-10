@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.47.0-STATE-SPECIFIC-EXECUTION-ACTION
+ * VERSION: v1.48.0-INTERVIEW-CALENDAR-ACTOR-BINDING
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-10
- * CHANGELOG: v1.47.0-STATE-SPECIFIC-EXECUTION-ACTION exposes Start interview and other stage-specific action labels, with accessible explicit execution command labels; retains reason and EOS authorization gates.
+ * CHANGELOG: v1.48.0-INTERVIEW-CALENDAR-ACTOR-BINDING passes the authenticated panel principal to calendar connection and creation controls.
+ * HISTORICAL CHANGELOG: v1.47.0-STATE-SPECIFIC-EXECUTION-ACTION exposes Start interview and other stage-specific action labels, with accessible explicit execution command labels; retains reason and EOS authorization gates.
  * HISTORICAL CHANGELOG: v1.46.0-INTERNAL-INTERVIEW-NEXT-ACTION surfaces the existing internal confirmation action independently of invitation status without changing EOS transitions or consent gates.
  * HISTORICAL CHANGELOG: v1.45.0-COMPACT-SCHEDULED-HANDOFF removes the redundant scheduled-state verification banner after exact readback; keeps errors and source-backed session status.
  * HISTORICAL CHANGELOG: v1.44.0-DRAFT-HANDOFF presents compact persisted draft state, stage-specific actions and editable scheduling reason suggestions without asserting availability or delivery.
@@ -1260,7 +1261,7 @@ export default function HrInterviewOperationsWorkspace({
               </summary>
               <HrInterviewCalendarStatus key={'calendar:'+record.interview_id+':'+record.revision}
                 tenantId={tenantId} candidateId={candidateId} scopeKey={scopeKey}
-                interview={record}/>
+                principalId={principalId} interview={record}/>
             </details>}
           {record.booking?.panel_principal_ids?.includes(principalId)
             && ['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(record.status) &&
@@ -1314,7 +1315,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.47.0-STATE-SPECIFIC-EXECUTION-ACTION
+ * VERSION: v1.48.0-INTERVIEW-CALENDAR-ACTOR-BINDING
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
