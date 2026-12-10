@@ -92,9 +92,6 @@ on:
       - "tests/integration/test_hiring_lifecycle_authenticated_real_http.py"
       - ".github/workflows/headquarters-hiring-candidate-offer.yml"
 
-permissions:
-  contents: read
-
   pull_request:
     paths:
       - "tools/eos/api/hiring_lifecycle_router.py"
@@ -152,6 +149,9 @@ permissions:
       - "tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py"
       - "tests/integration/test_hiring_lifecycle_authenticated_real_http.py"
       - ".github/workflows/headquarters-hiring-candidate-offer.yml"
+
+permissions:
+  contents: read
 
 permissions:
   contents: read
