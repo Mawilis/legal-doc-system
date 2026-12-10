@@ -1119,6 +1119,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
     }
     director_operations = {
         "platform_employer_interview_calendar_read",
+        "platform_employer_interview_calendar_manage",
         "platform_employer_employee_directory_read",
         "platform_employer_headcount_requisition_read",
         "platform_employer_headcount_requisition_decide",
