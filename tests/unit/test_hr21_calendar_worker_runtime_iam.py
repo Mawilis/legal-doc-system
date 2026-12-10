@@ -88,6 +88,24 @@ def test_worker_sts_outage_fails_closed_before_database_access():
         )
 
 
+def test_worker_rejects_legacy_microsoft_job_before_claim(monkeypatch):
+    class Jobs:
+        def find_one(self, query, session=None):
+            return {"tenant_id":"tenant-A","job_id":"CJ-"+"A"*32,
+                    "status":"QUEUED","action":"CREATE","provider":"MICROSOFT"}
+
+    class Database:
+        def __getitem__(self, key):
+            if key == "wilsy_hr_interview_calendar_events":
+                return Jobs()
+            raise AssertionError("Microsoft job must be denied before other reads")
+
+    worker = make_worker(sts=STS(), database=Database())
+    worker._tx = lambda fn: fn(object())
+    with pytest.raises(CalendarWorkerError, match="PROVIDER_NOT_SUPPORTED"):
+        worker.execute(tenant_id="tenant-A",job_id="CJ-"+"A"*32)
+
+
 def test_empty_calendar_queue_is_a_verified_noop_after_worker_iam():
     class Queue:
         def find_one(self, query, projection, sort):
