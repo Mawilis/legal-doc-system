@@ -1,5 +1,6 @@
 """TITLE: Candidate-only principal provisioning and activation unit certificate.
-VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION-TEST
+VERSION: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST
+CHANGELOG: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST asserts challenge delivery is encrypted through the same-transaction outbox.
 AUTHORITY: Synthetic repository and transaction doubles only.
 EPITOME: Verify suspended candidate creation, exact enrollment binding and atomic one-use activation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_principal_activation.py
@@ -294,7 +295,7 @@ def test_candidate_principal_provisioning_exact_replay_does_not_rewrite_authorit
 
 
 # ARTIFACT: tests/unit/test_candidate_principal_activation.py
-# VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION-TEST
+# VERSION: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST
 # AUTHORITY BOUNDARY: Synthetic unit tests; no external issuer/provider proof.
 # FAIL-CLOSED POSTURE: Exact source, capacity, MFA and one-use challenge required.
 # FINANCIAL EXECUTION AUTHORITY: None.
