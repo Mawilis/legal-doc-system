@@ -3,6 +3,7 @@ VERSION: v1.0.0-CANDIDATE-ACTIVATION-KMS-OUTBOX
 AUTHORITY: Encrypted activation-message intent only; no email delivery truth.
 EPITOME: Persist KMS-encrypted one-use challenge material and decrypt only for an admitted delivery worker.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_delivery_outbox.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: Adds tenant-bound AWS KMS encryption-context protected activation outbox with immutable event records.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS KMS.
