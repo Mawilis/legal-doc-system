@@ -1,5 +1,6 @@
 """TITLE: Candidate-only principal provisioning and activation unit certificate.
 VERSION: v1.3.0-PENDING-ENROLLMENT-DENIAL-CERT
+CHANGELOG: v1.3.0-PENDING-ENROLLMENT-DENIAL-CERT proves pending candidate enrollment is denied before principal, credential or membership writes; active approved enrollment remains required.
 CHANGELOG: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST asserts challenge delivery is encrypted through the same-transaction outbox.
 AUTHORITY: Synthetic repository and transaction doubles only.
 EPITOME: Verify suspended candidate creation, exact enrollment binding and atomic one-use activation.
