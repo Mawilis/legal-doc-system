@@ -1,8 +1,19 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.6.2-NOCACHE-SESSION-BOUNDARY
-CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
+VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
+AUTHORITY: Synthetic unit verification of the Founder Engineering local HTTP boundary.
+EPITOME: Verify exact local Founder admission, synthetic role handoff, source drift denial and preserved test company custody.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
+COLLABORATION / OWNERSHIP: Engineering local test router and HQ managed practice.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic test fixtures only; no real credentials, applicant data or process execution.
+TENANT BOUNDARY: Canonical Founder and separate disposable synthetic tenant fixtures.
+AUTHORITY BOUNDARY: Tests never grant IAM, employment or deployment authority.
+FINANCIAL AUTHORITY BOUNDARY: None.
+CERTIFICATION / UPDATE DATE: 2026-12-09
+CHANGELOG: v1.6.4-SOVEREIGN-TEST-CUSTODY completes sovereign test metadata and preserves the source-drift custody regression.
+HISTORICAL CHANGELOG: v1.6.3-SOURCE-DRIFT-PRESERVATION verifies source drift denies new session admission without destroying the existing company; retains owner-only start, stop and session gates.
+HISTORICAL CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
 CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
 CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
 CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
@@ -194,7 +205,38 @@ def test_local_engineering_receipt_cannot_claim_production():
     assert evidence["source_revision"] == "a"*40
 
 
+
+def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch, tmp_path):
+    descriptor = tmp_path / "wilsy-hr-practice-test.json"
+    descriptor.write_text("{}")
+    process = SimpleNamespace(poll=lambda: None)
+    monkeypatch.setattr(api, "_practice_process", process)
+    monkeypatch.setattr(api, "_practice_descriptor", descriptor)
+    monkeypatch.setattr(api, "_practice_revision", "a" * 40)
+    monkeypatch.setattr(api, "_practice_started_at", api.time.monotonic())
+    monkeypatch.setattr(api.subprocess, "run", lambda *args, **kwargs:
+                        SimpleNamespace(returncode=0, stdout="b" * 40 + "\\n"))
+    def unexpected_thread(*args, **kwargs):
+        pytest.fail("source drift must not schedule company destruction")
+    monkeypatch.setattr(api.threading, "Thread", unexpected_thread)
+    status, data = api._practice_details()
+    assert status == {"status": "SOURCE_CHANGED", "source_revision": "a" * 40,
+                      "production_certified": False}
+    assert data is None
+    assert api._practice_process is process
+    assert descriptor.exists()
+    monkeypatch.setattr(api, "_admit", lambda *args: None)
+    with pytest.raises(HTTPException) as exc:
+        api.read_hr_practice_session("hr_manager", _request(),
+                                     SimpleNamespace(headers={}), _context())
+    assert exc.value.status_code == 409
+    assert exc.value.detail == "ENGINEERING_HR_PRACTICE_NOT_READY"
+
+
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.6.2-NOCACHE-SESSION-BOUNDARY
+# VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
+# TENANT POSTURE: Synthetic exact tenant and owner fixtures only.
+# FAIL-CLOSED POSTURE: Stale or missing authority and source evidence deny handoff.
+# FINANCIAL EXECUTION AUTHORITY: None.
 # END OF WILSY OS SOVEREIGN ARTIFACT

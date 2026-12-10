@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Role Definition Policy Unit Contract.
-VERSION: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT
+VERSION: v1.23.0-OWNER-AGGREGATE-ROLE-CERT
 AUTHORITY: Deterministic unit verification of canonical Python role-definition policy only.
 EPITOME: Proves the exact closed role vocabulary, tenant/subscription/plan and
 WILSY AI usage-capacity and billing-intelligence evidence read permission grants, deterministic expansion,
@@ -13,7 +13,8 @@ reverse lookup, and fail-closed non-bypass behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_roles.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT reconcile role snapshots with separate Customer Success grants; tests preserve deny-by-default semantics and require exact current source contracts.
+CHANGELOG: v1.23.0-OWNER-AGGREGATE-ROLE-CERT pins the new aggregate-only Owner and protected-name HR permissions without granting directory rights.
+HISTORICAL CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT reconcile role snapshots with separate Customer Success grants; tests preserve deny-by-default semantics and require exact current source contracts.
 HISTORICAL CHANGELOG: v1.21.0-P0-CANONICAL-DELEGATION-ROLE-VERSION established the previous certified static/transport baseline.
 HISTORICAL CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT certifies CRM reassignment is static possession only for the existing TENANT_OWNER and ENTERPRISE_ADMIN role definitions, with no permission for auditors or specialist roles.
 HISTORICAL CHANGELOG: v1.18.0-HR19-ROLE-PROVENANCE-CERT certifies exact current HR19 selection-checker role provenance while preserving all possession and separation assertions.
@@ -195,12 +196,13 @@ def test_project_participant_roles_never_inherit_owner_privileges() -> None:
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES"
+    assert POLICY_VERSION == "v1.78.0-OWNER-AGGREGATE-READ-GRANT"
 
 def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     """Verify exact HR, owner-signing, and dedicated admission-role grants."""
     expected_roles = {
         "platform_employer:employee_directory:read": {"HR_MANAGER", "HR_DIRECTOR"},
+        "platform_employer:workforce_overview:read": {"TENANT_OWNER"},
         "platform_employer:headcount_requisition:read": {"HR_MANAGER", "HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:headcount_requisition:create": {"HR_MANAGER"},
         "platform_employer:organization:read": {"HR_MANAGER", "HR_DIRECTOR"},
@@ -208,6 +210,7 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
         "platform_employer:organization:decide": {"HR_DIRECTOR"},
         "platform_employer:headcount_requisition:decide": {"HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:hiring_candidate:read": {"HR_MANAGER", "HR_DIRECTOR"},
+        "platform_employer:hiring_candidate:profile_read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:hiring_candidate:create": {"HR_MANAGER"},
         "platform_employer:hiring_candidate:transition": {"HR_MANAGER"},
         "platform_employer:hiring_candidate_evidence:upload": {"HR_MANAGER"},
@@ -223,12 +226,14 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
         "platform_employer:corporate_evidence:upload": {"TENANT_OWNER"},
         "platform_employer:corporate_evidence:review": {"PLATFORM_CORPORATE_EVIDENCE_REVIEWER"},
     }
-    assert len(expected_roles) == 22
+    assert len(expected_roles) == 24
     for permission, expected in expected_roles.items():
         assert set(get_roles_granting_permission(permission)) == expected
         for role, grants in ROLE_PERMISSIONS_MAP.items():
             assert grants.count(permission) == (1 if role in expected else 0)
 
+    assert set(get_roles_granting_permission("hr:workforce_overview:read")) == {"TENANT_OWNER"}
+    assert "TENANT_OWNER" not in get_roles_granting_permission("hr:employee_directory:read")
     assert set(get_roles_granting_permission("hr:organization:read")) == {"HR_MANAGER", "HR_DIRECTOR"}
     assert set(get_roles_granting_permission("hr:organization:create")) == {"HR_MANAGER", "HR_DIRECTOR"}
     assert set(get_roles_granting_permission("hr:organization:decide")) == {"HR_DIRECTOR"}
@@ -998,7 +1003,7 @@ def test_legal_evidence_write_is_granted_only_to_partner() -> None:
 
 
 # ARTIFACT: test_roles.py
-# VERSION: v1.22.0-CUSTOMER-SUCCESS-EXACT-ROLE-CONTRACT
+# VERSION: v1.23.0-OWNER-AGGREGATE-ROLE-CERT
 # AUTHORITY BOUNDARY: deterministic verification of static role definitions only; no assignment or current authorization is created
 # TENANT POSTURE: platform-employer use is restricted by the separate exact WILSY tenant authorization gate; customer HR authority remains separate
 # FAIL-CLOSED POSTURE: offer acceptance stays ungranted; admission has one unassigned role and no operation binding; unknown permissions deny

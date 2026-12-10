@@ -4,7 +4,35 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.73.0-SCREENING-EVIDENCE-FIRST-FOOTER constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
+ * CHANGELOG: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF invalidates the Director pending queue after verified decision completion and hides empty routine panels without losing source failure visibility.
+ * HISTORICAL CHANGELOG: v4.81.14-DIRECTOR-DECISION-CONTRAST ensures readable Director decision headings, role labels and controls on an explicit light surface, including text-fill overrides.
+ * CHANGELOG: v4.81.12-INTERVIEW-QUEUE-STYLE-SCOPE mounts interview queue style rules independently of the screening dialog so the actual applicant queue retains contrast and focus.
+ * HISTORICAL CHANGELOG: v4.81.11-INTERVIEW-QUEUE-ACTION-SEMANTICS establishes primary interview queue action and accessible amber next-action guidance without altering stage or scheduler navigation.
+ * HISTORICAL CHANGELOG: v4.81.10-SCREENING-ACTION-SEMANTICS applies attention foreground to the outstanding reviewer action after EOS custody verification; no authority or lifecycle change.
+ * HISTORICAL CHANGELOG: v4.81.9-SCREENING-DECISION-GUIDANCE distinguishes verified evidence readiness from an unrecorded screening decision and gives the next authorized action.
+ * HISTORICAL CHANGELOG: v4.81.8-SCREENING-ROLE-PROJECTION reads the approved requisition location from the canonical job-openings projection rather than the unprojected API property.
+ * HISTORICAL CHANGELOG: v4.81.7-SCREENING-DOCUMENT-STATUS uses opt-in sentence-case amber document status, preserving existing verified evidence bytes.
+ * HISTORICAL CHANGELOG: v4.81.6-SCREENING-VERIFIED-STATE renders verified custody independently of the deliberately cleared local file, suppresses obsolete upload controls and clarifies screening report recommendation without changing EOS authority.
+ * HISTORICAL CHANGELOG: v4.81.5-SCREENING-COMPACT-ACTIONS normalizes screening evidence action sizing, visual hierarchy, keyboard focus and coarse-pointer targets without changing PDF or custody commands.
+ * HISTORICAL CHANGELOG: v4.81.4-SCREENING-PDF-PREVIEW adds scope-bound local PDF preview before upload and compact independent preparation, custody and decision statuses; verified EOS PDF readback and stage gates remain unchanged.
+ * HISTORICAL CHANGELOG: v4.81.3-SCREENING-STATUS-TEXT replaces generated report banner with compact sentence-case independent preparation and custody statuses; preserves evidence and decision gates.
+ * HISTORICAL CHANGELOG: v4.81.2-SCREENING-READINESS-GUIDANCE exposes exact report preparation blockers and live trimmed character counts without relaxing identity, evidence or EOS decision gates.
+ * HISTORICAL CHANGELOG: v4.81.1-SCREENING-INTRINSIC-LAYOUT prevents screening form track compression with content-sized nonshrinking sections, a wrapping minimum-height role summary and native radio sizing; preserves EOS stage and custody gates.
+ * HISTORICAL CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE makes the verified screening document review a compact secondary action with legible contrasting text and a file icon, leaving governed decision as the primary action.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE captures a reviewer-confirmed name for the locally generated report only, preserves the canonical candidate reference, and aligns verified custody and view actions without redundant disabled upload controls.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE removes manually entered candidate identity, resolves names through a separately authorized EOS protected-profile route, labels reviewer username provenance, and blocks document generation on identity mismatch or source denial.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE adds reviewed source, role-fit outcome, explicitly documented evidence gaps, governed recommendation and audit-lineage for enterprise PDFs without manufacturing approved competency thresholds.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE reduces nonessential document rows, combines reviewer findings into four coherent sections and retains exact audit IDs in PDF metadata for compact print-friendly output.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE labels the generated screening PDF as human decision pending, distinct from separately authorized EOS progression.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE restores enforced navy screening heading text, removes inherited all-caps identity guidance, classifies denied versus unmounted EOS identity routes, and adds manual retry without allowing unverified document names.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE distinguishes an unavailable new name-enriched PDF from previously verified EOS screening evidence, without weakening protected identity controls, existing evidence verification or authorization.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE refuses to brand protected screening reports with guessed tenant names and binds exact candidate requisition/tenant to EOS protected-name readback before generating evidence.\n
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE restores compact work-first HR screening header, colored 54px decision choices, source stage pill and readable sentence-case custody guidance with terminal CSS specificity guards.\n *\n * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
@@ -15,7 +43,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.73.0-SCREENING-EVIDENCE-FIRST-FOOTER
+ * VERSION: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF
+ * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -208,6 +237,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sha3_512 } from 'js-sha3';
 import { jsPDF } from 'jspdf';
+import { composeWilsyBrandedPdf } from '../../services/artifacts/wilsyBrandedPdfComposer';
 import {
   Activity,
   Briefcase,
@@ -2539,9 +2569,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     status:'IDLE',items:[],hasMore:false,
   });
 
+  const [directorQueueRefresh,setDirectorQueueRefresh]=useState(0);
+  const handleInterviewDecisionVerified=()=>{
+    setDirectorPlanQueue({status:'PENDING',items:[],hasMore:false});
+    setDirectorQueueRefresh(value=>value+1);
+  };
   useEffect(() => {
     let cancelled=false;
-    if (activeTab!=='overview' || currentCapacity!=='tenant_hr_director' || !tenantId) {
+    if (!['overview','candidates'].includes(activeTab) || currentCapacity!=='tenant_hr_director' || !tenantId) {
       setDirectorPlanQueue({status:'IDLE',items:[],hasMore:false});
       return () => {cancelled=true;};
     }
@@ -2570,7 +2605,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       });
     });
     return ()=>{cancelled=true;};
-  },[activeTab,currentCapacity,tenantId]);
+  },[activeTab,currentCapacity,tenantId,principalId,tenantScopeKey,location.search,directorQueueRefresh]);
 
   const [workforceView, setWorkforceView] = useState(() => window.location.pathname === '/people/workforce/organization' ? 'organization' : 'directory');
   const [workforceOrganization, setWorkforceOrganization] = useState(null);
@@ -2714,6 +2749,43 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   },[showHiringCommand,hiringCommand.kind,tenantId,tenantScopeKey,applicantReadinessRefresh]);
   const [candidateEvidenceState, setCandidateEvidenceState] = useState(createEmptyCandidateEvidenceState);
   const candidateEvidenceOperationRef = useRef(null);
+  const [screeningIdentity,setScreeningIdentity] = useState({status:'IDLE',record:null});
+  const [screeningIdentityRefresh,setScreeningIdentityRefresh] = useState(0);
+  const screeningNotesLength=String(hiringForm.reason||'').trim().length;
+  const screeningOutstandingLength=String(hiringForm.screening_outstanding||'').trim().length;
+  const screeningReportBlockers=[
+    !hiringForm.screening_source && 'Select material reviewed.',
+    screeningIdentity.status!=='VERIFIED' && 'Candidate and reviewer identity must be verified by EOS.',
+    !hiringForm.screening_role_fit && 'Select the role-fit assessment.',
+    screeningNotesLength<60 && ('Decision notes: '+screeningNotesLength+' of 60 minimum characters.'),
+    screeningOutstandingLength<10 && ('Outstanding checks: '+screeningOutstandingLength+' of 10 minimum characters.'),
+    candidateEvidenceState.status==='VERIFIED' && 'Assessment already verified. Review it before recording the decision.',
+  ].filter(Boolean);
+
+  useEffect(()=>{
+    const candidate=hiringCommand.item;
+    if(!showHiringCommand || hiringCommand.kind!=='candidateTransition'
+      || candidate?.stage!=='SCREENING' || !candidate.candidate_id
+      || !tenantId || !tenantScopeKey || hiringCommand.scopeKey!==tenantScopeKey){
+      setScreeningIdentity({status:'IDLE',record:null});
+      return;
+    }
+    let active=true;
+    setScreeningIdentity({status:'LOADING',record:null});
+    hrService.getHiringScreeningIdentity(candidate.candidate_id,tenantId)
+      .then(record=>{
+        if(active && record.candidate_id===candidate.candidate_id)
+          setScreeningIdentity({status:'VERIFIED',record});
+      })
+      .catch(error=>{
+        if(!active)return;
+        const code=error?.response?.status;
+        setScreeningIdentity({status:code===404||code===405?'ROUTE_UNAVAILABLE':code===401||code===403?'DENIED':'UNAVAILABLE',record:null});
+      });
+    return ()=>{active=false;};
+  },[showHiringCommand,hiringCommand.kind,hiringCommand.item?.candidate_id,
+     hiringCommand.item?.stage,hiringCommand.scopeKey,tenantId,tenantScopeKey,screeningIdentityRefresh]);
+
   const hiringCommandKeysRef = useRef(new Map());
   const hiringCommandInFlightRef = useRef(null);
   const [editingItem, setEditingItem] = useState(null);
@@ -3893,49 +3965,175 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    * @description Prepare a reviewer-authored, role-scoped screening record, never
    * an independent verification or automatically completed interview.
    */
-  const generateScreeningReport = () => {
+  const generateScreeningReport = async () => {
     const candidate=hiringCommand.item;
     const role=hiringApprovedRoles.find(row=>row.id===candidate?.requisition_id);
     const notes=String(hiringForm.reason||'').trim();
     const source=String(hiringForm.screening_source||'').trim();
+    const roleFit=String(hiringForm.screening_role_fit||'').trim();
+    const outstanding=String(hiringForm.screening_outstanding||'').trim();
+    const identity=screeningIdentity.status==='VERIFIED' ? screeningIdentity.record : null;
+    const candidateName=identity ? identity.candidate_given_name+' '+identity.candidate_family_name : '';
+    const scope=tenantScopeKey;
     if(hiringCommand.kind!=='candidateTransition' || candidate?.stage!=='SCREENING'
-       || hiringForm.target_stage!=='INTERVIEW' || hiringCommand.scopeKey!==tenantScopeKey
-       || !role || !principalId || !source || notes.length<60
+       || hiringForm.target_stage!=='INTERVIEW' || hiringCommand.scopeKey!==scope
+       || !role || !principalId || !source || candidateName.length<3
+       || candidateName.length>160 || !identity
+       || identity.candidate_id!==candidate.candidate_id
+       || identity.reviewer_principal_id!==principalId
+       || !['MEETS','PARTIAL','NOT_ESTABLISHED'].includes(roleFit)
+       || outstanding.length<10 || notes.length<60
        || ['UPLOADING','VERIFYING','VERIFIED'].includes(candidateEvidenceState.status)){
-      setHiringCommandState({status:'INPUT_INVALID',detail:'An approved role, reviewed source and at least 60 characters of screening findings are required.'});
+      setHiringCommandState({status:'INPUT_INVALID',detail:'EOS names, approved role, material, documented role-fit outcome, gaps and at least 60 characters of findings are required.'});
       return;
     }
-    try{
-      const pdf=new jsPDF({unit:'pt',format:'a4'});
-      pdf.setFont('helvetica','bold');pdf.setFontSize(15);
-      pdf.text('WILSY OS | Screening assessment',40,50);
-      pdf.setFont('helvetica','normal');pdf.setFontSize(10);
-      const fields=[
-        'Record: reviewer-authored screening assessment',
-        'Candidate: '+candidate.candidate_id,
-        'Requisition: '+candidate.requisition_id,
-        'Role: '+(role.title||'Approved role'),
-        'Reviewer principal: '+principalId,
-        'Recorded at: '+new Date().toISOString(),
-        'Materials reviewed: '+source,
-        'Screening findings:',
-        ...pdf.splitTextToSize(notes,510),
-        '',
-        'These are reviewer observations, not independently verified candidate facts.',
-      ];
-      let y=78;
-      for(const field of fields){
-        for(const line of pdf.splitTextToSize(field,510)){
-          if(y>775){pdf.addPage();y=40;}
-          pdf.text(line,40,y);y+=15;
-        }
+    setHiringCommandState({status:'PENDING',detail:'Preparing the official WILSY OS branded assessment…'});
+    try {
+      // No tenant fallbacks: the report must not impersonate the Founder company
+      // when created under the disposable browser certification tenant.
+      const companyName=activeTenant?.legalName || activeTenant?.companyName || activeTenant?.name;
+      if(typeof companyName!=='string' || !companyName.trim()
+         || !tenantId || identity.tenant_id!==tenantId
+         || identity.requisition_id!==candidate.requisition_id) {
+        throw new Error('HR_SCREENING_SOURCE_IDENTITY_OR_BRANDING_UNAVAILABLE');
+      }
+      const recordedAt=new Date().toISOString();
+      const pdf=await composeWilsyBrandedPdf({
+        companyName,tenantId,area:'People | Hiring',
+        title:'Candidate screening assessment',
+        documentStatus:'Human decision pending', documentStatusTone:'attention',
+        documentRef:'HR SCREENING / '+(role.title||'Approved role'),
+        recordedAt,
+        metadata:[
+          {label:'Candidate',value:candidateName},
+          {label:'Reviewer account',value:identity.reviewer_display_name},
+          {label:'Authorized capacity',value:({tenant_hr_manager:'HR Manager',tenant_hr_director:'HR Director',tenant_owner:'Owner'}[identity.reviewer_capacity] || identity.reviewer_capacity || 'Capacity unavailable')},
+          {label:'Approved role',value:role.title||'Approved position'},
+          {label:'Materials assessed',value:source},
+        ],
+        sections:[
+          {title:'Approved role and assessment scope',
+           text:'Position: '+(role.title||'')+'. Employment type: '+(role.employment_type||'Not specified by EOS')+'. Location: '+(role.location||'Not specified by EOS')+'. Detailed competency thresholds are not represented as approved unless verified from their own governed source.'},
+          {title:'Evidence findings and provisional role fit',
+           text:'Materials: '+source+'. Review status: '+(roleFit==='MEETS'?'Provisional criteria match':roleFit==='PARTIAL'?'Partial match, further checks required':'Criteria not yet established')+'. Recorded findings: '+notes},
+          {title:'Gaps and outstanding verification',
+           text:outstanding},
+          {title:'Recommendation and decision control',
+           text:'Recommendation: '+(roleFit==='MEETS'?'Consider progression to a structured interview.':roleFit==='PARTIAL'?'Resolve material eligibility gaps before deciding whether to progress.':'Do not infer eligibility from the available evidence.')+' Review the outstanding checks above and determine which are prerequisites to interview. Human decision pending; EOS records the separate stage decision. This report does not establish interview booking, an offer or employment admission.'},
+        ],
+        custodyText:'Audit candidate reference: '+candidate.candidate_id+'. Exact EOS custody and a separately authorized stage decision are required.',
+      });
+      pdf.setProperties({
+        title:'WILSY OS — Candidate screening assessment',
+        subject:'Candidate '+candidate.candidate_id+'; requisition '+candidate.requisition_id,
+        keywords:'HR screening,reviewer '+principalId+',tenant '+tenantId,
+        creator:'WILSY OS authenticated HR workspace',
+      });
+      if(tenantScopeKeyRef.current!==scope || hiringCommand.scopeKey!==scope) {
+        setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Tenant or session changed while composing. No document was selected.'});
+        return;
       }
       const file=new File([pdf.output('blob')],'wilsy-screening-assessment.pdf',{type:'application/pdf'});
       selectCandidateEvidenceFile({target:{files:[file],value:''}});
       setHiringForm(previous=>({...previous,screening_report_reason:notes,screening_report_source:source}));
-      setHiringCommandState({status:'IDLE',detail:'Assessment prepared. Upload and verify the generated PDF with EOS before moving the candidate.'});
+      setHiringCommandState({status:'IDLE',detail:''});
     }catch{
-      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Screening report creation failed; no evidence or stage was recorded.'});
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'The official branded assessment could not be generated. No evidence or candidate stage was changed.'});
+    }
+  };
+
+  /**
+   * @description Preview only the locally generated current-candidate draft PDF.
+   * No network, custody, approval, or stage mutation; verified copies use EOS readback.
+   */
+  const previewGeneratedScreeningAssessment = () => {
+    const selection=candidateEvidenceState;
+    const scope=tenantScopeKey;
+    if (!scope || !tenantId || tenantScopeKeyRef.current!==scope
+      || hiringCommand.scopeKey!==scope || selection.scopeKey!==scope
+      || hiringCommand.kind!=='candidateTransition'
+      || hiringCommand.item?.stage!=='SCREENING'
+      || hiringForm.target_stage!=='INTERVIEW'
+      || selection.candidateId!==hiringCommand.item?.candidate_id
+      || !hiringForm.screening_report_reason || screeningIdentity.status!=='VERIFIED'
+      || selection.status!=='SELECTED' || candidateEvidenceOperationRef.current
+      || selection.file?.type!=='application/pdf' || !selection.file.size) {
+      setHiringCommandState({status:'INPUT_INVALID',detail:'A current generated screening draft is required for preview.'});
+      return;
+    }
+    const tab=window.open('about:blank','_blank');
+    if(!tab){
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Allow a new browser tab to preview the draft PDF.'});
+      return;
+    }
+    let url;
+    try {
+      tab.opener=null;
+      url=window.URL.createObjectURL(selection.file);
+      tab.location.replace(url);
+      window.setTimeout(()=>window.URL.revokeObjectURL(url),120000);
+    } catch {
+      if(url) window.URL.revokeObjectURL(url);
+      tab.close();
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Draft PDF preview failed. No evidence or stage decision was recorded.'});
+    }
+  };
+
+  /**
+   * @description Opens only the authenticated, reverified generated PDF in a temporary
+   * browser tab for human inspection; creates no public evidence URL or decision.
+   * @returns {Promise<void>} No stage mutation. Denial and integrity errors fail closed.
+   */
+  const viewVerifiedScreeningAssessment = async () => {
+    const selection=candidateEvidenceState;
+    const scope=tenantScopeKey;
+    if (!scope || !tenantId || hiringCommand.scopeKey!==scope
+      || hiringCommand.kind!=='candidateTransition'
+      || hiringCommand.item?.stage!=='SCREENING'
+      || hiringForm.target_stage!=='INTERVIEW'
+      || selection.status!=='VERIFIED' || selection.scopeKey!==scope
+      || selection.candidateId!==hiringCommand.item?.candidate_id
+      || !hiringForm.screening_report_reason || !selection.evidenceId
+      || !selection.evidenceVersionId
+      || !/^[0-9a-f]{128}$/.test(selection.contentDigestSha3_512||'')) {
+      setHiringCommandState({status:'INPUT_INVALID',detail:'A verified screening PDF for the current candidate is required before viewing.'});
+      return;
+    }
+    // Open synchronously on user gesture; delayed window.open after network awaits
+    // is routinely blocked. Do not assign a URL until EOS digest validation passes.
+    const tab=window.open('about:blank','_blank');
+    if(!tab){
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'The browser blocked the assessment preview. Allow a new tab for this action and retry.'});
+      return;
+    }
+    try {
+      tab.opener=null;
+      tab.document.title='WILSY — Verifying screening assessment';
+      tab.document.body.textContent='Verifying the screening assessment with EOS…';
+      const record=await hrService.readHiringCandidateEvidence(
+        selection.candidateId,selection.evidenceId,selection.evidenceVersionId,tenantId,
+      );
+      const actual=sha3_512(new Uint8Array(await record.blob.arrayBuffer()));
+      if (tenantScopeKeyRef.current!==scope
+        || candidateEvidenceOperationRef.current
+        || actual!==selection.contentDigestSha3_512
+        || actual!==record.contentDigestSha3_512
+        || record.blob.type!=='application/pdf') {
+        throw new Error('HR_SCREENING_PREVIEW_INTEGRITY_OR_SCOPE_DENIED');
+      }
+      const url=window.URL.createObjectURL(record.blob);
+      try {
+        tab.location.replace(url);
+        // Keep the temporary URL alive for browser PDF rendering; revoke shortly
+        // after the handoff to avoid retaining sensitive document bytes indefinitely.
+        window.setTimeout(()=>window.URL.revokeObjectURL(url),120000);
+      } catch(error) {
+        window.URL.revokeObjectURL(url);
+        throw error;
+      }
+    } catch {
+      try{tab.close();}catch{}
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Unable to open the verified screening assessment. EOS access, document integrity or browser preview failed. No stage decision was recorded.'});
     }
   };
 
@@ -4022,7 +4220,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       if (tenantScopeKeyRef.current !== requestedScope || candidateEvidenceOperationRef.current !== operationToken) return;
       const reference = `candidate-evidence://${selection.evidenceId}/${selection.evidenceVersionId}`;
       setCandidateEvidenceState((previous) => ({
-        ...previous, status: 'VERIFIED', file: null, expectedDigest: readbackDigest,
+        ...previous, status: 'VERIFIED', file: null, verifiedFilename: selection.file?.name || previous.verifiedFilename || null, verifiedByteLength: readback.contentLength, expectedDigest: readbackDigest,
         contentDigestSha3_512: readbackDigest, reference,
         detail: `EOS custody and exact-version readback verified · ${readback.contentLength.toLocaleString('en-ZA')} bytes · SHA3-512 matched.`,
       }));
@@ -6511,12 +6709,32 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <button type="button" onClick={()=>changeTab('jobOpenings')} style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid #b0c5db',background:'#fff',color:'#173c70',fontSize:12,fontWeight:700}}>Positions</button>
                 {currentCapacity==='tenant_hr_director'&&authenticatedTenantId==='WILSYTENANT-4CD2FZ4O'&&<button type="button" onClick={()=>navigate('/people/corporate-review')}
                   style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid #b0c5db',background:'#fff',color:'#173c70',fontSize:12,fontWeight:700}}>CIPC reviews</button>}
-                {hiringView!=='interviews'&&<button type="button" disabled={!hiringHasApprovedRequisition||!canPrepareHiringCandidate}
+                {hiringView!=='interviews'&&currentCapacity!=='tenant_hr_director'&&<button type="button" disabled={!hiringHasApprovedRequisition||!canPrepareHiringCandidate}
                   title={!canPrepareHiringCandidate?'HR Manager capacity required':!hiringHasApprovedRequisition?'Approved requisition required':'Add a candidate'}
                   onClick={()=>beginHiringCommand('candidateCreate')}
                   style={{minHeight:36,padding:'6px 11px',borderRadius:7,border:'1px solid #14694c',background:'#12664b',color:'#fff',WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750,opacity:hiringHasApprovedRequisition&&canPrepareHiringCandidate?1:0.55}}>+ Add candidate</button>}
               </nav>
             </div>}
+            {currentCapacity==='tenant_hr_director' && !(hiringSchedulerCandidate?.scopeKey===tenantScopeKey) &&
+              !(directorPlanQueue.status==='VERIFIED' && directorPlanQueue.items.length===0 && !directorPlanQueue.hasMore) &&
+              <section className="wilsyDirectorDecisionQueue" aria-label="Interview approval decisions" style={{background:"#fff",color:"#173451",display:'grid',gap:8,margin:'10px 14px',padding:'10px 12px',border:'1px solid #ccd9e8',borderRadius:8}}>
+                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+                  <h3 className="wilsyDirectorDecisionLabel" style={{fontSize:14,margin:0,color:'#173451',WebkitTextFillColor:'#173451'}}>Interview approval decisions</h3>
+                  <button type="button" disabled={directorPlanQueue.status==='PENDING'} onClick={()=>setDirectorQueueRefresh(v=>v+1)} style={{minHeight:32,padding:'5px 10px',fontSize:13,border:'1px solid #a9bed5',borderRadius:6,color:'#173c70',background:'#fff'}}>Refresh decisions</button>
+                </div>
+                {directorPlanQueue.status==='VERIFIED' ? <>
+                  {directorPlanQueue.items.length===0 && <span style={{fontSize:12,color:'#405a76'}}>No submitted interview plans in the current authorized page.</span>}
+                  {directorPlanQueue.items.map(plan=><div key={plan.plan_id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,borderTop:'1px solid #dce5ef',paddingTop:8}}>
+                    <div style={{display:'grid',gap:3}}>
+                      <strong className="wilsyDirectorDecisionLabel" style={{fontSize:13,color:'#173451',WebkitTextFillColor:'#173451'}}>{plan.position_title}</strong>
+                      <span data-wilsy-status-family={plan.can_request_decision?'attention':'danger'} style={{fontSize:12,color:plan.can_request_decision?'#92400e':'#991b1b',WebkitTextFillColor:plan.can_request_decision?'#92400e':'#991b1b'}}>{plan.can_request_decision?'Independent review required':'Independent reviewer required · Self-approval prohibited'}</span>
+                    </div>
+                    <button type="button" className={plan.can_request_decision?'wilsyInterviewQueuePrimary':undefined} style={{minHeight:32,padding:'5px 10px',fontSize:13,border:'1px solid #a9bed5',borderRadius:6,background:plan.can_request_decision?'#173c70':'#fff',color:plan.can_request_decision?'#fff':'#173c70'}}
+                      onClick={()=>{setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(plan.requisition_id)+'&planId='+encodeURIComponent(plan.plan_id));}}>{plan.can_request_decision?'Review assessment plan':'View submitted plan'}</button>
+                  </div>)}
+                  {directorPlanQueue.hasMore&&<span style={{fontSize:12,color:'#92400e'}}>Additional decisions exist beyond this authorized page.</span>}
+                </> : <span role={['DENIED','UNAVAILABLE'].includes(directorPlanQueue.status)?'alert':'status'} style={{fontSize:12,color:['DENIED','UNAVAILABLE'].includes(directorPlanQueue.status)?'#991b1b':'#1e40af'}}>{directorPlanQueue.status==='DENIED'?'Interview decision source access denied':directorPlanQueue.status==='UNAVAILABLE'?'Interview decision source unavailable':'Checking interview approval decisions…'}</span>}
+              </section>}
             {hiringView==='interviews' && hiringRequisitionsVerified &&
               !(hiringSchedulerCandidate?.scopeKey===tenantScopeKey) &&
               <details key={'interview-standards:'+location.search}
@@ -6527,10 +6745,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   borderRadius:9,background:'#f8fbff',padding:'10px 14px'}}>
                 <summary style={{cursor:'pointer',color:'#173451',fontSize:13,
                   fontWeight:750,WebkitTextFillColor:'#173451'}}>
-                  Interview standards and approvals · Open when a scoring plan needs attention
+                  Interview standards and approval records
                 </summary>
                 <HrInterviewPlanWorkbench tenantId={tenantId} scopeKey={tenantScopeKey}
                   principalId={principalId} capacity={currentCapacity}
+                  onDecisionVerified={handleInterviewDecisionVerified}
                   approvedRoles={hiringApprovedRoles}
                   focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey
                     ? hiringLoadedCandidates.find(row=>row.candidate_id===hiringSchedulerCandidate.candidateId
@@ -6741,20 +6960,23 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       style={{minHeight:40,padding:'8px 12px',border:'1px solid #a9bed5',borderRadius:8,
                         color:'#173c70',WebkitTextFillColor:'#173c70',background:dossierOpen?'#eaf2ff':'#fff',
                         fontSize:12,fontWeight:750}}>{dossierOpen?'Close details':'Open application'}</button>
-                    {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
+                    {currentCapacity!=='tenant_hr_director' && ['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
                       <button type="button" disabled={hiringCommandState.status==='PENDING'}
                         onClick={()=>item.stage==='INTERVIEW'
                           ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}),
                               navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id)))
                           : beginHiringCommand('candidateTransition',item)}
+                        className={item.stage==='INTERVIEW'?'wilsyInterviewQueuePrimary':undefined}
                         style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',
-                          padding:'8px 12px',borderRadius:8,color:'#173c70',
-                          WebkitTextFillColor:'#173c70',fontSize:12,fontWeight:750}}>
+                          padding:'8px 12px',borderRadius:8,color:item.stage==='INTERVIEW'?'#fff':'#173c70',
+                          WebkitTextFillColor:item.stage==='INTERVIEW'?'#fff':'#173c70',fontSize:12,fontWeight:750,
+                          ...(item.stage==='INTERVIEW'?{background:'#173c70',borderColor:'#173c70',fontWeight:600}: {})}}>
                         {stagePresentation.next}
                       </button>}
-                    {item.stage==='INTERVIEW' && <span role="status"
-                      style={{fontSize:12,color:'#6b21a8',fontWeight:700}}>
-                      Book and start a real interview before scoring or recording an outcome
+                    {currentCapacity!=='tenant_hr_director' && item.stage==='INTERVIEW' && <span role="status" data-wilsy-status-family="attention"
+                      className="wilsyInterviewQueueGuidance"
+                      style={{fontSize:12,color:'var(--wilsy-status-attention-text,#92400e)',WebkitTextFillColor:'var(--wilsy-status-attention-text,#92400e)',fontWeight:600}}>
+                      Schedule and conduct the interview before recording an assessment.
                     </span>}
                     {item.stage==='SELECTED' && <button type="button"
                       disabled={hiringCommandState.status==='PENDING'}
@@ -7777,6 +7999,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           @media(max-width:640px){.wilsyCandidateIntake > header {padding:12px 15px !important;}.wilsyCandidateIntake > form {padding:14px !important;}}
         `}</style>}
 
+        <style>{`
+          .wilsyDirectorDecisionQueue .wilsyDirectorDecisionLabel{color:#173451!important;-webkit-text-fill-color:#173451!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyDirectorDecisionQueue button:not(.wilsyInterviewQueuePrimary){color:#173c70!important;-webkit-text-fill-color:#173c70!important;background:#fff!important}
+          .wilsyDirectorDecisionQueue button:focus-visible{outline:2px solid #2563eb!important;outline-offset:2px!important}
+          .wilsyInterviewQueuePrimary:not(:disabled){background:#173c70!important;border-color:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+          .wilsyInterviewQueuePrimary:focus-visible{outline:2px solid #2563eb!important;outline-offset:2px!important}
+          .wilsyInterviewQueueGuidance{color:var(--wilsy-status-attention-text,#92400e)!important;-webkit-text-fill-color:var(--wilsy-status-attention-text,#92400e)!important;text-transform:none!important;letter-spacing:normal!important}
+        `}</style>
+
         {showHiringCommand && hiringCommand.kind==='candidateTransition' && <style>{`
           .wilsyScreeningDecision{background:#fff!important;color:#173451!important;max-width:760px!important;width:min(760px,calc(100vw - 20px))!important;max-height:min(92dvh,740px)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;min-height:0!important}
           .wilsyScreeningDecision>header{flex:0 0 auto!important;margin:0!important}
@@ -7787,6 +8018,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningEvidence input[type=file]::file-selector-button{padding:7px 10px!important;margin-right:10px!important;background:#eaf2fe!important;color:#173c70!important;border:1px solid #9eb3ca!important;border-radius:6px!important;cursor:pointer!important}
           .wilsyScreeningDecision .screeningEvidenceActions button{background:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173c70!important}
           .wilsyScreeningDecision .screeningEvidenceActions button:disabled{background:#e7edf4!important;color:#4c6078!important;-webkit-text-fill-color:#4c6078!important;border-color:#c1cfdf!important}
+          .wilsyScreeningDecision .screeningEvidenceActions{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important;column-gap:12px!important;row-gap:8px!important}
+          .wilsyScreeningDecision .screeningEvidenceActions .screeningVerified{display:inline-flex!important;align-items:center!important;gap:6px!important;min-height:38px!important;font-size:13px!important;font-weight:700!important;white-space:nowrap!important}
+          .wilsyScreeningDecision .screeningEvidenceActions .screeningDocumentView{min-width:150px!important;min-height:38px!important}
+          .wilsyScreeningDecision .screeningEvidenceActions .screeningDocumentView{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:38px!important;padding:7px 13px!important;background:#edf4fc!important;color:#15395f!important;-webkit-text-fill-color:#15395f!important;border:1px solid #8eabc9!important;border-radius:7px!important;font-size:13px!important;font-weight:700!important;box-shadow:none!important}
           .wilsyScreeningDecision .screeningReason textarea{width:100%!important;box-sizing:border-box!important}
           .wilsyScreeningDecision .screeningChoices label{flex-direction:column!important;gap:6px!important;min-height:64px!important}
           .wilsyScreeningDecision .screeningChoices span{text-align:center!important}
@@ -7820,6 +8055,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningOutcomes>p,.wilsyScreeningDecision .screeningEvidence p{font-size:12px;color:#526781!important;-webkit-text-fill-color:#526781!important;line-height:1.45}
           .wilsyScreeningDecision .screeningEvidence{display:grid;gap:7px;padding:10px 12px;border:1px solid #d7e3ef;border-radius:8px;background:#f8fafc}
           .wilsyScreeningDecision .screeningEvidenceHeading{display:flex;justify-content:space-between;gap:8px;align-items:center}
+          .wilsyScreeningDecision .screeningReportTitle{display:block!important;color:#183451!important;-webkit-text-fill-color:#183451!important;text-shadow:none!important;opacity:1!important;font-size:15px!important;font-weight:800!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyScreeningDecision strong.screeningReportTitle{color:#173451!important;-webkit-text-fill-color:#173451!important;text-shadow:none!important;opacity:1!important;font-size:15px!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyScreeningDecision [data-screening-identity-help]{font-size:12px!important;text-transform:none!important;letter-spacing:normal!important;line-height:1.4!important;color:#526781!important;-webkit-text-fill-color:#526781!important}
           .wilsyScreeningDecision .screeningEvidenceHeading strong{color:#173451!important;-webkit-text-fill-color:#173451!important}
           .wilsyScreeningDecision .screeningEvidenceHeading span{color:#92400e!important;-webkit-text-fill-color:#92400e!important}
           .wilsyScreeningDecision .screeningEvidenceHeading span[data-verified=true],.wilsyScreeningDecision .screeningVerified{color:#166534!important;-webkit-text-fill-color:#166534!important}
@@ -7831,6 +8069,44 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision>form>footer [data-primary=true]{background:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173c70!important}
           .wilsyScreeningDecision>form>footer [data-primary=true]:disabled{background:#dce5ef!important;color:#475569!important;-webkit-text-fill-color:#475569!important}
           @media(max-width:640px){.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr}.wilsyScreeningDecision>form{padding:10px 12px 0!important}.wilsyScreeningDecision>form>footer{margin:0 -12px!important;padding:10px 12px!important}}
+          /* HR screening work-first contract: these final overrides win over legacy
+             oversized modal/card rules without changing EOS authorization. */
+          .wilsyScreeningDecision>header{padding:9px 14px!important;min-height:0!important;gap:8px!important}
+          .wilsyScreeningDecision>header>div{display:grid!important;gap:2px!important;margin:0!important}
+          .wilsyScreeningDecision>header>div>span{font-size:11px!important;line-height:1.3!important;letter-spacing:normal!important;text-transform:none!important;font-weight:600!important}
+          .wilsyScreeningDecision>header h2{font-size:18px!important;line-height:1.2!important;letter-spacing:-.02em!important;font-weight:750!important;margin:0!important;text-transform:none!important}
+          .wilsyScreeningDecision>form{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-width:0!important;min-height:0!important;padding:10px 14px 0!important;gap:9px!important}
+          .wilsyScreeningDecision>form>*{flex:0 0 auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+          .wilsyScreeningDecision>form>footer{max-width:none!important;margin:0 -14px!important;padding:10px 14px!important}
+          .wilsyScreeningDecision .screeningContext{display:flex!important;flex-wrap:wrap!important;align-items:center!important;align-content:center!important;height:auto!important;min-height:34px!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;padding:6px 10px!important;gap:5px 10px!important;background:#f3f7fc!important;border-radius:7px!important}
+          .wilsyScreeningDecision .screeningContext strong{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;font-size:13px!important;line-height:1.35!important;font-weight:750!important;text-transform:none!important}
+          .wilsyScreeningDecision .screeningContext span{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;font-size:12px!important;line-height:1.35!important;padding:2px 7px!important;border-radius:999px!important;background:#e4ecf7!important;color:#294768!important;-webkit-text-fill-color:#294768!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyScreeningDecision .screeningOutcomes{display:block!important;min-width:0!important;min-height:min-content!important;overflow:visible!important}
+          .wilsyScreeningDecision .screeningOutcomes>legend{font-size:13px!important;line-height:1.35!important;margin-bottom:2px!important}
+          .wilsyScreeningDecision .screeningChoices{gap:7px!important;margin:5px 0!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+          .wilsyScreeningDecision .screeningChoices label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:54px!important;padding:8px 10px!important;box-sizing:border-box!important;text-align:left!important;border-radius:8px!important}
+          .wilsyScreeningDecision .screeningChoices label>input{width:16px!important;height:16px!important;min-height:16px!important;min-width:16px!important;max-height:16px!important;padding:0!important;margin:0!important;flex:0 0 16px!important}
+          .wilsyScreeningDecision .screeningChoices label>span{font-size:13px!important;line-height:1.3!important;text-align:left!important;font-weight:700!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyScreeningDecision .screeningChoices label[data-selected=true]{outline:2px solid #1d4ed8!important;outline-offset:1px!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus{display:grid!important;gap:3px!important;padding:2px 0!important;background:transparent!important;border:0!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span{display:block!important;font-size:12px!important;line-height:1.4!important;letter-spacing:normal!important;text-transform:none!important;opacity:1!important;font-weight:500!important;color:var(--wilsy-status-neutral-text,#173451)!important;-webkit-text-fill-color:var(--wilsy-status-neutral-text,#173451)!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=attention]{color:var(--wilsy-status-attention-text,#92400e)!important;-webkit-text-fill-color:var(--wilsy-status-attention-text,#92400e)!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=success]{color:var(--wilsy-status-success-text,#166534)!important;-webkit-text-fill-color:var(--wilsy-status-success-text,#166534)!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=progress]{color:var(--wilsy-status-progress-text,#1e40af)!important;-webkit-text-fill-color:var(--wilsy-status-progress-text,#1e40af)!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=danger]{color:var(--wilsy-status-danger-text,#991b1b)!important;-webkit-text-fill-color:var(--wilsy-status-danger-text,#991b1b)!important}
+          /* WILSY compact evidence action contract: desktop density, touch-safe targets. */
+          .wilsyScreeningDecision .screeningEvidenceActions{column-gap:8px!important;row-gap:6px!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button,.wilsyScreeningDecision .screeningEvidenceActions>button.screeningDocumentView{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:32px!important;padding:5px 10px!important;box-sizing:border-box!important;border:1px solid #9eb3ca!important;border-radius:6px!important;font-size:13px!important;line-height:20px!important;font-weight:600!important;letter-spacing:normal!important;text-transform:none!important;white-space:normal!important;box-shadow:none!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button:not(.screeningDocumentView){background:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173c70!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button.screeningDocumentView{background:#fff!important;color:#15395f!important;-webkit-text-fill-color:#15395f!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button:not(.screeningDocumentView):hover:not(:disabled){background:#102e57!important;border-color:#102e57!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button.screeningDocumentView:hover:not(:disabled){background:#edf4fc!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button:disabled{opacity:1!important;background:#e7edf4!important;color:#4c6078!important;-webkit-text-fill-color:#4c6078!important;border-color:#c1cfdf!important;cursor:not-allowed!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button:focus-visible{outline:2px solid #2563eb!important;outline-offset:2px!important}
+          @media(pointer:coarse){.wilsyScreeningDecision .screeningEvidenceActions>button,.wilsyScreeningDecision .screeningEvidenceActions>button.screeningDocumentView{min-height:44px!important}}
+          .wilsyScreeningDecision .screeningCustodyGuidance{display:block!important;font-size:12px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#526781!important;-webkit-text-fill-color:#526781!important;opacity:1!important}
+          @media(max-width:640px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>header h2{font-size:17px!important}.wilsyScreeningDecision>form{padding:9px 12px 0!important}.wilsyScreeningDecision>form>footer{margin:0 -12px!important;padding:10px 12px!important}.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr!important}.wilsyScreeningDecision .screeningChoices label{justify-content:flex-start!important;min-height:44px!important}}
+          @media(max-height:680px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>form{gap:7px!important}}
         `}</style>}
         {showHiringCommand && hiringCommand.scopeKey === tenantScopeKey && (
           <div className={styles.hrModal} role="dialog" aria-modal="true" aria-label={hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : 'Python EOS hiring command'}>
@@ -7989,11 +8265,34 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           screening_report_reason:'',screening_report_source:'',
                         }));
                       }}/>
+                    {hiringCommand.item?.stage==='SCREENING' && hiringForm.target_stage==='INTERVIEW' && <small style={{fontSize:12,color:'#173451',WebkitTextFillColor:'#173451',textTransform:'none'}}>Decision notes: {screeningNotesLength} characters · minimum 60</small>}
                   </label>}
                   {hiringCommand.item?.stage==='SCREENING' && hiringForm.target_stage==='INTERVIEW' &&
                     <div className="md:col-span-2" style={{display:'grid',gap:8,padding:'11px 13px',border:'1px solid #bfd1e5',borderRadius:8,background:'#f7fbff'}}>
-                      <strong style={{color:'#183451'}}>Create screening report in WILSY</strong>
-                      <p style={{fontSize:13,color:'#405a73'}}>No need to upload the CV again. Select the source you reviewed and write the role-related findings above; WILSY can prepare the screening assessment PDF for verified custody.</p>
+                      <strong className="screeningReportTitle" style={{display:'block',color:'#173451',WebkitTextFillColor:'#173451',fontSize:15,fontWeight:800,letterSpacing:'normal',textTransform:'none',opacity:1}}>Create screening report in WILSY</strong>
+                      <p style={{fontSize:13,color:'#405a73'}}>WILSY prepares and stores a screening assessment from the material and job-related findings you enter. A human reviewer must verify those findings and authorize the outcome; WILSY does not independently approve or reject applicants.</p>
+                      <div role="status" aria-live="polite" style={{display:'grid',gap:5,background:'#fff',border:'1px solid #d8e4ef',borderRadius:7,padding:'9px 11px',textTransform:'none'}}>
+                        <strong style={{color:'#183451',WebkitTextFillColor:'#183451',fontSize:13,fontWeight:750,textTransform:'none',letterSpacing:'normal'}}>Candidate and reviewer</strong>
+                        <span style={{fontSize:13,lineHeight:1.45,textTransform:'none',letterSpacing:'normal',color:screeningIdentity.status==='VERIFIED'?'#166534':'#92400e',WebkitTextFillColor:screeningIdentity.status==='VERIFIED'?'#166534':'#92400e'}}>
+                          {screeningIdentity.status==='VERIFIED'
+                            ? screeningIdentity.record.candidate_given_name+' '+screeningIdentity.record.candidate_family_name+' · Reviewer: '+screeningIdentity.record.reviewer_display_name
+                            : screeningIdentity.status==='LOADING'?'Checking EOS identities…'
+                            : screeningIdentity.status==='ROUTE_UNAVAILABLE'
+                              ? candidateEvidenceState.status==='VERIFIED'
+                                ? 'A new name-enriched report is unavailable in this EOS session. Your existing verified screening assessment remains available for review and an authorized decision.'
+                                : 'This EOS session does not yet support name-enriched report generation. Existing evidence is unaffected; keep the session running.'
+                            : screeningIdentity.status==='DENIED'?'EOS did not authorize this protected-name read for the selected capacity.'
+                            : 'Protected candidate or reviewer identity could not be verified by EOS.'}
+                        </span>
+                        {screeningIdentity.status!=='VERIFIED' && screeningIdentity.status!=='LOADING' &&
+                          <button type="button" onClick={()=>setScreeningIdentityRefresh(value=>value+1)}
+                            style={{justifySelf:'start',minHeight:34,padding:'5px 10px',border:'1px solid #9db4ce',borderRadius:6,background:'#fff',color:'#173451',WebkitTextFillColor:'#173451',fontSize:12,fontWeight:700,textTransform:'none'}}>Retry identity check</button>}
+                        <span data-screening-identity-help style={{fontSize:12,lineHeight:1.4,color:'#526781',WebkitTextFillColor:'#526781',textTransform:'none',letterSpacing:'normal'}}>
+                          {candidateEvidenceState.status==='VERIFIED' && screeningIdentity.status!=='VERIFIED'
+                            ? 'You can view the already-verified PDF and, if authorized, submit the screening decision. Only generating a new named report is blocked.'
+                            : 'Names are read from authorized EOS records. An account label is not independent legal-name proof.'}
+                        </span>
+                      </div>
                       <label style={{fontSize:13,color:'#183451',display:'grid',gap:5}}>Material reviewed
                         <select value={hiringForm.screening_source||''}
                           onChange={event=>{
@@ -8012,19 +8311,41 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           <option value="Structured telephone screening">Structured telephone screening</option>
                         </select>
                       </label>
+                      <label style={{fontSize:13,color:'#183451',display:'grid',gap:5}}>Role-fit assessment *
+                        <select value={hiringForm.screening_role_fit||''} onChange={event=>{
+                          if(hiringForm.screening_report_reason)setCandidateEvidenceState(createEmptyCandidateEvidenceState());
+                          setHiringForm(previous=>({...previous,screening_role_fit:event.target.value,screening_report_reason:'',
+                            evidence_reference:'',evidence_fingerprint:''}));
+                        }} style={{minHeight:40,color:'#173451',background:'#fff',border:'1px solid #9bb3ce',padding:7,borderRadius:7}}>
+                          <option value="">Choose documented finding</option>
+                          <option value="MEETS">Requirements provisionally met</option>
+                          <option value="PARTIAL">Partially met — verification needed</option>
+                          <option value="NOT_ESTABLISHED">Not established by available evidence</option>
+                        </select>
+                      </label>
+                      <label style={{fontSize:13,color:'#183451',display:'grid',gap:5}}>Evidence gaps and outstanding checks *
+                        <textarea rows={2} value={hiringForm.screening_outstanding||''}
+                          placeholder="State missing or unverified criteria, or document why no further gaps were identified."
+                          onChange={event=>{
+                            if(hiringForm.screening_report_reason)setCandidateEvidenceState(createEmptyCandidateEvidenceState());
+                            setHiringForm(previous=>({...previous,screening_outstanding:event.target.value,screening_report_reason:'',
+                              evidence_reference:'',evidence_fingerprint:''}));
+                          }} style={{color:'#173451',background:'#fff',border:'1px solid #9bb3ce',padding:9,borderRadius:7}}/>
+                      </label>
+                      <div id="screening-report-readiness" role="status" aria-live="polite" style={{fontSize:12,lineHeight:1.5,textTransform:'none',color:'var(--wilsy-status-attention-text, #92400e)',WebkitTextFillColor:'var(--wilsy-status-attention-text, #92400e)'}}>
+                        {screeningReportBlockers.length>0 ? screeningReportBlockers.map(reason=><div key={reason}>{reason}</div>) : <span style={{color:'#173451',WebkitTextFillColor:'#173451'}}>Required report fields completed. Prepare the assessment for review and evidence verification.</span>}
+                      </div>
                       <button type="button" onClick={generateScreeningReport}
-                        disabled={!hiringForm.screening_source || String(hiringForm.reason||'').trim().length<60 || candidateEvidenceState.status==='VERIFIED'}
+                        disabled={screeningReportBlockers.length>0} aria-describedby="screening-report-readiness"
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
-                      <small style={{color:'#405a73'}}>Reviewer-authored record only. EOS still verifies document custody, authorization and the stage decision separately.</small>
+                      <small className="screeningCustodyGuidance">Reviewer-authored record only. EOS verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
                   <div className="screeningEvidence md:col-span-2" aria-label="Required protected application evidence">
                     <p className="screeningProgress">Step 3 of 3 · Select and verify supporting evidence.</p>
                     <div className="screeningEvidenceHeading"><strong>{hiringForm.target_stage==='SCREENING'?'Application evidence':hiringForm.target_stage==='INTERVIEW'?'Screening assessment':hiringForm.target_stage==='REFERENCE_CHECK'?'Interview completion evidence':hiringForm.target_stage==='SELECTED'?'Reference-check evidence':'Decision evidence'}</strong>
-                      <span role="status" data-verified={candidateEvidenceState.status==='VERIFIED'}>
-                        {candidateEvidenceState.status==='VERIFIED'?'Verified':'Required'}
-                      </span>
+                      {candidateEvidenceState.status!=='VERIFIED' && !candidateEvidenceState.file && <span role="status" data-verified={false}>Required</span>}
                     </div>
-                    <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
+                    {candidateEvidenceState.status!=='VERIFIED' && !(hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.file) && <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
                       {hiringForm.target_stage==='SCREENING'
                         ? 'Attach the CV, application or qualifications used to open screening. This does not prove screening is complete.'
                         : hiringForm.target_stage==='INTERVIEW'
@@ -8034,22 +8355,47 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         : hiringForm.target_stage==='SELECTED'
                         ? 'Attach a completed reference-check report or documented role-related selection assessment.'
                         : 'Attach the withdrawal instruction or job-related decision record that supports closing the application.'}
-                    </p>
-                    <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
-                      <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
-                        disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
-                        onChange={selectCandidateEvidenceFile}/>
-                    </label>
-                    {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
+                    </p>}
+                    {candidateEvidenceState.status==='VERIFIED'
+                      ? <div className="screeningGeneratedStatus" role="status" aria-live="polite">
+                          <span data-tone="success">EOS evidence verified</span>
+                          {candidateEvidenceState.verifiedFilename && <span data-tone="neutral">{candidateEvidenceState.verifiedFilename}{Number.isSafeInteger(candidateEvidenceState.verifiedByteLength) ? ' · '+candidateEvidenceState.verifiedByteLength.toLocaleString('en-US')+' bytes' : ''}</span>}
+                          <span data-tone="neutral">SHA3-512 integrity matched</span>
+                        </div>
+                      : hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.file
+                      ? <div className="screeningGeneratedStatus" role="status" aria-live="polite">
+                          <span data-tone="success">Assessment generated</span>
+                          <span data-tone="neutral">{candidateEvidenceState.file.name} · {candidateEvidenceState.file.size.toLocaleString('en-US')} bytes</span>
+                          {candidateEvidenceState.status==='VERIFIED'
+                            ? <span data-tone="success">EOS evidence verified</span>
+                            : ['UPLOADING','VERIFYING'].includes(candidateEvidenceState.status)
+                              ? <span data-tone="progress">EOS evidence verification in progress</span>
+                              : ['DENIED','UNAVAILABLE','UNCERTAIN','MISSING','UNVERIFIED'].includes(candidateEvidenceState.status)
+                                ? <span data-tone="danger">EOS evidence verification not confirmed</span>
+                                : <span data-tone="attention">EOS evidence verification required</span>}
+                        </div>
+                      : <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
+                          <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
+                            disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
+                            onChange={selectCandidateEvidenceFile}/>
+                        </label>}
+                    {candidateEvidenceState.file && !(hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW') && <p>Selected: {candidateEvidenceState.file.name}</p>}
                     <div className="screeningEvidenceActions">
-                      <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
+                      {hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.status==='SELECTED' && candidateEvidenceState.file?.type==='application/pdf' &&
+                        <button type="button" onClick={previewGeneratedScreeningAssessment}
+                          className="screeningDocumentView" aria-label="Preview generated screening assessment PDF"><FileText size={16} aria-hidden="true"/> Preview PDF</button>}
+                      {candidateEvidenceState.status!=='VERIFIED' && <button type="button"
+                        disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
                         onClick={()=>void verifyCandidateEvidence({upload:true})}>
-                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}</button>
+                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}</button>}
                       {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
                         onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
-                      {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
+                      {candidateEvidenceState.status==='VERIFIED' && hiringForm.target_stage==='INTERVIEW' && hiringForm.screening_report_reason &&
+                        <button type="button" onClick={()=>void viewVerifiedScreeningAssessment()}
+                          className="screeningDocumentView" aria-label="View verified screening assessment PDF"><FileText size={16} aria-hidden="true"/> View assessment</button>}
                     </div>
-                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
+                    {hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && <div className="screeningGeneratedStatus"><span data-tone={hiringCommandState.status==='PENDING'?'progress':'attention'}>{hiringCommandState.status==='PENDING'?'Recording screening decision…':candidateEvidenceState.status==='VERIFIED'?'Ready for screening decision':'Screening decision pending'}</span>{candidateEvidenceState.status==='VERIFIED' && hiringCommandState.status!=='PENDING' && <span data-tone="attention">Review the assessment and confirm progression to interview.</span>}</div>}
+                    {candidateEvidenceState.detail && candidateEvidenceState.status!=='VERIFIED' && !(hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.status==='SELECTED') && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
                   </div>
                 </>}
                 {hiringCommand.kind==='candidateScorecard' && <>
@@ -8292,7 +8638,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.73.0-SCREENING-EVIDENCE-FIRST-FOOTER
+ * VERSION: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

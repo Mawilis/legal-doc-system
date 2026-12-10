@@ -5,14 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: Authoritative Browser Authentication State Certificate
- * VERSION: v1.13.0-THREE-PROFILE-SESSION-RECOVERY-CERT
+ * VERSION: v1.14.0-MFA-PROVIDER-RECOVERY-CERT
+ * CHANGELOG: v1.14.0-MFA-PROVIDER-RECOVERY-CERT verifies provider outage retains only the pending challenge without token or authenticated session; a user may submit a fresh factor after recovery.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Proves exact discovery transport, MFA reconciliation projection,
  *          QR suppression, and durable-session transition in the browser.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/tests/contexts/authContext.authoritative.test.jsx
  * COLLABORATION / OWNERSHIP: AuthProvider and the Python EOS auth router.
  * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v1.13.0-THREE-PROFILE-SESSION-RECOVERY-CERT certifies separately filtered Owner/HR options, exact MFA admission, full Owner-Director-Manager-Owner session turnover, no pre-MFA bearer and fail-closed missing Owner capacity.
+ * CHANGELOG: v1.14.0-MFA-PROVIDER-RECOVERY-CERT certifies separately filtered Owner/HR options, exact MFA admission, full Owner-Director-Manager-Owner session turnover, no pre-MFA bearer and fail-closed missing Owner capacity.
  * CHANGELOG: 2026-11-27 v1.12.1-CROSS-TENANT-HR-PROMOTION-DENIAL tests both wrong-role and foreign-tenant EOS readbacks cannot promote an MFA candidate session.
  * CHANGELOG: 2026-11-27 v1.12.0-GLOBAL-HR-CAPACITY-SESSION-CERT certifies EOS-listed HR-capacity selection, MFA-bound admission, exact tenant/capacity readback and rejected role substitution.
  * CHANGELOG: 2026-11-15 v1.11.0-ACCOUNT-EMAIL-PROVENANCE-CERT proves account-only workspaceEmail is EOS sourced while legacy authenticated email compatibility remains unchanged.
@@ -404,6 +405,30 @@ describe('authoritative authentication state machine', () => {
     });
     expect(screen.getByTestId('authenticated')).toHaveTextContent('false');
     expect(window.localStorage.getItem('wilsy_auth_token')).toBeNull();
+  });
+
+  it('retains an unconsumed MFA challenge on explicit provider outage without authenticating', async () => {
+    const unavailable = Object.assign(new Error('provider unavailable'), {
+      response: {status:503,data:{detail:'GLOBAL_MFA_PROVIDER_CREDENTIALS_UNAVAILABLE'}},
+    });
+    api.post.mockResolvedValueOnce({data:{
+      status:AUTH_STATES.MFA_REQUIRED, scope:'SYSTEM',
+      mfa_challenge:'sysmfa_pending-provider-recovery', workspace_id:'SYSTEM_SERVICES',
+    }}).mockRejectedValueOnce(unavailable).mockRejectedValueOnce(unavailable);
+    renderHarness();
+    fireEvent.click(screen.getByRole('button',{name:'login-without-discovery'}));
+    await waitFor(()=>expect(screen.getByTestId('stage')).toHaveTextContent(AUTH_STATES.MFA_REQUIRED));
+    fireEvent.click(screen.getByRole('button',{name:'verify'}));
+    await waitFor(()=>expect(screen.getByTestId('error')).toHaveTextContent('Identity verification service unavailable'));
+    expect(screen.getByTestId('stage')).toHaveTextContent(AUTH_STATES.MFA_REQUIRED);
+    expect(screen.getByTestId('authenticated')).toHaveTextContent('false');
+    expect(window.localStorage.getItem('wilsy_auth_token')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'verify'}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledTimes(3));
+    expect(api.post).toHaveBeenNthCalledWith(3,'/auth/global/verify-mfa',{
+      mfa_challenge:'sysmfa_pending-provider-recovery',code:'123456',
+    });
+    expect(api.get).not.toHaveBeenCalled();
   });
 
   it('promotes a membership-free SYSTEM principal only after global MFA and EOS workspace revalidation', async () => {
@@ -1295,7 +1320,7 @@ describe('authoritative authentication state machine', () => {
 
 /**
  * ARTIFACT: client/tests/contexts/authContext.authoritative.test.jsx
- * VERSION: v1.13.0-THREE-PROFILE-SESSION-RECOVERY-CERT
+ * VERSION: v1.14.0-MFA-PROVIDER-RECOVERY-CERT
  * AUTHORITY BOUNDARY: deterministic browser projection certificate only; D21B8 branding, workspace principal names and Legal permission provenance are presentation-only and never browser authorization authority
  * CHANGELOG: v1.8.0-CURRENT-CANDIDATE-BEARER-CERT proves explicit bearer routing and
  * abort/currentness while rejecting an unverified MFA candidate as browser

@@ -1,15 +1,16 @@
 /**
  * TITLE: WILSY OS MFA Challenge
  * WILSY OS — MFA CHALLENGE AND FIRST-TIME ENROLLMENT
- * VERSION: v30.2.0-HR-CAPACITY-POST-MFA-ROUTING
+ * VERSION: v30.3.0-MFA-PROVIDER-RECOVERY-GUIDANCE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the server-issued MFA state and submits one six-digit OTP
  *          without exposing existing secrets or using page reload navigation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/auth/SovereignMfaPortal.jsx
  * COLLABORATION / OWNERSHIP: authContext owns challenge/session state; Python
  *                            EOS auth_router validates and durably enrolls MFA.
- * CERTIFICATION / UPDATE DATE: 2026-11-27
- * CHANGELOG: v30.2.0-HR-CAPACITY-POST-MFA-ROUTING returns a verified Global Principal HR capacity session directly to its EOS-owned workspace rather than a legacy covenant redirect; no session or IAM authority is minted in the UI.
+ * CERTIFICATION / UPDATE DATE: 2026-12-10
+ * CHANGELOG: v30.3.0-MFA-PROVIDER-RECOVERY-GUIDANCE maps explicit provider unavailability to actionable recovery, clears the attempted code, and distinguishes verification progress from credential rejection without weakening session authority.
+ * HISTORICAL CHANGELOG: v30.2.0-HR-CAPACITY-POST-MFA-ROUTING returns a verified Global Principal HR capacity session directly to its EOS-owned workspace rather than a legacy covenant redirect; no session or IAM authority is minted in the UI.
  * CHANGELOG: v30.1.1-OFFICIAL-SQUARE-BRAND uses the same official
  * square platform mark. Credential, discovery, MFA and customer identity
  * contracts are preserved; no client-owned authentication authority is added.
@@ -86,7 +87,17 @@ export default function SovereignMfaPortal({ onVerificationSuccess }) {
       navigate(verifiedHrCapacity || result.user?.systemServicesWorkspace || result.user?.hasSignedCovenant
         ? '/' : '/covenant', { replace: true });
     } catch (verificationError) {
-      setError(verificationError?.response?.data?.detail || verificationError?.response?.data?.message || verificationError.message || 'Identity verification failed.');
+      const detail = verificationError?.response?.data?.detail;
+      if (verificationError?.response?.status === 503
+          && ['GLOBAL_MFA_PROVIDER_CREDENTIALS_UNAVAILABLE','GLOBAL_MFA_KEY_SERVICE_UNAVAILABLE'].includes(detail)) {
+        setOtp('');
+        const localOperator = import.meta.env.DEV && ['localhost','127.0.0.1'].includes(window.location.hostname);
+        setError(detail === 'GLOBAL_MFA_PROVIDER_CREDENTIALS_UNAVAILABLE' && localOperator
+          ? 'MFA provider credentials unavailable. Renew the configured AWS login, verify the EOS role, then enter a fresh authenticator code. No session was issued.'
+          : 'Identity verification service unavailable. Contact your administrator, then enter a fresh authenticator code. No session was issued.');
+      } else {
+        setError(detail || verificationError?.response?.data?.message || verificationError.message || 'Identity verification failed.');
+      }
     }
   };
 
@@ -106,7 +117,7 @@ export default function SovereignMfaPortal({ onVerificationSuccess }) {
             <label htmlFor="mfa-code" style={labelStyle}>Six-digit code</label>
             <input id="mfa-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength="6" style={otpStyle} required />
             {(error || authError) && <div role="alert" style={errorStyle}><AlertCircle size={16} /><span>{error || authError}</span></div>}
-            <button type="submit" disabled={loading || otp.length !== 6} style={buttonStyle}>{loading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}<span>{setup ? 'Confirm enrollment' : 'Verify identity'}</span></button>
+            <button type="submit" aria-busy={loading} disabled={loading || otp.length !== 6} style={buttonStyle}>{loading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}<span>{loading ? 'Verifying identity…' : setup ? 'Confirm enrollment' : 'Verify identity'}</span></button>
           </form>
         )}
         <button type="button" onClick={() => navigate('/login', { replace: true })} style={backButtonStyle}><ArrowLeft size={16} /> Back to sign in</button>
@@ -282,7 +293,7 @@ const errorStyle = {
 
 /**
  * ARTIFACT: client/src/components/auth/SovereignMfaPortal.jsx
- * VERSION: v30.2.0-HR-CAPACITY-POST-MFA-ROUTING
+ * VERSION: v30.3.0-MFA-PROVIDER-RECOVERY-GUIDANCE
  * AUTHORITY BOUNDARY: MFA presentation and transport only
  * TENANT POSTURE: no tenant or enrollment state is inferred locally
  * FAIL-CLOSED POSTURE: invalid challenge state redirects to sign-in

@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.34.0-HR-CONSENT-READINESS-TRANSPORT
+ * VERSION: v1.37.0-CALENDAR-EVENT-COMMAND
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +8,9 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
+ * CHANGELOG: v1.37.0-CALENDAR-EVENT-COMMAND adds validated current-interview calendar creation intent transport, with durable idempotency and exact job readback.
+ * HISTORICAL CHANGELOG: v1.36.2-DURABLE-SCREENING-REVIEWER-TRANSPORT validates the exact durable principal name source in the bounded EOS screening identity projection.
+ * HISTORICAL CHANGELOG: v1.36.0-SOURCE-OWNED-SCREENING-IDENTITY routes only the exact local synthetic tenant's candidate evidence binary PUT/GET via a validated loopback sidecar manifest, preserving existing bearer transport and leaving every candidate stage and actual tenant on canonical EOS.\n * HISTORICAL CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
  * HISTORICAL CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
@@ -1018,6 +1020,41 @@ export const revokeHiringCalendarConnection = async (
   return row;
 };
 
+/**
+ * @description Queue calendar creation only through existing authenticated EOS.
+ * The returned job is not evidence of provider execution or invitation delivery.
+ */
+export const queueHiringInterviewCalendarEvent = async (
+  candidateId, interviewId, revision, connection, tenantId, idempotencyKey,
+) => {
+  const tenant = requireTenantScope(tenantId);
+  const key = requireHiringIdempotencyKey(idempotencyKey);
+  if (!candidateId || !/^IVS-[A-F0-9]{32}$/.test(interviewId || '')
+    || !Number.isSafeInteger(revision) || revision < 1
+    || connection?.tenant_id !== tenant || connection?.status !== 'ACTIVE'
+    || !/^CCN-[A-F0-9]{32}$/.test(connection?.connection_id || '')
+    || !Number.isSafeInteger(connection?.revision) || connection.revision < 1) {
+    throw createHrTransportError('HR_CALENDAR_COMMAND_INVALID', 422);
+  }
+  const response = await api.post(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/calendar-events`,
+    {expected_interview_revision:revision,connection_id:connection.connection_id,
+      connection_revision:connection.revision},
+    {headers:{'X-Tenant-ID':tenant,'Idempotency-Key':key}},
+  );
+  const row=response?.data;
+  if(!row || row.tenant_id!==tenant || row.interview_id!==interviewId
+    || row.interview_revision!==revision || row.connection_id!==connection.connection_id
+    || row.connection_revision!==connection.revision || row.provider!==connection.provider
+    || row.action!=='CREATE' || !/^CJ-[A-F0-9]{32}$/.test(row.job_id||'')
+    || !['QUEUED','IN_FLIGHT','PROVIDER_VERIFIED','UNCERTAIN'].includes(row.status)
+    || !Number.isSafeInteger(row.revision) || row.revision<1
+    || (row.status==='PROVIDER_VERIFIED' && !row.provider_event_id)) {
+    throw createHrTransportError('HR_CALENDAR_COMMAND_READBACK_INVALID',502);
+  }
+  return row;
+};
+
 export const getHiringInterviewCalendarEvents = async (candidateId, interviewId, tenantId) => {
   const tenant = requireTenantScope(tenantId);
   if (!/^IVS-[A-F0-9]{32}$/.test(interviewId || '') || !candidateId) {
@@ -1381,6 +1418,59 @@ export const transitionHiringCandidate = (candidateId, data, tenantId, idempoten
  * @returns {Promise<Object>} EOS custody receipt that remains unverified until exact-version readback.
  * @throws {Error} On invalid metadata, tenant denial, uncertain upload, provider failure or malformed receipt.
  */
+/**
+ * Resolve an explicit local synthetic evidence bridge without touching the
+ * original applicant-encryption EOS process. The bridge is published by an
+ * operator after independently validating the original synthetic session.
+ * The normal tenant receives the original EOS route, never this exception.
+ */
+const resolveIsolatedCandidateEvidenceTransport = async (tenantId) => {
+  if (
+    typeof window === 'undefined'
+    || window.location.protocol !== 'http:'
+    || window.location.hostname !== '127.0.0.1'
+    || !/^browser-tenant-[a-f0-9]{32}$/.test(tenantId)
+  ) return null;
+  let response;
+  try {
+    response = await fetch('/wilsy-isolated-candidate-evidence-bridge.json', {
+      cache:'no-store', credentials:'omit', redirect:'error', headers:{Accept:'application/json'},
+    });
+  } catch (_) {
+    return null;
+  }
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw createHrTransportError('HR_ISOLATED_EVIDENCE_BRIDGE_UNAVAILABLE',503);
+  }
+  let manifest;
+  try { manifest = await response.json(); }
+  catch (_) {
+    throw createHrTransportError('HR_ISOLATED_EVIDENCE_BRIDGE_INVALID',503);
+  }
+  const origin = typeof manifest?.origin === 'string' ? manifest.origin : '';
+  let parsed;
+  try { parsed = new URL(origin); }
+  catch (_) {
+    throw createHrTransportError('HR_ISOLATED_EVIDENCE_BRIDGE_INVALID',503);
+  }
+  if (
+    manifest?.schema !== 'WILSY-ISOLATED-HR-EVIDENCE-BRIDGE/V1'
+    || manifest.tenant_id !== tenantId
+    || manifest.vite_origin !== window.location.origin
+    || parsed.protocol !== 'http:' || parsed.hostname !== '127.0.0.1'
+    || !/^[0-9]+$/.test(parsed.port)
+    || Number(parsed.port) < 1024 || Number(parsed.port) > 65535
+    || parsed.origin === window.location.origin
+    || parsed.username || parsed.password
+    || parsed.pathname !== '/' || parsed.search || parsed.hash
+    || origin !== parsed.origin
+  ) {
+    throw createHrTransportError('HR_ISOLATED_EVIDENCE_BRIDGE_SCOPE_MISMATCH',503);
+  }
+  return {baseURL: parsed.origin+'/api',withCredentials:false};
+};
+
 export const uploadHiringCandidateEvidence = async (
   candidateId, evidenceId, evidenceVersionId, file, metadata, tenantId,
 ) => {
@@ -1411,7 +1501,9 @@ export const uploadHiringCandidateEvidence = async (
   }
   const endpoint = `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/evidence/${encodeURIComponent(evidenceId)}/${encodeURIComponent(evidenceVersionId)}`;
   try {
+    const sidecar = await resolveIsolatedCandidateEvidenceTransport(scopedTenantId);
     const response = await api.put(endpoint, file, {
+      ...(sidecar || {}),
       headers: {
         'X-Tenant-ID': scopedTenantId,
         'Content-Type': mediaType,
@@ -1458,6 +1550,35 @@ export const uploadHiringCandidateEvidence = async (
  * @returns {Promise<{blob:Blob,contentDigestSha3_512:string,contentLength:number}>} Authenticated binary readback and EOS digest metadata.
  * @throws {Error} On denial, unavailable storage, malformed response, invalid digest or size mismatch.
  */
+/**
+ * Read a single protected candidate name and current reviewer name from EOS.
+ * PII is never sourced from client form fields, applicant queue or local cache.
+ * Dedicated IAM permission and exact candidate + tenant scope are mandatory.
+ */
+export const getHiringScreeningIdentity = async (candidateId, tenantId) => {
+  const scopedTenantId = requireTenantScope(tenantId);
+  if (typeof candidateId !== 'string' ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(candidateId)) {
+    throw createHrTransportError('HR_SCREENING_CANDIDATE_ID_INVALID', 400);
+  }
+  const response = await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/screening-identity`,
+    {headers:{'X-Tenant-ID':scopedTenantId},disableSourceBackoff:true},
+  );
+  const value=response?.data;
+  if (!value || value.tenant_id!==scopedTenantId
+      || value.candidate_id!==candidateId
+      || value.candidate_name_source!=='EOS_PROTECTED_APPLICANT_PROFILE'
+      || value.reviewer_name_source!=='EOS_DURABLE_PRINCIPAL_PROFILE'
+      || typeof value.candidate_given_name!=='string' || !value.candidate_given_name.trim()
+      || typeof value.candidate_family_name!=='string' || !value.candidate_family_name.trim()
+      || typeof value.reviewer_display_name!=='string' || !value.reviewer_display_name.trim()
+      || typeof value.reviewer_principal_id!=='string' || !value.reviewer_principal_id.trim()) {
+    throw createHrTransportError('HR_SCREENING_IDENTITY_SOURCE_INVALID',502);
+  }
+  return value;
+};
+
 export const readHiringCandidateEvidence = async (
   candidateId, evidenceId, evidenceVersionId, tenantId,
 ) => {
@@ -1469,9 +1590,10 @@ export const readHiringCandidateEvidence = async (
     }
   }
   try {
+    const sidecar = await resolveIsolatedCandidateEvidenceTransport(scopedTenantId);
     const response = await api.get(
       `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/evidence/${encodeURIComponent(evidenceId)}/${encodeURIComponent(evidenceVersionId)}`,
-      { responseType: 'blob', headers: { 'X-Tenant-ID': scopedTenantId } },
+      { ...(sidecar || {}), responseType: 'blob', headers: { 'X-Tenant-ID': scopedTenantId } },
     );
     const blob = response?.data;
     const headers = response?.headers;
@@ -1970,6 +2092,7 @@ export default {
   transitionHiringCandidate,
   uploadHiringCandidateEvidence,
   readHiringCandidateEvidence,
+  getHiringScreeningIdentity,
   createHiringOnboardingPreparation,
   getHiringOnboardingPreparation,
   confirmHiringOnboardingTask,
@@ -2007,7 +2130,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.34.0-HR-CONSENT-READINESS-TRANSPORT
+ * VERSION: v1.37.0-CALENDAR-EVENT-COMMAND
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.

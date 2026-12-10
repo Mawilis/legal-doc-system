@@ -1,6 +1,9 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION
+ * VERSION: v1.34.0-DRAFT-HANDOFF
+ * CHANGELOG: v1.34.0-DRAFT-HANDOFF verifies compact draft handoff and editable scheduling reasons without automatic transition.
+ * HISTORICAL CHANGELOG: v1.33.0-COMPACT-SCHEDULER verifies compact verified assessment status and actionable draft validation while retaining booking authority.
+ * HISTORICAL CHANGELOG: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH verifies source-backed missing-plan guidance and approved-plan refresh without a booking write.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts existing interview actions precede secondary tools and the redundant sessions header is not rendered; preserves separate create/refresh actions and authoritative source commands.
@@ -9,8 +12,9 @@
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION checks enrollment readback and candidate-owned consent instruction separately, preserving a disabled invitation queue and no POST without expecting obsolete combined prose.
+ * CERTIFICATION / UPDATE DATE: 2026-12-10
+ * CHANGELOG: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH verifies compact missing-plan guidance, no false linked-plan claim, and recovery by refreshing approved standards without a booking write.
+ * HISTORICAL CHANGELOG: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION checks enrollment readback and candidate-owned consent instruction separately, preserving a disabled invitation queue and no POST without expecting obsolete combined prose.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts a required reason, stage-aware concise copy, hidden audit prose and unchanged disabled scheduling gate, replacing obsolete verbose-copy expectations.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE tests governed candidate portal access readback and correct semantic text states, without weakening consent and provider delivery boundaries.\n * HISTORICAL CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS waits for both independent EOS invitation status and consent-readiness responses before testing enabled queue, without skipping either authority.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE provides exact tenant/readiness mock for queue and verifies missing candidate opt-in suppresses the HR queue command before HTTP 409 while preserving other interview lifecycle tests.
@@ -279,7 +283,9 @@ describe('HR19 frozen source-assessment booking',()=>{
   it('sends the exact approved plan ID and immutable digest in a real booking command',async()=>{
     mount();
     expect(await screen.findByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
-    expect(screen.getByText(/Approved standard · Version 1 · Source verified/)).toBeInTheDocument();
+    expect(screen.getByText('Assessment verified · Version 1')).toHaveAttribute('data-draft-tone','success');
+    expect(screen.getByText('Choose a future start and end time (maximum 8 hours).')).toHaveAttribute('data-draft-tone','attention');
+    expect(screen.getByRole('button',{name:'Save interview draft'})).toBeDisabled();
     expect(screen.queryByLabelText(/^EOS-approved interview assessment plan/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^Start ·/),{
       target:{value:'2027-01-10T09:00'},
@@ -435,7 +441,8 @@ describe('HR19 frozen source-assessment booking',()=>{
     const open=await screen.findByRole('button',{name:'Schedule interview'});
     fireEvent.click(open);
     const blocked=await screen.findByRole('status',{name:'Scheduling prerequisites'});
-    expect(blocked).toHaveTextContent('Not ready to schedule');
+    expect(blocked).toHaveTextContent('Required before scheduling');
+    expect(blocked).toHaveAttribute('data-draft-tone','attention');
     expect(blocked).toHaveTextContent('enter an approved physical location');
     expect(blocked).toHaveTextContent('explain why the interview is ready');
     const confirm=screen.getByRole('button',{name:'Confirm interview schedule'});
@@ -446,6 +453,9 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(location).toHaveFocus();
     fireEvent.change(location,{target:{value:'Approved on-site interview room'}});
     expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Suggested scheduling reason'),{target:{value:'Approved interview standard reviewed; schedule the next recruitment assessment.'}});
+    expect(screen.getByRole('textbox',{name:'Action reason'})).toHaveValue('Approved interview standard reviewed; schedule the next recruitment assessment.');
+    expect(service.transitionHiringInterviewSession).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole('textbox',{name:'Action reason'}),{
       target:{value:'Approved assessment and meeting arrangements have been independently confirmed.'},
     });
@@ -482,9 +492,9 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(success).toHaveTextContent('Draft saved and verified in EOS');
     expect(success).toHaveTextContent('Not yet scheduled');
     expect(success).toHaveTextContent('No calendar invitation sent');
-    expect(success).toHaveTextContent('Confirm interview schedule');
-    expect(success).toHaveStyle({border:'2px solid #15803d',background:'#ecfdf3'});
-    expect(screen.getByText('DRAFT')).toBeInTheDocument();
+    expect(within(success).getByText('Draft saved and verified in EOS')).toHaveAttribute('data-draft-tone','success');
+    expect(within(success).getByText(/Not yet scheduled/)).toHaveAttribute('data-draft-tone','attention');
+    expect(screen.getByText('Draft',{exact:true})).toBeInTheDocument();
     expect(service.transitionHiringInterviewSession).not.toHaveBeenCalled();
   });
 
@@ -719,7 +729,12 @@ describe('HR19 frozen source-assessment booking',()=>{
     render(<HrInterviewOperationsWorkspace tenantId={tenant}
       principalId="manager-A" scopeKey="TENANT-A:manager-A"
       candidate={candidate} onOpenStandards={onOpenStandards}/>);
-    await screen.findByText('Approve the interview standard before scheduling');
+    const guidance=await screen.findByText('Approved interview standards required');
+    expect(guidance).toHaveAttribute('data-wilsy-status-family','attention');
+    expect(screen.getByText('Prepare role-specific criteria and obtain authorized approval before scheduling.')).toHaveAttribute('data-wilsy-status-family','attention');
+    expect(screen.getByRole('heading',{name:'Interview preparation'})).toBeInTheDocument();
+    expect(screen.queryByText(/approved role assessment is already linked/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Close scheduler'})).not.toBeInTheDocument();
     expect(screen.getByRole('region',{name:'Interview booking prerequisite'})).toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Save interview draft'})).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^EOS-approved interview assessment plan/)).not.toBeInTheDocument();
@@ -727,10 +742,24 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(onOpenStandards).toHaveBeenCalledTimes(1);
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
   });
+
+  it('refreshes the exact requisition standards and enables scheduling only after approved readback',async()=>{
+    service.getHiringInterviewPlans.mockResolvedValue([]);
+    mount();
+    await screen.findByText('Approved interview standards required');
+    expect(screen.queryByRole('button',{name:'Save interview draft'})).not.toBeInTheDocument();
+    service.getHiringInterviewPlans.mockResolvedValue([plan]);
+    fireEvent.click(screen.getByRole('button',{name:'Refresh interviews'}));
+    expect(await screen.findByRole('heading',{name:'Create interview draft'})).toBeInTheDocument();
+    expect(screen.queryByText('Approved interview standards required')).not.toBeInTheDocument();
+    expect(service.getHiringInterviewPlans).toHaveBeenCalledWith(candidate.requisition_id,tenant);
+    expect(service.getHiringInterviewPlans).toHaveBeenCalledTimes(2);
+    expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
+  });
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION
+ * VERSION: v1.34.0-DRAFT-HANDOFF
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.

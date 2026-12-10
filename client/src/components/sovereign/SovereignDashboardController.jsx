@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Sovereign Dashboard Controller
- * VERSION: v19.5.1-FOUNDER-FLOATING-NAV-DEDUPLICATION
+ * VERSION: v19.6.0-ACCESSIBLE-WORKSPACE-LOADING
  * AUTHORITY: Authenticated client dashboard routing and presentation composition.
  * EPITOME: Resolves authenticated WILSY company owners into the EOS-selected
  *          Headquarters workspace while preserving customer tenant routing.
@@ -19,7 +19,8 @@
  *                            Python EOS owns authorization and Legal Operations
  *                            truth; dashboard components own presentation only.
  * CERTIFICATION / UPDATE DATE: 2026-11-24
- * CHANGELOG: v19.5.1-FOUNDER-FLOATING-NAV-DEDUPLICATION suppresses the duplicate fixed My Work navigation control only for canonical Founder employer workspaces now served by the profile switcher; other tenant navigation remains unchanged, and EOS/IAM are untouched.
+ * CHANGELOG: v19.6.0-ACCESSIBLE-WORKSPACE-LOADING replaces the black gold full-screen shard fallback with readable bounded workspace-loading feedback and slow-load recovery, without bypassing EOS admission.
+ * HISTORICAL CHANGELOG: v19.5.1-FOUNDER-FLOATING-NAV-DEDUPLICATION suppresses the duplicate fixed My Work navigation control only for canonical Founder employer workspaces now served by the profile switcher; other tenant navigation remains unchanged, and EOS/IAM are untouched.
  * CHANGELOG: v19.5.0-SINGLE-LIVE-MODULE-MANIFEST-READ defers the
  *            initial independently authorized module-manifest GET by one
  *            microtask, so development effect replay does not send and discard
@@ -115,6 +116,24 @@ import WilsyGlobalCommandSearch from './WilsyGlobalCommandSearch';
  * 🏛️ COMMAND CENTER SHARDS
  * Lazily loaded to keep the founder path lean and align code-splitting with institutional security.
  */
+function WorkspaceLoadingFeedback({label}) {
+  const [slow,setSlow] = useState(false);
+  useEffect(() => {
+    const handle = setTimeout(() => setSlow(true), 10000);
+    return () => clearTimeout(handle);
+  }, []);
+  return <section role="status" aria-live="polite" aria-busy="true"
+    style={{margin:16,padding:16,display:'grid',gap:8,background:'#f8fafc',color:'#172b46',border:'1px solid #cbd5e1',borderRadius:8}}>
+    <div style={{display:'flex',alignItems:'center',gap:8,fontSize:14,fontWeight:700}}>
+      <Loader2 size={18} className="animate-spin motion-reduce:animate-none" aria-hidden="true"/>
+      Loading {label || 'your workspace'}…
+    </div>
+    <p style={{margin:0,fontSize:13,color:'#334155'}}>{slow
+      ? 'Workspace loading is taking longer than expected. No business action has been issued.'
+      : 'Preparing the selected workspace. Your access remains governed by EOS.'}</p>
+  </section>;
+}
+
 const FounderDashboard = React.lazy(() => import('./FounderDashboard'));
 const GeneralDashboard = React.lazy(() => import('./GeneralDashboard'));
 const WilsyHeadquartersWorkspace = React.lazy(() => import('../workspaces/WilsyHeadquartersWorkspace.jsx'));
@@ -1436,12 +1455,7 @@ const SovereignDashboardController = ({ user: propUser, onLogout, initialWorkspa
   return (
     <Suspense
       fallback={
-        <div className="h-screen bg-black flex flex-col items-center justify-center">
-          <Loader2 className="w-12 h-12 text-[#D4AF37] animate-spin mb-6" />
-          <p className="text-[#D4AF37] font-mono text-xs tracking-[0.3em] uppercase animate-pulse">
-            Hydrating Sovereign Command Center...
-          </p>
-        </div>
+        <WorkspaceLoadingFeedback label={dashboardLabel}/>
       }
     >
       {kernelDegraded && (
@@ -1510,7 +1524,7 @@ export default SovereignDashboardController;
 
 /**
  * ARTIFACT: SovereignDashboardController.jsx
- * VERSION: v19.5.1-FOUNDER-FLOATING-NAV-DEDUPLICATION
+ * VERSION: v19.6.0-ACCESSIBLE-WORKSPACE-LOADING
  * AUTHORITY BOUNDARY: authenticated client dashboard routing and presentation composition only
  * TENANT POSTURE: EOS workspace projection selects Headquarters only for the canonical WILSY company tenant; APIs independently enforce tenant IAM
  * FAIL-CLOSED POSTURE: unknown workspaces do not manufacture access or cross-role fallback

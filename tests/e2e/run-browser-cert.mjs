@@ -5,18 +5,18 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET
+ * VERSION: v1.20.6-MANAGED-STOP-PIPE-RELEASE
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
- * ABSOLUTE CANONICAL PATH:
- *   /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
- * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
- * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
+ * CERTIFICATION / UPDATE DATE: 2026-12-09
+ * CHANGELOG: v1.20.6-MANAGED-STOP-PIPE-RELEASE releases the managed runner's owned stop pipe after the explicit stop instruction, allowing normal process exit after child and database cleanup even while the controller retains its write end; no readiness or IAM gate changes.
+ * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
+ * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
+ * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
  * CHANGELOG: v1.18.0-HQ-MANAGED-ENGINEERING-PORTS selects a free EOS port for Founder-triggered disposable browser certification, not only terminal interactive testing; retains separate independent Vite/Mongo services, existing exact-scope fixture/readback and unconditional cleanup.
  * CHANGELOG: v1.17.0-ISOLATED-EOS-EPHEMERAL-PORT selects a fresh loopback EOS port for explicitly isolated Engineering sessions rather than hardcoding 19095; preserves exact optional non-Engineering EOS port with occupied-port failure and uses that selected port for startup, proxy, preflights and bounded cleanup.
  * CHANGELOG: v1.16.0-INTERACTIVE-ENGINEERING-LAB permits an exact isolated Engineering fixture to remain available in a separate authenticated manual Chromium window after automated browser checks, with bounded evidence, prompt-driven exit and existing unconditional cleanup; no live tenant access.
@@ -73,8 +73,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains exclusive.
  */
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { prepareScreeningEntry } from './engineering-hr-screening-fixture.mjs';
 import { createConnection, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
 import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
@@ -91,9 +92,29 @@ const python = process.env.BROWSER_CERT_PYTHON
 const fixture = join(repo, 'tests/e2e/browser_cert_fixture.py');
 const scopeVerifier = join(repo, 'tests/e2e/browser_cert_scope_verify.py');
 const interactiveEngineering = process.env.WILSY_ENGINEERING_INTERACTIVE === '1';
-const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
-  && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated';
+const standaloneHrPractice = process.env.WILSY_ENGINEERING_STANDALONE_HR === '1';
+// The bounded HQ route-smoke command also uses the managed flag solely for
+// dynamic ports. It has no practice descriptor and must not wait for stdin.
 const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE || '';
+const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
+  && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated'
+  && Boolean(managedDescriptor) && !standaloneHrPractice;
+const isolatedHrPractice = managedHrPractice || (standaloneHrPractice
+  && process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
+  && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated');
+const prepareScreening = process.env.WILSY_ENGINEERING_PREPARE_SCREENING === '1';
+if (prepareScreening && !managedHrPractice) throw new Error('ENGINEERING_SCREENING_FIXTURE_SCOPE_DENIED');
+if (managedDescriptor && !managedHrPractice) {
+  throw new Error('BROWSER_CERT_MANAGED_DESCRIPTOR_SCOPE_DENIED');
+}
+if (standaloneHrPractice && (!isolatedHrPractice || !interactiveEngineering
+  || process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE
+  || process.env.ENV !== 'test' || process.env.WILSY_ENV !== 'test'
+  || !process.stdin.isTTY || !process.stdout.isTTY
+  || process.argv.slice(2).length !== 1
+  || process.argv[2] !== 'tests/e2e/engineering-tenant-isolation.browser.spec.js')) {
+  throw new Error('BROWSER_CERT_STANDALONE_HR_SCOPE_DENIED');
+}
 const companyDocumentSuite = process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/company-operating-documents.browser.spec.js';
 const playwright = join(repo, 'node_modules/.bin/playwright');
@@ -160,10 +181,13 @@ const environment = {
   // operator's real history key or expose this random value in test output.
   WILSY_AI_HISTORY_KEY_B64: randomBytes(32).toString('base64'),
   // Never delegate developer AWS credentials into this disposable company.
-  // Only managed HR exercises receive the process-ephemeral, context-bound
+  // Only managed HR exercises receive the database-bound, restart-stable
   // AES-GCM adapter. Real/company and other browser suites keep KMS fail-closed.
-  ...(managedHrPractice ? {
+  ...(isolatedHrPractice ? {
     WILSY_HR_APPLICANT_KMS_PROVIDER: 'ISOLATED_AESGCM',
+    WILSY_HR_APPLICANT_KEY_FILE: process.env.WILSY_HR_APPLICANT_KEY_FILE || '',
+    WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER: 'ISOLATED_AESGCM_MONGO',
+    WILSY_HR_EVIDENCE_KEY_FILE: process.env.WILSY_HR_EVIDENCE_KEY_FILE || '',
     WILSY_ENV: 'test',
   } : {}),
   WILSY_PLATFORM_WORKFORCE_SCOPE_ID: 'browser-cert-platform-workforce',
@@ -171,6 +195,27 @@ const environment = {
   WILSY_KENNEL_DB_TLS: '0',
   PYTHONPATH: [repo, process.env.PYTHONPATH].filter(Boolean).join(':'),
 };
+
+if (isolatedHrPractice) {
+  // The trusted shell launcher owns creation for a new database. This runner
+  // only checks existing custody, never provisions or replaces a missing key.
+  const keyCheck = spawnSync(python, [
+    '-c',
+    [
+      'import hmac, os',
+      'from pathlib import Path',
+      'from tools.eos.engineering.isolated_applicant_kms import read_isolated_applicant_key',
+      'from tools.eos.engineering.isolated_candidate_evidence_storage import read_local_key',
+      'applicant = Path(os.environ["WILSY_HR_APPLICANT_KEY_FILE"])',
+      'evidence = Path(os.environ["WILSY_HR_EVIDENCE_KEY_FILE"])',
+      'assert evidence == applicant.with_name(applicant.stem + ".evidence.key")',
+      'assert not hmac.compare_digest(read_isolated_applicant_key(), read_local_key(str(evidence)))',
+    ].join('\n'),
+  ], { cwd: repo, env: environment, stdio: 'ignore', timeout: 10000 });
+  if (keyCheck.error || keyCheck.status !== 0) {
+    throw new Error('BROWSER_CERT_MANAGED_DUAL_KEY_CUSTODY_UNVERIFIED');
+  }
+}
 
 const ownedProcesses = [];
 let shutdownInProgress = false;
@@ -727,6 +772,8 @@ try {
     .replaceAll('http://localhost:9095', eosBaseUrl)
     .replaceAll('http://127.0.0.1:9095', eosBaseUrl);
   if (managedHrPractice) {
+    if (!configuredVite.includes('open: true,')) throw new Error('ENGINEERING_HR_VITE_OPEN_SETTING_UNVERIFIED');
+    configuredVite = configuredVite.replace('open: true,', 'open: false,');
     // This bootstrapping endpoint exists only in a throwaway Vite config, never
     // the normal or deployed frontend. Tokens arrive only via origin-checked
     // postMessage from the authenticated local Founder HQ.
@@ -885,11 +932,47 @@ if(window.parent===window){
       }
       actors[key] = { access_token:actor.access_token, principal_id:actor.principal_id };
     }
+    // Prove the actual mounted source through the same Vite origin used by
+    // the HQ iframe. A generic FastAPI 404 is not a governed missing candidate.
+    // This is a read-only route/custody admission check, not name decryption
+    // or a completed screening journey certificate.
+    const practiceOrigin = 'http://127.0.0.1:' + vitePort;
+    const headers = {
+      Authorization: 'Bearer ' + actors.hr_manager.access_token,
+      'X-Tenant-ID': state.tenant_id, Accept: 'application/json',
+    };
+    const readinessResponse = await fetch(practiceOrigin + '/api/hr/hiring/profiles/readiness', {
+      headers, redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    const readiness = await readinessResponse.json();
+    if (readinessResponse.status !== 200 || readiness.state !== 'CONFIGURED_UNVERIFIED'
+        || readiness.encryption_verified !== false) {
+      throw new Error('ENGINEERING_HR_APPLICANT_CUSTODY_PREFLIGHT_DENIED');
+    }
+    const nonexistent = 'CND-' + randomBytes(16).toString('hex').toUpperCase();
+    const identityResponse = await fetch(practiceOrigin + '/api/hr/hiring/candidates/'
+      + nonexistent + '/screening-identity', {
+      headers, redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    const identityResult = await identityResponse.json();
+    if (identityResponse.status !== 404 || identityResult.detail !== 'HIRING_CANDIDATE_NOT_FOUND') {
+      const sourceCode = [identityResult?.detail, identityResult?.error_code]
+        .find(value => typeof value === 'string' && SAFE_DIAGNOSTIC_CODE.test(value)) || 'NO_STRUCTURED_CODE';
+      throw new Error('ENGINEERING_HR_PROTECTED_IDENTITY_ROUTE_UNVERIFIED_HTTP_'
+        + identityResponse.status + '_' + sourceCode);
+    }
+    console.info('[ENGINEERING-HR-PRACTICE] protected_identity_route=verified scope=read_only');
+    const screeningEntry = prepareScreening ? await prepareScreeningEntry({
+      origin:practiceOrigin, tenant:state.tenant_id, actors, environment,
+    }) : null;
+    if (screeningEntry) console.info('[ENGINEERING-HR-PRACTICE] SCREENING_ENTRY_VERIFIED; SCREENING_DECISION_RECORDED=false');
     const descriptor = {
       schema:'WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1',
       scope:'DISPOSABLE_HR_BUSINESS_ONLY',
       origin:'http://127.0.0.1:'+vitePort,
       tenant_id:state.tenant_id,
+      protected_identity_route_verified:true,
+      ...(screeningEntry ? {screening_entry:screeningEntry} : {}),
       source_revision:(process.env.WILSY_ENGINEERING_SOURCE_REVISION || 'UNVERIFIED'),
       actors,
       production_certified:false,
@@ -902,6 +985,9 @@ if(window.parent===window){
     console.info('[ENGINEERING-HR-PRACTICE] status=ready production_certified=false');
     setPhase('engineering_managed_hr', 'founder_operated_test_company');
     await new Promise(resolve => process.stdin.once('data', resolve));
+    // The controller can retain its write end until wait() completes. Release
+    // our read end so the active libuv stdin handle cannot prevent normal exit.
+    process.stdin.destroy();
     console.info('[ENGINEERING-HR-PRACTICE] status=closing owned-disposable-services');
   }
   if (interactiveEngineering) {
@@ -915,7 +1001,9 @@ if(window.parent===window){
     setPhase('engineering_manual_ui', 'synthetic_authenticated_chromium');
     await runAndWait(
       process.execPath,
-      [join(repo, 'tests/e2e/engineering-interactive-lab.mjs')],
+      [join(repo, standaloneHrPractice
+        ? 'tests/e2e/engineering-hr-durable-lab.mjs'
+        : 'tests/e2e/engineering-interactive-lab.mjs')],
       { env: { ...playwrightEnvironment, WILSY_ENGINEERING_TEST_MODE: 'isolated' },
         stdio: ['inherit', 'inherit', 'inherit'] },
       'ENGINEERING_MANUAL_UI',
@@ -981,8 +1069,8 @@ if(window.parent===window){
 
 if (failed) process.exitCode = 1;
 
-// ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET
+// ARTIFACT: tests/e2e/run-browser-cert.mjs
+// VERSION: v1.20.6-MANAGED-STOP-PIPE-RELEASE
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

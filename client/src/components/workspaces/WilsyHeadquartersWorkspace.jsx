@@ -5,8 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION
- * CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
+ * VERSION: v4.59.0-SECTION-BOUNDARY-COLD-LOAD
+ * CHANGELOG: v4.59.0-SECTION-BOUNDARY-COLD-LOAD defers large My Work, Projects and unrelated document/module graphs until their own section is opened; local Suspense boundaries preserve Headquarters navigation and do not grant authority.
+ * HISTORICAL CHANGELOG: v4.58.0-OWNER-AGGREGATE-READ-ROUTING selects the independent aggregate-only workforce route for verified Owner capacity without inheriting HR directory rights.
+ * HISTORICAL CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
@@ -261,17 +263,21 @@ import {
   Clock3, Search, ShieldCheck, X, Menu, CircleAlert, Code2, FileText, Globe2, Headphones, LockKeyhole, RefreshCw,
   Users, Wallet, Settings, CircleHelp, BarChart3,
 } from 'lucide-react';
-import MyWorkWorkspace from './MyWorkWorkspace.jsx';
-import ProjectsWorkspace from './ProjectsWorkspace.jsx';
+
+
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
 import WilsySystemFooter from '../chrome/WilsySystemFooter.jsx';
 import { unifiedMyWorkSourceLabel } from '../../services/unifiedMyWorkProjection.js';
 import { readAttentionSourceActions, completeAttentionSourceWork } from '../../services/attentionFeedClient.js';
 import { isWilsyPlatformTenant, WILSY_PLATFORM_LOGO_SRC } from '../os/wilsyDashboardChromeConfig.js';
-import CompanyOperatingDocumentViewer from './CompanyOperatingDocumentViewer.jsx';
-import TenantModuleWorkspace from '../os/TenantModuleWorkspace.jsx';
 
+
+
+const MyWorkWorkspace = lazy(() => import('./MyWorkWorkspace.jsx'));
+const ProjectsWorkspace = lazy(() => import('./ProjectsWorkspace.jsx'));
+const CompanyOperatingDocumentViewer = lazy(() => import('./CompanyOperatingDocumentViewer.jsx'));
+const TenantModuleWorkspace = lazy(() => import('../os/TenantModuleWorkspace.jsx'));
 const HRDashboard = lazy(() => import('../hr/HrDashboard.jsx'));
 const OwnerPeopleGovernanceWorkspace = lazy(() => import('./OwnerPeopleGovernanceWorkspace.jsx'));
 const FounderHeadcountApprovals = lazy(() => import('./FounderHeadcountApprovals.jsx'));
@@ -1180,7 +1186,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     let current = true;
     setWorkforceOverviewLoading(true);
     setWorkforceOverviewError('');
-    api.get('/hr/workforce/overview', {
+    api.get(operatingCapacity === 'tenant_owner' ? '/hr/workforce/owner-overview' : '/hr/workforce/overview', {
       headers: { 'X-Tenant-ID': workTenantId },
       signal: controller.signal,
       forceNetworkRetry: true,
@@ -1213,7 +1219,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             ? 'SOURCE_RESPONSE_INVALID' : 'SOURCE_UNAVAILABLE');
     }).finally(() => { if (current) setWorkforceOverviewLoading(false); });
     return () => { current = false; controller.abort(); };
-  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration]);
+  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration, operatingCapacity]);
 
   useEffect(() => {
     if (section !== 'overview' || showMyWork || !platformOwnerWorkspace || !workScope || !workTenantId) return undefined;
@@ -1640,6 +1646,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           {!desktopNavigationOpen && <button type="button" className="hq-navigation-open" aria-label="Open Headquarters navigation" aria-expanded="false" onClick={() => setDesktopNavigationOpen(true)}><Menu size={15}/> Show navigation</button>}
 
           <div className={(showMyWork || section === 'crm') ? 'hq-subworkspace hq-my-work-owned' : peopleOwnsCanvas ? 'hq-subworkspace hq-people-owned' : section === 'overview' ? '' : 'hq-subworkspace'}>
+          <Suspense fallback={<section role="status" className="hq-people-loading" style={{padding:16,color:'#334155',background:'#f8fafc'}}>Loading selected workspace…</section>}>
           {showMyWork ? (
             <MyWorkWorkspace focusWorkItem={myWorkFocusItem} />
           ) : section === 'overview' && calendarOpen ? (
@@ -2247,6 +2254,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
               <SourceBoundary title="Document source not yet connected" description="Documents will be displayed only through the authorised document and records services, with their existing access controls and audit trail."/>
             </>
           )}
+          </Suspense>
           </div>
         </div>
       </div>
@@ -2256,7 +2264,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
         employerName={employerName}
         employerReference={employerReference}
       />
-      {operatingDocumentClass && <CompanyOperatingDocumentViewer key={operatingDocumentClass + ':' + workScope} classification={operatingDocumentClass} onClose={closeOperatingDocument} onOpenWork={() => { closeOperatingDocument(); openMyWork(); }}
+      {operatingDocumentClass && <Suspense fallback={<p role="status" style={{padding:12,color:'#334155',background:'#f8fafc'}}>Loading operating document…</p>}><CompanyOperatingDocumentViewer key={operatingDocumentClass + ':' + workScope} classification={operatingDocumentClass} onClose={closeOperatingDocument} onOpenWork={() => { closeOperatingDocument(); openMyWork(); }}
         onOpenProjects={() => { setProjectDeliveryFocus(null); setProjectTaskFocus(null); setOperatingDocumentClass(null); navigateSection('projects', { fromStrategy: operatingDocumentClass === 'STRATEGY' }); }}
         onOpenProject={(projectId, focus = null) => {
           if (!/^prj-[0-9a-f]{48}$/.test(projectId)) return;
@@ -2264,7 +2272,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           setProjectDeliveryFocus(projectId);
           setOperatingDocumentClass(null);
           navigateSection('projects', { projectId, taskId: focus?.taskId, fromStrategy: true });
-        }}/>}
+        }}/></Suspense>}
     </main>
   );
 }
@@ -2755,7 +2763,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION
+ * VERSION: v4.59.0-SECTION-BOUNDARY-COLD-LOAD
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected applicant profile custody registry.
-VERSION: v1.3.1-HR19-STRICT-E164-REGEX-REPAIR
+VERSION: v1.4.0-REQUISITION-BOUND-PROTECTED-IDENTITY-READ
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Store encrypted applicant identity/contact records with exact-tenant
          transaction and immutable non-PII command evidence.
@@ -8,7 +8,7 @@ COLLABORATION / OWNERSHIP: Python EOS hiring lifecycle router owns authenticatio
     authorization, approved-headcount admission and command transaction.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v1.3.1-HR19-STRICT-E164-REGEX-REPAIR — Binds encrypted applicant profiles, event replays and cryptographic scope to the exact approved requisition; cross-requisition candidates fail closed.
+  v1.4.0-REQUISITION-BOUND-PROTECTED-IDENTITY-READ — Requires an optional exact requisition match before protected-name decryption; existing create/replay behavior is unchanged.
   v1.1.0-CRYPTOGRAPHIC-BINDING-CERT — Requires KMS decrypt and canonical payload validation before binding a profile to a candidate; hashes tenant/profile identifiers in KMS context to avoid exposing raw scope metadata in CloudTrail.
   v1.0.0-ENCRYPTED-APPLICANT-CUSTODY — Introduces KMS-encrypted applicant profile
   custody and exact-tenant, event-backed idempotent creation and binding reads.
@@ -38,7 +38,7 @@ from bson.binary import Binary
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.3.1-HR19-STRICT-E164-REGEX-REPAIR"
+VERSION = "v1.4.0-REQUISITION-BOUND-PROTECTED-IDENTITY-READ"
 PROFILE_COLLECTION = "wilsy_hr_protected_applicant_profiles"
 PROFILE_EVENT_COLLECTION = "wilsy_hr_protected_applicant_profile_events"
 SCHEMA = "wilsy.hr.applicant_profile.v1"
@@ -296,6 +296,7 @@ class ProtectedApplicantProfileRegistry:
 
     def read_profile(
         self, *, tenant_id: str, profile_reference: str, session: object,
+        expected_requisition_id: str | None = None,
     ) -> dict[str, str]:
         """Decrypt applicant PII for a separately authorized protected-data reader.
 
@@ -313,6 +314,14 @@ class ProtectedApplicantProfileRegistry:
             raise ApplicantProfileError("APPLICANT_PROFILE_READ_UNAVAILABLE") from error
         if row is None:
             raise ApplicantProfileNotFound("APPLICANT_PROFILE_NOT_FOUND")
+        if expected_requisition_id is not None:
+            expected = _scope(
+                expected_requisition_id, "APPLICANT_PROFILE_REQUISITION_INVALID",
+            )
+            if row.get("requisition_id") != expected:
+                # Never return the decrypted name of a profile belonging to a
+                # different approved requisition, even within the same tenant.
+                raise ApplicantProfileError("APPLICANT_PROFILE_REQUISITION_BINDING_MISMATCH")
         plaintext = self._decrypt(tenant_id=tenant, profile_reference=ref, row=row)
         try:
             decoded = json.loads(plaintext)
@@ -334,7 +343,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/protected_applicant_profile_registry.py
-# VERSION: v1.3.1-HR19-STRICT-E164-REGEX-REPAIR
+# VERSION: v1.4.0-REQUISITION-BOUND-PROTECTED-IDENTITY-READ
 # AUTHORITY BOUNDARY: Caller-owned EOS IAM and transaction; registry never grants access.
 # TENANT POSTURE: Exact-tenant idempotent writes, reads, KMS context and binding checks.
 # FAIL-CLOSED POSTURE: Missing KMS, malformed ciphertext, diverging replays or absent custody reject.

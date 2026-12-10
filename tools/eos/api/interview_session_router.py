@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST
+VERSION: v1.20.0-CONFIRMED-CALENDAR-ADMISSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST adds source-backed HR candidate portal access request and readback with current interview/requisition authority, audit/idempotency, separate independent enrollment and no fabricated activation email.\nHISTORICAL CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
+CHANGELOG: v1.20.0-CONFIRMED-CALENDAR-ADMISSION admits confirmed interviews to calendar creation only when no previous creation intent exists; preserves current source and panel checks.
+HISTORICAL CHANGELOG: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST adds source-backed HR candidate portal access request and readback with current interview/requisition authority, audit/idempotency, separate independent enrollment and no fabricated activation email.\nHISTORICAL CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
 CHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES requires exact candidate INTERVIEW stage and approved source requisition even for named reviewer discovery; no loose HR directory enumeration.\nCHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES permits genuinely unscheduled EOS drafts without a fabricated provider reference, preserving durable state gate at scheduling.
 CHANGELOG: v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER exposes bounded exact-tenant named reviewer choices through current panel authority and user-profile readback without inferring employment, invitation or grant.
 CHANGELOG: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW exposes bounded candidate+interview authorized calendar event custody with EOS source checks, no token or RSVP claims.
@@ -125,7 +126,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST"
+VERSION = "v1.20.0-CONFIRMED-CALENDAR-ADMISSION"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -635,7 +636,7 @@ async def queue_interview_calendar_event(
             tenant_id=context.tenant_id,interview_id=interview_id,session=tx)
         if current["candidate_id"]!=candidate_id:
             raise HTTPException(status_code=404,detail="INTERVIEW_SESSION_NOT_FOUND")
-        if (current["status"]!="SCHEDULED"
+        if (current["status"] not in {"SCHEDULED","CONFIRMED"}
             or current["revision"]!=body.expected_interview_revision):
             raise HTTPException(status_code=409,detail="CALENDAR_INTERVIEW_SOURCE_NOT_CURRENT")
         _admit_candidate(hiring,requisitions,tenant=context.tenant_id,
@@ -661,6 +662,14 @@ async def queue_interview_calendar_event(
         },session=tx)
         if connection is None:
             raise HTTPException(status_code=409,detail="CALENDAR_CONNECTION_NOT_CURRENT")
+        # Confirmation increments the interview revision without creating a
+        # second appointment. Never blindly create another provider event.
+        prior = db[CALENDAR_EVENTS].find_one({
+            "tenant_id": context.tenant_id, "interview_id": interview_id,
+            "action": "CREATE", "interview_revision": {"$lt": current["revision"]},
+        }, session=tx)
+        if prior is not None:
+            raise HTTPException(status_code=409,detail="CALENDAR_PRIOR_EVENT_RECONCILIATION_REQUIRED")
         window=CalendarWindow(
             current["booking"]["starts_at"],current["booking"]["ends_at"])
         outbox=InterviewCalendarEventOutbox(
@@ -1560,7 +1569,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST
+# VERSION: v1.20.0-CONFIRMED-CALENDAR-ADMISSION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.

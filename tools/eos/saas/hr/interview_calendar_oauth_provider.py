@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS pinned provider calendar OAuth authorization-code exchange.
-VERSION: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY
+VERSION: v1.2.0-HR21-GOOGLE-REFRESH
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Generate fixed-host consent URLs and exchange one-use provider codes with
     PKCE, without allowing an HTTP caller to select endpoints or receive tokens.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated calendar connection router, protected
     calendar connection registry, KMS and principal-bound browser PKCE verifier.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY reads the authenticated Microsoft primary calendar ID from fixed Graph /me/calendar before registering consent; Google uses provider-defined primary alias.\nHISTORICAL CHANGELOG: v1.0.0-HR21-PINNED-CALENDAR-OAUTH-EXCHANGE implements pinned Google
+CHANGELOG: v1.2.0-HR21-GOOGLE-REFRESH adds pinned Google refresh-token exchange with scope and expiry checks, retaining an existing refresh token only when the provider omits rotation.
+HISTORICAL CHANGELOG: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY reads the authenticated Microsoft primary calendar ID from fixed Graph /me/calendar before registering consent; Google uses provider-defined primary alias.\nHISTORICAL CHANGELOG: v1.0.0-HR21-PINNED-CALENDAR-OAUTH-EXCHANGE implements pinned Google
     and Microsoft confidential-client code exchange with exact callback URI,
     RFC7636 PKCE challenge, bounded responses and no redirection or secret logs.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -184,6 +185,27 @@ class CalendarOAuthProvider:
             "code": code,
             "code_verifier": code_verifier,
         }
+        return self._token_request(form)
+
+    def refresh_google(self, *, refresh_token: str, granted_scopes: tuple[str, ...]) -> dict[str, Any]:
+        """Renew an existing Google grant; never broaden the stored consent."""
+        if self.provider != "GOOGLE":
+            raise CalendarOAuthError("CALENDAR_OAUTH_REFRESH_PROVIDER_UNSUPPORTED")
+        if (not isinstance(refresh_token, str) or not 1 <= len(refresh_token) <= 8192
+                or any(not 33 <= ord(c) <= 126 for c in refresh_token)):
+            raise CalendarOAuthError("CALENDAR_OAUTH_TOKEN_INVALID")
+        if (not isinstance(granted_scopes, (tuple, list))
+                or any(not isinstance(scope, str) for scope in granted_scopes)
+                or not set(self._scopes).issubset(granted_scopes)):
+            raise CalendarOAuthError("CALENDAR_OAUTH_REQUIRED_SCOPES_MISSING")
+        return self._token_request({
+            "grant_type": "refresh_token", "client_id": self._client_id,
+            "client_secret": self._client_secret, "refresh_token": refresh_token,
+        }, previous_refresh=refresh_token, previous_scopes=tuple(granted_scopes))
+
+    def _token_request(self, form: dict[str, str], *, previous_refresh: str | None = None,
+                       previous_scopes: tuple[str, ...] = ()) -> dict[str, Any]:
+        """Bounded pinned-host token request shared by authorization and renewal."""
         body = urlencode(form).encode("ascii")
         if len(body) > 16384:
             raise CalendarOAuthError("CALENDAR_OAUTH_REQUEST_TOO_LARGE")
@@ -208,6 +230,8 @@ class CalendarOAuthProvider:
         if not isinstance(payload, Mapping):
             raise CalendarOAuthError("CALENDAR_OAUTH_RESPONSE_INVALID")
         access, refresh = payload.get("access_token"), payload.get("refresh_token")
+        if previous_refresh is not None and "refresh_token" not in payload:
+            refresh = previous_refresh
         expiry = payload.get("expires_in")
         if (not isinstance(access, str) or not isinstance(refresh, str)
                 or not 1 <= len(access) <= 8192
@@ -216,6 +240,8 @@ class CalendarOAuthProvider:
                 or type(expiry) is not int or not 60 <= expiry <= 86400):
             raise CalendarOAuthError("CALENDAR_OAUTH_CREDENTIALS_INCOMPLETE")
         raw_scopes = payload.get("scope")
+        if previous_refresh is not None and "scope" not in payload:
+            raw_scopes = " ".join(previous_scopes)
         if not isinstance(raw_scopes, str) or len(raw_scopes) > 4096:
             raise CalendarOAuthError("CALENDAR_OAUTH_SCOPES_UNVERIFIED")
         scopes = frozenset(raw_scopes.split())
@@ -224,6 +250,8 @@ class CalendarOAuthProvider:
         # grant was issued; Calendars.ReadWrite must still be explicit.
         if self.provider == "MICROSOFT" and refresh:
             scopes = scopes | {"offline_access"}
+        if previous_refresh is not None and not scopes.issubset(previous_scopes):
+            raise CalendarOAuthError("CALENDAR_OAUTH_SCOPE_EXPANSION_DENIED")
         if not set(self._scopes).issubset(scopes):
             raise CalendarOAuthError("CALENDAR_OAUTH_REQUIRED_SCOPES_MISSING")
         return {
@@ -234,7 +262,7 @@ class CalendarOAuthProvider:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_oauth_provider.py
-# VERSION: v1.1.0-HR21-DEFAULT-CALENDAR-IDENTITY
+# VERSION: v1.2.0-HR21-GOOGLE-REFRESH
 # AUTHORITY BOUNDARY: No independent IAM; caller consumes state and KMS-seals credentials.
 # TENANT POSTURE: Tenant and principal bound only by external EOS state registry.
 # FAIL-CLOSED POSTURE: No redirects, partial scopes or missing refresh credentials.

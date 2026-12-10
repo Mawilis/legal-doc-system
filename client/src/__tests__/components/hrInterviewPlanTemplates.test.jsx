@@ -1,12 +1,14 @@
 /**
  * TITLE: WILSY HR19 structured assessment template operations certification
- * VERSION: v1.3.0-HR20-SERVER-LINKED-ROLE-BASIS
+ * VERSION: v1.5.0-COMPACT-RECRUITMENT-EDITOR
+ * CHANGELOG: v1.5.0-COMPACT-RECRUITMENT-EDITOR exercises collapsed template controls, recruitment-specific starter and live save validation without source writes.
+ * CHANGELOG: v1.4.0-SEMANTIC-ROLE-PROVENANCE verifies semantic readiness and collapsed exact role references while retaining independent source and command assertions.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify non-authoritative starter templates reduce manual drafting
  *   without inventing approved job-analysis evidence or making EOS mutations.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
  * COLLABORATION / OWNERSHIP: HR20 occupational template catalogue and HrInterviewPlanWorkbench mounted certification.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CERTIFICATION / UPDATE DATE: 2026-12-10
  * SECURITY / PRIVACY POSTURE: Synthetic approved job titles only; no candidate data or live tenants.
  * CHANGELOG: v1.3.0-HR20-SERVER-LINKED-ROLE-BASIS verifies no manual evidence ID and truthful server-linked approved requisition basis.
  * HISTORICAL CHANGELOG: v1.2.0-HR20-ONE-STEP-STARTERS certifies template auto-fill from role and family selection with no EOS write until explicit save.
@@ -47,7 +49,7 @@ describe('HR19 task-first interview assessment starters',()=>{
     fireEvent.change(screen.getByRole('combobox',{name:'Approved role for interview standards'}),{
       target:{value:'REQ-A'},
     });
-    await screen.findByText('Role assessment plans · 0');
+    await screen.findByText('Interview assessment plan required');
     fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
     expect(screen.queryByRole('button',{name:'Use Senior Architect starter'})).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Load selected template'})).not.toBeInTheDocument();
@@ -74,8 +76,11 @@ describe('HR19 task-first interview assessment starters',()=>{
     fireEvent.change(screen.getByRole('combobox',{name:'Approved role for interview standards'}),{
       target:{value:'REQ-F'},
     });
-    await screen.findByText('Role assessment plans · 0');
+    await screen.findByText('Interview assessment plan required');
     fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
+    const library=screen.getByLabelText('Interview assessment template library');
+    expect(library).not.toHaveAttribute('open');
+    fireEvent.click(library.querySelector('summary'));
     expect(screen.getByText(/Recommended for Financial Analyst:/)).toBeInTheDocument();
     expect(screen.getByText('Business & financial operations')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox',{name:'Interview template library'}),{
@@ -98,11 +103,29 @@ describe('HR19 task-first interview assessment starters',()=>{
     fireEvent.change(screen.getByRole('combobox',{name:'Approved role for interview standards'}),{
       target:{value:'REQ-EVIDENCED'},
     });
-    await screen.findByText('Role assessment plans · 0');
+    await screen.findByText('Interview assessment plan required');
     fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
-    expect(screen.getByLabelText('Approved role source')).toHaveTextContent('REQ-EVIDENCED');
+    expect(screen.getByRole('combobox',{name:'Approved role for interview standards'})).toHaveValue('REQ-EVIDENCED');
+    expect(screen.getByText('Technical references').closest('details')).toHaveTextContent('Requisition: REQ-EVIDENCED');
     expect(screen.getByLabelText('Approved role source')).toHaveTextContent('not separate job-analysis approval');
     expect(screen.queryByPlaceholderText('Approved job-analysis record ID')).not.toBeInTheDocument();
+    expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
+  });
+
+  it('recommends a recruitment-specific rubric and prevents invalid weight saves',async()=>{
+    vi.clearAllMocks();
+    service.getHiringInterviewPlans.mockResolvedValue([]);
+    mount('tenant_hr_manager',{id:'REQ-TA',title:'Talent Acquisition Specialist',status:'APPROVED'});
+    fireEvent.change(screen.getByRole('combobox',{name:'Approved role for interview standards'}),{target:{value:'REQ-TA'}});
+    await screen.findByText('Interview assessment plan required');
+    fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
+    expect(screen.getByDisplayValue(/recruitment assignment you owned from intake to shortlist/)).toBeInTheDocument();
+    expect(screen.getByText(/Total weight: 100% \/ 100%/)).toHaveAttribute('data-standard-tone','success');
+    const save=screen.getByRole('button',{name:'Save interview plan draft'});
+    expect(save).toBeEnabled();
+    fireEvent.change(screen.getAllByRole('spinbutton')[0],{target:{value:'20'}});
+    expect(save).toBeDisabled();
+    expect(screen.getByText(/Adjust weights to total 100%/)).toHaveAttribute('data-standard-tone','attention');
     expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
   });
 
@@ -113,15 +136,15 @@ describe('HR19 task-first interview assessment starters',()=>{
     fireEvent.change(screen.getByRole('combobox',{name:'Approved role for interview standards'}),{
       target:{value:'REQ-A'},
     });
-    await screen.findByText('Role assessment plans · 0');
+    await screen.findByText('Interview assessment plan required');
     expect(screen.queryByRole('button',{name:'Prepare assessment plan'})).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Use Senior Architect starter'})).not.toBeInTheDocument();
-    expect(screen.getByText(/an independently authorized HR Manager must create and submit/)).toBeInTheDocument();
+    expect(screen.getByText(/An authorized HR Manager must prepare and submit/)).toBeInTheDocument();
   });
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
- * VERSION: v1.3.0-HR20-SERVER-LINKED-ROLE-BASIS
+ * VERSION: v1.5.0-COMPACT-RECRUITMENT-EDITOR
  * AUTHORITY BOUNDARY: No approval or source evidence inferred.
  * TENANT POSTURE: Synthetic exact-scope inputs.
  * FAIL-CLOSED POSTURE: Templates cannot mutate EOS on selection.

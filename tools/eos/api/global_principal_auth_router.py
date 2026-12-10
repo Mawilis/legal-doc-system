@@ -1,13 +1,14 @@
 """
 TITLE: WILSY OS Global Principal Authentication HTTP Router
-VERSION: v1.1.1-GOVERNED-BLOCKING-GLOBAL-LOGIN-ISOLATION
+VERSION: v1.2.0-MFA-PROVIDER-UNAVAILABLE-BOUNDARY
 AUTHORITY: WILSY OS Global Principal IAM and source-owned session services.
 EPITOME: Secure tenant-neutral credential, membership, operating capacity and
 MFA session admission via existing EOS authorities.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/global_principal_auth_router.py
 COLLABORATION / OWNERSHIP: Global Principal authentication; Python EOS FastAPI.
-CERTIFICATION / UPDATE DATE: 2026-11-27
-CHANGELOG: v1.1.1-GOVERNED-BLOCKING-GLOBAL-LOGIN-ISOLATION supplies the complete
+CERTIFICATION / UPDATE DATE: 2026-12-10
+CHANGELOG: v1.2.0-MFA-PROVIDER-UNAVAILABLE-BOUNDARY offloads blocking MFA verification and distinguishes typed workload-credential unavailability from invalid factor and kernel transport; preserves challenge transaction rollback and bounded retry guidance.
+HISTORICAL CHANGELOG: v1.1.1-GOVERNED-BLOCKING-GLOBAL-LOGIN-ISOLATION supplies the complete
 sovereign forensic header and footer required by AGENTS.md, with no behavior changes.
 v1.1.0-BLOCKING-GLOBAL-LOGIN-WORKER-ISOLATION offloads synchronous global
 credential, rate-limit and MongoDB membership admission to a bounded Starlette
@@ -32,6 +33,7 @@ from pydantic import BaseModel, StrictStr
 from pymongo.errors import PyMongoError
 
 from tools.eos.auth.authentication import get_current_identity
+from tools.eos.auth.global_principal_mfa_kms_envelope import GlobalMfaCredentialRefreshRequired
 from tools.eos.auth.global_principal_mfa_enrollment_service import (
     CHALLENGE_COLLECTION as GLOBAL_PRINCIPAL_MFA_ENROLLMENT_CHALLENGE_COLLECTION,
     FACTOR_COLLECTION as GLOBAL_PRINCIPAL_MFA_ENROLLMENT_FACTOR_COLLECTION,
@@ -405,6 +407,12 @@ async def select_membership(payload: GlobalMembershipSelectionRequest, request: 
 
 @router.post("/verify-mfa")
 async def verify_global_mfa(payload: GlobalMfaVerificationRequest, request: Request) -> dict[str, Any]:
+    """Keep blocking factor, KMS and persistence calls off the ASGI event loop."""
+    from starlette.concurrency import run_in_threadpool
+    return await run_in_threadpool(_verify_global_mfa_sync, payload, request)
+
+
+def _verify_global_mfa_sync(payload: GlobalMfaVerificationRequest, request: Request) -> dict[str, Any]:
     """Verify principal TOTP and atomically consume challenge plus issue scoped session."""
     _require_ready(request, "global_principal_auth_indexes_ready")
     _require_ready(request, "global_principal_session_indexes_ready")
@@ -528,8 +536,16 @@ async def verify_global_mfa(payload: GlobalMfaVerificationRequest, request: Requ
     ):
         _abort_if_active(session)
         raise HTTPException(status_code=401, detail="MFA challenge or authenticator code is invalid") from None
+    except GlobalPrincipalFactorUnavailable as error:
+        _abort_if_active(session)
+        cause = error.__cause__
+        if isinstance(cause, GlobalMfaCredentialRefreshRequired):
+            raise HTTPException(
+                status_code=503, detail="GLOBAL_MFA_PROVIDER_CREDENTIALS_UNAVAILABLE",
+                headers={"Retry-After": "30"},
+            ) from None
+        raise HTTPException(status_code=503, detail="GLOBAL_AUTHENTICATION_UNAVAILABLE") from None
     except (
-        GlobalPrincipalFactorUnavailable,
         MembershipSelectionChallengeUnavailable,
         GlobalPrincipalSessionUnavailable,
         GlobalPrincipalSystemSessionUnavailable,
@@ -893,7 +909,7 @@ async def migrate_legacy_global_mfa_factor(
 __all__ = ["router"]
 
 # ARTIFACT: tools/eos/api/global_principal_auth_router.py
-# VERSION: v1.1.1-GOVERNED-BLOCKING-GLOBAL-LOGIN-ISOLATION
+# VERSION: v1.2.0-MFA-PROVIDER-UNAVAILABLE-BOUNDARY
 # AUTHORITY BOUNDARY: Global Principal authentication, membership and MFA admission only.
 # TENANT POSTURE: Exact current verified membership/capacity, no platform root fallback.
 # FAIL-CLOSED POSTURE: Credential, MFA and source unavailability cannot promote a session.

@@ -1,13 +1,16 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.26.0-HR21-CALENDAR-OAUTH-ROUTES
+VERSION: v2.27.6-DURABLE-REVIEWER-NAME
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hiring_lifecycle_router.py
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG:
-  v2.26.0-HR21-CALENDAR-OAUTH-ROUTES — Mounts independently authenticated own-principal calendar OAuth start, completion, status and revocation routes; no secret or provider truth shortcut.\n  HISTORICAL v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
+  CHANGELOG: v2.27.6-DURABLE-REVIEWER-NAME obtains the current authorized reviewer's exact tenant-bound durable given and family names under the same read session as the applicant; no JWT username, email or caller-provided fallback.
+  HISTORICAL CHANGELOG: v2.27.5-ISOLATED-KEY-CONTINUITY requires existing protected isolated applicant key custody for both readiness and registry composition, preserving canonical production KMS and exact authorization.
+  HISTORICAL CHANGELOG: v2.27.4-NONCACHEABLE-PROTECTED-NAME exposes a separately authorized candidate-specific protected-name read and current authenticated reviewer account/capacity without exposing email or applicant profile content.
+  v2.27.4-NONCACHEABLE-PROTECTED-NAME — Mounts independently authenticated own-principal calendar OAuth start, completion, status and revocation routes; no secret or provider truth shortcut.\n  HISTORICAL v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
   HISTORICAL v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
   HISTORICAL v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
   v2.23.0-HR19-COMPLETE-MULTIROUND-STAGE-GATE — Permits multiple independently verified terminal interview rounds at one candidate revision, but denies reference-check progression with any unfinished round, duplicates or incomplete bounded source.
@@ -62,7 +65,7 @@ import os
 from typing import Annotated, Any, Literal
 
 import boto3
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.read_concern import ReadConcern
@@ -166,12 +169,17 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ"
+VERSION = "v2.27.6-DURABLE-REVIEWER-NAME"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
     platform_employer_permission_id="platform_employer:hiring_candidate:read",
     platform_employer_operation="platform_employer_hiring_candidate_read",
+)
+_CANDIDATE_PROFILE_READ = RequireTenantAuthorization(
+    "hr:hiring_candidate:profile_read", "hr_hiring_candidate_profile_read",
+    platform_employer_permission_id="platform_employer:hiring_candidate:profile_read",
+    platform_employer_operation="platform_employer_hiring_candidate_profile_read",
 )
 _CANDIDATE_CREATE = RequireTenantAuthorization(
     "hr:hiring_candidate:create", "hr_hiring_candidate_create",
@@ -523,7 +531,7 @@ def _project_my_work(
     return _transaction(read)
 
 
-def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
+def _profile_registry(database: Any, *, initialize_indexes: bool = True) -> ProtectedApplicantProfileRegistry:
     """Bind exact-tenant KMS-backed custody; never fall back to plaintext."""
     key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
     region = os.environ.get("AWS_REGION", "").strip()
@@ -532,11 +540,13 @@ def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
         from tools.eos.engineering.isolated_applicant_kms import isolated_applicant_crypto_admitted
         if not isolated_applicant_crypto_admitted():
             raise HTTPException(status_code=503, detail="APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED")
-        from tools.eos.engineering.isolated_applicant_kms import IsolatedApplicantKms
-        # Stable for this disposable EOS process only, never persisted to Mongo.
-        if not hasattr(_profile_registry, "_isolated_kms"):
-            _profile_registry._isolated_kms = IsolatedApplicantKms()
-        kms = _profile_registry._isolated_kms
+        from tools.eos.engineering.isolated_applicant_kms import (
+            IsolatedApplicantKms, IsolatedApplicantKeyError,
+        )
+        try:
+            kms = IsolatedApplicantKms.from_environment()
+        except IsolatedApplicantKeyError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
         key_id = "WILSY-ISOLATED-HR-APPLICANT"
     else:
         if not key_id or not region:
@@ -554,7 +564,8 @@ def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
             PROFILE_EVENT_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
             read_concern=ReadConcern("majority"),
         )
-        ProtectedApplicantProfileRegistry.ensure_indexes(profiles, events)
+        if initialize_indexes:
+            ProtectedApplicantProfileRegistry.ensure_indexes(profiles, events)
         return ProtectedApplicantProfileRegistry(
             profiles, events, kms_client=kms, kms_key_id=key_id,
         )
@@ -597,6 +608,14 @@ async def applicant_profile_readiness(
             "reason": "APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED",
             "encryption_verified": False,
         }
+    if isolated_requested:
+        from tools.eos.engineering.isolated_applicant_kms import (
+            read_isolated_applicant_key, IsolatedApplicantKeyError,
+        )
+        try:
+            read_isolated_applicant_key()
+        except IsolatedApplicantKeyError as error:
+            return {"state": "BLOCKED", "reason": str(error), "encryption_verified": False}
     if not isolated_requested and (not key_id or not region):
         return {
             "state": "BLOCKED",
@@ -859,6 +878,73 @@ async def read_candidate(candidate_id: str, context: TenantAuthorizationContext 
     return _transaction(lambda registry, tx: registry.get_candidate(
         tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
     ), read_only=True).to_dict()
+
+
+@router.get("/candidates/{candidate_id}/screening-identity")
+async def read_screening_identity(
+    candidate_id: str,
+    response: Response,
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_PROFILE_READ),
+) -> dict[str, str]:
+    """Exact-candidate protected-name read for an authorized screening reviewer.
+
+    No contact data, broad profile search, applicant snapshots or identity
+    verification claim. All information is sourced from authenticated EOS
+    candidate and independently encrypted applicant profile custody.
+    """
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=503, detail="HIRING_DATABASE_UNAVAILABLE")
+    custody = _profile_registry(database, initialize_indexes=False)
+
+    def read(registry: HiringLifecycleRegistry, tx: Any) -> dict[str, str]:
+        candidate = registry.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        if candidate.stage is not CandidateStage.SCREENING:
+            raise HTTPException(status_code=409, detail="HR_SCREENING_STAGE_REQUIRED")
+        fields = custody.read_profile(
+            tenant_id=context.tenant_id,
+            profile_reference=candidate.candidate_profile_reference, session=tx,
+            expected_requisition_id=candidate.requisition_id,
+        )
+        given = fields.get("legal_given_name", "")
+        family = fields.get("legal_family_name", "")
+        if not all(isinstance(value, str) and value.strip() for value in (given, family)):
+            raise HTTPException(status_code=503, detail="APPLICANT_PROTECTED_NAME_UNAVAILABLE")
+        principal = context.identity
+        from tools.eos.saas.auth.auth_registry import AuthRegistry
+        try:
+            reviewer = AuthRegistry().read_tenant_principal_display_name(
+                context.tenant_id, principal.identity_id, session=tx,
+            )
+        except Exception as error:
+            raise HTTPException(
+                status_code=503, detail="REVIEWER_NAMED_IDENTITY_UNAVAILABLE",
+            ) from error
+        if not isinstance(reviewer, str) or not reviewer.strip():
+            raise HTTPException(status_code=503, detail="REVIEWER_NAMED_IDENTITY_UNAVAILABLE")
+        return {
+            "candidate_id": candidate.candidate_id,
+            "requisition_id": candidate.requisition_id,
+            "candidate_given_name": given.strip(),
+            "candidate_family_name": family.strip(),
+            "candidate_name_source": "EOS_PROTECTED_APPLICANT_PROFILE",
+            "reviewer_display_name": reviewer.strip(),
+            "reviewer_name_source": "EOS_DURABLE_PRINCIPAL_PROFILE",
+            "reviewer_capacity": context.decision.business_role or "CAPACITY_NOT_AVAILABLE",
+            "reviewer_principal_id": principal.identity_id,
+            "tenant_id": context.tenant_id,
+        }
+
+    try:
+        return _transaction(read, read_only=True)
+    except ApplicantProfileNotFound as error:
+        raise HTTPException(status_code=404, detail="APPLICANT_PROFILE_NOT_FOUND") from error
+    except ApplicantProfileError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
 
 
 @router.get("/candidates/{candidate_id}/activity")
@@ -1864,7 +1950,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.26.0-HR21-CALENDAR-OAUTH-ROUTES
+# VERSION: v2.27.6-DURABLE-REVIEWER-NAME
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.

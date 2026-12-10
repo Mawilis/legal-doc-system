@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.4.0-LIVE-PRACTICE-RECONNECT
+VERSION: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -12,7 +12,7 @@ TENANT BOUNDARY: The platform Founder controls a separate UUID synthetic browser
 AUTHORITY BOUNDARY: No independent role, token, employment or financial authorization is issued.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS is the sole financial execution authority; this router executes none.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.4.0-LIVE-PRACTICE-RECONNECT recovers a running isolated HR company after Founder gateway restart using a private descriptor, exact live process provenance and authenticated HR Manager EOS readiness; denies duplicate start and unowned stop. No synthetic token issuance or Mongo mutation.
+CHANGELOG: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT withholds new iframe session tokens on Git source drift without automatically terminating the owned disposable test company; explicit stop and existing time limit remain unchanged.
 HISTORICAL CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
@@ -421,8 +421,10 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
             capture_output=True, text=True, timeout=3, check=False,
         )
         if checked.returncode != 0 or checked.stdout.strip() != revision:
-            threading.Thread(target=_close_practice, daemon=True).start()
-            return {"status": "SOURCE_CHANGED", "production_certified": False}, None
+            # A source mismatch invalidates certification, not business custody.
+            # Preserve the owned practice until explicit stop or its existing TTL.
+            return {"status": "SOURCE_CHANGED", "source_revision": revision,
+                    "production_certified": False}, None
     except (OSError, subprocess.TimeoutExpired):
         return {"status": "SOURCE_UNVERIFIED", "production_certified": False}, None
     try:
@@ -570,7 +572,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.4.0-LIVE-PRACTICE-RECONNECT
+# VERSION: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.

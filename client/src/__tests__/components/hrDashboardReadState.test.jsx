@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT
+ * VERSION: v1.22.10-P0-SCREENING-DECISION-ACCESSIBLE-NAME
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
  *          acknowledgement cannot be confirmed by current source readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
- * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT verifies the canonical sanitized evidence upload filename while preserving exact custody readback and objective screening decision prerequisites.
+ * CERTIFICATION / UPDATE DATE: 2026-12-09
+ * CHANGELOG: v1.22.10-P0-SCREENING-DECISION-ACCESSIBLE-NAME locates the required decision textbox by its full accessible label including step guidance; preserves independent custody and command assertions.
+ * HISTORICAL CHANGELOG: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT verifies the canonical sanitized evidence upload filename while preserving exact custody readback and objective screening decision prerequisites.
  * HISTORICAL CHANGELOG: v1.22.7-P0-SCREENING-DUAL-PREREQUISITE-CERT requires both independently verified custody and nonblank objective decision notes before screening transition may be enabled; prior note-absent stage remains disabled.
  * HISTORICAL CHANGELOG: v1.22.6-P0-SCREENING-CUSTODY-LABEL-CERT verifies actual applicant-filter empty/clear controls and protected screening 'Document verified' state without inventing EOS custody or changing candidate advancement policy.
  * HISTORICAL CHANGELOG: v1.22.5-P0-ROLE-GATED-SCREENING-UX-CERT exercises the current role-gated screening form: explicit stage choice, stage-specific evidence, objective decision notes, custody upload/readback and EOS transition; no obsolete generic command labels.
@@ -603,7 +604,10 @@ describe('mounted HR dashboard read-state boundaries', () => {
       fireEvent.change(screen.getByLabelText('Application document *'), { target: { files: [file] } });
       fireEvent.click(screen.getByRole('button', { name: 'Upload and verify evidence' }));
 
-      expect(await screen.findByText('Document verified')).toBeInTheDocument();
+      const evidence = screen.getByLabelText('Required protected application evidence');
+      expect(await within(evidence).findByText('EOS verified', { exact: true })).toBeInTheDocument();
+      expect(within(evidence).getByText(/EOS custody and exact-version readback verified.*SHA3-512 matched\./)).toBeInTheDocument();
+      expect(mockState.candidateTransition).not.toHaveBeenCalled();
       // Verified custody alone must NOT enable a business decision:
       // objective decision notes remain an independent mandatory input.
       expect(runCommand).toBeDisabled();
@@ -615,7 +619,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
       expect(mockState.candidateEvidenceReadback).toHaveBeenCalledWith(
         candidate.candidate_id, evidenceId, evidenceVersionId, 'TENANT-HR-A',
       );
-      fireEvent.change(screen.getByLabelText('Decision notes *'), { target: { value: 'Reviewed candidate profile' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /Decision notes \*/ }), { target: { value: 'Reviewed candidate profile' } });
       expect(runCommand).toBeEnabled();
       fireEvent.click(runCommand);
       await waitFor(()=>{
@@ -889,7 +893,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT
+ * VERSION: v1.22.10-P0-SCREENING-DECISION-ACCESSIBLE-NAME
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.

@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Cross-Industry Structured Interview Template Library
- * VERSION: v1.0.3-HR20-PERSONAL-TRAINER-PRECEDENCE
+ * VERSION: v1.1.0-TALENT-ACQUISITION-STARTER
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Original, editable structured interview starters spanning broad occupational families; no fabricated employer job analysis.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/interviewTemplateLibrary.js
  * COLLABORATION / OWNERSHIP: HrInterviewPlanWorkbench; approved requisition intake; EOS interview plans.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.3-HR20-PERSONAL-TRAINER-PRECEDENCE distinguishes personal training from general education/training roles.
+ * CERTIFICATION / UPDATE DATE: 2026-12-10
+ * CHANGELOG: v1.1.0-TALENT-ACQUISITION-STARTER adds a recruitment-specific editable starter ahead of general HR matches.
+ * HISTORICAL CHANGELOG: v1.0.3-HR20-PERSONAL-TRAINER-PRECEDENCE distinguishes personal training from general education/training roles.
  * HISTORICAL CHANGELOG: v1.0.2-HR20-TECHNICAL-PRECEDENCE places software engineering in the technology family before broad engineering roles.
  * HISTORICAL CHANGELOG: v1.0.1-HR20-FAMILY-MATCH-PRECEDENCE prioritizes specific occupational families over generic executive and technology title words.
  * HISTORICAL CHANGELOG: v1.0.0-HR20-OCCUPATIONAL-FAMILY-STARTERS adds diverse occupational-family templates and title-matching recommendations with safe generic fallback.
@@ -42,6 +43,7 @@ const catalogue=[
   {id:"manufacturing",label:"Production & manufacturing",pattern:/production operator|factory|assembly|machinist|process operator|quality inspector|production supervisor|manufactur|packer/i,questions:["Describe how you achieved production targets while preserving specification and traceability.","A batch fails quality checks or equipment performance deteriorates. How would you stop, segregate and investigate?","Describe a shift handover that prevented errors and improved throughput or quality.","Describe how you adhered to machine guarding, quality controls and stop-work authority."],focus:["production output with traceability and quality","process deviations and containment","shop-floor communication and shift handover","industrial safety and quality discipline"]},
   {id:"logistics",label:"Transportation & material moving",pattern:/driver|courier|logistics|warehouse|forklift|dispatcher|pilot|ship crew|supply chain|fleet|delivery|truck/i,questions:["Describe how you completed a transport or warehouse assignment with accurate custody and delivery records.","A route, vehicle or inventory problem threatens service. How would you prioritize safety and recover the schedule?","Describe your approach to communicating delayed deliveries, handovers and movement exceptions.","Describe how you handled load safety, fatigue, inventory integrity or transportation compliance."],focus:["transport delivery and chain-of-custody accuracy","routing, inventory and recovery decisions","delivery communication and reliable handovers","load safety and regulated transport compliance"]},
   {id:"military",label:"Military-specific occupations",pattern:/military|soldier|armed forces|service member|defense operator|defence officer/i,questions:["Describe how you executed an authorized operational assignment and documented accountability within command procedures.","During a fast-changing operation with incomplete information, how would you assess risk, resources and escalation?","Describe how you delivered clear instructions, confirmed understanding and handed over operational responsibility.","Describe how you upheld lawful orders, professional obligations, safeguarding and evidence preservation."],focus:["disciplined authorized operations and records","operational risk assessment and escalation","command communication and handover","lawful conduct and safeguarding"]},
+  {id:"talent-acquisition",label:"Talent acquisition & recruitment",pattern:/talent acquisition|recruiter|recruitment specialist|recruitment consultant|recruitment manager|sourcing specialist/i,questions:["Describe a recruitment assignment you owned from intake to shortlist. How did you agree job criteria, source candidates and measure shortlist quality?","A critical vacancy has a weak applicant pipeline and a tight deadline. How would you diagnose the sourcing problem, improve qualified reach and preserve fair assessment?","Describe how you resolved conflicting hiring manager expectations while keeping candidates informed and maintaining a consistent evaluation process.","Describe how you handled a recruitment privacy, conflict-of-interest or equal-opportunity concern. What evidence and escalation supported your decision?"],focus:["requisition intake, sourcing strategy and evidence of shortlist quality","pipeline diagnosis, sourcing experiments and fair job-related evaluation","hiring manager alignment and respectful candidate communication","recruitment confidentiality, equal opportunity and accountable escalation"]},
   {id:"human-resources",label:"Human resources & people operations",pattern:/hr manager|hr director|human resources|people operations|recruiter|talent acquisition|people partner|compensation specialist/i,questions:["Describe an HR process you owned from request to independently verified decision and how you protected employee information.","A hiring or employee relations case has conflicting evidence and urgent deadlines. How would you investigate fairly?","Describe how you communicated an adverse HR decision while preserving dignity, policy and an auditable rationale.","Describe how you enforced maker-checker, confidentiality, equal opportunity and documented escalation."],focus:["HR lifecycle delivery and protected records","fair workplace investigation and evidence","sensitive HR communication and traceable decisions","employee privacy and independent authorization"]},
   {id:"general",label:"Universal job-related starter",pattern:null,questions:["Describe work relevant to this position, what you personally delivered and what evidence confirms the outcome.","Tell us how you handled an unfamiliar work problem, compared options and checked whether your solution worked.","Explain how you communicated a difficult work decision to colleagues or customers and verified their understanding.","Describe how you identified a safety, privacy, quality or ethical issue in your work and what you did about it."],focus:["role-related work and measurable contribution","job problem solving and verification","audience-aware communication and handovers","professional conduct and risk escalation"]},
 ];
@@ -67,7 +69,7 @@ export function recommendInterviewTemplate(title){
   if(!normalized)return 'general';
   // Domain-specific family evidence outranks generic leadership words such as "director".
   // Exact specialist matches also outrank broad matches such as "software".
-  const preferred=['human-resources','architect','health-clinical','health-support','finance',
+  const preferred=['talent-acquisition','human-resources','architect','health-clinical','health-support','finance',
     'legal','science','personal','education','community','security','construction','maintenance',
     'manufacturing','logistics','agriculture','hospitality-food','facilities',
     'sales','administration','media','technology','engineering','military','executive'];
@@ -100,7 +102,7 @@ export function createInterviewTemplateDraft(id){
 }
 
 /* ARTIFACT: client/src/components/hr/interviewTemplateLibrary.js
- * VERSION: v1.0.3-HR20-PERSONAL-TRAINER-PRECEDENCE
+ * VERSION: v1.1.0-TALENT-ACQUISITION-STARTER
  * AUTHORITY BOUNDARY: No template grants EOS permission or job-analysis approval.
  * TENANT POSTURE: No cross-tenant persisted data; this is read-only original catalogue text.
  * FAIL-CLOSED POSTURE: Unknown explicit template ID returns null; unknown title recommends universal draft only.

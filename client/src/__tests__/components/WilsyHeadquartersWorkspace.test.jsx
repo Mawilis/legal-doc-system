@@ -4,10 +4,13 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
+ * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual lazy-loaded source sections and aligns the leading changelog provenance.
+ * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION
- * CHANGELOG: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
+ * VERSION: v1.64.1-SECTION-BOUNDARY-HEADER-CERT
+ * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT awaits the actual lazy section before asserting its source-owned content and retains exact navigation and readback requirements.
+ * HISTORICAL CHANGELOG: v1.63.0-OWNER-AGGREGATE-ROUTE-CERT tests the independent exact Owner aggregate route; preserves separate directory reads and malformed source denial.
+ * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
  * CHANGELOG: v1.59.1-COLLAPSED-LAB-DOM-CONTRACT verifies test lab remains accessible as collapsed details but does not demand a hidden heading be in the accessible tree.
  * CHANGELOG: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT ensures task-first My Work and Projects for engineers, truthful release source-unavailable text and Owner-only collapsed test instructions.
  * CHANGELOG: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT checks platform Owner sees the real interactive lab command with secondary test commands collapsed while paying tenants cannot access it.
@@ -200,7 +203,7 @@ vi.mock('../../services/api.js', () => ({
     post: vi.fn(),
     get: vi.fn((path, config = {}) => {
       if (path === '/projects/summary') return Promise.resolve({ data: projectSummary() });
-      if (path === '/hr/workforce/overview') return Promise.resolve({ data: {
+      if (path === '/hr/workforce/owner-overview') return Promise.resolve({ data: {
         schema: 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1',
         tenant_id: exactTenant, source: 'AUTHORISED_HR_EMPLOYEE_REGISTRY',
         generated_at: '2026-12-04T08:00:00+02:00',
@@ -583,7 +586,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.queryByRole('button', { name: /create project/i })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open My Work' }));
-    expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'My Work certified task centre' })).toBeVisible();
   });
 
   it('opens the canonical governed HR workflow through attention centre URL', async () => {
@@ -746,8 +749,9 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toBeTruthy();
     expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
     await waitFor(() => expect(api.get.mock.calls.some(([path, config]) =>
-      path === '/hr/workforce/overview' && config?.headers?.['X-Tenant-ID'] === exactTenant)).toBe(true));
+      path === '/hr/workforce/owner-overview' && config?.headers?.['X-Tenant-ID'] === exactTenant)).toBe(true));
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
+    expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/overview')).toBe(false);
     expect(screen.getByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
     expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
@@ -768,7 +772,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('never promotes malformed workforce overview metrics to employee counts', async () => {
     const originalGet = api.get.getMockImplementation();
-    api.get.mockImplementation((path, config = {}) => path === '/hr/workforce/overview'
+    api.get.mockImplementation((path, config = {}) => path === '/hr/workforce/owner-overview'
       ? Promise.resolve({ data: {
         schema: 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1',
         tenant_id: exactTenant, source: 'AUTHORISED_HR_EMPLOYEE_REGISTRY',
@@ -915,7 +919,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     });
     expect(operations).toHaveAttribute('data-source-state', 'VERIFIED_ACTION');
     fireEvent.click(operations);
-    expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
     expect(screen.getByTestId('my-work-focus')).toHaveTextContent('OPERATIONS:HQ-1');
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -932,7 +936,7 @@ describe('WILSY Headquarters authenticated shell', () => {
   it('opens an exact source record in view and hands it into My Work without inventing authority', async () => {
     renderHeadquarters();
     fireEvent.click(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
-    expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Selected work record' })).toBeNull();
     expect(screen.getByTestId('my-work-focus').textContent).toBe('OPERATIONS:HQ-1');
     expect(screen.queryByRole('navigation', { name: 'Headquarters navigation' })).toBeNull();
@@ -943,11 +947,11 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getByTestId('my-work-focus').textContent).toBe('');
   });
 
-  it('mounts the existing My Work workspace rather than a duplicate task projection', () => {
+  it('mounts the existing My Work workspace rather than a duplicate task projection', async () => {
     renderHeadquarters();
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     fireEvent.click(within(navigation).getByRole('button', { name: /My Work/ }));
-    expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
   });
 
   it('renders authorised workforce records from the HR directory service', async () => {
@@ -1384,7 +1388,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION
+ * VERSION: v1.64.1-SECTION-BOUNDARY-HEADER-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.

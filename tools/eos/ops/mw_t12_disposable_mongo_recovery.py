@@ -1,22 +1,23 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.4.1-LOOPBACK-MEMBER-IDENTITY
+VERSION: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
-CERTIFICATION / UPDATE DATE: 2026-11-24.
-CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-disabled MongoDB replica member's localhost identity with the daemon's loopback binding, retaining non-exposure and fail-closed primary-elections.
+CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES uses an explicit container-local direct connection and phase-specific synthetic shell failures without changing isolation or restore requirements.
+HISTORICAL CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-disabled MongoDB replica member's localhost identity with the daemon's loopback binding, retaining non-exposure and fail-closed primary-elections.
 HISTORICAL CHANGELOG: v1.4.0-BOUNDED-INIT-READINESS tolerates only temporary Docker shell failure during replica initialization within 12 bounded attempts; explicit Mongo rejection and cleanup still fail closed.
-CHANGELOG: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT uses MongoDB 7 compatible hostname member identity and refuses failed replSetInitiate responses without enabling networking or weakening rollback verification.
-CHANGELOG: v1.2.0-PHASE-BOUNDED-DOCKER-DENIAL distinguishes synthetic
+HISTORICAL CHANGELOG: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT uses MongoDB 7 compatible hostname member identity and refuses failed replSetInitiate responses without enabling networking or weakening rollback verification.
+HISTORICAL CHANGELOG: v1.2.0-PHASE-BOUNDED-DOCKER-DENIAL distinguishes synthetic
            container start, shell, backup export and restore command failure
            with fixed nonsecret codes; no raw stderr, Mongo or credentials.
-CHANGELOG: v1.1.0-DISPOSABLE-MONGO-STARTUP-CORRECTION provisions explicit
+HISTORICAL CHANGELOG: v1.1.0-DISPOSABLE-MONGO-STARTUP-CORRECTION provisions explicit
            tmpfs ownership for the official Mongo image, removes the immutable
            root filesystem constraint and reports allowlisted container state
            on startup failure without disclosing Docker logs or secrets.
-CHANGELOG: v1.0.0-DISPOSABLE-MONGO-RECOVERY adds isolated synthetic recovery
+HISTORICAL CHANGELOG: v1.0.0-DISPOSABLE-MONGO-RECOVERY adds isolated synthetic recovery
            evidence with fail-closed preflight and mandatory cleanup.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No production URI, secrets, AWS/KMS or host ports.
@@ -38,8 +39,10 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.4.1-LOOPBACK-MEMBER-IDENTITY"
+VERSION = "v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES"
 IMAGE = "mongo:7"
+LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
+SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
 
 
 class RecoveryGateError(RuntimeError):
@@ -85,12 +88,28 @@ def docker(*arguments: str, timeout: int = 35) -> str:
     return result.stdout.strip()
 
 
-def mongo(container: str, expression: str) -> str:
-    """Evaluate synthetic fixture operations in the owned container only."""
-    return docker(
-        "exec", container, "mongosh", "--quiet", "--host",
-        "127.0.0.1", "--port", "27017", "--eval", expression,
-    )
+def mongo(container: str, expression: str, *, phase: str | None = None) -> str:
+    """Use the owned container's loopback endpoint; expose only fixed phase codes.
+
+    The optional phase labels identify non-retryable fixture operations.
+    Bootstrap retains its existing bounded readiness retry behavior.
+    No host ports, credentials, external sources or tenant records are used.
+    """
+    if phase is not None and phase not in SHELL_PHASES:
+        raise RecoveryGateError("MONGO_SHELL_PHASE_INVALID")
+    try:
+        return docker(
+            "exec", container, "mongosh", "--quiet", LOOPBACK_URI,
+            "--eval", expression,
+        )
+    except RecoveryGateError as error:
+        if phase is None:
+            raise
+        if error.code == "DOCKER_MONGO_SHELL_FAILED":
+            raise RecoveryGateError("MONGO_" + phase + "_FAILED") from None
+        if error.code == "DOCKER_MONGO_SHELL_UNAVAILABLE":
+            raise RecoveryGateError("MONGO_" + phase + "_UNAVAILABLE") from None
+        raise
 
 
 def preflight() -> None:
@@ -208,10 +227,12 @@ def exercise() -> dict[str, Any]:
         if network != "none" or ports not in ("null", "{}"):
             raise RecoveryGateError("ISOLATION_UNVERIFIED")
         primary(name)
-        mongo(name, f'db.getSiblingDB("{dbname}").evidence.insertOne({canonical})')
+        mongo(name, f'db.getSiblingDB("{dbname}").evidence.insertOne({canonical})',
+              phase="BASELINE_INSERT")
         def read() -> dict[str, Any]:
             """Hydrate the independently read fixture; exclude Mongo _id."""
-            raw = mongo(name, f'JSON.stringify(db.getSiblingDB("{dbname}").evidence.findOne({{}},{{_id:0}}))')
+            raw = mongo(name, f'JSON.stringify(db.getSiblingDB("{dbname}").evidence.findOne({{}},{{_id:0}}))',
+                        phase="FIXTURE_READ")
             try:
                 value = json.loads(raw)
             except (ValueError, TypeError) as error:
@@ -223,21 +244,21 @@ def exercise() -> dict[str, Any]:
         if read() != fixture:
             raise RecoveryGateError("BASELINE_MISMATCH")
         docker(
-            "exec", name, "mongodump", "--host", "127.0.0.1",
-            "--port", "27017", "--db", dbname,
+            "exec", name, "mongodump", "--uri", LOOPBACK_URI, "--db", dbname,
             "--archive=/tmp/mw-t12.archive",
         )
-        mongo(name, f'db.getSiblingDB("{dbname}").evidence.updateOne({{}},{{$set:{{state:"ALTERED"}}}})')
+        mongo(name, f'db.getSiblingDB("{dbname}").evidence.updateOne({{}},{{$set:{{state:"ALTERED"}}}})',
+              phase="FAULT_UPDATE")
         if read().get("state") != "ALTERED":
             raise RecoveryGateError("FAULT_NOT_APPLIED")
         docker(
-            "exec", name, "mongorestore", "--host", "127.0.0.1",
-            "--port", "27017", "--drop",
+            "exec", name, "mongorestore", "--uri", LOOPBACK_URI, "--drop",
             "--archive=/tmp/mw-t12.archive",
         )
         if read() != fixture:
             raise RecoveryGateError("RESTORE_MISMATCH")
-        if mongo(name, f'db.getSiblingDB("{dbname}").evidence.countDocuments({{}})') != "1":
+        if mongo(name, f'db.getSiblingDB("{dbname}").evidence.countDocuments({{}})',
+                 phase="RESTORED_COUNT") != "1":
             raise RecoveryGateError("RESTORED_COUNT_MISMATCH")
         return {
             "schema": "wilsy.mw-t12.disposable-mongo-rehearsal.v1",
@@ -291,7 +312,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.4.1-LOOPBACK-MEMBER-IDENTITY
+# VERSION: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.

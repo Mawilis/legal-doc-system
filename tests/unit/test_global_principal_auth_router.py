@@ -1,3 +1,17 @@
+"""TITLE: Global principal authentication router regression certificate.
+VERSION: v1.1.0-MFA-PROVIDER-FAIL-CLOSED-CERT
+AUTHORITY: Synthetic test-only authentication evidence.
+EPITOME: Verify global authentication, membership, system session and MFA provider failure contracts.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_global_principal_auth_router.py
+COLLABORATION / OWNERSHIP: Python EOS authentication authority.
+CERTIFICATION / UPDATE DATE: 2026-12-10
+CHANGELOG: v1.1.0-MFA-PROVIDER-FAIL-CLOSED-CERT verifies unavailable credential provider aborts the challenge transaction and never issues a session.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic test identities only.
+TENANT BOUNDARY: No real identities, credentials or memberships.
+AUTHORITY BOUNDARY: Mock-only regression; no session grants.
+FINANCIAL AUTHORITY BOUNDARY: None.
+"""
 from __future__ import annotations
 
 import asyncio
@@ -370,8 +384,9 @@ def test_global_login_routes_membership_free_principal_through_current_system_au
     assert session.committed and session.ended
 
 
+@pytest.mark.parametrize('provider_unavailable', [False, True])
 def test_system_mfa_verification_consumes_challenge_and_issues_session_in_same_transaction(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, provider_unavailable: bool,
 ) -> None:
     session = _Session()
     events = []
@@ -409,6 +424,10 @@ def test_system_mfa_verification_consumes_challenge_and_issues_session_in_same_t
             assert kwargs["principal_id"] == "platform-responder"
             assert kwargs["credential_revision"] == 12
             assert kwargs["session"] is session_ref
+            if provider_unavailable:
+                from tools.eos.auth.global_principal_mfa_kms_envelope import GlobalMfaCredentialRefreshRequired
+                from tools.eos.auth.global_principal_totp_verifier import GlobalPrincipalFactorUnavailable
+                raise GlobalPrincipalFactorUnavailable("GLOBAL_FACTOR_DECRYPT_OR_VERIFY_FAILED") from GlobalMfaCredentialRefreshRequired("GLOBAL_MFA_CREDENTIAL_REFRESH_REQUIRED")
             return True
 
     class SystemSessionAuthority:
@@ -453,7 +472,8 @@ def test_system_mfa_verification_consumes_challenge_and_issues_session_in_same_t
         "tools.eos.api.global_principal_auth_router.GlobalPrincipalSystemSessionAuthority",
         SystemSessionAuthority,
     )
-    response = asyncio.run(verify_global_mfa(
+    def verify():
+        return asyncio.run(verify_global_mfa(
         GlobalMfaVerificationRequest(mfa_challenge="sysmfa_valid", code="123456"),
         _request_with_state(
             global_principal_auth_indexes_ready=True,
@@ -464,6 +484,15 @@ def test_system_mfa_verification_consumes_challenge_and_issues_session_in_same_t
             system_services_authorizer=object(),
         ),
     ))
+    if provider_unavailable:
+        with pytest.raises(HTTPException) as error:
+            verify()
+        assert error.value.status_code == 503
+        assert error.value.detail == "GLOBAL_MFA_PROVIDER_CREDENTIALS_UNAVAILABLE"
+        assert error.value.headers == {"Retry-After": "30"}
+        assert not events and not session.committed and session.ended and not session.in_transaction
+        return
+    response = verify()
     assert response["status"] == "AUTHENTICATED"
     assert response["scope"] == "SYSTEM"
     assert response["access_token"] == "system-access"
@@ -524,3 +553,11 @@ def test_system_refresh_route_rotates_only_the_tenant_neutral_refresh_family(
     assert response["refresh_token"] == "sysrefresh_next"
     assert "tenant_id" not in response
     assert session.committed and session.ended
+
+# ARTIFACT: tests/unit/test_global_principal_auth_router.py
+# VERSION: v1.1.0-MFA-PROVIDER-FAIL-CLOSED-CERT
+# AUTHORITY BOUNDARY: Test only.
+# TENANT POSTURE: Synthetic records.
+# FAIL-CLOSED POSTURE: No session on factor provider failure.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT

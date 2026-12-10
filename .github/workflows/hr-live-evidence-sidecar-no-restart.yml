@@ -1,0 +1,390 @@
+# TITLE: WILSY No-Restart Candidate Evidence Sidecar Gate
+# VERSION: v1.5.1-HQ-VISIBLE-REFRESH-INTERACTION
+# AUTHORITY: Engineering synthetic HR workflow verification
+# EPITOME: Verify only evidence binary routes are exposed and React bridge compiles without affecting an existing candidate application.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-live-evidence-sidecar-no-restart.yml
+# COLLABORATION / OWNERSHIP: Narrow EOS evidence service, original HR issuer, frontend evidence-only routing.
+# CERTIFICATION / UPDATE DATE: 2026-12-09
+# CHANGELOG: v1.5.1-HQ-VISIBLE-REFRESH-INTERACTION certifies actual mounted company refresh feedback, duplicate prevention and read-only recovery before existing browser and runtime checks.
+# HISTORICAL CHANGELOG: v1.5.0-HQ-SCREENING-ENTRY-REAL-RUNTIME runs the actual managed disposable EOS/Vite/Mongo fixture with authenticated maker-checker approval, application custody and protected identity readback; validates Screening entry only, then tears down only CI-owned resources.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No real credentials or applicant bytes.
+# TENANT BOUNDARY: Synthetic only.
+# AUTHORITY BOUNDARY: No stages or access rights issued.
+# FINANCIAL AUTHORITY BOUNDARY: None.
+# TRANSACTION BOUNDARY: No real Mongo or cloud changes.
+# FAIL-CLOSED POSTURE: Failed UI or server test blocks certification.
+name: WILSY HR Live Evidence Sidecar No Restart
+on:
+  pull_request:
+    paths:
+      - "scripts/hr_isolated_evidence_sidecar_launch.py"
+      - "tools/eos/engineering/isolated_candidate_evidence_sidecar.py"
+      - "tests/unit/test_hr_isolated_candidate_evidence_sidecar.py"
+      - "client/src/services/hrService.js"
+      - "client/src/components/hr/HrDashboard.jsx"
+      - "scripts/hr_compact_screening_ux_sync.py"
+      - "scripts/hr_hq_durable_practice_bridge.py"
+      - "tests/unit/test_hr_hq_durable_practice_bridge.py"
+      - "tests/unit/test_engineering_hr_practice_company_contract.py"
+      - "client/src/components/engineering/FounderHrEngineeringTests.jsx"
+      - "client/src/__tests__/components/founderHrCompanyRefresh.test.jsx"
+      - "tools/eos/engineering/run_isolated_browser_verification.sh"
+      - "tests/e2e/run-browser-cert.mjs"
+      - "tests/e2e/engineering-hr-durable-lab.mjs"
+      - "tests/e2e/engineering-hr-screening-fixture.mjs"
+      - "tools/eos/engineering/isolated_applicant_kms.py"
+      - "tools/eos/engineering/isolated_candidate_evidence_storage.py"
+      - ".github/workflows/hr-live-evidence-sidecar-no-restart.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sidecar-no-restart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install synthetic service test dependencies
+        run: python -m pip install -r requirements.txt pytest==9.1.1 mongomock boto3 botocore psutil
+      - name: Compile sidecar and guarded launcher
+        run: python -m py_compile scripts/hr_isolated_evidence_sidecar_launch.py tools/eos/engineering/isolated_candidate_evidence_sidecar.py
+      - name: Verify network exposure and exact synthetic authority
+        run: python -m pytest -q tests/unit/test_hr_isolated_candidate_evidence_sidecar.py tests/unit/test_hr_hq_durable_practice_bridge.py tests/unit/test_engineering_hr_practice_company_contract.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Certify standalone HR admission and dual-key provisioning
+        run: |
+          bash -n tools/eos/engineering/run_isolated_browser_verification.sh
+          node --check tests/e2e/run-browser-cert.mjs
+          node --check tests/e2e/engineering-hr-durable-lab.mjs
+          node --check tests/e2e/engineering-hr-screening-fixture.mjs
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          import stat
+          import subprocess
+          import sys
+          import tempfile
+          from tools.eos.engineering.isolated_applicant_kms import read_isolated_applicant_key
+          from tools.eos.engineering.isolated_candidate_evidence_storage import read_local_key
+
+          launcher = Path("tools/eos/engineering/run_isolated_browser_verification.sh")
+          source = launcher.read_text()
+          env = {**os.environ, "ENV": "test", "WILSY_ENV": "test",
+                 "WILSY_ENGINEERING_TEST_MODE": "isolated"}
+          result = subprocess.run(["bash", str(launcher), "--hr-interactive"],
+              env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5)
+          assert result.returncode == 2
+          assert "Standalone HR requires an explicit isolated test terminal" in result.stderr
+          result = subprocess.run(["bash", str(launcher), "--hr-interactive"],
+              env={**env, "WILSY_ENV": "production"}, stdin=subprocess.DEVNULL,
+              capture_output=True, text=True, timeout=5)
+          assert result.returncode == 2
+          assert "Explicit non-production isolation acknowledgement required" in result.stderr
+          programs = re.findall(r"<<'PY'\n(.*?)\nPY", source, re.S)
+          applicant_program = next(p for p in programs if 'target = directory / (database + ".key")' in p)
+          evidence_program = next(p for p in programs if 'target = directory / (applicant.stem + ".evidence.key")' in p)
+          with tempfile.TemporaryDirectory(prefix="wilsy-dual-key-ci-") as root:
+              home = Path(root).resolve()
+              database = "wilsy_l8_8m_r3_engineering_" + "a" * 20
+              fixture_env = {**env, "HOME": str(home)}
+              def execute(program, value):
+                  return subprocess.run([sys.executable, "-", str(value)], input=program,
+                      text=True, env=fixture_env, capture_output=True, timeout=10)
+              a = execute(applicant_program, database)
+              assert a.returncode == 0, a.stderr
+              applicant = Path(a.stdout.strip())
+              b = execute(evidence_program, applicant)
+              assert b.returncode == 0, b.stderr
+              evidence = Path(b.stdout.strip())
+              assert applicant.parent == evidence.parent
+              assert stat.S_IMODE(applicant.stat().st_mode) == 0o600
+              assert stat.S_IMODE(evidence.stat().st_mode) == 0o600
+              original = applicant.read_bytes(), evidence.read_bytes()
+              assert original[0] != original[1]
+              assert execute(applicant_program, database).returncode != 0
+              assert execute(evidence_program, applicant).returncode != 0
+              assert original == (applicant.read_bytes(), evidence.read_bytes())
+              scoped = {**fixture_env, "ENV": "development",
+                  "WILSY_ENGINEERING_MANAGED_HR": "1",
+                  "WILSY_HR_APPLICANT_KMS_PROVIDER": "ISOLATED_AESGCM",
+                  "WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER": "ISOLATED_AESGCM_MONGO",
+                  "AWS_EC2_METADATA_DISABLED": "true",
+                  "AWS_CONFIG_FILE": os.devnull, "AWS_SHARED_CREDENTIALS_FILE": os.devnull,
+                  "MONGODB_URI": "mongodb://127.0.0.1:27020/" + database + "?replicaSet=wilsyVendorCertRS&directConnection=true",
+                  "WILSY_HR_APPLICANT_KEY_FILE": str(applicant)}
+              assert read_isolated_applicant_key(scoped) == original[0]
+              assert read_local_key(str(evidence), environ=scoped) == original[1]
+          print("WILSY_STANDALONE_HR_DUAL_KEY_ADMISSION=PASS")
+          PY
+      - name: Install React dependencies
+        run: npm ci --prefix client
+      - name: Verify mounted HQ company refresh interaction
+        working-directory: client
+        run: npx vitest run src/__tests__/components/founderHrCompanyRefresh.test.jsx
+      - name: Exercise compact screening adoption in disposable Git workspace
+        run: |
+          python -m py_compile scripts/hr_compact_screening_ux_sync.py
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import runpy
+          import subprocess
+          import sys
+          import tempfile
+
+          root = Path.cwd()
+          script = root / "scripts/hr_compact_screening_ux_sync.py"
+          contract = runpy.run_path(str(script))
+          target = contract["TARGET"]
+          reviewed = (root / target).read_text()
+          marker = contract["MARKER"]
+          end_marker = contract["STYLE_END"]
+          start = reviewed.index(marker)
+          end = reviewed.index(end_marker, start)
+          assert reviewed.count(marker) == 1
+          baseline = (reviewed[:start] + reviewed[end:]).replace(
+              contract["REVISED_COPY"], contract["LEGACY_COPY"], 1
+          )
+          sentinel = "\n// Disposable unrelated local edit must survive.\n"
+          assert baseline != reviewed
+          with tempfile.TemporaryDirectory(prefix="wilsy-screening-ci-") as tmp:
+              work = Path(tmp)
+              home = work / "home"
+              home.mkdir()
+              env = dict(os.environ, HOME=str(home))
+              def git(*args):
+                  return subprocess.check_output(
+                      ["git", "-C", str(work), *args], env=env, text=True
+                  ).strip()
+              local = work / target
+              local.parent.mkdir(parents=True)
+              (work / "AGENTS.md").write_text("Disposable test workspace only.\n")
+              local.write_text(reviewed)
+              git("init", "-q")
+              git("add", target.as_posix())
+              git("-c", "user.name=CI", "-c", "user.email=ci@example.invalid",
+                  "-c", "commit.gpgsign=false", "commit", "-qm", "Reviewed fixture")
+              head = git("rev-parse", "HEAD")
+              (work / ".git/FETCH_HEAD").write_text(head + "\n")
+              modules = work / "client/node_modules"
+              modules.symlink_to(root / "client/node_modules", target_is_directory=True)
+              def adopt():
+                  return subprocess.run(
+                      [sys.executable, str(script)], cwd=work, env=env,
+                      capture_output=True, text=True, timeout=90
+                  )
+              local.write_text(baseline + sentinel)
+              missing = modules.with_name("node_modules.disabled")
+              modules.rename(missing)
+              result = adopt()
+              assert result.returncode != 0 and "DECLARED_BABEL_CORE_MISSING" in result.stderr, result.stderr
+              assert local.read_text() == baseline + sentinel
+              missing.rename(modules)
+              invalid = baseline + sentinel + "\nconst invalid = <;\n"
+              local.write_text(invalid)
+              result = adopt()
+              assert result.returncode != 0 and "JSX_PARSE_REJECTED" in result.stderr, result.stderr
+              assert local.read_text() == invalid
+              assert not (home / "wilsy-hr-checkpoints").exists()
+              local.write_text(baseline + sentinel)
+              result = adopt()
+              assert result.returncode == 0, result.stderr
+              assert "WILSY_SCREENING_JSX_SYNTAX_PASS" in result.stdout
+              assert local.read_text() == reviewed + sentinel
+              backups = list((home / "wilsy-hr-checkpoints").glob("*.jsx"))
+              assert len(backups) == 1 and backups[0].read_text() == baseline + sentinel
+              result = adopt()
+              assert result.returncode == 0, result.stderr
+              assert "WILSY_SCREENING_COMPACT_UX_ALREADY_APPLIED" in result.stdout
+              assert local.read_text() == reviewed + sentinel
+              assert len(list((home / "wilsy-hr-checkpoints").glob("*.jsx"))) == 1
+              assert git("rev-parse", "HEAD") == head
+          print("WILSY_SCREENING_DISPOSABLE_ADOPTION_CERTIFICATE=PASS")
+          PY
+      - name: Install isolated Chromium geometry test tooling
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - name: Certify screening geometry against actual stylesheet
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import expect, sync_playwright
+
+          source = Path("client/src/components/hr/HrDashboard.jsx").read_text()
+          shared = Path("client/src/components/hr/HrDashboard.module.css").read_text()
+          start = source.index(".wilsyScreeningDecision{background:")
+          end = source.index("\n        " + chr(96) + "}</style>}", start)
+          css = source[start:end]
+          assert "min-height:34px!important" in css
+          assert "className=\"screeningContext md:col-span-2\"" in source
+          fixture = """
+          <div class="hrModal" role="dialog">
+            <section class="wilsyScreeningDecision">
+              <header><div><span>People · Hiring</span><h2>Review screening outcome</h2></div><button aria-label="Close hiring command">×</button></header>
+              <form class="hrFormGrid">
+                <div class="screeningContext"><strong>Talent Acquisition Specialist</strong><span>Current stage: Screening</span></div>
+                <fieldset class="screeningOutcomes">
+                  <legend>What should happen next?</legend>
+                  <div class="screeningChoices">
+                    <label data-choice="INTERVIEW" data-selected="true"><input type="radio" name="outcome" checked><span>Move to interview stage</span></label>
+                    <label data-choice="DECLINED"><input type="radio" name="outcome"><span>Decline application</span></label>
+                    <label data-choice="WITHDRAWN"><input type="radio" name="outcome"><span>Record withdrawal</span></label>
+                  </div><p class="screeningProgress">Step 1 of 3 · Choose an outcome.</p>
+                </fieldset>
+                <label class="screeningReason"><span>Step 2 of 3 · Record your job-related decision.</span><span>Decision notes *</span><textarea rows="3"></textarea></label>
+                <div style="display:grid;gap:8px;padding:11px 13px;border:1px solid #bfd1e5;border-radius:8px;background:#f7fbff">
+                  <strong class="screeningReportTitle">Create screening report in WILSY</strong>
+                  <p>Document the job-related findings and supporting material.</p>
+                  <label>Material reviewed<select><option>Candidate CV and application</option></select></label>
+                  <label>Role-fit assessment<select><option>Requirements provisionally met</option></select></label>
+                  <label>Evidence gaps<textarea rows="4"></textarea></label>
+                  <small class="screeningCustodyGuidance">Reviewer-authored record only.</small>
+                </div>
+                <div class="screeningEvidence"><p>Step 3 of 3 · Select and verify supporting evidence.</p><input type="file"><button type="button">Upload and verify evidence</button></div>
+                <footer><button type="button">Cancel</button><button type="submit" data-primary="true" disabled>Move to interview</button></footer>
+              </form>
+            </section>
+          </div>
+          """
+          base = "*{box-sizing:border-box}body{margin:0;font:14px Arial,sans-serif}p{margin:0}fieldset{min-inline-size:0}"
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              for width, height in [(1024, 768), (800, 540), (390, 600), (320, 480)]:
+                  page = browser.new_page(viewport={"width": width, "height": height})
+                  page.set_content("<style>" + base + shared + css + "</style>" + fixture)
+                  context = page.locator(".screeningContext")
+                  form = page.locator(".wilsyScreeningDecision>form")
+                  assert form.evaluate("(e)=>getComputedStyle(e).display") == "flex"
+                  assert context.evaluate("(e)=>e.getBoundingClientRect().height") >= 34
+                  def bounds(selector):
+                      result = page.locator(selector).bounding_box()
+                      assert result is not None, selector
+                      return result
+                  def bottom(box):
+                      return box["y"] + box["height"]
+                  def right(box):
+                      return box["x"] + box["width"]
+                  c = bounds(".screeningContext")
+                  for selector in [".screeningContext strong", ".screeningContext span"]:
+                      child = bounds(selector)
+                      assert child["y"] >= c["y"] and bottom(child) <= bottom(c) + 1, (width, selector, c, child)
+                      assert child["x"] >= c["x"] and right(child) <= right(c) + 1
+                  legend = bounds(".screeningOutcomes legend")
+                  assert legend["y"] >= bottom(c) + 4, (width, height, c, legend)
+                  assert form.evaluate("(e)=>e.scrollWidth <= e.clientWidth + 1")
+                  for card in page.locator(".screeningChoices label").all():
+                      box = card.bounding_box()
+                      assert box and box["height"] >= (54 if width > 640 else 44)
+                  for radio in page.get_by_role("radio").all():
+                      box = radio.bounding_box()
+                      assert box and abs(box["height"] - 16) <= 1 and abs(box["width"] - 16) <= 1
+                  if width <= 640:
+                      boxes = [card.bounding_box() for card in page.locator(".screeningChoices label").all()]
+                      assert boxes[1]["y"] >= bottom(boxes[0])
+                  assert form.evaluate("(e)=>e.scrollHeight > e.clientHeight")
+                  form.evaluate("(e)=>e.scrollTop=e.scrollHeight")
+                  assert page.get_by_role("button", name="Move to interview").is_disabled()
+                  expect(page.get_by_role("button", name="Cancel")).to_be_in_viewport()
+                  page.close()
+              browser.close()
+          print("WILSY_SCREENING_BROWSER_GEOMETRY=PASS")
+          PY
+      - name: Compile frontend evidence-only transport
+        run: npm --prefix client run build
+
+  screening-entry-real-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install pinned runtime and browser
+        run: |
+          python -m pip install -r requirements.txt pytest==9.1.1 psutil
+          HUSKY=0 npm ci --legacy-peer-deps
+          HUSKY=0 npm --prefix client ci
+          npx playwright install --with-deps chromium
+      - name: Execute actual HQ managed Screening entry
+        env:
+          ENV: test
+          WILSY_ENV: test
+          WILSY_ENGINEERING_TEST_MODE: isolated
+          WILSY_ENGINEERING_MANAGED_HR: "1"
+          WILSY_ENGINEERING_PREPARE_SCREENING: "1"
+          WILSY_ENGINEERING_PYTHON: python
+          AWS_EC2_METADATA_DISABLED: "true"
+          AWS_CONFIG_FILE: /dev/null
+          AWS_SHARED_CREDENTIALS_FILE: /dev/null
+        run: |
+          set -euo pipefail
+          export WILSY_ENGINEERING_SOURCE_REVISION="$(git rev-parse HEAD)"
+          export WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE="$(python -c 'import tempfile, os; fd,p=tempfile.mkstemp(prefix="wilsy-hr-practice-",suffix=".json"); os.close(fd); os.unlink(p); print(p)')"
+          trap 'rm -f "$WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE" "$WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE.pending"' EXIT
+          # Supply exactly one stop instruction only after the verified ready
+          # descriptor exists; the runner owns this newly created CI company.
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import time
+
+          descriptor = Path(os.environ["WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE"])
+          proc = subprocess.Popen(
+              ["bash", "tools/eos/engineering/run_isolated_browser_verification.sh", "--managed"],
+              stdin=subprocess.PIPE, text=True,
+          )
+          try:
+              deadline = time.monotonic() + 600
+              while not descriptor.is_file():
+                  if proc.poll() is not None:
+                      raise RuntimeError("SCREENING_ENTRY_RUNNER_EXITED")
+                  if time.monotonic() > deadline:
+                      raise RuntimeError("SCREENING_ENTRY_DEADLINE_EXCEEDED")
+                  time.sleep(1)
+              data = json.loads(descriptor.read_text())
+              entry = data.get("screening_entry", {})
+              assert data["production_certified"] is False
+              assert data["protected_identity_route_verified"] is True
+              assert entry["stage"] == "SCREENING" and entry["revision"] == 2
+              assert entry["application_evidence_verified"] is True
+              assert entry["protected_identity_verified"] is True
+              assert entry["screening_decision_recorded"] is False
+              proc.stdin.write("\n")
+              proc.stdin.flush()
+              assert proc.wait(timeout=120) == 0
+              print("WILSY_HQ_SCREENING_ENTRY_REAL_RUNTIME=PASS")
+          finally:
+              if proc.poll() is None:
+                  proc.terminate()
+                  try:
+                      proc.wait(timeout=90)
+                  except subprocess.TimeoutExpired:
+                      proc.kill()
+                      proc.wait()
+          PY
+
+# ARTIFACT: .github/workflows/hr-live-evidence-sidecar-no-restart.yml
+# VERSION: v1.5.1-HQ-VISIBLE-REFRESH-INTERACTION
+# AUTHORITY BOUNDARY: Synthetic only; unchanged source IAM.
+# TENANT POSTURE: Exact local test.
+# FAIL-CLOSED POSTURE: No live business state mutated by CI.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
