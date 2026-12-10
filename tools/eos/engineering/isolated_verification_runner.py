@@ -1,6 +1,7 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT
+VERSION: v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT
+CHANGELOG: v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT adds a fixed allowlisted employee-admission suite for candidate capacity, encrypted activation outbox, staged identity and employer admission regressions.
 CHANGELOG: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT adds candidate enrollment issuer-signed subject/profile/principal proof verification to the isolated unit suite.
 HISTORICAL CHANGELOG: v1.5.2-SES-WORKER-ADMISSION-CERT adds synthetic no-network SES worker STS role, region, verified sender and candidate portal policy checks to the provider-blocked interview suite.
 HISTORICAL CHANGELOG: v1.5.1-CANDIDATE-ENROLLMENT-MONGO-CERT adds real disposable-replica-set candidate enrollment proposal, maker-checker, trusted-policy, rejection, renewal, CAS and audit certification to the isolated interview-mongo allowlist.
@@ -54,7 +55,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT"
+VERSION: Final[str] = "v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -124,6 +125,13 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     "ai-tool-governance": (
         "tests/unit/test_ai_tool_registry.py",
         "tests/unit/test_ai_tool_orchestration.py",
+    ),
+    "employee-admission": (
+        "tests/unit/test_hr_candidate_employee_admission_boundaries.py",
+        "tests/unit/test_candidate_capacity_registry.py",
+        "tests/unit/test_candidate_activation_delivery_outbox.py",
+        "tests/unit/test_staged_employee_identity_binding.py",
+        "tests/unit/test_candidate_principal_activation.py",
     ),
     "interview-mongo": (
         "tests/integration/test_hr19_candidate_portal_access_real_mongo.py",
