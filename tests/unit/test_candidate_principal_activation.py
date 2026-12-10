@@ -114,6 +114,8 @@ class ChallengeCollection:
 
 def test_provisioning_creates_only_suspended_candidate_authorities(monkeypatch):
     calls = []
+    monkeypatch.setattr(subject.PrincipalCredentialRepository,"get_by_email",
+        lambda *a,**k: (_ for _ in ()).throw(subject.PrincipalCredentialNotFoundError("not found")))
     monkeypatch.setattr(subject, "provision_principal_authority", lambda **kw: (
         calls.append(("principal", kw)) or SimpleNamespace(
             authority=PrincipalAuthority(PRINCIPAL, PrincipalStatus.SUSPENDED, 0),
@@ -275,6 +277,8 @@ def test_candidate_principal_provisioning_exact_replay_does_not_rewrite_authorit
     membership = TenantMembershipAuthority(
         PRINCIPAL, TENANT, TenantMembershipStatus.SUSPENDED, 0,
     )
+    monkeypatch.setattr(subject.PrincipalCredentialRepository,"get_by_email",
+                        lambda *a,**k: credential)
     monkeypatch.setattr(subject, "provision_principal_authority", lambda **kw:
         SimpleNamespace(
             authority=PrincipalAuthority(PRINCIPAL, PrincipalStatus.SUSPENDED, 0),
