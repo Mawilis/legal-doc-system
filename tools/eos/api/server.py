@@ -7,7 +7,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN
+VERSION: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT
 CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
 HISTORICAL CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE prevents production startup when canonical persistence bootstrap is unavailable.
@@ -192,6 +192,7 @@ from .legal_operations_router import router as legal_operations_router
 from .owner_commercial_workspace_router import router as owner_commercial_workspace_router
 from .headcount_requisition_router import router as headcount_requisition_router
 from .hiring_lifecycle_router import router as hiring_lifecycle_router
+from .candidate_enrollment_router import router as candidate_enrollment_router
 from .candidate_evidence_upload_router import router as candidate_evidence_upload_router
 from .tenant_module_workspace_router import router as tenant_module_workspace_router
 from .customer_success_case_router import router as customer_success_case_router
@@ -1364,6 +1365,7 @@ class WilsyAPIServer:
         app.include_router(owner_commercial_workspace_router, prefix="/api")
         app.include_router(headcount_requisition_router, prefix="/api")
         app.include_router(hiring_lifecycle_router, prefix="/api")
+        app.include_router(candidate_enrollment_router, prefix="/api")
         app.include_router(candidate_evidence_upload_router, prefix="/api")
         app.include_router(tenant_module_workspace_router, prefix="/api")
         app.include_router(customer_success_case_router, prefix="/api")
