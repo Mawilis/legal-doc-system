@@ -266,7 +266,10 @@ export default function FounderHrEngineeringTests() {
     if (practice.status !== 'READY' || !practice.origin || (companyMode === 'durable' && !bridgeConfig)) return undefined;
     let cancelled = false;
     setPracticeSession(null);
-    api.get(companyRoute+'/session/'+practiceRole, bridgeConfig || {}).then(({data})=>{
+    const sessionRequest = companyMode === 'durable'
+      ? api.post(companyRoute+'/session/'+practiceRole+'/renew', {}, bridgeConfig || {})
+      : api.get(companyRoute+'/session/'+practiceRole, bridgeConfig || {});
+    sessionRequest.then(({data})=>{
       if(!cancelled && data?.origin===practice.origin &&
          data?.role===practiceRole && data?.production_certified===false &&
          typeof data?.token==='string'){
