@@ -3,6 +3,7 @@ VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION-ROUTER
 AUTHORITY: Employer-governed suspended principal provisioning and candidate proof-of-possession activation.
 EPITOME: Provision from approved enrollment, then require activation token, candidate password and KMS-backed MFA before principal/membership activation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_principal_activation_router.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, candidate identity, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: Adds authenticated principal provisioning and candidate self-service password/MFA activation using the encrypted activation outbox.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
