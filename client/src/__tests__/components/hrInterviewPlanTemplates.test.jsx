@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 structured assessment template operations certification
- * VERSION: v1.4.0-SEMANTIC-ROLE-PROVENANCE
+ * VERSION: v1.5.0-COMPACT-RECRUITMENT-EDITOR
+ * CHANGELOG: v1.5.0-COMPACT-RECRUITMENT-EDITOR exercises collapsed template controls, recruitment-specific starter and live save validation without source writes.
  * CHANGELOG: v1.4.0-SEMANTIC-ROLE-PROVENANCE verifies semantic readiness and collapsed exact role references while retaining independent source and command assertions.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Verify non-authoritative starter templates reduce manual drafting
@@ -77,6 +78,9 @@ describe('HR19 task-first interview assessment starters',()=>{
     });
     await screen.findByText('Interview assessment plan required');
     fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
+    const library=screen.getByLabelText('Interview assessment template library');
+    expect(library).not.toHaveAttribute('open');
+    fireEvent.click(library.querySelector('summary'));
     expect(screen.getByText(/Recommended for Financial Analyst:/)).toBeInTheDocument();
     expect(screen.getByText('Business & financial operations')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox',{name:'Interview template library'}),{
@@ -108,6 +112,23 @@ describe('HR19 task-first interview assessment starters',()=>{
     expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
   });
 
+  it('recommends a recruitment-specific rubric and prevents invalid weight saves',async()=>{
+    vi.clearAllMocks();
+    service.getHiringInterviewPlans.mockResolvedValue([]);
+    mount('tenant_hr_manager',{id:'REQ-TA',title:'Talent Acquisition Specialist',status:'APPROVED'});
+    fireEvent.change(screen.getByRole('combobox',{name:'Approved role for interview standards'}),{target:{value:'REQ-TA'}});
+    await screen.findByText('Interview assessment plan required');
+    fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
+    expect(screen.getByDisplayValue(/recruitment assignment you owned from intake to shortlist/)).toBeInTheDocument();
+    expect(screen.getByText(/Total weight: 100% \/ 100%/)).toHaveAttribute('data-standard-tone','success');
+    const save=screen.getByRole('button',{name:'Save interview plan draft'});
+    expect(save).toBeEnabled();
+    fireEvent.change(screen.getAllByRole('spinbutton')[0],{target:{value:'20'}});
+    expect(save).toBeDisabled();
+    expect(screen.getByText(/Adjust weights to total 100%/)).toHaveAttribute('data-standard-tone','attention');
+    expect(service.createHiringInterviewPlan).not.toHaveBeenCalled();
+  });
+
   it('does not offer maker template controls to HR Director',async()=>{
     vi.clearAllMocks();
     service.getHiringInterviewPlans.mockResolvedValue([]);
@@ -123,7 +144,7 @@ describe('HR19 task-first interview assessment starters',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanTemplates.test.jsx
- * VERSION: v1.4.0-SEMANTIC-ROLE-PROVENANCE
+ * VERSION: v1.5.0-COMPACT-RECRUITMENT-EDITOR
  * AUTHORITY BOUNDARY: No approval or source evidence inferred.
  * TENANT POSTURE: Synthetic exact-scope inputs.
  * FAIL-CLOSED POSTURE: Templates cannot mutate EOS on selection.
