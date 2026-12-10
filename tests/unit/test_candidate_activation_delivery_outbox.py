@@ -58,6 +58,34 @@ def test_activation_outbox_requires_transaction():
             principal_id="principal-A",challenge_token="x"*64,
             expires_at=NOW+timedelta(minutes=15),session=object())
 
+
+def test_activation_outbox_leases_before_releasing_challenge_to_worker():
+    token="challenge-secret-"+"y"*48
+    kms=Mock()
+    kms.encrypt.return_value={"KeyId":KEY,"CiphertextBlob":b"cipher"}
+    kms.decrypt.return_value={"KeyId":KEY,"Plaintext":token.encode()}
+    current,events=Mock(),Mock()
+    current.find_one_and_update.return_value={
+        "tenant_id":"tenant-A","candidate_id":"candidate-A","principal_id":"principal-A",
+        "outbox_id":"HRA-OUTBOX-1","state":"IN_FLIGHT","worker_id":"worker-A",
+        "lease_expires_at":NOW+timedelta(minutes=3),"expires_at":NOW+timedelta(minutes=15),
+        "challenge_digest":__import__("hashlib").sha3_512(token.encode()).hexdigest(),
+        "kms_key_id":KEY,"ciphertext_base64":base64.b64encode(b"cipher").decode(),
+        "encryption_context":{"purpose":"WILSY_CANDIDATE_ACTIVATION","tenant_id":"tenant-A",
+            "candidate_id":"candidate-A","principal_id":"principal-A",
+            "challenge_digest":__import__("hashlib").sha3_512(token.encode()).hexdigest()},
+    }
+    outbox=CandidateActivationDeliveryOutbox(current,events,kms_client=kms,key_id=KEY,region_name="af-south-1")
+    receipt=outbox.decrypt_for_admitted_worker(outbox_id="HRA-OUTBOX-1",
+        tenant_id="tenant-A",worker_id="worker-A",session=Session())
+    assert receipt["challenge_token"]==token
+    assert receipt["state"]=="IN_FLIGHT"
+    assert receipt["outbox_id"]=="HRA-OUTBOX-1"
+    lease_query=current.find_one_and_update.call_args.args[0]
+    assert lease_query["state"]=="PENDING_DISPATCH"
+    assert current.find_one_and_update.call_args.kwargs["return_document"].name=="AFTER"
+
+
 # ARTIFACT: tests/unit/test_candidate_activation_delivery_outbox.py
 # VERSION: v1.0.0-CANDIDATE-ACTIVATION-OUTBOX-TEST
 # AUTHORITY BOUNDARY: Synthetic KMS unit tests only.
