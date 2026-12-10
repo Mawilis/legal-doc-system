@@ -196,7 +196,8 @@ def _candidate_source(db: Any, *, tenant: str, candidate_id: str, session: Any):
 
 
 def _verified_proof(db: Any, *, tenant: str, candidate_id: str,
-                    proof: IdentityProof, actor_id: str, session: Any) -> dict[str, str]:
+                    proof: IdentityProof, actor_id: str, session: Any,
+                    require_active_principal: bool = True) -> dict[str, str]:
     """Re-read exact profile, global principal, issuer trust and accreditation."""
     candidate = _candidate_source(
         db, tenant=tenant, candidate_id=candidate_id, session=session,
@@ -209,14 +210,17 @@ def _verified_proof(db: Any, *, tenant: str, candidate_id: str,
         raise HTTPException(422, "CANDIDATE_IDENTITY_CLAIM_SCHEMA_INVALID")
     if principal_id == actor_id:
         raise HTTPException(403, "CANDIDATE_ENROLLMENT_SELF_ENROLLMENT_DENIED")
-    principal = PrincipalAuthorityRepository.resolve(
-        principal_id, collection=db["principal_authorities"], session=session,
-    )
-    if principal.status is not PrincipalStatus.ACTIVE:
-        raise HTTPException(409, "CANDIDATE_GLOBAL_PRINCIPAL_NOT_ACTIVE")
-    PrincipalCredentialRepository.get_by_principal(
-        principal_id, collection=db["principal_credentials"], session=session,
-    )
+    if require_active_principal:
+        principal = PrincipalAuthorityRepository.resolve(
+            principal_id, collection=db["principal_authorities"], session=session,
+        )
+        if principal.status is not PrincipalStatus.ACTIVE:
+            raise HTTPException(409, "CANDIDATE_GLOBAL_PRINCIPAL_NOT_ACTIVE")
+        PrincipalCredentialRepository.get_by_principal(
+            principal_id, collection=db["principal_credentials"], session=session,
+        )
+    # Initial enrollment may precede principal creation. The signed issuer claim,
+    # current accreditation and protected profile are authoritative in that phase.
     trust = db["hr_employee_identity_issuer_trust"].find_one({
         "tenant_id": tenant, "issuer_id": issuer_id,
         "trust_key_id": key_id, "status": "APPROVED",
@@ -271,6 +275,7 @@ def propose_candidate_enrollment(
         proof = _verified_proof(
             db, tenant=tenant, candidate_id=candidate_id,
             proof=body.proof, actor_id=actor, session=tx,
+            require_active_principal=False,
         )
         row = enrollment.propose(
             tenant_id=tenant, candidate_id=candidate_id,
@@ -309,6 +314,7 @@ def decide_candidate_enrollment(
         proof = _verified_proof(
             db, tenant=tenant, candidate_id=candidate_id,
             proof=body.proof, actor_id=actor, session=tx,
+            require_active_principal=False,
         )
         if (proof["candidate_principal_id"] != current["principal_id"]
             or proof["subject_binding_sha3_512"] != current["subject_binding_sha3_512"]
