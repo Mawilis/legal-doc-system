@@ -1069,6 +1069,8 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_headcount_requisition_read": "platform_employer:headcount_requisition:read",
         "platform_employer_headcount_requisition_create": "platform_employer:headcount_requisition:create",
         "platform_employer_headcount_requisition_decide": "platform_employer:headcount_requisition:decide",
+        "platform_employer_candidate_capacity_propose": "platform_employer:candidate_capacity:propose",
+        "platform_employer_candidate_capacity_decide": "platform_employer:candidate_capacity:decide",
         "platform_employer_organization_read": "platform_employer:organization:read",
         "platform_employer_organization_create": "platform_employer:organization:create",
         "platform_employer_organization_decide": "platform_employer:organization:decide",
@@ -1092,7 +1094,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_corporate_evidence_upload": "platform_employer:corporate_evidence:upload",
         "platform_employer_corporate_evidence_review": "platform_employer:corporate_evidence:review",
     }
-    assert len(expected) == 26
+    assert len(expected) == 29
     assert set(expected) == set(PLATFORM_EMPLOYER_OPERATIONS)
     for operation, permission in expected.items():
         assert BUSINESS_ROLE_OPERATION_PERMISSIONS[operation] == permission
@@ -1100,13 +1102,13 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
 
     manager_operations = {
         "platform_employer_employee_directory_read",
+        "platform_employer_candidate_capacity_propose",
         "platform_employer_headcount_requisition_read",
         "platform_employer_headcount_requisition_create",
         "platform_employer_organization_read",
         "platform_employer_organization_create",
         "platform_employer_hiring_candidate_read",
         "platform_employer_interview_calendar_read",
-        "platform_employer_interview_calendar_manage",
         "platform_employer_hiring_candidate_profile_read",
         "platform_employer_hiring_candidate_create",
         "platform_employer_hiring_candidate_transition",
@@ -1122,6 +1124,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_interview_calendar_read",
         "platform_employer_interview_calendar_manage",
         "platform_employer_employee_directory_read",
+        "platform_employer_candidate_capacity_decide",
         "platform_employer_headcount_requisition_read",
         "platform_employer_headcount_requisition_decide",
         "platform_employer_organization_read",
