@@ -7,7 +7,7 @@
  * COLLABORATION / OWNERSHIP: FounderHrEngineeringTests.jsx and isolated HR test API.
  * CHANGELOG: v1.0.1-EXPLICIT-BRIDGE-CONFIG asserts the explicit bridge config argument.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable identities only; no real candidate PII.
- * TENANT BOUNDARY / POSTURE: Isolated synthetic practice company only.
+ * TENANT BOUNDARY: Isolated synthetic practice company only.
  * AUTHORITY BOUNDARY: No production IAM, employee admission, or provider authority.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution or payroll authority.
  */
