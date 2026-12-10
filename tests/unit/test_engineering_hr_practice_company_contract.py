@@ -90,6 +90,8 @@ def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
     assert "api.post(companyRoute+'/stop',{},bridgeConfig || {})" in HQ
     assert "api.post(companyRoute+'/session/'+practiceRole+'/renew', {}, bridgeConfig || {})" in HQ
     assert "api.get(companyRoute+'/session/'+practiceRole, bridgeConfig || {})" in HQ
+    assert "practiceSessionRequestInFlight = useRef(null)" in HQ
+    assert "if (!pending || pending.key !== requestKey)" in HQ
     assert "practice.origin+'/__wilsy_hr_practice'" in HQ
     assert "frameRef.current.contentWindow.postMessage" in HQ
     assert "event.origin !== practice.origin" in HQ
