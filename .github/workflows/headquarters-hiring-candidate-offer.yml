@@ -6,6 +6,7 @@
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
 # CHANGELOG: v1.13.0-HR18-FINANCE-REVISION-CERT compiles and runs exact Finance task revision ownership and client projection validation alongside the task-first decision UI.
+# CHANGELOG: v1.14.0-SIGNED-OFFER-AND-IDENTITY-CUSTODY-CERT extends exact-head disposable Mongo certification through synthetic candidate portal admission, cryptographic offer acceptance/signing custody and employee identity issuer trust; no real candidate activation or employment is inferred.
 # HISTORICAL CHANGELOG: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT adds My Work Finance approval/rejection action component and authenticated queue readback UI tests.
 # HISTORICAL CHANGELOG: v1.11.0-HR18-FINANCE-HTTP-IAM-DENIAL-CERT adds anonymous-denial HTTP tests for budget, delegation, offer decision and Finance queue routes.
 # HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-MY-WORK-INTEGRATION-CERT adds independently authorized Finance My Work source checks and isolated real Mongo regression tests.
@@ -76,7 +77,7 @@ on:
       - "tests/integration/test_onboarding_preparation_registry_real_mongo.py"
       - "tests/integration/test_offer_approval_work_graph_real_mongo.py"
       - "tests/integration/test_interview_scorecard_registry_real_mongo.py"
-      - "tests/integration/test_hiring_lifecycle_registry_real_mongo.py"
+      - "tests/integration/test_hiring_lifecycle_registry_real_mongo.py tests/integration/test_hr18_candidate_offer_portal_http_real_mongo.py tests/integration/test_hr18_candidate_session_admission_real_mongo.py tests/integration/test_hr18_offer_candidate_response_real_mongo.py tests/integration/test_hr18_candidate_signing_custody_real_mongo.py tests/integration/test_hr_employee_identity_issuer_trust_real_mongo.py tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py"
       - "tests/integration/test_hiring_lifecycle_authenticated_http.py"
       - "tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py"
       - "tests/integration/test_hiring_lifecycle_authenticated_real_http.py"
@@ -156,7 +157,13 @@ jobs:
             tests/integration/test_hiring_lifecycle_authenticated_http.py \
             tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py \
             tests/integration/test_hiring_lifecycle_authenticated_real_http.py \
-            tests/integration/test_hiring_lifecycle_registry_real_mongo.py
+            tests/integration/test_hiring_lifecycle_registry_real_mongo.py \\
+            tests/integration/test_hr18_candidate_offer_portal_http_real_mongo.py \\
+            tests/integration/test_hr18_candidate_session_admission_real_mongo.py \\
+            tests/integration/test_hr18_offer_candidate_response_real_mongo.py \\
+            tests/integration/test_hr18_candidate_signing_custody_real_mongo.py \\
+            tests/integration/test_hr_employee_identity_issuer_trust_real_mongo.py \\
+            tests/integration/test_hr_employee_principal_binding_issuer_real_mongo.py
       - name: Run lifecycle, authenticated denial, IAM and real replica-set tests
         run: python -m pytest -q tests/unit/test_unified_my_work_projection.py tests/unit/test_hr18_offer_finance_authenticated_http.py tests/unit/test_unified_my_work_router.py tests/integration/test_unified_my_work_real_mongo.py tests/integration/test_hr18_offer_finance_authority_real_mongo.py tests/integration/test_hr18_offer_finance_commitments_real_mongo.py tests/unit/test_hr18_offer_create_requisition_gate.py tests/unit/test_hiring_lifecycle_domain.py tests/unit/test_protected_applicant_profile_registry.py tests/unit/test_interview_scorecard_registry.py tests/unit/test_offer_approval_work_graph.py tests/unit/test_onboarding_preparation_registry.py tests/integration/test_onboarding_preparation_registry_real_mongo.py tests/integration/test_offer_approval_work_graph_real_mongo.py tests/integration/test_interview_scorecard_registry_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_http.py tests/integration/test_hiring_lifecycle_durable_iam_real_mongo.py tests/integration/test_hiring_lifecycle_authenticated_real_http.py tests/integration/test_hiring_lifecycle_registry_real_mongo.py
       - name: Prepare HR UI certification runner
