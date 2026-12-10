@@ -33,6 +33,9 @@ async def run_interview_calendar_worker_service(
     """Run the non-destructive calendar sidecar only under explicit deployment config."""
     if not _enabled():
         return
+    if (not isinstance(idle_poll_seconds,(int,float)) or isinstance(idle_poll_seconds,bool)
+        or idle_poll_seconds <= 0 or idle_poll_seconds > 60):
+        raise RuntimeError("CALENDAR_WORKER_POLL_INTERVAL_INVALID")
     if database is None or mongo_client is None or getattr(database, "client", None) is not mongo_client:
         raise RuntimeError("CALENDAR_WORKER_DATABASE_SOURCE_INVALID")
     role_arn = os.environ.get("WILSY_HR21_CALENDAR_WORKER_ROLE_ARN", "")
@@ -60,6 +63,14 @@ async def run_interview_calendar_worker_service(
         except CalendarWorkerError as error:
             # Stable error codes only; never log provider bodies or credentials.
             logger.warning("HR21 calendar worker failed closed: %s", error.code)
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=idle_poll_seconds)
+            except asyncio.TimeoutError:
+                pass
+        except Exception:
+            # Keep the supervisor alive on database/network outages without
+            # leaking exception payloads, tokens or provider response bodies.
+            logger.warning("HR21 calendar worker source unavailable")
             try:
                 await asyncio.wait_for(stop_event.wait(), timeout=idle_poll_seconds)
             except asyncio.TimeoutError:
