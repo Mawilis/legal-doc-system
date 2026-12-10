@@ -11,6 +11,7 @@ COMPLIANCE: POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No raw identity document, credential, email or provider token returned.
 TENANT BOUNDARY: Exact authenticated tenant, candidate, profile, principal and issuer.
 AUTHORITY BOUNDARY: Enrollment does not create a principal, credential, membership, role, consent, delivery or employee record.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution authority is granted.
 FINANCIAL EXECUTION AUTHORITY: None.
 TRANSACTION BOUNDARY: Majority snapshot Mongo transaction.
 """
