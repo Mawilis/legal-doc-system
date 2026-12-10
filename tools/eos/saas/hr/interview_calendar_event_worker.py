@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS privileged interview calendar provider execution worker.
-VERSION: v1.1.0-HR21-STS-ROLE-AND-CREATE-ONLY-POLL
+VERSION: v1.2.0-HR21-GOOGLE-CREATE-ONLY-STS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Revalidate tenant/source/panel/calendar consent before provider event
     transmission and persist exact readback or durable uncertain result.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: calendar connection KMS registry, event outbox,
     canonical interview registry, panel IAM source and provider adapter.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-STS-ROLE-AND-CREATE-ONLY-POLL requires exact assumed AWS role/region before claim, records worker identity, and polls only attendee-free CREATE work; reschedule/cancel remain unexecuted.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-WORKER-EXACT-SOURCE introduces a privileged
+CHANGELOG: v1.2.0-HR21-GOOGLE-CREATE-ONLY-STS requires exact assumed AWS role/region before claim, records worker identity, and polls only attendee-free CREATE work; reschedule/cancel remain unexecuted.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-WORKER-EXACT-SOURCE introduces a privileged
     one-shot job executor with exact tenant interviewer authorization, encrypted
     provider token reads, all-panel free/busy and event verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -293,7 +293,7 @@ class InterviewCalendarEventWorker:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_event_worker.py
-# VERSION: v1.1.0-HR21-STS-ROLE-AND-CREATE-ONLY-POLL
+# VERSION: v1.2.0-HR21-GOOGLE-CREATE-ONLY-STS
 # AUTHORITY BOUNDARY: Privileged source and independent IAM, no public route.
 # TENANT POSTURE: Exact source tenant, panel accounts and provider connections.
 # FAIL-CLOSED POSTURE: Uncertain writes never become provider-verified bookings.
