@@ -5,8 +5,9 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY
-CHANGELOG: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY Adds distinct HR Manager capacity proposal and HR Director capacity decision business eligibility; no capacity, IAM or employee authority is assigned.
+CHANGELOG: v1.81.0-HR21-CALENDAR-ELIGIBILITY adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
+VERSION: v1.81.0-HR21-CALENDAR-ELIGIBILITY
+CHANGELOG: v1.81.0-HR21-CALENDAR-ELIGIBILITY Adds distinct HR Manager capacity proposal and HR Director capacity decision business eligibility; no capacity, IAM or employee authority is assigned.
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -261,7 +262,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY"
+VERSION = "v1.81.0-HR21-CALENDAR-ELIGIBILITY"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -1636,7 +1637,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY
+# VERSION: v1.81.0-HR21-CALENDAR-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
