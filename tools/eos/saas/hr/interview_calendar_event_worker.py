@@ -99,12 +99,12 @@ class InterviewCalendarEventWorker:
         except Exception as error:
             raise CalendarWorkerError("CALENDAR_WORKER_STS_UNAVAILABLE") from error
         account=self._role_arn.split(":")[4]
-        role_name=self._role_arn.split("role/",1)[1].rsplit("/",1)[-1]
+        role_path=self._role_arn.split(":role/",1)[1]
         arn=identity.get("Arn") if isinstance(identity,Mapping) else None
         kms_region=getattr(getattr(self._kms,"meta",None),"region_name",None)
         if (not isinstance(identity,Mapping) or identity.get("Account")!=account
             or not isinstance(arn,str)
-            or not arn.startswith(f"arn:aws:sts::{account}:assumed-role/{role_name}/")
+            or not arn.startswith(f"arn:aws:sts::{account}:assumed-role/{role_path}/")
             or kms_region!=self._region):
             raise CalendarWorkerError("CALENDAR_WORKER_IAM_REGION_DENIED")
         return arn
