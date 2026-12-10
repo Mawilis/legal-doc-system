@@ -51,7 +51,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.5.0-ENGINEERING-UI-COMPONENT-CERT"
+VERSION: Final[str] = "v1.5.2-SES-WORKER-ADMISSION-CERT"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
