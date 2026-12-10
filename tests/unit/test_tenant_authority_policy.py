@@ -155,7 +155,7 @@ from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 import pytest
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert VERSION == "v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY"
+    assert VERSION == "v1.81.0-HR21-CALENDAR-ELIGIBILITY"
 
 
 def test_crm_reassignment_has_separate_nonpossessory_manager_eligibility() -> None:
