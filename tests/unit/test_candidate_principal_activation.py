@@ -61,7 +61,7 @@ class Enrollment:
             "state": state, "approval_state": "PENDING" if state == "PENDING" else "APPROVED",
             "subject_binding_sha3_512": "a" * 128,
             "enrollment_evidence_sha3_512": "b" * 128,
-            "enrolled_by_principal_id": "maker-A",
+            "enrolled_by_principal_id": "enroller-A",
             "approved_by_principal_id": "checker-A",
             "revoked_at": None,
             "valid_until": NOW + timedelta(days=7),
