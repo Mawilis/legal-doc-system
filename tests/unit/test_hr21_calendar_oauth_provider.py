@@ -44,8 +44,8 @@ class Opener:
         return Response(self.payload)
 
 def provider(kind="GOOGLE",payload=None):
-    scopes=["https://www.googleapis.com/auth/calendar.events",
-            "https://www.googleapis.com/auth/calendar.freebusy"] if kind=="GOOGLE" else [
+    scopes=["https://www.googleapis.com/auth/calendar.events.owned",
+            "https://www.googleapis.com/auth/calendar.events.freebusy"] if kind=="GOOGLE" else [
             "Calendars.ReadWrite","offline_access"]
     response=payload if payload is not None else {
         "access_token":"synthetic-access",
