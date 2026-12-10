@@ -237,11 +237,13 @@ def provision_candidate_principal(
         or enrollment.get("candidate_id") != candidate
         or enrollment.get("principal_id") != principal
         or enrollment.get("role") != "CANDIDATE"
-        or enrollment.get("state") != "PENDING"
-        or enrollment.get("approval_state") != "PENDING"
+        or enrollment.get("state") != "ACTIVE"
+        or enrollment.get("approval_state") != "APPROVED"
         or enrollment.get("subject_binding_sha3_512") != verified_identity["subject_binding_sha3_512"]
         or enrollment.get("enrollment_evidence_sha3_512") != verified_identity["enrollment_evidence_sha3_512"]
         or enrollment.get("enrolled_by_principal_id") in (None, principal)
+        or enrollment.get("approved_by_principal_id") in (None, principal, actor)
+        or enrollment.get("approved_by_principal_id") == enrollment.get("enrolled_by_principal_id")
     ):
         raise CandidatePrincipalActivationError("CANDIDATE_ENROLLMENT_PROPOSAL_MISMATCH")
     reserve_capacity = getattr(capacity_authority, "reserve_candidate_capacity", None)
