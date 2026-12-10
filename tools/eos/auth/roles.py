@@ -570,6 +570,7 @@ ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].append("hr:hiring_candidate_evidence:read")
 # composer confines use to the canonical WILSY company tenant. Maker/decider
 # separation follows existing HR Manager, HR Director and tenant-owner roles.
 ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend((
+    "platform_employer:candidate_capacity:propose",
     "platform_employer:employee_directory:read",
     "platform_employer:headcount_requisition:read",
     "platform_employer:headcount_requisition:create",
@@ -587,6 +588,7 @@ ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend((
     "platform_employer:hiring_offer:send",
 ))
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend((
+    "platform_employer:candidate_capacity:decide",
     "platform_employer:employee_directory:read",
     "platform_employer:headcount_requisition:read",
     "platform_employer:headcount_requisition:decide",
