@@ -1,5 +1,5 @@
 """TITLE: WILSY HR21 real Mongo calendar worker event custody.
-VERSION: v1.0.0-HR21-PROVIDER-WORKER-READBACK-REAL-MONGO
+VERSION: v1.1.0-HR21-STS-ROLE-REAL-MONGO
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Prove source-first worker claims and provider event readback with
     synthetic KMS and provider API responses on a real Mongo replica set.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: interview_calendar_event_worker, outbox and
     protected calendar connection registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-PROVIDER-WORKER-READBACK-REAL-MONGO certifies live
+CHANGELOG: v1.1.0-HR21-STS-ROLE-REAL-MONGO certifies exact synthetic STS role, region, worker lease identity and CREATE-only polling on top of live
     Mongo source fence, all-panel calendar access, uncertain provider failure.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No network, real bearer, PII or provider account.
@@ -64,6 +64,9 @@ class TestKMS:
 
 
 class TestSTS:
+    def __init__(self):
+        self.meta=SimpleNamespace(region_name="af-south-1")
+
     def get_caller_identity(self):
         return {"Account":"123456789012",
                 "Arn":"arn:aws:sts::123456789012:assumed-role/WilsyCalendarEventWorker/isolated-test"}
@@ -170,7 +173,7 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
 
 
 # ARTIFACT: tests/integration/test_hr21_calendar_worker_real_mongo.py
-# VERSION: v1.0.0-HR21-PROVIDER-WORKER-READBACK-REAL-MONGO
+# VERSION: v1.1.0-HR21-STS-ROLE-REAL-MONGO
 # AUTHORITY BOUNDARY: Synthetic transport, not externally certified provider.
 # TENANT POSTURE: Current source revision and panel connection required.
 # FAIL-CLOSED POSTURE: Stale source cannot claim or write provider event.
