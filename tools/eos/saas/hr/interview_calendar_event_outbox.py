@@ -119,6 +119,7 @@ class InterviewCalendarEventOutbox:
             "tenant_id":row["tenant_id"],"job_id":row["job_id"],
             "revision":row["revision"],"status":row["status"],
             "action":action,"at":datetime.now(timezone.utc),
+            "worker_id":row.get("worker_id"),
             "source_interview_revision":row["interview_revision"],
             "provider_event_id":row.get("provider_event_id"),
         },session=session)
