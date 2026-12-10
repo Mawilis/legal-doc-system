@@ -3,6 +3,7 @@ VERSION: v1.0.0-STAGED-EMPLOYEE-IDENTITY-BINDING
 AUTHORITY: Non-active employee identity staging and independent signed-proof verification.
 EPITOME: Verify issuer-signed employee identity before employee creation without requiring an active employee record.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/staged_employee_identity_binding.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: Adds staged employee subject binding with current candidate IAM, independent issuer accreditation and maker/checker proof.
 COMPLIANCE: POPIA section 19; GDPR Article 32; ECT Act.
