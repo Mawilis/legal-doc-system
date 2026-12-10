@@ -39,9 +39,8 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 ORIGIN = "http://localhost:5173"
-CANONICAL_ROOT = "http://127.0.0.1:9095/api/engineering/local-tests"
-CANONICAL = CANONICAL_ROOT + "/hr"
-CANONICAL_SESSION = CANONICAL_ROOT + "/hr-company/session/"
+CANONICAL = "http://127.0.0.1:9095/api/engineering/local-tests/hr"
+CANONICAL_SESSION = CANONICAL.rsplit("/hr", 1)[0] + "/hr-company/session/"
 PREFIX = "/api/engineering/local-tests/durable-hr-company"
 SCHEMA = "WILSY-HQ-DURABLE-HR-BRIDGE/V1"
 ROLES = ("hr_manager", "hr_director")
