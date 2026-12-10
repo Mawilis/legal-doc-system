@@ -83,7 +83,7 @@ def test_activation_outbox_leases_before_releasing_challenge_to_worker():
     assert receipt["outbox_id"]=="HRA-OUTBOX-1"
     lease_query=current.find_one_and_update.call_args.args[0]
     assert lease_query["state"]=="PENDING_DISPATCH"
-    assert current.find_one_and_update.call_args.kwargs["return_document"].name=="AFTER"
+    assert current.find_one_and_update.call_args.kwargs["return_document"] is True
 
 
 # ARTIFACT: tests/unit/test_candidate_activation_delivery_outbox.py
