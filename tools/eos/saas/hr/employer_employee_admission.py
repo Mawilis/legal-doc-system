@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Mapping
 import re
+from decimal import Decimal, InvalidOperation
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
@@ -97,9 +98,16 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
     requisition=headcount_registry.get(tenant_id=tenant,requisition_id=offer.requisition_id,session=session)
     if requisition.status is not RequisitionStatus.APPROVED or requisition.approval is None:
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_APPROVED_HEADCOUNT_REQUIRED")
+    try:
+        salary_minor=int((Decimal(str(employee.basicSalary))*Decimal("100")).quantize(Decimal("1")))
+    except (InvalidOperation,ValueError,TypeError) as error:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_COMPENSATION_SOURCE_INVALID") from error
     if (employee.jobTitle!=offer.terms.position_title or employee.employmentType!=offer.terms.employment_type
         or employee.workLocation!=offer.terms.work_location or employee.department!=requisition.department_id
-        or employee.hireDate.date()!=offer.terms.start_date):
+        or employee.hireDate.date()!=offer.terms.start_date
+        or employee.salaryCurrency!=offer.terms.currency
+        or employee.payFrequency!=offer.terms.pay_frequency
+        or salary_minor!=offer.terms.gross_compensation_minor):
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYMENT_TERMS_MISMATCH")
 
     binding=database[STAGED_BINDINGS].find_one({"tenant_id":tenant,"candidate_id":offer.candidate_id,
@@ -127,15 +135,15 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
             return {k:v for k,v in prior.items() if k!="_id"}
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANDIDATE_ALREADY_ADMITTED")
 
+    database[SLOTS].update_one(
+        {"tenant_id":tenant,"requisition_id":requisition.requisition_id},
+        {"$setOnInsert":{"tenant_id":tenant,"requisition_id":requisition.requisition_id,
+            "approved_headcount":requisition.headcount,"requisition_fingerprint":requisition.fingerprint,
+            "reserved_count":database[EMPLOYEES].count_documents(
+                {"tenantId":tenant,"admission.requisitionId":requisition.requisition_id},session=session),
+            "created_at":instant}},
+        upsert=True,session=session)
     slot=database[SLOTS].find_one({"tenant_id":tenant,"requisition_id":requisition.requisition_id},session=session)
-    if slot is None:
-        try:
-            database[SLOTS].insert_one({"tenant_id":tenant,"requisition_id":requisition.requisition_id,
-                "approved_headcount":requisition.headcount,"requisition_fingerprint":requisition.fingerprint,
-                "reserved_count":0,"created_at":instant},session=session)
-        except DuplicateKeyError:
-            pass
-        slot=database[SLOTS].find_one({"tenant_id":tenant,"requisition_id":requisition.requisition_id},session=session)
     if (not isinstance(slot,dict) or slot.get("approved_headcount")!=requisition.headcount
         or slot.get("requisition_fingerprint")!=requisition.fingerprint):
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_HEADCOUNT_SLOT_SOURCE_CHANGED")
