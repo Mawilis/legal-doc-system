@@ -233,8 +233,89 @@ def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch
     assert exc.value.detail == "ENGINEERING_HR_PRACTICE_NOT_READY"
 
 
+
+def test_internal_practice_renewal_requires_fresh_bound_hmac_and_rejects_replay(monkeypatch):
+    import hashlib
+    import hmac
+    import time
+    from types import SimpleNamespace
+
+    role = "hr_manager"
+    tenant = "browser-tenant-" + "a" * 32
+    principal = "synthetic-hr-manager"
+    revision = "b" * 40
+    secret = "c" * 64
+    nonce = "d" * 32
+    timestamp = str(int(time.time()))
+    data = {
+        "tenant_id": tenant, "source_revision": revision, "renewal_secret": secret,
+        "actors": {role: {"principal_id": principal}},
+    }
+    message = "\\n".join((
+        "WILSY-HR-PRACTICE-SESSION-RENEWAL/V1",
+        role, tenant, principal, revision, timestamp, nonce,
+    ))
+    signature = hmac.new(bytes.fromhex(secret), message.encode(), hashlib.sha256).hexdigest()
+    headers = {
+        "origin": "http://localhost:5173",
+        "x-wilsy-hr-renewal-timestamp": timestamp,
+        "x-wilsy-hr-renewal-nonce": nonce,
+        "x-wilsy-hr-renewal-signature": signature,
+        "x-wilsy-hr-tenant": tenant,
+        "x-wilsy-hr-principal": principal,
+        "x-wilsy-hr-source-revision": revision,
+    }
+    request = SimpleNamespace(
+        client=SimpleNamespace(host="127.0.0.1"), headers=headers,
+    )
+    response = SimpleNamespace(headers={})
+    monkeypatch.setattr(api, "_practice_details", lambda **kwargs: (
+        {"status": "READY", "origin": "http://127.0.0.1:58762"}, data
+    ))
+    issued = []
+    monkeypatch.setattr(api, "_renew_practice_actor_session",
+                        lambda selected_role, payload: issued.append((selected_role, payload)) or "fresh-token-" + "x" * 64)
+    persisted = []
+    monkeypatch.setattr(api, "_persist_practice_actor_token",
+                        lambda payload, selected_role, token: persisted.append((selected_role, token)))
+    result = api.renew_hr_practice_session_internal(role, request, response)
+    assert result["token"] == "fresh-token-" + "x" * 64
+    assert issued == [(role, data)]
+    assert persisted == [(role, result["token"])]
+    assert response.headers["Cache-Control"] == "no-store"
+    with pytest.raises(HTTPException) as replay:
+        api.renew_hr_practice_session_internal(role, request, response)
+    assert replay.value.status_code == 409
+    assert replay.value.detail == "ENGINEERING_HR_RENEWAL_REPLAY_DENIED"
+    assert len(issued) == 1
+
+
+def test_internal_practice_renewal_denies_identity_mismatch_and_remote_transport(monkeypatch):
+    from types import SimpleNamespace
+
+    data = {
+        "tenant_id": "browser-tenant-" + "a" * 32,
+        "source_revision": "b" * 40,
+        "renewal_secret": "c" * 64,
+        "actors": {"hr_manager": {"principal_id": "synthetic-hr-manager"}},
+    }
+    monkeypatch.setattr(api, "_practice_details", lambda **kwargs: (
+        {"status": "READY", "origin": "http://127.0.0.1:58762"}, data
+    ))
+    request = SimpleNamespace(
+        client=SimpleNamespace(host="10.0.0.2"),
+        headers={"origin": "http://localhost:5173"},
+    )
+    with pytest.raises(HTTPException) as denied:
+        api.renew_hr_practice_session_internal(
+            "hr_manager", request, SimpleNamespace(headers={}),
+        )
+    assert denied.value.status_code == 403
+    assert denied.value.detail == "ENGINEERING_HR_RENEWAL_TRANSPORT_DENIED"
+
+
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
+# VERSION: v1.8.0-HMAC-RENEWAL-CERT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # TENANT POSTURE: Synthetic exact tenant and owner fixtures only.
 # FAIL-CLOSED POSTURE: Stale or missing authority and source evidence deny handoff.
