@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.44.0-DRAFT-HANDOFF
+ * VERSION: v1.45.0-COMPACT-SCHEDULED-HANDOFF
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-10
- * CHANGELOG: v1.44.0-DRAFT-HANDOFF presents compact persisted draft state, stage-specific actions and editable scheduling reason suggestions without asserting availability or delivery.
+ * CHANGELOG: v1.45.0-COMPACT-SCHEDULED-HANDOFF removes the redundant scheduled-state verification banner after exact readback; keeps errors and source-backed session status.
+ * HISTORICAL CHANGELOG: v1.44.0-DRAFT-HANDOFF presents compact persisted draft state, stage-specific actions and editable scheduling reason suggestions without asserting availability or delivery.
  * HISTORICAL CHANGELOG: v1.43.0-COMPACT-SCHEDULER compacts interview draft editing, uses explicit semantic foregrounds and separates saved draft from availability and invitation truth.
  * HISTORICAL CHANGELOG: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH derives scheduling readiness from verified approved plans, presents compact semantic prerequisite guidance, and refreshes both session and plan sources.
  * HISTORICAL CHANGELOG: v1.41.0-COMPACT-INTERVIEW-CHOICES replaces oversized 48px/16px controls with matching 38px/13px scoped native selects and accessible but visually hidden type guidance; preserves EOS state transitions and visible focus.
@@ -518,7 +519,7 @@ export default function HrInterviewOperationsWorkspace({
       setActiveId('');
       setEditMode(false);
       commandKey.current = null;
-      setMessage('Interview state verified by exact EOS readback. Invitation delivery remains separate.');
+      setMessage('');
     } catch (error) {
       if (generation === fence.current) {
         setCommandError(true);
@@ -1308,7 +1309,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.44.0-DRAFT-HANDOFF
+ * VERSION: v1.45.0-COMPACT-SCHEDULED-HANDOFF
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
