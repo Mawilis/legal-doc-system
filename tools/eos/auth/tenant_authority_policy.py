@@ -1378,6 +1378,8 @@ PLATFORM_EMPLOYER_OPERATIONS = (
     "platform_employer_headcount_requisition_read",
     "platform_employer_headcount_requisition_create",
     "platform_employer_headcount_requisition_decide",
+    "platform_employer_candidate_capacity_propose",
+    "platform_employer_candidate_capacity_decide",
     "platform_employer_organization_read",
     "platform_employer_organization_create",
     "platform_employer_organization_decide",
@@ -1406,6 +1408,8 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     "platform_employer_headcount_requisition_read": "platform_employer:headcount_requisition:read",
     "platform_employer_headcount_requisition_create": "platform_employer:headcount_requisition:create",
     "platform_employer_headcount_requisition_decide": "platform_employer:headcount_requisition:decide",
+    "platform_employer_candidate_capacity_propose": "platform_employer:candidate_capacity:propose",
+    "platform_employer_candidate_capacity_decide": "platform_employer:candidate_capacity:decide",
     "platform_employer_organization_read": "platform_employer:organization:read",
     "platform_employer_organization_create": "platform_employer:organization:create",
     "platform_employer_organization_decide": "platform_employer:organization:decide",
@@ -1433,6 +1437,7 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
 _pfe_eligibility = dict(ELIGIBILITY)
 _pfe_role_operations = {
     "tenant_hr_manager": (
+        "platform_employer_candidate_capacity_propose",
         "platform_employer_employee_directory_read",
         "platform_employer_headcount_requisition_read",
         "platform_employer_headcount_requisition_create",
@@ -1450,6 +1455,7 @@ _pfe_role_operations = {
         "platform_employer_hiring_offer_send",
     ),
     "tenant_hr_director": (
+        "platform_employer_candidate_capacity_decide",
         "platform_employer_employee_directory_read",
         "platform_employer_headcount_requisition_read",
         "platform_employer_headcount_requisition_decide",
