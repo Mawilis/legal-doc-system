@@ -1,6 +1,7 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
+VERSION: v1.7.0-OWNER-SESSION-RENEWAL-CERT
+CHANGELOG: v1.7.0-OWNER-SESSION-RENEWAL-CERT verifies exact synthetic actor/tenant binding, transaction-scoped prior session and refresh revocation, replacement issuance, descriptor persistence, and cross-tenant denial.
 AUTHORITY: Synthetic unit verification of the Founder Engineering local HTTP boundary.
 EPITOME: Verify exact local Founder admission, synthetic role handoff, source drift denial and preserved test company custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
@@ -337,7 +338,7 @@ def test_practice_session_renewal_rejects_changed_actor_tenant(monkeypatch):
     assert session_events == ["abort", "end"]
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
+# VERSION: v1.7.0-OWNER-SESSION-RENEWAL-CERT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # TENANT POSTURE: Synthetic exact tenant and owner fixtures only.
 # FAIL-CLOSED POSTURE: Stale or missing authority and source evidence deny handoff.
