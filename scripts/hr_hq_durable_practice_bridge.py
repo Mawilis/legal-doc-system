@@ -36,6 +36,7 @@ import tempfile
 import threading
 import time
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request as URLRequest, build_opener
 
 import uvicorn
