@@ -1,7 +1,7 @@
 """
-CHANGELOG: v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
+CHANGELOG: v1.78.0-OWNER-AGGREGATE-READ-GRANT adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
 CHANGELOG: v1.78.0-HR-PROTECTED-SCREENING-NAME-GRANTS gives separately permissioned HR Manager/Director capacities exact protected candidate-name read possession without changing normal candidate summary visibility or creating assignments.
-HISTORICAL CHANGELOG: v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE adds separately assignable Customer Success agent/supervisor roles and limited Owner/Admin static case permission vocabulary; current IAM and source owner remain mandatory.
+HISTORICAL CHANGELOG: v1.78.0-OWNER-AGGREGATE-READ-GRANT adds separately assignable Customer Success agent/supervisor roles and limited Owner/Admin static case permission vocabulary; current IAM and source owner remain mandatory.
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-DELEGATION-INDEPENDENT-ROLE-GRANTS added CRM work reassignment static possession to Owner/Admin without assigning principals.
 HISTORICAL CHANGELOG: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION grants only separately assigned HR_DIRECTOR static selection permission, not HR Manager, interviewer or Owner; no IAM assignment is created.\nHISTORICAL CHANGELOG: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE adds separate employer budget maker and independently assignable Finance review/authorization role, without any assignment or payment grant.
 HISTORICAL CHANGELOG: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE adds separately assignable corporate verification-review possession to a non-Founder reviewer; no principal, employee or permission assignment is created.
