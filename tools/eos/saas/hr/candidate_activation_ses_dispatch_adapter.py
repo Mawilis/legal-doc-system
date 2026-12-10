@@ -3,6 +3,7 @@ VERSION: v1.0.0-CANDIDATE-ACTIVATION-SES-DISPATCH
 AUTHORITY: Provider transport only; no identity, activation or delivery authority.
 EPITOME: Send an activation notice only from independently verified contact, consent, sender and KMS-released challenge sources.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_ses_dispatch_adapter.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, candidate identity, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: Adds source-bound SES activation notice transport with explicit provider-accepted-not-delivered result.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS SES.
