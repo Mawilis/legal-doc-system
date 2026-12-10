@@ -23,7 +23,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 from tools.eos.saas.hr.interview_calendar_event_outbox import (
-    InterviewCalendarEventOutbox,CalendarEventConflict,
+    InterviewCalendarEventOutbox,CalendarEventConflict,CalendarEventError,
     COLLECTION,AUDIT_COLLECTION,
 )
 from tools.eos.saas.hr.interview_calendar_provider import CalendarProvider
@@ -57,6 +57,9 @@ def test_real_mongo_calendar_event_replay_worker_proof_and_cross_tenant():
             ends_at="2026-12-10T09:00:00+02:00",
             correlation=correlation,actor_principal_id="principal-A",
             idempotency_key="sync-interview-2")
+        with pytest.raises(CalendarEventError,match="PROVIDER_UNSUPPORTED"):
+            tx(lambda s:registry.queue(**{**args,"provider":"MICROSOFT",
+                "idempotency_key":"outlook-deferred"},session=s))
         queued=tx(lambda s:registry.queue(**args,session=s))
         assert queued["status"]=="QUEUED" and queued["provider_event_id"] is None
         assert tx(lambda s:registry.queue(**args,session=s))==queued
