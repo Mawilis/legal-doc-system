@@ -3096,6 +3096,10 @@ PLATFORM_EMPLOYER_BINDINGS = {
         "platform_employer:headcount_requisition:create",
     "platform_employer_headcount_requisition_decide":
         "platform_employer:headcount_requisition:decide",
+    "platform_employer_candidate_capacity_propose":
+        "platform_employer:candidate_capacity:propose",
+    "platform_employer_candidate_capacity_decide":
+        "platform_employer:candidate_capacity:decide",
     "platform_employer_organization_read":
         "platform_employer:organization:read",
     "platform_employer_organization_create":
@@ -3166,6 +3170,7 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
     expected = {
         "tenant_hr_manager": {
             "platform_employer_employee_directory_read",
+            "platform_employer_candidate_capacity_propose",
             "platform_employer_headcount_requisition_read",
             "platform_employer_headcount_requisition_create",
             "platform_employer_organization_read",
@@ -3187,6 +3192,7 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             "platform_employer_interview_calendar_read",
             "platform_employer_interview_calendar_manage",
             "platform_employer_employee_directory_read",
+            "platform_employer_candidate_capacity_decide",
             "platform_employer_headcount_requisition_read",
             "platform_employer_headcount_requisition_decide",
             "platform_employer_organization_read",
