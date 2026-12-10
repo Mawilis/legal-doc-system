@@ -74,15 +74,19 @@ class CandidateActivationSqsPublisher:
         for row in rows:
             body={"tenant_id":row["tenant_id"],"outbox_id":row["outbox_id"]}
             try:
-                result=self.sqs.send_message(QueueUrl=self.queue_url,
-                    MessageBody=json.dumps(body,sort_keys=True,separators=(",",":")))
+                send_args={"QueueUrl":self.queue_url,
+                    "MessageBody":json.dumps(body,sort_keys=True,separators=(",",":"))}
+                if self.queue_url.endswith(".fifo"):
+                    send_args["MessageGroupId"]=WILSY_COMPANY_TENANT_ID
+                    send_args["MessageDeduplicationId"]=row["outbox_id"]
+                result=self.sqs.send_message(**send_args)
             except Exception as error:
                 raise CandidateActivationSqsPublisherError("CANDIDATE_ACTIVATION_PUBLISHER_SEND_UNCERTAIN") from error
             message_id=result.get("MessageId") if isinstance(result,Mapping) else None
             if not isinstance(message_id,str) or not message_id:
                 raise CandidateActivationSqsPublisherError("CANDIDATE_ACTIVATION_PUBLISHER_SEND_UNCERTAIN")
             with self.client.start_session() as session:
-                session.with_transaction(lambda tx:outbox.update_one(
+                marked=session.with_transaction(lambda tx:outbox.update_one(
                     {"_id":row["_id"],"tenant_id":WILSY_COMPANY_TENANT_ID,
                      "outbox_id":row["outbox_id"],"state":"PENDING_DISPATCH",
                      "queue_published_at":{"$exists":False}},
@@ -92,7 +96,8 @@ class CandidateActivationSqsPublisher:
                     read_concern=ReadConcern("snapshot"),
                     write_concern=WriteConcern(w="majority",j=True),
                     read_preference=ReadPreference.PRIMARY)
-            published+=1
+            if getattr(marked,"modified_count",0)==1:
+                published+=1
         return {"selected":len(rows),"published":published}
 
 __all__=["CandidateActivationSqsPublisherError","CandidateActivationSqsPublisher"]
