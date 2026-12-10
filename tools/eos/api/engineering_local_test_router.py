@@ -594,7 +594,7 @@ def _renew_practice_actor_session(role: str, data: dict[str, object]) -> str:
         mongo_session.end_session()
 
 
-def _persist_practice_actor_token(data: dict[str, object], role: str, token: str) -> None:
+def _persist_practice_actor_token_locked(data: dict[str, object], role: str, token: str) -> None:
     """Atomically update only the matching owner-only disposable descriptor."""
     actors = data.get("actors")
     actor = actors.get(role) if isinstance(actors, dict) else None
@@ -635,6 +635,12 @@ def _persist_practice_actor_token(data: dict[str, object], role: str, token: str
             pass
         Path(temporary).unlink(missing_ok=True)
         raise HTTPException(status_code=503, detail="ENGINEERING_HR_DESCRIPTOR_UPDATE_FAILED") from None
+
+
+def _persist_practice_actor_token(data: dict[str, object], role: str, token: str) -> None:
+    """Serialize descriptor replacements so concurrent role refreshes cannot clobber."""
+    with _practice_lock:
+        _persist_practice_actor_token_locked(data, role, token)
 
 
 @router.get("/hr-company/session/{role}")
