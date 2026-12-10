@@ -31,12 +31,17 @@ from tools.eos.auth.tenant_membership_repository import TenantMembershipReposito
 from tools.eos.auth.tenant_membership import TenantMembershipStatus
 from tools.eos.auth.role_assignment import RoleAssignmentAuthority, RoleAssignmentStatus
 from tools.eos.auth.role_assignment_repository import RoleAssignmentRepository
+from tools.eos.workforce.service.employee_identity_signature_verifier import verify_employee_identity_attestation, EmployeeIdentityProofDenied
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import require_current_identity_issuer_accreditation, IdentityIssuerAccreditationDenied
 
 EMPLOYEES="employees"
 SLOTS="hr_employee_admission_headcount_slots"
 EVENTS="hr_employee_admission_events"
 CANDIDATE_ENROLLMENTS="hr_offer_candidate_portal_session_enrollments"
 STAGED_BINDINGS="hr_employee_admission_staged_bindings"
+IDENTITY_EVIDENCE="hr_employee_identity_verification_receipts"
+IDENTITY_TRUST="hr_employee_identity_issuer_trust"
+EMPLOYEE_BINDINGS="hr_employee_principal_bindings"
 
 class EmployeeAdmissionError(RuntimeError):
     def __init__(self, code: str):
@@ -58,6 +63,8 @@ def ensure_indexes(database: Any) -> None:
     database[SLOTS].create_index([("tenant_id",ASCENDING),("requisition_id",ASCENDING)],unique=True,name="uq_employee_admission_requisition_slots")
     database[EVENTS].create_index([("tenant_id",ASCENDING),("event_id",ASCENDING)],unique=True,name="uq_employee_admission_event")
     database[EVENTS].create_index([("tenant_id",ASCENDING),("candidate_id",ASCENDING)],unique=True,name="uq_employee_admission_candidate")
+    database[EMPLOYEE_BINDINGS].create_index([("tenant_id",ASCENDING),("employee_id",ASCENDING)],unique=True,name="uq_employee_binding_tenant_employee")
+    database[EMPLOYEE_BINDINGS].create_index([("tenant_id",ASCENDING),("principal_id",ASCENDING)],unique=True,name="uq_employee_binding_tenant_principal")
 
 def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
     headcount_registry: HeadcountRequisitionRegistry, capacity_authority: Any,
@@ -93,8 +100,8 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
     offer=hiring_registry.get_offer(tenant_id=tenant,offer_id=offer_key,session=session)
     if offer.status is not OfferStatus.ACCEPTED or offer.acceptance is None:
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_SIGNED_ACCEPTED_OFFER_REQUIRED")
-    if instant>=offer.terms.expires_at or offer.acceptance.accepted_at>=offer.terms.expires_at:
-        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_OFFER_EXPIRED")
+    if offer.acceptance.accepted_at>=offer.terms.expires_at or offer.acceptance.accepted_at>instant:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_OFFER_ACCEPTANCE_TIME_INVALID")
     requisition=headcount_registry.get(tenant_id=tenant,requisition_id=offer.requisition_id,session=session)
     if requisition.status is not RequisitionStatus.APPROVED or requisition.approval is None:
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_APPROVED_HEADCOUNT_REQUIRED")
@@ -120,8 +127,36 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_VERIFIED_IDENTITY_BINDING_REQUIRED")
     principal_id=_id(binding.get("principal_id"),"PRINCIPAL")
     if actor in {principal_id,binding.get("maker_principal_id"),binding.get("checker_principal_id"),
-                 offer.prepared_by_principal_id,offer.decision.actor_principal_id if offer.decision else None}:
+                 offer.prepared_by_principal_id,offer.decision.actor_principal_id if offer.decision else None,
+                 requisition.requested_by_principal_id,requisition.submitted_by_principal_id,
+                 requisition.approval.actor_principal_id if requisition.approval else None}:
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_INDEPENDENT_EMPLOYER_AUTHORITY_REQUIRED")
+    # Revalidate external identity trust at admission; a previously verified
+    # stage cannot survive issuer accreditation revocation or proof expiry.
+    proof=database[IDENTITY_EVIDENCE].find_one({
+        "tenant_id":tenant,"employee_id":employee_id,"principal_id":principal_id,
+        "evidence_reference":binding.get("evidence_reference"),"status":"VERIFIED"},
+        {"_id":0,"claim":1,"signature_base64":1,"issuer_id":1},session=session)
+    if not isinstance(proof,dict) or not isinstance(proof.get("claim"),dict):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_IDENTITY_PROOF_UNAVAILABLE")
+    claim=proof["claim"]
+    trust=database[IDENTITY_TRUST].find_one({"tenant_id":tenant,"issuer_id":proof.get("issuer_id"),
+        "trust_key_id":claim.get("trust_key_id"),"status":"APPROVED"},session=session)
+    try:
+        require_current_identity_issuer_accreditation(database=database,session=session,
+            tenant_id=tenant,trust=trust,observed_at=instant,
+            prohibited_principals=(actor,binding.get("maker_principal_id"),
+                binding.get("checker_principal_id"),principal_id))
+        fingerprint=verify_employee_identity_attestation(
+            claim=claim,signature_base64=proof.get("signature_base64"),trust=trust,
+            tenant_id=tenant,employee_id=employee_id,principal_id=principal_id,
+            evidence_reference=binding.get("evidence_reference"),
+            checker_principal_id=binding.get("checker_principal_id"),
+            maker_principal_id=binding.get("maker_principal_id"),now=instant)
+    except (IdentityIssuerAccreditationDenied,EmployeeIdentityProofDenied) as error:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_IDENTITY_PROOF_NO_LONGER_CURRENT") from error
+    if fingerprint!=binding.get("evidence_fingerprint"):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_IDENTITY_PROOF_FINGERPRINT_CHANGED")
     enrollment=database[CANDIDATE_ENROLLMENTS].find_one({"tenant_id":tenant,"candidate_id":offer.candidate_id,
         "principal_id":principal_id,"role":"CANDIDATE","state":"ACTIVE","approval_state":"APPROVED",
         "revoked_at":None,"valid_until":{"$gt":instant}},session=session)
