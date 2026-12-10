@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected tenant calendar connection registry.
-VERSION: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST
+VERSION: v1.2.0-HR21-GOOGLE-RENEWAL-CUSTODY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist one-use OAuth state and KMS-encrypted calendar credentials with
     exact tenant, actor, provider and callback binding; never grant HR authority.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future authenticated EOS OAuth start/callback router and
     independently authorized provider worker; applicant KMS custody is analogous.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST adds bounded own-principal connection discovery for authenticated calendar enrollment without exposing ciphertext or cross-principal records.\nHISTORICAL CHANGELOG: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING atomically binds encrypted credential admission to a consumed, unexpired, tenant+principal+provider state and denies replays, not merely caller assurance.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY establishes
+CHANGELOG: v1.2.0-HR21-GOOGLE-RENEWAL-CUSTODY preserves authorization revision while independently fencing encrypted Google credential renewal with a credential generation and immutable audit event.
+HISTORICAL CHANGELOG: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST adds bounded own-principal connection discovery for authenticated calendar enrollment without exposing ciphertext or cross-principal records.\nHISTORICAL CHANGELOG: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING atomically binds encrypted credential admission to a consumed, unexpired, tenant+principal+provider state and denies replays, not merely caller assurance.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY establishes
     state expiry/one-time consumption, KMS scope-bound token encryption,
     provider identity, required scopes, tenant-safe lifecycle and revocation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -33,7 +34,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION="v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY"
+VERSION="v1.2.0-HR21-GOOGLE-RENEWAL-CUSTODY"
 PENDING_COLLECTION="wilsy_hr_calendar_oauth_pending"
 CONNECTION_COLLECTION="wilsy_hr_calendar_connections"
 AUDIT_COLLECTION="wilsy_hr_calendar_connection_events"
@@ -343,6 +344,91 @@ class InterviewCalendarConnectionRegistry:
         except (BotoCoreError,ClientError,ValueError,KeyError,TypeError) as error:
             raise CalendarConnectionError("CALENDAR_KMS_DECRYPT_DENIED") from error
 
+    def refresh_snapshot(self, *, tenant_id: str, connection_id: str,
+                         expected_revision: int, session: object) -> dict[str, object]:
+        """Read exact active Google credential generation before external renewal."""
+        if session is None or type(expected_revision) is not int or expected_revision < 1:
+            raise CalendarConnectionError("CALENDAR_REFRESH_SOURCE_INVALID")
+        row = self._connections.find_one({
+            "tenant_id": _scope(tenant_id, "CALENDAR_TENANT_REQUIRED"),
+            "connection_id": _scope(connection_id, "CALENDAR_CONNECTION_REQUIRED"),
+            "revision": expected_revision, "status": "ACTIVE", "provider": "GOOGLE",
+        }, session=session)
+        if row is None:
+            raise CalendarConnectionConflict("CALENDAR_CONNECTION_INACTIVE_OR_STALE")
+        generation = row.get("credential_generation", 0)
+        if type(generation) is not int or generation < 0:
+            raise CalendarConnectionError("CALENDAR_CREDENTIAL_GENERATION_INVALID")
+        return {"metadata": self._public(row), "generation": generation,
+                "credentials": self.credentials_for_worker(
+                    tenant_id=tenant_id, connection_id=connection_id,
+                    expected_revision=expected_revision, session=session)}
+
+    def persist_google_refresh(self, *, tenant_id: str, connection_id: str,
+                               expected_revision: int, expected_generation: int,
+                               tokens: Mapping[str, Any], session: object) -> None:
+        """CAS active consent and credential generation; never resurrect revocation."""
+        if (session is None or type(expected_revision) is not int or expected_revision < 1
+                or type(expected_generation) is not int or expected_generation < 0):
+            raise CalendarConnectionError("CALENDAR_REFRESH_SOURCE_INVALID")
+        tenant = _scope(tenant_id, "CALENDAR_TENANT_REQUIRED")
+        connection = _scope(connection_id, "CALENDAR_CONNECTION_REQUIRED")
+        access, refresh = tokens.get("access_token"), tokens.get("refresh_token")
+        expires = tokens.get("access_expires_at")
+        if any(not isinstance(t, str) or not 1 <= len(t) <= 8192
+               or any(not 33 <= ord(c) <= 126 for c in t) for t in (access, refresh)):
+            raise CalendarConnectionError("CALENDAR_OAUTH_TOKENS_REQUIRED")
+        if (not isinstance(expires, datetime) or expires.tzinfo is None
+                or expires <= datetime.now(timezone.utc)):
+            raise CalendarConnectionError("CALENDAR_TOKEN_EXPIRY_INVALID")
+        scopes = _scopes("GOOGLE", tokens.get("granted_scopes"))
+        query = {"tenant_id": tenant, "connection_id": connection,
+                 "revision": expected_revision, "status": "ACTIVE", "provider": "GOOGLE"}
+        if expected_generation == 0:
+            query["$or"] = [{"credential_generation": 0},
+                            {"credential_generation": {"$exists": False}}]
+        else:
+            query["credential_generation"] = expected_generation
+        try:
+            current = self._connections.find_one(query, session=session)
+            if current is None:
+                raise CalendarConnectionConflict("CALENDAR_REFRESH_STALE")
+            if not set(scopes).issubset(current["scopes"]):
+                raise CalendarConnectionError("CALENDAR_OAUTH_SCOPE_EXPANSION_DENIED")
+            payload = json.dumps({"access_token": access, "refresh_token": refresh},
+                                 sort_keys=True, separators=(",", ":")).encode()
+            if len(payload) > 4096:
+                raise CalendarConnectionError("CALENDAR_KMS_PAYLOAD_TOO_LARGE")
+            ciphertext = self._kms.encrypt(
+                KeyId=self._key_id, Plaintext=payload,
+                EncryptionContext=_context(tenant, connection)).get("CiphertextBlob")
+            if not isinstance(ciphertext, (bytes, bytearray)) or not ciphertext:
+                raise CalendarConnectionError("CALENDAR_KMS_ENCRYPT_UNVERIFIED")
+            now = datetime.now(timezone.utc)
+            result = self._connections.update_one(query, {"$set": {
+                "ciphertext": Binary(ciphertext), "kms_key_id": self._key_id,
+                "access_expires_at": expires.astimezone(timezone.utc),
+                "scopes": list(scopes), "updated_at": now,
+                "credential_generation": expected_generation + 1,
+                "last_credential_refresh_at": now,
+            }}, session=session)
+            if result.matched_count != 1:
+                raise CalendarConnectionConflict("CALENDAR_REFRESH_STALE")
+            # Credential rotation has its own append-only sequence; consent
+            # revision remains stable so previously authorized jobs remain valid.
+            self._events.insert_one({
+                "tenant_id": tenant,
+                "connection_id": connection + ":credential:" + str(expected_generation + 1),
+                "source_connection_id": connection, "revision": expected_revision,
+                "credential_generation": expected_generation + 1,
+                "action": "CREDENTIAL_REFRESHED", "actor_principal_id": current["principal_id"],
+                "provider": "GOOGLE", "at": now, "schema": SCHEMA,
+            }, session=session)
+        except CalendarConnectionError:
+            raise
+        except (BotoCoreError, ClientError, PyMongoError) as error:
+            raise CalendarConnectionError("CALENDAR_REFRESH_CUSTODY_UNAVAILABLE") from error
+
     def revoke(self,*,tenant_id: str,connection_id: str,
                principal_id: str,expected_revision: int,
                session: object) -> dict[str,object]:
@@ -382,7 +468,7 @@ class InterviewCalendarConnectionRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_connection_registry.py
-# VERSION: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST
+# VERSION: v1.2.0-HR21-GOOGLE-RENEWAL-CUSTODY
 # AUTHORITY BOUNDARY: Caller-authenticated OAuth and worker only.
 # TENANT POSTURE: Exact tenant state, protected credentials and revocation.
 # FAIL-CLOSED POSTURE: Missing scope, IAM, KMS, state or revision never grants access.
