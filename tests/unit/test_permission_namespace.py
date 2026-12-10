@@ -561,7 +561,7 @@ def test_permission_canon_properties() -> None:
         assert not metadata.authorizes_by_itself
 
     assert set(get_roles_granting_permission("hr:interview_calendar:read")) == {"HR_MANAGER", "HR_DIRECTOR"}
-    assert set(get_roles_granting_permission("hr:interview_calendar:manage")) == {"HR_MANAGER"}
+    assert set(get_roles_granting_permission("hr:interview_calendar:manage")) == {"HR_MANAGER", "HR_DIRECTOR"}
 
     for permission_id in tenant:
         metadata = permission_metadata(
@@ -1301,7 +1301,7 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
         "platform_employer:headcount_requisition:decide": {"HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:hiring_candidate:read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:interview_calendar:read": {"HR_MANAGER", "HR_DIRECTOR"},
-        "platform_employer:interview_calendar:manage": {"HR_MANAGER"},
+        "platform_employer:interview_calendar:manage": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:hiring_candidate:profile_read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:hiring_candidate:create": {"HR_MANAGER"},
         "platform_employer:hiring_candidate:transition": {"HR_MANAGER"},
