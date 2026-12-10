@@ -330,8 +330,8 @@ def test_practice_session_renewal_rejects_changed_actor_tenant(monkeypatch):
     monkeypatch.setattr(kernel_db, "get_client", lambda: Client())
     monkeypatch.setattr(auth_module, "get_auth_registry", lambda _tenant: Registry())
     with pytest.raises(HTTPException) as exc:
-        api.read_hr_practice_session("hr_manager", _request(),
-                                     SimpleNamespace(headers={}), _context())
+        api.renew_hr_practice_session("hr_manager", _request(),
+                                       SimpleNamespace(headers={}), _context())
     assert exc.value.status_code == 403
     assert exc.value.detail == "ENGINEERING_HR_ACTOR_AUTHORITY_DENIED"
     assert session_events == ["abort", "end"]
