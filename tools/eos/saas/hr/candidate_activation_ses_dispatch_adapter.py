@@ -72,6 +72,8 @@ def submit_candidate_activation_notice_to_ses(*, claim:dict[str,Any],
         or claim.get("principal_id")!=source.principal_id or claim.get("outbox_id")!=source.outbox_id
         or claim.get("state")!="IN_FLIGHT"):
         raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_OUTBOX_SOURCE_MISMATCH")
+    if source.activation_token!=claim.get("challenge_token"):
+        raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_OUTBOX_TOKEN_MISMATCH")
     if source.contact_source_verified is not True or not source.contact_consent_reference:
         raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_CONTACT_CONSENT_REQUIRED")
     sender=_email(source.sender_email,"SENDER_EMAIL")
