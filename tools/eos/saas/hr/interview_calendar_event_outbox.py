@@ -140,7 +140,7 @@ class InterviewCalendarEventOutbox:
         actor=_exact(actor_principal_id,"CALENDAR_ACTOR_REQUIRED")
         key=_exact(idempotency_key,"CALENDAR_IDEMPOTENCY_REQUIRED")
         calendar=_exact(calendar_id,"CALENDAR_ID_REQUIRED")
-        if provider not in {"GOOGLE","MICROSOFT"}:
+        if provider != "GOOGLE":
             raise CalendarEventError("CALENDAR_PROVIDER_UNSUPPORTED")
         if action not in _ACTIONS:
             raise CalendarEventError("CALENDAR_ACTION_INVALID")
