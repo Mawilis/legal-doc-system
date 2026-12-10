@@ -143,6 +143,7 @@ on:
       - 'tools/eos/api/candidate_enrollment_router.py'
       - 'tools/eos/api/employer_employee_admission_router.py'
       - 'tools/eos/api/engineering_local_test_router.py'
+      - 'scripts/hr_hq_durable_practice_bridge.py'
       - 'tools/eos/api/interview_calendar_oauth_router.py'
       - 'tools/eos/api/interview_session_router.py'
       - 'tools/eos/api/staged_employee_identity_binding_router.py'
