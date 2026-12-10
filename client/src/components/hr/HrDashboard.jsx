@@ -293,6 +293,7 @@ import HrOnboardingPreparationWorkspace from './HrOnboardingPreparationWorkspace
 import HrTenantAgreementCase from './HrTenantAgreementCase.jsx';
 import HrInterviewOperationsWorkspace from './HrInterviewOperationsWorkspace.jsx';
 import HrCalendarConnectionEnrollment from './HrCalendarConnectionEnrollment.jsx';
+import {isCalendarOAuthCallback} from './calendarOAuthCallback.js';
 import HrCandidateActivityTimeline from './HrCandidateActivityTimeline.jsx';
 import HrInterviewScoreInput from './HrInterviewScoreInput.jsx';
 import HrApplicantPhoneField, {normalizeApplicantPhone} from './HrApplicantPhoneField.jsx';
@@ -2564,7 +2565,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [peopleQueueFilter, setPeopleQueueFilter] = useState('all');
   const [peopleVerificationHelpOpen, setPeopleVerificationHelpOpen] = useState(false);
   const [overviewSourcesExpanded,setOverviewSourcesExpanded] = useState(false);
-  const [directorCalendarExpanded,setDirectorCalendarExpanded] = useState(false);
+  const [directorCalendarExpanded,setDirectorCalendarExpanded] = useState(() =>
+    typeof window !== 'undefined' && isCalendarOAuthCallback(window.location.search)
+  );
   const [directorPlanQueue,setDirectorPlanQueue] = useState({
     status:'IDLE',items:[],hasMore:false,
   });
@@ -5966,7 +5969,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </aside>
                 </div>}
               </div>
-              {currentCapacity === 'tenant_hr_director' && tenantId && principalId &&
+              {['tenant_hr_manager','tenant_hr_director'].includes(currentCapacity) && tenantId && principalId &&
                 <div className={styles.overviewDirectorCalendar}>
                   <button type="button" aria-expanded={directorCalendarExpanded}
                     aria-controls="director-interview-calendar-settings"
