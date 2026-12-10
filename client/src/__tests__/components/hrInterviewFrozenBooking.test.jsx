@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH
- * CHANGELOG: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH verifies source-backed missing-plan guidance and approved-plan refresh without a booking write.
+ * VERSION: v1.33.0-COMPACT-SCHEDULER
+ * CHANGELOG: v1.33.0-COMPACT-SCHEDULER verifies compact verified assessment status and actionable draft validation while retaining booking authority.
+ * HISTORICAL CHANGELOG: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH verifies source-backed missing-plan guidance and approved-plan refresh without a booking write.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts existing interview actions precede secondary tools and the redundant sessions header is not rendered; preserves separate create/refresh actions and authoritative source commands.
@@ -281,7 +282,9 @@ describe('HR19 frozen source-assessment booking',()=>{
   it('sends the exact approved plan ID and immutable digest in a real booking command',async()=>{
     mount();
     expect(await screen.findByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
-    expect(screen.getByText(/Approved standard · Version 1 · Source verified/)).toBeInTheDocument();
+    expect(screen.getByText('Assessment verified · Version 1')).toHaveAttribute('data-draft-tone','success');
+    expect(screen.getByText('Choose a future start and end time (maximum 8 hours).')).toHaveAttribute('data-draft-tone','attention');
+    expect(screen.getByRole('button',{name:'Save interview draft'})).toBeDisabled();
     expect(screen.queryByLabelText(/^EOS-approved interview assessment plan/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^Start ·/),{
       target:{value:'2027-01-10T09:00'},
@@ -751,7 +754,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH
+ * VERSION: v1.33.0-COMPACT-SCHEDULER
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
