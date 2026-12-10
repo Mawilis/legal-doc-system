@@ -1,4 +1,17 @@
-"""HR21 calendar worker runtime IAM and non-destructive polling contracts."""
+"""TITLE: WILSY HR21 dedicated calendar worker runtime IAM certification.
+VERSION: v1.1.0-DEDICATED-ROLE-ASSUMPTION-REFRESH
+AUTHORITY: Wilsy OS Core Governance.
+EPITOME: Verify exact assumed worker role, account, path, region, and fail-closed queue admission.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_worker_runtime_iam.py
+COLLABORATION / OWNERSHIP: HR21 worker service, calendar token registry, IAM and isolated Engineering suite.
+CERTIFICATION / UPDATE DATE: 2026-12-10.
+CHANGELOG: v1.1.0-DEDICATED-ROLE-ASSUMPTION-REFRESH certifies exact worker-role assumption, regional clients and role-ARN rejection.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Synthetic STS identity and credentials only; no live provider token or production access.
+TENANT BOUNDARY: Worker source checks remain exact-tenant and source-first.
+AUTHORITY BOUNDARY: Unit evidence only; no production runtime or provider authorization.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
 from types import SimpleNamespace
 
 import pytest
