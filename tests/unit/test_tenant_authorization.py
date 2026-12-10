@@ -4,8 +4,8 @@ SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by th
 TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
-TITLE: Tenant Authorization Composition Certification.
-VERSION: v1.43.1-OWNER-AGGREGATE-COMPOSITION-CERT
+TITLE: Tenant Authorization Composition Certification.\nCHANGELOG: v1.44.0-HR21-CALENDAR-IAM-CERT adds exact manager/director own-calendar permission/operation authorization and tenant-owner denial tests.
+VERSION: v1.44.0-HR21-CALENDAR-IAM-CERT
 AUTHORITY: Certification of read-only current-truth tenant authorization composition.
 EPITOME: Proves migrated tenant permission grants, including WILSY AI
 capacity and billing-intelligence evidence reads, remain conjunctive with
@@ -1797,7 +1797,7 @@ def test_m14_evidence_bindings_are_exact_and_unique() -> None:
 def test_wilsy_ai_legal_tool_binding_is_exact_tenant_and_fail_closed() -> None:
     """Gateway reads require canonical own-tenant IAM and never create authority."""
 
-    assert ta.VERSION == "v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING"
+    assert ta.VERSION == "v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS"
     assert ta._BINDINGS["wilsy_ai_legal_tool_read"] == "wilsy_ai:legal_tool:read"
     assert list(ta._BINDINGS).count("wilsy_ai_legal_tool_read") == 1
 
@@ -3460,7 +3460,7 @@ def test_owner_aggregate_requires_exact_current_owner_and_does_not_grant_directo
 
 
 # ARTIFACT: tests/unit/test_tenant_authorization.py
-# VERSION: v1.43.1-OWNER-AGGREGATE-COMPOSITION-CERT
+# VERSION: v1.44.0-HR21-CALENDAR-IAM-CERT
 # AUTHORITY BOUNDARY: certifies exact composition, operation policy and static role conjunctions only; fixtures create no assignment
 # TENANT POSTURE: platform-employer decisions are restricted to the canonical WILSY company tenant and require active membership, eligible business role and active assigned authorization role
 # FAIL-CLOSED POSTURE: crossed pairs deny; offer acceptance remains unbound; admission has no command or route
