@@ -99,7 +99,10 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
     if requisition.status is not RequisitionStatus.APPROVED or requisition.approval is None:
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_APPROVED_HEADCOUNT_REQUIRED")
     try:
-        salary_minor=int((Decimal(str(employee.basicSalary))*Decimal("100")).quantize(Decimal("1")))
+        salary_scaled=Decimal(str(employee.basicSalary))*Decimal("100")
+        if not salary_scaled.is_finite() or salary_scaled != salary_scaled.to_integral_value():
+            raise InvalidOperation()
+        salary_minor=int(salary_scaled)
     except (InvalidOperation,ValueError,TypeError) as error:
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_COMPENSATION_SOURCE_INVALID") from error
     if (employee.jobTitle!=offer.terms.position_title or employee.employmentType!=offer.terms.employment_type
