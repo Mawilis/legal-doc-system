@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS governed candidate enrollment writer.
-VERSION: v1.2.1-POLICY-BOUNDED-RENEWAL
+VERSION: v1.2.2-ENFORCE-TRUSTED-POLICY-BOUND
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist independent candidate enrollment decisions for Interviews and Offers.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_enrollment_registry.py
 COLLABORATION / OWNERSHIP: CandidatePortalSessionAdmission and authenticated IAM controllers.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: v1.2.1-POLICY-BOUNDED-RENEWAL removes an unapproved fixed renewal window; renewal must be bounded by a separately resolved trusted tenant policy and revision-checked audit event.
+CHANGELOG: v1.2.2-ENFORCE-TRUSTED-POLICY-BOUND enforces the caller-resolved trusted tenant-policy upper bound for both initial approval and renewal; removes the residual fixed 90-day renewal ceiling and closes the missing approval parameter.
 HISTORICAL CHANGELOG: v1.2.0-REJECT-RENEW-LIFECYCLE adds independent rejection and renewal methods.
 HISTORICAL CHANGELOG: v1.1.0-ENROLLMENT-LIFECYCLE adds exact readback and revocation, explicit bounded validity, and durable replay for identical proposals.
 HISTORICAL CHANGELOG: v1.0.0-CANDIDATE-ENROLLMENT adds transaction-bound proposal and approval.
@@ -16,7 +16,7 @@ AUTHORITY BOUNDARY: Trusted controller must independently authorize maker and ch
     and verify identity evidence and candidate-only IAM before invoking commands.
 FINANCIAL AUTHORITY BOUNDARY: None.
 """
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 import re
 from hashlib import sha3_512
 import json
@@ -118,7 +118,8 @@ class CandidateEnrollmentRegistry:
 
     def approve(self, *, tenant_id, candidate_id, principal_id, actor_id,
                 expected_revision, verified_subject_binding_sha3_512,
-                verified_enrollment_evidence_sha3_512, valid_until, session):
+                verified_enrollment_evidence_sha3_512, valid_until,
+                policy_max_valid_until, session):
         """Approve only the exact independently reverified pending proposal."""
         scope = self._scope(tenant_id, candidate_id, principal_id, actor_id, session)
         if type(expected_revision) is not int or expected_revision != 1:
@@ -205,7 +206,9 @@ class CandidateEnrollmentRegistry:
             raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_REVISION_INVALID")
         now = datetime.now(timezone.utc)
         if (not isinstance(valid_until, datetime) or valid_until.utcoffset() is None
-            or not now < valid_until <= now + timedelta(days=90)):
+            or not isinstance(policy_max_valid_until, datetime)
+            or policy_max_valid_until.utcoffset() is None
+            or not now < valid_until <= policy_max_valid_until):
             raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_VALIDITY_INVALID")
         row = self.current.find_one_and_update(
             {**scope, "revision": expected_revision, "state": "ACTIVE",
@@ -224,7 +227,7 @@ class CandidateEnrollmentRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/candidate_enrollment_registry.py
-# VERSION: v1.2.1-POLICY-BOUNDED-RENEWAL
+# VERSION: v1.2.2-ENFORCE-TRUSTED-POLICY-BOUND
 # AUTHORITY BOUNDARY: Internal transaction service; controller authorization mandatory.
 # TENANT POSTURE: Exact scoped compare-and-swap and unique candidate.
 # FAIL-CLOSED POSTURE: No self-approval, no credentials or delivery inference.
