@@ -1105,6 +1105,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_organization_create",
         "platform_employer_hiring_candidate_read",
         "platform_employer_interview_calendar_read",
+        "platform_employer_interview_calendar_manage",
         "platform_employer_hiring_candidate_profile_read",
         "platform_employer_hiring_candidate_create",
         "platform_employer_hiring_candidate_transition",
