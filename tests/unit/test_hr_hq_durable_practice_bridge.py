@@ -1,6 +1,7 @@
 """
 TITLE: WILSY HQ Durable HR Bridge Boundary Certificate
-VERSION: v1.3.0-CANONICAL-SESSION-RENEWAL-CERT
+VERSION: v1.4.0-CHILD-DATABASE-SESSION-RENEWAL-CERT
+CHANGELOG: v1.4.0-CHILD-DATABASE-SESSION-RENEWAL-CERT proves Owner reauthentication, child process/environment binding, explicit POST renewal, read-only GET and atomic descriptor replacement.
 CHANGELOG: v1.3.0-CANONICAL-SESSION-RENEWAL-CERT proves the durable bridge calls canonical EOS session renewal after Founder reauthentication and never returns the stale descriptor bearer.
 AUTHORITY: Synthetic HTTP boundary and source custody verification only.
 EPITOME: Exercise bridge instance admission, canonical Owner forwarding,
@@ -261,7 +262,7 @@ def test_descriptor_session_persistence_is_atomic_and_compare_and_swap(tmp_path)
 
 
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
-# VERSION: v1.3.0-CANONICAL-SESSION-RENEWAL-CERT
+# VERSION: v1.4.0-CHILD-DATABASE-SESSION-RENEWAL-CERT
 # AUTHORITY BOUNDARY: Mock-only tests; no real IAM.
 # TENANT POSTURE: Synthetic only.
 # FAIL-CLOSED POSTURE: No unauthorized child launch or session handoff.
