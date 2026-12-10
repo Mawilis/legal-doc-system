@@ -303,7 +303,7 @@ class InterviewCalendarEventOutbox:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_event_outbox.py
-# VERSION: v1.1.0-HR21-INTERVIEW-EVENT-STATUS-READBACK
+# VERSION: v1.2.0-HR21-WORKER-IDENTITY-AUDIT
 # AUTHORITY BOUNDARY: Queue and worker claims require separately authenticated EOS.
 # TENANT POSTURE: Exact-tenant replay, job read, lease and audited result.
 # FAIL-CLOSED POSTURE: QUEUED/UNCERTAIN never imply provider acceptance.
