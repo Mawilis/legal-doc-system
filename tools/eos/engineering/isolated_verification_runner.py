@@ -293,7 +293,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.5.0-ENGINEERING-UI-COMPONENT-CERT
+# VERSION: v1.5.1-CANDIDATE-ENROLLMENT-MONGO-CERT
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
