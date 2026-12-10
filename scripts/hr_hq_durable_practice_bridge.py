@@ -20,6 +20,8 @@ FAIL-CLOSED POSTURE: Missing canonical authorization, manifest nonce, source rev
 from __future__ import annotations
 
 import argparse
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -31,6 +33,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request as URLRequest, build_opener
 
@@ -40,7 +43,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 ORIGIN = "http://localhost:5173"
 CANONICAL = "http://127.0.0.1:9095/api/engineering/local-tests/hr"
-CANONICAL_SESSION = CANONICAL.rsplit("/hr", 1)[0] + "/hr-company/session/"
 PREFIX = "/api/engineering/local-tests/durable-hr-company"
 SCHEMA = "WILSY-HQ-DURABLE-HR-BRIDGE/V1"
 ROLES = ("hr_manager", "hr_director")
@@ -92,17 +94,40 @@ def canonical_owner(request: Request) -> None:
         reject("HQ_BRIDGE_CANONICAL_AUTH_UNAVAILABLE")
 
 
-def canonical_practice_session(request: Request, role: str, expected_origin: str) -> dict:
-    """Ask canonical EOS to renew the exact synthetic actor under current Owner IAM."""
-    token = request.headers.get("authorization", "")
-    tenant = request.headers.get("x-tenant-id", "")
+def canonical_practice_session(role: str, expected_origin: str, descriptor: dict) -> dict:
+    """Renew the actor inside its own isolated EOS process after Owner reauth."""
+    eos_origin = descriptor.get("eos_origin", "")
+    renewal_secret = descriptor.get("renewal_secret", "")
+    tenant = descriptor.get("tenant_id", "")
+    actor = descriptor.get("actors", {}).get(role, {})
+    principal = actor.get("principal_id", "") if isinstance(actor, dict) else ""
+    revision = descriptor.get("source_revision", "")
+    if (not re.fullmatch(r"http://127\\.0\\.0\\.1:[1-9]\\d{3,4}", str(eos_origin))
+            or not re.fullmatch(r"[a-f0-9]{64}", str(renewal_secret))
+            or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", str(tenant))
+            or not isinstance(principal, str) or not principal
+            or not re.fullmatch(r"[a-f0-9]{40}", str(revision))):
+        reject("HQ_BRIDGE_SESSION_CUSTODY_UNVERIFIED")
+    timestamp = str(int(time.time()))
+    nonce = secrets.token_hex(16)
+    message = "\\n".join((
+        "WILSY-HR-PRACTICE-SESSION-RENEWAL/V1",
+        role, tenant, principal, revision, timestamp, nonce,
+    ))
+    signature = hmac.new(bytes.fromhex(renewal_secret), message.encode("utf-8"), hashlib.sha256).hexdigest()
     probe = URLRequest(
-        CANONICAL_SESSION + role + "/renew",
+        eos_origin + "/api/engineering/local-tests/hr-company/session/" + role + "/renew-internal",
         data=b"{}",
         headers={
-            "Authorization": token, "X-Tenant-ID": tenant,
-            "Origin": ORIGIN, "Accept": "application/json",
+            "Origin": ORIGIN,
+            "Accept": "application/json",
             "Content-Type": "application/json",
+            "X-Wilsy-HR-Renewal-Timestamp": timestamp,
+            "X-Wilsy-HR-Renewal-Nonce": nonce,
+            "X-Wilsy-HR-Renewal-Signature": signature,
+            "X-Wilsy-HR-Tenant": tenant,
+            "X-Wilsy-HR-Principal": principal,
+            "X-Wilsy-HR-Source-Revision": revision,
         },
     )
     try:
@@ -119,11 +144,7 @@ def canonical_practice_session(request: Request, role: str, expected_origin: str
                     or not re.fullmatch(r"[A-Za-z0-9._~-]{50,8192}", data["token"])):
                 reject("HQ_BRIDGE_SESSION_RESPONSE_UNVERIFIED")
             return data
-    except HTTPError as error:
-        if error.code == 401:
-            reject("HQ_BRIDGE_CANONICAL_SESSION_REQUIRED", 401)
-        if error.code == 403:
-            reject("HQ_BRIDGE_CANONICAL_OWNER_DENIED", 403)
+    except HTTPError:
         reject("HQ_BRIDGE_SESSION_RENEWAL_UNAVAILABLE", 503)
     except (URLError, OSError, ValueError):
         reject("HQ_BRIDGE_SESSION_RENEWAL_UNAVAILABLE", 503)
@@ -149,6 +170,8 @@ def read_descriptor(path: Path, revision: str) -> dict:
             or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", origin)
             or not 1024 <= int(origin.rsplit(":", 1)[1]) <= 65535
             or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", str(data.get("tenant_id", "")))
+            or not re.fullmatch(r"http://127\\.0\\.0\\.1:[1-9]\\d{3,4}", str(data.get("eos_origin", "")))
+            or not re.fullmatch(r"[a-f0-9]{64}", str(data.get("renewal_secret", "")))
             or not isinstance(actors, dict) or set(actors) != set(ROLES)
             or any(not isinstance(actors[role], dict)
                    or not isinstance(actors[role].get("access_token"), str)
@@ -302,7 +325,7 @@ def build_app(practice: Practice, nonce: str) -> FastAPI:
         # The descriptor's access token is a snapshot, not renewable authority.
         # Canonical EOS reissues the same synthetic principal's session after
         # current Founder IAM and exact actor/tenant checks; no company restart.
-        renewed = canonical_practice_session(request, role, status["origin"])
+        renewed = canonical_practice_session(role, status["origin"], data)
         return {"role": role, "origin": status["origin"], "token": renewed["token"],
                 "production_certified": False}
 
