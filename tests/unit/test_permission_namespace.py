@@ -346,7 +346,7 @@ def test_project_permissions_are_exact_and_do_not_grant_existing_roles(
     permission: str, capability: str,
 ) -> None:
     """Project metadata remains non-authorizing and adds no role possession."""
-    from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP
+    from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP, get_roles_granting_permission
 
     metadata = permission_metadata(permission)
     assert metadata.permission_id == permission
@@ -560,9 +560,6 @@ def test_permission_canon_properties() -> None:
         assert not metadata.cross_tenant_capable
         assert not metadata.financial_execution_capable
         assert not metadata.authorizes_by_itself
-
-    assert set(get_roles_granting_permission("hr:interview_calendar:read")) == {"HR_MANAGER", "HR_DIRECTOR"}
-    assert set(get_roles_granting_permission("hr:interview_calendar:manage")) == {"HR_MANAGER", "HR_DIRECTOR"}
 
     for permission_id in tenant:
         metadata = permission_metadata(
@@ -1276,6 +1273,9 @@ PLATFORM_EMPLOYER_PERMISSIONS = (
 def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadata() -> None:
     """Vocabulary and static role definitions create no assignment or IAM."""
     from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP
+
+    assert set(get_roles_granting_permission("hr:interview_calendar:read")) == {"HR_MANAGER", "HR_DIRECTOR"}
+    assert set(get_roles_granting_permission("hr:interview_calendar:manage")) == {"HR_MANAGER", "HR_DIRECTOR"}
 
     assert len(PLATFORM_EMPLOYER_PERMISSIONS) == 23
     assert len(set(PLATFORM_EMPLOYER_PERMISSIONS)) == 23
