@@ -1,12 +1,12 @@
 # TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
-# VERSION: v1.15.0-EXACT-HEAD-HR21-AND-HIRING-CERT
+# VERSION: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
 # CHANGELOG: v1.13.0-HR18-FINANCE-REVISION-CERT compiles and runs exact Finance task revision ownership and client projection validation alongside the task-first decision UI.
-# CHANGELOG: v1.15.0-EXACT-HEAD-HR21-AND-HIRING-CERT extends exact-head disposable Mongo certification through synthetic candidate portal admission, cryptographic offer acceptance/signing custody and employee identity issuer trust; no real candidate activation or employment is inferred.
+# CHANGELOG: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT extends exact-head disposable Mongo certification through synthetic candidate portal admission, cryptographic offer acceptance/signing custody and employee identity issuer trust; no real candidate activation or employment is inferred.
 # HISTORICAL CHANGELOG: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT adds My Work Finance approval/rejection action component and authenticated queue readback UI tests.
 # HISTORICAL CHANGELOG: v1.11.0-HR18-FINANCE-HTTP-IAM-DENIAL-CERT adds anonymous-denial HTTP tests for budget, delegation, offer decision and Finance queue routes.
 # HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-MY-WORK-INTEGRATION-CERT adds independently authorized Finance My Work source checks and isolated real Mongo regression tests.
@@ -29,13 +29,27 @@
 # AUTHORITY BOUNDARY: CI is verification only and cannot grant hiring privileges.
 # FINANCIAL AUTHORITY BOUNDARY: No financial execution.
 name: WILSY Headquarters Candidate and Offer Lifecycle
-# CHANGELOG: v1.15.0-EXACT-HEAD-HR21-AND-HIRING-CERT runs the synthetic candidate, offer and admission regression on the enrollment hardening branch as well as PR updates.
+# CHANGELOG: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT includes the exact calendar IAM, HTTPS callback and candidate activation regression paths in branch-push and PR certification.
+# CHANGELOG: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT runs the synthetic candidate, offer and admission regression on the enrollment hardening branch as well as PR updates.
 
 on:
   push:
     branches:
       - eos/hr-enrollment-lifecycle-hardening-20261210
     paths:
+      - "tests/unit/test_candidate_principal_activation.py"
+      - "tools/eos/auth/tenant_authorization.py"
+      - "tools/eos/auth/tenant_authority_policy.py"
+      - "tools/eos/auth/permission_namespace.py"
+      - "tools/eos/auth/roles.py"
+      - "tests/unit/test_tenant_authorization.py"
+      - "tests/unit/test_tenant_authority_policy.py"
+      - "tests/unit/test_permission_namespace.py"
+      - "tests/unit/test_roles.py"
+      - "tests/integration/test_hr21_calendar_event_outbox_real_mongo.py"
+      - "client/src/App.jsx"
+      - "client/src/components/hr/calendarOAuthCallbackRoute.js"
+      - "client/src/__tests__/components/hrCalendarOAuthCallback.test.js"
       - "tools/eos/api/hiring_lifecycle_router.py"
       - "client/src/components/hr/HrDashboard.jsx"
       - "client/src/components/hr/FounderHeadcountStart.jsx"
@@ -94,6 +108,19 @@ on:
 
   pull_request:
     paths:
+      - "tests/unit/test_candidate_principal_activation.py"
+      - "tools/eos/auth/tenant_authorization.py"
+      - "tools/eos/auth/tenant_authority_policy.py"
+      - "tools/eos/auth/permission_namespace.py"
+      - "tools/eos/auth/roles.py"
+      - "tests/unit/test_tenant_authorization.py"
+      - "tests/unit/test_tenant_authority_policy.py"
+      - "tests/unit/test_permission_namespace.py"
+      - "tests/unit/test_roles.py"
+      - "tests/integration/test_hr21_calendar_event_outbox_real_mongo.py"
+      - "client/src/App.jsx"
+      - "client/src/components/hr/calendarOAuthCallbackRoute.js"
+      - "client/src/__tests__/components/hrCalendarOAuthCallback.test.js"
       - "tools/eos/api/hiring_lifecycle_router.py"
       - "client/src/components/hr/HrDashboard.jsx"
       - "client/src/components/hr/FounderHeadcountStart.jsx"
@@ -248,7 +275,7 @@ jobs:
         run: docker rm --force hiring-mongo || true
 
 # ARTIFACT: .github/workflows/headquarters-hiring-candidate-offer.yml
-# VERSION: v1.15.0-EXACT-HEAD-HR21-AND-HIRING-CERT
+# VERSION: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT
 # AUTHORITY BOUNDARY: CI verification only; EOS owns HR authorization.
 # TENANT POSTURE: Synthetic exact-tenant cases; no production data.
 # FAIL-CLOSED POSTURE: Compile or focused tests failing blocks certification.
