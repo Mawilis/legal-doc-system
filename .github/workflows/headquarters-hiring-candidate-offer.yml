@@ -153,9 +153,6 @@ on:
 permissions:
   contents: read
 
-permissions:
-  contents: read
-
 jobs:
   candidate-offer-domain:
     name: Hiring IAM, HTTP and real MongoDB transaction certification
