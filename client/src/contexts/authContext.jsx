@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authoritative Browser Authentication Context
- * VERSION: v58.8.0-TRANSIENT-SESSION-RELIABILITY
+ * VERSION: v58.9.0-MFA-PROVIDER-RECOVERY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Represents server-issued authentication and MFA challenge state
  *          without fabricating tenant, role, permission, or enrollment truth.
@@ -13,7 +13,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS auth_router owns credential/MFA truth;
  *                            this context owns browser projection and navigation state.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: 2026-12-09 v58.8.0-TRANSIENT-SESSION-RELIABILITY gives authenticated global login and EOS refresh an explicit 45-second transport budget; retryable 502/503/504, timeout or network errors no longer falsely declare a previously authenticated session revoked. Protected requests still fail, prior bearers cannot become new authority, and definitive denial/scope mismatch still invalidates. No IAM or credential changes.
+ * CHANGELOG: 2026-12-10 v58.9.0-MFA-PROVIDER-RECOVERY preserves only a still-pending global MFA challenge when EOS explicitly reports provider credentials or key service unavailable, never promotes a session, and exposes safe operator guidance.
+ * HISTORICAL CHANGELOG: 2026-12-09 v58.8.0-TRANSIENT-SESSION-RELIABILITY gives authenticated global login and EOS refresh an explicit 45-second transport budget; retryable 502/503/504, timeout or network errors no longer falsely declare a previously authenticated session revoked. Protected requests still fail, prior bearers cannot become new authority, and definitive denial/scope mismatch still invalidates. No IAM or credential changes.
  * HISTORICAL CHANGELOG: 2026-11-27 v58.7.0-GOVERNED-OWNER-CAPACITY-SELECTION admits only EOS-listed Owner capacity in the explicit Owner sign-in group, reusing selected-membership MFA, exact workspace readback, refresh and revocation. HR choices remain independently filtered; no IAM grant is created.
  * CHANGELOG: 2026-11-27 v58.6.3-EXACT-GLOBAL-TENANT-MFA-BINDING binds Global Principal MFA session promotion to both exact EOS-selected business role and tenant ID before any bearer persistence.
  * CHANGELOG: 2026-11-27 v58.6.2-GLOBAL-TENANT-REFRESH-CONTINUITY retains a non-authoritative global tenant logout-origin marker after same-identity/capacity bootstrap refresh and credential rotation; fresh authority is still EOS verified.
@@ -1555,8 +1556,14 @@ export const AuthProvider = ({ children }) => {
       };
     } catch (verificationError) {
       if (epoch !== authEpochRef.current || !mountedRef.current) throw verificationError;
-      setAuthStage(AUTH_STATES.FAILED);
-      setError(verificationError?.response?.data?.detail || verificationError?.response?.data?.message || verificationError.message || 'Identity verification failed.');
+      const detail = verificationError?.response?.data?.detail;
+      const providerUnavailable = Boolean(globalMfaChallenge)
+        && verificationError?.response?.status === 503
+        && ['GLOBAL_MFA_PROVIDER_CREDENTIALS_UNAVAILABLE','GLOBAL_MFA_KEY_SERVICE_UNAVAILABLE'].includes(detail);
+      setAuthStage(providerUnavailable ? AUTH_STATES.MFA_REQUIRED : AUTH_STATES.FAILED);
+      setError(providerUnavailable
+        ? 'Identity verification service unavailable. No session was issued. Contact your administrator, then retry with a fresh authenticator code.'
+        : detail || verificationError?.response?.data?.message || verificationError.message || 'Identity verification failed.');
       throw verificationError;
     } finally {
       if (epoch === authEpochRef.current && mountedRef.current) setLoading(false);
@@ -1673,7 +1680,7 @@ export default AuthContext;
 
 /**
  * ARTIFACT: client/src/contexts/authContext.jsx
- * VERSION: v58.8.0-TRANSIENT-SESSION-RELIABILITY
+ * VERSION: v58.9.0-MFA-PROVIDER-RECOVERY
  * AUTHORITY BOUNDARY: browser projection only; workspace branding is exact D21B7 presentation provenance, workspace firstName/lastName are descriptive authenticated-person projection, and workspace legalPermissions are presentation provenance from Python EOS; none is browser authorization authority and Python EOS owns authentication/authorization/branding truth
  * TENANT POSTURE: authenticated tenant must match the discovered server-issued tenant and any non-null D21B7 branding tenant must match that exact workspace tenant
  * FAIL-CLOSED POSTURE: unrecognized/incomplete workspace responses, absent/malformed/foreign branding, malformed principal names, and malformed/duplicate/unknown legalPermissions fail closed; explicit branding null is authoritative no-branding, legacy branding aliases are removed, optional names are never inferred, and absent legalPermissions retains legacy role-baseline presentation only
