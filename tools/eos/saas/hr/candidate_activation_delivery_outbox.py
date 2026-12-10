@@ -60,7 +60,7 @@ class CandidateActivationDeliveryOutbox:
 
     @staticmethod
     def ensure_indexes(current: Any, events: Any) -> None:
-        current.create_index([("tenant_id",ASCENDING),("candidate_id",ASCENDING),("principal_id",ASCENDING)],unique=True,name="uq_candidate_activation_outbox_subject")
+        current.create_index([("tenant_id",ASCENDING),("candidate_id",ASCENDING),("principal_id",ASCENDING)],unique=True,partialFilterExpression={"state":{"$in":["PENDING_DISPATCH","IN_FLIGHT"]}},name="uq_candidate_activation_outbox_subject_active")
         current.create_index([("state",ASCENDING),("created_at",ASCENDING)],name="candidate_activation_outbox_dispatch")
         events.create_index([("tenant_id",ASCENDING),("event_id",ASCENDING)],unique=True,name="uq_candidate_activation_outbox_event")
 
@@ -73,6 +73,16 @@ class CandidateActivationDeliveryOutbox:
         if not isinstance(expires_at,datetime) or expires_at.tzinfo is None or expires_at.utcoffset() is None:
             raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_EXPIRY_INVALID")
         digest=hashlib.sha3_512(challenge_token.encode()).hexdigest()
+        prior=self.current.find_one({"tenant_id":tenant,"candidate_id":candidate,
+            "principal_id":principal,"state":{"$in":["PENDING_DISPATCH","IN_FLIGHT"]}},session=session)
+        if isinstance(prior,dict):
+            prior_expiry=prior.get("expires_at")
+            if isinstance(prior_expiry,datetime) and prior_expiry.tzinfo is None:
+                prior_expiry=prior_expiry.replace(tzinfo=timezone.utc)
+            if isinstance(prior_expiry,datetime) and prior_expiry>datetime.now(timezone.utc):
+                raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_ALREADY_PENDING")
+            self.current.update_one({"_id":prior["_id"],"state":prior["state"]},
+                {"$set":{"state":"EXPIRED","expired_at":datetime.now(timezone.utc)}},session=session)
         context={"purpose":"WILSY_CANDIDATE_ACTIVATION","tenant_id":tenant,
                  "candidate_id":candidate,"principal_id":principal,"challenge_digest":digest}
         try:
