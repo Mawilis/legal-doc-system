@@ -242,7 +242,7 @@ async def revoke_calendar_connection(
 
 
 # ARTIFACT: tools/eos/api/interview_calendar_oauth_router.py
-# VERSION: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY
+# VERSION: v1.2.0-HR21-DEDICATED-IAM-GOOGLE-ONLY
 # AUTHORITY BOUNDARY: Existing EOS IAM and own-principal connection constraints.
 # TENANT POSTURE: State, token custody, read and revocation exact-tenant.
 # FAIL-CLOSED POSTURE: No state replay, unverified provider token or synthetic consent.
