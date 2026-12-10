@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.15.0-TASK-FIRST-STANDARD-SEMANTICS
+ * VERSION: v1.16.0-COMPACT-ASSESSMENT-EDITOR
+ * CHANGELOG: v1.16.0-COMPACT-ASSESSMENT-EDITOR brings editable questions forward, collapses optional library and rating guidance, adds live validation and focuses the editor without altering source authority.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
@@ -121,6 +122,10 @@ export default function HrInterviewPlanWorkbench({
   const [decisionAction,setDecisionAction]=useState('APPROVE');
   const operationKey=useRef(null);
   const fence=useRef(0);
+  const editorHeading=useRef(null);
+  const totalWeight=criteria.reduce((sum,row)=>sum+(Number(row.weight_basis_points)||0),0);
+  const validRubric=criteria.length===4&&criteria.every(row=>row.question.trim().length>=20&&row.question.trim().length<=600&&['1','3','5'].every(key=>row.anchors[key]?.trim().length>=12&&row.anchors[key]?.trim().length<=350)&&Number.isInteger(row.weight_basis_points)&&row.weight_basis_points>=100&&row.weight_basis_points<=9700&&row.weight_basis_points%100===0);
+  useEffect(()=>{if(expanded){editorHeading.current?.focus({preventScroll:true});editorHeading.current?.scrollIntoView?.({block:'start'});}},[expanded]);
   const approved=approvedRoles.filter(row=>row?.id&&row?.status==='APPROVED');
   const isMaker=capacity==='tenant_hr_manager';
   const isChecker=capacity==='tenant_hr_director';
@@ -233,8 +238,8 @@ export default function HrInterviewPlanWorkbench({
         weight_basis_points:Number(row.weight_basis_points),
       })),
     };
-    if(payload.criteria.reduce((v,x)=>v+x.weight_basis_points,0)!==10000){
-      setMessageTone('attention');setMessage('Weights must total 100%. No plan was submitted.');
+    if(!validRubric || payload.criteria.reduce((v,x)=>v+x.weight_basis_points,0)!==10000){
+      setMessageTone('attention');setMessage('Complete all questions and rating anchors and ensure weights total 100%. No plan was submitted.');
       return;
     }
     setBusy(true);setMessage('');
@@ -360,6 +365,11 @@ export default function HrInterviewPlanWorkbench({
       .wilsyInterviewStandards .wilsyStandardCompactAction {min-height:32px!important;padding:5px 10px!important;border-radius:6px!important;font-size:13px!important;font-weight:600!important;line-height:20px!important;}
       .wilsyInterviewStandards .wilsyStandardPrimary:not(:disabled) {background:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173c70!important;}
       @media(pointer:coarse){.wilsyInterviewStandards .wilsyStandardCompactAction{min-height:44px!important}}
+      .wilsyInterviewStandards .wilsyRubricGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;}
+      .wilsyInterviewStandards .wilsyRubricGrid fieldset{margin:0!important;min-width:0!important;}
+      .wilsyInterviewStandards .wilsyRubricGrid textarea{box-sizing:border-box!important;width:100%!important;}
+      .wilsyInterviewStandards .wilsyRubricSave{position:sticky;bottom:72px;z-index:2;background:#fff;border-top:1px solid #c6d8e9;padding:8px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+      @media(max-width:860px){.wilsyInterviewStandards .wilsyRubricGrid{grid-template-columns:minmax(0,1fr);}}
       .wilsyInterviewStandards .wilsyStandardApproved { color: #166534 !important; -webkit-text-fill-color: #166534 !important; }
       .wilsyInterviewStandards .wilsyStandardHandoff :is(strong,span) {
         text-transform:none !important;letter-spacing:normal !important;
@@ -453,12 +463,13 @@ export default function HrInterviewPlanWorkbench({
       style={{display:'grid',gap:13,border:'1px solid #b9cbe0',
         borderRadius:10,background:'#fff',padding:14}}>
       <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap',alignItems:'center'}}>
-        <strong>Prepare role assessment · Version {nextVersion}</strong>
+        <h3 ref={editorHeading} tabIndex={-1} style={{fontSize:15,margin:0,scrollMarginTop:132}}>Prepare role assessment · Version {nextVersion}</h3>
         <span style={{fontSize:12,color:subtle}}>Draft → Submit → Independent decision</span>
       </div>
-      <div style={{display:'grid',gap:8,padding:12,border:'1px solid #c1d2e5',borderRadius:9,background:'#f3f7fd'}}
-        aria-label="Interview assessment template library">
-        <strong style={{fontSize:13,color:ink}}>Interview library · {templates.length} occupational starters</strong>
+      <div role="status" data-standard-tone="attention" style={{fontSize:12}}>Unsaved assessment · Review questions, rating anchors and weights before saving.</div>
+      <details style={{fontSize:12,borderBottom:'1px solid #d5e2ef',padding:'4px 0 8px'}} aria-label="Interview assessment template library">
+        <summary>Change template · {templates.find(item=>item.id===templateId)?.label||'Selected template'} · {templates.length} starters</summary>
+        <div style={{display:'grid',gap:8,padding:'8px 0'}}>
         <span style={{fontSize:12,color:subtle}}>Recommended for {role?.title||'selected role'}: {templates.find(item=>item.id===recommendedTemplateId)?.label}. Review before use.</span>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:9}}>
           <label style={{display:'grid',gap:4,fontSize:13,color:ink}}>
@@ -475,24 +486,26 @@ export default function HrInterviewPlanWorkbench({
             </select>
           </label>
         </div>
-        {templateId!==recommendedTemplateId&&<p role="status" style={{fontSize:12,color:'#5b21b6',WebkitTextFillColor:'#5b21b6',background:'#f5f3ff',padding:'7px 9px',borderRadius:6}}>Different job family selected. Confirm this assessment fits the approved role before loading.</p>}
-        <p style={{fontSize:12,color:subtle,margin:0}}>Choosing a family fills an editable draft immediately. Nothing persists until Save interview plan draft and verified EOS readback.</p>
-      </div>
-      {templateNotice&&<p role="status" style={{color:'#244564',WebkitTextFillColor:'#244564',background:'#eff6ff',border:'1px solid #bfd5f0',padding:'8px 10px',borderRadius:8,fontSize:12,fontWeight:550}}>{templateNotice}</p>}
-      <div aria-label="Rating anchor explanation" style={{display:'grid',gap:8,padding:'10px 12px',border:'1px solid #c6d8e9',borderRadius:8,background:'#f8fbff'}}>
-        <strong style={{fontSize:13,color:ink}}>Prepare the rating guide — do not score candidates here</strong>
+        {templateId!==recommendedTemplateId&&<p role="status" data-standard-tone="attention" style={{fontSize:12}}>Different job family selected. Confirm this assessment fits the approved role before saving.</p>}
+        <p style={{fontSize:12,color:subtle,margin:0}}>Changing family replaces the unsaved questions and anchors.</p>
+        </div>
+      </details>
+      {templateNotice&&<p role="status" data-standard-tone="attention" style={{fontSize:12,margin:0}}>{templateNotice}</p>}
+      <details aria-label="Rating anchor explanation" style={{fontSize:12,padding:'4px 0'}}>
+        <summary>Prepare the rating guide — do not score candidates here</summary>
         <p className="wilsyAnchorGuide" style={{margin:0}}>HR defines observable examples for 1, 3 and 5. During the actual interview, the assigned reviewer chooses a score from 1–5 using evidence; 2 and 4 are intermediate levels.</p>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
           {[['1','Below expectations','#991b1b','#fff1f2'],['3','Meets expectations','#5b21b6','#f5f3ff'],['5','Exceptional evidence','#166534','#f0fdf4']].map(([number,label,color,bg])=><span key={number} style={{padding:'6px 9px',borderRadius:8,background:bg,border:'1px solid '+color,color,WebkitTextFillColor:color,fontSize:12,fontWeight:650}}>{number}/5 · {label}</span>)}
         </div>
-      </div>
-      <div role="status" aria-label="Approved role source" style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',border:'1px solid #bad7c8',background:'#f0fdf4',borderRadius:8,padding:'8px 10px'}}>
-        <strong style={{fontSize:12,color:'#166534',WebkitTextFillColor:'#166534'}}>Approved requisition linked automatically</strong>
+      </details>
+      <div role="status" aria-label="Approved role source" style={{display:'grid',gap:3,fontSize:12}}>
+        <strong data-standard-tone="success" style={{fontSize:12}}>Approved requisition linked automatically</strong>
 
         <span style={{fontSize:12,color:'#435b76'}}>EOS freezes its actual approved revision and fingerprint when saving. This is requisition evidence, not separate job-analysis approval.</span>
       </div>
+      <div className="wilsyRubricGrid">
       {criteria.map((criterion,index)=><fieldset key={criterion.code} style={{
-        display:'grid',gap:9,padding:13,borderRadius:9,
+        display:'grid',gap:6,padding:10,borderRadius:8,
         border:'1px solid #c6d7e9',minWidth:0,
       }}>
         <legend style={{fontSize:13,fontWeight:750,padding:'0 5px',color:ink}}>
@@ -528,14 +541,15 @@ export default function HrInterviewPlanWorkbench({
             onChange={e=>patch(index,'weight_basis_points',Number(e.target.value)*100)}/>
         </label>
       </fieldset>)}
-      <p style={{fontSize:12,color:subtle}}>
-        Total weight: {(criteria.reduce((v,row)=>v+(Number(row.weight_basis_points)||0),0)/100).toFixed(0)}%.
-        Questions and anchors cannot be changed after approval; prepare a new version instead.
-      </p>
-      <button type="submit" disabled={busy}
-        style={{...action,background:'#173c70',color:'#fff',justifySelf:'start'}}>
-        {busy?'Saving…':'Save interview plan draft'}
-      </button>
+      </div>
+      <div className="wilsyRubricSave">
+        <div role="status" aria-live="polite" style={{display:'grid',gap:3,fontSize:12}}>
+          <span data-standard-tone={totalWeight===10000?'success':'attention'}>Total weight: {totalWeight/100}% / 100%</span>
+          <span data-standard-tone={busy?'progress':'attention'}>{busy?'Saving and verifying EOS draft…':!validRubric?'Complete all questions, anchors and weights.':totalWeight!==10000?'Adjust weights to total 100%.':'Ready to save draft · Independent approval still required.'}</span>
+        </div>
+        <button type="submit" className="wilsyStandardCompactAction wilsyStandardPrimary" disabled={busy||!validRubric||totalWeight!==10000}
+          style={action}>{busy?'Saving…':'Save interview plan draft'}</button>
+      </div>
     </form>}
     {status==='VERIFIED'&&role&&plans.length>0&&<div style={{display:'grid',gap:8}}>
       <strong style={{fontSize:13}}>Role assessment plans · {plans.length}</strong>
@@ -685,7 +699,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.15.0-TASK-FIRST-STANDARD-SEMANTICS
+ * VERSION: v1.16.0-COMPACT-ASSESSMENT-EDITOR
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
