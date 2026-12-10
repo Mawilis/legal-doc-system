@@ -201,13 +201,6 @@ def _verified_proof(db: Any, *, tenant: str, candidate_id: str,
         db, tenant=tenant, candidate_id=candidate_id, session=session,
     )
     claims = dict(proof.attestation)
-    for time_field in ("verified_at", "expires_at"):
-        value = claims.get(time_field)
-        if isinstance(value, str):
-            try:
-                claims[time_field] = datetime.fromisoformat(value.replace("Z", "+00:00"))
-            except ValueError as error:
-                raise HTTPException(422, "CANDIDATE_IDENTITY_CLAIM_TIME_INVALID") from error
     principal_id = claims.get("candidate_principal_id") if isinstance(claims, dict) else None
     issuer_id = claims.get("issuer_id") if isinstance(claims, dict) else None
     key_id = claims.get("trust_key_id") if isinstance(claims, dict) else None
@@ -391,7 +384,7 @@ async def revoke_candidate_enrollment(
         result = enrollment.revoke(
             tenant_id=tenant, candidate_id=candidate_id,
             principal_id=row["principal_id"], actor_id=actor,
-            expected_revision=body.expected_revision, session=tx,
+            expected_revision=body.expected_revision, reason=body.reason, session=tx,
         )
         return _public_enrollment(result)
     return _transaction(command, mutate=True)
