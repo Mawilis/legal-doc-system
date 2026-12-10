@@ -94,60 +94,113 @@ def canonical_owner(request: Request) -> None:
         reject("HQ_BRIDGE_CANONICAL_AUTH_UNAVAILABLE")
 
 
-def canonical_practice_session(role: str, expected_origin: str, descriptor: dict) -> dict:
-    """Renew the actor inside its own isolated EOS process after Owner reauth."""
-    eos_origin = descriptor.get("eos_origin", "")
-    renewal_secret = descriptor.get("renewal_secret", "")
+def renew_child_practice_session(descriptor_path: Path, descriptor: dict, role: str) -> str:
+    """Issue a standard session inside the exact isolated child EOS environment."""
+    if role not in ROLES:
+        reject("HQ_BRIDGE_ROLE_UNKNOWN", 404)
     tenant = descriptor.get("tenant_id", "")
+    revision = descriptor.get("source_revision", "")
     actor = descriptor.get("actors", {}).get(role, {})
     principal = actor.get("principal_id", "") if isinstance(actor, dict) else ""
-    revision = descriptor.get("source_revision", "")
-    if (not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", str(eos_origin))
-            or not re.fullmatch(r"[a-f0-9]{64}", str(renewal_secret))
-            or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", str(tenant))
-            or not isinstance(principal, str) or not principal
-            or not re.fullmatch(r"[a-f0-9]{40}", str(revision))):
+    if (not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", str(tenant))
+            or not re.fullmatch(r"[a-f0-9]{40}", str(revision))
+            or not isinstance(principal, str) or not principal):
         reject("HQ_BRIDGE_SESSION_CUSTODY_UNVERIFIED")
-    timestamp = str(int(time.time()))
-    nonce = secrets.token_hex(16)
-    message = "\n".join((
-        "WILSY-HR-PRACTICE-SESSION-RENEWAL/V1",
-        role, tenant, principal, revision, timestamp, nonce,
-    ))
-    signature = hmac.new(bytes.fromhex(renewal_secret), message.encode("utf-8"), hashlib.sha256).hexdigest()
-    probe = URLRequest(
-        eos_origin + "/api/engineering/local-tests/hr-company/session/" + role + "/renew-internal",
-        data=b"{}",
-        headers={
-            "Origin": ORIGIN,
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-            "X-Wilsy-HR-Renewal-Timestamp": timestamp,
-            "X-Wilsy-HR-Renewal-Nonce": nonce,
-            "X-Wilsy-HR-Renewal-Signature": signature,
-            "X-Wilsy-HR-Tenant": tenant,
-            "X-Wilsy-HR-Principal": principal,
-            "X-Wilsy-HR-Source-Revision": revision,
-        },
-    )
     try:
-        with build_opener(ProxyHandler({}), NoRedirect()).open(probe, timeout=12) as result:
-            raw = result.read(32769)
-            if len(raw) > 32768:
-                reject("HQ_BRIDGE_SESSION_RESPONSE_UNVERIFIED")
-            data = json.loads(raw)
-            if (result.status != 200 or not isinstance(data, dict)
-                    or data.get("role") != role
-                    or data.get("origin") != expected_origin
-                    or data.get("production_certified") is not False
-                    or not isinstance(data.get("token"), str)
-                    or not re.fullmatch(r"[A-Za-z0-9._~-]{50,8192}", data["token"])):
-                reject("HQ_BRIDGE_SESSION_RESPONSE_UNVERIFIED")
-            return data
-    except HTTPError:
+        import psutil
+    except ImportError:
+        reject("HQ_BRIDGE_SESSION_RUNTIME_UNAVAILABLE", 503)
+
+    matches = []
+    for process in psutil.process_iter():
+        try:
+            argv = process.cmdline()
+            environment = process.environ()
+            if environment.get("WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE") != str(descriptor_path):
+                continue
+            if ("tools.eos.api.server:app" not in argv or "uvicorn" not in argv
+                    or environment.get("WILSY_ENGINEERING_MANAGED_HR") != "1"
+                    or environment.get("WILSY_ENGINEERING_TEST_MODE") != "isolated"
+                    or environment.get("WILSY_ENV") != "test"
+                    or environment.get("ENV") != "test"
+                    or environment.get("WILSY_ENGINEERING_SOURCE_REVISION") != revision
+                    or not environment.get("WILSY_JWT_SECRET")
+                    or environment.get("AWS_EC2_METADATA_DISABLED", "").lower() != "true"
+                    or environment.get("AWS_SHARED_CREDENTIALS_FILE") != os.devnull
+                    or environment.get("AWS_CONFIG_FILE") != os.devnull
+                    or any(environment.get(key) for key in (
+                        "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+                        "AWS_PROFILE", "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_ROLE_ARN",
+                        "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "AWS_CONTAINER_CREDENTIALS_FULL_URI",
+                    ))):
+                continue
+            mongo = urlsplit(environment.get("MONGODB_URI", ""))
+            if (mongo.scheme != "mongodb" or mongo.hostname != "127.0.0.1"
+                    or not mongo.port or not 1024 <= mongo.port <= 65535
+                    or not re.fullmatch(r"/wilsy_l8_8m_r3_engineering_[a-f0-9]{20}", mongo.path)
+                    or mongo.username or mongo.password):
+                continue
+            matches.append((process, environment))
+        except (psutil.NoSuchProcess, psutil.AccessDenied, OSError, ValueError, TypeError):
+            continue
+    if len(matches) != 1:
+        reject("HQ_BRIDGE_SESSION_RUNTIME_UNVERIFIED", 503)
+
+    process, environment = matches[0]
+    helper = ROOT / "tools/eos/engineering/hr_practice_session_renewal.py"
+    if not helper.is_file():
+        reject("HQ_BRIDGE_SESSION_RENEWAL_SOURCE_UNAVAILABLE", 503)
+    try:
+        result = subprocess.run(
+            [process.exe(), str(helper), role, tenant, principal, str(descriptor_path)],
+            cwd=str(ROOT), env=environment, stdin=subprocess.DEVNULL,
+            capture_output=True, text=True, timeout=25, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
         reject("HQ_BRIDGE_SESSION_RENEWAL_UNAVAILABLE", 503)
-    except (URLError, OSError, ValueError):
+    if result.returncode != 0:
         reject("HQ_BRIDGE_SESSION_RENEWAL_UNAVAILABLE", 503)
+    try:
+        issued = json.loads(result.stdout)
+    except (ValueError, TypeError):
+        reject("HQ_BRIDGE_SESSION_RESPONSE_UNVERIFIED", 503)
+    token = issued.get("token") if isinstance(issued, dict) else None
+    if (issued.get("role") != role or issued.get("tenant_id") != tenant
+            or issued.get("principal_id") != principal
+            or not isinstance(token, str)
+            or not re.fullmatch(r"[A-Za-z0-9._~-]{50,8192}", token)):
+        reject("HQ_BRIDGE_SESSION_RESPONSE_UNVERIFIED", 503)
+    return token
+
+
+def persist_descriptor_session(path: Path, original: dict, role: str, token: str) -> None:
+    """CAS-update only the exact private descriptor after child Mongo commit."""
+    try:
+        current = read_descriptor(path, original["source_revision"])
+    except (OSError, ValueError, TypeError, KeyError, HTTPException):
+        reject("HQ_BRIDGE_DESCRIPTOR_UPDATE_UNAVAILABLE", 503)
+    actor = original["actors"][role]
+    if (current.get("tenant_id") != original.get("tenant_id")
+            or current.get("source_revision") != original.get("source_revision")
+            or current.get("actors", {}).get(role, {}).get("principal_id") != actor.get("principal_id")
+            or current.get("actors", {}).get(role, {}).get("access_token") != actor.get("access_token")):
+        reject("HQ_BRIDGE_DESCRIPTOR_CHANGED", 409)
+    current["actors"][role]["access_token"] = token
+    fd, temporary = tempfile.mkstemp(prefix="wilsy-hr-practice-renew-", dir=str(path.parent))
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf8") as output:
+            json.dump(current, output, separators=(",", ":"), sort_keys=True)
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(temporary, path)
+    except Exception:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        Path(temporary).unlink(missing_ok=True)
+        reject("HQ_BRIDGE_DESCRIPTOR_UPDATE_FAILED", 503)
 
 
 def read_descriptor(path: Path, revision: str) -> dict:
@@ -218,6 +271,15 @@ class Practice:
             return {**result, "status": "READY", "origin": data["origin"],
                     "roles": list(ROLES), "protected_identity_route_verified": True,
                     "screening_entry": data["screening_entry"]}, data
+
+    def renew_session(self, role: str, descriptor: dict) -> str:
+        with self.lock:
+            status, current = self.state()
+            if status.get("status") != "READY" or current is None or self.descriptor is None:
+                reject("HQ_BRIDGE_COMPANY_NOT_READY", 409)
+            token = renew_child_practice_session(self.descriptor, current, role)
+            persist_descriptor_session(self.descriptor, current, role, token)
+            return token
 
     def start(self):
         with self.lock:
@@ -325,8 +387,8 @@ def build_app(practice: Practice, nonce: str) -> FastAPI:
         # The descriptor's access token is a snapshot, not renewable authority.
         # Canonical EOS reissues the same synthetic principal's session after
         # current Founder IAM and exact actor/tenant checks; no company restart.
-        renewed = canonical_practice_session(role, status["origin"], data)
-        return {"role": role, "origin": status["origin"], "token": renewed["token"],
+        renewed_token = practice.renew_session(role, data)
+        return {"role": role, "origin": status["origin"], "token": renewed_token,
                 "production_certified": False}
 
     @app.post(PREFIX + "/stop")
