@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION
+ * VERSION: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts existing interview actions precede secondary tools and the redundant sessions header is not rendered; preserves separate create/refresh actions and authoritative source commands.
@@ -9,8 +9,9 @@
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION checks enrollment readback and candidate-owned consent instruction separately, preserving a disabled invitation queue and no POST without expecting obsolete combined prose.
+ * CERTIFICATION / UPDATE DATE: 2026-12-10
+ * CHANGELOG: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH verifies compact missing-plan guidance, no false linked-plan claim, and recovery by refreshing approved standards without a booking write.
+ * HISTORICAL CHANGELOG: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION checks enrollment readback and candidate-owned consent instruction separately, preserving a disabled invitation queue and no POST without expecting obsolete combined prose.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts a required reason, stage-aware concise copy, hidden audit prose and unchanged disabled scheduling gate, replacing obsolete verbose-copy expectations.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE tests governed candidate portal access readback and correct semantic text states, without weakening consent and provider delivery boundaries.\n * HISTORICAL CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS waits for both independent EOS invitation status and consent-readiness responses before testing enabled queue, without skipping either authority.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE provides exact tenant/readiness mock for queue and verifies missing candidate opt-in suppresses the HR queue command before HTTP 409 while preserving other interview lifecycle tests.
@@ -719,7 +720,12 @@ describe('HR19 frozen source-assessment booking',()=>{
     render(<HrInterviewOperationsWorkspace tenantId={tenant}
       principalId="manager-A" scopeKey="TENANT-A:manager-A"
       candidate={candidate} onOpenStandards={onOpenStandards}/>);
-    await screen.findByText('Approve the interview standard before scheduling');
+    const guidance=await screen.findByText('Approved interview standards required');
+    expect(guidance).toHaveAttribute('data-wilsy-status-family','attention');
+    expect(screen.getByText('Prepare role-specific criteria and obtain authorized approval before scheduling.')).toHaveAttribute('data-wilsy-status-family','attention');
+    expect(screen.getByRole('heading',{name:'Interview preparation'})).toBeInTheDocument();
+    expect(screen.queryByText(/approved role assessment is already linked/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Close scheduler'})).not.toBeInTheDocument();
     expect(screen.getByRole('region',{name:'Interview booking prerequisite'})).toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Save interview draft'})).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^EOS-approved interview assessment plan/)).not.toBeInTheDocument();
@@ -727,10 +733,24 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(onOpenStandards).toHaveBeenCalledTimes(1);
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
   });
+
+  it('refreshes the exact requisition standards and enables scheduling only after approved readback',async()=>{
+    service.getHiringInterviewPlans.mockResolvedValue([]);
+    mount();
+    await screen.findByText('Approved interview standards required');
+    expect(screen.queryByRole('button',{name:'Save interview draft'})).not.toBeInTheDocument();
+    service.getHiringInterviewPlans.mockResolvedValue([plan]);
+    fireEvent.click(screen.getByRole('button',{name:'Refresh interviews'}));
+    expect(await screen.findByRole('heading',{name:'Create interview draft'})).toBeInTheDocument();
+    expect(screen.queryByText('Approved interview standards required')).not.toBeInTheDocument();
+    expect(service.getHiringInterviewPlans).toHaveBeenCalledWith(candidate.requisition_id,tenant);
+    expect(service.getHiringInterviewPlans).toHaveBeenCalledTimes(2);
+    expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
+  });
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.31.1-CONSENT-STATE-SEPARATION-ASSERTION
+ * VERSION: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
