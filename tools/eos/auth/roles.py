@@ -541,7 +541,7 @@ ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend([
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend([
     "hr:hiring_candidate:read", "hr:hiring_candidate:profile_read", "hr:hiring_offer:read",
     "hr:hiring_offer:decide", "hr:hiring_offer:accept",
-    "hr:interview_calendar:read",
+    "hr:interview_calendar:read", "hr:interview_calendar:manage",
 ])
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend([
     "hr:headcount_requisition:read",
