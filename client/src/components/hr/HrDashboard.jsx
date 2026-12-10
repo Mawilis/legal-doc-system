@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.2-SCREENING-READINESS-GUIDANCE exposes exact report preparation blockers and live trimmed character counts without relaxing identity, evidence or EOS decision gates.
+ * CHANGELOG: v4.81.3-SCREENING-STATUS-TEXT replaces generated report banner with compact sentence-case independent preparation and custody statuses; preserves evidence and decision gates.
+ * HISTORICAL CHANGELOG: v4.81.2-SCREENING-READINESS-GUIDANCE exposes exact report preparation blockers and live trimmed character counts without relaxing identity, evidence or EOS decision gates.
  * HISTORICAL CHANGELOG: v4.81.1-SCREENING-INTRINSIC-LAYOUT prevents screening form track compression with content-sized nonshrinking sections, a wrapping minimum-height role summary and native radio sizing; preserves EOS stage and custody gates.
  * HISTORICAL CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
  * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
@@ -31,7 +32,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.2-SCREENING-READINESS-GUIDANCE
+ * VERSION: v4.81.3-SCREENING-STATUS-TEXT
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -8000,6 +8001,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningChoices label>input{width:16px!important;height:16px!important;min-height:16px!important;min-width:16px!important;max-height:16px!important;padding:0!important;margin:0!important;flex:0 0 16px!important}
           .wilsyScreeningDecision .screeningChoices label>span{font-size:13px!important;line-height:1.3!important;text-align:left!important;font-weight:700!important;text-transform:none!important;letter-spacing:normal!important}
           .wilsyScreeningDecision .screeningChoices label[data-selected=true]{outline:2px solid #1d4ed8!important;outline-offset:1px!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus{display:grid!important;gap:3px!important;padding:2px 0!important;background:transparent!important;border:0!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span{display:block!important;font-size:12px!important;line-height:1.4!important;letter-spacing:normal!important;text-transform:none!important;opacity:1!important;font-weight:500!important;color:var(--wilsy-status-neutral-text,#173451)!important;-webkit-text-fill-color:var(--wilsy-status-neutral-text,#173451)!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=attention]{color:var(--wilsy-status-attention-text,#92400e)!important;-webkit-text-fill-color:var(--wilsy-status-attention-text,#92400e)!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=success]{color:var(--wilsy-status-success-text,#166534)!important;-webkit-text-fill-color:var(--wilsy-status-success-text,#166534)!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=progress]{color:var(--wilsy-status-progress-text,#1e40af)!important;-webkit-text-fill-color:var(--wilsy-status-progress-text,#1e40af)!important}
+          .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=danger]{color:var(--wilsy-status-danger-text,#991b1b)!important;-webkit-text-fill-color:var(--wilsy-status-danger-text,#991b1b)!important}
           .wilsyScreeningDecision .screeningCustodyGuidance{display:block!important;font-size:12px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#526781!important;-webkit-text-fill-color:#526781!important;opacity:1!important}
           @media(max-width:640px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>header h2{font-size:17px!important}.wilsyScreeningDecision>form{padding:9px 12px 0!important}.wilsyScreeningDecision>form>footer{margin:0 -12px!important;padding:10px 12px!important}.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr!important}.wilsyScreeningDecision .screeningChoices label{justify-content:flex-start!important;min-height:44px!important}}
           @media(max-height:680px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>form{gap:7px!important}}
@@ -8255,10 +8262,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         : 'Attach the withdrawal instruction or job-related decision record that supports closing the application.'}
                     </p>
                     {hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.file
-                      ? <div role="status" aria-live="polite" style={{display:'grid',gap:4,padding:'9px 11px',border:'1px solid #9fcfaf',borderRadius:7,background:'#effaf3',color:'#173451'}}>
-                          <strong style={{color:'#166534',WebkitTextFillColor:'#166534'}}>Screening assessment generated — ready for EOS upload</strong>
-                          <span style={{fontSize:13}}>Selected document: {candidateEvidenceState.file.name} · {candidateEvidenceState.file.size.toLocaleString('en-ZA')} bytes</span>
-                          <small>Next: select Upload and verify evidence. The candidate remains in Screening until EOS confirms custody and accepts the separate stage decision.</small>
+                      ? <div className="screeningGeneratedStatus" role="status" aria-live="polite">
+                          <span data-tone="neutral">Screening assessment prepared locally</span>
+                          <span data-tone="neutral">{candidateEvidenceState.file.name} · {candidateEvidenceState.file.size.toLocaleString('en-ZA')} bytes</span>
+                          {candidateEvidenceState.status==='VERIFIED'
+                            ? <span data-tone="success">Evidence verified by EOS. Review the assessment before recording the decision.</span>
+                            : ['UPLOADING','VERIFYING'].includes(candidateEvidenceState.status)
+                              ? <span data-tone="progress">Evidence verification in progress.</span>
+                              : candidateEvidenceState.status==='DENIED'
+                                ? <span data-tone="danger">Evidence access denied by EOS.</span>
+                                : <span data-tone="attention">Evidence verification required — select Upload and verify evidence.</span>}
                         </div>
                       : <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
                           <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
@@ -8521,7 +8534,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.2-SCREENING-READINESS-GUIDANCE
+ * VERSION: v4.81.3-SCREENING-STATUS-TEXT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
