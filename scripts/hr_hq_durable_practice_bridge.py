@@ -1,13 +1,14 @@
 """
 TITLE: WILSY HQ Durable HR Practice Local Bridge
-VERSION: v1.1.0-SCREENING-READY-HQ-COMPANY
+VERSION: v1.2.0-OWNER-REAUTH-READBACK
 AUTHORITY: Existing canonical local EOS Founder authorization; operator-owned isolated launcher.
 EPITOME: Start and select a separate durable HR company inside the existing HQ
          without restarting the Founder gateway or touching the legacy company.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_hq_durable_practice_bridge.py
 COLLABORATION / OWNERSHIP: Founder Engineering console and canonical managed HR runner.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.1.0-SCREENING-READY-HQ-COMPANY requests the synthetic governed Screening entry on each new durable company and requires exact verified stage, revision, applicant identity and application evidence before admitting its iframe.
+CHANGELOG: v1.2.0-OWNER-REAUTH-READBACK preserves canonical authentication expiry separately from IAM denial and temporary gateway outage; status and session reads never start or stop an existing company.
+HISTORICAL CHANGELOG: v1.1.0-SCREENING-READY-HQ-COMPANY requests the synthetic governed Screening entry on each new durable company and requires exact verified stage, revision, applicant identity and application evidence before admitting its iframe.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No secrets in the public discovery manifest, no token logging, no redirect or proxy forwarding.
 TENANT BOUNDARY: Canonical local Founder authorization and one new UUID synthetic practice company.
@@ -80,7 +81,11 @@ def canonical_owner(request: Request) -> None:
                     or not isinstance(data.get("job"), dict)):
                 reject("HQ_BRIDGE_AUTH_RESPONSE_UNVERIFIED")
     except HTTPError as error:
-        reject("HQ_BRIDGE_CANONICAL_OWNER_DENIED", 403 if error.code in (401, 403) else 503)
+        if error.code == 401:
+            reject("HQ_BRIDGE_CANONICAL_SESSION_REQUIRED", 401)
+        if error.code == 403:
+            reject("HQ_BRIDGE_CANONICAL_OWNER_DENIED", 403)
+        reject("HQ_BRIDGE_CANONICAL_AUTH_UNAVAILABLE", 503)
     except (URLError, OSError, ValueError):
         reject("HQ_BRIDGE_CANONICAL_AUTH_UNAVAILABLE")
 
@@ -305,7 +310,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_hq_durable_practice_bridge.py
-# VERSION: v1.1.0-SCREENING-READY-HQ-COMPANY
+# VERSION: v1.2.0-OWNER-REAUTH-READBACK
 # AUTHORITY BOUNDARY: Canonical local Owner check on every protected action.
 # TENANT POSTURE: Only a new owned synthetic company.
 # FAIL-CLOSED POSTURE: Missing source, identity, nonce or scope denies readiness.
