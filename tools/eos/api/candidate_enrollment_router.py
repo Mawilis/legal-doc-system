@@ -223,6 +223,11 @@ def _verified_proof(db: Any, *, tenant: str, candidate_id: str,
     if not isinstance(trust, dict):
         raise HTTPException(409, "CANDIDATE_IDENTITY_ISSUER_TRUST_NOT_APPROVED")
     now = datetime.now(timezone.utc)
+    trust = dict(trust)
+    for timestamp_field in ("approved_at", "effective_from", "expires_at"):
+        timestamp = trust.get(timestamp_field)
+        if isinstance(timestamp, datetime) and timestamp.tzinfo is None:
+            trust[timestamp_field] = timestamp.replace(tzinfo=timezone.utc)
     try:
         require_current_identity_issuer_accreditation(
             database=db, session=session, tenant_id=tenant, trust=trust,

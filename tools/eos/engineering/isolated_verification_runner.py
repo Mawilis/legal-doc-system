@@ -60,6 +60,7 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
         "tests/unit/test_hr19_candidate_portal_access_http.py",
         "tests/unit/test_hr19_candidate_portal_access_registry.py",
+        "tests/unit/test_candidate_enrollment_policy_registry.py",
         "tests/unit/test_candidate_enrollment_registry_lifecycle.py",
         "tests/unit/test_candidate_enrollment_identity_attestation.py",
     ),
@@ -299,7 +300,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.5.2-SES-WORKER-ADMISSION-CERT
+# VERSION: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
