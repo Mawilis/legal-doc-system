@@ -60,7 +60,7 @@ class CandidateActivationDeliveryOutbox:
 
     @staticmethod
     def ensure_indexes(current: Any, events: Any) -> None:
-        current.create_index([("tenant_id",ASCENDING),("candidate_id",ASCENDING),("principal_id",ASCENDING)],unique=True,partialFilterExpression={"state":{"$in":["PENDING_DISPATCH","IN_FLIGHT"]}},name="uq_candidate_activation_outbox_subject_active")
+        current.create_index([("tenant_id",ASCENDING),("candidate_id",ASCENDING),("principal_id",ASCENDING)],unique=True,partialFilterExpression={"state":{"$in":["PENDING_DISPATCH","IN_FLIGHT","PROVIDER_ACCEPTED"]}},name="uq_candidate_activation_outbox_subject_active")
         current.create_index([("state",ASCENDING),("created_at",ASCENDING)],name="candidate_activation_outbox_dispatch")
         events.create_index([("tenant_id",ASCENDING),("event_id",ASCENDING)],unique=True,name="uq_candidate_activation_outbox_event")
 
