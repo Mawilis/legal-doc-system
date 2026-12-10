@@ -62,7 +62,7 @@ class StrictBody(BaseModel):
 
 class OAuthStart(StrictBody):
     """Select only supported provider and S256 code challenge; no secret fields."""
-    provider: Literal["GOOGLE","MICROSOFT"]
+    provider: Literal["GOOGLE"]
     code_challenge: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
 
 
