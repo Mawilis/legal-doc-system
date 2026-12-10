@@ -147,7 +147,7 @@ def test_reauthentication_recovers_same_company_without_start_or_stop(monkeypatc
             raise HTTPError(bridge.CANONICAL, 401, "expired", {}, None)
         if probe.full_url == bridge.CANONICAL:
             return Result(b'{"catalog":[],"job":{},"production_certified":false}')
-        if probe.full_url == bridge.CANONICAL_SESSION + "hr_manager":
+        if probe.full_url == bridge.CANONICAL_SESSION + "hr_manager/renew":
             return Result(json.dumps({
                 "role":"hr_manager", "origin":origin,
                 "token":renewed_actor_token, "production_certified":False,
