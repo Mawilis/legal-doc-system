@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated HR interview-calendar OAuth enrollment.
-VERSION: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY
+VERSION: v1.2.0-HR21-DEDICATED-IAM-GOOGLE-ONLY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Start and finish principal-bound Google Calendar consent,
     KMS-seal verified tokens, inspect own connections, and revoke by revision.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Canonical hiring router, tenant authorization,
     pinned OAuth provider, protected Mongo registry and KMS.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY exposes bounded exact authenticated principal calendar connections so UX can recover enrollment across browser sessions.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
+CHANGELOG: v1.2.0-HR21-DEDICATED-IAM-GOOGLE-ONLY binds own-principal routes to dedicated calendar permissions and keeps Microsoft Outlook callback/start deferred.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
     principal-scoped consent start/complete/read/revoke with one-use state, PKCE,
     configured exact HTTPS redirect, pinned exchange and KMS encrypted custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
