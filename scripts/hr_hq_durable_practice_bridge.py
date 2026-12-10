@@ -382,11 +382,23 @@ def build_app(practice: Practice, nonce: str) -> FastAPI:
         status, data = practice.state()
         if status["status"] != "READY" or data is None:
             reject("HQ_BRIDGE_COMPANY_NOT_READY", 409)
-        # The descriptor's access token is a snapshot, not renewable authority.
-        # Canonical EOS reissues the same synthetic principal's session after
-        # current Founder IAM and exact actor/tenant checks; no company restart.
-        renewed_token = practice.renew_session(role, data)
-        return {"role": role, "origin": status["origin"], "token": renewed_token,
+        response.headers["Cache-Control"] = "no-store"
+        return {"role": role, "origin": status["origin"],
+                "token": data["actors"][role]["access_token"],
+                "production_certified": False}
+
+    @app.post(PREFIX + "/session/{role}/renew")
+    def renew_session(role: str, request: Request, response: Response):
+        admit(request)
+        if role not in ROLES:
+            reject("HQ_BRIDGE_ROLE_UNKNOWN", 404)
+        status, data = practice.state()
+        if status["status"] != "READY" or data is None:
+            reject("HQ_BRIDGE_COMPANY_NOT_READY", 409)
+        # State-changing session rotation is an explicit Owner-authorized POST.
+        token = practice.renew_session(role, data)
+        response.headers["Cache-Control"] = "no-store"
+        return {"role": role, "origin": status["origin"], "token": token,
                 "production_certified": False}
 
     @app.post(PREFIX + "/stop")
