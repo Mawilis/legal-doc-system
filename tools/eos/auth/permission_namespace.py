@@ -1,6 +1,7 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE
-CHANGELOG: v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE Defines exact candidate-capacity proposal and decision permission metadata without granting possession.
+CHANGELOG: v1.77.0-HR21-CALENDAR-PERMISSIONS adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
+VERSION: v1.77.0-HR21-CALENDAR-PERMISSIONS
+CHANGELOG: v1.77.0-HR21-CALENDAR-PERMISSIONS Defines exact candidate-capacity proposal and decision permission metadata without granting possession.
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
@@ -291,7 +292,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE"
+VERSION = "v1.77.0-HR21-CALENDAR-PERMISSIONS"
 
 
 class PermissionDisposition(StrEnum):
@@ -1571,7 +1572,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE
+# VERSION: v1.77.0-HR21-CALENDAR-PERMISSIONS
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
