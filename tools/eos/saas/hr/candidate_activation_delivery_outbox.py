@@ -192,14 +192,23 @@ class CandidateActivationDeliveryOutbox:
         return {k:v for k,v in updated.items() if k!="_id" and k!="ciphertext_base64"}
 
     def mark_provider_accepted(self, *, outbox_id: str, tenant_id: str,
-                               worker_id: str, provider_message_id: str, session: Any) -> None:
+        worker_id: str, provider_message_id: str, sender_sha3_512: str,
+        recipient_sha3_512: str, configuration_set: str, aws_region: str,
+        session: Any) -> None:
         _tx(session); tenant=_ident(tenant_id,"TENANT")
         if not isinstance(provider_message_id,str) or not 4 <= len(provider_message_id) <= 255:
             raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_PROVIDER_REFERENCE_INVALID")
+        for value,label in ((sender_sha3_512,"SENDER_DIGEST"),(recipient_sha3_512,"RECIPIENT_DIGEST")):
+            if not isinstance(value,str) or re.fullmatch(r"[0-9a-f]{128}",value) is None:
+                raise CandidateActivationOutboxError(f"CANDIDATE_ACTIVATION_{label}_INVALID")
+        config=_ident(configuration_set,"CONFIGURATION_SET")
+        region=_ident(aws_region,"AWS_REGION")
         now=datetime.now(timezone.utc)
         result=self.current.update_one({"tenant_id":tenant,"outbox_id":_ident(outbox_id,"ID"),
             "state":"IN_FLIGHT","worker_id":_ident(worker_id,"WORKER")},{"$set":{"state":"PROVIDER_ACCEPTED",
-            "provider_message_id":provider_message_id,"dispatched_at":now}},session=session)
+            "provider_message_id":provider_message_id,"sender_sha3_512":sender_sha3_512,
+            "recipient_sha3_512":recipient_sha3_512,"configuration_set":config,
+            "aws_region":region,"dispatched_at":now}},session=session)
         if result.modified_count != 1: raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_STATE_CONFLICT")
         self.events.insert_one({"tenant_id":tenant,"event_id":outbox_id+":ACCEPTED",
             "kind":"PROVIDER_ACCEPTED_NOT_DELIVERED","provider_message_id":provider_message_id,
