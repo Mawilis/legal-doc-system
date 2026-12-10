@@ -175,6 +175,7 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
         or not isinstance(enrollment.get("approved_by_principal_id"),str)
         or enrollment["enrolled_by_principal_id"]==enrollment["approved_by_principal_id"]
         or principal_id in {enrollment["enrolled_by_principal_id"],enrollment["approved_by_principal_id"]}
+        or actor in {enrollment["enrolled_by_principal_id"],enrollment["approved_by_principal_id"]}
         or not isinstance(enrollment.get("subject_binding_sha3_512"),str)
         or not re.fullmatch(r"[0-9a-f]{128}",enrollment["subject_binding_sha3_512"])
         or not isinstance(enrollment.get("enrollment_evidence_sha3_512"),str)
