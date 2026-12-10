@@ -10,7 +10,7 @@ COLLABORATION / OWNERSHIP: Founder Engineering test gateway and standalone isola
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Owner-gated loopback only; private synthetic session descriptors; no real employee authority.
 TENANT BOUNDARY: The platform Founder controls a separate UUID synthetic browser tenant only.
-AUTHORITY BOUNDARY: No independent role, token, employment or financial authorization is issued.
+AUTHORITY BOUNDARY: Renews only pre-existing synthetic HR actor sessions under current Founder Owner IAM; grants no role, employment or financial authority.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS is the sole financial execution authority; this router executes none.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT withholds new iframe session tokens on Git source drift without automatically terminating the owned disposable test company; explicit stop and existing time limit remain unchanged.
