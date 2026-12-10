@@ -505,7 +505,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION
+# VERSION: v2.13.0-HR21-CALENDAR-SIDECAR-CERTIFICATION
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
