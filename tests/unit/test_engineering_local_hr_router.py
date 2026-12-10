@@ -277,7 +277,7 @@ def test_practice_session_read_renews_same_actor_under_owner_transaction(monkeyp
             return SimpleNamespace(token="renewed-actor-token-" + "x" * 64)
 
     monkeypatch.setattr(api, "_admit", lambda *args: None)
-    monkeypatch.setattr(api, "_practice_details", lambda: (
+    monkeypatch.setattr(api, "_practice_details", lambda **kwargs: (
         {"status": "READY", "origin": "http://127.0.0.1:58762"}, data
     ))
     monkeypatch.setattr(kernel_db, "get_client", lambda: Client())
