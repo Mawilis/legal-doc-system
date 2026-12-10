@@ -72,7 +72,7 @@ def test_real_mongo_calendar_event_replay_worker_proof_and_cross_tenant():
         assert records.find_one({"tenant_id":"TENANT-A","job_id":queued["job_id"]})["worker_id"]=="calendar-worker-A"
         with pytest.raises(CalendarEventConflict,match="NOT_CLAIMABLE"):
             tx(lambda s:registry.claim(
-                tenant_id="TENANT-A",job_id=queued["job_id"],session=s))
+                tenant_id="TENANT-A",job_id=queued["job_id"],worker_id="calendar-worker-A",session=s))
         forged={"status":"PROVIDER_EVENT_READBACK_VERIFIED",
                 "provider":"GOOGLE","correlation":correlation,
                 "starts_at":queued["starts_at"],"ends_at":queued["ends_at"],
