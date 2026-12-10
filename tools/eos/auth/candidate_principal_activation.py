@@ -244,11 +244,11 @@ def provision_candidate_principal(
         or enrollment.get("enrolled_by_principal_id") in (None, principal)
     ):
         raise CandidatePrincipalActivationError("CANDIDATE_ENROLLMENT_PROPOSAL_MISMATCH")
-    require_capacity = getattr(capacity_authority, "require_candidate_capacity", None)
-    if not callable(require_capacity):
+    reserve_capacity = getattr(capacity_authority, "reserve_candidate_capacity", None)
+    if not callable(reserve_capacity):
         raise CandidatePrincipalActivationError("CANDIDATE_CAPACITY_AUTHORITY_INTERFACE_INVALID")
     try:
-        capacity = require_capacity(
+        capacity = reserve_capacity(
             tenant_id=tenant, candidate_id=candidate, principal_id=principal,
             session=session,
         )
@@ -262,15 +262,27 @@ def provision_candidate_principal(
             authority_evidence=initial_status_evidence,
             collection=principal_collection, session=session,
         )
-        PrincipalCredentialRepository.insert(
-            credential, credential_collection, session=session,
-        )
         membership = TenantMembershipAuthority(
             principal, tenant, TenantMembershipStatus.SUSPENDED, 0,
         )
-        TenantMembershipRepository.insert(
-            membership, membership_collection, session=session,
-        )
+        if principal_result.created:
+            PrincipalCredentialRepository.insert(
+                credential, credential_collection, session=session,
+            )
+            TenantMembershipRepository.insert(
+                membership, membership_collection, session=session,
+            )
+        else:
+            # Exact replay is permitted only when every dependent authority
+            # snapshot already matches; a partial or divergent graph is denied.
+            existing_credential = PrincipalCredentialRepository.get_by_principal(
+                principal, credential_collection, session=session,
+            )
+            existing_membership = TenantMembershipRepository.resolve(
+                principal, tenant, membership_collection, session=session,
+            )
+            if existing_credential != credential or existing_membership != membership:
+                raise CandidatePrincipalActivationError("CANDIDATE_PRINCIPAL_REPLAY_DIVERGED")
     except (PrincipalAuthorityProvisioningError,
             PrincipalCredentialAlreadyExistsError,
             PrincipalCredentialRepositoryError,
