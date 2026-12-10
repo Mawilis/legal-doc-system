@@ -6,7 +6,7 @@
 **ABSOLUTE CANONICAL PATH:** /Users/wilsonkhanyezi/legal-doc-system/docs/architecture/hr-candidate-to-employee-production-integration-map.md  
 **COLLABORATION / OWNERSHIP:** EOS HR, Global Principal IAM, identity trust, provider operations and workforce admission.  
 **CERTIFICATION / UPDATE DATE:** 2026-12-10.  
-**CHANGELOG:** v1.0.1 adds sovereign governance metadata and records exact integration boundaries and external evidence gates.  
+**CHANGELOG:** v1.0.1-HR-CANDIDATE-TO-EMPLOYEE-INTEGRATION-MAP adds sovereign governance metadata and records exact integration boundaries and external evidence gates.  
 **COMPLIANCE:** POPIA section 19; GDPR Article 32.  
 **SECURITY / PRIVACY POSTURE:** Fail-closed source map; no identity documents, credentials, tokens or synthetic production claims.  
 **FINANCIAL AUTHORITY BOUNDARY:** No financial execution authority is exercised by this document.
