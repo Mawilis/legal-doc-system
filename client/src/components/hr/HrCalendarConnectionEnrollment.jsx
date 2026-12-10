@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Interview Calendar Connection Enrollment
- * VERSION: v1.1.0-CALENDAR-CONFIGURATION-ERROR-SEMANTICS
+ * VERSION: v1.2.0-GOOGLE-FIRST-CALENDAR-ENROLLMENT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Operator-managed Google/Microsoft calendar consent with browser PKCE,
  *   independently authenticated EOS token custody and own-principal readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCalendarConnectionEnrollment.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard overview, hrService OAuth and Python EOS.
  * CERTIFICATION / UPDATE DATE: 2026-12-10
- * CHANGELOG: v1.1.0-CALENDAR-CONFIGURATION-ERROR-SEMANTICS distinguishes configuration and source failures from neutral headings and verified connections using explicit semantic foregrounds.
+ * CHANGELOG: v1.2.0-GOOGLE-FIRST-CALENDAR-ENROLLMENT prioritizes Google consent, defers Microsoft enrollment and preserves existing connection management and callback validation.
+ * HISTORICAL CHANGELOG: v1.1.0-CALENDAR-CONFIGURATION-ERROR-SEMANTICS distinguishes configuration and source failures from neutral headings and verified connections using explicit semantic foregrounds.
  * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
  *   bound PKCE redirect and callback, source verified connections and revocation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -168,17 +169,18 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   if(!allowed)return null;
   const locked=['PENDING','WORKING'].includes(view.status);
   const active=view.items.filter(row=>row.status==='ACTIVE');
+  const googleConnected=view.status==='VERIFIED'&&active.some(row=>row.provider==='GOOGLE');
   const family=['DENIED','UNAVAILABLE'].includes(view.status)?'danger':locked?'progress':view.status==='VERIFIED'?'success':'neutral';
   const tone={danger:'var(--wilsy-status-danger-text,#991b1b)',progress:'var(--wilsy-status-progress-text,#6b21a8)',success:'var(--wilsy-status-success-text,#166534)',neutral:'var(--wilsy-status-neutral-text,#334155)'}[family];
   return <section aria-label="Interview calendar connections"
     style={{background:'#f8fbff',border:'1px solid #bdcfe4',borderRadius:10,
-      padding:'12px 15px',display:'grid',gap:10,marginBottom:14,color:'#163654'}}>
+      padding:'10px 12px',display:'grid',gap:8,marginBottom:6,color:'#163654'}}>
     <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',
       justifyContent:'space-between'}}>
       <div style={{display:'grid',gap:3}}>
         <span data-wilsy-status-family="neutral" style={{fontSize:13,fontWeight:750,color:'var(--wilsy-status-neutral-text,#334155)'}}>Interview calendars</span>
         <span style={{fontSize:12,color:secondary}}>
-          Connect your own calendar to enable separately governed provider availability.
+          Authorize your calendar for interview availability and event synchronization.
         </span>
       </div>
       <button type="button" onClick={reload} disabled={locked} style={button}>
@@ -186,10 +188,16 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       </button>
     </div>
     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-      <button type="button" style={button} disabled={locked}
-        onClick={()=>connect('GOOGLE')}>Connect Google Calendar</button>
-      <button type="button" style={button} disabled={locked}
-        onClick={()=>connect('MICROSOFT')}>Connect Microsoft Outlook</button>
+      {!googleConnected&&<button type="button" className="wilsyInterviewScheduleAction" data-wilsy-calendar-primary="true"
+        style={{...button,display:'inline-flex',alignItems:'center',gap:10,minHeight:44,
+          background:'#174078',color:'#fff',WebkitTextFillColor:'#fff',padding:'10px 16px'}}
+        disabled={locked} onClick={()=>connect('GOOGLE')}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M8 15l3 3 5-5"/>
+        </svg>
+        {view.status==='WORKING'?'Opening Google consent…':'Connect Google Calendar'}
+      </button>}
+      <span data-wilsy-status-family="neutral" style={{fontSize:12,alignSelf:'center'}}>Microsoft Outlook · Future release</span>
     </div>
     {view.status==='VERIFIED' && active.length===0 &&
       <p role="status" data-wilsy-status-family="attention" style={{fontSize:12,color:'var(--wilsy-status-attention-text,#92400e)'}}>
@@ -206,12 +214,12 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       style={{color:tone,WebkitTextFillColor:tone,
         fontSize:12,lineHeight:1.5,fontWeight:650}}>{view.message}</p>}
     <small style={{fontSize:12,color:secondary}}>
-      Connection consent is not proof of a synchronized event, delivered invitation or candidate RSVP.
+      Calendar consent and event verification are separate.
     </small>
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrCalendarConnectionEnrollment.jsx
- * VERSION: v1.1.0-CALENDAR-CONFIGURATION-ERROR-SEMANTICS
+ * VERSION: v1.2.0-GOOGLE-FIRST-CALENDAR-ENROLLMENT
  * AUTHORITY BOUNDARY: Authenticated Python EOS has final enrollment authority.
  * TENANT POSTURE: Exact shell principal and tenant callback binding.
  * FAIL-CLOSED POSTURE: Missing state, PKCE, source or credentials never connect.
