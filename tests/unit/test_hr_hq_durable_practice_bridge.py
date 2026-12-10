@@ -170,11 +170,15 @@ def test_reauthentication_recovers_same_company_and_renews_child_actor_without_r
         assert rejected.json()["detail"] == "HQ_BRIDGE_CANONICAL_SESSION_REQUIRED"
         recovered = client.get(bridge.PREFIX, headers={**headers, "Authorization": new_token})
         assert recovered.status_code == 200 and recovered.json() == state
-        role = client.get(bridge.PREFIX + "/session/hr_manager", headers={**headers, "Authorization": new_token})
-        assert role.status_code == 200 and role.json()["origin"] == origin
-        assert role.json()["token"] == "d" * 80
+        snapshot = client.get(bridge.PREFIX + "/session/hr_manager", headers={**headers, "Authorization": new_token})
+        assert snapshot.status_code == 200 and snapshot.json()["origin"] == origin
+        assert snapshot.json()["token"] == descriptor["actors"]["hr_manager"]["access_token"]
+        assert renewals == []
+        renewed = client.post(bridge.PREFIX + "/session/hr_manager/renew", headers={**headers, "Authorization": new_token})
+        assert renewed.status_code == 200 and renewed.json()["origin"] == origin
+        assert renewed.json()["token"] == "d" * 80
         assert len(renewals) == 1 and renewals[0] == ("hr_manager", descriptor)
-        assert len(calls) == 3 and all(call == bridge.CANONICAL for call in calls)
+        assert len(calls) == 4 and all(call == bridge.CANONICAL for call in calls)
 
 
 def test_child_session_renewal_uses_exact_child_eos_process_environment(monkeypatch, tmp_path):
