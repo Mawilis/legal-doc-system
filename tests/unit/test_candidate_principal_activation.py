@@ -229,6 +229,13 @@ def test_candidate_activation_challenge_persists_only_digest_after_mfa():
     from unittest.mock import patch
 
     store = Store()
+    class Outbox:
+        def __init__(self): self.token = None
+        def enqueue(self, **kwargs):
+            self.token = kwargs["challenge_token"]
+            assert kwargs["session"] is not None
+            return "HRA-OUTBOX-1"
+    outbox = Outbox()
     with patch.object(subject.PrincipalAuthorityRepository, "get",
                       return_value=Authority(PRINCIPAL, Status.SUSPENDED, 0)), \
          patch.object(subject.PrincipalCredentialRepository, "get_by_principal",
@@ -240,10 +247,11 @@ def test_candidate_activation_challenge_persists_only_digest_after_mfa():
             actor_principal_id="checker-A", enrollment_registry=Enrollment(state="ACTIVE"),
             principal_collection=object(), credential_collection=object(),
             membership_collection=object(), challenge_collection=store,
-            session=Session(), now=NOW,
+            activation_outbox=outbox, session=Session(), now=NOW,
         )
-    assert receipt.challenge_token not in str(store.document)
-    assert store.document["challenge_digest"] == subject._digest(receipt.challenge_token)
+    assert receipt.delivery_outbox_id == "HRA-OUTBOX-1"
+    assert outbox.token not in str(store.document)
+    assert store.document["challenge_digest"] == subject._digest(outbox.token)
     assert store.document["status"] == "PENDING"
     assert store.document["expires_at"] == NOW + timedelta(seconds=subject.CHALLENGE_TTL_SECONDS)
 
