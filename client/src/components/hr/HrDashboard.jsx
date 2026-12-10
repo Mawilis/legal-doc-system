@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.10-SCREENING-ACTION-SEMANTICS applies attention foreground to the outstanding reviewer action after EOS custody verification; no authority or lifecycle change.
+ * CHANGELOG: v4.81.11-INTERVIEW-QUEUE-ACTION-SEMANTICS establishes primary interview queue action and accessible amber next-action guidance without altering stage or scheduler navigation.
+ * HISTORICAL CHANGELOG: v4.81.10-SCREENING-ACTION-SEMANTICS applies attention foreground to the outstanding reviewer action after EOS custody verification; no authority or lifecycle change.
  * HISTORICAL CHANGELOG: v4.81.9-SCREENING-DECISION-GUIDANCE distinguishes verified evidence readiness from an unrecorded screening decision and gives the next authorized action.
  * HISTORICAL CHANGELOG: v4.81.8-SCREENING-ROLE-PROJECTION reads the approved requisition location from the canonical job-openings projection rather than the unprojected API property.
  * HISTORICAL CHANGELOG: v4.81.7-SCREENING-DOCUMENT-STATUS uses opt-in sentence-case amber document status, preserving existing verified evidence bytes.
@@ -39,7 +40,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.10-SCREENING-ACTION-SEMANTICS
+ * VERSION: v4.81.11-INTERVIEW-QUEUE-ACTION-SEMANTICS
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -6935,14 +6936,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}),
                               navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id)))
                           : beginHiringCommand('candidateTransition',item)}
+                        className={item.stage==='INTERVIEW'?'wilsyInterviewQueuePrimary':undefined}
                         style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',
-                          padding:'8px 12px',borderRadius:8,color:'#173c70',
-                          WebkitTextFillColor:'#173c70',fontSize:12,fontWeight:750}}>
+                          padding:'8px 12px',borderRadius:8,color:item.stage==='INTERVIEW'?'#fff':'#173c70',
+                          WebkitTextFillColor:item.stage==='INTERVIEW'?'#fff':'#173c70',fontSize:12,fontWeight:750,
+                          ...(item.stage==='INTERVIEW'?{background:'#173c70',borderColor:'#173c70',fontWeight:600}: {})}}>
                         {stagePresentation.next}
                       </button>}
-                    {item.stage==='INTERVIEW' && <span role="status"
-                      style={{fontSize:12,color:'#6b21a8',fontWeight:700}}>
-                      Book and start a real interview before scoring or recording an outcome
+                    {item.stage==='INTERVIEW' && <span role="status" data-wilsy-status-family="attention"
+                      className="wilsyInterviewQueueGuidance"
+                      style={{fontSize:12,color:'var(--wilsy-status-attention-text,#92400e)',WebkitTextFillColor:'var(--wilsy-status-attention-text,#92400e)',fontWeight:600}}>
+                      Schedule and conduct the interview before recording an assessment.
                     </span>}
                     {item.stage==='SELECTED' && <button type="button"
                       disabled={hiringCommandState.status==='PENDING'}
@@ -8061,6 +8065,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningEvidenceActions>button:disabled{opacity:1!important;background:#e7edf4!important;color:#4c6078!important;-webkit-text-fill-color:#4c6078!important;border-color:#c1cfdf!important;cursor:not-allowed!important}
           .wilsyScreeningDecision .screeningEvidenceActions>button:focus-visible{outline:2px solid #2563eb!important;outline-offset:2px!important}
           @media(pointer:coarse){.wilsyScreeningDecision .screeningEvidenceActions>button,.wilsyScreeningDecision .screeningEvidenceActions>button.screeningDocumentView{min-height:44px!important}}
+          .wilsyInterviewQueuePrimary:not(:disabled){background:#173c70!important;border-color:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+          .wilsyInterviewQueuePrimary:focus-visible{outline:2px solid #2563eb!important;outline-offset:2px!important}
+          .wilsyInterviewQueueGuidance{color:var(--wilsy-status-attention-text,#92400e)!important;-webkit-text-fill-color:var(--wilsy-status-attention-text,#92400e)!important;text-transform:none!important;letter-spacing:normal!important}
           .wilsyScreeningDecision .screeningCustodyGuidance{display:block!important;font-size:12px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#526781!important;-webkit-text-fill-color:#526781!important;opacity:1!important}
           @media(max-width:640px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>header h2{font-size:17px!important}.wilsyScreeningDecision>form{padding:9px 12px 0!important}.wilsyScreeningDecision>form>footer{margin:0 -12px!important;padding:10px 12px!important}.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr!important}.wilsyScreeningDecision .screeningChoices label{justify-content:flex-start!important;min-height:44px!important}}
           @media(max-height:680px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>form{gap:7px!important}}
@@ -8595,7 +8602,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.10-SCREENING-ACTION-SEMANTICS
+ * VERSION: v4.81.11-INTERVIEW-QUEUE-ACTION-SEMANTICS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
