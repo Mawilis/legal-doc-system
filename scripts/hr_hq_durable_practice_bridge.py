@@ -246,27 +246,25 @@ def read_descriptor(path: Path, revision: str) -> dict:
 
 
 def _existing_child_eos_is_live(descriptor_path: Path, descriptor: dict) -> bool:
-    """Require one exact live child EOS process before reattaching a durable company."""
+    """Require one exact live child EOS and browser-runner process before reattaching."""
     try:
         import psutil
     except ImportError:
         return False
-    tenant = descriptor.get("tenant_id", "")
     revision = descriptor.get("source_revision", "")
-    matches = []
+    eos_matches = []
+    vite_matches = []
     for process in psutil.process_iter():
         try:
             argv = process.cmdline()
             environment = process.environ()
             if environment.get("WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE") != str(descriptor_path):
                 continue
-            if ("tools.eos.api.server:app" not in argv or "uvicorn" not in argv
-                    or environment.get("WILSY_ENGINEERING_MANAGED_HR") != "1"
+            if (environment.get("WILSY_ENGINEERING_MANAGED_HR") != "1"
                     or environment.get("WILSY_ENGINEERING_TEST_MODE") != "isolated"
                     or environment.get("WILSY_ENV") != "test"
                     or environment.get("ENV") not in {"development", "test"}
                     or environment.get("WILSY_ENGINEERING_SOURCE_REVISION") != revision
-                    or not environment.get("WILSY_JWT_SECRET")
                     or environment.get("AWS_EC2_METADATA_DISABLED", "").lower() != "true"
                     or environment.get("AWS_SHARED_CREDENTIALS_FILE") != os.devnull
                     or environment.get("AWS_CONFIG_FILE") != os.devnull
@@ -276,24 +274,25 @@ def _existing_child_eos_is_live(descriptor_path: Path, descriptor: dict) -> bool
                         "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "AWS_CONTAINER_CREDENTIALS_FULL_URI",
                     ))):
                 continue
-            mongo = urlsplit(environment.get("MONGODB_URI", ""))
-            if (mongo.scheme != "mongodb" or mongo.hostname != "127.0.0.1"
-                    or not mongo.port or not 1024 <= mongo.port <= 65535
-                    or not re.fullmatch(r"/wilsy_l8_8m_r3_engineering_[a-f0-9]{20}", mongo.path)
-                    or mongo.username or mongo.password):
-                continue
-            matches.append(process)
+            if ("tools.eos.api.server:app" in argv and "uvicorn" in argv
+                    and bool(environment.get("WILSY_JWT_SECRET"))):
+                mongo = urlsplit(environment.get("MONGODB_URI", ""))
+                if (mongo.scheme == "mongodb" and mongo.hostname == "127.0.0.1"
+                        and mongo.port and 1024 <= mongo.port <= 65535
+                        and re.fullmatch(r"/wilsy_l8_8m_r3_engineering_[a-f0-9]{20}", mongo.path)
+                        and not mongo.username and not mongo.password):
+                    eos_matches.append(process)
+            if any(str(arg).endswith("tests/e2e/run-browser-cert.mjs") for arg in argv):
+                vite_matches.append(process)
         except (psutil.NoSuchProcess, psutil.AccessDenied, OSError, ValueError, TypeError):
             continue
-    if len(matches) != 1:
+    if len(eos_matches) != 1 or len(vite_matches) != 1:
         return False
     try:
-        origin = descriptor.get("origin", "")
-        with urlopen(origin, timeout=3) as response:
+        with urlopen(descriptor.get("origin", ""), timeout=3) as response:
             return response.status == 200
     except (HTTPError, URLError, OSError, ValueError):
         return False
-
 
 def _recoverable_practice_descriptor() -> tuple[Path, dict] | None:
     """Find one owner-only descriptor whose exact child EOS and Vite remain live."""
