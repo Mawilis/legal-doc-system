@@ -3184,6 +3184,7 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
         },
         "tenant_hr_director": {
             "platform_employer_interview_calendar_read",
+            "platform_employer_interview_calendar_manage",
             "platform_employer_employee_directory_read",
             "platform_employer_headcount_requisition_read",
             "platform_employer_headcount_requisition_decide",
