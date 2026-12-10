@@ -87,5 +87,27 @@ TENANT POSTURE: Exact tenant, principal and source boundaries remain mandatory.
 FAIL-CLOSED POSTURE: No synthetic evidence substitutes for live issuer, provider, signature or admission proof.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution authority is granted.
 FINANCIAL EXECUTION AUTHORITY: None.
+
+## 2026-12-10 implementation update — staged binding, capacity and admission
+
+- `tools/eos/saas/hr/staged_employee_identity_binding.py` provides a non-employee staging collection. It binds the exact tenant, candidate, employee and candidate principal; re-reads the protected identity receipt and independently current issuer accreditation; verifies the pinned Ed25519 proof; and records a maker/checker verification receipt. It does not insert an employee or grant IAM. The legacy active-employee binding route remains unchanged.
+- `tools/eos/saas/hr/candidate_capacity_registry.py` is a separate tenant candidate-portal capacity authority. A maker proposes a limit and a different checker approves/rejects it. Reservations atomically increment the approved limit in the caller transaction; exact replay is idempotent; conversion on employee admission releases the candidate seat. It is not a substitute for requisition headcount.
+- `tools/eos/api/candidate_capacity_router.py` exposes the separate WILSY-only capacity maker/checker commands through canonical platform-employer IAM.
+- `tools/eos/saas/hr/candidate_activation_delivery_outbox.py` encrypts one-use activation tokens using AWS KMS with tenant/candidate/principal/digest encryption context. The challenge collection stores only the digest. Outbox provider acceptance is explicitly not recipient delivery; SES delivery/bounce/complaint reconciliation remains a separate provider-evidence requirement.
+- `tools/eos/auth/candidate_principal_activation.py` now requires an injected encrypted outbox authority when issuing a challenge and returns only its outbox identifier, never the raw token.
+- `tools/eos/saas/hr/employer_employee_admission.py` is a separate caller-owned transaction command. It requires a current signed ACCEPTED offer, approved requisition, verified staged identity binding, current candidate principal/membership/enrollment, an exact employer-entered employee record matching offer compensation and employment terms, a remaining requisition slot, and candidate-capacity conversion. It creates the employee and only the zero-permission `EMPLOYEE` role assignment, then records an immutable admission event.
+- `tools/eos/api/employer_employee_admission_router.py` exposes admission only under the dedicated `platform_employer:employee_admission:create` permission and exact canonical WILSY tenant. It is mounted in `tools/eos/api/server.py`.
+- The single-purpose `PLATFORM_EMPLOYEE_ADMISSION_OFFICER` role remains separately assignable. HR Manager/HR Director have distinct candidate-capacity proposal/decision grants. No assignment is created by these role definitions.
+
+### Remaining production gates
+
+- The new staged binding and admission modules still require targeted unit and replica-set integration tests, exact-head CI certification and security review.
+- Candidate principal creation still needs a public enrollment controller that verifies a new-principal issuer proof, creates the suspended principal/credential/candidate-only membership and reserves capacity in one transaction. Existing candidate enrollment endpoints require an already active principal and are not that controller.
+- MFA enrollment and activation need a candidate-specific authenticated journey; the existing activation command requires MFA already enabled while principal and membership remain suspended.
+- The KMS outbox still needs an authorized worker, actual SES send integration, and signed provider event reconciliation. No delivery claim is made.
+- Candidate identity evidence staging must be exercised against real issuer trust/accreditation receipts and real signed proof; synthetic unit fixtures cannot certify issuer production.
+- Admission requires employer-supplied employee source fields; the command deliberately does not infer legal name, addresses, payroll data or personal information from offer acceptance.
+- No employee role grants HR, payroll, finance, administration or platform privileges. Any future employee self-service grants require a separately reviewed least-privilege permission design.
+
 END OF WILSY OS SOVEREIGN ARTIFACT
 -->
