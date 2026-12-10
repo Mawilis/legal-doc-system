@@ -1,6 +1,7 @@
 """
 TITLE: WILSY HQ Durable HR Practice Local Bridge
-VERSION: v1.2.0-OWNER-REAUTH-READBACK
+VERSION: v1.3.0-CANONICAL-SESSION-RENEWAL
+CHANGELOG: v1.3.0-CANONICAL-SESSION-RENEWAL delegates role handoff to the canonical EOS explicit POST renewal command instead of returning the stale descriptor bearer; Founder reauthentication and the existing company remain separate.
 AUTHORITY: Existing canonical local EOS Founder authorization; operator-owned isolated launcher.
 EPITOME: Start and select a separate durable HR company inside the existing HQ
          without restarting the Founder gateway or touching the legacy company.
@@ -353,7 +354,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_hq_durable_practice_bridge.py
-# VERSION: v1.2.0-OWNER-REAUTH-READBACK
+# VERSION: v1.3.0-CANONICAL-SESSION-RENEWAL
 # AUTHORITY BOUNDARY: Canonical local Owner check on every protected action.
 # TENANT POSTURE: Only a new owned synthetic company.
 # FAIL-CLOSED POSTURE: Missing source, identity, nonce or scope denies readiness.
