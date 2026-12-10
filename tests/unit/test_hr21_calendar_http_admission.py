@@ -145,6 +145,16 @@ def test_unassigned_current_principal_cannot_queue(monkeypatch):
     assert not Outbox.calls
 
 
+def test_calendar_http_routes_use_dedicated_runtime_iam():
+    from tools.eos.api import interview_calendar_oauth_router as oauth
+    assert oauth._MANAGE.permission_id == "hr:interview_calendar:manage"
+    assert oauth._MANAGE.operation == "hr_interview_calendar_manage"
+    assert oauth._READ.permission_id == "hr:interview_calendar:read"
+    assert oauth._READ.operation == "hr_interview_calendar_read"
+    assert route._CALENDAR_MANAGE.permission_id == "hr:interview_calendar:manage"
+    assert route._CALENDAR_READ.permission_id == "hr:interview_calendar:read"
+
+
 def test_calendar_readback_requires_exact_candidate_source(monkeypatch):
     monkeypatch.setattr(route,"get_database",lambda: {
         route.CALENDAR_EVENTS:object(),route.CALENDAR_EVENT_AUDIT:object()})
