@@ -475,7 +475,7 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(reason).toBeRequired();
     expect(reason).toHaveAttribute('maxLength','120');
     expect(reason).toHaveAttribute('placeholder','Why is this interview ready to schedule?');
-    expect(screen.getByText('Draft — complete scheduling.')).toBeInTheDocument();
+    expect(screen.getByText('Review the booking details before confirming.')).toBeInTheDocument();
     expect(screen.queryByText(/EOS stores your reason with the interview decision/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Approved assessment and interview arrangements confirmed/)).not.toBeInTheDocument();
     expect(screen.getByText('Interview evidence guidance')).toBeInTheDocument();
