@@ -3,6 +3,7 @@ VERSION: v1.0.0-EMPLOYER-EMPLOYEE-ADMISSION-ROUTER
 AUTHORITY: Exact WILSY platform-employer employee-admission permission.
 EPITOME: Authenticated, tenant-authorized API for one transactional employer admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/employer_employee_admission_router.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: Adds dedicated employer-only route and caller-owned majority transaction.
 COMPLIANCE: POPIA section 19; GDPR Article 32.
