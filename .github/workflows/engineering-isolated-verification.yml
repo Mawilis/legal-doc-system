@@ -105,6 +105,7 @@ on:
       - 'tests/unit/test_engineering_interactive_lab_contract.py'
       - 'tests/unit/test_engineering_isolated_verification_runner.py'
       - 'tests/unit/test_engineering_local_hr_router.py'
+      - 'tests/unit/test_hr_hq_durable_practice_bridge.py'
       - 'tests/unit/test_hr19_candidate_consent_portal_http.py'
       - 'tests/unit/test_hr19_candidate_portal_access_http.py'
       - 'tests/unit/test_hr19_candidate_portal_access_registry.py'
@@ -371,12 +372,13 @@ jobs:
           python -m py_compile tools/eos/engineering/isolated_verification_runner.py
           python -m py_compile tools/eos/engineering/engineering_acceptance.py
           python -m py_compile tools/eos/api/engineering_local_test_router.py
+          python -m py_compile scripts/hr_hq_durable_practice_bridge.py
           python tools/eos/engineering/isolated_verification_runner.py --list
       - name: Verify isolated runner authority and outcome contract
         run: python -m pytest -q tests/unit/test_engineering_isolated_verification_runner.py tests/unit/test_engineering_acceptance_orchestrator.py tests/unit/test_engineering_browser_scope_contract.py tests/unit/test_engineering_interactive_lab_contract.py
       - name: Validate Founder HQ HR test controls and EOS security
         run: |
-          python -m pytest -q tests/unit/test_engineering_local_hr_router.py tests/unit/test_engineering_hr_practice_company_contract.py
+          python -m pytest -q tests/unit/test_engineering_local_hr_router.py tests/unit/test_hr_hq_durable_practice_bridge.py tests/unit/test_engineering_hr_practice_company_contract.py
           cd client
           npx vitest run src/__tests__/components/FounderHrEngineeringTests.test.jsx
       - name: Isolated Hiring client workflows, consent and booking UX
