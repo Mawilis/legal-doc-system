@@ -118,6 +118,7 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     ),
     "interview-mongo": (
         "tests/integration/test_hr19_candidate_portal_access_real_mongo.py",
+        "tests/integration/test_candidate_enrollment_registry_real_mongo.py",
     ),
 }
 CLIENT_SUITES: Final[dict[str, tuple[str, ...]]] = {
