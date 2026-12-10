@@ -207,6 +207,84 @@ def test_activation_requires_caller_owned_transaction():
         )
 
 
+
+def test_candidate_activation_challenge_persists_only_digest_after_mfa():
+    class Store:
+        def __init__(self):
+            self.document = None
+
+        def insert_one(self, document, session=None):
+            assert session is not None
+            self.document = dict(document)
+
+    from tools.eos.auth.principal_credential import PrincipalCredential
+
+    from tools.eos.auth.principal_authority import PrincipalAuthority as Authority
+    from tools.eos.auth.principal_status import PrincipalStatus as Status
+    from tools.eos.auth.tenant_membership import (
+        TenantMembershipAuthority as Membership,
+        TenantMembershipStatus as MembershipStatus,
+    )
+
+    from unittest.mock import patch
+
+    store = Store()
+    with patch.object(subject.PrincipalAuthorityRepository, "get",
+                      return_value=Authority(PRINCIPAL, Status.SUSPENDED, 0)), \
+         patch.object(subject.PrincipalCredentialRepository, "get_by_principal",
+                      return_value=SimpleNamespace(mfa_enabled=True)), \
+         patch.object(subject.TenantMembershipRepository, "resolve",
+                      return_value=Membership(PRINCIPAL, TENANT, MembershipStatus.SUSPENDED, 0)):
+        receipt = subject.issue_candidate_activation_challenge(
+            tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
+            actor_principal_id="checker-A", enrollment_registry=Enrollment(state="ACTIVE"),
+            principal_collection=object(), credential_collection=object(),
+            membership_collection=object(), challenge_collection=store,
+            session=Session(), now=NOW,
+        )
+    assert receipt.challenge_token not in str(store.document)
+    assert store.document["challenge_digest"] == subject._digest(receipt.challenge_token)
+    assert store.document["status"] == "PENDING"
+    assert store.document["expires_at"] == NOW + timedelta(seconds=subject.CHALLENGE_TTL_SECONDS)
+
+
+def test_candidate_principal_provisioning_exact_replay_does_not_rewrite_authorities(monkeypatch):
+    from tools.eos.auth.principal_credential import PrincipalCredential
+
+    credential = PrincipalCredential(
+        principal_id=PRINCIPAL, normalized_email="candidate@example.com",
+        password_hash="$2b$12$" + "a" * 53,
+        credential_revision=0, mfa_enabled=False,
+    )
+    membership = TenantMembershipAuthority(
+        PRINCIPAL, TENANT, TenantMembershipStatus.SUSPENDED, 0,
+    )
+    monkeypatch.setattr(subject, "provision_principal_authority", lambda **kw:
+        SimpleNamespace(
+            authority=PrincipalAuthority(PRINCIPAL, PrincipalStatus.SUSPENDED, 0),
+            created=False,
+        ))
+    monkeypatch.setattr(subject.PrincipalCredentialRepository, "get_by_principal",
+                        lambda *a, **k: credential)
+    monkeypatch.setattr(subject.TenantMembershipRepository, "resolve",
+                        lambda *a, **k: membership)
+    monkeypatch.setattr(subject.PrincipalCredentialRepository, "insert",
+                        lambda *a, **k: pytest.fail("replay must not reinsert credential"))
+    monkeypatch.setattr(subject.TenantMembershipRepository, "insert",
+                        lambda *a, **k: pytest.fail("replay must not reinsert membership"))
+    result = subject.provision_candidate_principal(
+        tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
+        actor_principal_id=ACTOR, normalized_email="candidate@example.com",
+        password_hash="$2b$12$" + "a" * 53, verified_identity=IDENTITY,
+        initial_status_evidence=EVIDENCE, enrollment_registry=Enrollment(),
+        capacity_authority=Capacity(), principal_collection=object(),
+        credential_collection=object(), membership_collection=object(),
+        session=Session(),
+    )
+    assert result.created is False
+    assert result.membership_status == "SUSPENDED"
+
+
 # ARTIFACT: tests/unit/test_candidate_principal_activation.py
 # VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION-TEST
 # AUTHORITY BOUNDARY: Synthetic unit tests; no external issuer/provider proof.
