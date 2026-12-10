@@ -25,11 +25,9 @@ from __future__ import annotations
 
 import atexit
 import hashlib
-import hmac
 import json
 import os
 import signal
-import stat
 import tempfile
 from pathlib import Path
 import subprocess
@@ -70,7 +68,6 @@ _practice_logfile: Path | None = None
 _practice_started_at: float = 0.0
 _practice_revision: str = ""
 _PRACTICE_TTL_SECONDS = 4 * 60 * 60
-_practice_renewal_nonces: dict[str, int] = {}
 
 
 def _admit(request: Request, context: TenantAuthorizationContext) -> None:
@@ -558,186 +555,6 @@ def read_hr_practice_session(
         "token": data["actors"][role]["access_token"],
         "production_certified": False,
     }
-
-
-def _load_practice_renewal_descriptor(role: str, request: Request) -> dict[str, object]:
-    """Read the exact private descriptor owned by this isolated child EOS."""
-    if (os.environ.get("WILSY_ENGINEERING_MANAGED_HR") != "1"
-            or os.environ.get("WILSY_ENGINEERING_TEST_MODE") != "isolated"
-            or os.environ.get("WILSY_ENV") != "test"
-            or os.environ.get("ENV") != "test"):
-        raise HTTPException(status_code=404, detail="ENGINEERING_HR_RENEWAL_UNAVAILABLE")
-    raw_path = os.environ.get("WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE", "")
-    if (not raw_path.startswith(str(Path(tempfile.gettempdir()) / "wilsy-hr-practice-"))
-            or not raw_path.endswith(".json")):
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_DESCRIPTOR_CUSTODY_UNVERIFIED")
-    path = Path(raw_path)
-    try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        with os.fdopen(fd, "r", encoding="utf-8") as source:
-            info = os.fstat(source.fileno())
-            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size > 8192):
-                raise ValueError("descriptor custody")
-            data = json.load(source)
-        head = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=_ROOT, capture_output=True,
-            text=True, timeout=3, check=False,
-        )
-        revision = head.stdout.strip() if head.returncode == 0 else ""
-        origin = str(data.get("origin", ""))
-        eos_origin = str(data.get("eos_origin", ""))
-        tenant = str(data.get("tenant_id", ""))
-        actors = data.get("actors")
-        actor = actors.get(role) if isinstance(actors, dict) else None
-        principal = actor.get("principal_id") if isinstance(actor, dict) else None
-        request_port = request.url.port
-        if (data.get("schema") != "WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1"
-                or data.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY"
-                or data.get("production_certified") is not False
-                or data.get("source_revision") != revision
-                or not re.fullmatch(r"[a-f0-9]{40}", revision)
-                or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant)
-                or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", origin)
-                or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", eos_origin)
-                or request_port != int(eos_origin.rsplit(":", 1)[1])
-                or not isinstance(actor, dict) or not isinstance(principal, str) or not principal
-                or not re.fullmatch(r"[a-f0-9]{64}", str(data.get("renewal_secret", "")))):
-            raise ValueError("descriptor authority")
-        return data
-    except HTTPException:
-        raise
-    except (OSError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired):
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_DESCRIPTOR_CUSTODY_UNVERIFIED") from None
-
-
-def _renew_practice_actor_session(role: str, data: dict[str, object]) -> str:
-    """Re-resolve the same synthetic principal and rotate its session transactionally."""
-    from pymongo.errors import ConnectionFailure
-    from tools.eos.kernel import db as kernel_db
-    from tools.eos.saas.auth.auth_registry import get_auth_registry
-
-    expected_role = {"hr_manager": "HR_MANAGER", "hr_director": "HR_DIRECTOR"}.get(role)
-    actor = data.get("actors", {}).get(role, {})
-    principal_id = actor.get("principal_id") if isinstance(actor, dict) else None
-    tenant_id = data.get("tenant_id")
-    if (expected_role is None or not isinstance(principal_id, str) or not principal_id
-            or not isinstance(tenant_id, str)):
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_ACTOR_AUTHORITY_UNVERIFIED")
-    client = kernel_db.get_client()
-    if client is None:
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_SESSION_SOURCE_UNAVAILABLE")
-    session = client.start_session()
-    try:
-        session.start_transaction()
-        registry = get_auth_registry(None)
-        user = registry.get_user_by_id(principal_id, session=session)
-        if (user is None or user.tenantId != tenant_id
-                or str(user.role).upper() != expected_role
-                or getattr(user, "mfaRegistered", False) is not True):
-            raise HTTPException(status_code=403, detail="ENGINEERING_HR_ACTOR_AUTHORITY_DENIED")
-        registry.revoke_sessions(tenant_id, principal_id, session=session)
-        registry.revoke_refresh_tokens(tenant_id, principal_id, session=session)
-        issued = registry.create_session(user, session=session)
-        token = getattr(issued, "token", None)
-        if not isinstance(token, str) or len(token) < 50:
-            raise ConnectionFailure("ENGINEERING_HR_SESSION_ISSUANCE_INVALID")
-        session.commit_transaction()
-        return token
-    except HTTPException:
-        if bool(getattr(session, "in_transaction", False)):
-            session.abort_transaction()
-        raise
-    except Exception:
-        if bool(getattr(session, "in_transaction", False)):
-            session.abort_transaction()
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_SESSION_RENEWAL_UNAVAILABLE") from None
-    finally:
-        session.end_session()
-
-
-def _persist_practice_actor_token(data: dict[str, object], role: str, token: str) -> None:
-    """Atomically replace the bearer in the same private descriptor."""
-    path = Path(os.environ["WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE"])
-    current = _load_practice_renewal_descriptor(role, SimpleNamespace(
-        url=SimpleNamespace(port=int(str(data["eos_origin"]).rsplit(":", 1)[1]))
-    ))
-    current_actor = current["actors"][role]
-    expected_actor = data["actors"][role]
-    if (current.get("tenant_id") != data.get("tenant_id")
-            or current.get("source_revision") != data.get("source_revision")
-            or current_actor.get("principal_id") != expected_actor.get("principal_id")):
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_DESCRIPTOR_CUSTODY_UNVERIFIED")
-    current["actors"][role]["access_token"] = token
-    fd, temporary = tempfile.mkstemp(prefix="wilsy-hr-practice-renew-", dir=str(path.parent))
-    try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as output:
-            json.dump(current, output, separators=(",", ":"), sort_keys=True)
-            output.flush()
-            os.fsync(output.fileno())
-        os.replace(temporary, path)
-    except Exception:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-        Path(temporary).unlink(missing_ok=True)
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_DESCRIPTOR_UPDATE_FAILED") from None
-
-
-@router.post("/hr-company/session/{role}/renew-internal")
-def renew_hr_practice_session_internal(role: str, request: Request, response: Response) -> dict[str, object]:
-    """Accept only a fresh one-use HMAC from the paired local durable bridge."""
-    if role not in {"hr_manager", "hr_director"}:
-        raise HTTPException(status_code=404, detail="ENGINEERING_HR_ROLE_UNKNOWN")
-    if (request.client is None or request.client.host != "127.0.0.1"
-            or request.headers.get("origin") != "http://localhost:5173"
-            or request.headers.get("x-forwarded-for")):
-        raise HTTPException(status_code=403, detail="ENGINEERING_HR_RENEWAL_TRANSPORT_DENIED")
-    timestamp = request.headers.get("x-wilsy-hr-renewal-timestamp", "")
-    nonce = request.headers.get("x-wilsy-hr-renewal-nonce", "")
-    supplied = request.headers.get("x-wilsy-hr-renewal-signature", "")
-    tenant_header = request.headers.get("x-wilsy-hr-tenant", "")
-    principal_header = request.headers.get("x-wilsy-hr-principal", "")
-    revision_header = request.headers.get("x-wilsy-hr-source-revision", "")
-    if (not re.fullmatch(r"[0-9]{10}", timestamp)
-            or abs(int(time.time()) - int(timestamp)) > 60
-            or not re.fullmatch(r"[a-f0-9]{32}", nonce)
-            or not re.fullmatch(r"[a-f0-9]{64}", supplied)):
-        raise HTTPException(status_code=401, detail="ENGINEERING_HR_RENEWAL_PROOF_INVALID")
-    data = _load_practice_renewal_descriptor(role, request)
-    status = {"status": "READY", "origin": data["origin"]}
-    actors = data.get("actors")
-    actor = actors.get(role) if isinstance(actors, dict) else None
-    principal = actor.get("principal_id") if isinstance(actor, dict) else None
-    tenant = data.get("tenant_id")
-    revision = data.get("source_revision")
-    secret = data.get("renewal_secret")
-    if (not isinstance(secret, str) or not re.fullmatch(r"[a-f0-9]{64}", secret)
-            or tenant_header != tenant or principal_header != principal
-            or revision_header != revision):
-        raise HTTPException(status_code=403, detail="ENGINEERING_HR_RENEWAL_IDENTITY_DENIED")
-    message = "\\n".join((
-        "WILSY-HR-PRACTICE-SESSION-RENEWAL/V1",
-        role, tenant, principal, revision, timestamp, nonce,
-    ))
-    expected = hmac.new(bytes.fromhex(secret), message.encode("utf-8"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, supplied):
-        raise HTTPException(status_code=401, detail="ENGINEERING_HR_RENEWAL_PROOF_INVALID")
-    with _practice_lock:
-        now = int(time.time())
-        for used_nonce, used_at in list(_practice_renewal_nonces.items()):
-            if now - used_at > 120:
-                _practice_renewal_nonces.pop(used_nonce, None)
-        if nonce in _practice_renewal_nonces or len(_practice_renewal_nonces) >= 4096:
-            raise HTTPException(status_code=409, detail="ENGINEERING_HR_RENEWAL_REPLAY_DENIED")
-        _practice_renewal_nonces[nonce] = now
-    token = _renew_practice_actor_session(role, data)
-    _persist_practice_actor_token(data, role, token)
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["Pragma"] = "no-cache"
-    return {"role": role, "origin": status["origin"], "token": token, "production_certified": False}
 
 
 @router.post("/hr-company/stop")
