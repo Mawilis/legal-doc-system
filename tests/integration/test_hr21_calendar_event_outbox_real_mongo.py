@@ -65,7 +65,7 @@ def test_real_mongo_calendar_event_replay_worker_proof_and_cross_tenant():
                                        session=s))
         with pytest.raises(Exception):
             tx(lambda s:registry.read(tenant_id="TENANT-B",
-                            job_id=queued["job_id"],session=s))
+                            job_id=queued["job_id"],worker_id="calendar-worker-A",session=s))
         claimed=tx(lambda s:registry.claim(
             tenant_id="TENANT-A",job_id=queued["job_id"],session=s))
         assert claimed["status"]=="IN_FLIGHT" and claimed["lease_id"]
@@ -100,7 +100,7 @@ def test_real_mongo_calendar_event_replay_worker_proof_and_cross_tenant():
                 tenant_id="TENANT-A",interview_id="IVS-A",revision=3)}
         second=tx(lambda s:registry.queue(**uncertain_args,session=s))
         second_claim=tx(lambda s:registry.claim(
-            tenant_id="TENANT-A",job_id=second["job_id"],session=s))
+            tenant_id="TENANT-A",job_id=second["job_id"],worker_id="calendar-worker-A",session=s))
         uncertain=tx(lambda s:registry.record_result(
             tenant_id="TENANT-A",job_id=second["job_id"],
             lease_id=second_claim["lease_id"],verified=None,session=s))
