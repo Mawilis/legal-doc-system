@@ -240,7 +240,7 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     assert set(get_roles_granting_permission("hr:organization:create")) == {"HR_MANAGER", "HR_DIRECTOR"}
     assert set(get_roles_granting_permission("hr:organization:decide")) == {"HR_DIRECTOR"}
     assert set(get_roles_granting_permission("hr:interview_calendar:read")) == {"HR_MANAGER", "HR_DIRECTOR"}
-    assert set(get_roles_granting_permission("hr:interview_calendar:manage")) == {"HR_MANAGER"}
+    assert set(get_roles_granting_permission("hr:interview_calendar:manage")) == {"HR_MANAGER", "HR_DIRECTOR"}
     assert "TENANT_OWNER" not in get_roles_granting_permission("hr:organization:decide")
     assert get_roles_granting_permission("platform_employer:hiring_offer:accept") == ()
 
