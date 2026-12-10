@@ -18,6 +18,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 from __future__ import annotations
 
 from datetime import datetime,timedelta,timezone
+from types import SimpleNamespace
 from hashlib import sha3_512
 import json
 import os
@@ -51,6 +52,7 @@ class TestKMS:
     """Synthetic strict KMS ciphertext, scoped to a single connection."""
     def __init__(self):
         self._data={}
+        self.meta=SimpleNamespace(region_name="af-south-1")
     def encrypt(self,*,KeyId,Plaintext,EncryptionContext):
         blob=uuid.uuid4().hex.encode()
         self._data[blob]=(Plaintext,EncryptionContext)
@@ -59,6 +61,12 @@ class TestKMS:
         value,scope=self._data[CiphertextBlob]
         assert scope==EncryptionContext
         return {"Plaintext":value}
+
+
+class TestSTS:
+    def get_caller_identity(self):
+        return {"Account":"123456789012",
+                "Arn":"arn:aws:sts::123456789012:assumed-role/WilsyCalendarEventWorker/isolated-test"}
 
 
 def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch):
@@ -134,7 +142,10 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
                     "end":{"dateTime":"2027-01-20T09:00:00Z"}}
             return transport
         worker=InterviewCalendarEventWorker(client=client,database=db,
-            kms_client=kms,kms_key_id="alias/hr21",transport_factory=factory)
+            kms_client=kms,sts_client=TestSTS(),kms_key_id="alias/hr21",
+            expected_role_arn="arn:aws:iam::123456789012:role/WilsyCalendarEventWorker",
+            region="af-south-1",worker_id="calendar-worker-test",
+            transport_factory=factory)
         result=worker.execute(tenant_id=tenant,job_id=job["job_id"])
         assert result["status"]=="PROVIDER_VERIFIED"
         assert result["provider_event_id"]==correlation[:32]
