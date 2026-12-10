@@ -626,8 +626,6 @@ _BINDINGS = MappingProxyType({
         "platform_employer:headcount_requisition:create",
     "platform_employer_headcount_requisition_decide":
         "platform_employer:headcount_requisition:decide",
-    "platform_employer_employee_admission_create":
-        "platform_employer:employee_admission:create",
     "platform_employer_candidate_capacity_propose":
         "platform_employer:candidate_capacity:propose",
     "platform_employer_candidate_capacity_decide":
@@ -668,16 +666,13 @@ _BINDINGS = MappingProxyType({
         "platform_employer:hiring_offer:sign",
     "platform_employer_employee_admission_create":
         "platform_employer:employee_admission:create",
-    # HR16 documentary custody is separate from current official director
-    # verification and employee admission. Source routers still enforce
-    # separate current designation, independent reviewer and exact IAM.
     "platform_employer_corporate_evidence_read":
         "platform_employer:corporate_evidence:read",
     "platform_employer_corporate_evidence_upload":
         "platform_employer:corporate_evidence:upload",
     "platform_employer_corporate_evidence_review":
         "platform_employer:corporate_evidence:review",
-})
+}
 
 
 # Exact company-document pairs still require ACTIVE current assignments,
