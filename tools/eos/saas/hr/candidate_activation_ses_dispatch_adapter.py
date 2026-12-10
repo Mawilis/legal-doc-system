@@ -119,7 +119,10 @@ def submit_candidate_activation_notice_to_ses(*, claim:dict[str,Any],
         "provider":"AWS_SES","provider_message_id":message_id,
         "provider_accepted":True,"recipient_delivered":False,
         "candidate_activated":False,"employee_admitted":False,
-        "correlation_id":correlation,"activation_token_sha3_512":sha3_512(token.encode()).hexdigest()}
+        "correlation_id":correlation,"activation_token_sha3_512":sha3_512(token.encode()).hexdigest(),
+        "sender_sha3_512":sha3_512(sender.lower().encode()).hexdigest(),
+        "recipient_sha3_512":sha3_512(recipient.lower().encode()).hexdigest(),
+        "configuration_set":config,"aws_region":region}
 
 __all__=["CandidateActivationSesDispatchError","VerifiedCandidateActivationNoticeSource",
          "submit_candidate_activation_notice_to_ses"]
