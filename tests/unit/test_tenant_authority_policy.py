@@ -154,7 +154,7 @@ from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 import pytest
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert VERSION == "v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY"
+    assert VERSION == "v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY"
 
 
 def test_crm_reassignment_has_separate_nonpossessory_manager_eligibility() -> None:
@@ -1072,6 +1072,8 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_organization_create": "platform_employer:organization:create",
         "platform_employer_organization_decide": "platform_employer:organization:decide",
         "platform_employer_hiring_candidate_read": "platform_employer:hiring_candidate:read",
+        "platform_employer_interview_calendar_read": "platform_employer:interview_calendar:read",
+        "platform_employer_interview_calendar_manage": "platform_employer:interview_calendar:manage",
         "platform_employer_hiring_candidate_profile_read": "platform_employer:hiring_candidate:profile_read",
         "platform_employer_hiring_candidate_create": "platform_employer:hiring_candidate:create",
         "platform_employer_hiring_candidate_transition": "platform_employer:hiring_candidate:transition",
@@ -1089,7 +1091,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_corporate_evidence_upload": "platform_employer:corporate_evidence:upload",
         "platform_employer_corporate_evidence_review": "platform_employer:corporate_evidence:review",
     }
-    assert len(expected) == 24
+    assert len(expected) == 26
     assert set(expected) == set(PLATFORM_EMPLOYER_OPERATIONS)
     for operation, permission in expected.items():
         assert BUSINESS_ROLE_OPERATION_PERMISSIONS[operation] == permission
@@ -1102,9 +1104,12 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_organization_read",
         "platform_employer_organization_create",
         "platform_employer_hiring_candidate_read",
+        "platform_employer_interview_calendar_read",
         "platform_employer_hiring_candidate_profile_read",
         "platform_employer_hiring_candidate_create",
         "platform_employer_hiring_candidate_transition",
+        "platform_employer_interview_calendar_read",
+        "platform_employer_interview_calendar_manage",
         "platform_employer_hiring_candidate_evidence_upload",
         "platform_employer_hiring_candidate_evidence_read",
         "platform_employer_hiring_offer_read",
