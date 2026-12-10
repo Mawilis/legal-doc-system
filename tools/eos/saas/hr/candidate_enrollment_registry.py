@@ -8,7 +8,6 @@ CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: v1.2.1-POLICY-BOUNDED-RENEWAL removes an unapproved fixed renewal window; renewal must be bounded by a separately resolved trusted tenant policy and revision-checked audit event.
 HISTORICAL CHANGELOG: v1.2.0-REJECT-RENEW-LIFECYCLE adds independent rejection and renewal methods.
 HISTORICAL CHANGELOG: v1.1.0-ENROLLMENT-LIFECYCLE adds exact readback and revocation, explicit bounded validity, and durable replay for identical proposals.
-HISTORICAL CHANGELOG: v1.1.0-ENROLLMENT-LIFECYCLE adds exact readback and revocation, explicit bounded validity, and durable replay for identical proposals.
 HISTORICAL CHANGELOG: v1.0.0-CANDIDATE-ENROLLMENT adds transaction-bound proposal and approval.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: No credentials, raw identity evidence or delivery claims.
