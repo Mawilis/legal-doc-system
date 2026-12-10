@@ -43,6 +43,13 @@ sources before provider I/O.
 
 ## Runtime activation configuration
 
+The sidecar remains disabled in the current deployed task definition. The
+following secure parameters exist in SSM (metadata only; values were not
+retrieved): `/wilsy/calendar/google/client-id`,
+`/wilsy/calendar/google/client-secret`, `/wilsy/calendar/kms-key-id`, and
+`/wilsy/calendar/redirect-uri`. All four are SecureString version 1 under the
+same calendar KMS key. Their existence does not prove that ECS can read them.
+
 The sidecar is disabled unless the runtime explicitly sets:
 
 - `WILSY_HR21_CALENDAR_WORKER_ENABLED=true`
@@ -60,8 +67,13 @@ does not grant permissions; AWS KMS and Mongo remain authoritative for access.
 
 ## HTTPS callback and session continuity
 
-The OAuth redirect URI is supplied through
-`WILSY_HR21_CALENDAR_REDIRECT_URI`. It must be an exact HTTPS URI registered in
+The configured redirect URI is stored in SSM Parameter Store at
+`/wilsy/calendar/redirect-uri`; its observed metadata is SecureString, version
+1, and its decrypted value was inspected only for scheme/host/path. It resolves
+to `https://app.wilsyos.co.za/auth/calendar/callback`. The App router now admits
+that exact path, preserves the OAuth query and redirects only authenticated
+HR Manager/Director sessions to `/people/overview`; the dashboard then consumes
+the tab-bound PKCE state. The redirect URI must also be registered exactly in
 the Google Cloud OAuth client. The browser stores the one-use PKCE verifier,
 state, provider, tenant and principal in tab-scoped session storage. On return,
 the authenticated HR dashboard automatically expands the calendar enrollment
@@ -98,6 +110,34 @@ demo; and submit the app in Google's Verification Center. Google determines
 the scope classification and approval status. No live Google account consent,
 token exchange, production event creation, or Google approval is claimed by
 synthetic CI.
+
+## Observed non-production AWS deployment state
+
+Read-only AWS inspection found:
+
+- The calendar KMS key is enabled in `af-south-1`.
+- The four Google/calendar SSM SecureString parameters listed above exist; no
+  secret or client credential value was printed or retrieved.
+- ECS task definition `wilsy-mwt12-eos-nonproduction:7` uses task role
+  `wilsy-hr20-eos-task-nonproduction` and execution role
+  `wilsy-mwt12-eos-execution-nonproduction`. Its environment contains only
+  the existing candidate-evidence settings; its only injected secret is
+  `MONGODB_URI`. It does not inject the calendar worker enable flag, role ARN,
+  Google client ID/secret, redirect URI or calendar KMS key ID.
+- The execution role's inline policy permits SSM reads only for the existing
+  synthetic MongoDB URI. The task role's inspected inline policy is scoped to
+  candidate evidence S3; neither grants calendar token-key decryption. The
+  calendar KMS key policy does not name the ECS task role.
+- The `wilsy-mwt12-nonproduction` ECS cluster has no active ECS services.
+  No worker task was launched and no paid compute was started.
+
+Consequently the application code and synthetic runtime IAM checks are
+implemented, but actual AWS runtime IAM/worker execution is not certified or
+enabled. It requires a dedicated, least-privilege policy generated from the
+worker source, task-role/key-policy wiring, task-definition parameter
+references, and an explicitly approved runtime deployment. Those steps are
+not silently applied because they change deployed AWS authorization/runtime
+state.
 
 ## Evidence boundary
 
