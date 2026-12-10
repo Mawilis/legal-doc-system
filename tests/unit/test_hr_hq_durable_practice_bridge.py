@@ -341,14 +341,14 @@ def test_bridge_reattaches_existing_practice_descriptor_under_child_development_
         "MONGODB_URI":"mongodb://127.0.0.1:27019/wilsy_l8_8m_r3_engineering_"+"d"*20,
     }
     class ChildProcess:
-        def cmdline(self):
-            return ["python","-m","uvicorn","tools.eos.api.server:app","--port","55555"]
-        def environ(self): return environment
-    class ViteProcess:
-        def cmdline(self): return ["node","tests/e2e/run-browser-cert.mjs"]
+        def __init__(self, argv): self.argv = argv
+        def cmdline(self): return self.argv
         def environ(self): return environment
     monkeypatch.setitem(sys.modules,"psutil",SimpleNamespace(
-        process_iter=lambda:[ChildProcess(),ViteProcess()],
+        process_iter=lambda:[
+            ChildProcess(["python","-m","uvicorn","tools.eos.api.server:app","--port","55555"]),
+            ChildProcess(["node","tests/e2e/run-browser-cert.mjs"]),
+        ],
         NoSuchProcess=type("NoSuchProcess",(Exception,),{}),
         AccessDenied=type("AccessDenied",(Exception,),{}),
     ))
