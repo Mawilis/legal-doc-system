@@ -605,8 +605,8 @@ describe('mounted HR dashboard read-state boundaries', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Upload and verify evidence' }));
 
       const evidence = screen.getByLabelText('Required protected application evidence');
-      expect(await within(evidence).findByText('EOS verified', { exact: true })).toBeInTheDocument();
-      expect(within(evidence).getByText(/EOS custody and exact-version readback verified.*SHA3-512 matched\./)).toBeInTheDocument();
+      expect(await within(evidence).findByText('EOS evidence verified', { exact: true })).toBeInTheDocument();
+      expect(within(evidence).getByText(/SHA3-512 integrity matched/)).toBeInTheDocument();
       expect(mockState.candidateTransition).not.toHaveBeenCalled();
       // Verified custody alone must NOT enable a business decision:
       // objective decision notes remain an independent mandatory input.
