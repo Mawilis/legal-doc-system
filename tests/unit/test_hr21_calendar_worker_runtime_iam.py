@@ -193,3 +193,11 @@ def test_runtime_rejects_noncanonical_worker_role_before_sts(monkeypatch):
             worker_id="calendar-worker-A",
         )
     assert calls == []
+
+# ARTIFACT: tests/unit/test_hr21_calendar_worker_runtime_iam.py
+# VERSION: v1.1.0-DEDICATED-ROLE-ASSUMPTION-REFRESH
+# AUTHORITY BOUNDARY: Unit evidence only; no production runtime or provider authorization.
+# TENANT POSTURE: Worker source checks remain exact-tenant and source-first.
+# FAIL-CLOSED POSTURE: Exact worker role, account, path and region required before queue access.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
