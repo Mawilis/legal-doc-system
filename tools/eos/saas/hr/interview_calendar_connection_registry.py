@@ -40,8 +40,8 @@ AUDIT_COLLECTION="wilsy_hr_calendar_connection_events"
 SCHEMA="wilsy.hr.calendar.connection.v1"
 _ALLOWED_PROVIDERS={"GOOGLE","MICROSOFT"}
 _REQUIRED_SCOPES={
-    "GOOGLE": frozenset({"https://www.googleapis.com/auth/calendar.events",
-                         "https://www.googleapis.com/auth/calendar.freebusy"}),
+    "GOOGLE": frozenset({"https://www.googleapis.com/auth/calendar.events.owned",
+                         "https://www.googleapis.com/auth/calendar.events.freebusy"}),
     "MICROSOFT": frozenset({"Calendars.ReadWrite","offline_access"}),
 }
 
