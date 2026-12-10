@@ -1,6 +1,6 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT
+VERSION: v1.5.5-HR21-CALENDAR-SIDECAR-CERT
 CHANGELOG: v1.5.5-HR21-CALENDAR-SIDECAR-CERT adds a fixed calendar IAM, OAuth callback, worker STS and least-privilege client suite plus real-Mongo outbox/connection/worker evidence.
 CHANGELOG: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT adds candidate enrollment issuer-signed subject/profile/principal proof verification to the isolated unit suite.
 HISTORICAL CHANGELOG: v1.5.2-SES-WORKER-ADMISSION-CERT adds synthetic no-network SES worker STS role, region, verified sender and candidate portal policy checks to the provider-blocked interview suite.
