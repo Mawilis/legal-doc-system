@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.18.0-INDEPENDENT-REVIEW-REASONS
- * CHANGELOG: v1.18.0-INDEPENDENT-REVIEW-REASONS adds explicit decision choice, role-specific editable review reasons, evidence-first presentation and local independent authority guard.
+ * VERSION: v1.19.0-VERIFIED-DECISION-HANDOFF
+ * CHANGELOG: v1.19.0-VERIFIED-DECISION-HANDOFF notifies the parent only after exact EOS decision readback, closes completed review and removes redundant approval summaries.
+ * HISTORICAL CHANGELOG: v1.18.0-INDEPENDENT-REVIEW-REASONS adds explicit decision choice, role-specific editable review reasons, evidence-first presentation and local independent authority guard.
  * HISTORICAL CHANGELOG: v1.17.0-SUBMISSION-HANDOFF-SEMANTICS separates verified submission from independent approval, compacts the handoff and preserves reviewer authority and source readback.
  * HISTORICAL CHANGELOG: v1.16.0-COMPACT-ASSESSMENT-EDITOR brings editable questions forward, collapses optional library and rating guidance, adds live validation and focuses the editor without altering source authority.
  * AUTHORITY: WILSY OS Core Governance
@@ -105,7 +106,7 @@ const emptyCriteria=()=>categories.map(([code])=>({
  * @returns {React.ReactElement} Accessible sourced plan preparation and decisions.
  */
 export default function HrInterviewPlanWorkbench({
-  tenantId,scopeKey,principalId,capacity,approvedRoles=[],focusedRequisitionId=null,
+  tenantId,scopeKey,principalId,capacity,approvedRoles=[],focusedRequisitionId=null,onDecisionVerified,
 }) {
   const [roleId,setRoleId]=useState('');
   const [plans,setPlans]=useState([]);
@@ -313,11 +314,15 @@ export default function HrInterviewPlanWorkbench({
       }
       setDecisionReason('');setReasonMode('');setDecisionAction('');
       operationKey.current=null;
+      if(nextStatus!=='SUBMITTED'){
+        setSelected('');
+        onDecisionVerified?.({planId:row.plan_id,requisitionId:roleId,status:nextStatus,revision:saved.revision});
+      }
       setMessageTone(nextStatus==='REJECTED'?'danger':'success');
       setMessage(nextStatus==='SUBMITTED'
          ? 'Assessment submitted and verified in EOS.'
          : nextStatus==='APPROVED'
-           ? 'Assessment approved and verified in EOS.'
+           ? ''
            : 'Assessment rejected and verified in EOS.');
     }catch(error){
       if(generation===fence.current){setMessageTone('danger');setMessage(
@@ -471,7 +476,7 @@ export default function HrInterviewPlanWorkbench({
       <div role="status" className="wilsyStandardApproved" style={{
         display:'flex',alignItems:'center',gap:9,flexWrap:'wrap',padding:'4px 0',background:'transparent',border:0,
         color:'#166534',WebkitTextFillColor:'#166534',fontSize:13,fontWeight:700}}>
-        Assessment approved · Scheduling prerequisite satisfied.
+        Assessment approved and verified in EOS.
       </div>}
     {expanded&&isMaker&&status==='VERIFIED'&&<form onSubmit={submit}
       style={{display:'grid',gap:13,border:'1px solid #b9cbe0',
@@ -707,10 +712,10 @@ export default function HrInterviewPlanWorkbench({
         </article>;
       })}
     </div>}
-    {status==='VERIFIED'&&role&&<div className="wilsyStandardsContext" role="status"
+    {status==='VERIFIED'&&role&&approvedPlans.length===0&&submittedPlans.length===0&&plans.some(row=>row.status==='DRAFT')&&<div className="wilsyStandardsContext" role="status"
       style={{fontSize:13,color:subtle,display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>
       {approvedPlans.length>0
-        ? <span className="wilsyStandardApproved" style={{color:'#166534',fontWeight:750}}>Approved assessment ready · {approvedPlans.length}</span>
+        ? null
         : submittedPlans.length>0
           ? null
           : plans.some(row=>row.status==='DRAFT')
@@ -723,7 +728,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.18.0-INDEPENDENT-REVIEW-REASONS
+ * VERSION: v1.19.0-VERIFIED-DECISION-HANDOFF
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
