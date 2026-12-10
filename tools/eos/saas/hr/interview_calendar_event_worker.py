@@ -135,7 +135,7 @@ class InterviewCalendarEventWorker:
         """Poll one durable queued sidecar job; no provider action on an empty queue."""
         self._verify_runtime_identity()
         row=self._database[JOBS].find_one(
-            {"status":"QUEUED","action":"CREATE"},
+            {"status":"QUEUED","action":"CREATE","provider":"GOOGLE"},
             {"_id":0,"tenant_id":1,"job_id":1},
             sort=[("created_at",1)],
         )
