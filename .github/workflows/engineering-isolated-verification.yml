@@ -1,5 +1,6 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION
+# VERSION: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION
+# CHANGELOG: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION includes synthetic SES worker role, region, verified sender and candidate portal admission checks in the provider-blocked suite.
 # CHANGELOG: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION includes the candidate enrollment registry lifecycle real-replica-set test in the disposable Mongo suite and watches its source and unit/integration regressions on push and pull request.
 # CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
@@ -92,6 +93,7 @@ on:
       - 'tests/unit/test_hr19_interview_attendance_invitation.py'
       - 'tests/unit/test_hr19_interview_consent_worker.py'
       - 'tests/unit/test_hr19_candidate_consent_portal_http.py'
+      - 'tests/unit/test_hr19_interview_invitation_ses_worker.py'
       - 'tests/unit/test_employee_position_currentness_gate.py'
       - 'tests/unit/test_hr_workforce_directory_authority.py'
       - 'tests/unit/test_crm_lead_domain.py'
@@ -367,7 +369,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION
+# VERSION: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
