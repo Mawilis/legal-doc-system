@@ -85,7 +85,7 @@ def test_hiring_client_suite_is_source_allowlisted_and_cannot_reach_live_mongo(m
         "client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx",
     )
     paths = lab.CLIENT_SUITES["hiring-client"]
-    assert len(paths) == 3
+    assert len(paths) == 6
     assert all(path.startswith("client/src/__tests__/components/") for path in paths)
     assert all((lab.REPO / path).is_file() for path in paths)
     monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
@@ -108,13 +108,13 @@ def test_hiring_client_executes_only_local_installed_vitest(monkeypatch):
         observed["command"] = command
         observed["cwd"] = kwargs["cwd"]
         observed["env"] = kwargs["env"]
-        return SimpleNamespace(returncode=0, stdout="Test Files  3 passed (3)\\nTests  32 passed (32)", stderr="")
+        return SimpleNamespace(returncode=0, stdout="Test Files  6 passed (6)\\nTests  48 passed (48)", stderr="")
     monkeypatch.setattr(lab.subprocess, "run", fake_run)
     result = lab.execute("hiring-client")
     assert result["result"] == "PASSED" and result["production_certified"] is False
     assert str(observed["command"][0]).endswith("client/node_modules/.bin/vitest")
     assert observed["command"][1] == "run"
-    assert len(observed["command"]) == 5
+    assert len(observed["command"]) == 8
     assert observed["cwd"] == lab.REPO / "client"
     assert "MONGODB_URI" not in observed["env"]
 
