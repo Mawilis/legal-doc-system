@@ -26,7 +26,8 @@ from tools.eos.auth.tenant_authorization import authorize_tenant_operation, Tena
 from tools.eos.auth.tenant_business_role import TenantBusinessRoleAuthority, TenantBusinessRoleStatus
 from tools.eos.auth.tenant_business_role_repository import TenantBusinessRoleRepository
 from tools.eos.saas.domain.employee import EmployeeEntity
-from tools.eos.saas.domain.hiring_lifecycle import OfferStatus, RequisitionStatus
+from tools.eos.saas.domain.hiring_lifecycle import OfferStatus
+from tools.eos.saas.domain.headcount_requisition import RequisitionStatus
 from tools.eos.saas.hr.hiring_lifecycle_registry import HiringLifecycleRegistry
 from tools.eos.saas.hr.headcount_requisition_registry import HeadcountRequisitionRegistry
 from tools.eos.auth.principal_authority_repository import PrincipalAuthorityRepository
@@ -182,7 +183,7 @@ def admit_employee(*, database: Any, session: Any, tenant_id: str,
     if not isinstance(profile,Mapping): raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_PROFILE_INVALID")
     try: entity=EmployeeEntity.from_dict(dict(profile))
     except Exception as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_PROFILE_INVALID") from error
-    if (entity.employeeId!=employee or entity.tenantId!=tenant or entity.isActive is not True
+    if (entity.employeeId!=employee or entity.tenantId!=tenant or entity.isActive is not False
         or entity.deletedAt is not None or entity.jobTitle!=offer.terms.position_title
         or entity.employmentType!=offer.terms.employment_type or entity.workLocation!=offer.terms.work_location):
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_PROFILE_OFFER_MISMATCH")
@@ -191,13 +192,15 @@ def admit_employee(*, database: Any, session: Any, tenant_id: str,
         headcount=requisition.headcount,employee_id=employee,session=session)
     employee_doc=entity.to_dict()
     employee_doc.update({"tenantId":tenant,"employeeId":employee,"isActive":True,
-        "status":"ACTIVE","metadata":{**(employee_doc.get("metadata") or {}),
+        "metadata":{**(employee_doc.get("metadata") or {}),
         "admission_source":"SIGNED_ACCEPTED_OFFER","offer_id":offer_key,
         "requisition_id":req,"candidate_id":candidate,"principal_id":principal,
         "admission_authorized_by":actor,"identity_evidence_fingerprint":staged["evidence_fingerprint"]},
         "createdAt":instant.isoformat(),"updatedAt":instant.isoformat()})
     try: database[EMPLOYEES].insert_one(employee_doc,session=session)
     except DuplicateKeyError as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_ALREADY_EXISTS") from error
+    employee_doc.setdefault("employment", {})["status"] = "ACTIVE"
+    employee_doc["employment"]["hireDate"] = offer.terms.start_date.isoformat()
     # Promote the verified staged binding into the canonical binding source only
     # after the active employee record has been created in this same transaction.
     database[BINDINGS].insert_one({
