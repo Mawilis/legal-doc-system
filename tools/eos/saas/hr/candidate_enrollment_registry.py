@@ -85,7 +85,7 @@ class CandidateEnrollmentRegistry:
         for key in ("state", "approval_state", "valid_from", "valid_until", "revoked_at", "revocation_reason", "rejected_at", "renewed_at", "renewed_by_principal_id"):
             if key in row:
                 value = row[key]
-                payload[key] = value.isoformat() if isinstance(value, datetime) else value
+                payload[key] = value.astimezone(timezone.utc).isoformat() if isinstance(value, datetime) and value.tzinfo is not None else value.replace(tzinfo=timezone.utc).isoformat() if isinstance(value, datetime) else value
         payload.update(actor_principal_id=actor, action=action)
         self.events.insert_one({**payload, "occurred_at": datetime.now(timezone.utc),
             "fingerprint": sha3_512(json.dumps(payload, sort_keys=True,
@@ -225,6 +225,12 @@ class CandidateEnrollmentRegistry:
             return_document=ReturnDocument.AFTER, session=session)
         if row is None:
             raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_RENEWAL_CONFLICT")
+        # PyMongo commonly decodes BSON UTC dates as naive datetimes. Normalize
+        # the returned contract to explicit UTC and keep audit timestamps unambiguous.
+        for field in ("valid_from", "valid_until", "renewed_at"):
+            if isinstance(row.get(field), datetime):
+                value = row[field]
+                row[field] = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
         self._event(row, actor_id, "RENEW", session)
         return {key: value for key, value in row.items() if key != "_id"}
 
