@@ -36,6 +36,8 @@ from tools.eos.auth.tenant_membership_repository import TenantMembershipReposito
 from tools.eos.auth.tenant_membership import TenantMembershipStatus
 from tools.eos.saas.hr.candidate_capacity_registry import CandidateCapacityRegistry
 from tools.eos.saas.hr.staged_employee_identity_binding import COLLECTION as STAGED_BINDINGS
+from tools.eos.workforce.service.employee_identity_signature_verifier import verify_employee_identity_attestation, EmployeeIdentityProofDenied
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import require_current_identity_issuer_accreditation, IdentityIssuerAccreditationDenied
 
 SLOT_COLLECTION="hr_employee_admission_headcount_counters"
 SLOT_EVENTS="hr_employee_admission_headcount_events"
@@ -152,14 +154,16 @@ def admit_employee(*, database: Any, session: Any, tenant_id: str,
     if (offer.status is not OfferStatus.ACCEPTED or offer.acceptance is None
         or offer.tenant_id!=tenant or offer.candidate_id!=candidate
         or offer.requisition_id!=req or offer.terms.expires_at<=instant
-        or offer.acceptance.accepted_at>instant):
+        or offer.acceptance.accepted_at>instant
+        or actor in {offer.prepared_by_principal_id, offer.decision.actor_principal_id}):
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_SIGNED_ACCEPTED_OFFER_REQUIRED")
     requisition=headcount_registry.get(tenant_id=tenant,requisition_id=req,session=session)
     if (requisition.status is not RequisitionStatus.APPROVED
         or requisition.tenant_id!=tenant
         or requisition.position_title!=offer.terms.position_title
         or requisition.employment_type!=offer.terms.employment_type
-        or requisition.work_location!=offer.terms.work_location):
+        or requisition.work_location!=offer.terms.work_location
+        or actor in {requisition.requested_by_principal_id, requisition.submitted_by_principal_id, requisition.approval.actor_principal_id}):
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_APPROVED_HEADCOUNT_MISMATCH")
     enrollment=database[ENROLLMENTS].find_one({"tenant_id":tenant,"candidate_id":candidate,
         "principal_id":principal,"role":"CANDIDATE","state":"ACTIVE","approval_state":"APPROVED",
@@ -175,6 +179,32 @@ def admit_employee(*, database: Any, session: Any, tenant_id: str,
         "proof_expires_at":{"$gt":instant}},session=session)
     if not isinstance(staged,dict) or not isinstance(staged.get("evidence_fingerprint"),str) or len(staged["evidence_fingerprint"])!=128:
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_VERIFIED_STAGED_IDENTITY_REQUIRED")
+    # Re-read and re-verify the issuer proof at admission time: staging is not
+    # a perpetual trust assertion and accreditation may have been revoked.
+    proof=database["hr_employee_identity_verification_receipts"].find_one({
+        "tenant_id":tenant,"employee_id":employee,"principal_id":principal,
+        "evidence_reference":staged["evidence_reference"],"status":"VERIFIED"},
+        {"_id":0,"claim":1,"signature_base64":1,"issuer_id":1},session=session)
+    if not isinstance(proof,dict) or not isinstance(proof.get("claim"),dict):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_IDENTITY_PROOF_UNAVAILABLE")
+    claim=proof["claim"]
+    trust=database["hr_employee_identity_issuer_trust"].find_one({
+        "tenant_id":tenant,"issuer_id":proof.get("issuer_id"),
+        "trust_key_id":claim.get("trust_key_id"),"status":"APPROVED"},session=session)
+    try:
+        require_current_identity_issuer_accreditation(database=database,session=session,
+            tenant_id=tenant,trust=trust,observed_at=instant,
+            prohibited_principals=(actor,staged["maker_principal_id"],staged["checker_principal_id"],principal))
+        current_identity_fingerprint=verify_employee_identity_attestation(
+            claim=claim,signature_base64=proof.get("signature_base64"),trust=trust,
+            tenant_id=tenant,employee_id=employee,principal_id=principal,
+            evidence_reference=staged["evidence_reference"],
+            checker_principal_id=staged["checker_principal_id"],
+            maker_principal_id=staged["maker_principal_id"],now=instant)
+    except (IdentityIssuerAccreditationDenied,EmployeeIdentityProofDenied) as error:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_IDENTITY_PROOF_NO_LONGER_CURRENT") from error
+    if current_identity_fingerprint != staged["evidence_fingerprint"]:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_IDENTITY_PROOF_FINGERPRINT_CHANGED")
     # Only the protected HR profile source may supply PII and employment particulars.
     resolver=getattr(employee_profile_source,"resolve_employee_profile",None)
     if not callable(resolver): raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_PROFILE_SOURCE_INVALID")
@@ -185,7 +215,9 @@ def admit_employee(*, database: Any, session: Any, tenant_id: str,
     except Exception as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_PROFILE_INVALID") from error
     if (entity.employeeId!=employee or entity.tenantId!=tenant or entity.isActive is not False
         or entity.deletedAt is not None or entity.jobTitle!=offer.terms.position_title
-        or entity.employmentType!=offer.terms.employment_type or entity.workLocation!=offer.terms.work_location):
+        or entity.employmentType!=offer.terms.employment_type or entity.workLocation!=offer.terms.work_location
+        or entity.basicSalary != offer.terms.gross_compensation_minor / 100
+        or entity.salaryCurrency != offer.terms.currency or entity.payFrequency != offer.terms.pay_frequency):
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_PROFILE_OFFER_MISMATCH")
     # Headcount slot is reserved atomically under the approved requisition's exact limit.
     _reserve_headcount(database,tenant=tenant,requisition_id=req,
