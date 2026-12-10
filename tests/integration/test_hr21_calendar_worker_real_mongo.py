@@ -113,8 +113,8 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
             "calendar_id":"primary","status":"ACTIVE","revision":1,
             "access_expires_at":datetime.now(timezone.utc)+timedelta(hours=1),
             "ciphertext":ciphertext["CiphertextBlob"],
-            "scopes":["https://www.googleapis.com/auth/calendar.events",
-                      "https://www.googleapis.com/auth/calendar.freebusy"],
+            "scopes":["https://www.googleapis.com/auth/calendar.events.owned",
+                      "https://www.googleapis.com/auth/calendar.events.freebusy"],
         })
         correlation=CalendarProvider.correlation(
             tenant_id=tenant,interview_id=interview,revision=2)
