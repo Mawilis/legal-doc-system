@@ -1,7 +1,7 @@
 """TITLE: WILSY EOS authenticated HR interview-calendar OAuth enrollment.
 VERSION: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY
 AUTHORITY: Wilsy OS Core Governance.
-EPITOME: Start and finish principal-bound Google/Microsoft calendar consent,
+EPITOME: Start and finish principal-bound Google Calendar consent,
     KMS-seal verified tokens, inspect own connections, and revoke by revision.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/interview_calendar_oauth_router.py
 COLLABORATION / OWNERSHIP: Canonical hiring router, tenant authorization,
@@ -14,7 +14,7 @@ COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No OAuth tokens, code, verifier, KMS ciphertext or
     client secret in HTTP readback; no authorization-code URL in logs.
 TENANT BOUNDARY: Every state and connection read/write uses context.tenant_id.
-AUTHORITY BOUNDARY: Existing candidate-transition IAM additionally gates
+AUTHORITY BOUNDARY: Dedicated calendar IAM gates
     self-enrollment; this router grants no HR or provider authorization.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns execution.
 """
@@ -68,7 +68,7 @@ class OAuthStart(StrictBody):
 
 class OAuthComplete(StrictBody):
     """Finish with one-use OAuth state and browser-held PKCE code verifier."""
-    provider: Literal["GOOGLE","MICROSOFT"]
+    provider: Literal["GOOGLE"]
     state: str = Field(pattern=r"^[A-Za-z0-9_-]{40,256}$")
     code: str = Field(min_length=8,max_length=4096)
     code_verifier: str = Field(min_length=43,max_length=128)
