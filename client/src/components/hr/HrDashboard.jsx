@@ -4,6 +4,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
+ * CHANGELOG: v4.81.14-DIRECTOR-DECISION-CONTRAST ensures readable Director decision headings, role labels and controls on an explicit light surface, including text-fill overrides.
  * CHANGELOG: v4.81.12-INTERVIEW-QUEUE-STYLE-SCOPE mounts interview queue style rules independently of the screening dialog so the actual applicant queue retains contrast and focus.
  * HISTORICAL CHANGELOG: v4.81.11-INTERVIEW-QUEUE-ACTION-SEMANTICS establishes primary interview queue action and accessible amber next-action guidance without altering stage or scheduler navigation.
  * HISTORICAL CHANGELOG: v4.81.10-SCREENING-ACTION-SEMANTICS applies attention foreground to the outstanding reviewer action after EOS custody verification; no authority or lifecycle change.
@@ -41,7 +42,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE
+ * VERSION: v4.81.14-DIRECTOR-DECISION-CONTRAST
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
@@ -6710,16 +6711,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </nav>
             </div>}
             {currentCapacity==='tenant_hr_director' && !(hiringSchedulerCandidate?.scopeKey===tenantScopeKey) &&
-              <section aria-label="Interview approval decisions" style={{display:'grid',gap:8,margin:'10px 14px',padding:'10px 12px',border:'1px solid #ccd9e8',borderRadius:8}}>
+              <section className="wilsyDirectorDecisionQueue" aria-label="Interview approval decisions" style={{background:"#fff",color:"#173451",display:'grid',gap:8,margin:'10px 14px',padding:'10px 12px',border:'1px solid #ccd9e8',borderRadius:8}}>
                 <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
-                  <h3 style={{fontSize:14,margin:0,color:'#173451'}}>Interview approval decisions</h3>
+                  <h3 className="wilsyDirectorDecisionLabel" style={{fontSize:14,margin:0,color:'#173451',WebkitTextFillColor:'#173451'}}>Interview approval decisions</h3>
                   <button type="button" disabled={directorPlanQueue.status==='PENDING'} onClick={()=>setDirectorQueueRefresh(v=>v+1)} style={{minHeight:32,padding:'5px 10px',fontSize:13,border:'1px solid #a9bed5',borderRadius:6,color:'#173c70',background:'#fff'}}>Refresh decisions</button>
                 </div>
                 {directorPlanQueue.status==='VERIFIED' ? <>
                   {directorPlanQueue.items.length===0 && <span style={{fontSize:12,color:'#405a76'}}>No submitted interview plans in the current authorized page.</span>}
                   {directorPlanQueue.items.map(plan=><div key={plan.plan_id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,borderTop:'1px solid #dce5ef',paddingTop:8}}>
                     <div style={{display:'grid',gap:3}}>
-                      <strong style={{fontSize:13,color:'#173451'}}>{plan.position_title}</strong>
+                      <strong className="wilsyDirectorDecisionLabel" style={{fontSize:13,color:'#173451',WebkitTextFillColor:'#173451'}}>{plan.position_title}</strong>
                       <span data-wilsy-status-family={plan.can_request_decision?'attention':'danger'} style={{fontSize:12,color:plan.can_request_decision?'#92400e':'#991b1b',WebkitTextFillColor:plan.can_request_decision?'#92400e':'#991b1b'}}>{plan.can_request_decision?'Independent review required':'Independent reviewer required · Self-approval prohibited'}</span>
                     </div>
                     <button type="button" className={plan.can_request_decision?'wilsyInterviewQueuePrimary':undefined} style={{minHeight:32,padding:'5px 10px',fontSize:13,border:'1px solid #a9bed5',borderRadius:6,background:plan.can_request_decision?'#173c70':'#fff',color:plan.can_request_decision?'#fff':'#173c70'}}
@@ -7992,6 +7993,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         `}</style>}
 
         <style>{`
+          .wilsyDirectorDecisionQueue .wilsyDirectorDecisionLabel{color:#173451!important;-webkit-text-fill-color:#173451!important;text-transform:none!important;letter-spacing:normal!important}
+          .wilsyDirectorDecisionQueue button:not(.wilsyInterviewQueuePrimary){color:#173c70!important;-webkit-text-fill-color:#173c70!important;background:#fff!important}
+          .wilsyDirectorDecisionQueue button:focus-visible{outline:2px solid #2563eb!important;outline-offset:2px!important}
           .wilsyInterviewQueuePrimary:not(:disabled){background:#173c70!important;border-color:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
           .wilsyInterviewQueuePrimary:focus-visible{outline:2px solid #2563eb!important;outline-offset:2px!important}
           .wilsyInterviewQueueGuidance{color:var(--wilsy-status-attention-text,#92400e)!important;-webkit-text-fill-color:var(--wilsy-status-attention-text,#92400e)!important;text-transform:none!important;letter-spacing:normal!important}
@@ -8627,7 +8631,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE
+ * VERSION: v4.81.14-DIRECTOR-DECISION-CONTRAST
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
