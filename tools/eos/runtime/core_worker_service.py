@@ -12,6 +12,7 @@ from typing import Any
 from .compliance_scan_scheduler import run_daily_compliance_scheduler
 from .core_worker_registry import build_core_worker_registry
 from .durable_worker_runner import DurableWorkerRunner
+from .hr21_calendar_worker_service import run_interview_calendar_worker_service
 from .durable_worker_runtime import (
     TASK_AUDIT_COLLECTION,
     TASK_COLLECTION,
@@ -60,14 +61,22 @@ async def run_core_worker_service(
         ),
         name="eos-compliance-scheduler",
     )
+    calendar_task = asyncio.create_task(
+        run_interview_calendar_worker_service(
+            database=database, mongo_client=mongo_client,
+            worker_id=worker_id + ":hr21-calendar",
+            stop_event=stop_event, idle_poll_seconds=idle_poll_seconds,
+        ),
+        name="eos-hr21-calendar-sidecar",
+    )
     try:
-        await asyncio.gather(worker_task, scheduler_task)
+        await asyncio.gather(worker_task, scheduler_task, calendar_task)
     finally:
         stop_event.set()
-        for task in (worker_task, scheduler_task):
+        for task in (worker_task, scheduler_task, calendar_task):
             if not task.done():
                 task.cancel()
-        await asyncio.gather(worker_task, scheduler_task, return_exceptions=True)
+        await asyncio.gather(worker_task, scheduler_task, calendar_task, return_exceptions=True)
 
 
 __all__ = ["run_core_worker_service"]
