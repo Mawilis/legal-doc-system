@@ -325,7 +325,7 @@ def test_practice_session_renewal_rejects_changed_actor_tenant(monkeypatch):
         "actors": {"hr_manager": {"principal_id": "synthetic-hr-manager"}},
     }
     monkeypatch.setattr(api, "_admit", lambda *args: None)
-    monkeypatch.setattr(api, "_practice_details", lambda: (
+    monkeypatch.setattr(api, "_practice_details", lambda **kwargs: (
         {"status": "READY", "origin": "http://127.0.0.1:58762"}, data
     ))
     monkeypatch.setattr(kernel_db, "get_client", lambda: Client())
