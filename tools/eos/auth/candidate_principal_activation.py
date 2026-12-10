@@ -321,8 +321,10 @@ def issue_candidate_activation_challenge(
     session: Any,
     now: datetime | None = None,
 ) -> CandidateActivationChallengeReceipt:
-    """Issue one short-lived challenge after enrollment approval and MFA setup.
+    """Issue a short-lived challenge after enrollment approval and before MFA setup.
 
+    Possession of this challenge authorizes the candidate to set a password and
+    enroll MFA; principal and membership remain suspended until MFA confirmation.
     The returned raw token is transient and MUST be placed into an encrypted,
     durable provider outbox in this same transaction. Never expose this receipt
     through a public API or log it. Existing pending challenges are not replaced.
