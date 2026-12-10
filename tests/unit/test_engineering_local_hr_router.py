@@ -337,6 +337,40 @@ def test_practice_session_renewal_rejects_changed_actor_tenant(monkeypatch):
     assert exc.value.detail == "ENGINEERING_HR_ACTOR_AUTHORITY_DENIED"
     assert session_events == ["abort", "end"]
 
+
+def test_practice_actor_token_descriptor_is_atomically_replaced_for_exact_actor(monkeypatch, tmp_path):
+    import json
+    import stat
+
+    tenant_id = "browser-tenant-" + "c" * 32
+    revision = "d" * 40
+    descriptor = tmp_path / "wilsy-hr-practice-existing.json"
+    payload = {
+        "schema": "WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1",
+        "source_revision": revision,
+        "tenant_id": tenant_id,
+        "actors": {
+            "hr_manager": {"principal_id": "manager-principal", "access_token": "old-manager-" + "a" * 70},
+            "hr_director": {"principal_id": "director-principal", "access_token": "old-director-" + "b" * 70},
+        },
+    }
+    descriptor.write_text(json.dumps(payload), encoding="utf-8")
+    descriptor.chmod(0o600)
+    monkeypatch.setattr(api.tempfile, "gettempdir", lambda: str(tmp_path))
+
+    api._persist_practice_actor_token(
+        payload, "hr_manager", "new-manager-session-" + "z" * 70,
+    )
+
+    persisted = json.loads(descriptor.read_text(encoding="utf-8"))
+    assert persisted["actors"]["hr_manager"]["access_token"] == "new-manager-session-" + "z" * 70
+    assert persisted["actors"]["hr_manager"]["principal_id"] == "manager-principal"
+    assert persisted["actors"]["hr_director"] == payload["actors"]["hr_director"]
+    assert stat.S_IMODE(descriptor.stat().st_mode) == 0o600
+    assert list(tmp_path.glob("wilsy-hr-practice-*.json")) == [descriptor]
+    assert not list(tmp_path.glob("wilsy-hr-practice-renew-*"))
+
+
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
 # VERSION: v1.7.0-OWNER-SESSION-RENEWAL-CERT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
