@@ -1,5 +1,5 @@
 """TITLE: WILSY HR21 real Mongo calendar worker event custody.
-VERSION: v1.1.0-HR21-STS-ROLE-REAL-MONGO
+VERSION: v1.2.0-HR21-STS-ROLE-WORKER-REAL-MONGO
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Prove source-first worker claims and provider event readback with
     synthetic KMS and provider API responses on a real Mongo replica set.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: interview_calendar_event_worker, outbox and
     protected calendar connection registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-STS-ROLE-REAL-MONGO certifies exact synthetic STS role, region, worker lease identity and CREATE-only polling on top of live
+CHANGELOG: v1.2.0-HR21-STS-ROLE-WORKER-REAL-MONGO certifies exact synthetic STS role, region, worker lease identity, Google-only CREATE polling and avoids pytest fixture class collection.
     Mongo source fence, all-panel calendar access, uncertain provider failure.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No network, real bearer, PII or provider account.
@@ -48,7 +48,7 @@ URI=os.getenv("HIRING_TEST_MONGODB_URI")
 pytestmark=pytest.mark.skipif(not URI,reason="HIRING_TEST_MONGODB_URI not configured")
 
 
-class TestKMS:
+class FakeKMS:
     """Synthetic strict KMS ciphertext, scoped to a single connection."""
     def __init__(self):
         self._data={}
@@ -63,7 +63,7 @@ class TestKMS:
         return {"Plaintext":value}
 
 
-class TestSTS:
+class FakeSTS:
     def __init__(self):
         self.meta=SimpleNamespace(region_name="af-south-1")
 
@@ -75,7 +75,7 @@ class TestSTS:
 def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch):
     client=MongoClient(URI,serverSelectionTimeoutMS=5000)
     db=client["hr21_worker_"+uuid.uuid4().hex]
-    kms=TestKMS()
+    kms=FakeKMS()
     try:
         assert client.admin.command("hello").get("setName")
         opts={"write_concern":WriteConcern(w="majority",j=True),
@@ -145,7 +145,7 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
                     "end":{"dateTime":"2027-01-20T09:00:00Z"}}
             return transport
         worker=InterviewCalendarEventWorker(client=client,database=db,
-            kms_client=kms,sts_client=TestSTS(),kms_key_id="alias/hr21",
+            kms_client=kms,sts_client=FakeSTS(),kms_key_id="alias/hr21",
             expected_role_arn="arn:aws:iam::123456789012:role/WilsyCalendarEventWorker",
             region="af-south-1",worker_id="calendar-worker-test",
             transport_factory=factory)
@@ -173,7 +173,7 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
 
 
 # ARTIFACT: tests/integration/test_hr21_calendar_worker_real_mongo.py
-# VERSION: v1.1.0-HR21-STS-ROLE-REAL-MONGO
+# VERSION: v1.2.0-HR21-STS-ROLE-WORKER-REAL-MONGO
 # AUTHORITY BOUNDARY: Synthetic transport, not externally certified provider.
 # TENANT POSTURE: Current source revision and panel connection required.
 # FAIL-CLOSED POSTURE: Stale source cannot claim or write provider event.
