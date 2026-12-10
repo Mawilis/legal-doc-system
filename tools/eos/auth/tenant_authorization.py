@@ -606,6 +606,8 @@ _BINDINGS = MappingProxyType({**_BINDINGS,
     "hr_hiring_offer_sign": "hr:hiring_offer:sign",
     "hr_hiring_candidate_evidence_upload": "hr:hiring_candidate_evidence:upload",
     "hr_hiring_candidate_evidence_read": "hr:hiring_candidate_evidence:read",
+    "hr_interview_calendar_read": "hr:interview_calendar:read",
+    "hr_interview_calendar_manage": "hr:interview_calendar:manage",
 })
 
 # Platform-employer operation pairs are exact and remain subject to the
@@ -637,6 +639,10 @@ _BINDINGS = MappingProxyType({
         "platform_employer:organization:decide",
     "platform_employer_hiring_candidate_read":
         "platform_employer:hiring_candidate:read",
+    "platform_employer_interview_calendar_read":
+        "platform_employer:interview_calendar:read",
+    "platform_employer_interview_calendar_manage":
+        "platform_employer:interview_calendar:manage",
     "platform_employer_hiring_candidate_profile_read":
         "platform_employer:hiring_candidate:profile_read",
     "platform_employer_hiring_candidate_create":
