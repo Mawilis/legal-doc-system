@@ -178,3 +178,11 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+# ARTIFACT: tools/eos/engineering/hr_practice_session_renewal.py
+# VERSION: v1.0.0-CHILD-DATABASE-SESSION-ROTATION
+# AUTHORITY BOUNDARY: Exact synthetic actor session rotation only.
+# TENANT POSTURE: Existing disposable browser tenant and actor only.
+# FAIL-CLOSED POSTURE: No production Mongo, cloud credentials or role grants.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
