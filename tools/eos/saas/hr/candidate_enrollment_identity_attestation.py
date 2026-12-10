@@ -57,6 +57,11 @@ def _text(value: Any, label: str, maximum: int = 240) -> str:
 
 
 def _time(value: Any, label: str) -> datetime:
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError as error:
+            raise CandidateEnrollmentIdentityProofError("CANDIDATE_IDENTITY_" + label + "_INVALID") from error
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise CandidateEnrollmentIdentityProofError("CANDIDATE_IDENTITY_" + label + "_INVALID")
     return value.astimezone(timezone.utc)

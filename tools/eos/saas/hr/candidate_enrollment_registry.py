@@ -82,7 +82,7 @@ class CandidateEnrollmentRegistry:
         payload = {key: row[key] for key in (
             "tenant_id", "candidate_id", "principal_id", "revision",
             "subject_binding_sha3_512", "enrollment_evidence_sha3_512")}
-        for key in ("state", "approval_state", "valid_from", "valid_until", "revoked_at"):
+        for key in ("state", "approval_state", "valid_from", "valid_until", "revoked_at", "revocation_reason", "rejected_at", "renewed_at", "renewed_by_principal_id"):
             if key in row:
                 value = row[key]
                 payload[key] = value.isoformat() if isinstance(value, datetime) else value
@@ -155,16 +155,19 @@ class CandidateEnrollmentRegistry:
         return {k: v for k, v in row.items() if k != "_id"}
 
     def revoke(self, *, tenant_id, candidate_id, principal_id, actor_id,
-               expected_revision, session):
+               expected_revision, reason=None, session):
         """Revoke current portal admission; caller independently authorizes revocation."""
         scope = self._scope(tenant_id, candidate_id, principal_id, actor_id, session)
         if type(expected_revision) is not int or expected_revision < 1:
             raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_REVISION_INVALID")
+        if reason is not None and (not isinstance(reason, str) or not 12 <= len(reason.strip()) <= 1000):
+            raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_REVOCATION_REASON_INVALID")
         row = self.current.find_one_and_update(
             {**scope, "revision": expected_revision,
              "state": {"$in": ["PENDING", "ACTIVE"]}, "revoked_at": None},
             {"$set": {"state": "REVOKED", "revoked_at": datetime.now(timezone.utc),
-                      "revoked_by_principal_id": actor_id}, "$inc": {"revision": 1}},
+                      "revoked_by_principal_id": actor_id,
+                      "revocation_reason": reason.strip() if isinstance(reason, str) else None}, "$inc": {"revision": 1}},
             return_document=ReturnDocument.AFTER, session=session)
         if row is None:
             raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_REVOCATION_CONFLICT")

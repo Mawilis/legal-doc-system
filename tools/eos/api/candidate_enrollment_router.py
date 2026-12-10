@@ -200,7 +200,14 @@ def _verified_proof(db: Any, *, tenant: str, candidate_id: str,
     candidate = _candidate_source(
         db, tenant=tenant, candidate_id=candidate_id, session=session,
     )
-    claims = proof.attestation
+    claims = dict(proof.attestation)
+    for time_field in ("verified_at", "expires_at"):
+        value = claims.get(time_field)
+        if isinstance(value, str):
+            try:
+                claims[time_field] = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError as error:
+                raise HTTPException(422, "CANDIDATE_IDENTITY_CLAIM_TIME_INVALID") from error
     principal_id = claims.get("candidate_principal_id") if isinstance(claims, dict) else None
     issuer_id = claims.get("issuer_id") if isinstance(claims, dict) else None
     key_id = claims.get("trust_key_id") if isinstance(claims, dict) else None

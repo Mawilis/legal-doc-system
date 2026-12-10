@@ -58,8 +58,8 @@ def fixture():
         "issuer_id": trust["issuer_id"], "trust_key_id": trust["trust_key_id"],
         "identity_proof_method": "GOVERNMENT_DOCUMENT_AND_LIVENESS",
         "identity_proof_reference": "proof-reference-0001",
-        "verified_at": NOW - timedelta(minutes=5),
-        "expires_at": NOW + timedelta(days=2),
+        "verified_at": (NOW - timedelta(minutes=5)).isoformat(),
+        "expires_at": (NOW + timedelta(days=2)).isoformat(),
         "subject_binding_sha3_512": candidate_subject_binding(
             tenant_id=TENANT, candidate_id=CANDIDATE,
             candidate_profile_reference=PROFILE,
@@ -117,14 +117,14 @@ def test_unapproved_or_expired_trust_is_denied():
 
 def test_expired_or_overlong_candidate_proof_is_denied():
     claims, signature, trust = fixture()
-    claims["expires_at"] = NOW - timedelta(seconds=1)
+    claims["expires_at"] = (NOW - timedelta(seconds=1)).isoformat()
     payload = json.dumps(claims, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     private = Ed25519PrivateKey.generate()
     signature = base64.b64encode(private.sign(payload)).decode()
     with pytest.raises(CandidateEnrollmentIdentityProofError, match="PROOF_EXPIRED"):
         verify(claims, signature, trust)
     claims, signature, trust = fixture()
-    claims["expires_at"] = claims["verified_at"] + timedelta(days=31)
+    claims["expires_at"] = (datetime.fromisoformat(claims["verified_at"]) + timedelta(days=31)).isoformat()
     with pytest.raises(CandidateEnrollmentIdentityProofError, match="PROOF_WINDOW"):
         verify(claims, signature, trust)
 
