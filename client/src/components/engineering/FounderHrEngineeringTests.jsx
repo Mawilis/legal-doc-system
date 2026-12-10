@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.4-PRACTICE-CHECKPOINT-CONTEXT
+ * VERSION: v1.4.5-PRACTICE-SESSION-REFRESH
+ * CHANGELOG: v1.4.5-PRACTICE-SESSION-REFRESH re-requests the exact selected HR actor session after every successful company status refresh, including explicit Founder refresh, without starting or stopping the company.
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -470,7 +471,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.4-PRACTICE-CHECKPOINT-CONTEXT
+ * VERSION: v1.4.5-PRACTICE-SESSION-REFRESH
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Exact selected isolated company; no real business writes.
  * FAIL-CLOSED POSTURE: Missing bridge, instance, origin or authority denies handoff.
