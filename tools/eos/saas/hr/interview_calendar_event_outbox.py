@@ -184,18 +184,19 @@ class InterviewCalendarEventOutbox:
         except PyMongoError as error:
             raise CalendarEventError("CALENDAR_EVENT_QUEUE_UNAVAILABLE") from error
 
-    def claim(self,*,tenant_id: str,job_id: str,session: object) -> dict[str,object]:
+    def claim(self,*,tenant_id: str,job_id: str,worker_id: str,session: object) -> dict[str,object]:
         """Claim once, with a unique lease; no timeout-based blind re-dispatch."""
         if session is None:
             raise CalendarEventError("CALENDAR_TRANSACTION_REQUIRED")
         tenant=_exact(tenant_id,"CALENDAR_TENANT_REQUIRED")
         job=_exact(job_id,"CALENDAR_JOB_REQUIRED")
+        worker=_exact(worker_id,"CALENDAR_WORKER_ID_REQUIRED")
         lease=secrets.token_hex(24)
         now=datetime.now(timezone.utc)
         try:
             row=self._records.find_one_and_update(
                 {"tenant_id":tenant,"job_id":job,"status":"QUEUED"},
-                {"$set":{"status":"IN_FLIGHT","lease_id":lease,
+                {"$set":{"status":"IN_FLIGHT","lease_id":lease,"worker_id":worker,
                          "updated_at":now},"$inc":{"revision":1}},
                 return_document=ReturnDocument.AFTER,session=session)
             if row is None:
