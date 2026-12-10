@@ -69,7 +69,7 @@ def canonical_owner(request: Request) -> None:
         reject("HQ_BRIDGE_CANONICAL_AUTH_REQUIRED", 401)
     probe = URLRequest(CANONICAL, headers={
         "Authorization": token, "X-Tenant-ID": tenant,
-        "Origin": ORIGIN, "Accept": "application/json",
+        "Origin": ORIGIN, "Accept": "application/json", "Content-Type": "application/json",
     })
     try:
         with build_opener(ProxyHandler({}), NoRedirect()).open(probe, timeout=8) as result:
