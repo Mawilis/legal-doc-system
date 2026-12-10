@@ -79,7 +79,7 @@ def test_empty_calendar_queue_is_a_verified_noop_after_worker_iam():
 
     class Database:
         def __getitem__(self, key):
-            assert key == "hr_interview_calendar_event_jobs"
+            assert key == "wilsy_hr_interview_calendar_events"
             return Queue()
 
     sts = STS()
