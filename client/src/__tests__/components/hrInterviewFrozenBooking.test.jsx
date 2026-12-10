@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.33.0-COMPACT-SCHEDULER
- * CHANGELOG: v1.33.0-COMPACT-SCHEDULER verifies compact verified assessment status and actionable draft validation while retaining booking authority.
+ * VERSION: v1.34.0-DRAFT-HANDOFF
+ * CHANGELOG: v1.34.0-DRAFT-HANDOFF verifies compact draft handoff and editable scheduling reasons without automatic transition.
+ * HISTORICAL CHANGELOG: v1.33.0-COMPACT-SCHEDULER verifies compact verified assessment status and actionable draft validation while retaining booking authority.
  * HISTORICAL CHANGELOG: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH verifies source-backed missing-plan guidance and approved-plan refresh without a booking write.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
@@ -440,7 +441,8 @@ describe('HR19 frozen source-assessment booking',()=>{
     const open=await screen.findByRole('button',{name:'Schedule interview'});
     fireEvent.click(open);
     const blocked=await screen.findByRole('status',{name:'Scheduling prerequisites'});
-    expect(blocked).toHaveTextContent('Not ready to schedule');
+    expect(blocked).toHaveTextContent('Required before scheduling');
+    expect(blocked).toHaveAttribute('data-draft-tone','attention');
     expect(blocked).toHaveTextContent('enter an approved physical location');
     expect(blocked).toHaveTextContent('explain why the interview is ready');
     const confirm=screen.getByRole('button',{name:'Confirm interview schedule'});
@@ -451,6 +453,9 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(location).toHaveFocus();
     fireEvent.change(location,{target:{value:'Approved on-site interview room'}});
     expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Suggested scheduling reason'),{target:{value:'Approved interview standard reviewed; schedule the next recruitment assessment.'}});
+    expect(screen.getByRole('textbox',{name:'Action reason'})).toHaveValue('Approved interview standard reviewed; schedule the next recruitment assessment.');
+    expect(service.transitionHiringInterviewSession).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole('textbox',{name:'Action reason'}),{
       target:{value:'Approved assessment and meeting arrangements have been independently confirmed.'},
     });
@@ -487,9 +492,9 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(success).toHaveTextContent('Draft saved and verified in EOS');
     expect(success).toHaveTextContent('Not yet scheduled');
     expect(success).toHaveTextContent('No calendar invitation sent');
-    expect(success).toHaveTextContent('Confirm interview schedule');
-    expect(success).toHaveStyle({border:'2px solid #15803d',background:'#ecfdf3'});
-    expect(screen.getByText('DRAFT')).toBeInTheDocument();
+    expect(within(success).getByText('Draft saved and verified in EOS')).toHaveAttribute('data-draft-tone','success');
+    expect(within(success).getByText(/Not yet scheduled/)).toHaveAttribute('data-draft-tone','attention');
+    expect(screen.getByText('Draft',{exact:true})).toBeInTheDocument();
     expect(service.transitionHiringInterviewSession).not.toHaveBeenCalled();
   });
 
@@ -754,7 +759,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.33.0-COMPACT-SCHEDULER
+ * VERSION: v1.34.0-DRAFT-HANDOFF
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
