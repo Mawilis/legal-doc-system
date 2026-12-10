@@ -362,6 +362,26 @@ def test_bridge_reattaches_existing_practice_descriptor_under_child_development_
     assert recovered[1]["tenant_id"] == tenant
     assert recovered[1]["source_revision"] == revision
 
+    # A newly started bridge process can reattach the original company even
+    # when its own source revision has advanced; it never launches a replacement.
+    monkeypatch.setattr(bridge, "_recoverable_practice_descriptor",
+                        lambda: (descriptor_path, descriptor))
+    issued = "fresh-recovered-session-" + "w" * 70
+    renew_calls = []
+    monkeypatch.setattr(bridge, "renew_child_practice_session",
+                        lambda path, current, role: renew_calls.append((path, current, role)) or issued)
+    persisted = []
+    monkeypatch.setattr(bridge, "persist_descriptor_session",
+                        lambda path, current, role, token: persisted.append((path, current, role, token)))
+    practice = bridge.Practice("c" * 40)
+    status, same_company = practice.state()
+    assert status["status"] == "READY" and status["reconnected"] is True
+    assert status["source_revision"] == revision
+    assert same_company["tenant_id"] == tenant
+    assert practice.renew_session("hr_manager", same_company) == issued
+    assert len(renew_calls) == 1 and renew_calls[0][0] == descriptor_path
+    assert persisted == [(descriptor_path, descriptor, "hr_manager", issued)]
+
 
 def test_recovery_requires_unique_live_child_eos_and_vite_processes(monkeypatch, tmp_path):
     import sys
