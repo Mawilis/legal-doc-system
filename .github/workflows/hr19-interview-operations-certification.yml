@@ -84,6 +84,7 @@ on:
       - tools/eos/api/interview_calendar_oauth_router.py
       - client/src/components/hr/HrCalendarConnectionEnrollment.jsx
       - client/src/components/hr/calendarOAuthCallback.js
+      - client/src/components/hr/calendarOAuthCallbackRoute.js
       - client/src/__tests__/components/hrCalendarOAuthCallback.test.js
       - client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
       - tests/unit/test_hr21_director_plan_queue_http.py
@@ -189,6 +190,7 @@ on:
       - tools/eos/api/interview_calendar_oauth_router.py
       - client/src/components/hr/HrCalendarConnectionEnrollment.jsx
       - client/src/components/hr/calendarOAuthCallback.js
+      - client/src/components/hr/calendarOAuthCallbackRoute.js
       - client/src/__tests__/components/hrCalendarOAuthCallback.test.js
       - client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
       - tests/unit/test_hr21_director_plan_queue_http.py
