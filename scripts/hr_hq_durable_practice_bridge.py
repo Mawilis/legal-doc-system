@@ -159,7 +159,7 @@ def renew_child_practice_session(descriptor_path: Path, descriptor: dict, role: 
             cwd=str(ROOT), env=environment, stdin=subprocess.DEVNULL,
             capture_output=True, text=True, timeout=25, check=False,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, subprocess.TimeoutExpired, psutil.NoSuchProcess, psutil.AccessDenied):
         reject("HQ_BRIDGE_SESSION_RENEWAL_UNAVAILABLE", 503)
     if result.returncode != 0:
         reject("HQ_BRIDGE_SESSION_RENEWAL_UNAVAILABLE", 503)
