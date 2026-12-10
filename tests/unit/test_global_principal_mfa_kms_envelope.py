@@ -1,12 +1,13 @@
 # TITLE: WILSY EOS Global Principal MFA KMS Envelope Contract Tests
-# VERSION: v1.0.1-GLOBAL-MFA-KMS-ENVELOPE-CONTRACT
+# VERSION: v1.1.0-CREDENTIAL-COOLDOWN-CERT
 # AUTHORITY: Static cryptographic adapter certification only; no live KMS or identity authority.
 # EPITOME: Verify principal/revision-bound AWS KMS envelopes, synthetic startup access validation, key rotation constraints, explicit region selection and fail-closed error behavior.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_global_principal_mfa_kms_envelope.py
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS Global Principal MFA.
 # CERTIFICATION OR UPDATE DATE: 2026-11-09
 # CHANGELOG:
-#   v1.0.1-GLOBAL-MFA-KMS-ENVELOPE-CONTRACT adds the mandatory sovereign
+#   v1.1.0-CREDENTIAL-COOLDOWN-CERT proves expired credential refresh is bounded, never decrypts during cooldown, and retries the configured identity after cooldown.
+#   v1.1.0-CREDENTIAL-COOLDOWN-CERT adds the mandatory sovereign
 #   artifact header, module documentation and end seal. Test assertions and
 #   runtime behavior are unchanged.
 #   v1.0.0 established the KMS envelope, context, region, rotation and denial tests.
@@ -30,6 +31,7 @@ import pytest
 from tools.eos.auth.global_principal_mfa_kms_envelope import (
     ENVELOPE_SCHEMA,
     GlobalMfaKeyManagementError,
+    GlobalMfaCredentialRefreshRequired,
     AwsKmsGlobalMfaEnvelope,
     build_global_mfa_kms_envelope_from_environment,
 )
@@ -298,8 +300,36 @@ def test_environment_factory_rejects_region_mismatch_before_kms_client_use(monke
         build_global_mfa_kms_envelope_from_environment(client=_KmsClient())
 
 
+def test_expired_credentials_are_bounded_and_recover_without_factor_fallback(monkeypatch):
+    from botocore.exceptions import ClientError
+    from tools.eos.auth import global_principal_mfa_kms_envelope as module
+
+    clock = [100.0]
+    monkeypatch.setattr(module.time, "monotonic", lambda: clock[0])
+    client = _KmsClient()
+    adapter = AwsKmsGlobalMfaEnvelope(key_id=KEY, region_name="af-south-1", client=client)
+    envelope = adapter.encrypt_secret(secret="JBSWY3DPEHPK3PXP", principal_id="principal-1", credential_revision=9)
+    valid_decrypt = client.decrypt
+    calls = []
+
+    def expired(**kwargs):
+        calls.append(kwargs)
+        raise ClientError({"Error": {"Code": "ExpiredToken", "Message": "expired"}}, "Decrypt")
+
+    monkeypatch.setattr(client, "decrypt", expired)
+    for _ in range(5):
+        with pytest.raises(GlobalMfaCredentialRefreshRequired, match="GLOBAL_MFA_CREDENTIAL_REFRESH_REQUIRED"):
+            adapter.decrypt_secret(envelope, principal_id="principal-1", credential_revision=9)
+    assert len(calls) == 1
+    monkeypatch.setattr(client, "decrypt", valid_decrypt)
+    with pytest.raises(GlobalMfaCredentialRefreshRequired):
+        adapter.decrypt_secret(envelope, principal_id="principal-1", credential_revision=9)
+    clock[0] += 30.1
+    assert adapter.decrypt_secret(envelope, principal_id="principal-1", credential_revision=9) == "JBSWY3DPEHPK3PXP"
+
+
 # ARTIFACT: tests/unit/test_global_principal_mfa_kms_envelope.py
-# VERSION: v1.0.1-GLOBAL-MFA-KMS-ENVELOPE-CONTRACT
+# VERSION: v1.1.0-CREDENTIAL-COOLDOWN-CERT
 # AUTHORITY BOUNDARY: Static adapter contract tests only; no live KMS or factor authority.
 # TENANT POSTURE: Synthetic principal context only; no tenant or membership state is changed.
 # FAIL-CLOSED POSTURE: Key, region, context, envelope and provider regressions fail the focused suite.
