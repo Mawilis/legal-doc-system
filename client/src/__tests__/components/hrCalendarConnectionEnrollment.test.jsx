@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR21 calendar enrollment React acceptance certification
- * VERSION: v1.0.0-HR21-CALENDAR-ENROLLMENT-UI-CERT
+ * VERSION: v1.1.0-GOOGLE-CALLBACK-SESSION-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify own-principal calendar connection work and EOS denial handling.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
@@ -52,8 +52,38 @@ describe('HR21 calendar enrollment source truth',()=>{
       .toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Connect Google Calendar'}))
       .toBeEnabled();
-    expect(screen.getByRole('button',{name:'Connect Microsoft Outlook'}))
-      .toBeEnabled();
+    expect(screen.getByRole('button',{name:'Microsoft Outlook (deferred)'}))
+      .toBeDisabled();
+  });
+
+  it('consumes callback state once and completes under the same authenticated WILSY session',async()=>{
+    const state='s'.repeat(64),verifier='v'.repeat(64),code='synthetic-google-code';
+    sessionStorage.setItem('wilsy.hr21.calendar.oauth.pkce.v1',JSON.stringify({
+      tenantId:tenant,principalId:actor,provider:'GOOGLE',state,verifier,
+    }));
+    window.history.replaceState({},'','/people/overview?state='+state+'&code='+code+'&scope=calendar');
+    service.completeHiringCalendarAuthorization.mockResolvedValue(connection);
+    service.listHiringCalendarConnections.mockResolvedValue({
+      scope:'OWN_CURRENT_TENANT_CALENDARS',items:[connection],limit:20,has_more:false,
+    });
+    render(<HrCalendarConnectionEnrollment tenantId={tenant} principalId={actor}/>);
+    await waitFor(()=>expect(service.completeHiringCalendarAuthorization)
+      .toHaveBeenCalledWith('GOOGLE',state,code,verifier,tenant,actor));
+    expect(window.location.search).toBe('');
+    expect(sessionStorage.getItem('wilsy.hr21.calendar.oauth.pkce.v1')).toBeNull();
+    expect(await screen.findByText(/Google Calendar · Connected/)).toBeInTheDocument();
+  });
+
+  it('rejects callback state bound to a different tenant without exchanging the code',async()=>{
+    sessionStorage.setItem('wilsy.hr21.calendar.oauth.pkce.v1',JSON.stringify({
+      tenantId:'TENANT-OTHER',principalId:actor,provider:'GOOGLE',
+      state:'s'.repeat(64),verifier:'v'.repeat(64),
+    }));
+    window.history.replaceState({},'','/people/overview?state='+'s'.repeat(64)+'&code=synthetic-google-code');
+    render(<HrCalendarConnectionEnrollment tenantId={tenant} principalId={actor}/>);
+    expect(await screen.findByText(/did not match your active WILSY session/)).toBeInTheDocument();
+    expect(service.completeHiringCalendarAuthorization).not.toHaveBeenCalled();
+    expect(window.location.search).toBe('');
   });
 
   it('never turns an EOS 403 into an empty calendar register',async()=>{
