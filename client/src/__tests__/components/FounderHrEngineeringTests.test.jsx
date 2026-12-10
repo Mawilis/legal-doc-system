@@ -121,7 +121,7 @@ describe('Founder HQ HR practice company',()=>{
     const start=await screen.findByRole('button',{name:'Start HR test business'});
     await waitFor(()=>expect(start).toBeEnabled());
     fireEvent.click(start);
-    await waitFor(()=>expect(api.post).toHaveBeenCalledWith(COMPANY,{}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledWith(COMPANY,{},{}));
     expect(await screen.findByText(/Test company: STARTING/)).toBeInTheDocument();
     expect(screen.queryByTitle('Isolated HR practice company - real WILSY People application')).toBeNull();
   });
