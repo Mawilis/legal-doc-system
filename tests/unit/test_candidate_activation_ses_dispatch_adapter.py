@@ -29,7 +29,7 @@ TOKEN="candidate-token-"+"z"*48
 def source(**overrides):
     values=dict(tenant_id="tenant-A",candidate_id="candidate-A",principal_id="principal-A",
         outbox_id="HRA-OUTBOX-1",recipient_email="candidate@example.com",
-        contact_verified=True,contact_consent_reference="contact-consent-0001",
+        contact_source_verified=True,contact_consent_reference="contact-consent-0001",
         sender_email="noreply@example.com",sender_policy_reference="sender-policy-0001",
         configuration_set="wilsy-hr",activation_url="https://hr.example.com/candidate-activation/complete?token="+TOKEN,
         activation_hostname="hr.example.com",activation_token=TOKEN,
@@ -58,7 +58,7 @@ def test_activation_ses_denies_unverified_contact():
         submit_candidate_activation_notice_to_ses(
             claim={"tenant_id":"tenant-A","candidate_id":"candidate-A","principal_id":"principal-A",
                 "outbox_id":"HRA-OUTBOX-1","state":"IN_FLIGHT"},
-            source=source(contact_verified=False),ses_client=ses,
+            source=source(contact_source_verified=False),ses_client=ses,
             configured_region="af-south-1",now=NOW)
     ses.send_email.assert_not_called()
 
