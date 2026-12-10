@@ -293,7 +293,7 @@ class InterviewCalendarEventWorker:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_event_worker.py
-# VERSION: v1.0.1-HR21-UTC-SOURCE-AND-POST-WRITE-FENCE
+# VERSION: v1.1.0-HR21-STS-ROLE-AND-CREATE-ONLY-POLL
 # AUTHORITY BOUNDARY: Privileged source and independent IAM, no public route.
 # TENANT POSTURE: Exact source tenant, panel accounts and provider connections.
 # FAIL-CLOSED POSTURE: Uncertain writes never become provider-verified bookings.
