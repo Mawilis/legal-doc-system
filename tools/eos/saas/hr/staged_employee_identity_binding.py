@@ -35,7 +35,7 @@ COLLECTION="hr_employee_admission_staged_bindings"
 EVENTS="hr_employee_admission_staged_binding_events"
 EVIDENCE="hr_employee_identity_verification_receipts"
 TRUST="hr_employee_identity_issuer_trust"
-ENROLLMENTS="hr_candidate_portal_enrollments"
+ENROLLMENTS="hr_offer_candidate_portal_session_enrollments"
 
 class StagedEmployeeBindingError(RuntimeError):
     def __init__(self, code: str):
