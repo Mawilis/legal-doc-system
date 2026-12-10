@@ -369,6 +369,8 @@ _PERMISSIONS: Final = MappingProxyType(
         "hr:hiring_offer:sign": _meta("hr:hiring_offer:sign", "TENANT", "TENANT", "prepare a canonical offer-signature manifest for an approved own-tenant offer", tenant=True),
         "hr:hiring_candidate_evidence:upload": _meta("hr:hiring_candidate_evidence:upload", "TENANT", "TENANT", "upload own-tenant candidate and offer evidence bytes", tenant=True),
         "hr:hiring_candidate_evidence:read": _meta("hr:hiring_candidate_evidence:read", "TENANT", "TENANT", "read own-tenant candidate and offer evidence bytes", tenant=True),
+        "hr:interview_calendar:read": _meta("hr:interview_calendar:read", "TENANT", "TENANT", "read own-principal calendar connection and interview event sidecar status", tenant=True),
+        "hr:interview_calendar:manage": _meta("hr:interview_calendar:manage", "TENANT", "TENANT", "manage own-principal calendar consent and enqueue approved private interview event sidecar work", tenant=True),
         "security:institutional_signer:enroll": _meta("security:institutional_signer:enroll", "TENANT", "TENANT", "request own-tenant institutional signer enrollment with proofing and mandate evidence", tenant=True),
         "security:institutional_signer:approve": _meta("security:institutional_signer:approve", "TENANT", "TENANT", "independently approve a pending own-tenant institutional signer enrollment", tenant=True),
         "security:institutional_signer:revoke": _meta("security:institutional_signer:revoke", "TENANT", "TENANT", "revoke an active own-tenant institutional signer enrollment", tenant=True),
@@ -417,6 +419,14 @@ _PERMISSIONS: Final = MappingProxyType(
                 (
                     "platform_employer:headcount_requisition:decide",
                     "independently decide WILSY platform-employer headcount requisitions",
+                ),
+                (
+                    "platform_employer:interview_calendar:read",
+                    "read own-principal WILSY interview calendar connection and event sidecar status",
+                ),
+                (
+                    "platform_employer:interview_calendar:manage",
+                    "manage own-principal WILSY calendar consent and private interview event sidecar work",
                 ),
                 (
                     "platform_employer:hiring_candidate:read",
