@@ -39,7 +39,9 @@ class Collection:
 
     def _matches(self, row, query):
         for key, expected in query.items():
-            actual = row.get(key)
+            actual = row
+            for segment in key.split("."):
+                actual = actual.get(segment) if isinstance(actual, dict) else None
             if isinstance(expected, dict) and "$ne" in expected:
                 if actual == expected["$ne"]:
                     return False
