@@ -362,6 +362,53 @@ def test_bridge_reattaches_existing_practice_descriptor_under_child_development_
     assert recovered[1]["tenant_id"] == tenant
     assert recovered[1]["source_revision"] == revision
 
+
+def test_recovery_requires_unique_live_child_eos_and_vite_processes(monkeypatch, tmp_path):
+    import sys
+
+    descriptor_path = tmp_path / "wilsy-hr-practice-existing.json"
+    revision = "f" * 40
+    descriptor = {
+        "source_revision":revision,
+        "tenant_id":"browser-tenant-"+"a"*32,
+        "origin":"http://127.0.0.1:65433",
+    }
+    environment = {
+        "WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE":str(descriptor_path),
+        "WILSY_ENGINEERING_MANAGED_HR":"1",
+        "WILSY_ENGINEERING_TEST_MODE":"isolated",
+        "WILSY_ENV":"test", "ENV":"test",
+        "WILSY_ENGINEERING_SOURCE_REVISION":revision,
+        "WILSY_JWT_SECRET":"synthetic-child-secret",
+        "AWS_EC2_METADATA_DISABLED":"true",
+        "AWS_SHARED_CREDENTIALS_FILE":os.devnull,
+        "AWS_CONFIG_FILE":os.devnull,
+        "MONGODB_URI":"mongodb://127.0.0.1:27019/wilsy_l8_8m_r3_engineering_"+"a"*20,
+    }
+    class Process:
+        def __init__(self, argv): self.argv = argv
+        def cmdline(self): return self.argv
+        def environ(self): return environment
+    eos = Process(["python","-m","uvicorn","tools.eos.api.server:app","--port","55555"])
+    vite = Process(["node","tests/e2e/run-browser-cert.mjs"])
+    psutil = SimpleNamespace(
+        process_iter=lambda: [eos, vite],
+        NoSuchProcess=type("NoSuchProcess",(Exception,),{}),
+        AccessDenied=type("AccessDenied",(Exception,),{}),
+    )
+    monkeypatch.setitem(sys.modules,"psutil",psutil)
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self,*args): return False
+    monkeypatch.setattr(bridge,"urlopen",lambda *args,**kwargs: Response())
+    assert bridge._existing_child_eos_is_live(descriptor_path,descriptor) is True
+    monkeypatch.setattr(psutil,"process_iter",lambda:[eos])
+    assert bridge._existing_child_eos_is_live(descriptor_path,descriptor) is False
+    monkeypatch.setattr(psutil,"process_iter",lambda:[eos,Process(eos.argv),vite])
+    assert bridge._existing_child_eos_is_live(descriptor_path,descriptor) is False
+
+
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
 # VERSION: v1.4.0-CHILD-DATABASE-SESSION-RENEWAL-CERT
 # AUTHORITY BOUNDARY: Mock-only tests; no real IAM.
