@@ -137,7 +137,7 @@ describe('Founder HQ HR practice company',()=>{
     await waitFor(()=>expect(start).toBeEnabled());
     fireEvent.click(start);
     await waitFor(()=>expect(api.post).toHaveBeenCalledWith(COMPANY,{},{}));
-    expect(await screen.findByText(/Test company: STARTING/)).toBeInTheDocument();
+    expect(await screen.findByText(/Test company: Preparing/)).toBeInTheDocument();
     expect(screen.queryByTitle('Isolated HR practice company - real WILSY People application')).toBeNull();
   });
 
