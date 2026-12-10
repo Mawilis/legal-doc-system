@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
+ * VERSION: v1.2.0-CALENDAR-EXECUTION-WORKSPACE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
  * CERTIFICATION OR UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY prevents an earlier verified event from hiding a newer or coexisting reconciliation/error state: red exception has precedence over green verified.
+ * CHANGELOG: v1.2.0-CALENDAR-EXECUTION-WORKSPACE connects own-principal calendar enrollment and guarded queue actions to verified interview readback; historical jobs never imply current event verification.
+ * HISTORICAL CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY prevents an earlier verified event from hiding a newer or coexisting reconciliation/error state: red exception has precedence over green verified.
  * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY differentiates verified calendar events (green), missing/pending provider evidence (amber) and source errors/uncertain events (red) without equating any event with candidate invitation or RSVP.
  * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
  * HISTORICAL CHANGELOG: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST creates bounded, accessible exact-source calendar event readback and retry.
@@ -17,7 +18,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial authority.
  */
 import React, {useCallback,useEffect,useRef,useState} from 'react';
-import {getHiringInterviewCalendarEvents} from '../../services/hrService';
+import {getHiringInterviewCalendarEvents,listHiringCalendarConnections,queueHiringInterviewCalendarEvent} from '../../services/hrService';
+import HrCalendarConnectionEnrollment from './HrCalendarConnectionEnrollment.jsx';
 
 const palette = {
   QUEUED:{bg:'#ede9fe',ink:'#5b21b6',label:'Awaiting provider sync'},
@@ -25,14 +27,25 @@ const palette = {
   PROVIDER_VERIFIED:{bg:'#dcfce7',ink:'#166534',label:'Calendar event verified'},
   UNCERTAIN:{bg:'#fee2e2',ink:'#991b1b',label:'Provider reconciliation required'},
 };
-export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey,interview}) {
+export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey,interview,principalId}) {
   const [state,setState]=useState({status:'PENDING',items:[],hasMore:false});
   const fence=useRef(0);
+  const command=useRef(null);
+  const busy=useRef(false);
+  const [connections,setConnections]=useState([]);
+  const [connectionState,setConnectionState]=useState('PENDING');
+  const [selected,setSelected]=useState('');
+  const [working,setWorking]=useState(false);
+  const [message,setMessage]=useState('');
+  const [showEnrollment,setShowEnrollment]=useState(false);
   const interviewId=interview?.interview_id;
   const revision=interview?.revision;
+  const assigned=Boolean(principalId&&interview?.booking?.panel_principal_ids?.includes(principalId));
+  const canSchedule=assigned&&['SCHEDULED','CONFIRMED'].includes(interview?.status);
   const read=useCallback(async () => {
     const generation=++fence.current;
     setState({status:'PENDING',items:[],hasMore:false});
+    setConnectionState('PENDING');setConnections([]);
     try {
       const page=await getHiringInterviewCalendarEvents(candidateId,interviewId,tenantId);
       if(generation===fence.current) setState(
@@ -45,15 +58,52 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
         status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[],hasMore:false,
       });
     }
-  },[tenantId,candidateId,interviewId,revision,scopeKey]);
+    if(!principalId){if(generation===fence.current)setConnectionState('BLOCKED');return;}
+    try{
+      const page=await listHiringCalendarConnections(tenantId,principalId);
+      if(generation===fence.current){
+        setConnections(page.items.filter(row=>row.status==='ACTIVE'));
+        setConnectionState('VERIFIED');
+      }
+    }catch(error){
+      if(generation===fence.current)setConnectionState(error?.response?.status===403?'DENIED':'UNAVAILABLE');
+    }
+  },[tenantId,candidateId,interviewId,revision,scopeKey,principalId]);
   useEffect(()=>{
     if(tenantId&&candidateId&&scopeKey&&/^IVS-[A-F0-9]{32}$/.test(interviewId||'')) {
       read();
     }
     return ()=>{fence.current+=1;};
   },[read,tenantId,candidateId,scopeKey,interviewId]);
+  const currentItems=state.items.filter(item=>item.interview_revision===revision);
   const providerVerified=state.status==='VERIFIED'
-    && state.items.some(item=>item.status==='PROVIDER_VERIFIED');
+    && currentItems.some(item=>item.status==='PROVIDER_VERIFIED');
+  const connection=connections.find(row=>row.connection_id===selected);
+  const mayQueue=canSchedule&&state.status==='VERIFIED'&&!state.hasMore
+    && state.items.length===0&&connectionState==='VERIFIED'&&connection&&!working;
+  const queue=async()=>{
+    if(!mayQueue||busy.current)return;
+    const generation=fence.current;
+    const fingerprint=JSON.stringify([tenantId,principalId,interviewId,revision,connection.connection_id,connection.revision]);
+    if(command.current?.fingerprint!==fingerprint){
+      if(!globalThis.crypto?.randomUUID){setMessage('Secure command identity unavailable.');return;}
+      command.current={fingerprint,key:globalThis.crypto.randomUUID()};
+    }
+    busy.current=true;setWorking(true);setMessage('');
+    try{
+      const receipt=await queueHiringInterviewCalendarEvent(candidateId,interviewId,revision,connection,tenantId,command.current.key);
+      if(generation!==fence.current)return;
+      await read();
+      // readback is independently loaded; never derive green status from POST.
+      if(generation+1===fence.current)setMessage('Calendar creation intent recorded. Check provider status for execution evidence.');
+    }catch(error){
+      if(generation===fence.current)setMessage(error?.response?.status===403
+        ?'EOS denied calendar creation for this capacity.'
+        :error?.response?.status===409
+          ?'Calendar source conflict. Refresh status; existing jobs require reconciliation.'
+          :'Calendar creation could not be confirmed. Refresh before retrying.');
+    }finally{busy.current=false;setWorking(false);}
+  };
   const calendarException=['DENIED','UNAVAILABLE','STALE'].includes(state.status)
     || state.items.some(item=>item.status==='UNCERTAIN');
   const calendarTone=calendarException
@@ -63,17 +113,14 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
       : {bg:'#fffbeb',border:'#a16207',ink:'#713f12'};
   return <section aria-label="Calendar provider verification"
     data-wilsy-calendar-tone={calendarException?'exception':providerVerified?'verified':'pending'}
-    style={{marginTop:10,border:'1px solid '+calendarTone.border,
-      background:calendarTone.bg,color:calendarTone.ink,
-      WebkitTextFillColor:calendarTone.ink,borderRadius:9,padding:12,
-      display:'grid',gap:8}}>
+    style={{marginTop:8,color:'#334155',display:'grid',gap:8}}>
     <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}>
       <strong style={{fontSize:14,color:calendarTone.ink,WebkitTextFillColor:calendarTone.ink}}>
         {calendarException?'Calendar synchronization needs attention'
           :providerVerified?'Calendar provider event verified'
           :'Calendar event not yet verified'}
       </strong>
-      <button type="button" onClick={read} disabled={state.status==='PENDING'}
+      <button type="button" onClick={read} disabled={state.status==='PENDING'||working}
         style={{background:'#fff',color:'#173c70',border:'1px solid #9eb4cd',
           borderRadius:7,padding:'7px 11px',minHeight:36,fontSize:12,fontWeight:750}}>
         {state.status==='PENDING'?'Verifying…':'Refresh calendar status'}
@@ -89,10 +136,9 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     : state.status==='PENDING' ? <p role="status" style={{color:'#475569',fontSize:13}}>
       Checking authorized calendar event custody…</p>
     : state.items.length===0 ? <p role="status" style={{color:'#475569',fontSize:13}}>
-      No calendar provider event is recorded. The EOS interview schedule is not a
-      provider calendar invitation; verify the provider connection separately.</p>
+      No provider event is recorded. Connect an authorized calendar, then queue creation.</p>
     : state.items.map(item=>{
-      const tone=palette[item.status];
+      const tone=palette[item.status]||{bg:'#fee2e2',ink:'#991b1b',label:'Unrecognized provider state'};
       return <div key={item.job_id} style={{display:'flex',alignItems:'center',gap:9,
         flexWrap:'wrap',paddingTop:8,borderTop:'1px solid #dbe4f0'}}>
         <span style={{background:tone.bg,color:tone.ink,borderRadius:7,padding:'5px 9px',
@@ -100,6 +146,33 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
         <span style={{color:'#415a77',fontSize:12}}>{item.provider} · interview revision {item.interview_revision}</span>
       </div>;
     })}
+    {canSchedule&&state.status==='VERIFIED'&&state.items.length===0&&!state.hasMore&&
+      <div style={{display:'grid',gap:7}}>
+        {connectionState==='VERIFIED'&&connections.length===0&&
+          <span data-wilsy-status-family="attention" style={{fontSize:12,color:'var(--wilsy-status-attention-text,#92400e)'}}>Connect your calendar to create the event.</span>}
+        {['DENIED','UNAVAILABLE'].includes(connectionState)&&
+          <span role="alert" style={{fontSize:12,color:'var(--wilsy-status-danger-text,#991b1b)'}}>Calendar connections could not be verified.</span>}
+        <button type="button" onClick={()=>setShowEnrollment(v=>!v)} aria-expanded={showEnrollment}
+          style={{justifySelf:'start',minHeight:36,border:'1px solid #9eb4cd',borderRadius:7,padding:'7px 11px',background:'#fff',color:'#173c70'}}>
+          {showEnrollment?'Close calendar connections':'Connect or manage calendar'}
+        </button>
+        {showEnrollment&&<HrCalendarConnectionEnrollment tenantId={tenantId} principalId={principalId}/>}
+        {connectionState==='VERIFIED'&&connections.length>0&&
+          <label style={{fontSize:12}}>Calendar for this interview
+            <select aria-label="Calendar for this interview" value={selected} disabled={working}
+              onChange={e=>setSelected(e.target.value)} style={{display:'block',minHeight:36,maxWidth:'100%'}}>
+              <option value="">Select an authorized calendar</option>
+              {connections.map(row=><option key={row.connection_id} value={row.connection_id}>{row.provider==='GOOGLE'?'Google Calendar':'Microsoft Outlook'} · {row.connection_id.slice(-8)}</option>)}
+            </select>
+          </label>}
+        {connections.length>0&&<button type="button" disabled={!mayQueue} onClick={queue}
+          style={{justifySelf:'start',minHeight:36,borderRadius:7,padding:'7px 11px',background:mayQueue?'#174078':'#e2e8f0',color:mayQueue?'#fff':'#334155'}}>
+          {working?'Recording intent…':'Create calendar event'}
+        </button>}
+        {message&&<p role="status" style={{fontSize:12,margin:0}}>{message}</p>}
+      </div>}
+    {state.status==='VERIFIED'&&state.items.length>0&&!currentItems.length&&
+      <p role="status" style={{fontSize:12,color:'var(--wilsy-status-attention-text,#92400e)'}}>Earlier revision has calendar custody. Reconcile it before creating another event.</p>}
     {state.status==='VERIFIED' && state.hasMore &&
       <p style={{fontSize:12,color:'#475569'}}>More historical calendar jobs exist; this view shows the latest 20.</p>}
     <small style={{fontSize:12,color:'#51647d'}}>
@@ -108,7 +181,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
+ * VERSION: v1.2.0-CALENDAR-EXECUTION-WORKSPACE
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.
