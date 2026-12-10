@@ -72,8 +72,16 @@ def stage_employee_identity_binding(*, current: Any, events: Any, database: Any,
         raise StagedEmployeeBindingError("STAGED_EMPLOYEE_BINDING_TIME_INVALID")
     enrollment=database[ENROLLMENTS].find_one({"tenant_id":tenant,"candidate_id":candidate,
         "principal_id":principal,"role":"CANDIDATE","state":"ACTIVE","approval_state":"APPROVED",
-        "revoked_at":None,"valid_until":{"$gt":instant}},session=session)
-    if not isinstance(enrollment,dict):
+        "revoked_at":None,"valid_from":{"$lte":instant},"valid_until":{"$gt":instant}},session=session)
+    if (not isinstance(enrollment,dict)
+        or not isinstance(enrollment.get("enrolled_by_principal_id"),str)
+        or not isinstance(enrollment.get("approved_by_principal_id"),str)
+        or enrollment["enrolled_by_principal_id"]==enrollment["approved_by_principal_id"]
+        or principal in {enrollment["enrolled_by_principal_id"],enrollment["approved_by_principal_id"]}
+        or not isinstance(enrollment.get("subject_binding_sha3_512"),str)
+        or not re.fullmatch(r"[0-9a-f]{128}",enrollment["subject_binding_sha3_512"])
+        or not isinstance(enrollment.get("enrollment_evidence_sha3_512"),str)
+        or not re.fullmatch(r"[0-9a-f]{128}",enrollment["enrollment_evidence_sha3_512"])):
         raise StagedEmployeeBindingError("STAGED_EMPLOYEE_BINDING_CANDIDATE_ENROLLMENT_NOT_CURRENT")
     principal_authority=PrincipalAuthorityRepository.get(principal,database["principal_authorities"],session=session)
     membership=TenantMembershipRepository.resolve(principal,tenant,database["tenant_memberships"],session=session)
@@ -120,8 +128,17 @@ def verify_staged_employee_identity_binding(*, current: Any, events: Any, databa
     membership=TenantMembershipRepository.resolve(row["principal_id"],tenant,database["tenant_memberships"],session=session)
     enrollment=database[ENROLLMENTS].find_one({"tenant_id":tenant,"candidate_id":row["candidate_id"],
         "principal_id":row["principal_id"],"role":"CANDIDATE","state":"ACTIVE","approval_state":"APPROVED",
-        "revoked_at":None,"valid_until":{"$gt":instant}},session=session)
-    if principal.status is not PrincipalStatus.ACTIVE or membership.status is not TenantMembershipStatus.ACTIVE or not isinstance(enrollment,dict):
+        "revoked_at":None,"valid_from":{"$lte":instant},"valid_until":{"$gt":instant}},session=session)
+    if (principal.status is not PrincipalStatus.ACTIVE or membership.status is not TenantMembershipStatus.ACTIVE
+        or not isinstance(enrollment,dict)
+        or not isinstance(enrollment.get("enrolled_by_principal_id"),str)
+        or not isinstance(enrollment.get("approved_by_principal_id"),str)
+        or enrollment["enrolled_by_principal_id"]==enrollment["approved_by_principal_id"]
+        or row["principal_id"] in {enrollment["enrolled_by_principal_id"],enrollment["approved_by_principal_id"]}
+        or not isinstance(enrollment.get("subject_binding_sha3_512"),str)
+        or not re.fullmatch(r"[0-9a-f]{128}",enrollment["subject_binding_sha3_512"])
+        or not isinstance(enrollment.get("enrollment_evidence_sha3_512"),str)
+        or not re.fullmatch(r"[0-9a-f]{128}",enrollment["enrollment_evidence_sha3_512"])):
         raise StagedEmployeeBindingError("STAGED_EMPLOYEE_BINDING_SUBJECT_NOT_CURRENT")
     evidence=database[EVIDENCE].find_one({"tenant_id":tenant,"employee_id":employee,
         "principal_id":row["principal_id"],"evidence_reference":row["evidence_reference"],"status":"VERIFIED"},
