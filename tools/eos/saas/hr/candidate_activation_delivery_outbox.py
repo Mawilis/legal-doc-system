@@ -15,6 +15,7 @@ FINANCIAL EXECUTION AUTHORITY: None.
 """
 from __future__ import annotations
 import base64, hashlib, json, os, re
+from hashlib import sha3_256
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
@@ -94,9 +95,10 @@ class CandidateActivationDeliveryOutbox:
         except CandidateActivationOutboxError: raise
         except Exception as error: raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_KMS_ENCRYPT_FAILED") from error
         outbox_id="HRA-"+uuid4().hex.upper()
+        correlation_id=sha3_256((tenant+"|"+candidate+"|"+outbox_id).encode()).hexdigest()[:32]
         now=datetime.now(timezone.utc)
         row={"outbox_id":outbox_id,"tenant_id":tenant,"candidate_id":candidate,"principal_id":principal,
-             "challenge_digest":digest,"kms_key_id":self.key_id,
+             "correlation_id":correlation_id,"challenge_digest":digest,"kms_key_id":self.key_id,
              "ciphertext_base64":base64.b64encode(bytes(ciphertext)).decode("ascii"),
              "encryption_context":context,"expires_at":expires_at.astimezone(timezone.utc),
              "state":"PENDING_DISPATCH","created_at":now,"dispatched_at":None,
@@ -138,6 +140,56 @@ class CandidateActivationDeliveryOutbox:
                 "outbox_id":row["outbox_id"],"state":"IN_FLIGHT","worker_id":worker,
                 "lease_expires_at":row["lease_expires_at"],
                 "challenge_token":token,"expires_at":row["expires_at"].isoformat()}
+
+    def read_by_correlation(self, *, tenant_id: str, correlation_id: str, session: Any) -> dict[str, Any] | None:
+        _tx(session); tenant=_ident(tenant_id,"TENANT")
+        if not isinstance(correlation_id,str) or re.fullmatch(r"[0-9a-f]{32}",correlation_id) is None:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_CORRELATION_INVALID")
+        row=self.current.find_one({"tenant_id":tenant,"correlation_id":correlation_id},session=session)
+        return {k:v for k,v in row.items() if k!="_id" and k!="ciphertext_base64"} if isinstance(row,dict) else None
+
+    def provider_delivery_event(self, *, tenant_id: str, outbox_id: str,
+        provider_message_id: str, outcome: str, event_id: str,
+        now: datetime, session: Any) -> dict[str, Any]:
+        _tx(session); tenant=_ident(tenant_id,"TENANT"); oid=_ident(outbox_id,"ID")
+        if outcome not in {"DELIVERED","BOUNCED","COMPLAINED"}:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_DELIVERY_OUTCOME_INVALID")
+        if not isinstance(provider_message_id,str) or not 4<=len(provider_message_id)<=255:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_PROVIDER_REFERENCE_INVALID")
+        event_key=_ident(event_id,"EVENT_ID")
+        if not isinstance(now,datetime) or now.tzinfo is None or now.utcoffset() is None:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_DELIVERY_TIME_INVALID")
+        prior=self.events.find_one({"tenant_id":tenant,"event_id":"SES:"+event_key},session=session)
+        if isinstance(prior,dict):
+            if (prior.get("outbox_id")!=oid or prior.get("provider_message_id")!=provider_message_id
+                or prior.get("outcome")!=outcome):
+                raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_DELIVERY_EVENT_DIVERGENT_REPLAY")
+            current=self.current.find_one({"tenant_id":tenant,"outbox_id":oid},session=session)
+            if not isinstance(current,dict): raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_NOT_FOUND")
+            return {k:v for k,v in current.items() if k!="_id" and k!="ciphertext_base64"}
+        current=self.current.find_one({"tenant_id":tenant,"outbox_id":oid,
+            "provider_message_id":provider_message_id,
+            "state":{"$in":["PROVIDER_ACCEPTED","DELIVERED","BOUNCED","COMPLAINED"]}},session=session)
+        if not isinstance(current,dict): raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_DELIVERY_SOURCE_NOT_ADMITTED")
+        state=current["state"]
+        if state in {"BOUNCED","COMPLAINED"} and state!=outcome:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_DELIVERY_FINAL_STATE_CONFLICT")
+        if state=="DELIVERED" and outcome=="BOUNCED":
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_DELIVERY_FINAL_STATE_CONFLICT")
+        next_state="COMPLAINED" if outcome=="COMPLAINED" else state if state in {"DELIVERED","BOUNCED","COMPLAINED"} else outcome
+        stamp=now.astimezone(timezone.utc)
+        fields={"state":next_state,"last_delivery_event_at":stamp}
+        if outcome=="DELIVERED": fields["recipient_delivered_at"]=stamp
+        if outcome=="BOUNCED": fields["recipient_bounced_at"]=stamp
+        if outcome=="COMPLAINED": fields["recipient_complained_at"]=stamp
+        updated=self.current.find_one_and_update({"_id":current["_id"],"provider_message_id":provider_message_id,
+            "state":state},{"$set":fields},return_document=ReturnDocument.AFTER,session=session)
+        if not isinstance(updated,dict): raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_DELIVERY_STATE_CONFLICT")
+        self.events.insert_one({"tenant_id":tenant,"event_id":"SES:"+event_key,
+            "outbox_id":oid,"candidate_id":current["candidate_id"],"principal_id":current["principal_id"],
+            "provider_message_id":provider_message_id,"outcome":outcome,
+            "occurred_at":stamp},session=session)
+        return {k:v for k,v in updated.items() if k!="_id" and k!="ciphertext_base64"}
 
     def mark_provider_accepted(self, *, outbox_id: str, tenant_id: str,
                                worker_id: str, provider_message_id: str, session: Any) -> None:
