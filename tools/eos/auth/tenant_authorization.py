@@ -624,6 +624,10 @@ _BINDINGS = MappingProxyType({
         "platform_employer:headcount_requisition:decide",
     "platform_employer_employee_admission_create":
         "platform_employer:employee_admission:create",
+    "platform_employer_candidate_capacity_propose":
+        "platform_employer:candidate_capacity:propose",
+    "platform_employer_candidate_capacity_decide":
+        "platform_employer:candidate_capacity:decide",
     "platform_employer_organization_read":
         "platform_employer:organization:read",
     "platform_employer_organization_create":
