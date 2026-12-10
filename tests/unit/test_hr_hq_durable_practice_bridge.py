@@ -165,7 +165,7 @@ def test_reauthentication_recovers_same_company_without_start_or_stop(monkeypatc
         role = client.get(bridge.PREFIX + "/session/hr_manager", headers={**headers, "Authorization":new_token})
         assert role.status_code == 200 and role.json()["origin"] == origin
         assert role.json()["token"] == renewed_actor_token
-        assert bridge.CANONICAL_SESSION + "hr_manager" in calls
+        assert bridge.CANONICAL_SESSION + "hr_manager/renew" in calls
 
 
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
