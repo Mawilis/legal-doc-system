@@ -1776,7 +1776,7 @@ def test_l8_6a_queue_read_binding_is_exact_and_sheriff_only() -> None:
 def test_m14_evidence_bindings_are_exact_and_unique() -> None:
     """Both evidence operations resolve only through their immutable exact pairs."""
 
-    assert ta.VERSION == "v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING"
+    assert ta.VERSION == "v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS"
     assert ta._BINDINGS["wilsy_ai_usage_capacity_read"] == (
         "wilsy_ai:usage_capacity:read"
     )
@@ -3163,7 +3163,6 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             "platform_employer_organization_read",
             "platform_employer_organization_create",
             "platform_employer_hiring_candidate_read",
-            "platform_employer_interview_calendar_read",
             "platform_employer_hiring_candidate_profile_read",
             "platform_employer_hiring_candidate_create",
             "platform_employer_hiring_candidate_transition",
@@ -3177,6 +3176,7 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             "platform_employer_hiring_offer_send",
         },
         "tenant_hr_director": {
+            "platform_employer_interview_calendar_read",
             "platform_employer_employee_directory_read",
             "platform_employer_headcount_requisition_read",
             "platform_employer_headcount_requisition_decide",
