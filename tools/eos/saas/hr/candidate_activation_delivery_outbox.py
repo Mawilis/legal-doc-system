@@ -124,6 +124,8 @@ class CandidateActivationDeliveryOutbox:
         if hashlib.sha3_512(token.encode()).hexdigest()!=row["challenge_digest"]:
             raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_CHALLENGE_DIGEST_MISMATCH")
         return {"tenant_id":tenant,"candidate_id":row["candidate_id"],"principal_id":row["principal_id"],
+                "outbox_id":row["outbox_id"],"state":"IN_FLIGHT","worker_id":worker,
+                "lease_expires_at":row["lease_expires_at"],
                 "challenge_token":token,"expires_at":row["expires_at"].isoformat()}
 
     def mark_provider_accepted(self, *, outbox_id: str, tenant_id: str,
