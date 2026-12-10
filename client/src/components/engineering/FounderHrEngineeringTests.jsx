@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL
- * CHANGELOG: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL sends durable-company session refresh through the explicit POST renewal command after Founder refresh; legacy session reads remain read-only.
+ * VERSION: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL
+ * CHANGELOG: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL shares one in-flight renewal across React effect replay for the same company, role and refresh generation, preventing duplicate credential rotations and out-of-order iframe tokens.\n * CHANGELOG: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL sends durable-company session refresh through the explicit POST renewal command after Founder refresh; legacy session reads remain read-only.
  * CHANGELOG: v1.4.5-PRACTICE-SESSION-REFRESH re-requests the exact selected HR actor session after every successful company status refresh, including explicit Founder refresh, without starting or stopping the company.
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
@@ -103,6 +103,7 @@ export default function FounderHrEngineeringTests() {
   const [practiceChecked,setPracticeChecked] = useState(false);
   const practiceRefreshInFlight = useRef(false);
   const practiceCommandInFlight = useRef(false);
+  const practiceSessionRequestInFlight = useRef(null);
   const [practiceError,setPracticeError] = useState('');
   const frameRef = useRef(null);
   const [bridge,setBridge] = useState(null);
@@ -267,10 +268,24 @@ export default function FounderHrEngineeringTests() {
     if (practice.status !== 'READY' || !practice.origin || (companyMode === 'durable' && !bridgeConfig)) return undefined;
     let cancelled = false;
     setPracticeSession(null);
-    const sessionRequest = companyMode === 'durable'
-      ? api.post(companyRoute+'/session/'+practiceRole+'/renew', {}, bridgeConfig || {})
-      : api.get(companyRoute+'/session/'+practiceRole, bridgeConfig || {});
-    sessionRequest.then(({data})=>{
+    const requestKey = [
+      companyMode, companyRoute, practiceRole, practiceSessionGeneration,
+      bridgeConfig?.origin || '', bridgeConfig?.nonce || '',
+    ].join('|');
+    let pending = practiceSessionRequestInFlight.current;
+    if (!pending || pending.key !== requestKey) {
+      const request = companyMode === 'durable'
+        ? api.post(companyRoute+'/session/'+practiceRole+'/renew', {}, bridgeConfig || {})
+        : api.get(companyRoute+'/session/'+practiceRole, bridgeConfig || {});
+      const promise = request.finally(() => {
+        if (practiceSessionRequestInFlight.current?.promise === promise) {
+          practiceSessionRequestInFlight.current = null;
+        }
+      });
+      pending = {key:requestKey, promise};
+      practiceSessionRequestInFlight.current = pending;
+    }
+    pending.promise.then(({data})=>{
       if(!cancelled && data?.origin===practice.origin &&
          data?.role===practiceRole && data?.production_certified===false &&
          typeof data?.token==='string'){
@@ -475,7 +490,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL
+ * VERSION: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Exact selected isolated company; no real business writes.
  * FAIL-CLOSED POSTURE: Missing bridge, instance, origin or authority denies handoff.
