@@ -560,6 +560,9 @@ def test_permission_canon_properties() -> None:
         assert not metadata.financial_execution_capable
         assert not metadata.authorizes_by_itself
 
+    assert set(get_roles_granting_permission("hr:interview_calendar:read")) == {"HR_MANAGER", "HR_DIRECTOR"}
+    assert set(get_roles_granting_permission("hr:interview_calendar:manage")) == {"HR_MANAGER"}
+
     for permission_id in tenant:
         metadata = permission_metadata(
             permission_id
@@ -1297,6 +1300,8 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
         "platform_employer:headcount_requisition:create": {"HR_MANAGER"},
         "platform_employer:headcount_requisition:decide": {"HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:hiring_candidate:read": {"HR_MANAGER", "HR_DIRECTOR"},
+        "platform_employer:interview_calendar:read": {"HR_MANAGER", "HR_DIRECTOR"},
+        "platform_employer:interview_calendar:manage": {"HR_MANAGER"},
         "platform_employer:hiring_candidate:profile_read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:hiring_candidate:create": {"HR_MANAGER"},
         "platform_employer:hiring_candidate:transition": {"HR_MANAGER"},
@@ -1313,6 +1318,7 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
         "platform_employer:corporate_evidence:upload": {"TENANT_OWNER"},
         "platform_employer:corporate_evidence:review": {"PLATFORM_CORPORATE_EVIDENCE_REVIEWER"},
     }
+    assert len(expected_role_sets) == 26
     assert set(expected_role_sets) == set(PLATFORM_EMPLOYER_PERMISSIONS)
     for permission, expected_roles in expected_role_sets.items():
         actual_roles = {
