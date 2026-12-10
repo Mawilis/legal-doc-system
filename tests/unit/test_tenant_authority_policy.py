@@ -5,7 +5,8 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authority Policy Certification.
-VERSION: v1.24.0-OWNER-AGGREGATE-ELIGIBILITY-CERT
+CHANGELOG: v1.25.0-HR21-CALENDAR-ELIGIBILITY-CERT certifies least-privilege Google calendar permission metadata, HR capacity eligibility and role grants.
+VERSION: v1.25.0-HR21-CALENDAR-ELIGIBILITY-CERT
 AUTHORITY: Pure policy-canon certification only.
 EPITOME: Proves immutable tenant eligibility, WILSY AI usage-capacity and
 billing-intelligence evidence-read eligibility, WILSY platform-employer
@@ -13,11 +14,11 @@ role separation, and non-authority boundaries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.24.0-OWNER-AGGREGATE-ELIGIBILITY-CERT certifies the new exact Owner aggregate-only read and preserves prior directory denials.
+CHANGELOG: v1.25.0-HR21-CALENDAR-ELIGIBILITY-CERT certifies the new exact Owner aggregate-only read and preserves prior directory denials.
 HISTORICAL CHANGELOG: v1.23.0-PROTECTED-NAME-CAPACITY-CERT pins exact protected-name employer and HR operations, current source provenance, and denial for every unrelated capacity.
 HISTORICAL CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-ELIGIBILITY-CONTRACT pin current source-role operation policy version; tests preserve deny-by-default semantics and require exact current source contracts.
 HISTORICAL CHANGELOG: v1.21.0-P0-CANONICAL-MODULE-ELIGIBILITY-VERSION established the previous certified static/transport baseline.
-HISTORICAL CHANGELOG: v1.24.0-OWNER-AGGREGATE-ELIGIBILITY-CERT certifies separate CRM reassignment operation eligibility only for owner/admin/manager capacities, with auditor and unrelated workforce roles denied; this does not confer role assignment or actual permission.
+HISTORICAL CHANGELOG: v1.25.0-HR21-CALENDAR-ELIGIBILITY-CERT certifies separate CRM reassignment operation eligibility only for owner/admin/manager capacities, with auditor and unrelated workforce roles denied; this does not confer role assignment or actual permission.
 HISTORICAL CHANGELOG: v1.19.1-FULL-TENANT-ROLE-COUNT-CERT aligns total with the exact closed role set, 102 HR roles, explicit POS operator and non-HR roles; preserve exact-set equality and all privilege denials.
 HISTORICAL CHANGELOG: v1.19.0-FINANCE-PARTICIPANT-ELIGIBILITY-CERT certifies current Finance Controller composition and the 102-role closed catalogue; keeps participant/Owner boundary and exact current IAM eligibility rules.
 HISTORICAL CHANGELOG: v1.18.0-HR16-CORPORATE-ELIGIBILITY-CERT certifies three separately scoped CIPC documentary operations and HR Director/Owner eligibility without creating IAM assignments.
@@ -1187,7 +1188,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
 
 
 # ARTIFACT: tests/unit/test_tenant_authority_policy.py
-# VERSION: v1.24.0-OWNER-AGGREGATE-ELIGIBILITY-CERT
+# VERSION: v1.25.0-HR21-CALENDAR-ELIGIBILITY-CERT
 # AUTHORITY BOUNDARY: certification of policy facts only; no role or permission assignment
 # TENANT POSTURE: Projects business eligibility is owner-capacity only and remains conjunctive with tenant-scoped assignment, membership and entitlement
 # FAIL-CLOSED POSTURE: every non-owner business capacity remains denied; eligibility alone creates no IAM assignment or entitlement
