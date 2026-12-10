@@ -102,10 +102,11 @@ class InterviewCalendarEventWorker:
         role_path=self._role_arn.split(":role/",1)[1]
         arn=identity.get("Arn") if isinstance(identity,Mapping) else None
         kms_region=getattr(getattr(self._kms,"meta",None),"region_name",None)
+        sts_region=getattr(getattr(self._sts,"meta",None),"region_name",None)
         if (not isinstance(identity,Mapping) or identity.get("Account")!=account
             or not isinstance(arn,str)
             or not arn.startswith(f"arn:aws:sts::{account}:assumed-role/{role_path}/")
-            or kms_region!=self._region):
+            or kms_region!=self._region or sts_region!=self._region):
             raise CalendarWorkerError("CALENDAR_WORKER_IAM_REGION_DENIED")
         return arn
 
