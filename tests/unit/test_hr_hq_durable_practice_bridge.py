@@ -78,7 +78,7 @@ def test_descriptor_requires_source_and_protected_identity_route(tmp_path):
                   "screening_entry":{"candidate_id":"CND-"+"A"*32,"requisition_id":"REQ-"+"B"*24,
                       "stage":"SCREENING","revision":2,"application_evidence_verified":True,
                       "protected_identity_verified":True,"screening_decision_recorded":False},
-                  "origin":"http://127.0.0.1:65433", "eos_origin":"http://127.0.0.1:9095", "renewal_secret":"e"*64, "tenant_id":"browser-tenant-"+"b"*32,
+                  "origin":"http://127.0.0.1:65433", "tenant_id":"browser-tenant-"+"b"*32,
                   "actors":{role:{"access_token":"c"*80+role,"principal_id":role}
                             for role in bridge.ROLES}}
     path.write_text(json.dumps(descriptor))
@@ -128,63 +128,130 @@ def test_http_bridge_denies_without_instance_and_owner_authorization(monkeypatch
         assert client.get(bridge.PREFIX, headers=headers).headers["cache-control"] == "no-store"
 
 
-def test_reauthentication_recovers_same_company_without_start_or_stop(monkeypatch):
+def test_reauthentication_recovers_same_company_and_renews_child_actor_without_restart(monkeypatch):
     nonce = "f" * 64
     old_token = "Bearer " + "a" * 80
     new_token = "Bearer " + "b" * 80
     origin = "http://127.0.0.1:65433"
     state = {"status": "READY", "origin": origin, "production_certified": False}
     descriptor = {
-        "origin":origin, "eos_origin":"http://127.0.0.1:9095",
-        "renewal_secret":"e"*64, "tenant_id":"browser-tenant-"+"b"*32,
-        "source_revision":"a"*40,
-        "actors":{"hr_manager":{"access_token":"c"*80,"principal_id":"hr-manager-principal"}},
+        "origin": origin, "tenant_id": "browser-tenant-" + "b" * 32,
+        "source_revision": "a" * 40,
+        "actors": {"hr_manager": {"access_token": "c" * 80, "principal_id": "hr-manager-principal"}},
     }
+    renewals = []
     def no_mutation():
         pytest.fail("Reauthentication must not start or stop company")
-    practice = SimpleNamespace(state=lambda: (state, descriptor), start=no_mutation, stop=no_mutation)
+    def renew_session(role, current):
+        renewals.append((role, current))
+        return "d" * 80
+    practice = SimpleNamespace(
+        state=lambda: (state, descriptor),
+        renew_session=renew_session,
+        start=no_mutation,
+        stop=no_mutation,
+    )
     class Result(io.BytesIO):
         status = 200
-    renewed_actor_token = "d" * 80
     calls = []
     def open_request(probe, timeout):
         calls.append(probe.full_url)
         if probe.get_header("Authorization") != new_token:
             raise HTTPError(bridge.CANONICAL, 401, "expired", {}, None)
-        if probe.full_url == bridge.CANONICAL:
-            return Result(b'{"catalog":[],"job":{},"production_certified":false}')
-        internal_url = descriptor["eos_origin"] + "/api/engineering/local-tests/hr-company/session/hr_manager/renew-internal"
-        if probe.full_url == internal_url:
-            assert probe.get_method() == "POST"
-            assert probe.data == b"{}"
-            timestamp = probe.get_header("X-wilsy-hr-renewal-timestamp")
-            nonce = probe.get_header("X-wilsy-hr-renewal-nonce")
-            message = "\\n".join((
-                "WILSY-HR-PRACTICE-SESSION-RENEWAL/V1", "hr_manager",
-                descriptor["tenant_id"], "hr-manager-principal",
-                descriptor["source_revision"], timestamp, nonce,
-            ))
-            expected = bridge.hmac.new(bytes.fromhex(descriptor["renewal_secret"]),
-                message.encode("utf-8"), bridge.hashlib.sha256).hexdigest()
-            assert probe.get_header("X-wilsy-hr-renewal-signature") == expected
-            return Result(json.dumps({
-                "role":"hr_manager", "origin":origin,
-                "token":renewed_actor_token, "production_certified":False,
-            }).encode())
-        raise AssertionError("unexpected canonical bridge path")
+        assert probe.full_url == bridge.CANONICAL
+        return Result(b'{"catalog":[],"job":{},"production_certified":false}')
     monkeypatch.setattr(bridge, "build_opener", lambda *args: SimpleNamespace(open=open_request))
     headers = {"X-Wilsy-HQ-Bridge": nonce, "Origin": bridge.ORIGIN, "X-Tenant-ID": "synthetic-tenant"}
-    # TestClient's peer must match the bridge's real loopback trust boundary.
     with TestClient(bridge.build_app(practice, nonce), client=("127.0.0.1", 54321)) as client:
-        rejected = client.get(bridge.PREFIX, headers={**headers, "Authorization":old_token})
+        rejected = client.get(bridge.PREFIX, headers={**headers, "Authorization": old_token})
         assert rejected.status_code == 401
         assert rejected.json()["detail"] == "HQ_BRIDGE_CANONICAL_SESSION_REQUIRED"
-        recovered = client.get(bridge.PREFIX, headers={**headers, "Authorization":new_token})
+        recovered = client.get(bridge.PREFIX, headers={**headers, "Authorization": new_token})
         assert recovered.status_code == 200 and recovered.json() == state
-        role = client.get(bridge.PREFIX + "/session/hr_manager", headers={**headers, "Authorization":new_token})
+        role = client.get(bridge.PREFIX + "/session/hr_manager", headers={**headers, "Authorization": new_token})
         assert role.status_code == 200 and role.json()["origin"] == origin
-        assert role.json()["token"] == renewed_actor_token
-        assert descriptor["eos_origin"] + "/api/engineering/local-tests/hr-company/session/hr_manager/renew-internal" in calls
+        assert role.json()["token"] == "d" * 80
+        assert len(renewals) == 1 and renewals[0] == ("hr_manager", descriptor)
+        assert len(calls) == 3 and all(call == bridge.CANONICAL for call in calls)
+
+
+def test_child_session_renewal_uses_exact_child_eos_process_environment(monkeypatch, tmp_path):
+    import sys
+
+    descriptor_path = tmp_path / "wilsy-hr-practice-existing.json"
+    descriptor_path.write_text("{}", encoding="utf-8")
+    tenant = "browser-tenant-" + "e" * 32
+    principal = "hr-manager-principal"
+    revision = "f" * 40
+    data = {
+        "tenant_id": tenant, "source_revision": revision,
+        "actors": {"hr_manager": {"principal_id": principal, "access_token": "old-" + "x" * 80}},
+    }
+    child_env = {
+        "WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE": str(descriptor_path),
+        "WILSY_ENGINEERING_MANAGED_HR": "1",
+        "WILSY_ENGINEERING_TEST_MODE": "isolated",
+        "WILSY_ENV": "test", "ENV": "test",
+        "WILSY_ENGINEERING_SOURCE_REVISION": revision,
+        "WILSY_JWT_SECRET": "synthetic-child-secret",
+        "AWS_EC2_METADATA_DISABLED": "true",
+        "AWS_SHARED_CREDENTIALS_FILE": os.devnull,
+        "AWS_CONFIG_FILE": os.devnull,
+        "MONGODB_URI": "mongodb://127.0.0.1:27019/wilsy_l8_8m_r3_engineering_" + "a" * 20,
+    }
+    class ChildProcess:
+        pid = 101
+        def cmdline(self):
+            return ["python", "-m", "uvicorn", "tools.eos.api.server:app", "--port", "55555"]
+        def environ(self):
+            return child_env
+        def exe(self):
+            return sys.executable
+    monkeypatch.setitem(sys.modules, "psutil", SimpleNamespace(
+        process_iter=lambda: [ChildProcess()],
+        NoSuchProcess=type("NoSuchProcess", (Exception,), {}),
+        AccessDenied=type("AccessDenied", (Exception,), {}),
+    ))
+    captured = {}
+    token = "renewed-child-session-" + "z" * 70
+    def run(args, **kwargs):
+        captured["args"] = args
+        captured["env"] = kwargs["env"]
+        return SimpleNamespace(returncode=0, stdout=json.dumps({
+            "role": "hr_manager", "tenant_id": tenant,
+            "principal_id": principal, "token": token,
+        }))
+    monkeypatch.setattr(bridge.subprocess, "run", run)
+    result = bridge.renew_child_practice_session(descriptor_path, data, "hr_manager")
+    assert result == token
+    assert captured["args"][0] == sys.executable
+    assert captured["args"][1].endswith("tools/eos/engineering/hr_practice_session_renewal.py")
+    assert captured["args"][2:] == ["hr_manager", tenant, principal, str(descriptor_path)]
+    assert captured["env"] is child_env
+
+
+def test_descriptor_session_persistence_is_atomic_and_compare_and_swap(tmp_path):
+    revision = "a" * 40
+    path = tmp_path / "descriptor.json"
+    descriptor = {
+        "schema":"WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1",
+        "scope":"DISPOSABLE_HR_BUSINESS_ONLY", "source_revision":revision,
+        "protected_identity_route_verified":True, "production_certified":False,
+        "screening_entry":{"candidate_id":"CND-"+"A"*32,"requisition_id":"REQ-"+"B"*24,
+            "stage":"SCREENING","revision":2,"application_evidence_verified":True,
+            "protected_identity_verified":True,"screening_decision_recorded":False},
+        "origin":"http://127.0.0.1:65433", "tenant_id":"browser-tenant-"+"b"*32,
+        "actors":{role:{"access_token":"c"*80+role,"principal_id":role}
+                  for role in bridge.ROLES},
+    }
+    path.write_text(json.dumps(descriptor), encoding="utf-8")
+    path.chmod(0o600)
+    bridge.persist_descriptor_session(path, descriptor, "hr_manager", "renewed-token-" + "z" * 80)
+    persisted = json.loads(path.read_text(encoding="utf-8"))
+    assert persisted["actors"]["hr_manager"]["access_token"] == "renewed-token-" + "z" * 80
+    assert persisted["actors"]["hr_director"] == descriptor["actors"]["hr_director"]
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert not list(tmp_path.glob("wilsy-hr-practice-renew-*"))
 
 
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
