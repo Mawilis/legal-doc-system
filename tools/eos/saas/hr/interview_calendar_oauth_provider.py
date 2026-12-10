@@ -50,8 +50,8 @@ _ENDPOINTS = {
     "GOOGLE": (
         "https://accounts.google.com/o/oauth2/v2/auth",
         "https://oauth2.googleapis.com/token",
-        ("https://www.googleapis.com/auth/calendar.events",
-         "https://www.googleapis.com/auth/calendar.freebusy"),
+        ("https://www.googleapis.com/auth/calendar.events.owned",
+         "https://www.googleapis.com/auth/calendar.events.freebusy"),
     ),
     "MICROSOFT": (
         "https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize",
