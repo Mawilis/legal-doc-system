@@ -122,3 +122,61 @@ def test_empty_calendar_queue_is_a_verified_noop_after_worker_iam():
     result = make_worker(sts=sts, database=Database()).process_next()
     assert result == {"status": "EMPTY", "provider_verified": False}
     assert sts.calls == 1
+
+
+def test_runtime_assumes_only_dedicated_calendar_role_and_builds_regional_clients(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from tools.eos.runtime import hr21_calendar_worker_service as service
+
+    expiration = datetime.now(timezone.utc) + timedelta(minutes=15)
+    calls = []
+
+    class FakeSession:
+        def __init__(self, **kwargs):
+            calls.append(("session", kwargs))
+
+        def client(self, name, region_name):
+            calls.append(("client", name, region_name))
+            return (name, region_name)
+
+    class FakeSTS:
+        def assume_role(self, **kwargs):
+            calls.append(("assume", kwargs))
+            return {"Credentials": {
+                "AccessKeyId": "synthetic-access",
+                "SecretAccessKey": "synthetic-secret",
+                "SessionToken": "synthetic-session",
+                "Expiration": expiration,
+            }}
+
+    monkeypatch.setattr(service.boto3, "client", lambda name, region_name: FakeSTS())
+    monkeypatch.setattr(service.boto3, "Session", FakeSession)
+    kms, sts, expiry = service._assume_worker_role(
+        role_arn=ROLE,
+        region="af-south-1",
+        worker_id="eos-worker:hr21-calendar",
+    )
+    assert kms == ("kms", "af-south-1")
+    assert sts == ("sts", "af-south-1")
+    assert expiry == expiration
+    assume = next(item[1] for item in calls if item[0] == "assume")
+    assert assume["RoleArn"] == ROLE
+    assert assume["DurationSeconds"] == 900
+    assert assume["RoleSessionName"] == "eos-worker-hr21-calendar"
+
+
+def test_runtime_rejects_noncanonical_worker_role_before_sts(monkeypatch):
+    from tools.eos.runtime import hr21_calendar_worker_service as service
+
+    calls = []
+    monkeypatch.setattr(
+        service.boto3, "client",
+        lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+    with pytest.raises(RuntimeError, match="ROLE_ARN_INVALID"):
+        service._assume_worker_role(
+            role_arn="arn:aws:iam::123456789012:role/OtherRole",
+            region="af-south-1",
+            worker_id="calendar-worker-A",
+        )
+    assert calls == []
