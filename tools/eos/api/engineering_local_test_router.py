@@ -641,7 +641,28 @@ def read_hr_practice_session(
     role: str, request: Request, response: Response,
     context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
-    """Renew the exact synthetic HR actor session before handing it to the iframe."""
+    """Read the existing session snapshot without issuing or rotating authority."""
+    _admit(request, context)
+    if role not in {"hr_manager", "hr_director"}:
+        raise HTTPException(status_code=404, detail="ENGINEERING_HR_ROLE_UNKNOWN")
+    status, data = _practice_details()
+    if status["status"] != "READY" or data is None:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return {
+        "role": role, "origin": status["origin"],
+        "token": data["actors"][role]["access_token"],
+        "production_certified": False,
+    }
+
+
+@router.post("/hr-company/session/{role}/renew")
+def renew_hr_practice_session(
+    role: str, request: Request, response: Response,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Rotate the exact synthetic HR actor session under current Founder IAM."""
     _admit(request, context)
     if role not in {"hr_manager", "hr_director"}:
         raise HTTPException(status_code=404, detail="ENGINEERING_HR_ROLE_UNKNOWN")
