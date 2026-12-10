@@ -94,6 +94,7 @@ export default function FounderHrEngineeringTests() {
   const [practice,setPractice] = useState({status:'CHECKING'});
   const [practiceRole,setPracticeRole] = useState('hr_manager');
   const [practiceSession,setPracticeSession] = useState(null);
+  const [practiceSessionGeneration,setPracticeSessionGeneration] = useState(0);
   const [practiceBusy,setPracticeBusy] = useState(false);
   const [practiceRefreshing,setPracticeRefreshing] = useState(false);
   const [practiceRetry,setPracticeRetry] = useState(false);
@@ -185,6 +186,7 @@ export default function FounderHrEngineeringTests() {
         }
       }
       setPractice(data);
+      if (data.status === 'READY') setPracticeSessionGeneration(generation => generation + 1);
       setPracticeChecked(true);setPracticeRetry(false);
       if (data.status !== 'READY') setPracticeSession(null);
       if (data.status === 'FAILED') setPracticeError('The isolated HR company runner exited or its session descriptor failed verification. Inspect local EOS logs; no test business is admitted.');
@@ -271,7 +273,7 @@ export default function FounderHrEngineeringTests() {
       }
     }).catch(()=>{if(!cancelled)setPracticeError('The test HR role could not be authenticated.');});
     return ()=>{cancelled=true;};
-  }, [practice.status,practice.origin,practiceRole,companyRoute,bridgeConfig,companyMode]);
+  }, [practice.status,practice.origin,practiceRole,companyRoute,bridgeConfig,companyMode,practiceSessionGeneration]);
   useEffect(() => {
     if (!practiceSession || !practice.origin) return undefined;
     const onMessage = event => {
