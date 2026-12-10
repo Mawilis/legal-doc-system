@@ -301,6 +301,30 @@ def test_candidate_principal_provisioning_exact_replay_does_not_rewrite_authorit
     assert result.membership_status == "SUSPENDED"
 
 
+
+def test_candidate_principal_provisioning_defers_credential_until_candidate_sets_password(monkeypatch):
+    calls=[]
+    monkeypatch.setattr(subject.PrincipalCredentialRepository,"get_by_email",
+        lambda *a,**k: (_ for _ in ()).throw(subject.PrincipalCredentialNotFoundError("not found")))
+    monkeypatch.setattr(subject,"provision_principal_authority",lambda **kw:
+        SimpleNamespace(authority=PrincipalAuthority(PRINCIPAL,PrincipalStatus.SUSPENDED,0),created=True))
+    monkeypatch.setattr(subject.PrincipalCredentialRepository,"insert",
+        lambda *a,**k: pytest.fail("candidate password must be set after activation proof redemption"))
+    monkeypatch.setattr(subject.TenantMembershipRepository,"insert",
+        lambda value,*a,**k: calls.append(value))
+    result=subject.provision_candidate_principal(
+        tenant_id=TENANT,candidate_id=CANDIDATE,principal_id=PRINCIPAL,
+        actor_principal_id=ACTOR,normalized_email="candidate@example.com",
+        password_hash=None,verified_identity=IDENTITY,initial_status_evidence=EVIDENCE,
+        enrollment_registry=Enrollment(),capacity_authority=Capacity(),
+        principal_collection=object(),credential_collection=object(),
+        membership_collection=object(),session=Session())
+    assert result.principal_status=="SUSPENDED"
+    assert result.membership_status=="SUSPENDED"
+    assert len(calls)==1
+    assert calls[0].status is TenantMembershipStatus.SUSPENDED
+
+
 # ARTIFACT: tests/unit/test_candidate_principal_activation.py
 # VERSION: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST
 # AUTHORITY BOUNDARY: Synthetic unit tests; no external issuer/provider proof.
