@@ -146,11 +146,12 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
             expected_role_arn="arn:aws:iam::123456789012:role/WilsyCalendarEventWorker",
             region="af-south-1",worker_id="calendar-worker-test",
             transport_factory=factory)
-        result=worker.execute(tenant_id=tenant,job_id=job["job_id"])
+        result=worker.process_next()
         assert result["status"]=="PROVIDER_VERIFIED"
         assert result["provider_event_id"]==correlation[:32]
         assert [x[0] for x in calls]==["POST","POST","GET"]
         assert events.count_documents({"tenant_id":tenant})==3
+        assert events.find_one({"tenant_id":tenant,"action":"CLAIMED"})["worker_id"]=="calendar-worker-test"
         assert "synthetic-access" not in str(records.find_one())
 
         db[INTERVIEWS].update_one({"tenant_id":tenant,"interview_id":interview},
