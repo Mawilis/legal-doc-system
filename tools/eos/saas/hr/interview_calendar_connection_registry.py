@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS protected tenant calendar connection registry.
-VERSION: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST
+VERSION: v1.2.0-HR21-LEAST-PRIVILEGE-GOOGLE-SCOPES
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist one-use OAuth state and KMS-encrypted calendar credentials with
     exact tenant, actor, provider and callback binding; never grant HR authority.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Future authenticated EOS OAuth start/callback router and
     independently authorized provider worker; applicant KMS custody is analogous.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST adds bounded own-principal connection discovery for authenticated calendar enrollment without exposing ciphertext or cross-principal records.\nHISTORICAL CHANGELOG: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING atomically binds encrypted credential admission to a consumed, unexpired, tenant+principal+provider state and denies replays, not merely caller assurance.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY establishes
+CHANGELOG: v1.2.0-HR21-LEAST-PRIVILEGE-GOOGLE-SCOPES requires only Google owned-event and freebusy scopes for new connections while preserving old encrypted connections for safe migration.\nHISTORICAL CHANGELOG: v1.0.1-HR21-ONE-USE-OAUTH-STATE-BINDING atomically binds encrypted credential admission to a consumed, unexpired, tenant+principal+provider state and denies replays, not merely caller assurance.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-CONNECTION-KMS-CUSTODY establishes
     state expiry/one-time consumption, KMS scope-bound token encryption,
     provider identity, required scopes, tenant-safe lifecycle and revocation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
