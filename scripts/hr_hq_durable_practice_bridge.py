@@ -102,7 +102,7 @@ def canonical_practice_session(role: str, expected_origin: str, descriptor: dict
     actor = descriptor.get("actors", {}).get(role, {})
     principal = actor.get("principal_id", "") if isinstance(actor, dict) else ""
     revision = descriptor.get("source_revision", "")
-    if (not re.fullmatch(r"http://127\\.0\\.0\\.1:[1-9]\\d{3,4}", str(eos_origin))
+    if (not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", str(eos_origin))
             or not re.fullmatch(r"[a-f0-9]{64}", str(renewal_secret))
             or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", str(tenant))
             or not isinstance(principal, str) or not principal
@@ -110,7 +110,7 @@ def canonical_practice_session(role: str, expected_origin: str, descriptor: dict
         reject("HQ_BRIDGE_SESSION_CUSTODY_UNVERIFIED")
     timestamp = str(int(time.time()))
     nonce = secrets.token_hex(16)
-    message = "\\n".join((
+    message = "\n".join((
         "WILSY-HR-PRACTICE-SESSION-RENEWAL/V1",
         role, tenant, principal, revision, timestamp, nonce,
     ))
@@ -170,7 +170,7 @@ def read_descriptor(path: Path, revision: str) -> dict:
             or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", origin)
             or not 1024 <= int(origin.rsplit(":", 1)[1]) <= 65535
             or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", str(data.get("tenant_id", "")))
-            or not re.fullmatch(r"http://127\\.0\\.0\\.1:[1-9]\\d{3,4}", str(data.get("eos_origin", "")))
+            or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", str(data.get("eos_origin", "")))
             or not re.fullmatch(r"[a-f0-9]{64}", str(data.get("renewal_secret", "")))
             or not isinstance(actors, dict) or set(actors) != set(ROLES)
             or any(not isinstance(actors[role], dict)
