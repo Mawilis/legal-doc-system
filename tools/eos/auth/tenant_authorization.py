@@ -672,7 +672,7 @@ _BINDINGS = MappingProxyType({
         "platform_employer:corporate_evidence:upload",
     "platform_employer_corporate_evidence_review":
         "platform_employer:corporate_evidence:review",
-}
+})
 
 
 # Exact company-document pairs still require ACTIVE current assignments,
