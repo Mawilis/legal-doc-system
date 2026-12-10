@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Sovereign Branded PDF Composition
- * VERSION: v1.3.1-SOVEREIGN-HEADER-REPAIR
+ * VERSION: v1.3.2-SEMANTIC-DOCUMENT-STATUS
  * AUTHORITY: WILSY OS Core Governance — presentation only
  * EPITOME: Reusable tenant-scoped letterhead, metadata, paginated sections and custody-neutral footer for EOS-owned records.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/artifacts/wilsyBrandedPdfComposer.js
  * COLLABORATION / OWNERSHIP: Official WILSY logo asset, jsPDF, HR, Legal, Finance, Projects and authorized document exports.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.3.1-SOVEREIGN-HEADER-REPAIR restores literal header line boundaries; runtime PDF composition unchanged.
+ * CHANGELOG: v1.3.2-SEMANTIC-DOCUMENT-STATUS supports explicit caller-selected semantic status foreground and sentence-case text, preserving legacy callers by default.
+ * HISTORICAL CHANGELOG: v1.3.1-SOVEREIGN-HEADER-REPAIR restores literal header line boundaries; runtime PDF composition unchanged.
  * HISTORICAL CHANGELOG: v1.3.0-ENTERPRISE-DOCUMENT-STATUS calculates metadata row position after pagination and rejects oversized rows, keeping brand layout and EOS custody semantics unchanged.
  * HISTORICAL CHANGELOG: v1.3.0-ENTERPRISE-DOCUMENT-STATUS tightens repeated metadata and section spacing while retaining page guards, official brand artwork and readable body typography.
 
@@ -64,7 +65,7 @@ const officialLogoImage = async () => {
  *
  * @param {{companyName:string,tenantId:string,area:string,title:string,
  * documentRef:string,recordedAt:string,metadata:Array<{label:string,value:string}>,
- * sections:Array<{title:string,text:string}>,documentStatus?:string,classification?:string,
+ * sections:Array<{title:string,text:string}>,documentStatus?:string,documentStatusTone?:'attention'|'success'|'danger'|'progress'|'neutral',classification?:string,
  * custodyText?:string}} source - Caller-authorized business context.
  * @returns {Promise<jsPDF>} Paginated document ready for original EOS evidence upload.
  */
@@ -151,6 +152,11 @@ export const composeWilsyBrandedPdf = async (source) => {
   textBlock(source.title, {size:19, leading:25, bold:true, color:NAVY});
   if (typeof source.documentStatus === 'string' && source.documentStatus.trim()) {
     // Source-labelled review state, never a synthetic approval badge.
+    const semanticColors={attention:[146,64,14],success:[22,101,52],danger:[153,27,27],progress:[30,64,175],neutral:INK};
+    const semanticColor=Object.prototype.hasOwnProperty.call(semanticColors,source.documentStatusTone) ? semanticColors[source.documentStatusTone] : null;
+    if(semanticColor){
+      textBlock(source.documentStatus.trim().slice(0,80), {size:9,leading:14,bold:true,color:semanticColor});
+    } else {
     const label=source.documentStatus.trim().slice(0,48).toUpperCase();
     const boxWidth=156;
     pdf.setDrawColor(146, 166, 187);
@@ -160,6 +166,7 @@ export const composeWilsyBrandedPdf = async (source) => {
     pdf.setFontSize(8.5);
     pdf.setTextColor(...NAVY);
     pdf.text(label, width-PAGE_MARGIN-boxWidth/2, y-5, {align:'center'});
+    }
   }
   textBlock('Record reference  ' + source.documentRef, {size:8.5,leading:15,color:MUTED});
   textBlock('Recorded  ' + source.recordedAt, {size:8.5,leading:15,color:MUTED});
@@ -214,7 +221,7 @@ export const composeWilsyBrandedPdf = async (source) => {
 export default composeWilsyBrandedPdf;
 
 /* ARTIFACT: client/src/services/artifacts/wilsyBrandedPdfComposer.js
- * VERSION: v1.3.1-SOVEREIGN-HEADER-REPAIR
+ * VERSION: v1.3.2-SEMANTIC-DOCUMENT-STATUS
  * AUTHORITY BOUNDARY: Formatting only; no EOS business authority.
  * TENANT POSTURE: Exact caller-provided tenant and record context required.
  * FAIL-CLOSED POSTURE: Unavailable official artwork or invalid record context aborts document creation.
