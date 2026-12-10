@@ -139,10 +139,20 @@ def test_reauthentication_recovers_same_company_without_start_or_stop(monkeypatc
     practice = SimpleNamespace(state=lambda: (state, descriptor), start=no_mutation, stop=no_mutation)
     class Result(io.BytesIO):
         status = 200
+    renewed_actor_token = "d" * 80
+    calls = []
     def open_request(probe, timeout):
+        calls.append(probe.full_url)
         if probe.get_header("Authorization") != new_token:
             raise HTTPError(bridge.CANONICAL, 401, "expired", {}, None)
-        return Result(b'{"catalog":[],"job":{},"production_certified":false}')
+        if probe.full_url == bridge.CANONICAL:
+            return Result(b'{"catalog":[],"job":{},"production_certified":false}')
+        if probe.full_url == bridge.CANONICAL_SESSION + "hr_manager":
+            return Result(json.dumps({
+                "role":"hr_manager", "origin":origin,
+                "token":renewed_actor_token, "production_certified":False,
+            }).encode())
+        raise AssertionError("unexpected canonical bridge path")
     monkeypatch.setattr(bridge, "build_opener", lambda *args: SimpleNamespace(open=open_request))
     headers = {"X-Wilsy-HQ-Bridge": nonce, "Origin": bridge.ORIGIN, "X-Tenant-ID": "synthetic-tenant"}
     # TestClient's peer must match the bridge's real loopback trust boundary.
@@ -154,7 +164,8 @@ def test_reauthentication_recovers_same_company_without_start_or_stop(monkeypatc
         assert recovered.status_code == 200 and recovered.json() == state
         role = client.get(bridge.PREFIX + "/session/hr_manager", headers={**headers, "Authorization":new_token})
         assert role.status_code == 200 and role.json()["origin"] == origin
-        assert role.json()["token"] == descriptor["actors"]["hr_manager"]["access_token"]
+        assert role.json()["token"] == renewed_actor_token
+        assert bridge.CANONICAL_SESSION + "hr_manager" in calls
 
 
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
