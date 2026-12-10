@@ -382,7 +382,7 @@ class InterviewCalendarConnectionRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_connection_registry.py
-# VERSION: v1.1.0-HR21-OWN-CALENDAR-CONNECTION-LIST
+# VERSION: v1.2.0-HR21-LEAST-PRIVILEGE-GOOGLE-SCOPES
 # AUTHORITY BOUNDARY: Caller-authenticated OAuth and worker only.
 # TENANT POSTURE: Exact tenant state, protected credentials and revocation.
 # FAIL-CLOSED POSTURE: Missing scope, IAM, KMS, state or revision never grants access.
