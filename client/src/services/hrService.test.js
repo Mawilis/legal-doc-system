@@ -58,6 +58,8 @@ import {
   getHiringOffers,
   getHrCircuitState,
   resetHrCircuit,
+  beginHiringCalendarAuthorization,
+  completeHiringCalendarAuthorization,
 } from './hrService.js';
 
 const tenantId = 'TENANT-PEOPLE-1';
@@ -261,6 +263,44 @@ describe('HR tenant-scoped client transport', () => {
       expect.objectContaining({ code: 'HR_HIRING_EXPECTED_REVISION_INVALID', status: 400 }),
     );
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('binds Google OAuth state and callback to the exact authenticated tenant session', async () => {
+    const state = 's'.repeat(64);
+    const challenge = 'c'.repeat(43);
+    const verifier = 'v'.repeat(64);
+    const authorizationUrl = 'https://accounts.google.com/o/oauth2/v2/auth?state='
+      + state + '&code_challenge=' + challenge;
+    api.post.mockResolvedValueOnce({data:{
+      provider:'GOOGLE',status:'AUTHORIZATION_PENDING',
+      authorization_url:authorizationUrl,expires_at:'2026-12-11T00:00:00Z',
+    }});
+    await expect(beginHiringCalendarAuthorization('GOOGLE',challenge,tenantId))
+      .resolves.toMatchObject({provider:'GOOGLE',state,authorization_url:authorizationUrl});
+    expect(api.post).toHaveBeenNthCalledWith(1,
+      '/hr/hiring/calendar-connections/authorization',
+      {provider:'GOOGLE',code_challenge:challenge},
+      {headers:{'X-Tenant-ID':tenantId}},
+    );
+    await expect(beginHiringCalendarAuthorization('MICROSOFT',challenge,tenantId))
+      .rejects.toMatchObject({code:'HR_CALENDAR_OAUTH_START_INVALID'});
+    const connection = {
+      tenant_id:tenantId,principal_id:'principal-A',
+      connection_id:'CCN-'+'A'.repeat(32),provider:'GOOGLE',
+      status:'ACTIVE',revision:1,calendar_id:'primary',
+    };
+    api.post.mockResolvedValueOnce({data:connection});
+    await expect(completeHiringCalendarAuthorization(
+      'GOOGLE',state,'synthetic-google-code',verifier,tenantId,'principal-A',
+    )).resolves.toEqual(connection);
+    expect(api.post).toHaveBeenNthCalledWith(2,
+      '/hr/hiring/calendar-connections/authorization/complete',
+      {provider:'GOOGLE',state,code:'synthetic-google-code',code_verifier:verifier},
+      {headers:{'X-Tenant-ID':tenantId}},
+    );
+    await expect(completeHiringCalendarAuthorization(
+      'MICROSOFT',state,'synthetic-google-code',verifier,tenantId,'principal-A',
+    )).rejects.toMatchObject({code:'HR_CALENDAR_OAUTH_CALLBACK_INVALID'});
   });
 
   it('rejects reads without exact tenant scope before making a request', async () => {
