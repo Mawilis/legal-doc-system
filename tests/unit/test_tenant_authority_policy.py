@@ -1108,7 +1108,6 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_hiring_candidate_profile_read",
         "platform_employer_hiring_candidate_create",
         "platform_employer_hiring_candidate_transition",
-        "platform_employer_interview_calendar_read",
         "platform_employer_interview_calendar_manage",
         "platform_employer_hiring_candidate_evidence_upload",
         "platform_employer_hiring_candidate_evidence_read",
@@ -1118,6 +1117,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_hiring_offer_send",
     }
     director_operations = {
+        "platform_employer_interview_calendar_read",
         "platform_employer_employee_directory_read",
         "platform_employer_headcount_requisition_read",
         "platform_employer_headcount_requisition_decide",
