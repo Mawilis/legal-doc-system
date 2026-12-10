@@ -169,7 +169,7 @@ def provision_candidate_principal(
     principal_id: str,
     actor_principal_id: str,
     normalized_email: str,
-    password_hash: str,
+    password_hash: str | None = None,
     verified_identity: Mapping[str, Any],
     initial_status_evidence: PrincipalInitialStatusAuthorityEvidence,
     enrollment_registry: Any,
@@ -196,13 +196,15 @@ def provision_candidate_principal(
         raise CandidatePrincipalActivationError("CANDIDATE_SELF_PROVISIONING_DENIED")
     try:
         email = normalize_principal_email(normalized_email)
-        credential = PrincipalCredential(
-            principal_id=principal,
-            normalized_email=email,
-            password_hash=password_hash,
-            credential_revision=0,
-            mfa_enabled=False,
-        )
+        credential = None
+        if password_hash is not None:
+            credential = PrincipalCredential(
+                principal_id=principal,
+                normalized_email=email,
+                password_hash=password_hash,
+                credential_revision=0,
+                mfa_enabled=False,
+            )
     except (TypeError, ValueError) as error:
         raise CandidatePrincipalActivationError("CANDIDATE_CREDENTIAL_INPUT_INVALID") from error
     if not isinstance(verified_identity, Mapping):
@@ -268,22 +270,28 @@ def provision_candidate_principal(
             principal, tenant, TenantMembershipStatus.SUSPENDED, 0,
         )
         if principal_result.created:
-            PrincipalCredentialRepository.insert(
-                credential, credential_collection, session=session,
-            )
+            if credential is not None:
+                PrincipalCredentialRepository.insert(
+                    credential, credential_collection, session=session,
+                )
             TenantMembershipRepository.insert(
                 membership, membership_collection, session=session,
             )
         else:
-            # Exact replay is permitted only when every dependent authority
-            # snapshot already matches; a partial or divergent graph is denied.
-            existing_credential = PrincipalCredentialRepository.get_by_principal(
-                principal, credential_collection, session=session,
-            )
+            # Credential creation may be deferred until the candidate proves
+            # possession of the activation challenge and chooses a password.
             existing_membership = TenantMembershipRepository.resolve(
                 principal, tenant, membership_collection, session=session,
             )
-            if existing_credential != credential or existing_membership != membership:
+            if existing_membership != membership:
+                raise CandidatePrincipalActivationError("CANDIDATE_PRINCIPAL_REPLAY_DIVERGED")
+            try:
+                existing_credential = PrincipalCredentialRepository.get_by_principal(
+                    principal, credential_collection, session=session,
+                )
+            except PrincipalCredentialNotFoundError:
+                existing_credential = None
+            if existing_credential != credential:
                 raise CandidatePrincipalActivationError("CANDIDATE_PRINCIPAL_REPLAY_DIVERGED")
     except (PrincipalAuthorityProvisioningError,
             PrincipalCredentialAlreadyExistsError,
@@ -331,9 +339,6 @@ def issue_candidate_activation_challenge(
         raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_DEPENDENCY_REQUIRED")
     try:
         current = PrincipalAuthorityRepository.get(principal, principal_collection, session=session)
-        credential = PrincipalCredentialRepository.get_by_principal(
-            principal, credential_collection, session=session,
-        )
         membership = TenantMembershipRepository.resolve(
             principal, tenant, membership_collection, session=session,
         )
@@ -347,8 +352,6 @@ def issue_candidate_activation_challenge(
         raise CandidatePrincipalActivationError("CANDIDATE_PRINCIPAL_NOT_SUSPENDED")
     if membership.status is not TenantMembershipStatus.SUSPENDED:
         raise CandidatePrincipalActivationError("CANDIDATE_MEMBERSHIP_NOT_SUSPENDED")
-    if credential.mfa_enabled is not True:
-        raise CandidatePrincipalActivationError("CANDIDATE_MFA_ENROLLMENT_REQUIRED")
     if (
         enrollment.get("tenant_id") != tenant or enrollment.get("candidate_id") != candidate
         or enrollment.get("principal_id") != principal or enrollment.get("role") != "CANDIDATE"
@@ -419,8 +422,8 @@ def activate_candidate_principal(
     candidate = _exact(candidate_id, "CANDIDATE_ID_INVALID")
     principal = _exact(principal_id, "CANDIDATE_PRINCIPAL_ID_INVALID")
     actor = _exact(actor_principal_id, "CANDIDATE_ACTIVATION_ACTOR_INVALID")
-    if actor == principal:
-        raise CandidatePrincipalActivationError("CANDIDATE_SELF_ACTIVATION_DENIED")
+    if actor != principal:
+        raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_SUBJECT_MISMATCH")
     if not isinstance(challenge_token, str) or not 40 <= len(challenge_token) <= 128:
         raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_CHALLENGE_INVALID")
     digest = _digest(challenge_token)
