@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.2.0-CALENDAR-EXECUTION-WORKSPACE
+ * VERSION: v1.3.0-COMPACT-CALENDAR-RECOVERY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
- * CERTIFICATION OR UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.2.0-CALENDAR-EXECUTION-WORKSPACE connects own-principal calendar enrollment and guarded queue actions to verified interview readback; historical jobs never imply current event verification.
+ * CERTIFICATION OR UPDATE DATE: 2026-12-10
+ * CHANGELOG: v1.3.0-COMPACT-CALENDAR-RECOVERY separates source failure from pending event state, exposes a compact connection recovery action and preserves source-owned creation guards.
+ * HISTORICAL CHANGELOG: v1.2.0-CALENDAR-EXECUTION-WORKSPACE connects own-principal calendar enrollment and guarded queue actions to verified interview readback; historical jobs never imply current event verification.
  * HISTORICAL CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY prevents an earlier verified event from hiding a newer or coexisting reconciliation/error state: red exception has precedence over green verified.
  * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY differentiates verified calendar events (green), missing/pending provider evidence (amber) and source errors/uncertain events (red) without equating any event with candidate invitation or RSVP.
  * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
@@ -37,6 +38,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   const [selected,setSelected]=useState('');
   const [working,setWorking]=useState(false);
   const [message,setMessage]=useState('');
+  const [messageFamily,setMessageFamily]=useState('neutral');
   const [showEnrollment,setShowEnrollment]=useState(false);
   const interviewId=interview?.interview_id;
   const revision=interview?.revision;
@@ -86,22 +88,22 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     const generation=fence.current;
     const fingerprint=JSON.stringify([tenantId,principalId,interviewId,revision,connection.connection_id,connection.revision]);
     if(command.current?.fingerprint!==fingerprint){
-      if(!globalThis.crypto?.randomUUID){setMessage('Secure command identity unavailable.');return;}
+      if(!globalThis.crypto?.randomUUID){setMessageFamily('danger');setMessage('Secure command identity unavailable.');return;}
       command.current={fingerprint,key:globalThis.crypto.randomUUID()};
     }
     busy.current=true;setWorking(true);setMessage('');
     try{
-      const receipt=await queueHiringInterviewCalendarEvent(candidateId,interviewId,revision,connection,tenantId,command.current.key);
+      await queueHiringInterviewCalendarEvent(candidateId,interviewId,revision,connection,tenantId,command.current.key);
       if(generation!==fence.current)return;
       await read();
       // readback is independently loaded; never derive green status from POST.
-      if(generation+1===fence.current)setMessage('Calendar creation intent recorded. Check provider status for execution evidence.');
+      if(generation+1===fence.current){setMessageFamily('progress');setMessage('Creation requested. Provider verification is separate.');}
     }catch(error){
-      if(generation===fence.current)setMessage(error?.response?.status===403
+      if(generation===fence.current){setMessageFamily('danger');setMessage(error?.response?.status===403
         ?'EOS denied calendar creation for this capacity.'
         :error?.response?.status===409
           ?'Calendar source conflict. Refresh status; existing jobs require reconciliation.'
-          :'Calendar creation could not be confirmed. Refresh before retrying.');
+          :'Calendar creation could not be confirmed. Refresh before retrying.');}
     }finally{busy.current=false;setWorking(false);}
   };
   const calendarException=['DENIED','UNAVAILABLE','STALE'].includes(state.status)
@@ -111,32 +113,33 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     : providerVerified
       ? {bg:'#ecfdf3',border:'#15803d',ink:'#14532d'}
       : {bg:'#fffbeb',border:'#a16207',ink:'#713f12'};
+  const family=calendarException?'danger':providerVerified?'success':state.status==='PENDING'||currentItems.some(item=>['QUEUED','IN_FLIGHT'].includes(item.status))?'progress':'attention';
   return <section aria-label="Calendar provider verification"
     data-wilsy-calendar-tone={calendarException?'exception':providerVerified?'verified':'pending'}
     style={{marginTop:8,color:'#334155',display:'grid',gap:8}}>
     <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}>
-      <strong style={{fontSize:14,color:calendarTone.ink,WebkitTextFillColor:calendarTone.ink}}>
+      <span data-wilsy-status-family={family} style={{fontSize:13,fontWeight:750,color:calendarTone.ink,WebkitTextFillColor:calendarTone.ink}}>
         {calendarException?'Calendar synchronization needs attention'
           :providerVerified?'Calendar provider event verified'
-          :'Calendar event not yet verified'}
-      </strong>
+          :state.status==='PENDING'?'Checking calendar event':currentItems.some(item=>['QUEUED','IN_FLIGHT'].includes(item.status))?'Calendar synchronization pending':'Calendar event not yet verified'}
+      </span>
       <button type="button" onClick={read} disabled={state.status==='PENDING'||working}
         style={{background:'#fff',color:'#173c70',border:'1px solid #9eb4cd',
           borderRadius:7,padding:'7px 11px',minHeight:36,fontSize:12,fontWeight:750}}>
-        {state.status==='PENDING'?'Verifying…':'Refresh calendar status'}
+        {state.status==='PENDING'?'Verifying…':'Refresh status'}
       </button>
     </div>
-    {state.status==='DENIED' ? <p role="alert" style={{color:'#991b1b',fontSize:13}}>
+    {state.status==='DENIED' ? <p data-wilsy-status-family="danger" role="alert" style={{margin:0,color:'#991b1b',fontSize:13}}>
       Calendar source access denied by EOS for this operating capacity.</p>
-    : state.status==='UNAVAILABLE' ? <p role="status" style={{color:'#92400e',fontSize:13}}>
+    : state.status==='UNAVAILABLE' ? <p data-wilsy-status-family="danger" role="alert" style={{margin:0,color:'#991b1b',fontSize:13}}>
       Calendar source unavailable. No provider state can be confirmed.</p>
     : state.status==='STALE' ? <p role="alert" style={{color:'#991b1b',fontSize:13}}>
       The interview record changed after this page loaded. Refresh the exact
       interview before relying on provider event status.</p>
-    : state.status==='PENDING' ? <p role="status" style={{color:'#475569',fontSize:13}}>
+    : state.status==='PENDING' ? <p role="status" data-wilsy-status-family="neutral" style={{margin:0,color:'#475569',fontSize:12}}>
       Checking authorized calendar event custody…</p>
     : state.items.length===0 ? <p role="status" style={{color:'#475569',fontSize:13}}>
-      No provider event is recorded. Connect an authorized calendar, then queue creation.</p>
+      No provider event recorded.</p>
     : state.items.map(item=>{
       const tone=palette[item.status]||{bg:'#fee2e2',ink:'#991b1b',label:'Unrecognized provider state'};
       return <div key={item.job_id} style={{display:'flex',alignItems:'center',gap:9,
@@ -151,10 +154,10 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
         {connectionState==='VERIFIED'&&connections.length===0&&
           <span data-wilsy-status-family="attention" style={{fontSize:12,color:'var(--wilsy-status-attention-text,#92400e)'}}>Connect your calendar to create the event.</span>}
         {['DENIED','UNAVAILABLE'].includes(connectionState)&&
-          <span role="alert" style={{fontSize:12,color:'var(--wilsy-status-danger-text,#991b1b)'}}>Calendar connections could not be verified.</span>}
+          <span role="alert" data-wilsy-status-family="danger" style={{fontSize:12,color:'var(--wilsy-status-danger-text,#991b1b)'}}>Calendar connection source unavailable.</span>}
         <button type="button" onClick={()=>setShowEnrollment(v=>!v)} aria-expanded={showEnrollment}
           style={{justifySelf:'start',minHeight:36,border:'1px solid #9eb4cd',borderRadius:7,padding:'7px 11px',background:'#fff',color:'#173c70'}}>
-          {showEnrollment?'Close calendar connections':'Connect or manage calendar'}
+          {showEnrollment?'Hide connection settings':'Calendar connection settings'}
         </button>
         {showEnrollment&&<HrCalendarConnectionEnrollment tenantId={tenantId} principalId={principalId}/>}
         {connectionState==='VERIFIED'&&connections.length>0&&
@@ -169,19 +172,18 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
           style={{justifySelf:'start',minHeight:36,borderRadius:7,padding:'7px 11px',background:mayQueue?'#174078':'#e2e8f0',color:mayQueue?'#fff':'#334155'}}>
           {working?'Recording intent…':'Create calendar event'}
         </button>}
-        {message&&<p role="status" style={{fontSize:12,margin:0}}>{message}</p>}
+        
       </div>}
+    {message&&<p role={messageFamily==='danger'?'alert':'status'} data-wilsy-status-family={messageFamily} style={{fontSize:12,margin:0}}>{message}</p>}
     {state.status==='VERIFIED'&&state.items.length>0&&!currentItems.length&&
       <p role="status" style={{fontSize:12,color:'var(--wilsy-status-attention-text,#92400e)'}}>Earlier revision has calendar custody. Reconcile it before creating another event.</p>}
     {state.status==='VERIFIED' && state.hasMore &&
       <p style={{fontSize:12,color:'#475569'}}>More historical calendar jobs exist; this view shows the latest 20.</p>}
-    <small style={{fontSize:12,color:'#51647d'}}>
-      Provider event verification does not establish candidate invitation delivery, RSVP or attendance.
-    </small>
+    <details style={{fontSize:12,color:'#334155'}}><summary data-wilsy-status-family="neutral">Verification details</summary><small data-wilsy-status-family="neutral">Provider event verification does not establish candidate invitation delivery, RSVP or attendance.</small></details>
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.2.0-CALENDAR-EXECUTION-WORKSPACE
+ * VERSION: v1.3.0-COMPACT-CALENDAR-RECOVERY
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.
