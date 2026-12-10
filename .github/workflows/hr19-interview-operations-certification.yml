@@ -28,6 +28,7 @@ on:
   push:
     branches:
       - eos/hr19-interview-operations-forensic-20261201
+      - eos/hr-enrollment-lifecycle-hardening-20261210
     paths:
       - tools/eos/api/interview_session_router.py
       - tools/eos/saas/hr/candidate_portal_access_registry.py
