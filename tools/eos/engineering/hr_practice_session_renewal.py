@@ -81,17 +81,29 @@ def _load_descriptor(role: str, principal_id: str, tenant_id: str, descriptor_pa
         raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_UNAVAILABLE")
     actors = data.get("actors")
     actor = actors.get(role) if isinstance(actors, dict) else None
+    screening = data.get("screening_entry")
+    origin = data.get("origin", "")
     if (data.get("schema") != "WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1"
             or data.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY"
             or data.get("production_certified") is not False
+            or data.get("protected_identity_route_verified") is not True
             or data.get("source_revision") != revision
             or data.get("tenant_id") != tenant_id
+            or not re.fullmatch(r"http://127\\.0\\.0\\.1:[1-9]\\d{3,4}", str(origin))
             or not isinstance(actor, dict)
             or actor.get("principal_id") != principal_id
             or not isinstance(actor.get("access_token"), str)
             or len(actor["access_token"]) < 50
             or not isinstance(actors, dict)
-            or set(actors) != {"hr_manager", "hr_director"}):
+            or set(actors) != {"hr_manager", "hr_director"}
+            or actors["hr_manager"].get("principal_id") == actors["hr_director"].get("principal_id")
+            or not isinstance(screening, dict)
+            or not re.fullmatch(r"CND-[A-F0-9]{32}", str(screening.get("candidate_id", "")))
+            or not re.fullmatch(r"REQ-[A-F0-9]{24}", str(screening.get("requisition_id", "")))
+            or screening.get("stage") != "SCREENING" or screening.get("revision") != 2
+            or screening.get("application_evidence_verified") is not True
+            or screening.get("protected_identity_verified") is not True
+            or screening.get("screening_decision_recorded") is not False):
         raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_AUTHORITY_MISMATCH")
     return data
 
