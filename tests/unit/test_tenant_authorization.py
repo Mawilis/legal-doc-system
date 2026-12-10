@@ -4,7 +4,8 @@ SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by th
 TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
-TITLE: Tenant Authorization Composition Certification.\nCHANGELOG: v1.44.0-HR21-CALENDAR-IAM-CERT adds exact manager/director own-calendar permission/operation authorization and tenant-owner denial tests.
+TITLE: Tenant Authorization Composition Certification.
+CHANGELOG: v1.44.0-HR21-CALENDAR-IAM-CERT adds exact manager/director own-calendar permission/operation authorization and tenant-owner denial tests.
 VERSION: v1.44.0-HR21-CALENDAR-IAM-CERT
 AUTHORITY: Certification of read-only current-truth tenant authorization composition.
 EPITOME: Proves migrated tenant permission grants, including WILSY AI
