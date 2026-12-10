@@ -133,7 +133,7 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('plans.length===1');
     expect(operations).toContain('wilsyInterviewApprovedPlan');
     expect(operations).toContain('<h4>Approved assessment</h4>');
-    expect(operations).toContain('Set an available future slot.');
+    expect(operations).toContain('Choose a future slot. Availability is not confirmed by this draft.');
   });
   it('preserves source-owned draft command and exact EOS readback', () => {
     expect(operations).toContain('hrService.createHiringInterviewSession(');
