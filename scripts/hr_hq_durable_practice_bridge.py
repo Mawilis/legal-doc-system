@@ -90,6 +90,41 @@ def canonical_owner(request: Request) -> None:
         reject("HQ_BRIDGE_CANONICAL_AUTH_UNAVAILABLE")
 
 
+def canonical_practice_session(request: Request, role: str, expected_origin: str) -> dict:
+    """Ask canonical EOS to renew the exact synthetic actor under current Owner IAM."""
+    token = request.headers.get("authorization", "")
+    tenant = request.headers.get("x-tenant-id", "")
+    probe = URLRequest(
+        CANONICAL + "/hr-company/session/" + role,
+        headers={
+            "Authorization": token, "X-Tenant-ID": tenant,
+            "Origin": ORIGIN, "Accept": "application/json",
+        },
+    )
+    try:
+        with build_opener(ProxyHandler({}), NoRedirect()).open(probe, timeout=12) as result:
+            raw = result.read(32769)
+            if len(raw) > 32768:
+                reject("HQ_BRIDGE_SESSION_RESPONSE_UNVERIFIED")
+            data = json.loads(raw)
+            if (result.status != 200 or not isinstance(data, dict)
+                    or data.get("role") != role
+                    or data.get("origin") != expected_origin
+                    or data.get("production_certified") is not False
+                    or not isinstance(data.get("token"), str)
+                    or not re.fullmatch(r"[A-Za-z0-9._~-]{50,8192}", data["token"])):
+                reject("HQ_BRIDGE_SESSION_RESPONSE_UNVERIFIED")
+            return data
+    except HTTPError as error:
+        if error.code == 401:
+            reject("HQ_BRIDGE_CANONICAL_SESSION_REQUIRED", 401)
+        if error.code == 403:
+            reject("HQ_BRIDGE_CANONICAL_OWNER_DENIED", 403)
+        reject("HQ_BRIDGE_SESSION_RENEWAL_UNAVAILABLE", 503)
+    except (URLError, OSError, ValueError):
+        reject("HQ_BRIDGE_SESSION_RENEWAL_UNAVAILABLE", 503)
+
+
 def read_descriptor(path: Path, revision: str) -> dict:
     """Read exclusively this controller's private, source-pinned descriptor."""
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -260,7 +295,11 @@ def build_app(practice: Practice, nonce: str) -> FastAPI:
         status, data = practice.state()
         if status["status"] != "READY" or data is None:
             reject("HQ_BRIDGE_COMPANY_NOT_READY", 409)
-        return {"role": role, "origin": status["origin"], "token": data["actors"][role]["access_token"],
+        # The descriptor's access token is a snapshot, not renewable authority.
+        # Canonical EOS reissues the same synthetic principal's session after
+        # current Founder IAM and exact actor/tenant checks; no company restart.
+        renewed = canonical_practice_session(request, role, status["origin"])
+        return {"role": role, "origin": status["origin"], "token": renewed["token"],
                 "production_certified": False}
 
     @app.post(PREFIX + "/stop")
