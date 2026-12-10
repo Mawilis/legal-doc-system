@@ -1,13 +1,14 @@
 """TITLE: WILSY EOS privileged interview calendar provider execution worker.
-VERSION: v1.0.1-HR21-UTC-SOURCE-AND-POST-WRITE-FENCE
+VERSION: v1.1.0-HR21-CONFIRMED-SOURCE-WORKER
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Revalidate tenant/source/panel/calendar consent before provider event
     transmission and persist exact readback or durable uncertain result.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_calendar_event_worker.py
 COLLABORATION / OWNERSHIP: calendar connection KMS registry, event outbox,
     canonical interview registry, panel IAM source and provider adapter.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.1-HR21-UTC-SOURCE-AND-POST-WRITE-FENCE canonicalizes interview UTC offsets versus provider Z timestamps and revalidates current source after provider write before green custody readback.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-WORKER-EXACT-SOURCE introduces a privileged
+CERTIFICATION / UPDATE DATE: 2026-12-10.
+CHANGELOG: v1.1.0-HR21-CONFIRMED-SOURCE-WORKER aligns the worker admission and pre/post provider source fences with the confirmed-interview queue contract, preserving exact revision and time checks.
+HISTORICAL CHANGELOG: v1.0.1-HR21-UTC-SOURCE-AND-POST-WRITE-FENCE canonicalizes interview UTC offsets versus provider Z timestamps and revalidates current source after provider write before green custody readback.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-WORKER-EXACT-SOURCE introduces a privileged
     one-shot job executor with exact tenant interviewer authorization, encrypted
     provider token reads, all-panel free/busy and event verification.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -118,7 +119,7 @@ class InterviewCalendarEventWorker:
                 raise CalendarWorkerError("CALENDAR_WORKER_ACTION_NOT_SUPPORTED")
             interview=self._database[INTERVIEWS].find_one({
                 "tenant_id":tenant_id,"interview_id":row["interview_id"],
-                "revision":row["interview_revision"],"status":"SCHEDULED",
+                "revision":row["interview_revision"],"status":{"$in":["SCHEDULED","CONFIRMED"]},
             },session=tx)
             if interview is None:
                 raise CalendarWorkerError("CALENDAR_INTERVIEW_SOURCE_NOT_CURRENT")
@@ -203,7 +204,7 @@ class InterviewCalendarEventWorker:
                 providers[account["connection_id"]]=provider
             source=self._tx(lambda tx:self._database[INTERVIEWS].find_one(
                 {"tenant_id":tenant_id,"interview_id":claimed["interview_id"],
-                 "revision":claimed["interview_revision"],"status":"SCHEDULED",
+                 "revision":claimed["interview_revision"],"status":{"$in":["SCHEDULED","CONFIRMED"]},
                  },session=tx))
             if source is None:
                 raise CalendarWorkerError("CALENDAR_INTERVIEW_CHANGED_DURING_SYNC")
@@ -218,7 +219,7 @@ class InterviewCalendarEventWorker:
                 correlation=claimed["correlation"])
             after=self._tx(lambda tx:self._database[INTERVIEWS].find_one({
                 "tenant_id":tenant_id,"interview_id":claimed["interview_id"],
-                "revision":claimed["interview_revision"],"status":"SCHEDULED",
+                "revision":claimed["interview_revision"],"status":{"$in":["SCHEDULED","CONFIRMED"]},
             },session=tx))
             if after is None:
                 verified=None
@@ -242,7 +243,7 @@ class InterviewCalendarEventWorker:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_event_worker.py
-# VERSION: v1.0.1-HR21-UTC-SOURCE-AND-POST-WRITE-FENCE
+# VERSION: v1.1.0-HR21-CONFIRMED-SOURCE-WORKER
 # AUTHORITY BOUNDARY: Privileged source and independent IAM, no public route.
 # TENANT POSTURE: Exact source tenant, panel accounts and provider connections.
 # FAIL-CLOSED POSTURE: Uncertain writes never become provider-verified bookings.
