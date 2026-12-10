@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.74.0-PROTECTED-SCREENING-NAME-VOCABULARY
+VERSION: v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.74.0-PROTECTED-SCREENING-NAME-VOCABULARY registers dedicated own-tenant and canonical employer protected candidate name-read metadata; no permission possession or employment admission is conferred.
+CHANGELOG: v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
+CHANGELOG: v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON registers dedicated own-tenant and canonical employer protected candidate name-read metadata; no permission possession or employment admission is conferred.
 HISTORICAL CHANGELOG: v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY introduces distinct read/create/transition/assign source-case permissions without implying CRM work authority, tenant membership or IAM possession.
 HISTORICAL CHANGELOG: v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY introduced CRM source reassignment permission vocabulary without granting role possession or principal authority.
 HISTORICAL CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
@@ -289,7 +290,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.74.0-PROTECTED-SCREENING-NAME-VOCABULARY"
+VERSION = "v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON"
 
 
 class PermissionDisposition(StrEnum):
@@ -384,6 +385,10 @@ _PERMISSIONS: Final = MappingProxyType(
                 ),
             )
             for permission_id, capability in (
+                (
+                    "platform_employer:workforce_overview:read",
+                    "read canonical WILSY employer aggregate counts only",
+                ),
                 (
                     "platform_employer:employee_directory:read",
                     "read the exact WILSY employer tenant workforce directory",
@@ -966,6 +971,7 @@ _PERMISSIONS: Final = MappingProxyType(
             "independently approve or reject own-tenant organization proposals",
             tenant=True, workforce=True,
         ),
+        "hr:workforce_overview:read": _meta("hr:workforce_overview:read", "TENANT", "TENANT", "read own-tenant workforce aggregate counts only", tenant=True),
         "hr:employee_directory:read": _meta(
             "hr:employee_directory:read",
             "TENANT",
@@ -1546,7 +1552,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.74.0-PROTECTED-SCREENING-NAME-VOCABULARY
+# VERSION: v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
