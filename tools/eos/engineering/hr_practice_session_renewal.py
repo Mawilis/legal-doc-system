@@ -89,7 +89,7 @@ def _load_descriptor(role: str, principal_id: str, tenant_id: str, descriptor_pa
             or data.get("protected_identity_route_verified") is not True
             or data.get("source_revision") != revision
             or data.get("tenant_id") != tenant_id
-            or not re.fullmatch(r"http://127\\.0\\.0\\.1:[1-9]\\d{3,4}", str(origin))
+            or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", str(origin))
             or not isinstance(actor, dict)
             or actor.get("principal_id") != principal_id
             or not isinstance(actor.get("access_token"), str)
