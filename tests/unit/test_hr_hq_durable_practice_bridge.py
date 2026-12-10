@@ -261,6 +261,54 @@ def test_descriptor_session_persistence_is_atomic_and_compare_and_swap(tmp_path)
     assert not list(tmp_path.glob("wilsy-hr-practice-renew-*"))
 
 
+
+def test_bridge_restart_reattaches_existing_company_without_start_or_stop(monkeypatch, tmp_path):
+    old_revision = "a" * 40
+    descriptor = {
+        "schema":"WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1",
+        "scope":"DISPOSABLE_HR_BUSINESS_ONLY",
+        "source_revision":old_revision,
+        "production_certified":False,
+        "origin":"http://127.0.0.1:65433",
+        "eos_origin":"http://127.0.0.1:9095",
+        "tenant_id":"browser-tenant-"+"b"*32,
+        "renewal_secret":"c"*64,
+        "actors":{
+            "hr_manager":{"principal_id":"manager-principal","access_token":"old-"+"x"*80},
+            "hr_director":{"principal_id":"director-principal","access_token":"old-"+"y"*80},
+        },
+        "protected_identity_route_verified":True,
+        "screening_entry":{
+            "candidate_id":"CND-"+"D"*32,"requisition_id":"REQ-"+"E"*24,
+            "stage":"SCREENING","revision":2,"application_evidence_verified":True,
+            "protected_identity_verified":True,"screening_decision_recorded":False,
+        },
+    }
+    path = tmp_path / "wilsy-hr-practice-existing.json"
+    path.write_text(json.dumps(descriptor), encoding="utf-8")
+    path.chmod(0o600)
+    monkeypatch.setattr(bridge, "_recoverable_practice_descriptor",
+                        lambda: (path, descriptor))
+    renewals = []
+    monkeypatch.setattr(bridge, "renew_child_practice_session",
+                        lambda found_path, current, role: renewals.append((found_path, role)) or "renewed-"+"z"*80)
+    monkeypatch.setattr(bridge, "persist_descriptor_session", lambda *args: None)
+    practice = bridge.Practice("f" * 40)
+    status, recovered = practice.state()
+    assert status["status"] == "READY"
+    assert status["reconnected"] is True
+    assert status["source_revision"] == old_revision
+    assert recovered == descriptor
+    assert practice.renew_session("hr_manager", descriptor) == "renewed-"+"z"*80
+    assert renewals == [(path, "hr_manager")]
+    with pytest.raises(HTTPException) as start:
+        practice.start()
+    assert start.value.status_code == 409
+    with pytest.raises(HTTPException) as stop:
+        practice.stop()
+    assert stop.value.status_code == 409
+
+
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
 # VERSION: v1.4.0-CHILD-DATABASE-SESSION-RENEWAL-CERT
 # AUTHORITY BOUNDARY: Mock-only tests; no real IAM.
