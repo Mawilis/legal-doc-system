@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
  * VERSION: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE
+ * CHANGELOG: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE admits the configured HTTPS callback path and preserves the OAuth query only through the authenticated HR Manager/Director redirect.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
