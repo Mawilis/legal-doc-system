@@ -264,7 +264,7 @@ def _existing_child_eos_is_live(descriptor_path: Path, descriptor: dict) -> bool
                     or environment.get("WILSY_ENGINEERING_MANAGED_HR") != "1"
                     or environment.get("WILSY_ENGINEERING_TEST_MODE") != "isolated"
                     or environment.get("WILSY_ENV") != "test"
-                    or environment.get("ENV") != "test"
+                    or environment.get("ENV") not in {"development", "test"}
                     or environment.get("WILSY_ENGINEERING_SOURCE_REVISION") != revision
                     or not environment.get("WILSY_JWT_SECRET")
                     or environment.get("AWS_EC2_METADATA_DISABLED", "").lower() != "true"
