@@ -1,7 +1,7 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
 VERSION: v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT
-CHANGELOG: v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT adds a fixed allowlisted employee-admission suite for candidate capacity, encrypted activation outbox, staged identity and employer admission regressions.
+CHANGELOG: v1.5.5-HR21-CALENDAR-SIDECAR-CERT adds a fixed calendar IAM, OAuth callback, worker STS and least-privilege client suite plus real-Mongo outbox/connection/worker evidence.
 CHANGELOG: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT adds candidate enrollment issuer-signed subject/profile/principal proof verification to the isolated unit suite.
 HISTORICAL CHANGELOG: v1.5.2-SES-WORKER-ADMISSION-CERT adds synthetic no-network SES worker STS role, region, verified sender and candidate portal policy checks to the provider-blocked interview suite.
 HISTORICAL CHANGELOG: v1.5.1-CANDIDATE-ENROLLMENT-MONGO-CERT adds real disposable-replica-set candidate enrollment proposal, maker-checker, trusted-policy, rejection, renewal, CAS and audit certification to the isolated interview-mongo allowlist.
@@ -55,7 +55,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT"
+VERSION: Final[str] = "v1.5.5-HR21-CALENDAR-SIDECAR-CERT"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -133,9 +133,24 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
         "tests/unit/test_staged_employee_identity_binding.py",
         "tests/unit/test_candidate_principal_activation.py",
     ),
+    "interview-calendar": (
+        "tests/unit/test_hr21_calendar_http_admission.py",
+        "tests/unit/test_hr21_calendar_event_status_readback.py",
+        "tests/unit/test_hr21_calendar_oauth_provider.py",
+        "tests/unit/test_hr21_calendar_oauth_router.py",
+        "tests/unit/test_hr21_interview_calendar_provider.py",
+        "tests/unit/test_hr21_calendar_worker_runtime_iam.py",
+        "tests/unit/test_tenant_authorization.py",
+        "tests/unit/test_tenant_authority_policy.py",
+        "tests/unit/test_permission_namespace.py",
+        "tests/unit/test_roles.py",
+    ),
     "interview-mongo": (
         "tests/integration/test_hr19_candidate_portal_access_real_mongo.py",
         "tests/integration/test_candidate_enrollment_registry_real_mongo.py",
+        "tests/integration/test_hr21_calendar_worker_real_mongo.py",
+        "tests/integration/test_hr21_calendar_event_outbox_real_mongo.py",
+        "tests/integration/test_hr21_calendar_connection_real_mongo.py",
     ),
 }
 CLIENT_SUITES: Final[dict[str, tuple[str, ...]]] = {
@@ -143,6 +158,9 @@ CLIENT_SUITES: Final[dict[str, tuple[str, ...]]] = {
         "client/src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx",
         "client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx",
         "client/src/__tests__/components/hrInterviewContextualCopy.test.js",
+        "client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx",
+        "client/src/__tests__/components/hrCalendarOAuthCallback.test.js",
+        "client/src/services/hrService.test.js",
     ),
     "engineering-ui": (
         "client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx",
