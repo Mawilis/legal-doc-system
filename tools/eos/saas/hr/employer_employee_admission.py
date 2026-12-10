@@ -199,6 +199,21 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
     document["isActive"]=True
     try: database[EMPLOYEES].insert_one(document,session=session)
     except DuplicateKeyError as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_ALREADY_EXISTS") from error
+    # Promote staged identity into the canonical principal/employee binding
+    # collection only after the employee row exists in this same transaction.
+    try:
+        database[EMPLOYEE_BINDINGS].insert_one({
+            "tenant_id":tenant,"employee_id":employee_id,"principal_id":principal_id,
+            "status":"VERIFIED","verification_reference":binding["evidence_reference"],
+            "verified_by":binding["checker_principal_id"],"created_by":binding["maker_principal_id"],
+            "revision":1,"effective_from":instant.date().isoformat(),"effective_until":None,
+            "verified_at":binding["verified_at"],"evidence_fingerprint":fingerprint,
+            "proof_expires_at":binding["proof_expires_at"],"proof_issuer_id":claim["issuer_id"],
+            "trust_key_id":claim["trust_key_id"],"staged_binding_id":str(binding["_id"]),
+            "admitted_by":actor,"admitted_at":instant,
+        },session=session)
+    except DuplicateKeyError as error:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_IDENTITY_BINDING_ALREADY_EXISTS") from error
     try:
         RoleAssignmentRepository.insert(RoleAssignmentAuthority(
             principal_id=principal_id,tenant_id=tenant,role_id="EMPLOYEE",
@@ -219,6 +234,12 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
         "occurred_at":instant,"schema":"wilsy.hr.employee_admission_event.v1"}
     try: database[EVENTS].insert_one(event,session=session)
     except DuplicateKeyError as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EVENT_CONFLICT") from error
+    consumed=database[STAGED_BINDINGS].update_one(
+        {"_id":binding["_id"],"tenant_id":tenant,"status":"VERIFIED","revision":2},
+        {"$set":{"status":"CONSUMED","consumed_at":instant,"consumed_by_principal_id":actor},
+         "$inc":{"revision":1}},session=session)
+    if consumed.modified_count!=1:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_STAGED_BINDING_CONSUMPTION_CONFLICT")
     return {k:v for k,v in event.items() if k!="_id"}
 
 __all__=["EMPLOYEES","SLOTS","EVENTS","EmployeeAdmissionError","ensure_indexes","admit_employee"]
