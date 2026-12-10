@@ -50,6 +50,8 @@ async def create_employee_admission(body:EmployeeAdmissionRequest,
         raise HTTPException(status_code=503,detail="EMPLOYEE_ADMISSION_DATABASE_UNAVAILABLE")
     try:
         ensure_indexes(database)
+        from tools.eos.auth.tenant_business_role_repository import TenantBusinessRoleRepository
+        TenantBusinessRoleRepository.ensure_multi_capacity_indexes(database)
         CandidateCapacityRegistry.ensure_indexes(
             database["hr_candidate_capacity_policies"],
             database["hr_candidate_capacity_reservations"],
