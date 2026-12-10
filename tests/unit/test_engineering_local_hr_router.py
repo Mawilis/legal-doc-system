@@ -235,7 +235,7 @@ def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.8.0-HMAC-RENEWAL-CERT
+# VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # TENANT POSTURE: Synthetic exact tenant and owner fixtures only.
 # FAIL-CLOSED POSTURE: Stale or missing authority and source evidence deny handoff.
