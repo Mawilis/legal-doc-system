@@ -130,6 +130,22 @@ class InterviewCalendarEventWorker:
             events=self._database[CONNECTION_AUDIT],
             kms_client=self._kms,kms_key_id=self._key_id)
 
+    def process_next(self) -> dict[str,object]:
+        """Poll one durable queued sidecar job; no provider action on an empty queue."""
+        self._verify_runtime_identity()
+        row=self._database[JOBS].find_one(
+            {"status":"QUEUED"},
+            {"_id":0,"tenant_id":1,"job_id":1},
+            sort=[("created_at",1)],
+        )
+        if row is None:
+            return {"status":"EMPTY","provider_verified":False}
+        tenant=row.get("tenant_id") if isinstance(row,Mapping) else None
+        job=row.get("job_id") if isinstance(row,Mapping) else None
+        if not isinstance(tenant,str) or not tenant or not isinstance(job,str) or not job:
+            raise CalendarWorkerError("CALENDAR_WORKER_JOB_SOURCE_INVALID")
+        return self.execute(tenant_id=tenant,job_id=job)
+
     def execute(self,*,tenant_id: str,job_id: str) -> dict[str,object]:
         """Execute one queued CREATE, or preserve uncertain outcome for review.
 
