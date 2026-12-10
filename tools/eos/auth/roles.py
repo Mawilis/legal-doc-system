@@ -603,6 +603,7 @@ ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend((
     "platform_employer:hiring_candidate:read",
     "platform_employer:hiring_candidate:profile_read",
     "platform_employer:interview_calendar:read",
+    "platform_employer:interview_calendar:manage",
     "platform_employer:hiring_candidate_evidence:read",
     "platform_employer:hiring_offer:read",
     "platform_employer:hiring_offer:decide",
