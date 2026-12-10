@@ -34,12 +34,17 @@ active membership, selected business capacity, exact tenant and product
 entitlement checks remain server-side. Calendar event queue/readback routes use
 the same dedicated permissions.
 
-The worker checks STS `GetCallerIdentity` before reading or claiming work. The
-observed account and assumed-role name must match
-`WILSY_HR21_CALENDAR_WORKER_ROLE_ARN`; the KMS client region must match
-`AWS_REGION`. It records the worker ID on the exclusive job lease and immutable
-audit event. It revalidates current interview, panel, connection and provider
-sources before provider I/O.
+The canonical EOS task role first calls STS AssumeRole for the dedicated
+`WilsyCalendarEventWorker` role. The dedicated role trust is restricted to the
+exact nonproduction EOS task role. The worker role grants only `kms:Decrypt` on
+the existing calendar-token key and requires the exact
+`wilsy.hr.calendar.connection.v1` encryption-context schema. The task role has
+only `sts:AssumeRole` on that exact worker-role ARN. The worker's assumed STS
+identity is checked before reading or claiming work; the observed account,
+role path, STS region and KMS region must match configuration. Fifteen-minute
+sessions are refreshed two minutes before expiry. It records the worker ID on
+the exclusive job lease and immutable audit event. It revalidates current
+interview, panel, connection and provider sources before provider I/O.
 
 ## Runtime activation configuration
 
@@ -59,11 +64,15 @@ The sidecar is disabled unless the runtime explicitly sets:
 
 The existing supervised `run_core_worker_service` starts the sidecar only when
 the enable flag is true. It polls the indexed calendar event outbox and sleeps
-when no eligible CREATE job exists. The role needs only the exact KMS decrypt
-access required for the calendar token key and the runtime's existing
-tenant-scoped Mongo access. No new AWS resources, queue, schedule, key, secret,
-or paid integration is provisioned by this PR. STS identity inspection itself
-does not grant permissions; AWS KMS and Mongo remain authoritative for access.
+when no eligible CREATE job exists. The dedicated role was created in the
+nonproduction account and its trust and inline policy were read back. IAM
+simulation allowed only the required `kms:Decrypt` action among the tested
+KMS/S3/SSM actions; KMS encrypt/data-key generation, S3 writes and SSM reads
+were implicitly denied. The task role's exact `sts:AssumeRole` grant was also
+simulated as allowed. The worker role is not yet assumed by a live ECS task.
+No new AWS compute, queue, schedule, key, secret, or paid integration was
+provisioned. STS identity inspection itself does not grant permissions; AWS
+KMS and Mongo remain authoritative for access.
 
 ## HTTPS callback and session continuity
 
@@ -156,3 +165,22 @@ Google provider verification or the production practice-company runtime.
 Final certification is not complete until exact-head CI is green and the
 configured runtime role/key/region plus real Google OAuth client have been
 independently verified. Microsoft remains deferred.
+
+
+## December 2026 nonproduction IAM change record
+
+- Created `arn:aws:iam::121014832643:role/WilsyCalendarEventWorker`.
+- Trust principal: `arn:aws:iam::121014832643:role/wilsy-hr20-eos-task-nonproduction`.
+- Worker inline policy: `kms:Decrypt` only, on key
+  `5b64637a-5ed3-4ca7-ac59-5193bc1d9512`, conditioned on the exact
+  calendar-connection schema context.
+- Added `sts:AssumeRole` on that exact worker role to the EOS task role.
+- IAM policy simulation: task-role AssumeRole allowed; worker KMS Decrypt
+  allowed; KMS Encrypt, GenerateDataKey, S3 PutObject and SSM GetParameter
+  denied.
+- Runtime service now assumes the dedicated role, creates regional KMS/STS
+  clients from the temporary credentials, and refreshes the 15-minute session
+  before expiry. A focused unit regression covers the exact role ARN and
+  regional client construction.
+- This change does not update the ECS task definition, enable the worker,
+  start ECS tasks, or modify the existing practice runtime.
