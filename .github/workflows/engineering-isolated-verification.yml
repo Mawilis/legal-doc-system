@@ -1,5 +1,6 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION
+# VERSION: v2.12.0-EMPLOYEE-ADMISSION-BOUNDARY-CERTIFICATION
+# CHANGELOG: v2.12.0-EMPLOYEE-ADMISSION-BOUNDARY-CERTIFICATION runs the fixed employee-admission boundary suite and requires its exact-head report.
 # CHANGELOG: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION includes candidate issuer-signed profile/principal subject binding, trust-currentness and expiry regressions in exact-head Engineering tests.
 # CHANGELOG: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION includes synthetic SES worker role, region, verified sender and candidate portal admission checks in the provider-blocked suite.
 # CHANGELOG: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION includes the candidate enrollment registry lifecycle real-replica-set test in the disposable Mongo suite and watches its source and unit/integration regressions on push and pull request.
@@ -51,6 +52,18 @@ on:
   pull_request:
     paths:
       - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tests/unit/test_hr_candidate_employee_admission_boundaries.py'
+      - 'tests/unit/test_candidate_capacity_registry.py'
+      - 'tests/unit/test_candidate_activation_delivery_outbox.py'
+      - 'tests/unit/test_staged_employee_identity_binding.py'
+      - 'tools/eos/saas/hr/candidate_capacity_registry.py'
+      - 'tools/eos/saas/hr/candidate_activation_delivery_outbox.py'
+      - 'tools/eos/saas/hr/staged_employee_identity_binding.py'
+      - 'tools/eos/saas/hr/employer_employee_admission.py'
+      - 'tools/eos/api/candidate_capacity_router.py'
+      - 'tools/eos/api/staged_employee_identity_binding_router.py'
+      - 'tools/eos/api/employer_employee_admission_router.py'
+      - 'tools/eos/auth/candidate_principal_activation.py'
       - 'tests/unit/test_engineering_isolated_verification_runner.py'
       - 'tools/eos/engineering/engineering_acceptance.py'
       - 'tests/unit/test_engineering_acceptance_orchestrator.py'
@@ -283,6 +296,9 @@ jobs:
       - name: AI tool registry and governed orchestration suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite ai-tool-governance
         continue-on-error: true
+      - name: Candidate capacity, activation outbox and employee admission boundaries
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite employee-admission
+        continue-on-error: true
       - name: Validate disposable Mongo command and topology
         run: |
           bash -n tools/eos/engineering/run_isolated_mongo_verification.sh
@@ -297,7 +313,7 @@ jobs:
           import json
           from pathlib import Path
           root=Path('/tmp/wilsy-engineering-verification')
-          names=('engineering-ui','hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','interview-mongo')
+          names=('engineering-ui','hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','employee-admission','interview-mongo')
           invalid=[]
           for name in names:
               path=root/(name+'.json')
@@ -312,7 +328,7 @@ jobs:
                   invalid.append(f'{name}: INVALID_EVIDENCE ({type(error).__name__})')
           if invalid:
               raise SystemExit('Engineering verification FAILED: '+', '.join(invalid))
-          print('All eighteen isolated suite reports passed. No production runtime certification is inferred.')
+          print('All nineteen isolated suite reports passed. No production runtime certification is inferred.')
           PY
       - name: Upload actual test outcome reports
         if: always()
