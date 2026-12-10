@@ -546,7 +546,7 @@ def test_permission_canon_properties() -> None:
         ]
     ) == 240
 
-    assert len(rows) == 241
+    assert len(rows) == 243
 
     for org_permission in (
         "hr:organization:read", "hr:organization:create", "hr:organization:decide",
@@ -1253,6 +1253,8 @@ PLATFORM_EMPLOYER_PERMISSIONS = (
     "platform_employer:headcount_requisition:create",
     "platform_employer:headcount_requisition:decide",
     "platform_employer:hiring_candidate:read",
+    "platform_employer:interview_calendar:read",
+    "platform_employer:interview_calendar:manage",
     "platform_employer:hiring_candidate:profile_read",
     "platform_employer:hiring_candidate:create",
     "platform_employer:hiring_candidate:transition",
@@ -1275,8 +1277,8 @@ def test_platform_employer_capabilities_are_exact_non_authorizing_tenant_metadat
     """Vocabulary and static role definitions create no assignment or IAM."""
     from tools.eos.auth.roles import ROLE_PERMISSIONS_MAP
 
-    assert len(PLATFORM_EMPLOYER_PERMISSIONS) == 21
-    assert len(set(PLATFORM_EMPLOYER_PERMISSIONS)) == 21
+    assert len(PLATFORM_EMPLOYER_PERMISSIONS) == 23
+    assert len(set(PLATFORM_EMPLOYER_PERMISSIONS)) == 23
     serialized_rows = json.loads(canonical_permissions())
     serialized_ids = {row["permission_id"] for row in serialized_rows}
     assert set(PLATFORM_EMPLOYER_PERMISSIONS) <= serialized_ids
