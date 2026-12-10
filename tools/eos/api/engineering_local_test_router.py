@@ -1,6 +1,7 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
+VERSION: v1.5.0-OWNER-AUTHORIZED-SESSION-RENEWAL
+CHANGELOG: v1.5.0-OWNER-AUTHORIZED-SESSION-RENEWAL rotates only the exact synthetic HR Manager/Director sessions under current loopback Founder Owner IAM, atomically revokes prior session/refresh state and persists the replacement token in the private descriptor; no company restart or IAM grant.
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -695,7 +696,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
+# VERSION: v1.5.0-OWNER-AUTHORIZED-SESSION-RENEWAL
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
