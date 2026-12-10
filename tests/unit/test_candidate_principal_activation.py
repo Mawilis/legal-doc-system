@@ -1,5 +1,5 @@
 """TITLE: Candidate-only principal provisioning and activation unit certificate.
-VERSION: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST
+VERSION: v1.2.0-APPROVED-ENROLLMENT-ACTIVATION-TEST
 CHANGELOG: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST asserts challenge delivery is encrypted through the same-transaction outbox.
 AUTHORITY: Synthetic repository and transaction doubles only.
 EPITOME: Verify suspended candidate creation, exact enrollment binding and atomic one-use activation.
@@ -54,7 +54,7 @@ class Session:
 
 
 class Enrollment:
-    def __init__(self, state="PENDING"):
+    def __init__(self, state="ACTIVE"):
         self.row = {
             "tenant_id": TENANT, "candidate_id": CANDIDATE,
             "principal_id": PRINCIPAL, "role": "CANDIDATE",
@@ -330,7 +330,7 @@ def test_candidate_principal_provisioning_defers_credential_until_candidate_sets
 
 
 # ARTIFACT: tests/unit/test_candidate_principal_activation.py
-# VERSION: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST
+# VERSION: v1.2.0-APPROVED-ENROLLMENT-ACTIVATION-TEST
 # AUTHORITY BOUNDARY: Synthetic unit tests; no external issuer/provider proof.
 # FAIL-CLOSED POSTURE: Exact source, capacity, MFA and one-use challenge required.
 # FINANCIAL EXECUTION AUTHORITY: None.
