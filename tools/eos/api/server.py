@@ -192,6 +192,7 @@ from .tenant_router import tenant_router
 from .legal_operations_router import router as legal_operations_router
 from .owner_commercial_workspace_router import router as owner_commercial_workspace_router
 from .headcount_requisition_router import router as headcount_requisition_router
+from .employer_employee_admission_router import router as employer_employee_admission_router
 from .hiring_lifecycle_router import router as hiring_lifecycle_router
 from .candidate_enrollment_router import router as candidate_enrollment_router
 from .candidate_evidence_upload_router import router as candidate_evidence_upload_router
@@ -1365,6 +1366,7 @@ class WilsyAPIServer:
         app.include_router(legal_operations_router, prefix="/api")
         app.include_router(owner_commercial_workspace_router, prefix="/api")
         app.include_router(headcount_requisition_router, prefix="/api")
+        app.include_router(employer_employee_admission_router, prefix="/api")
         app.include_router(hiring_lifecycle_router, prefix="/api")
         app.include_router(candidate_enrollment_router, prefix="/api")
         app.include_router(candidate_evidence_upload_router, prefix="/api")
