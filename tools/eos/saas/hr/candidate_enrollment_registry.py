@@ -224,7 +224,7 @@ class CandidateEnrollmentRegistry:
              "$inc": {"revision": 1}},
             return_document=ReturnDocument.AFTER, session=session)
         if row is None:
-            raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_RENEWAL_CONFLICT")
+            raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_REVISION_INVALID")
         # PyMongo commonly decodes BSON UTC dates as naive datetimes. Normalize
         # the returned contract to explicit UTC and keep audit timestamps unambiguous.
         for field in ("valid_from", "valid_until", "renewed_at"):
