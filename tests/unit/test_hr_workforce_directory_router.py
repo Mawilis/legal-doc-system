@@ -1,12 +1,13 @@
 """TITLE: WILSY OS authenticated workforce directory and Overview HTTP certificate.
-VERSION: v1.5.0-HR03-GRAPH-TRANSACTION-CERT
+VERSION: v1.6.0-OWNER-AGGREGATE-DIRECTORY-SEPARATION-CERT
 AUTHORITY: WILSY OS Core Governance; regression evidence only.
 EPITOME: Certifies exact-tenant, independently IAM-bound workforce directory and
          single-aggregation Overview, denied-before-read, and PII exclusion.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_workforce_directory_router.py
 COLLABORATION / OWNERSHIP: Canonical Python EOS workforce router and its tests.
 CERTIFICATION / UPDATE DATE: 2026-11-27.
-CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT extends the real Organization test double to separate graph collections and checks atomic approval-work completion without issuing IAM grants.
+CHANGELOG: v1.6.0-OWNER-AGGREGATE-DIRECTORY-SEPARATION-CERT verifies aggregate-only Owner source, exact scope, no directory inheritance and denied-before-read.
+HISTORICAL CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT extends the real Organization test double to separate graph collections and checks atomic approval-work completion without issuing IAM grants.
 CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT overrides independent proposal-read IAM only in the scoped transaction double; no directory-read shortcut is added to production.
 CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT certifies no-permission-before-database, exact-tenant draft creation, replay-fingerprint denial, independent checker, unapproved-parent rejection and source-owned position records using deterministic transaction doubles.
 CHANGELOG: v1.5.0-HR03-GRAPH-TRANSACTION-CERT certifies bounded, PII-free exact-tenant observed department distribution and source-unavailable failure, without asserting approved organization authority.
@@ -601,8 +602,36 @@ def test_organization_write_permission_denies_before_database(
     assert response.json()["detail"] == "ORGANIZATION_PERMISSION_REQUIRED"
 
 
+def test_owner_aggregate_route_is_independent_of_directory(monkeypatch):
+    from fastapi import HTTPException
+    app = FastAPI()
+    app.include_router(subject.router)
+    tenant = "synthetic-owner-tenant"
+    collection = _Collection([{"employeeId": "PRIVATE", "displayName": "Private name",
+                               "employment": {"department": "Engineering"}}])
+    monkeypatch.setattr(subject, "get_database", lambda: _Database(collection))
+    app.dependency_overrides[subject._OWNER_OVERVIEW_AUTHORITY] = lambda: SimpleNamespace(tenant_id=tenant)
+    app.dependency_overrides[subject._DIRECTORY_AUTHORITY] = lambda: (_ for _ in ()).throw(
+        HTTPException(status_code=403, detail="DIRECTORY_DENIED")
+    )
+    with TestClient(app) as client:
+        read = client.get("/api/hr/workforce/owner-overview", headers={"X-Tenant-ID": "foreign"})
+        assert read.status_code == 200
+        assert read.json()["tenant_id"] == tenant
+        assert read.json()["metrics"] == {"active_employees": 1, "departments": 1}
+        assert "Private name" not in read.text and "PRIVATE" not in read.text
+        assert collection.distinct_query == {"tenantId": tenant, "isActive": True, "deletedAt": None}
+        assert client.get("/api/hr/workforce").status_code == 403
+        assert client.get("/api/hr/workforce/overview").status_code == 403
+        app.dependency_overrides[subject._OWNER_OVERVIEW_AUTHORITY] = lambda: (_ for _ in ()).throw(
+            HTTPException(status_code=403, detail="OWNER_DENIED")
+        )
+        monkeypatch.setattr(subject, "get_database", lambda: pytest.fail("denied aggregate touched Mongo"))
+        assert client.get("/api/hr/workforce/owner-overview").status_code == 403
+
+
 # ARTIFACT: tests/unit/test_hr_workforce_directory_router.py
-# VERSION: v1.5.0-HR03-GRAPH-TRANSACTION-CERT
+# VERSION: v1.6.0-OWNER-AGGREGATE-DIRECTORY-SEPARATION-CERT
 # AUTHORITY BOUNDARY: Regression tests cannot grant HR or tenant IAM authority.
 # TENANT POSTURE: Synthetic exact-tenant cases and explicit cross-scope denial.
 # FAIL-CLOSED POSTURE: Missing source and denied authorization never return employee counts.
