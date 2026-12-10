@@ -3,6 +3,7 @@ VERSION: v1.0.0-EMPLOYER-EMPLOYEE-ADMISSION
 AUTHORITY: Explicit employer admission after accepted offer and independently verified identity.
 EPITOME: Transactionally reserves approved headcount, creates canonical employee, grants only EMPLOYEE role and records immutable admission evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/employer_employee_admission.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: First distinct employer admission command; no offer acceptance side effect or generic invitation path.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
