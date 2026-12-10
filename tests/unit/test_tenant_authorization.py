@@ -908,8 +908,15 @@ def test_interview_calendar_runtime_iam_is_separate_and_least_privilege() -> Non
         business_repository=_business("tenant_hr_director"),
         assignment_repository=_assignments("HR_DIRECTOR"),
     )
-    assert director_manage.authorized is False
-    assert director_manage.reason is TenantAuthorizationReason.BUSINESS_ROLE_INELIGIBLE
+    assert director_manage.authorized is True
+    owner_manage = _decision(
+        permission_id="hr:interview_calendar:manage",
+        operation="hr_interview_calendar_manage",
+        business_repository=_business("tenant_owner"),
+        assignment_repository=_assignments("TENANT_OWNER"),
+    )
+    assert owner_manage.authorized is False
+    assert owner_manage.reason is TenantAuthorizationReason.BUSINESS_ROLE_INELIGIBLE
     crossed = _decision(
         permission_id="hr:hiring_candidate:transition",
         operation="hr_interview_calendar_manage",
