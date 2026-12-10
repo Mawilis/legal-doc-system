@@ -154,6 +154,12 @@ def ensure_activation_challenge_indexes(collection: Any) -> None:
          ("principal_id", ASCENDING), ("status", ASCENDING)],
         name="hr_candidate_activation_challenge_subject_status",
     )
+    collection.create_index(
+        [("tenant_id", ASCENDING), ("candidate_id", ASCENDING),
+         ("principal_id", ASCENDING)],
+        unique=True, partialFilterExpression={"status": "PENDING"},
+        name="hr_candidate_activation_one_pending_challenge",
+    )
 
 
 def provision_candidate_principal(
