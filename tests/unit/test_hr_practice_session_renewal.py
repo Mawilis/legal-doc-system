@@ -35,6 +35,16 @@ def _fixture(monkeypatch, tmp_path):
         "source_revision": revision,
         "tenant_id": tenant,
         "production_certified": False,
+        "protected_identity_route_verified": True,
+        "origin": "http://127.0.0.1:65433",
+        "screening_entry": {
+            "candidate_id": "CND-" + "D" * 32,
+            "requisition_id": "REQ-" + "E" * 24,
+            "stage": "SCREENING", "revision": 2,
+            "application_evidence_verified": True,
+            "protected_identity_verified": True,
+            "screening_decision_recorded": False,
+        },
         "actors": {
             "hr_manager": {"principal_id": principal, "access_token": "old-manager-" + "x" * 70},
             "hr_director": {"principal_id": "synthetic-hr-director", "access_token": "old-director-" + "y" * 70},
