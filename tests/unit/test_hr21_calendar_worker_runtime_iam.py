@@ -73,7 +73,7 @@ def test_worker_sts_outage_fails_closed_before_database_access():
 def test_empty_calendar_queue_is_a_verified_noop_after_worker_iam():
     class Queue:
         def find_one(self, query, projection, sort):
-            assert query == {"status": "QUEUED"}
+            assert query == {"status": "QUEUED", "action": "CREATE"}
             assert sort == [("created_at", 1)]
             return None
 
