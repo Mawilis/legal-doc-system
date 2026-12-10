@@ -1,5 +1,5 @@
 """TITLE: WILSY authenticated workforce directory projection.
-VERSION: v1.5.0-HR03-ATOMIC-APPROVAL-GRAPH
+VERSION: v1.6.0-OWNER-AGGREGATE-ONLY-READ
 AUTHORITY: Existing Python EOS tenant authorization and canonical employee directory read.
 EPITOME: Projects a bounded set of directory-safe employee fields from the
          existing employees source for authenticated HR or platform-employer
@@ -8,7 +8,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py at /api/hr/workforce; consumed by Headquarters and HR directory views.
 CERTIFICATION / UPDATE DATE: 2026-11-28.
 CHANGELOG:
-  v1.5.0-HR03-ATOMIC-APPROVAL-GRAPH creates and finalizes source-owned approval requests, work edges and auditable steps in the same existing majority transaction as Organization submit/decide; legacy submissions remain source authoritative.
+  v1.6.0-OWNER-AGGREGATE-ONLY-READ adds independent exact-tenant Owner aggregate authorization without exposing the HR directory; both routes share the same bounded aggregate projection.
+  v1.6.0-OWNER-AGGREGATE-ONLY-READ creates and finalizes source-owned approval requests, work edges and auditable steps in the same existing majority transaction as Organization submit/decide; legacy submissions remain source authoritative.
   v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE consolidates duplicate imports and removes unused UUID import; does not modify EOS organization command or read semantics.
   v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE requires exact new organization-register read permission instead of exposing draft staffing proposals through the employee-directory read gate.
   v1.4.4-ORGANIZATION-ROUTER-IMPORT-HYGIENE identifies the requester's own draft/decision conflict without exposing other principal IDs or weakening the independent server-side checker requirement.
@@ -151,6 +152,22 @@ async def list_workforce_directory(
         "hasMore": offset + len(items) < total,
         "source": "AUTHORISED_HR_EMPLOYEE_REGISTRY",
     }
+
+
+_OWNER_OVERVIEW_AUTHORITY = RequireTenantAuthorization(
+    "hr:workforce_overview:read",
+    "hr_workforce_overview_read",
+    platform_employer_permission_id="platform_employer:workforce_overview:read",
+    platform_employer_operation="platform_employer_workforce_overview_read",
+)
+
+
+@router.get("/owner-overview")
+async def read_owner_workforce_overview(
+    authorization: TenantAuthorizationContext = Depends(_OWNER_OVERVIEW_AUTHORITY),
+) -> dict[str, Any]:
+    """Aggregate-only Owner projection. No employee directory or PII access."""
+    return await read_workforce_overview(authorization)
 
 
 @router.get("/overview")
@@ -694,7 +711,7 @@ async def read_workforce_directory_employee(
 
 
 # ARTIFACT: hr_workforce_directory_router.py
-# VERSION: v1.5.0-HR03-ATOMIC-APPROVAL-GRAPH
+# VERSION: v1.6.0-OWNER-AGGREGATE-ONLY-READ
 # AUTHORITY BOUNDARY: Existing directory reads remain read-only; independent hr:organization:create and hr:organization:decide permissions gate new registry commands; no permission grant or employee/IAM admission is created.
 # TENANT POSTURE: Exact authorized tenant is applied to every employee query; employer alternate pair is canonical-WILSY-only.
 # FAIL-CLOSED POSTURE: Missing database, malformed authorization, or source read failure returns unavailable and never an empty-success projection.
