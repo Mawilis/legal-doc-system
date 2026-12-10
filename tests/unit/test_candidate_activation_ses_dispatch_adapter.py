@@ -42,7 +42,7 @@ def test_activation_ses_acceptance_is_not_delivery():
     ses.meta=SimpleNamespace(region_name="af-south-1")
     ses.send_email.return_value={"MessageId":"ses-message-1234"}
     claim={"tenant_id":"tenant-A","candidate_id":"candidate-A","principal_id":"principal-A",
-        "outbox_id":"HRA-OUTBOX-1","state":"IN_FLIGHT"}
+        "outbox_id":"HRA-OUTBOX-1","state":"IN_FLIGHT","challenge_token":TOKEN}
     result=submit_candidate_activation_notice_to_ses(claim=claim,source=source(),
         ses_client=ses,configured_region="af-south-1",now=NOW)
     assert result["provider_accepted"] is True
@@ -57,7 +57,7 @@ def test_activation_ses_denies_unverified_contact():
     with pytest.raises(CandidateActivationSesDispatchError,match="CONTACT_CONSENT_REQUIRED"):
         submit_candidate_activation_notice_to_ses(
             claim={"tenant_id":"tenant-A","candidate_id":"candidate-A","principal_id":"principal-A",
-                "outbox_id":"HRA-OUTBOX-1","state":"IN_FLIGHT"},
+                "outbox_id":"HRA-OUTBOX-1","state":"IN_FLIGHT","challenge_token":TOKEN},
             source=source(contact_source_verified=False),ses_client=ses,
             configured_region="af-south-1",now=NOW)
     ses.send_email.assert_not_called()
@@ -68,9 +68,20 @@ def test_activation_ses_denies_token_url_mismatch():
     with pytest.raises(CandidateActivationSesDispatchError,match="TOKEN_URL_MISMATCH"):
         submit_candidate_activation_notice_to_ses(
             claim={"tenant_id":"tenant-A","candidate_id":"candidate-A","principal_id":"principal-A",
-                "outbox_id":"HRA-OUTBOX-1","state":"IN_FLIGHT"},
+                "outbox_id":"HRA-OUTBOX-1","state":"IN_FLIGHT","challenge_token":TOKEN},
             source=source(activation_url="https://hr.example.com/candidate-activation/complete?token=other"),
             ses_client=ses,configured_region="af-south-1",now=NOW)
+    ses.send_email.assert_not_called()
+
+
+def test_activation_ses_denies_token_not_from_claimed_outbox():
+    ses=Mock()
+    ses.meta=SimpleNamespace(region_name="af-south-1")
+    with pytest.raises(CandidateActivationSesDispatchError,match="OUTBOX_TOKEN_MISMATCH"):
+        submit_candidate_activation_notice_to_ses(
+            claim={"tenant_id":"tenant-A","candidate_id":"candidate-A","principal_id":"principal-A",
+                "outbox_id":"HRA-OUTBOX-1","state":"IN_FLIGHT","challenge_token":"other-token"},
+            source=source(),ses_client=ses,configured_region="af-south-1",now=NOW)
     ses.send_email.assert_not_called()
 
 # ARTIFACT: tests/unit/test_candidate_activation_ses_dispatch_adapter.py
