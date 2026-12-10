@@ -125,7 +125,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST"
+VERSION = "v1.20.0-HR21-DEDICATED-CALENDAR-IAM"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -1571,7 +1571,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST
+# VERSION: v1.20.0-HR21-DEDICATED-CALENDAR-IAM
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
