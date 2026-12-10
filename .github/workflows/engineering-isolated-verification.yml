@@ -1,6 +1,6 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.12.0-EMPLOYEE-ADMISSION-BOUNDARY-CERTIFICATION
-# CHANGELOG: v2.12.0-EMPLOYEE-ADMISSION-BOUNDARY-CERTIFICATION runs the fixed employee-admission boundary suite and requires its exact-head report.
+# VERSION: v2.13.0-HR21-CALENDAR-SIDECAR-CERTIFICATION
+# CHANGELOG: v2.13.0-HR21-CALENDAR-SIDECAR-CERTIFICATION adds least-privilege calendar IAM, callback continuity, worker STS and calendar real-Mongo suites to Engineering evidence.
 # CHANGELOG: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION includes candidate issuer-signed profile/principal subject binding, trust-currentness and expiry regressions in exact-head Engineering tests.
 # CHANGELOG: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION includes synthetic SES worker role, region, verified sender and candidate portal admission checks in the provider-blocked suite.
 # CHANGELOG: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION includes the candidate enrollment registry lifecycle real-replica-set test in the disposable Mongo suite and watches its source and unit/integration regressions on push and pull request.
@@ -52,6 +52,37 @@ on:
   pull_request:
     paths:
       - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tools/eos/saas/hr/interview_calendar_event_worker.py'
+      - 'tools/eos/saas/hr/interview_calendar_event_outbox.py'
+      - 'tools/eos/saas/hr/interview_calendar_connection_registry.py'
+      - 'tools/eos/saas/hr/interview_calendar_oauth_provider.py'
+      - 'tools/eos/api/interview_calendar_oauth_router.py'
+      - 'tools/eos/api/interview_session_router.py'
+      - 'tools/eos/runtime/hr21_calendar_worker_service.py'
+      - 'tools/eos/runtime/core_worker_service.py'
+      - 'tools/eos/auth/permission_namespace.py'
+      - 'tools/eos/auth/roles.py'
+      - 'tools/eos/auth/tenant_authorization.py'
+      - 'tools/eos/auth/tenant_authority_policy.py'
+      - 'tests/unit/test_hr21_calendar_http_admission.py'
+      - 'tests/unit/test_hr21_calendar_event_status_readback.py'
+      - 'tests/unit/test_hr21_calendar_oauth_provider.py'
+      - 'tests/unit/test_hr21_calendar_oauth_router.py'
+      - 'tests/unit/test_hr21_interview_calendar_provider.py'
+      - 'tests/unit/test_hr21_calendar_worker_runtime_iam.py'
+      - 'tests/unit/test_tenant_authorization.py'
+      - 'tests/unit/test_tenant_authority_policy.py'
+      - 'tests/unit/test_permission_namespace.py'
+      - 'tests/unit/test_roles.py'
+      - 'tests/integration/test_hr21_calendar_worker_real_mongo.py'
+      - 'tests/integration/test_hr21_calendar_event_outbox_real_mongo.py'
+      - 'tests/integration/test_hr21_calendar_connection_real_mongo.py'
+      - 'client/src/components/hr/HrCalendarConnectionEnrollment.jsx'
+      - 'client/src/components/hr/calendarOAuthCallback.js'
+      - 'client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx'
+      - 'client/src/__tests__/components/hrCalendarOAuthCallback.test.js'
+      - 'client/src/services/hrService.js'
+      - 'client/src/services/hrService.test.js'
       - 'tests/unit/test_hr_candidate_employee_admission_boundaries.py'
       - 'tests/unit/test_candidate_capacity_registry.py'
       - 'tests/unit/test_candidate_activation_delivery_outbox.py'
@@ -108,6 +139,37 @@ on:
       - 'tests/unit/test_candidate_enrollment_router.py'
       - 'tools/eos/saas/hr/candidate_enrollment_registry.py'
       - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tools/eos/saas/hr/interview_calendar_event_worker.py'
+      - 'tools/eos/saas/hr/interview_calendar_event_outbox.py'
+      - 'tools/eos/saas/hr/interview_calendar_connection_registry.py'
+      - 'tools/eos/saas/hr/interview_calendar_oauth_provider.py'
+      - 'tools/eos/api/interview_calendar_oauth_router.py'
+      - 'tools/eos/api/interview_session_router.py'
+      - 'tools/eos/runtime/hr21_calendar_worker_service.py'
+      - 'tools/eos/runtime/core_worker_service.py'
+      - 'tools/eos/auth/permission_namespace.py'
+      - 'tools/eos/auth/roles.py'
+      - 'tools/eos/auth/tenant_authorization.py'
+      - 'tools/eos/auth/tenant_authority_policy.py'
+      - 'tests/unit/test_hr21_calendar_http_admission.py'
+      - 'tests/unit/test_hr21_calendar_event_status_readback.py'
+      - 'tests/unit/test_hr21_calendar_oauth_provider.py'
+      - 'tests/unit/test_hr21_calendar_oauth_router.py'
+      - 'tests/unit/test_hr21_interview_calendar_provider.py'
+      - 'tests/unit/test_hr21_calendar_worker_runtime_iam.py'
+      - 'tests/unit/test_tenant_authorization.py'
+      - 'tests/unit/test_tenant_authority_policy.py'
+      - 'tests/unit/test_permission_namespace.py'
+      - 'tests/unit/test_roles.py'
+      - 'tests/integration/test_hr21_calendar_worker_real_mongo.py'
+      - 'tests/integration/test_hr21_calendar_event_outbox_real_mongo.py'
+      - 'tests/integration/test_hr21_calendar_connection_real_mongo.py'
+      - 'client/src/components/hr/HrCalendarConnectionEnrollment.jsx'
+      - 'client/src/components/hr/calendarOAuthCallback.js'
+      - 'client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx'
+      - 'client/src/__tests__/components/hrCalendarOAuthCallback.test.js'
+      - 'client/src/services/hrService.js'
+      - 'client/src/services/hrService.test.js'
       - 'tests/unit/test_hr_candidate_employee_admission_boundaries.py'
       - 'tests/unit/test_candidate_capacity_registry.py'
       - 'tests/unit/test_candidate_activation_delivery_outbox.py'
@@ -150,6 +212,37 @@ on:
   push:
     paths:
       - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tools/eos/saas/hr/interview_calendar_event_worker.py'
+      - 'tools/eos/saas/hr/interview_calendar_event_outbox.py'
+      - 'tools/eos/saas/hr/interview_calendar_connection_registry.py'
+      - 'tools/eos/saas/hr/interview_calendar_oauth_provider.py'
+      - 'tools/eos/api/interview_calendar_oauth_router.py'
+      - 'tools/eos/api/interview_session_router.py'
+      - 'tools/eos/runtime/hr21_calendar_worker_service.py'
+      - 'tools/eos/runtime/core_worker_service.py'
+      - 'tools/eos/auth/permission_namespace.py'
+      - 'tools/eos/auth/roles.py'
+      - 'tools/eos/auth/tenant_authorization.py'
+      - 'tools/eos/auth/tenant_authority_policy.py'
+      - 'tests/unit/test_hr21_calendar_http_admission.py'
+      - 'tests/unit/test_hr21_calendar_event_status_readback.py'
+      - 'tests/unit/test_hr21_calendar_oauth_provider.py'
+      - 'tests/unit/test_hr21_calendar_oauth_router.py'
+      - 'tests/unit/test_hr21_interview_calendar_provider.py'
+      - 'tests/unit/test_hr21_calendar_worker_runtime_iam.py'
+      - 'tests/unit/test_tenant_authorization.py'
+      - 'tests/unit/test_tenant_authority_policy.py'
+      - 'tests/unit/test_permission_namespace.py'
+      - 'tests/unit/test_roles.py'
+      - 'tests/integration/test_hr21_calendar_worker_real_mongo.py'
+      - 'tests/integration/test_hr21_calendar_event_outbox_real_mongo.py'
+      - 'tests/integration/test_hr21_calendar_connection_real_mongo.py'
+      - 'client/src/components/hr/HrCalendarConnectionEnrollment.jsx'
+      - 'client/src/components/hr/calendarOAuthCallback.js'
+      - 'client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx'
+      - 'client/src/__tests__/components/hrCalendarOAuthCallback.test.js'
+      - 'client/src/services/hrService.js'
+      - 'client/src/services/hrService.test.js'
       - 'tests/unit/test_engineering_isolated_verification_runner.py'
       - 'tools/eos/engineering/engineering_acceptance.py'
       - 'tests/unit/test_engineering_acceptance_orchestrator.py'
@@ -274,6 +367,8 @@ jobs:
         continue-on-error: true
       - name: Real interview lifecycle, panel and outcome suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-workflow
+      - name: HR21 calendar IAM, Google callback and worker contract suite
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-calendar
         continue-on-error: true
       - name: Provider-unavailable interview, candidate consent and invitation suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite interview-provider-blocked
@@ -325,7 +420,7 @@ jobs:
           import json
           from pathlib import Path
           root=Path('/tmp/wilsy-engineering-verification')
-          names=('engineering-ui','hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','employee-admission','interview-mongo')
+          names=('engineering-ui','hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','employee-admission','interview-calendar','interview-mongo')
           invalid=[]
           for name in names:
               path=root/(name+'.json')
@@ -340,7 +435,7 @@ jobs:
                   invalid.append(f'{name}: INVALID_EVIDENCE ({type(error).__name__})')
           if invalid:
               raise SystemExit('Engineering verification FAILED: '+', '.join(invalid))
-          print('All nineteen isolated suite reports passed. No production runtime certification is inferred.')
+          print('All twenty isolated suite reports passed. No production runtime certification is inferred.')
           PY
       - name: Upload actual test outcome reports
         if: always()
