@@ -416,7 +416,7 @@ def test_expired_actor_token_recovery_requires_exact_live_process_proof(monkeypa
     monkeypatch.setitem(sys.modules, "psutil", SimpleNamespace(process_iter=lambda: processes))
     monkeypatch.setattr(api.tempfile, "gettempdir", lambda: str(tmp_path))
     monkeypatch.setattr(api.subprocess, "run", lambda *args, **kwargs:
-                        SimpleNamespace(returncode=0, stdout=revision + "\\n"))
+                        SimpleNamespace(returncode=0, stdout=revision + "\n"))
     calls = []
     class Response:
         status = 200
