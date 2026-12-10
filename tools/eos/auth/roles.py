@@ -22,8 +22,9 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-VERSION: v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE
-CHANGELOG: v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE Adds HR Manager/Director capacity maker/checker grants and a zero-permission EMPLOYEE role marker; no principal assignments are created.
+CHANGELOG: v1.80.0-HR21-CALENDAR-ROLE-GRANTS adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
+VERSION: v1.80.0-HR21-CALENDAR-ROLE-GRANTS
+CHANGELOG: v1.80.0-HR21-CALENDAR-ROLE-GRANTS Adds HR Manager/Director capacity maker/checker grants and a zero-permission EMPLOYEE role marker; no principal assignments are created.
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
 least-privilege subscription/plan-catalogue grants, read-only WILSY AI
@@ -274,7 +275,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE"
+VERSION = "v1.80.0-HR21-CALENDAR-ROLE-GRANTS"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
@@ -926,7 +927,7 @@ ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].extend((
 ))
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE
+# VERSION: v1.80.0-HR21-CALENDAR-ROLE-GRANTS
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
