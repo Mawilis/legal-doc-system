@@ -30,7 +30,7 @@ class RenewalDenied(RuntimeError):
 
 def _load_descriptor(role: str, principal_id: str, tenant_id: str, descriptor_path: str) -> dict[str, Any]:
     env = os.environ
-    if (env.get("ENV") != "test" or env.get("WILSY_ENV") != "test"
+    if (env.get("ENV") not in {"development", "test"} or env.get("WILSY_ENV") != "test"
             or env.get("WILSY_ENGINEERING_TEST_MODE") != "isolated"
             or env.get("WILSY_ENGINEERING_MANAGED_HR") != "1"):
         raise RenewalDenied("HR_PRACTICE_TEST_MODE_REQUIRED")
