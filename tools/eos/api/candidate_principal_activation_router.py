@@ -30,6 +30,7 @@ from tools.eos.api.candidate_enrollment_router import (
     IdentityProof, _candidate_source, _verified_proof,
 )
 from tools.eos.api.hiring_lifecycle_router import _profile_registry
+from tools.eos.kernel.db import get_client, get_database
 from tools.eos.auth.principal_initial_status_authority import verify_principal_initial_status_authority, PrincipalInitialStatusAuthorityError
 from tools.eos.auth.principal_status import PrincipalStatus
 from tools.eos.auth.principal_authority_repository import PrincipalAuthorityRepository
@@ -86,7 +87,7 @@ class MfaConfirmRequest(BaseModel):
     code:str=Field(pattern=r"^\d{6}$")
 
 def _activation_transaction(callback:Any)->Any:
-    client,db=__import__("tools.eos.kernel.db",fromlist=["get_client"]).get_client(),__import__("tools.eos.kernel.db",fromlist=["get_database"]).get_database()
+    client,db=get_client(),get_database()
     if client is None or db is None:
         raise HTTPException(status_code=503,detail="CANDIDATE_ACTIVATION_DATABASE_UNAVAILABLE")
     try:
@@ -207,6 +208,7 @@ def begin_mfa_setup(candidate_id:str,body:MfaSetupRequest)->dict[str,Any]:
                 read_preference=ReadPreference.PRIMARY)
     except HTTPException: raise
     except Exception as error: raise HTTPException(status_code=503,detail="CANDIDATE_ACTIVATION_PREFLIGHT_UNAVAILABLE") from error
+    kms=_mfa_kms()
     password_hash=None
     if preflight["credential_exists"] is False:
         if body.password is None: raise HTTPException(status_code=422,detail="CANDIDATE_PASSWORD_REQUIRED")
@@ -275,6 +277,16 @@ def _activation_preflight(db:Any,candidate_id:str,token:str,session:Any)->dict[s
 @router.post("/candidates/{candidate_id}/mfa-confirm")
 def confirm_mfa_and_activate(candidate_id:str,body:MfaConfirmRequest)->dict[str,Any]:
     """Confirm TOTP and atomically consume activation proof with principal/membership CAS."""
+    # Reject an invalid/expired bearer before contacting KMS.
+    client,db=get_client(),get_database()
+    if client is None or db is None: raise HTTPException(status_code=503,detail="CANDIDATE_ACTIVATION_DATABASE_UNAVAILABLE")
+    try:
+        with client.start_session() as session:
+            session.with_transaction(lambda tx:_activation_challenge(db,candidate_id=candidate_id,
+                token=body.activation_token,session=tx),read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority",j=True),read_preference=ReadPreference.PRIMARY)
+    except HTTPException: raise
+    except Exception as error: raise HTTPException(status_code=503,detail="CANDIDATE_ACTIVATION_PREFLIGHT_UNAVAILABLE") from error
     kms=_mfa_kms()
     def command(db,enrollment_registry,tx):
         challenge=_activation_challenge(db,candidate_id=candidate_id,token=body.activation_token,session=tx)
