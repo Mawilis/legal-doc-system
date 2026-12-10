@@ -3,6 +3,7 @@ VERSION: v1.0.0-HR-CAPACITY-ADMISSION-BOUNDARIES
 AUTHORITY: Synthetic unit tests for fail-closed boundaries only.
 EPITOME: Exercise transaction, KMS and missing-authority denial without production claims.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_candidate_employee_admission_boundaries.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: Adds import/runtime smoke tests for new capacity, KMS outbox, staged identity and admission commands.
 COMPLIANCE: Test fixture contains no real identity or production provider data.
