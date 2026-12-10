@@ -4,6 +4,7 @@ AUTHORITY: Canonical Founder Owner reauthentication via the local durable bridge
 EPITOME: Rotate only an existing synthetic HR actor's session in the exact
          disposable child EOS Mongo database and signing environment.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/hr_practice_session_renewal.py
+CERTIFICATION / UPDATE DATE: 2026-12-11.
 COLLABORATION / OWNERSHIP: HQ durable practice bridge and isolated child EOS runtime.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Local-only subprocess, owner-only descriptor, test-only Mongo, no cloud credentials.
