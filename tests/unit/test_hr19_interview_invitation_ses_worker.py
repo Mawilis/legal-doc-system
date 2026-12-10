@@ -39,11 +39,11 @@ class Ses:
         self.meta = SimpleNamespace(region_name=region)
 
 
-def worker(*, arn=ASSUMED, region="af-south-1", policy=None):
+def worker(*, arn=ASSUMED, region="af-south-1", ses_region=None, policy=None):
     return InterviewInvitationSesWorker(
         mongo_client=object(), database=object(), kms_client=object(),
         kms_key_id="alias/synthetic-kms", sts_client=Sts(arn),
-        ses_client=Ses(region), region=region, expected_role_arn=ROLE,
+        ses_client=Ses(ses_region or region), region=region, expected_role_arn=ROLE,
         tenant_sender_policies={
             "tenant-A": policy or {
                 "status": "LIVE_VERIFIED",
@@ -63,7 +63,7 @@ def test_worker_requires_exact_assumed_sts_role_and_region():
         worker(arn="arn:aws:sts::123456789012:assumed-role/other-worker/session")._verify_worker_role()
 
     with pytest.raises(InterviewDispatchWorkerError, match="IAM_REGION_DENIED"):
-        worker(region="eu-west-1")._verify_worker_role()
+        worker(region="af-south-1", ses_region="eu-west-1")._verify_worker_role()
 
 
 def test_worker_requires_live_verified_tenant_sender_and_configuration_set():
