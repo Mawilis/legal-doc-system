@@ -627,6 +627,9 @@ ROLE_PERMISSIONS_MAP["PLATFORM_EMPLOYEE_ADMISSION_OFFICER"] = [
     "platform_employer:employee_admission:create",
 ]
 
+# Employee principal marker: no HR, finance, directory or administrative grants.
+ROLE_PERMISSIONS_MAP["EMPLOYEE"] = []
+
 
 # P0-C12F7B sensitivity-specific single-purpose HR document grants.
 _HR_DOCUMENT_AUTH_ROLE_PERMISSIONS = {
