@@ -111,7 +111,7 @@ def test_real_mongo_calendar_event_replay_worker_proof_and_cross_tenant():
         assert uncertain["status"]=="UNCERTAIN"
         with pytest.raises(CalendarEventConflict,match="NOT_CLAIMABLE"):
             tx(lambda s:registry.claim(
-                tenant_id="TENANT-A",job_id=second["job_id"],session=s))
+                tenant_id="TENANT-A",job_id=second["job_id"],worker_id="calendar-worker-A",session=s))
     finally:
         client.drop_database(db.name)
         client.close()
