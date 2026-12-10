@@ -1,5 +1,6 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION
+# VERSION: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION
+# CHANGELOG: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION includes candidate issuer-signed profile/principal subject binding, trust-currentness and expiry regressions in exact-head Engineering tests.
 # CHANGELOG: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION includes synthetic SES worker role, region, verified sender and candidate portal admission checks in the provider-blocked suite.
 # CHANGELOG: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION includes the candidate enrollment registry lifecycle real-replica-set test in the disposable Mongo suite and watches its source and unit/integration regressions on push and pull request.
 # CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
@@ -85,6 +86,7 @@ on:
       - 'tests/integration/test_hr19_candidate_portal_access_real_mongo.py'
       - 'tests/integration/test_candidate_enrollment_registry_real_mongo.py'
       - 'tests/unit/test_candidate_enrollment_registry_lifecycle.py'
+      - 'tests/unit/test_candidate_enrollment_identity_attestation.py'
       - 'tools/eos/saas/hr/candidate_enrollment_registry.py'
       - 'tools/eos/engineering/isolated_verification_runner.py'
       - 'tests/unit/test_hr19_interview_http.py'
@@ -369,7 +371,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION
+# VERSION: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
