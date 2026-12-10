@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION
- * CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
+ * VERSION: v4.58.0-OWNER-AGGREGATE-READ-ROUTING
+ * CHANGELOG: v4.58.0-OWNER-AGGREGATE-READ-ROUTING selects the independent aggregate-only workforce route for verified Owner capacity without inheriting HR directory rights.
+ * HISTORICAL CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
@@ -1180,7 +1181,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     let current = true;
     setWorkforceOverviewLoading(true);
     setWorkforceOverviewError('');
-    api.get('/hr/workforce/overview', {
+    api.get(operatingCapacity === 'tenant_owner' ? '/hr/workforce/owner-overview' : '/hr/workforce/overview', {
       headers: { 'X-Tenant-ID': workTenantId },
       signal: controller.signal,
       forceNetworkRetry: true,
@@ -1213,7 +1214,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             ? 'SOURCE_RESPONSE_INVALID' : 'SOURCE_UNAVAILABLE');
     }).finally(() => { if (current) setWorkforceOverviewLoading(false); });
     return () => { current = false; controller.abort(); };
-  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration]);
+  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration, operatingCapacity]);
 
   useEffect(() => {
     if (section !== 'overview' || showMyWork || !platformOwnerWorkspace || !workScope || !workTenantId) return undefined;
@@ -2755,7 +2756,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION
+ * VERSION: v4.58.0-OWNER-AGGREGATE-READ-ROUTING
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
