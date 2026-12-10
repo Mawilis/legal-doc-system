@@ -16,6 +16,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Mapping
 import re
+import json
+from hashlib import sha3_512
 from decimal import Decimal, InvalidOperation
 from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
@@ -91,6 +93,8 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
     try: employee=EmployeeEntity.from_dict(dict(employee_record))
     except Exception as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_RECORD_INVALID") from error
     employee_id=_id(employee.employeeId,"EMPLOYEE")
+    employee_record_fingerprint=sha3_512(json.dumps(dict(employee_record),sort_keys=True,
+        separators=(",",":"),default=str,ensure_ascii=False).encode("utf-8")).hexdigest()
     if employee.tenantId!=tenant or employee.isActive is not True or employee.status!="ACTIVE":
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_SCOPE_OR_STATE_INVALID")
     if employee.deletedAt is not None:
@@ -182,7 +186,9 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
 
     prior=database[EVENTS].find_one({"tenant_id":tenant,"candidate_id":offer.candidate_id},session=session)
     if prior is not None:
-        if prior.get("offer_id")==offer_key and prior.get("employee_id")==employee_id and prior.get("principal_id")==principal_id:
+        if (prior.get("offer_id")==offer_key and prior.get("employee_id")==employee_id
+            and prior.get("principal_id")==principal_id
+            and prior.get("employee_record_fingerprint")==employee_record_fingerprint):
             return {k:v for k,v in prior.items() if k!="_id"}
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANDIDATE_ALREADY_ADMITTED")
 
@@ -243,6 +249,7 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
         "admitted_by_principal_id":actor,"accepted_offer_fingerprint":offer.fingerprint,
         "acceptance_evidence_fingerprint":offer.acceptance.evidence_fingerprint,
         "identity_evidence_fingerprint":binding["evidence_fingerprint"],
+        "employee_record_fingerprint":employee_record_fingerprint,
         "headcount_revision":requisition.revision,"headcount_fingerprint":requisition.fingerprint,
         "occurred_at":instant,"schema":"wilsy.hr.employee_admission_event.v1"}
     try: database[EVENTS].insert_one(event,session=session)
