@@ -197,9 +197,8 @@ def provision_principal(candidate_id:str,body:ProvisionRequest,
 @router.post("/candidates/{candidate_id}/mfa-setup")
 def begin_mfa_setup(candidate_id:str,body:MfaSetupRequest)->dict[str,Any]:
     """Candidate redeems activation proof, sets a password once, and receives a KMS-backed TOTP setup."""
-    kms=_mfa_kms()
     # Password intelligence is a preflight outside the Mongo transaction.
-    client,db=__import__("tools.eos.kernel.db",fromlist=["get_client"]).get_client(),__import__("tools.eos.kernel.db",fromlist=["get_database"]).get_database()
+    client,db=get_client(),get_database()
     if client is None or db is None: raise HTTPException(status_code=503,detail="CANDIDATE_ACTIVATION_DATABASE_UNAVAILABLE")
     try:
         with client.start_session() as session:
