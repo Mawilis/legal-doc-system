@@ -886,6 +886,40 @@ def test_permission_operation_binding_remains_exact() -> None:
     assert assignments.calls == []
 
 
+def test_interview_calendar_runtime_iam_is_separate_and_least_privilege() -> None:
+    """Calendar sidecar access requires its own exact permission and HR capacity."""
+    manage = _decision(
+        permission_id="hr:interview_calendar:manage",
+        operation="hr_interview_calendar_manage",
+        business_repository=_business("tenant_hr_manager"),
+        assignment_repository=_assignments("HR_MANAGER"),
+    )
+    assert manage.authorized is True
+    read = _decision(
+        permission_id="hr:interview_calendar:read",
+        operation="hr_interview_calendar_read",
+        business_repository=_business("tenant_hr_director"),
+        assignment_repository=_assignments("HR_DIRECTOR"),
+    )
+    assert read.authorized is True
+    director_manage = _decision(
+        permission_id="hr:interview_calendar:manage",
+        operation="hr_interview_calendar_manage",
+        business_repository=_business("tenant_hr_director"),
+        assignment_repository=_assignments("HR_DIRECTOR"),
+    )
+    assert director_manage.authorized is False
+    assert director_manage.reason is TenantAuthorizationReason.BUSINESS_ROLE_INELIGIBLE
+    crossed = _decision(
+        permission_id="hr:hiring_candidate:transition",
+        operation="hr_interview_calendar_manage",
+        business_repository=_business("tenant_hr_manager"),
+        assignment_repository=_assignments("HR_MANAGER"),
+    )
+    assert crossed.authorized is False
+    assert crossed.reason is TenantAuthorizationReason.PERMISSION_OPERATION_MISMATCH
+
+
 def test_crm_work_reassignment_is_independently_iam_bound_and_denied_by_default() -> None:
     """Manager eligibility does not grant delegation without ACTIVE role possession."""
     operation = "crm_work_item_reassign"
@@ -3062,6 +3096,10 @@ PLATFORM_EMPLOYER_BINDINGS = {
         "platform_employer:organization:decide",
     "platform_employer_hiring_candidate_read":
         "platform_employer:hiring_candidate:read",
+    "platform_employer_interview_calendar_read":
+        "platform_employer:interview_calendar:read",
+    "platform_employer_interview_calendar_manage":
+        "platform_employer:interview_calendar:manage",
     "platform_employer_hiring_candidate_profile_read":
         "platform_employer:hiring_candidate:profile_read",
     "platform_employer_hiring_candidate_create":
@@ -3125,9 +3163,12 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             "platform_employer_organization_read",
             "platform_employer_organization_create",
             "platform_employer_hiring_candidate_read",
+            "platform_employer_interview_calendar_read",
             "platform_employer_hiring_candidate_profile_read",
             "platform_employer_hiring_candidate_create",
             "platform_employer_hiring_candidate_transition",
+            "platform_employer_interview_calendar_read",
+            "platform_employer_interview_calendar_manage",
             "platform_employer_hiring_candidate_evidence_upload",
             "platform_employer_hiring_candidate_evidence_read",
             "platform_employer_hiring_offer_read",
