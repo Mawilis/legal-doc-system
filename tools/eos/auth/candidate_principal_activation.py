@@ -344,10 +344,13 @@ def issue_candidate_activation_challenge(
         membership = TenantMembershipRepository.resolve(
             principal, tenant, membership_collection, session=session,
         )
-        enrollment = enrollment_registry.get(
-            tenant_id=tenant, candidate_id=candidate, principal_id=principal,
-            actor_id=actor, session=session,
-        )
+        # Candidate self-activation is not an administrative enrollment read.
+        # Resolve the exact current approved record directly; no write or role
+        # authority is exposed by this read-only subject binding.
+        enrollment = enrollment_registry.current.find_one({
+            "tenant_id": tenant, "candidate_id": candidate,
+            "principal_id": principal, "role": "CANDIDATE",
+        }, session=session)
     except Exception as error:
         raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_SOURCE_UNAVAILABLE") from error
     if current.status is not PrincipalStatus.SUSPENDED:
