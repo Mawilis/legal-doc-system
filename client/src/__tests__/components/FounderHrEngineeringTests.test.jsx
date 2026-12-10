@@ -1,4 +1,17 @@
 /**
+ * TITLE: Founder HR engineering test execution UI contract tests.
+ * VERSION: v1.0.1-EXPLICIT-BRIDGE-CONFIG
+ * AUTHORITY: Wilsy OS Core Governance.
+ * EPITOME: Verify isolated HR practice controls and the exact authenticated
+ *          API bridge contract without implying production employee admission.
+ * COLLABORATION / OWNERSHIP: FounderHrEngineeringTests.jsx and isolated HR test API.
+ * CHANGELOG: v1.0.1-EXPLICIT-BRIDGE-CONFIG asserts the explicit bridge config argument.
+ * SECURITY / PRIVACY POSTURE: Synthetic disposable identities only; no real candidate PII.
+ * TENANT BOUNDARY / POSTURE: Isolated synthetic practice company only.
+ * AUTHORITY BOUNDARY: No production IAM, employee admission, or provider authority.
+ * FINANCIAL AUTHORITY BOUNDARY: No financial execution or payroll authority.
+ */
+/**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
  * VERSION: v1.3.2-503-AUTHORITY-CAUSE-TEST
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
