@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.41.0-COMPACT-INTERVIEW-CHOICES
+ * VERSION: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.41.0-COMPACT-INTERVIEW-CHOICES replaces oversized 48px/16px controls with matching 38px/13px scoped native selects and accessible but visually hidden type guidance; preserves EOS state transitions and visible focus.
+ * CERTIFICATION / UPDATE DATE: 2026-12-10
+ * CHANGELOG: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH derives scheduling readiness from verified approved plans, presents compact semantic prerequisite guidance, and refreshes both session and plan sources.
+ * HISTORICAL CHANGELOG: v1.41.0-COMPACT-INTERVIEW-CHOICES replaces oversized 48px/16px controls with matching 38px/13px scoped native selects and accessible but visually hidden type guidance; preserves EOS state transitions and visible focus.
  * CHANGELOG: v1.40.0-MATCHED-INTERVIEW-SELECTS applies one accessible typeface, weight, height, border and padding to adjacent interview type and format controls while preserving native keyboard focus and EOS payloads.
  * CHANGELOG: v1.39.0-INTERVIEW-CONTEXTUAL-COPY replaces repetitive interview instructions with concise stage-aware action copy; collapses secondary guidance while preserving reason validation and EOS gates.
  * CHANGELOG: v1.38.1-INTERVIEW-SECONDARY-TOOLS-AT-END colors verified booking, informational revision, pending delivery and independent approval guidance by semantic foreground; removes duplicate invitation badge.
@@ -353,9 +354,21 @@ export default function HrInterviewOperationsWorkspace({
 
   const reload = async () => {
     const generation = fence.current;
-    const page = await hrService.getHiringInterviewSessions(candidateId, tenantId);
+    const [page, planRecords] = await Promise.all([
+      hrService.getHiringInterviewSessions(candidateId, tenantId),
+      hrService.getHiringInterviewPlans(candidate.requisition_id, tenantId),
+    ]);
     if (generation !== fence.current) return;
+    const approved=planRecords.filter(plan=>plan.status==='APPROVED'
+      && plan.requisition_id===candidate.requisition_id);
     setRecords(page.items);
+    setPlans(approved);
+    setForm(current=>{
+      const selected=approved.find(plan=>plan.plan_id===current.assessment_plan_id)
+        || (approved.length===1 ? approved[0] : null);
+      return {...current,assessment_plan_id:selected?.plan_id||'',
+        competency_codes:selected ? selected.criteria.map(c=>c.code).join(',') : ''};
+    });
     setStatus('VERIFIED');
   };
 
@@ -935,8 +948,16 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewAdvanced summary{cursor:pointer;font-weight:700;font-size:13px;}
         .wilsyInterviewAdvanced label{margin-top:10px;}
         .wilsyInterviewAdvanced small{display:block;margin-top:7px;font-size:12px;}
-        .wilsyInterviewHeader{background:linear-gradient(90deg,#f5f3ff,#f8fbff 68%);
-          padding:13px 15px;border-radius:10px;border:1px solid #ddd6fe;}
+        .wilsyInterviewHeader{background:transparent;
+          padding:0 0 8px;border-radius:0;border:0;border-bottom:1px solid #dce3ef;}
+        /* Compact prerequisite actions; no routine status banner. */
+        [data-wilsy-interview-scheduler] .wilsyInterviewCompactAction {
+          box-sizing:border-box!important;min-height:32px!important;height:auto!important;
+          width:auto!important;min-width:0!important;padding:5px 10px!important;
+          font-size:13px!important;line-height:20px!important;font-weight:600!important;
+          border-radius:6px!important;text-transform:none!important;letter-spacing:normal!important;
+        }
+        @media(pointer:coarse){[data-wilsy-interview-scheduler] .wilsyInterviewCompactAction{min-height:44px!important}}
         .wilsyInterviewSubmit{max-width:none;width:100%;margin:0;
           display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;
           position:sticky;bottom:61px;z-index:6;background:#fff;border:1px solid #bacce0;
@@ -953,27 +974,30 @@ export default function HrInterviewOperationsWorkspace({
       {(expanded || records.length === 0 || status !== 'VERIFIED') &&
       <div ref={schedulerHeaderRef} className="wilsyInterviewHeader" style={{scrollMarginTop:132,display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
         <div>
-          <h3 style={{fontSize:17,fontWeight:800,color:ink}}>
-            {expanded && records.length===0 ? 'Create interview draft' : 'Interview sessions'}
+          <h3 style={{fontSize:15,fontWeight:700,color:ink,margin:0}}>
+            {status==='VERIFIED' && plans.length===0 && records.length===0
+              ? 'Interview preparation'
+              : expanded && status==='VERIFIED' && plans.length>0 && records.length===0
+                ? 'Create interview draft' : 'Interview sessions'}
           </h3>
-          <p style={{fontSize:13,color:'#4a6078'}}>
-            {expanded && records.length===0
-              ? 'Enter the interview slot and meeting reference. The approved role assessment is already linked.'
-              : 'Inspect existing bookings and take the next authorized action.'}
-          </p>
+          {status==='VERIFIED' && plans.length>0 && expanded && records.length===0 &&
+            <p style={{fontSize:12,color:'#4a6078',margin:'3px 0 0'}}>Choose the interview slot and meeting details.</p>}
+          {status==='VERIFIED' && records.length>0 &&
+            <p style={{fontSize:12,color:'#4a6078',margin:'3px 0 0'}}>Manage existing interview sessions.</p>}
         </div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-          <button type="button" style={button} disabled={busy}
-            onClick={() => {setExpanded(v=>!v);setEditMode(false);setActiveId('');commandKey.current=null;}}>
-            {expanded ? 'Close scheduler' : 'Create interview'}
-          </button>
-          <button type="button" style={button} disabled={busy}
-            onClick={() => {setStatus('PENDING');reload().catch(()=>{setStatus('UNAVAILABLE');setMessage('Interview read unavailable.');});}}>
+          {status==='VERIFIED' && plans.length>0 &&
+            <button type="button" className="wilsyInterviewCompactAction" style={button} disabled={busy}
+              onClick={() => {setExpanded(v=>!v);setEditMode(false);setActiveId('');commandKey.current=null;}}>
+              {expanded ? 'Close scheduler' : 'Create interview'}
+            </button>}
+          <button type="button" className="wilsyInterviewCompactAction" style={button} disabled={busy || status==='PENDING'}
+            onClick={() => {setStatus('PENDING');reload().catch(error=>{setStatus(error?.response?.status===403?'DENIED':'UNAVAILABLE');setMessage('Interview read unavailable.');});}}>
             Refresh interviews
           </button>
         </div>
       </div>}
-      {status === 'PENDING' && <p role="status">Checking interview register…</p>}
+      {status === 'PENDING' && <p role="status" data-wilsy-status-family="progress" style={{fontSize:12}}>Checking interview sessions and approved standards…</p>}
       {status === 'DENIED' && <p role="alert" style={{color:'#991b1b'}}>Interview access denied.</p>}
       {status === 'UNAVAILABLE' && <p role="alert" style={{color:'#991b1b'}}>Interview source unavailable.</p>}
       {message && !(commandError && expanded && status==='VERIFIED' && plans.length>0) &&
@@ -1000,12 +1024,16 @@ export default function HrInterviewOperationsWorkspace({
                 fontWeight:commandError?700:550,
                 color:commandError?'#991b1b':'#1e293b',
                 WebkitTextFillColor:commandError?'#991b1b':'#1e293b'}}>{message}</p>)}
-      {expanded && status === 'VERIFIED' && plans.length===0 &&
-        <div role="region" aria-label="Interview booking prerequisite" style={{maxWidth:780,width:'100%',margin:'0 auto',display:'grid',gap:12,padding:'20px',background:'#f5f3ff',border:'1px solid #c4b5fd',borderRadius:12}}>
-          <strong style={{color:'#4c1d95',fontSize:16}}>Approve the interview standard before scheduling</strong>
-          <p style={{color:'#334155',fontSize:13,margin:0}}>This role has no approved scoring plan yet. Prepare the role-specific criteria and obtain an authorized EOS approval, then return to book the candidate. No interview has been created.</p>
+      {status === 'VERIFIED' && plans.length===0 && (expanded || records.length===0) &&
+        <div role="region" aria-label="Interview booking prerequisite" style={{display:'grid',gap:6,padding:'4px 0',minWidth:0}}>
+          <div role="status" aria-live="polite" style={{display:'grid',gap:4}}>
+            <span data-wilsy-status-family="attention" style={{fontSize:13,fontWeight:700,lineHeight:1.4}}>Approved interview standards required</span>
+            <span data-wilsy-status-family="attention" style={{fontSize:12,lineHeight:1.5}}>Prepare role-specific criteria and obtain authorized approval before scheduling.</span>
+            {records.length===0 && <span data-wilsy-status-family="neutral" style={{fontSize:12}}>No interview recorded.</span>}
+          </div>
           {typeof onOpenStandards==='function' && <button type="button" onClick={onOpenStandards}
-            style={{...button,background:'#ede9fe',color:'#4c1d95',WebkitTextFillColor:'#4c1d95',border:'1px solid #8b5cf6',justifySelf:'start',minHeight:44}}>Prepare interview standards</button>}
+            className="wilsyInterviewCompactAction wilsyInterviewScheduleAction"
+            style={{...button,justifySelf:'start'}}>Prepare interview standards</button>}
         </div>}
       {expanded && status === 'VERIFIED' && plans.length>0 && <form onSubmit={create} style={{display:'grid',gap:12}}>
         {formFields}
@@ -1259,7 +1287,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.41.0-COMPACT-INTERVIEW-CHOICES
+ * VERSION: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
