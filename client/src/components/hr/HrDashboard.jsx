@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.1-SCREENING-INTRINSIC-LAYOUT prevents screening form track compression with content-sized nonshrinking sections, a wrapping minimum-height role summary and native radio sizing; preserves EOS stage and custody gates.
+ * CHANGELOG: v4.81.2-SCREENING-READINESS-GUIDANCE exposes exact report preparation blockers and live trimmed character counts without relaxing identity, evidence or EOS decision gates.
+ * HISTORICAL CHANGELOG: v4.81.1-SCREENING-INTRINSIC-LAYOUT prevents screening form track compression with content-sized nonshrinking sections, a wrapping minimum-height role summary and native radio sizing; preserves EOS stage and custody gates.
  * HISTORICAL CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
  * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
  * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
@@ -30,7 +31,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.1-SCREENING-INTRINSIC-LAYOUT
+ * VERSION: v4.81.2-SCREENING-READINESS-GUIDANCE
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -2732,6 +2733,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const candidateEvidenceOperationRef = useRef(null);
   const [screeningIdentity,setScreeningIdentity] = useState({status:'IDLE',record:null});
   const [screeningIdentityRefresh,setScreeningIdentityRefresh] = useState(0);
+  const screeningNotesLength=String(hiringForm.reason||'').trim().length;
+  const screeningOutstandingLength=String(hiringForm.screening_outstanding||'').trim().length;
+  const screeningReportBlockers=[
+    !hiringForm.screening_source && 'Select material reviewed.',
+    screeningIdentity.status!=='VERIFIED' && 'Candidate and reviewer identity must be verified by EOS.',
+    !hiringForm.screening_role_fit && 'Select the role-fit assessment.',
+    screeningNotesLength<60 && ('Decision notes: '+screeningNotesLength+' of 60 minimum characters.'),
+    screeningOutstandingLength<10 && ('Outstanding checks: '+screeningOutstandingLength+' of 10 minimum characters.'),
+    candidateEvidenceState.status==='VERIFIED' && 'Assessment already verified. Review it before recording the decision.',
+  ].filter(Boolean);
+
   useEffect(()=>{
     const candidate=hiringCommand.item;
     if(!showHiringCommand || hiringCommand.kind!=='candidateTransition'
@@ -8149,6 +8161,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           screening_report_reason:'',screening_report_source:'',
                         }));
                       }}/>
+                    {hiringCommand.item?.stage==='SCREENING' && hiringForm.target_stage==='INTERVIEW' && <small style={{fontSize:12,color:'#173451',WebkitTextFillColor:'#173451',textTransform:'none'}}>Decision notes: {screeningNotesLength} characters · minimum 60</small>}
                   </label>}
                   {hiringCommand.item?.stage==='SCREENING' && hiringForm.target_stage==='INTERVIEW' &&
                     <div className="md:col-span-2" style={{display:'grid',gap:8,padding:'11px 13px',border:'1px solid #bfd1e5',borderRadius:8,background:'#f7fbff'}}>
@@ -8215,8 +8228,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               evidence_reference:'',evidence_fingerprint:''}));
                           }} style={{color:'#173451',background:'#fff',border:'1px solid #9bb3ce',padding:9,borderRadius:7}}/>
                       </label>
+                      <div id="screening-report-readiness" role="status" aria-live="polite" style={{fontSize:12,lineHeight:1.5,textTransform:'none',color:'var(--wilsy-status-attention-text, #92400e)',WebkitTextFillColor:'var(--wilsy-status-attention-text, #92400e)'}}>
+                        {screeningReportBlockers.length>0 ? screeningReportBlockers.map(reason=><div key={reason}>{reason}</div>) : <span style={{color:'#173451',WebkitTextFillColor:'#173451'}}>Required report fields completed. Prepare the assessment for review and evidence verification.</span>}
+                      </div>
                       <button type="button" onClick={generateScreeningReport}
-                        disabled={!hiringForm.screening_source || screeningIdentity.status!=='VERIFIED' || !hiringForm.screening_role_fit || String(hiringForm.screening_outstanding||'').trim().length<10 || String(hiringForm.reason||'').trim().length<60 || candidateEvidenceState.status==='VERIFIED'}
+                        disabled={screeningReportBlockers.length>0} aria-describedby="screening-report-readiness"
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
                       <small className="screeningCustodyGuidance">Reviewer-authored record only. EOS verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
@@ -8505,7 +8521,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.1-SCREENING-INTRINSIC-LAYOUT
+ * VERSION: v4.81.2-SCREENING-READINESS-GUIDANCE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
