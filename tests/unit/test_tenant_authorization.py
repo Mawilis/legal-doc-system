@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authorization Composition Certification.
-VERSION: v1.43.0-OWNER-AGGREGATE-BINDING-CERT
+VERSION: v1.43.1-OWNER-AGGREGATE-COMPOSITION-CERT
 AUTHORITY: Certification of read-only current-truth tenant authorization composition.
 EPITOME: Proves migrated tenant permission grants, including WILSY AI
 capacity and billing-intelligence evidence reads, remain conjunctive with
@@ -14,10 +14,11 @@ permissions are restricted to the exact WILSY company tenant before authority re
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.43.0-OWNER-AGGREGATE-BINDING-CERT certifies the new exact Owner aggregate-only read and preserves prior directory denials.
+CHANGELOG: v1.43.1-OWNER-AGGREGATE-COMPOSITION-CERT proves the exact Owner aggregate permission through the current authorization composer, including foreign employer and non-owner denial.
+HISTORICAL CHANGELOG: v1.43.0-OWNER-AGGREGATE-BINDING-CERT certifies the new exact Owner aggregate-only read and preserves prior directory denials.
 HISTORICAL CHANGELOG: v1.42.0-PROTECTED-NAME-EXACT-EMPLOYER-BINDINGS pins the exact protected candidate name-read operation for HR Manager and HR Director only; preserves all prior denied roles and canonical mappings.
 HISTORICAL CHANGELOG: v1.41.0-P0-CANONICAL-MODULE-AUTHORIZATION-VERSION certifies canonical runtime VERSION equality after independently governed module delegation/assignment permissions, without removing any IAM or denial assertions.
-HISTORICAL CHANGELOG: v1.43.0-OWNER-AGGREGATE-BINDING-CERT certifies CRM work reassignment only under matching permission, eligible current tenant role and separately ACTIVE TENANT_OWNER/ENTERPRISE_ADMIN static assignment. Crossed operation, missing role, inactive membership, and specialist business roles deny.
+HISTORICAL CHANGELOG: v1.43.1-OWNER-AGGREGATE-COMPOSITION-CERT certifies CRM work reassignment only under matching permission, eligible current tenant role and separately ACTIVE TENANT_OWNER/ENTERPRISE_ADMIN static assignment. Crossed operation, missing role, inactive membership, and specialist business roles deny.
 HISTORICAL CHANGELOG: v1.38.0-HR19-TENANT-AUTH-PROVENANCE-CERT certifies current exact HR19 independently gated selection binding provenance without changing authorization, maker-checker or cross-tenant denial assertions.
 HISTORICAL CHANGELOG: v1.37.0-HR16-CORPORATE-OPERATION-BINDINGS certifies exact current CIPC operation bindings plus canonical Founder headcount and separate reviewer eligibility without altering runtime authorization.
 CHANGELOG: v1.36.0-HR03-OWNER-ELIGIBILITY-CERT asserts exact canonical Owner organization read/decide eligibility while denying creation and unrelated operations without issuing IAM grants.
@@ -3377,8 +3378,36 @@ def test_platform_employer_admission_requires_current_exact_tenant_workforce(
     assert missing_admission_role.reason is TenantAuthorizationReason.PERMISSION_NOT_GRANTED
 
 
+@pytest.mark.parametrize(("tenant_id", "permission", "operation"), [
+    (_TENANT, "hr:workforce_overview:read", "hr_workforce_overview_read"),
+    (WILSY_COMPANY_TENANT_ID, "platform_employer:workforce_overview:read", "platform_employer_workforce_overview_read"),
+])
+def test_owner_aggregate_requires_exact_current_owner_and_does_not_grant_directory(
+    tenant_id, permission, operation,
+):
+    common = dict(tenant_id=tenant_id, membership_repository=_membership(tenant_id=tenant_id))
+    owner = _business("tenant_owner", tenant_id=tenant_id)
+    owner_iam = _assignments("TENANT_OWNER", tenant_id=tenant_id)
+    assert _decision(permission_id=permission, operation=operation,
+        business_repository=owner, assignment_repository=owner_iam, **common).authorized
+    assert not _decision(permission_id=permission, operation=operation,
+        business_repository=_business("tenant_hr_manager", tenant_id=tenant_id),
+        assignment_repository=owner_iam, **common).authorized
+    assert not _decision(permission_id=permission, operation=operation,
+        business_repository=owner, assignment_repository=_assignments("HR_MANAGER", tenant_id=tenant_id),
+        **common).authorized
+    directory = "platform_employer" if tenant_id == WILSY_COMPANY_TENANT_ID else "hr"
+    assert not _decision(permission_id=directory + ":employee_directory:read",
+        operation=directory + "_employee_directory_read",
+        business_repository=owner, assignment_repository=owner_iam, **common).authorized
+    if tenant_id != WILSY_COMPANY_TENANT_ID:
+        assert not _decision(permission_id="platform_employer:workforce_overview:read",
+            operation="platform_employer_workforce_overview_read",
+            business_repository=owner, assignment_repository=owner_iam, **common).authorized
+
+
 # ARTIFACT: tests/unit/test_tenant_authorization.py
-# VERSION: v1.43.0-OWNER-AGGREGATE-BINDING-CERT
+# VERSION: v1.43.1-OWNER-AGGREGATE-COMPOSITION-CERT
 # AUTHORITY BOUNDARY: certifies exact composition, operation policy and static role conjunctions only; fixtures create no assignment
 # TENANT POSTURE: platform-employer decisions are restricted to the canonical WILSY company tenant and require active membership, eligible business role and active assigned authorization role
 # FAIL-CLOSED POSTURE: crossed pairs deny; offer acceptance remains unbound; admission has no command or route
