@@ -598,8 +598,8 @@ def _load_practice_renewal_descriptor(role: str, request: Request) -> dict[str, 
                 or data.get("source_revision") != revision
                 or not re.fullmatch(r"[a-f0-9]{40}", revision)
                 or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant)
-                or not re.fullmatch(r"http://127\\.0\\.0\\.1:[1-9]\\d{3,4}", origin)
-                or not re.fullmatch(r"http://127\\.0\\.0\\.1:[1-9]\\d{3,4}", eos_origin)
+                or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", origin)
+                or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", eos_origin)
                 or request_port != int(eos_origin.rsplit(":", 1)[1])
                 or not isinstance(actor, dict) or not isinstance(principal, str) or not principal
                 or not re.fullmatch(r"[a-f0-9]{64}", str(data.get("renewal_secret", "")))):
