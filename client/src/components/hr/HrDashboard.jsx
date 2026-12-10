@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.14-DIRECTOR-DECISION-CONTRAST ensures readable Director decision headings, role labels and controls on an explicit light surface, including text-fill overrides.
+ * CHANGELOG: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF invalidates the Director pending queue after verified decision completion and hides empty routine panels without losing source failure visibility.
+ * HISTORICAL CHANGELOG: v4.81.14-DIRECTOR-DECISION-CONTRAST ensures readable Director decision headings, role labels and controls on an explicit light surface, including text-fill overrides.
  * CHANGELOG: v4.81.12-INTERVIEW-QUEUE-STYLE-SCOPE mounts interview queue style rules independently of the screening dialog so the actual applicant queue retains contrast and focus.
  * HISTORICAL CHANGELOG: v4.81.11-INTERVIEW-QUEUE-ACTION-SEMANTICS establishes primary interview queue action and accessible amber next-action guidance without altering stage or scheduler navigation.
  * HISTORICAL CHANGELOG: v4.81.10-SCREENING-ACTION-SEMANTICS applies attention foreground to the outstanding reviewer action after EOS custody verification; no authority or lifecycle change.
@@ -42,7 +43,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.14-DIRECTOR-DECISION-CONTRAST
+ * VERSION: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
@@ -2569,6 +2570,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   });
 
   const [directorQueueRefresh,setDirectorQueueRefresh]=useState(0);
+  const handleInterviewDecisionVerified=()=>{
+    setDirectorPlanQueue({status:'PENDING',items:[],hasMore:false});
+    setDirectorQueueRefresh(value=>value+1);
+  };
   useEffect(() => {
     let cancelled=false;
     if (!['overview','candidates'].includes(activeTab) || currentCapacity!=='tenant_hr_director' || !tenantId) {
@@ -6711,6 +6716,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </nav>
             </div>}
             {currentCapacity==='tenant_hr_director' && !(hiringSchedulerCandidate?.scopeKey===tenantScopeKey) &&
+              !(directorPlanQueue.status==='VERIFIED' && directorPlanQueue.items.length===0 && !directorPlanQueue.hasMore) &&
               <section className="wilsyDirectorDecisionQueue" aria-label="Interview approval decisions" style={{background:"#fff",color:"#173451",display:'grid',gap:8,margin:'10px 14px',padding:'10px 12px',border:'1px solid #ccd9e8',borderRadius:8}}>
                 <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
                   <h3 className="wilsyDirectorDecisionLabel" style={{fontSize:14,margin:0,color:'#173451',WebkitTextFillColor:'#173451'}}>Interview approval decisions</h3>
@@ -6739,10 +6745,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   borderRadius:9,background:'#f8fbff',padding:'10px 14px'}}>
                 <summary style={{cursor:'pointer',color:'#173451',fontSize:13,
                   fontWeight:750,WebkitTextFillColor:'#173451'}}>
-                  Interview standards and approvals · Open when a scoring plan needs attention
+                  Interview standards and approval records
                 </summary>
                 <HrInterviewPlanWorkbench tenantId={tenantId} scopeKey={tenantScopeKey}
                   principalId={principalId} capacity={currentCapacity}
+                  onDecisionVerified={handleInterviewDecisionVerified}
                   approvedRoles={hiringApprovedRoles}
                   focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey
                     ? hiringLoadedCandidates.find(row=>row.candidate_id===hiringSchedulerCandidate.candidateId
@@ -8631,7 +8638,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.14-DIRECTOR-DECISION-CONTRAST
+ * VERSION: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
