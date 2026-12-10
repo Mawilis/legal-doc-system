@@ -1,11 +1,13 @@
 /**
  * TITLE: Founder HR engineering test execution UI contract tests.
- * VERSION: v1.0.1-EXPLICIT-BRIDGE-CONFIG
+ * VERSION: v1.0.2-CANONICAL-TEST-PATH
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
  * AUTHORITY: Wilsy OS Core Governance.
  * EPITOME: Verify isolated HR practice controls and the exact authenticated
  *          API bridge contract without implying production employee admission.
  * COLLABORATION / OWNERSHIP: FounderHrEngineeringTests.jsx and isolated HR test API.
- * CHANGELOG: v1.0.1-EXPLICIT-BRIDGE-CONFIG asserts the explicit bridge config argument.
+ * CHANGELOG: v1.0.2-CANONICAL-TEST-PATH records the canonical artifact path after the bridge assertion repair.
+ * HISTORICAL CHANGELOG: v1.0.1-EXPLICIT-BRIDGE-CONFIG asserts the explicit bridge config argument.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable identities only; no real candidate PII.
  * TENANT BOUNDARY: Isolated synthetic practice company only.
  * AUTHORITY BOUNDARY: No production IAM, employee admission, or provider authority.
