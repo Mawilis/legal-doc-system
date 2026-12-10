@@ -24,7 +24,8 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns execution.
 from __future__ import annotations
 
 from datetime import datetime,timedelta,timezone
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
+import re
 from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
@@ -47,6 +48,10 @@ from tools.eos.saas.hr.interview_panel_authority import (
 )
 
 
+_ROLE = re.compile(r"^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]{4,180}$")
+_REGION = re.compile(r"^[a-z]{2}-[a-z]+-[0-9]$")
+
+
 class CalendarWorkerError(RuntimeError):
     """Non-sensitive exact source, provider or connection denial code."""
     def __init__(self,code: str):
@@ -64,17 +69,45 @@ class InterviewCalendarEventWorker:
     in the separate consent-gated invitation service.
     """
 
-    def __init__(self,*,client: Any,database: Any,kms_client: Any,kms_key_id: str,
+    def __init__(self,*,client: Any,database: Any,kms_client: Any,sts_client: Any,
+                 kms_key_id: str,expected_role_arn: str,region: str,worker_id: str,
                  transport_factory: Callable=AuthenticatedCalendarHTTPTransport):
-        if any(x is None for x in (client,database,kms_client)):
+        if any(x is None for x in (client,database,kms_client,sts_client)):
             raise CalendarWorkerError("CALENDAR_WORKER_SOURCE_UNAVAILABLE")
         if not callable(transport_factory):
             raise CalendarWorkerError("CALENDAR_TRANSPORT_FACTORY_REQUIRED")
+        if (not isinstance(expected_role_arn,str) or _ROLE.fullmatch(expected_role_arn) is None
+            or not isinstance(region,str) or _REGION.fullmatch(region) is None
+            or not isinstance(kms_key_id,str) or not kms_key_id
+            or not isinstance(worker_id,str) or not worker_id.strip()
+            or worker_id!=worker_id.strip()):
+            raise CalendarWorkerError("CALENDAR_WORKER_CONFIGURATION_INVALID")
         self._client=client
         self._database=database
         self._kms=kms_client
+        self._sts=sts_client
         self._key_id=kms_key_id
+        self._role_arn=expected_role_arn
+        self._region=region
+        self._worker_id=worker_id
         self._transport_factory=transport_factory
+
+    def _verify_runtime_identity(self) -> str:
+        """Require the exact assumed worker role and region before any source claim."""
+        try:
+            identity=self._sts.get_caller_identity()
+        except Exception as error:
+            raise CalendarWorkerError("CALENDAR_WORKER_STS_UNAVAILABLE") from error
+        account=self._role_arn.split(":")[4]
+        role_name=self._role_arn.split("role/",1)[1].rsplit("/",1)[-1]
+        arn=identity.get("Arn") if isinstance(identity,Mapping) else None
+        kms_region=getattr(getattr(self._kms,"meta",None),"region_name",None)
+        if (not isinstance(identity,Mapping) or identity.get("Account")!=account
+            or not isinstance(arn,str)
+            or not arn.startswith(f"arn:aws:sts::{account}:assumed-role/{role_name}/")
+            or kms_region!=self._region):
+            raise CalendarWorkerError("CALENDAR_WORKER_IAM_REGION_DENIED")
+        return arn
 
     def _tx(self,fn):
         """Run one majority/snapshot transaction; never wrap provider requests."""
@@ -164,7 +197,7 @@ class InterviewCalendarEventWorker:
             # Claim only AFTER all independent tenant/authority checks. The
             # provider operation follows the transaction commit.
             claimed=self._outbox().claim(
-                tenant_id=tenant_id,job_id=job_id,session=tx)
+                tenant_id=tenant_id,job_id=job_id,worker_id=self._worker_id,session=tx)
             return claimed,tuple({
                 "connection_id":account["connection_id"],
                 "revision":account["revision"],
@@ -172,6 +205,7 @@ class InterviewCalendarEventWorker:
                 "calendar_id":account["calendar_id"],
             } for account in active)
 
+        self._verify_runtime_identity()
         claimed,accounts=self._tx(admit_and_claim)
         verified=None
         try:
