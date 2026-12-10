@@ -1,12 +1,13 @@
 # TITLE: WILSY EOS Global Principal MFA AWS KMS Envelope Adapter
-# VERSION: v1.0.0-GLOBAL-MFA-KMS-ENVELOPE
+# VERSION: v1.1.0-CREDENTIAL-REFRESH-CIRCUIT
 # AUTHORITY: Python EOS cryptographic adapter; no identity, factor or session authority.
 # EPITOME: Encrypt and decrypt Global Principal TOTP secrets with AWS KMS using ambient workload identity and principal/revision-bound encryption context; fail closed when configured KMS access is unavailable.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/global_principal_mfa_kms_envelope.py
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Global Principal MFA factor authority remains in canonical EOS services.
 # CERTIFICATION OR UPDATE DATE: 2026-11-09
 # CHANGELOG:
-#   v1.0.0-GLOBAL-MFA-KMS-ENVELOPE establishes the AWS KMS envelope adapter,
+#   v1.1.0-CREDENTIAL-REFRESH-CIRCUIT bounds repeated expired workload-credential refresh attempts per adapter, exposes a typed unavailable error, and retries the same configured workload identity after a 30-second cooldown; never falls back to another key or bypasses MFA.
+#   v1.1.0-CREDENTIAL-REFRESH-CIRCUIT establishes the AWS KMS envelope adapter,
 #   full key-ARN and explicit-region validation, workload-identity credential
 #   use, principal/revision encryption context and synthetic startup probe.
 # COMPLIANCE: AGENTS.md v1.2.0-SOVEREIGN-LEGAL-OPERATIONS-CONSTITUTION.
@@ -30,10 +31,12 @@ import hmac
 import secrets
 import os
 import re
+import threading
+import time
 from typing import Any, Mapping
 
 
-VERSION = "v1.0.0-GLOBAL-MFA-KMS-ENVELOPE"
+VERSION = "v1.1.0-CREDENTIAL-REFRESH-CIRCUIT"
 ENVELOPE_SCHEMA = "WILSY_GLOBAL_MFA_KMS_V1"
 PROVIDER_AWS_KMS = "AWS_KMS"
 PURPOSE = "GLOBAL_PRINCIPAL_TOTP"
@@ -41,6 +44,20 @@ PURPOSE = "GLOBAL_PRINCIPAL_TOTP"
 
 class GlobalMfaKeyManagementError(RuntimeError):
     """KMS configuration, cryptographic operation, or envelope failure."""
+
+
+class GlobalMfaCredentialRefreshRequired(GlobalMfaKeyManagementError):
+    """The configured workload credential provider requires recovery."""
+
+
+def _requires_credential_refresh(error: Exception) -> bool:
+    from botocore import exceptions
+    refresh_types = tuple(cls for name in ("LoginRefreshRequired", "UnauthorizedSSOTokenError", "TokenRetrievalError", "NoCredentialsError")
+                          if isinstance(cls := getattr(exceptions, name, None), type))
+    return isinstance(error, refresh_types) or (
+        isinstance(error, exceptions.ClientError)
+        and error.response.get("Error", {}).get("Code") in {"ExpiredToken", "ExpiredTokenException", "RequestExpired"}
+    )
 
 
 def _identity_context(principal_id: str, credential_revision: int) -> dict[str, str]:
@@ -106,6 +123,24 @@ class AwsKmsGlobalMfaEnvelope:
             except Exception as error:
                 raise GlobalMfaKeyManagementError("GLOBAL_MFA_KMS_CLIENT_UNAVAILABLE") from error
         self._client = client
+        self._credential_lock = threading.Lock()
+        self._credential_retry_at = 0.0
+
+    def _call_kms(self, operation: str, **kwargs: Any) -> Any:
+        # Serialize only this adapter's calls: avoid concurrent refresh storms.
+        # Never cache a successful factor or replace the configured identity.
+        with self._credential_lock:
+            if time.monotonic() < self._credential_retry_at:
+                raise GlobalMfaCredentialRefreshRequired("GLOBAL_MFA_CREDENTIAL_REFRESH_REQUIRED")
+            try:
+                result = getattr(self._client, operation)(**kwargs)
+            except Exception as error:
+                if _requires_credential_refresh(error):
+                    self._credential_retry_at = time.monotonic() + 30.0
+                    raise GlobalMfaCredentialRefreshRequired("GLOBAL_MFA_CREDENTIAL_REFRESH_REQUIRED") from None
+                raise
+            self._credential_retry_at = 0.0
+            return result
 
     @classmethod
     def from_environment(cls, *, client: Any = None) -> "AwsKmsGlobalMfaEnvelope | None":
@@ -160,7 +195,7 @@ class AwsKmsGlobalMfaEnvelope:
             raise GlobalMfaKeyManagementError("GLOBAL_MFA_KMS_SECRET_INVALID")
         context = _identity_context(principal_id, credential_revision)
         try:
-            result = self._client.encrypt(
+            result = self._call_kms("encrypt",
                 KeyId=self.key_id,
                 Plaintext=secret.encode("utf-8"),
                 EncryptionContext=context,
@@ -198,7 +233,7 @@ class AwsKmsGlobalMfaEnvelope:
             ciphertext = base64.b64decode(envelope["ciphertext"], validate=True)
             if not ciphertext:
                 raise ValueError("empty ciphertext")
-            result = self._client.decrypt(
+            result = self._call_kms("decrypt",
                 CiphertextBlob=ciphertext,
                 KeyId=envelope["key_id"],
                 EncryptionContext=context,
@@ -230,13 +265,14 @@ __all__ = [
     "ENVELOPE_SCHEMA",
     "PROVIDER_AWS_KMS",
     "GlobalMfaKeyManagementError",
+    "GlobalMfaCredentialRefreshRequired",
     "AwsKmsGlobalMfaEnvelope",
     "build_global_mfa_kms_envelope_from_environment",
 ]
 
 
 # ARTIFACT: tools/eos/auth/global_principal_mfa_kms_envelope.py
-# VERSION: v1.0.0-GLOBAL-MFA-KMS-ENVELOPE
+# VERSION: v1.1.0-CREDENTIAL-REFRESH-CIRCUIT
 # AUTHORITY BOUNDARY: KMS envelope cryptography only; no factor, identity or session authority.
 # TENANT POSTURE: No tenant, membership or session records are created or mutated.
 # FAIL-CLOSED POSTURE: Missing or mismatched provider configuration and failed KMS operations deny the cryptographic operation.
