@@ -1,6 +1,6 @@
 """TITLE: WILSY OS Engineering Isolated Runner Boundary Certificate.
-VERSION: v1.2.0-ENGINEERING-UI-SUITE-CONTRACT
-CHANGELOG: v1.0.2-EXACT-REPLICA-CONNECTION-CERT additionally denies Projects port 27018 and incorrect replica-set or arbitrary query options while permitting only Engineering's exact 27019 replica set.
+VERSION: v1.3.0-HR21-CALENDAR-CLIENT-SUITE
+CHANGELOG: v1.3.0-HR21-CALENDAR-CLIENT-SUITE expands the isolated hiring-client allowlist with Google calendar enrollment, callback and authenticated HR service transport tests while retaining no-live-Mongo and nonproduction restrictions.\nCHANGELOG: v1.0.2-EXACT-REPLICA-CONNECTION-CERT additionally denies Projects port 27018 and incorrect replica-set or arbitrary query options while permitting only Engineering's exact 27019 replica set.
 HISTORICAL CHANGELOG: v1.0.1-ENGINEERING-RUNNER-BOUNDARY-CERT reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prove only approved synthetic suites, isolated loopback Mongo,
@@ -86,7 +86,7 @@ def test_hiring_client_suite_is_source_allowlisted_and_cannot_reach_live_mongo(m
     )
     paths = lab.CLIENT_SUITES["hiring-client"]
     assert len(paths) == 6
-    assert all(path.startswith("client/src/__tests__/components/") for path in paths)
+    assert all(path.startswith(("client/src/__tests__/components/", "client/src/services/")) for path in paths)
     assert all((lab.REPO / path).is_file() for path in paths)
     monkeypatch.setenv("WILSY_ENGINEERING_TEST_MODE", "isolated")
     monkeypatch.setenv("ENV", "production")
