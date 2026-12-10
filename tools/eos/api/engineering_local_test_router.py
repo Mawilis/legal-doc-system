@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import atexit
 import hashlib
+import hmac
 import json
 import os
 import signal
@@ -68,6 +69,7 @@ _practice_logfile: Path | None = None
 _practice_started_at: float = 0.0
 _practice_revision: str = ""
 _PRACTICE_TTL_SECONDS = 4 * 60 * 60
+_practice_renewal_nonces: set[str] = set()
 
 
 def _admit(request: Request, context: TenantAuthorizationContext) -> None:
@@ -555,6 +557,60 @@ def read_hr_practice_session(
         "token": data["actors"][role]["access_token"],
         "production_certified": False,
     }
+
+
+@router.post("/hr-company/session/{role}/renew-internal")
+def renew_hr_practice_session_internal(role: str, request: Request, response: Response) -> dict[str, object]:
+    """Accept only a fresh one-use HMAC from the paired local durable bridge."""
+    if role not in {"hr_manager", "hr_director"}:
+        raise HTTPException(status_code=404, detail="ENGINEERING_HR_ROLE_UNKNOWN")
+    if (request.client is None or request.client.host != "127.0.0.1"
+            or request.headers.get("origin") != "http://localhost:5173"
+            or request.headers.get("x-forwarded-for")):
+        raise HTTPException(status_code=403, detail="ENGINEERING_HR_RENEWAL_TRANSPORT_DENIED")
+    timestamp = request.headers.get("x-wilsy-hr-renewal-timestamp", "")
+    nonce = request.headers.get("x-wilsy-hr-renewal-nonce", "")
+    supplied = request.headers.get("x-wilsy-hr-renewal-signature", "")
+    tenant_header = request.headers.get("x-wilsy-hr-tenant", "")
+    principal_header = request.headers.get("x-wilsy-hr-principal", "")
+    revision_header = request.headers.get("x-wilsy-hr-source-revision", "")
+    if (not re.fullmatch(r"[0-9]{10}", timestamp)
+            or abs(int(time.time()) - int(timestamp)) > 60
+            or not re.fullmatch(r"[a-f0-9]{32}", nonce)
+            or not re.fullmatch(r"[a-f0-9]{64}", supplied)):
+        raise HTTPException(status_code=401, detail="ENGINEERING_HR_RENEWAL_PROOF_INVALID")
+    status, data = _practice_details(allow_expired_actor=True)
+    if status.get("status") != "READY" or data is None:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
+    actors = data.get("actors")
+    actor = actors.get(role) if isinstance(actors, dict) else None
+    principal = actor.get("principal_id") if isinstance(actor, dict) else None
+    tenant = data.get("tenant_id")
+    revision = data.get("source_revision")
+    secret = data.get("renewal_secret")
+    if (not isinstance(secret, str) or not re.fullmatch(r"[a-f0-9]{64}", secret)
+            or tenant_header != tenant or principal_header != principal
+            or revision_header != revision):
+        raise HTTPException(status_code=403, detail="ENGINEERING_HR_RENEWAL_IDENTITY_DENIED")
+    message = "\\n".join((
+        "WILSY-HR-PRACTICE-SESSION-RENEWAL/V1",
+        role, tenant, principal, revision, timestamp, nonce,
+    ))
+    expected = hmac.new(bytes.fromhex(secret), message.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, supplied):
+        raise HTTPException(status_code=401, detail="ENGINEERING_HR_RENEWAL_PROOF_INVALID")
+    with _practice_lock:
+        if nonce in _practice_renewal_nonces:
+            raise HTTPException(status_code=409, detail="ENGINEERING_HR_RENEWAL_REPLAY_DENIED")
+        _practice_renewal_nonces.add(nonce)
+        if len(_practice_renewal_nonces) > 2048:
+            _practice_renewal_nonces.clear()
+            _practice_renewal_nonces.add(nonce)
+    token = _renew_practice_actor_session(role, data)
+    _persist_practice_actor_token(data, role, token)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return {"role": role, "origin": status["origin"], "token": token, "production_certified": False}
 
 
 @router.post("/hr-company/stop")
