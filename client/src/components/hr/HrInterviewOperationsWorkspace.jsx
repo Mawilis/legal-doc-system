@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.43.0-COMPACT-SCHEDULER
+ * VERSION: v1.44.0-DRAFT-HANDOFF
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-10
- * CHANGELOG: v1.43.0-COMPACT-SCHEDULER compacts interview draft editing, uses explicit semantic foregrounds and separates saved draft from availability and invitation truth.
+ * CHANGELOG: v1.44.0-DRAFT-HANDOFF presents compact persisted draft state, stage-specific actions and editable scheduling reason suggestions without asserting availability or delivery.
+ * HISTORICAL CHANGELOG: v1.43.0-COMPACT-SCHEDULER compacts interview draft editing, uses explicit semantic foregrounds and separates saved draft from availability and invitation truth.
  * HISTORICAL CHANGELOG: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH derives scheduling readiness from verified approved plans, presents compact semantic prerequisite guidance, and refreshes both session and plan sources.
  * HISTORICAL CHANGELOG: v1.41.0-COMPACT-INTERVIEW-CHOICES replaces oversized 48px/16px controls with matching 38px/13px scoped native selects and accessible but visually hidden type guidance; preserves EOS state transitions and visible focus.
  * CHANGELOG: v1.40.0-MATCHED-INTERVIEW-SELECTS applies one accessible typeface, weight, height, border and padding to adjacent interview type and format controls while preserving native keyboard focus and EOS payloads.
@@ -1025,19 +1026,10 @@ export default function HrInterviewOperationsWorkspace({
       {status === 'UNAVAILABLE' && <p role="alert" style={{color:'#991b1b'}}>Interview source unavailable.</p>}
       {message && !(commandError && expanded && status==='VERIFIED' && plans.length>0) &&
         (message==='Interview draft verified in EOS.' && !commandError
-          ? <div role="status" aria-label="Interview draft saved successfully"
-              data-testid="interview-draft-saved"
-              style={{padding:'14px 16px',borderRadius:9,display:'grid',gap:8,
-                background:'#ecfdf3',border:'2px solid #15803d',
-                color:'#14532d',WebkitTextFillColor:'#14532d'}}>
-              <strong style={{fontSize:16,lineHeight:1.35}}>✓ Draft saved and verified in EOS</strong>
-              <span style={{fontSize:13,fontWeight:650,lineHeight:1.5}}>
-                Not yet scheduled · No calendar invitation sent
-              </span>
-              <span style={{fontSize:13,lineHeight:1.5}}>
-                Next: add the approved meeting location or provider reference, enter the scheduling
-                reason, then select Confirm interview schedule.
-              </span>
+          ? <div role="status" aria-label="Interview draft saved successfully" data-testid="interview-draft-saved"
+              style={{display:'grid',gap:3,fontSize:12,padding:'3px 0'}}>
+              <span data-draft-tone="success">Draft saved and verified in EOS</span>
+              <span data-draft-tone="attention">Not yet scheduled · No calendar invitation sent</span>
             </div>
           : <p role={commandError?'alert':'status'}
               style={{padding:'10px 12px',borderRadius:8,fontSize:13,
@@ -1100,9 +1092,9 @@ export default function HrInterviewOperationsWorkspace({
           style={{border:'1px solid #cedbe9',padding:'9px 11px',borderRadius:8,background:'#fff'}}>
           <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
             <div style={{display:'grid',gap:4}}>
-              <strong style={{fontSize:13,color:ink}}>{record.booking?.interview_type || 'Interview'}</strong>
+              <strong style={{fontSize:13,color:ink}}>{({STRUCTURED:'Structured interview',TECHNICAL:'Technical assessment',PANEL:'Panel interview'})[record.booking?.interview_type] || 'Interview'}</strong>
               <span style={{fontSize:12,color:'#526780'}}>
-                {new Date(record.booking.starts_at).toLocaleString()} · {record.booking.channel}
+                {new Date(record.booking.starts_at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})} – {new Date(record.booking.ends_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})} · {({ONSITE:'On-site',VIDEO:'Video',PHONE:'Phone'})[record.booking.channel]||'Format unavailable'}
               </span>
               <details style={{fontSize:12,color:'var(--wilsy-status-neutral-text, #334155)',WebkitTextFillColor:'var(--wilsy-status-neutral-text, #334155)'}}>
                  <summary style={{cursor:'pointer',fontWeight:650}}>EOS source reference and revision</summary>
@@ -1115,7 +1107,7 @@ export default function HrInterviewOperationsWorkspace({
                 fontWeight:750,fontSize:12,height:'fit-content'}}>
                 {record.status === 'SCHEDULED' ? 'Scheduled in EOS'
                   : record.status === 'CONFIRMED' ? 'Internally confirmed'
-                  : record.status.replaceAll('_',' ')}
+                  : record.status==='DRAFT'?'Draft':record.status.replaceAll('_',' ').toLowerCase().replace(/^./,c=>c.toUpperCase())}
               </span>
               
             </div>
@@ -1142,20 +1134,19 @@ export default function HrInterviewOperationsWorkspace({
             </button>
           </div>}
           {activeId === record.interview_id && <section id={'interview-actions-'+record.interview_id}
-            role="region" aria-label="Conduct and assess interview"
+            role="region" aria-label={record.status==='DRAFT'?'Confirm interview schedule':'Conduct and assess interview'}
             data-testid="interview-inline-actions"
-            style={{marginTop:10,display:'grid',gap:12,padding:'14px 16px',
-              border:'2px solid #8aa7cb',borderRadius:10,background:'#f8fbff'}}>
+            style={{marginTop:8,display:'grid',gap:8,padding:'8px 0',borderTop:'1px solid #cedbe9',background:'transparent'}}>
             <div style={{display:'grid',gap:4}}>
               <h4 style={{margin:0,fontSize:16,fontWeight:800,color:'#142b49',
-                WebkitTextFillColor:'#142b49'}}>Conduct and assess interview</h4>
+                WebkitTextFillColor:'#142b49'}}>{record.status==='DRAFT'?'Confirm interview schedule':'Conduct and assess interview'}</h4>
               <p data-testid="interview-contextual-next-action"
                 style={{margin:0,fontSize:13,lineHeight:1.4,color:'#334155',WebkitTextFillColor:'#334155'}}>
                 {editMode ? 'Reschedule — record the verified change.'
                   : record.status==='SCHEDULED' ? 'Scheduled — confirm arrangements.'
                   : record.status==='CONFIRMED' ? 'Confirmed — start when the interview begins.'
                   : record.status==='IN_PROGRESS' ? 'In progress — record the outcome.'
-                  : record.status==='DRAFT' ? 'Draft — complete scheduling.'
+                  : record.status==='DRAFT' ? 'Review the booking details before confirming.'
                   : 'Choose an interview action.'}
               </p>
             </div>
@@ -1172,7 +1163,19 @@ export default function HrInterviewOperationsWorkspace({
                   onChange={e=>{setForm(v=>({...v,location_reference:e.target.value}));commandKey.current=null;}}
                   placeholder="Approved location or provider meeting reference"/>
               </label>}
-            <label style={{fontSize:14,fontWeight:750,color:ink}}>
+            {record.status==='DRAFT' && <div style={{display:'grid',gap:5,fontSize:12}}>
+              <span>Meeting details: {form.location_reference.trim()||record.booking?.location_reference||'Not entered'}</span>
+              <label className="wilsyInterviewField">Suggested scheduling reason
+                <select className="wilsyInterviewCompactChoice" style={interviewChoiceField} value="" onChange={e=>{if(e.target.value){setReason(e.target.value);commandKey.current=null;}}}>
+                  <option value="">Choose an editable reason</option>
+                  <option value="Approved interview standard reviewed; schedule the next recruitment assessment.">Approved assessment · Schedule next stage</option>
+                  <option value="Interview timing and meeting arrangements reviewed; proceed with scheduling.">Timing and meeting arrangements reviewed</option>
+                  <option value="Reviewer arrangements checked; proceed with the structured interview schedule.">Reviewer arrangements checked</option>
+                </select>
+              </label>
+              <span data-draft-tone="attention">Use a reason only if it reflects your review. Scheduling does not confirm attendance or invitation delivery.</span>
+            </div>}
+            <label style={{fontSize:13,fontWeight:650,color:ink}}>
               Reason for this interview action *
               <input ref={nextActionRef} required maxLength={120} style={field}
                 aria-label="Action reason"
@@ -1192,10 +1195,8 @@ export default function HrInterviewOperationsWorkspace({
             {editMode && formFields}
             {record.status==='DRAFT' && !scheduleReady &&
               <div role="status" aria-label="Scheduling prerequisites" data-testid="interview-schedule-prerequisites"
-                style={{border:'2px solid #a16207',background:'#fffbeb',color:'#713f12',
-                  WebkitTextFillColor:'#713f12',borderRadius:9,padding:'12px 14px',
-                  display:'grid',gap:7,fontSize:13,lineHeight:1.5}}>
-                <strong style={{fontSize:15}}>Not ready to schedule — complete the missing details</strong>
+                id="wilsy-interview-schedule-disabled-help" data-draft-tone="attention" style={{display:'grid',gap:4,fontSize:12,lineHeight:1.5}}>
+                <span style={{fontWeight:650}}>Required before scheduling</span>
                 {needsLocation && <span>Required: enter an approved physical location or genuine provider meeting reference above.</span>}
                 {needsReason && <span>Required: explain why the interview is ready to schedule in the action reason field.</span>}
                 {needsPanel && <span>Required: verify at least two authorized named interviewers for this panel.</span>}
@@ -1204,16 +1205,16 @@ export default function HrInterviewOperationsWorkspace({
                   onClick={()=>scheduleLocationRef.current?.focus()}>
                   Enter meeting details
                 </button>}
-                <span>Your EOS draft is saved. No schedule or invitations have been created.</span>
+
               </div>}
             {record.status==='DRAFT' && scheduleReady &&
-              <p role="status" style={{margin:0,fontSize:13,fontWeight:700,color:'#166534'}}>
+              <p role="status" data-draft-tone="attention" style={{margin:0,fontSize:12,fontWeight:600}}>
                 Scheduling details are complete. Confirm only if the arrangements have been verified.
               </p>}
             <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
               {(editMode ? [record.status] : choices).map(next =>
                 <button key={next} type="button"
-                  className={next==='SCHEDULED' ? 'wilsyInterviewScheduleAction' : undefined}
+                  className={'wilsyInterviewCompactAction'+(next==='SCHEDULED'?' wilsyInterviewScheduleAction':'')}
                   style={next==='CANCELLED'
                     ? {...button,borderColor:'#b91c1c',color:'#991b1b',
                         WebkitTextFillColor:'#991b1b'}
@@ -1231,10 +1232,7 @@ export default function HrInterviewOperationsWorkspace({
                     : next.replaceAll('_',' ')}
                 </button>)}
             </div>
-            {record.status==='DRAFT' && !scheduleReady &&
-              <span id="wilsy-interview-schedule-disabled-help" style={{fontSize:12,color:'#713f12'}}>
-                Confirm interview schedule is disabled until all required scheduling details above are provided.
-              </span>}
+
           </section>}
           {record.status === 'SCHEDULED'&&
             <HrInterviewInvitationStatus key={'invitation:'+record.interview_id+':'+record.revision}
@@ -1310,7 +1308,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.43.0-COMPACT-SCHEDULER
+ * VERSION: v1.44.0-DRAFT-HANDOFF
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
