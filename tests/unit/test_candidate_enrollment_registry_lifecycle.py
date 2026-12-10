@@ -1,12 +1,12 @@
 """TITLE: WILSY EOS candidate enrollment lifecycle registry tests.
-VERSION: v1.0.0-ENROLLMENT-REJECT-RENEW-TESTS
+VERSION: v1.1.0-APPROVAL-POLICY-BOUND-TESTS
 AUTHORITY: Engineering verification of CandidateEnrollmentRegistry only.
 EPITOME: Exercise maker-checker rejection and policy-bounded renewal using
     deterministic collection doubles; real Mongo transaction certification is separate.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_enrollment_registry_lifecycle.py
 COLLABORATION / OWNERSHIP: CandidateEnrollmentRegistry and HR IAM controller owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: v1.0.0-ENROLLMENT-REJECT-RENEW-TESTS adds isolated tests for independent rejection, policy-bounded renewal, stale revision denial and audit events.
+CHANGELOG: v1.1.0-APPROVAL-POLICY-BOUND-TESTS adds approval policy-boundary and missing-policy regression cases; exercises trusted-policy enforcement for approval and renewal.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Synthetic identifiers and evidence digests only.
 TENANT BOUNDARY: Exact tenant/candidate/principal predicates are asserted.
@@ -94,6 +94,60 @@ def registry(state="PENDING"):
     return CandidateEnrollmentRegistry(current, events), current, events
 
 
+
+def test_approve_requires_and_enforces_trusted_tenant_policy_bound():
+    service, current, events = registry()
+    now = datetime.now(timezone.utc)
+    valid_until = now + timedelta(days=20)
+    policy_limit = now + timedelta(days=30)
+
+    result = service.approve(
+        tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
+        actor_id=CHECKER, expected_revision=1,
+        verified_subject_binding_sha3_512="a" * 128,
+        verified_enrollment_evidence_sha3_512="b" * 128,
+        valid_until=valid_until, policy_max_valid_until=policy_limit,
+        session=Session(),
+    )
+
+    assert result["state"] == "ACTIVE"
+    assert result["approval_state"] == "APPROVED"
+    assert result["revision"] == 2
+    assert current.query["enrolled_by_principal_id"] == {"$nin": [CHECKER, PRINCIPAL, None]}
+    assert len(events.rows) == 1
+    assert events.rows[0]["action"] == "APPROVE"
+
+
+def test_approve_denies_validity_beyond_trusted_tenant_policy():
+    service, current, events = registry()
+    now = datetime.now(timezone.utc)
+    with pytest.raises(CandidateEnrollmentConflict, match="VALIDITY_INVALID"):
+        service.approve(
+            tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
+            actor_id=CHECKER, expected_revision=1,
+            verified_subject_binding_sha3_512="a" * 128,
+            verified_enrollment_evidence_sha3_512="b" * 128,
+            valid_until=now + timedelta(days=31),
+            policy_max_valid_until=now + timedelta(days=30), session=Session(),
+        )
+    assert events.rows == []
+
+
+def test_approve_rejects_missing_policy_bound():
+    service, current, events = registry()
+    now = datetime.now(timezone.utc)
+    with pytest.raises(CandidateEnrollmentConflict, match="VALIDITY_INVALID"):
+        service.approve(
+            tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
+            actor_id=CHECKER, expected_revision=1,
+            verified_subject_binding_sha3_512="a" * 128,
+            verified_enrollment_evidence_sha3_512="b" * 128,
+            valid_until=now + timedelta(days=10),
+            policy_max_valid_until=None, session=Session(),
+        )
+    assert events.rows == []
+
+
 def test_reject_requires_independent_checker_and_appends_audit_event():
     service, current, events = registry()
 
@@ -160,7 +214,7 @@ def test_renew_denies_date_beyond_trusted_tenant_policy():
 
 
 # ARTIFACT: tests/unit/test_candidate_enrollment_registry_lifecycle.py
-# VERSION: v1.0.0-ENROLLMENT-REJECT-RENEW-TESTS
+# VERSION: v1.1.0-APPROVAL-POLICY-BOUND-TESTS
 # AUTHORITY BOUNDARY: Isolated registry behavior only; no runtime IAM proof.
 # TENANT POSTURE: Exact tenant/candidate/principal predicates asserted.
 # FAIL-CLOSED POSTURE: Stale revisions and out-of-policy dates deny.
