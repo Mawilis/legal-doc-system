@@ -18,6 +18,8 @@ FINANCIAL AUTHORITY BOUNDARY: None.
 """
 import io
 import json
+import os
+import stat
 from types import SimpleNamespace
 from urllib.error import HTTPError
 
