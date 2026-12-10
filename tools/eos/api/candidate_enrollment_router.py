@@ -261,7 +261,7 @@ def _public_enrollment(row: dict[str, Any]) -> dict[str, Any]:
 
 
 @router.post("/candidates/{candidate_id}/proposals", status_code=201)
-async def propose_candidate_enrollment(
+def propose_candidate_enrollment(
     candidate_id: str, body: EnrollmentProposal,
     context: TenantAuthorizationContext = Depends(_MAKER),
 ) -> dict[str, Any]:
@@ -284,7 +284,7 @@ async def propose_candidate_enrollment(
 
 
 @router.post("/candidates/{candidate_id}/decision")
-async def decide_candidate_enrollment(
+def decide_candidate_enrollment(
     candidate_id: str, body: EnrollmentDecision,
     context: TenantAuthorizationContext = Depends(_CHECKER),
 ) -> dict[str, Any]:
@@ -334,7 +334,7 @@ async def decide_candidate_enrollment(
 
 
 @router.post("/candidates/{candidate_id}/renew")
-async def renew_candidate_enrollment(
+def renew_candidate_enrollment(
     candidate_id: str, body: EnrollmentRenewal,
     context: TenantAuthorizationContext = Depends(_CHECKER),
 ) -> dict[str, Any]:
@@ -370,7 +370,7 @@ async def renew_candidate_enrollment(
 
 
 @router.post("/candidates/{candidate_id}/revoke")
-async def revoke_candidate_enrollment(
+def revoke_candidate_enrollment(
     candidate_id: str, body: EnrollmentRevocation,
     context: TenantAuthorizationContext = Depends(_CHECKER),
 ) -> dict[str, Any]:
@@ -392,7 +392,7 @@ async def revoke_candidate_enrollment(
 
 
 @router.get("/candidates/{candidate_id}")
-async def read_candidate_enrollment(
+def read_candidate_enrollment(
     candidate_id: str,
     context: TenantAuthorizationContext = Depends(_READER),
 ) -> dict[str, Any]:
@@ -409,7 +409,7 @@ async def read_candidate_enrollment(
 
 
 @router.post("/policy/proposals", status_code=201)
-async def propose_candidate_enrollment_policy(
+def propose_candidate_enrollment_policy(
     body: PolicyProposal,
     context: TenantAuthorizationContext = Depends(_MAKER),
 ) -> dict[str, Any]:
@@ -432,7 +432,7 @@ async def propose_candidate_enrollment_policy(
 
 
 @router.post("/policy/decision")
-async def decide_candidate_enrollment_policy(
+def decide_candidate_enrollment_policy(
     body: PolicyDecision,
     context: TenantAuthorizationContext = Depends(_CHECKER),
 ) -> dict[str, Any]:
@@ -453,7 +453,7 @@ async def decide_candidate_enrollment_policy(
 
 
 @router.get("/policy/current")
-async def read_candidate_enrollment_policy(
+def read_candidate_enrollment_policy(
     context: TenantAuthorizationContext = Depends(_READER),
 ) -> dict[str, Any]:
     """Read only the current approved tenant enrollment policy."""
