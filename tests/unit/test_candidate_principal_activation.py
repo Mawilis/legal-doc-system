@@ -4,6 +4,7 @@ AUTHORITY: Synthetic repository and transaction doubles only.
 EPITOME: Verify suspended candidate creation, exact enrollment binding and atomic one-use activation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_principal_activation.py
 CERTIFICATION / UPDATE DATE: 2026-12-10.
+COLLABORATION / OWNERSHIP: Candidate principal activation orchestration and auth repository test owners.
 CHANGELOG: v1.0.0 covers fail-closed candidate principal creation and MFA-gated activation.
 COMPLIANCE: POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic identities and non-production verifier only.
