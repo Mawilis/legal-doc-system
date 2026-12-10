@@ -101,10 +101,16 @@ class CandidateActivationDeliveryOutbox:
 
     def decrypt_for_admitted_worker(self, *, outbox_id: str, tenant_id: str, worker_id: str,
                                     session: Any) -> dict[str,str]:
-        """Worker-only secret release. Caller MUST authorize worker before calling."""
-        _tx(session); tenant=_ident(tenant_id,"TENANT"); _ident(worker_id,"WORKER")
-        row=self.current.find_one({"tenant_id":tenant,"outbox_id":_ident(outbox_id,"ID"),
-                                   "state":"PENDING_DISPATCH","expires_at":{"$gt":datetime.now(timezone.utc)}},session=session)
+        """Atomically lease one intent before secret release; caller authorizes worker."""
+        _tx(session); tenant=_ident(tenant_id,"TENANT"); worker=_ident(worker_id,"WORKER")
+        now=datetime.now(timezone.utc)
+        row=self.current.find_one_and_update(
+            {"tenant_id":tenant,"outbox_id":_ident(outbox_id,"ID"),
+             "state":"PENDING_DISPATCH","expires_at":{"$gt":now}},
+            {"$set":{"state":"IN_FLIGHT","worker_id":worker,
+                     "lease_expires_at":now.replace(microsecond=now.microsecond)+__import__("datetime").timedelta(minutes=3),
+                     "last_claimed_at":now}},
+            return_document=__import__("pymongo").ReturnDocument.AFTER,session=session)
         if not isinstance(row,dict): raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_NOT_DISPATCHABLE")
         try:
             cipher=base64.b64decode(row["ciphertext_base64"],validate=True)
@@ -121,13 +127,13 @@ class CandidateActivationDeliveryOutbox:
                 "challenge_token":token,"expires_at":row["expires_at"].isoformat()}
 
     def mark_provider_accepted(self, *, outbox_id: str, tenant_id: str,
-                               provider_message_id: str, session: Any) -> None:
+                               worker_id: str, provider_message_id: str, session: Any) -> None:
         _tx(session); tenant=_ident(tenant_id,"TENANT")
         if not isinstance(provider_message_id,str) or not 4 <= len(provider_message_id) <= 255:
             raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_PROVIDER_REFERENCE_INVALID")
         now=datetime.now(timezone.utc)
         result=self.current.update_one({"tenant_id":tenant,"outbox_id":_ident(outbox_id,"ID"),
-            "state":"PENDING_DISPATCH"},{"$set":{"state":"PROVIDER_ACCEPTED",
+            "state":"IN_FLIGHT","worker_id":_ident(worker_id,"WORKER")},{"$set":{"state":"PROVIDER_ACCEPTED",
             "provider_message_id":provider_message_id,"dispatched_at":now}},session=session)
         if result.modified_count != 1: raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_STATE_CONFLICT")
         self.events.insert_one({"tenant_id":tenant,"event_id":outbox_id+":ACCEPTED",
