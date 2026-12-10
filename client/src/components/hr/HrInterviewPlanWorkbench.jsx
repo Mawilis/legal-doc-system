@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.16.0-COMPACT-ASSESSMENT-EDITOR
- * CHANGELOG: v1.16.0-COMPACT-ASSESSMENT-EDITOR brings editable questions forward, collapses optional library and rating guidance, adds live validation and focuses the editor without altering source authority.
+ * VERSION: v1.17.0-SUBMISSION-HANDOFF-SEMANTICS
+ * CHANGELOG: v1.17.0-SUBMISSION-HANDOFF-SEMANTICS separates verified submission from independent approval, compacts the handoff and preserves reviewer authority and source readback.
+ * HISTORICAL CHANGELOG: v1.16.0-COMPACT-ASSESSMENT-EDITOR brings editable questions forward, collapses optional library and rating guidance, adds live validation and focuses the editor without altering source authority.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
@@ -294,10 +295,10 @@ export default function HrInterviewPlanWorkbench({
       operationKey.current=null;
       setMessageTone(nextStatus==='REJECTED'?'danger':'success');
       setMessage(nextStatus==='SUBMITTED'
-         ? 'Assessment submitted and verified in EOS. Independent HR Director decision required.'
+         ? 'Assessment submitted and verified in EOS.'
          : nextStatus==='APPROVED'
-           ? 'Assessment approved and verified in EOS. Interview booking may now proceed.'
-           : 'Assessment rejected and verified in EOS. HR Manager must prepare a corrected version.');
+           ? 'Assessment approved and verified in EOS.'
+           : 'Assessment rejected and verified in EOS.');
     }catch(error){
       if(generation===fence.current){setMessageTone('danger');setMessage(
         error?.response?.data?.detail||error?.message||'Plan decision not recorded.',
@@ -422,33 +423,26 @@ export default function HrInterviewPlanWorkbench({
     {message&&<p role={messageTone==='danger'?'alert':'status'} data-standard-tone={messageTone} style={{fontSize:12,margin:0}}>{typeof message==='string'?message:'EOS did not confirm the assessment action.'}</p>}
     {status==='VERIFIED'&&role&&submittedPlans.length>0&&
       <div role="region" aria-label="Interview standard approval handoff" className="wilsyStandardHandoff"
-        style={{display:'flex',gap:12,alignItems:'center',justifyContent:'space-between',
-          flexWrap:'wrap',padding:'4px 0',background:'transparent',border:0}}>
-        <div style={{display:'grid',gap:3,flex:'1 1 360px'}}>
-          <strong data-standard-tone={isChecker&&!submittedPlans.some(canIndependentlyDecide)?'danger':'attention'} style={{fontSize:13}}>
-            {submittedPlans.some(canIndependentlyDecide)?'Your next action · Review submitted interview standard':
-              isChecker?'Blocked · This Director principal submitted the plan':'Waiting for an independent HR Director decision'}
-          </strong>
-          <span data-standard-tone={isChecker&&!submittedPlans.some(canIndependentlyDecide)?'danger':'attention'} style={{fontSize:12}}>
-            {submittedPlans.some(canIndependentlyDecide)
-              ? 'Review the submitted assessment and record an independent decision before booking.'
-              : isChecker
-                ? 'This signed-in Director principal is also the assessment maker. EOS prohibits self-approval; another independently authorized principal must decide. This capacity switch does not resolve the blocker.'
-                : 'Manager submission complete. Scheduling is blocked until a distinct authorized reviewer approves or rejects the plan. Switching capacity does not bypass the same-principal rule.'}
-          </span>
-        </div>
+        style={{display:'grid',gap:6,padding:'4px 0'}}>
+        <strong data-standard-tone={isChecker&&!submittedPlans.some(canIndependentlyDecide)?'danger':'attention'} style={{fontSize:13}}>
+          {submittedPlans.some(canIndependentlyDecide)?'Your next action · Review submitted interview standard':
+            isChecker?'Blocked · This Director principal submitted the plan':'Waiting for an independent HR Director decision'}
+        </strong>
+        <span data-standard-tone={isChecker&&!submittedPlans.some(canIndependentlyDecide)?'danger':'attention'} style={{fontSize:12}}>
+          {submittedPlans.some(canIndependentlyDecide)
+            ? 'Review the submitted assessment and record an independent decision before booking.'
+            : isChecker
+              ? 'Self-approval is prohibited. Another independently authorized reviewer must decide; switching capacity does not resolve this blocker.'
+              : 'Scheduling requires an approved assessment. An independently authorized HR Director must review the submitted plan.'}
+        </span>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-          <span className="wilsyHandoffPending" style={{padding:'6px 10px',
-            background:'#ffedd5',color:'#854d0e',WebkitTextFillColor:'#854d0e',
-            borderRadius:999,fontWeight:750,fontSize:12}}>Blocked · Awaiting independent approval · {submittedPlans.length}</span>
-          {submittedPlans.some(canIndependentlyDecide)&&<button type="button" style={{...action,background:'#ffedd5',
-            color:'#4c1d95',WebkitTextFillColor:'#4c1d95'}}
+          {submittedPlans.some(canIndependentlyDecide)&&<button type="button" className="wilsyStandardCompactAction wilsyStandardPrimary" style={action} disabled={busy}
             onClick={()=>{setSelected(submittedPlans.find(canIndependentlyDecide).plan_id);setDecisionReason('');
               setReasonMode('');operationKey.current=null;}}>
             Review and decide
           </button>}
-          <button type="button" style={action} disabled={busy}
-            onClick={()=>refresh().catch(()=>setStatus('UNAVAILABLE'))}>
+          <button type="button" className="wilsyStandardCompactAction" style={action} disabled={busy}
+            onClick={()=>{setStatus('PENDING');refresh().catch(error=>setStatus(error?.response?.status===403?'DENIED':'UNAVAILABLE'));}}>
             Check approval status
           </button>
         </div>
@@ -564,8 +558,7 @@ export default function HrInterviewPlanWorkbench({
               <strong style={{fontSize:13,color:ink}}>Assessment plan v{row.plan_version}</strong>
               <small className="wilsyPlanRevision" style={{fontSize:12,color:'#405975',WebkitTextFillColor:'#405975'}}>Revision {row.revision} · {row.criteria.length} job-related competencies</small>
             </div>
-            <span style={{background:tone[0],color:tone[1],padding:'5px 9px',borderRadius:7,
-              fontSize:12,fontWeight:800}}>{row.status==='SUBMITTED'?'Submitted · Awaiting reviewer':row.status}</span>
+            <span data-standard-tone={row.status==='SUBMITTED'?'attention':row.status==='APPROVED'?'success':row.status==='REJECTED'?'danger':'neutral'} style={{color:tone[1],fontSize:12,fontWeight:650}}>{row.status==='SUBMITTED'?'Submitted · Awaiting reviewer':row.status==='DRAFT'?'Draft':row.status==='APPROVED'?'Approved':row.status==='REJECTED'?'Rejected':'Status unavailable'}</span>
           </div>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             <button type="button" style={action} onClick={()=>{
@@ -699,7 +692,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.16.0-COMPACT-ASSESSMENT-EDITOR
+ * VERSION: v1.17.0-SUBMISSION-HANDOFF-SEMANTICS
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
