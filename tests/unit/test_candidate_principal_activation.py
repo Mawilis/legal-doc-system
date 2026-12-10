@@ -1,5 +1,5 @@
 """TITLE: Candidate-only principal provisioning and activation unit certificate.
-VERSION: v1.2.0-APPROVED-ENROLLMENT-ACTIVATION-TEST
+VERSION: v1.3.0-PENDING-ENROLLMENT-DENIAL-CERT
 CHANGELOG: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST asserts challenge delivery is encrypted through the same-transaction outbox.
 AUTHORITY: Synthetic repository and transaction doubles only.
 EPITOME: Verify suspended candidate creation, exact enrollment binding and atomic one-use activation.
@@ -140,6 +140,31 @@ def test_provisioning_creates_only_suspended_candidate_authorities(monkeypatch):
     assert result.normalized_email == "candidate@example.com"
     assert [name for name, _ in calls] == ["principal", "credential", "membership"]
     assert calls[-1][1].status is TenantMembershipStatus.SUSPENDED
+
+
+def test_provisioning_rejects_pending_enrollment_before_any_write(monkeypatch):
+    writes = []
+    monkeypatch.setattr(subject.PrincipalCredentialRepository, "get_by_email",
+        lambda *a, **k: (_ for _ in ()).throw(subject.PrincipalCredentialNotFoundError("not found")))
+    monkeypatch.setattr(subject, "provision_principal_authority",
+        lambda **kw: writes.append(("principal", kw)))
+    monkeypatch.setattr(subject.PrincipalCredentialRepository, "insert",
+        lambda *a, **k: writes.append(("credential", a)))
+    monkeypatch.setattr(subject.TenantMembershipRepository, "insert",
+        lambda *a, **k: writes.append(("membership", a)))
+    with pytest.raises(subject.CandidatePrincipalActivationError,
+                       match="CANDIDATE_ENROLLMENT_PROPOSAL_MISMATCH"):
+        subject.provision_candidate_principal(
+            tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
+            actor_principal_id=ACTOR, normalized_email="candidate@example.com",
+            password_hash=None, verified_identity=IDENTITY,
+            initial_status_evidence=EVIDENCE,
+            enrollment_registry=Enrollment(state="PENDING"),
+            capacity_authority=Capacity(), principal_collection=object(),
+            credential_collection=object(), membership_collection=object(),
+            session=Session(),
+        )
+    assert writes == []
 
 
 def test_provisioning_rejects_wrong_identity_binding_before_any_write(monkeypatch):
@@ -330,7 +355,7 @@ def test_candidate_principal_provisioning_defers_credential_until_candidate_sets
 
 
 # ARTIFACT: tests/unit/test_candidate_principal_activation.py
-# VERSION: v1.2.0-APPROVED-ENROLLMENT-ACTIVATION-TEST
+# VERSION: v1.3.0-PENDING-ENROLLMENT-DENIAL-CERT
 # AUTHORITY BOUNDARY: Synthetic unit tests; no external issuer/provider proof.
 # FAIL-CLOSED POSTURE: Exact source, capacity, MFA and one-use challenge required.
 # FINANCIAL EXECUTION AUTHORITY: None.
