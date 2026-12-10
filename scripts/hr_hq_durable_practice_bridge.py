@@ -1,6 +1,7 @@
 """
 TITLE: WILSY HQ Durable HR Practice Local Bridge
-VERSION: v1.3.0-CANONICAL-SESSION-RENEWAL
+VERSION: v1.4.0-CHILD-DATABASE-SESSION-RENEWAL
+CHANGELOG: v1.4.0-CHILD-DATABASE-SESSION-RENEWAL delegates to the exact isolated EOS child process and its own Mongo/JWT environment after canonical Founder Owner revalidation; descriptor bearer is updated atomically and GET remains read-only.
 CHANGELOG: v1.3.0-CANONICAL-SESSION-RENEWAL delegates role handoff to the canonical EOS explicit POST renewal command instead of returning the stale descriptor bearer; Founder reauthentication and the existing company remain separate.
 AUTHORITY: Existing canonical local EOS Founder authorization; operator-owned isolated launcher.
 EPITOME: Start and select a separate durable HR company inside the existing HQ
@@ -448,7 +449,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: scripts/hr_hq_durable_practice_bridge.py
-# VERSION: v1.3.0-CANONICAL-SESSION-RENEWAL
+# VERSION: v1.4.0-CHILD-DATABASE-SESSION-RENEWAL
 # AUTHORITY BOUNDARY: Canonical local Owner check on every protected action.
 # TENANT POSTURE: Only a new owned synthetic company.
 # FAIL-CLOSED POSTURE: Missing source, identity, nonce or scope denies readiness.
