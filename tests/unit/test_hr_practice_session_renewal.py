@@ -3,6 +3,7 @@ VERSION: v1.0.0-CHILD-DATABASE-SESSION-ROTATION-CERT
 AUTHORITY: Synthetic child-runtime session authority only.
 EPITOME: Verify session rotation in the exact disposable child Mongo and JWT environment.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_practice_session_renewal.py
+CERTIFICATION / UPDATE DATE: 2026-12-11.
 COLLABORATION / OWNERSHIP: Durable HR bridge and AuthRegistry.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Mocked Mongo and synthetic identities only.
