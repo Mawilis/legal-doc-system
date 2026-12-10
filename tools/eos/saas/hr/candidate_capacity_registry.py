@@ -48,7 +48,7 @@ def _tx(session: Any) -> None:
 def _event(events: Any, *, tenant: str, actor: str, action: str, payload: dict[str, Any], session: Any) -> None:
     body = {"tenant_id": tenant, "actor_principal_id": actor, "action": action, **payload}
     digest = sha3_512(json.dumps(body, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
-    events.insert_one({**body, "fingerprint": digest, "occurred_at": datetime.now(timezone.utc)}, session=session)
+    events.insert_one({**body, "event_id": digest[:48], "fingerprint": digest, "occurred_at": datetime.now(timezone.utc)}, session=session)
 
 class CandidateCapacityRegistry:
     """Single policy row provides an atomic counter; reservation rows prove exact subjects."""
