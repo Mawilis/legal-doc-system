@@ -227,8 +227,8 @@ def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch
     assert descriptor.exists()
     monkeypatch.setattr(api, "_admit", lambda *args: None)
     with pytest.raises(HTTPException) as exc:
-        api.read_hr_practice_session("hr_manager", _request(),
-                                     SimpleNamespace(headers={}), _context())
+        api.renew_hr_practice_session("hr_manager", _request(),
+                                       SimpleNamespace(headers={}), _context())
     assert exc.value.status_code == 409
     assert exc.value.detail == "ENGINEERING_HR_PRACTICE_NOT_READY"
 
@@ -285,7 +285,7 @@ def test_practice_session_read_renews_same_actor_under_owner_transaction(monkeyp
     monkeypatch.setattr(api, "_persist_practice_actor_token",
                         lambda payload, role, token: persisted.append((payload, role, token)))
     response = SimpleNamespace(headers={})
-    result = api.read_hr_practice_session(
+    result = api.renew_hr_practice_session(
         "hr_manager", _request(), response, _context(),
     )
     assert result["token"] == "renewed-actor-token-" + "x" * 64
