@@ -536,10 +536,12 @@ ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend([
     "hr:hiring_candidate:read", "hr:hiring_candidate:profile_read", "hr:hiring_candidate:create",
     "hr:hiring_candidate:transition", "hr:hiring_offer:read",
     "hr:hiring_offer:create", "hr:hiring_offer:submit", "hr:hiring_offer:send",
+    "hr:interview_calendar:read", "hr:interview_calendar:manage",
 ])
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend([
     "hr:hiring_candidate:read", "hr:hiring_candidate:profile_read", "hr:hiring_offer:read",
     "hr:hiring_offer:decide", "hr:hiring_offer:accept",
+    "hr:interview_calendar:read",
 ])
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend([
     "hr:headcount_requisition:read",
@@ -581,6 +583,8 @@ ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend((
     "platform_employer:hiring_candidate:profile_read",
     "platform_employer:hiring_candidate:create",
     "platform_employer:hiring_candidate:transition",
+    "platform_employer:interview_calendar:read",
+    "platform_employer:interview_calendar:manage",
     "platform_employer:hiring_candidate_evidence:upload",
     "platform_employer:hiring_candidate_evidence:read",
     "platform_employer:hiring_offer:read",
@@ -598,6 +602,7 @@ ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend((
     "platform_employer:organization:decide",
     "platform_employer:hiring_candidate:read",
     "platform_employer:hiring_candidate:profile_read",
+    "platform_employer:interview_calendar:read",
     "platform_employer:hiring_candidate_evidence:read",
     "platform_employer:hiring_offer:read",
     "platform_employer:hiring_offer:decide",
