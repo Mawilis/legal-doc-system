@@ -5,7 +5,8 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY
+VERSION: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY
+CHANGELOG: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY Adds distinct HR Manager capacity proposal and HR Director capacity decision business eligibility; no capacity, IAM or employee authority is assigned.
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -260,7 +261,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY"
+VERSION = "v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -332,7 +333,7 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     "legal_practitioner_matter_access_policy_issue": "legal_operations:practitioner_matter_access_policy:issue",
     "legal_work_item_reassign": "legal_operations:work_item:reassign",
 })
-TENANT_ROLES: FrozenSet[str] = frozenset({"tenant_owner", "tenant_admin", "tenant_manager", "tenant_auditor", "tenant_platform_billing_provider_policy_admin", "tenant_inbound_collection_authorization_admin", "tenant_inbound_merchant_configuration_admin", "tenant_inbound_provider_security_admin", "tenant_inbound_provider_policy_admin", "tenant_inbound_provider_policy_activation_admin", "tenant_legal_partner", "tenant_legal_attorney", "tenant_legal_paralegal", "tenant_legal_secretary", "tenant_legal_finance", "tenant_sheriff", "tenant_deputy", "tenant_legal_client"}) | ALL_HR_BUSINESS_ROLES
+TENANT_ROLES: FrozenSet[str] = frozenset({"tenant_owner", "tenant_admin", "tenant_manager", "tenant_auditor", "tenant_platform_billing_provider_policy_admin", "tenant_inbound_collection_authorization_admin", "tenant_inbound_merchant_configuration_admin", "tenant_inbound_provider_security_admin", "tenant_inbound_provider_policy_admin", "tenant_inbound_provider_policy_activation_admin", "tenant_legal_partner", "tenant_legal_attorney", "tenant_legal_paralegal", "tenant_legal_secretary", "tenant_legal_finance", "tenant_sheriff", "tenant_deputy", "tenant_legal_client", "tenant_employee"}) | ALL_HR_BUSINESS_ROLES
 OPERATIONS: FrozenSet[str] = frozenset({"profile_read", "profile_update", "lifecycle_create", "lifecycle_archive", "membership_read", "membership_invite", "membership_deactivate", "role_assignment_read", "role_grant", "role_revoke", "business_role_read", "business_role_assign", "business_role_change", "business_role_revoke", "platform_billing_provider_policy_create", "platform_billing_provider_policy_revise", "platform_billing_provider_policy_activate", "platform_billing_provider_policy_revoke", "inbound_collection_authorization_create", "tenant_inbound_merchant_configuration_register", "tenant_inbound_merchant_configuration_lifecycle_transition", "tenant_inbound_merchant_configuration_compromise", "tenant_inbound_merchant_configuration_remediate", "tenant_inbound_provider_policy_create", "tenant_inbound_provider_policy_revise", "tenant_inbound_provider_policy_activate", "tenant_inbound_provider_policy_deactivate", "tenant_inbound_provider_policy_emergency_disable", "tenant_inbound_provider_credential_security_eligibility_issue", "tenant_inbound_provider_credential_security_revoke", "tenant_inbound_provider_credential_security_compromise", "tenant_inbound_provider_credential_security_rotate", "wilsy_ai_usage_capacity_read", "wilsy_ai_reasoning_execute", "wilsy_ai_legal_services_execute", "billing_intelligence_evidence_read", "legal_instruction_read", "legal_instruction_write", "legal_allocation_read", "legal_allocation_write", "legal_attempt_read", "legal_attempt_write", "legal_return_read", "legal_billing_read", "legal_invoice_read", "audit_read", "artifact_read", "platform_billing_release", "plan_read", "plan_create", "plan_update", "plan_archive", "subscription_read", "subscription_audit_read", "subscription_metrics_read", "subscription_create", "subscription_update", "subscription_archive", "subscription_pause", "subscription_resume", "subscription_cancel", "subscription_upgrade", "subscription_downgrade", "subscription_reactivate", "cross_tenant", "financial_execution"})
 ELIGIBILITY = MappingProxyType({
     "tenant_owner": MappingProxyType({**{operation: DENY for operation in OPERATIONS}, "profile_read": ELIGIBLE, "profile_update": ELIGIBLE, "lifecycle_archive": ELIGIBLE, "membership_read": ELIGIBLE, "membership_invite": ELIGIBLE, "membership_deactivate": ELIGIBLE, "role_assignment_read": ELIGIBLE, "business_role_read": ELIGIBLE, "business_role_assign": ELIGIBLE, "business_role_change": ELIGIBLE, "business_role_revoke": ELIGIBLE, "audit_read": ELIGIBLE, "platform_billing_release": ELIGIBLE, "plan_read": ELIGIBLE, "plan_create": ELIGIBLE, "plan_update": ELIGIBLE, "plan_archive": ELIGIBLE, "subscription_read": ELIGIBLE, "subscription_audit_read": ELIGIBLE, "subscription_metrics_read": ELIGIBLE, "subscription_create": ELIGIBLE, "subscription_update": ELIGIBLE, "subscription_archive": ELIGIBLE, "subscription_pause": ELIGIBLE, "subscription_resume": ELIGIBLE, "subscription_cancel": ELIGIBLE, "subscription_upgrade": ELIGIBLE, "subscription_downgrade": ELIGIBLE, "subscription_reactivate": ELIGIBLE, "wilsy_ai_usage_capacity_read": ELIGIBLE, "billing_intelligence_evidence_read": ELIGIBLE}),
@@ -1218,6 +1219,8 @@ HIRING_OPERATIONS = (
     "hr_hiring_offer_decide",
     "hr_hiring_offer_send",
     "hr_hiring_offer_accept",
+    "hr_interview_calendar_read",
+    "hr_interview_calendar_manage",
 )
 OPERATIONS = frozenset((*OPERATIONS, *HIRING_OPERATIONS))
 BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
@@ -1226,6 +1229,8 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     "hr_hiring_candidate_profile_read": "hr:hiring_candidate:profile_read",
     "hr_hiring_candidate_create": "hr:hiring_candidate:create",
     "hr_hiring_candidate_transition": "hr:hiring_candidate:transition",
+    "hr_interview_calendar_read": "hr:interview_calendar:read",
+    "hr_interview_calendar_manage": "hr:interview_calendar:manage",
     "hr_hiring_offer_read": "hr:hiring_offer:read",
     "hr_hiring_offer_create": "hr:hiring_offer:create",
     "hr_hiring_offer_submit": "hr:hiring_offer:submit",
@@ -1240,6 +1245,8 @@ _hiring_manager.update({
     "hr_hiring_candidate_profile_read": ELIGIBLE,
     "hr_hiring_candidate_create": ELIGIBLE,
     "hr_hiring_candidate_transition": ELIGIBLE,
+    "hr_interview_calendar_read": ELIGIBLE,
+    "hr_interview_calendar_manage": ELIGIBLE,
     "hr_hiring_offer_read": ELIGIBLE,
     "hr_hiring_offer_create": ELIGIBLE,
     "hr_hiring_offer_submit": ELIGIBLE,
@@ -1251,6 +1258,7 @@ _hiring_director.update({
     "hr_hiring_candidate_read": ELIGIBLE,
     "hr_hiring_candidate_profile_read": ELIGIBLE,
     "hr_hiring_offer_read": ELIGIBLE,
+    "hr_interview_calendar_read": ELIGIBLE,
     "hr_hiring_offer_decide": ELIGIBLE,
     "hr_hiring_offer_accept": ELIGIBLE,
 })
@@ -1378,10 +1386,14 @@ PLATFORM_EMPLOYER_OPERATIONS = (
     "platform_employer_headcount_requisition_read",
     "platform_employer_headcount_requisition_create",
     "platform_employer_headcount_requisition_decide",
+    "platform_employer_candidate_capacity_propose",
+    "platform_employer_candidate_capacity_decide",
     "platform_employer_organization_read",
     "platform_employer_organization_create",
     "platform_employer_organization_decide",
     "platform_employer_hiring_candidate_read",
+    "platform_employer_interview_calendar_read",
+    "platform_employer_interview_calendar_manage",
     "platform_employer_hiring_candidate_profile_read",
     "platform_employer_hiring_candidate_create",
     "platform_employer_hiring_candidate_transition",
@@ -1406,6 +1418,8 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     "platform_employer_headcount_requisition_read": "platform_employer:headcount_requisition:read",
     "platform_employer_headcount_requisition_create": "platform_employer:headcount_requisition:create",
     "platform_employer_headcount_requisition_decide": "platform_employer:headcount_requisition:decide",
+    "platform_employer_candidate_capacity_propose": "platform_employer:candidate_capacity:propose",
+    "platform_employer_candidate_capacity_decide": "platform_employer:candidate_capacity:decide",
     "platform_employer_organization_read": "platform_employer:organization:read",
     "platform_employer_organization_create": "platform_employer:organization:create",
     "platform_employer_organization_decide": "platform_employer:organization:decide",
@@ -1413,6 +1427,8 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     "platform_employer_hiring_candidate_profile_read": "platform_employer:hiring_candidate:profile_read",
     "platform_employer_hiring_candidate_create": "platform_employer:hiring_candidate:create",
     "platform_employer_hiring_candidate_transition": "platform_employer:hiring_candidate:transition",
+    "platform_employer_interview_calendar_read": "platform_employer:interview_calendar:read",
+    "platform_employer_interview_calendar_manage": "platform_employer:interview_calendar:manage",
     "platform_employer_hiring_candidate_evidence_upload": "platform_employer:hiring_candidate_evidence:upload",
     "platform_employer_hiring_candidate_evidence_read": "platform_employer:hiring_candidate_evidence:read",
     "platform_employer_hiring_offer_read": "platform_employer:hiring_offer:read",
@@ -1433,15 +1449,19 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
 _pfe_eligibility = dict(ELIGIBILITY)
 _pfe_role_operations = {
     "tenant_hr_manager": (
+        "platform_employer_candidate_capacity_propose",
         "platform_employer_employee_directory_read",
         "platform_employer_headcount_requisition_read",
         "platform_employer_headcount_requisition_create",
         "platform_employer_organization_read",
         "platform_employer_organization_create",
         "platform_employer_hiring_candidate_read",
+        "platform_employer_interview_calendar_read",
         "platform_employer_hiring_candidate_profile_read",
         "platform_employer_hiring_candidate_create",
         "platform_employer_hiring_candidate_transition",
+        "platform_employer_interview_calendar_read",
+        "platform_employer_interview_calendar_manage",
         "platform_employer_hiring_candidate_evidence_upload",
         "platform_employer_hiring_candidate_evidence_read",
         "platform_employer_hiring_offer_read",
@@ -1450,6 +1470,7 @@ _pfe_role_operations = {
         "platform_employer_hiring_offer_send",
     ),
     "tenant_hr_director": (
+        "platform_employer_candidate_capacity_decide",
         "platform_employer_employee_directory_read",
         "platform_employer_headcount_requisition_read",
         "platform_employer_headcount_requisition_decide",
@@ -1613,7 +1634,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY
+# VERSION: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement

@@ -886,6 +886,40 @@ def test_permission_operation_binding_remains_exact() -> None:
     assert assignments.calls == []
 
 
+def test_interview_calendar_runtime_iam_is_separate_and_least_privilege() -> None:
+    """Calendar sidecar access requires its own exact permission and HR capacity."""
+    manage = _decision(
+        permission_id="hr:interview_calendar:manage",
+        operation="hr_interview_calendar_manage",
+        business_repository=_business("tenant_hr_manager"),
+        assignment_repository=_assignments("HR_MANAGER"),
+    )
+    assert manage.authorized is True
+    read = _decision(
+        permission_id="hr:interview_calendar:read",
+        operation="hr_interview_calendar_read",
+        business_repository=_business("tenant_hr_director"),
+        assignment_repository=_assignments("HR_DIRECTOR"),
+    )
+    assert read.authorized is True
+    director_manage = _decision(
+        permission_id="hr:interview_calendar:manage",
+        operation="hr_interview_calendar_manage",
+        business_repository=_business("tenant_hr_director"),
+        assignment_repository=_assignments("HR_DIRECTOR"),
+    )
+    assert director_manage.authorized is False
+    assert director_manage.reason is TenantAuthorizationReason.BUSINESS_ROLE_INELIGIBLE
+    crossed = _decision(
+        permission_id="hr:hiring_candidate:transition",
+        operation="hr_interview_calendar_manage",
+        business_repository=_business("tenant_hr_manager"),
+        assignment_repository=_assignments("HR_MANAGER"),
+    )
+    assert crossed.authorized is False
+    assert crossed.reason is TenantAuthorizationReason.PERMISSION_OPERATION_MISMATCH
+
+
 def test_crm_work_reassignment_is_independently_iam_bound_and_denied_by_default() -> None:
     """Manager eligibility does not grant delegation without ACTIVE role possession."""
     operation = "crm_work_item_reassign"
@@ -3062,6 +3096,10 @@ PLATFORM_EMPLOYER_BINDINGS = {
         "platform_employer:organization:decide",
     "platform_employer_hiring_candidate_read":
         "platform_employer:hiring_candidate:read",
+    "platform_employer_interview_calendar_read":
+        "platform_employer:interview_calendar:read",
+    "platform_employer_interview_calendar_manage":
+        "platform_employer:interview_calendar:manage",
     "platform_employer_hiring_candidate_profile_read":
         "platform_employer:hiring_candidate:profile_read",
     "platform_employer_hiring_candidate_create":
@@ -3125,9 +3163,12 @@ def test_platform_employer_business_role_eligibility_is_least_privilege() -> Non
             "platform_employer_organization_read",
             "platform_employer_organization_create",
             "platform_employer_hiring_candidate_read",
+            "platform_employer_interview_calendar_read",
             "platform_employer_hiring_candidate_profile_read",
             "platform_employer_hiring_candidate_create",
             "platform_employer_hiring_candidate_transition",
+            "platform_employer_interview_calendar_read",
+            "platform_employer_interview_calendar_manage",
             "platform_employer_hiring_candidate_evidence_upload",
             "platform_employer_hiring_candidate_evidence_read",
             "platform_employer_hiring_offer_read",
@@ -3385,25 +3426,29 @@ def test_platform_employer_admission_requires_current_exact_tenant_workforce(
 def test_owner_aggregate_requires_exact_current_owner_and_does_not_grant_directory(
     tenant_id, permission, operation,
 ):
-    common = dict(tenant_id=tenant_id, membership_repository=_membership(tenant_id=tenant_id))
+    membership = _membership(tenant_id=tenant_id)
     owner = _business("tenant_owner", tenant_id=tenant_id)
     owner_iam = _assignments("TENANT_OWNER", tenant_id=tenant_id)
     assert _decision(permission_id=permission, operation=operation,
-        business_repository=owner, assignment_repository=owner_iam, **common).authorized
+        business_repository=owner, assignment_repository=owner_iam,
+        tenant_id=tenant_id, membership_repository=membership).authorized
     assert not _decision(permission_id=permission, operation=operation,
         business_repository=_business("tenant_hr_manager", tenant_id=tenant_id),
-        assignment_repository=owner_iam, **common).authorized
+        assignment_repository=owner_iam, tenant_id=tenant_id,
+        membership_repository=membership).authorized
     assert not _decision(permission_id=permission, operation=operation,
         business_repository=owner, assignment_repository=_assignments("HR_MANAGER", tenant_id=tenant_id),
-        **common).authorized
+        tenant_id=tenant_id, membership_repository=membership).authorized
     directory = "platform_employer" if tenant_id == WILSY_COMPANY_TENANT_ID else "hr"
     assert not _decision(permission_id=directory + ":employee_directory:read",
         operation=directory + "_employee_directory_read",
-        business_repository=owner, assignment_repository=owner_iam, **common).authorized
+        business_repository=owner, assignment_repository=owner_iam,
+        tenant_id=tenant_id, membership_repository=membership).authorized
     if tenant_id != WILSY_COMPANY_TENANT_ID:
         assert not _decision(permission_id="platform_employer:workforce_overview:read",
             operation="platform_employer_workforce_overview_read",
-            business_repository=owner, assignment_repository=owner_iam, **common).authorized
+            business_repository=owner, assignment_repository=owner_iam,
+            tenant_id=tenant_id, membership_repository=membership).authorized
 
 
 # ARTIFACT: tests/unit/test_tenant_authorization.py

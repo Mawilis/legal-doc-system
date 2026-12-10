@@ -5,7 +5,8 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Authorization Composition.
-VERSION: v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING
+VERSION: v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS
+CHANGELOG: v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS Binds exact canonical WILSY candidate-capacity maker/checker and employee-admission commands to their separate permissions.
 AUTHORITY: Read-only composition of current principal, membership, role and permission truth.
 CHANGELOG: v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
 CHANGELOG: v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING registers dedicated tenant and canonical-employer applicant protected-name read operations, with existing exact IAM and HR currentness gates.
@@ -256,7 +257,7 @@ from tools.eos.workforce.registry.workforce_relationship_registry import (
 from tools.eos.auth.permission_namespace import PermissionDisposition, permission_metadata
 from tools.eos.auth.roles import get_roles_granting_permission
 
-VERSION = "v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING"
+VERSION = "v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS"
 class TenantAuthorizationReason(StrEnum):
     AUTHORIZED="AUTHORIZED"; INVALID_INPUT="INVALID_INPUT"; PRINCIPAL_NOT_FOUND="PRINCIPAL_NOT_FOUND"; PRINCIPAL_INACTIVE="PRINCIPAL_INACTIVE"; PRINCIPAL_AUTHORITY_UNAVAILABLE="PRINCIPAL_AUTHORITY_UNAVAILABLE"; MEMBERSHIP_NOT_FOUND="MEMBERSHIP_NOT_FOUND"; MEMBERSHIP_INACTIVE="MEMBERSHIP_INACTIVE"; MEMBERSHIP_AUTHORITY_UNAVAILABLE="MEMBERSHIP_AUTHORITY_UNAVAILABLE"; NO_ACTIVE_TENANT_BUSINESS_ROLE="NO_ACTIVE_TENANT_BUSINESS_ROLE"; NO_ELIGIBLE_TENANT_BUSINESS_ROLE="NO_ELIGIBLE_TENANT_BUSINESS_ROLE"; MULTIPLE_ACTIVE_TENANT_BUSINESS_ROLES="MULTIPLE_ACTIVE_TENANT_BUSINESS_ROLES"; TENANT_BUSINESS_ROLE_AUTHORITY_UNAVAILABLE="TENANT_BUSINESS_ROLE_AUTHORITY_UNAVAILABLE"; PERMISSION_UNKNOWN="PERMISSION_UNKNOWN"; PERMISSION_NOT_CANONICAL="PERMISSION_NOT_CANONICAL"; PERMISSION_NAMESPACE_MISMATCH="PERMISSION_NAMESPACE_MISMATCH"; PERMISSION_OPERATION_MISMATCH="PERMISSION_OPERATION_MISMATCH"; PERMISSION_NOT_GRANTED="PERMISSION_NOT_GRANTED"; ROLE_ASSIGNMENT_INACTIVE="ROLE_ASSIGNMENT_INACTIVE"; BUSINESS_ROLE_INELIGIBLE="BUSINESS_ROLE_INELIGIBLE"; SYSTEM_AUTHORITY_REQUIRED="SYSTEM_AUTHORITY_REQUIRED"; FINANCIAL_EXECUTION_PROHIBITED="FINANCIAL_EXECUTION_PROHIBITED"; ROLE_ASSIGNMENT_AUTHORITY_UNAVAILABLE="ROLE_ASSIGNMENT_AUTHORITY_UNAVAILABLE"; WORKFORCE_NOT_CURRENT="WORKFORCE_NOT_CURRENT"; WORKFORCE_AUTHORITY_UNAVAILABLE="WORKFORCE_AUTHORITY_UNAVAILABLE"
 @dataclass(frozen=True, slots=True)
@@ -605,6 +606,8 @@ _BINDINGS = MappingProxyType({**_BINDINGS,
     "hr_hiring_offer_sign": "hr:hiring_offer:sign",
     "hr_hiring_candidate_evidence_upload": "hr:hiring_candidate_evidence:upload",
     "hr_hiring_candidate_evidence_read": "hr:hiring_candidate_evidence:read",
+    "hr_interview_calendar_read": "hr:interview_calendar:read",
+    "hr_interview_calendar_manage": "hr:interview_calendar:manage",
 })
 
 # Platform-employer operation pairs are exact and remain subject to the
@@ -622,6 +625,12 @@ _BINDINGS = MappingProxyType({
         "platform_employer:headcount_requisition:create",
     "platform_employer_headcount_requisition_decide":
         "platform_employer:headcount_requisition:decide",
+    "platform_employer_employee_admission_create":
+        "platform_employer:employee_admission:create",
+    "platform_employer_candidate_capacity_propose":
+        "platform_employer:candidate_capacity:propose",
+    "platform_employer_candidate_capacity_decide":
+        "platform_employer:candidate_capacity:decide",
     "platform_employer_organization_read":
         "platform_employer:organization:read",
     "platform_employer_organization_create":
@@ -630,6 +639,10 @@ _BINDINGS = MappingProxyType({
         "platform_employer:organization:decide",
     "platform_employer_hiring_candidate_read":
         "platform_employer:hiring_candidate:read",
+    "platform_employer_interview_calendar_read":
+        "platform_employer:interview_calendar:read",
+    "platform_employer_interview_calendar_manage":
+        "platform_employer:interview_calendar:manage",
     "platform_employer_hiring_candidate_profile_read":
         "platform_employer:hiring_candidate:profile_read",
     "platform_employer_hiring_candidate_create":
@@ -700,7 +713,7 @@ _BINDINGS = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authorization.py
-# VERSION: v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING
+# VERSION: v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS
 # AUTHORITY BOUNDARY: current-truth composition only; no mutation or transport
 # TENANT POSTURE: platform_employer and the internal Projects Platform Owner grant are restricted to the canonical WILSY company tenant; all operations still require exact active membership, eligible business role, exact permission-operation pair, and active granting role
 # FAIL-CLOSED POSTURE: unknown, inactive, missing, ambiguous, unavailable, out-of-scope, mismatched, or financial requests deny; admission has no route or command and offer acceptance remains unbound

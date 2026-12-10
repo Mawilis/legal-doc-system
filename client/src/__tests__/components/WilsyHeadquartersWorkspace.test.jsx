@@ -4,10 +4,12 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual lazy-loaded source sections and aligns the leading changelog provenance.
+ * CHANGELOG: v1.64.3-BOUNDED-ASYNC-HEADQUARTERS-TESTS applies a bounded 15-second CI budget to the remaining async Headquarters projection/navigation regressions after their 5-second defaults expired.
+ * HISTORICAL CHANGELOG: v1.64.2-ASYNC-SOURCE-HANDOFF-TIMEOUT gives async source-record/My Work handoff regressions a bounded 15-second CI budget after the 5-second default expired.
+ * HISTORICAL CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual lazy-loaded source sections and aligns the leading changelog provenance.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.64.1-SECTION-BOUNDARY-HEADER-CERT
+ * VERSION: v1.64.3-BOUNDED-ASYNC-HEADQUARTERS-TESTS
  * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT awaits the actual lazy section before asserting its source-owned content and retains exact navigation and readback requirements.
  * HISTORICAL CHANGELOG: v1.63.0-OWNER-AGGREGATE-ROUTE-CERT tests the independent exact Owner aggregate route; preserves separate directory reads and malformed source denial.
  * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
@@ -571,7 +573,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getByRole('heading', { name: 'Company performance' })).toBeInTheDocument();
   });
 
-  it('reveals additional existing destinations through View more without inventing project actions', () => {
+  it('reveals additional existing destinations through View more without inventing project actions', async () => {
     renderHeadquarters();
     const toggle = screen.getByRole('button', { name: 'View more' });
     const additionalActions = document.getElementById('hq-quick-actions-more');
@@ -797,7 +799,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(await screen.findByRole('button', { name: 'Saved drafts count unavailable' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Saved drafts (0)' })).toBeNull();
     } finally { api.get.mockImplementation(previous); }
-  });
+  }, 15000);
 
   it('shows missing Projects entitlement without substituting a zero count', async () => {
     const previous = api.get.getMockImplementation();
@@ -811,7 +813,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(within(projects).getByText('Entitlement required')).toBeTruthy();
       expect(within(projects).queryByText('0')).toBeNull();
     } finally { api.get.mockImplementation(previous); }
-  });
+  }, 15000);
 
   it.each([
     { status: 401, detail: 'AUTHENTICATION_REQUIRED', code: 'AUTHENTICATION_REQUIRED', label: 'Sign in required' },
@@ -945,7 +947,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     fireEvent.click(within(navigation).getByRole('button', { name: /My Work/ }));
     expect(screen.getByTestId('my-work-focus').textContent).toBe('');
-  });
+  }, 15000);
 
   it('mounts the existing My Work workspace rather than a duplicate task projection', async () => {
     renderHeadquarters();
@@ -1354,7 +1356,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.queryByLabelText('Completion note for Repair source workflow')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Complete work' })).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
-  });
+  }, 15000);
 
   it('restores the authorized Headquarters queue after focused work navigation without claiming a completed record', async () => {
     renderHeadquarters();
@@ -1366,7 +1368,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.queryByText('Completion confirmed by EOS and a fresh authorized work readback.')).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
-  });
+  }, 15000);
 
   it('refreshes source projections through the API instead of local browser state', async () => {
     renderHeadquarters();
@@ -1388,7 +1390,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.64.1-SECTION-BOUNDARY-HEADER-CERT
+ * VERSION: v1.64.3-BOUNDED-ASYNC-HEADQUARTERS-TESTS
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.

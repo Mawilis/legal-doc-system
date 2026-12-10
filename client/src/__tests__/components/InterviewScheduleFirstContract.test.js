@@ -128,18 +128,18 @@ describe('HR interview scheduling is task-first and readable', () => {
   it('makes one full-width scheduling activity without an empty assessment sidebar', () => {
     expect(operations).toContain('.wilsyInterviewSections{display:grid;grid-template-columns:minmax(0,1fr);');
     expect(operations).toContain('<h4>Choose the interview time</h4>');
-    expect(operations).toContain('<h4>Confirm meeting and interviewers</h4>');
+    expect(operations).toContain('aria-label="Location and panel"');
     expect(operations).toContain('wilsyInterviewSupport');
     expect(operations).toContain('plans.length===1');
     expect(operations).toContain('wilsyInterviewApprovedPlan');
     expect(operations).toContain('<h4>Approved assessment</h4>');
-    expect(operations).toContain('Set an available future slot.');
+    expect(operations).toContain('Choose a future slot. Availability is not confirmed by this draft.');
   });
   it('preserves source-owned draft command and exact EOS readback', () => {
     expect(operations).toContain('hrService.createHiringInterviewSession(');
     expect(operations).toContain('hrService.getHiringInterviewSession(');
     expect(operations).toContain("proven.status !== 'DRAFT'");
-    expect(operations).toContain('Meeting-provider details, invitations and candidate confirmation are separate verified actions.');
+    expect(operations).toContain('Scheduling does not verify invitation delivery.');
   });
   it('connects interview type to an exact EOS booking payload and type-specific guidance', () => {
     expect(operations).toContain('interview_type: form.interview_type');
@@ -169,7 +169,7 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('booking(true)');
     expect(operations).toContain('record.status===\'DRAFT\' && !record.booking?.location_reference');
     expect(operations).toContain('A verified meeting reference or physical location is required before confirming');
-    expect(operations).toContain('Save the panel draft now');
+    expect(operations).toContain('Draft can be saved. Scheduling requires two authorized reviewers and meeting details.');
     expect(operations).toContain('interviewTimeReady');
     expect(operations).toContain('durationMinutes <= 480');
     expect(operations).toContain('new Date(form.starts_at).getTime() > Date.now()');
@@ -185,7 +185,7 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain("message==='Interview draft verified in EOS.'");
   });
   it('does not fade the save text and retains explicit disabled semantics', () => {
-    expect(operations).toContain('className="wilsyInterviewSave"');
+    expect(operations).toContain('className="wilsyInterviewSave wilsyInterviewCompactAction"');
     expect(operations).toContain('disabled={busy || status !== \'VERIFIED\' || !draftReady}');
     expect(operations).toContain('button:disabled {opacity:1 !important;');
     expect(operations).toContain('.wilsyInterviewSave:disabled');

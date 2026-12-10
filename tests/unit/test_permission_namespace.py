@@ -399,7 +399,7 @@ def test_participant_permissions_are_separately_owned_and_nonpossessory(
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON"
+    assert POLICY_VERSION == "v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE"
 
 
 def test_practitioner_binding_provision_permission_is_exact_and_bounded() -> None:
@@ -514,6 +514,8 @@ def test_permission_canon_properties() -> None:
         "legal_operations:practitioner_matter_binding:provision",
         "legal_operations:productive_work:read",
         "hr:employee_relation:write",
+        "hr:interview_calendar:read",
+        "hr:interview_calendar:manage",
         "platform_billing:release",
         "inbound_collection:authorization:create",
         "inbound_merchant_configuration:register",
@@ -541,13 +543,14 @@ def test_permission_canon_properties() -> None:
             for row in rows
             if row["disposition"] == "CANONICAL"
         ]
-    ) == 234
+    ) == 238
 
-    assert len(rows) == 237
+    assert len(rows) == 241
 
     for org_permission in (
         "hr:organization:read", "hr:organization:create", "hr:organization:decide",
         "platform_employer:organization:read", "platform_employer:organization:create", "platform_employer:organization:decide",
+        "platform_employer:interview_calendar:read", "platform_employer:interview_calendar:manage",
     ):
         metadata = permission_metadata(org_permission)
         assert metadata.disposition is PermissionDisposition.CANONICAL

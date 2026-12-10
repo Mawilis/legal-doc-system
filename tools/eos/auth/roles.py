@@ -22,7 +22,8 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-VERSION: v1.78.0-OWNER-AGGREGATE-READ-GRANT
+VERSION: v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE
+CHANGELOG: v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE Adds HR Manager/Director capacity maker/checker grants and a zero-permission EMPLOYEE role marker; no principal assignments are created.
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
 least-privilege subscription/plan-catalogue grants, read-only WILSY AI
@@ -273,7 +274,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.78.0-OWNER-AGGREGATE-READ-GRANT"
+VERSION = "v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
@@ -535,10 +536,12 @@ ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend([
     "hr:hiring_candidate:read", "hr:hiring_candidate:profile_read", "hr:hiring_candidate:create",
     "hr:hiring_candidate:transition", "hr:hiring_offer:read",
     "hr:hiring_offer:create", "hr:hiring_offer:submit", "hr:hiring_offer:send",
+    "hr:interview_calendar:read", "hr:interview_calendar:manage",
 ])
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend([
     "hr:hiring_candidate:read", "hr:hiring_candidate:profile_read", "hr:hiring_offer:read",
     "hr:hiring_offer:decide", "hr:hiring_offer:accept",
+    "hr:interview_calendar:read",
 ])
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend([
     "hr:headcount_requisition:read",
@@ -570,6 +573,7 @@ ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].append("hr:hiring_candidate_evidence:read")
 # composer confines use to the canonical WILSY company tenant. Maker/decider
 # separation follows existing HR Manager, HR Director and tenant-owner roles.
 ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend((
+    "platform_employer:candidate_capacity:propose",
     "platform_employer:employee_directory:read",
     "platform_employer:headcount_requisition:read",
     "platform_employer:headcount_requisition:create",
@@ -579,6 +583,8 @@ ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend((
     "platform_employer:hiring_candidate:profile_read",
     "platform_employer:hiring_candidate:create",
     "platform_employer:hiring_candidate:transition",
+    "platform_employer:interview_calendar:read",
+    "platform_employer:interview_calendar:manage",
     "platform_employer:hiring_candidate_evidence:upload",
     "platform_employer:hiring_candidate_evidence:read",
     "platform_employer:hiring_offer:read",
@@ -587,6 +593,7 @@ ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend((
     "platform_employer:hiring_offer:send",
 ))
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend((
+    "platform_employer:candidate_capacity:decide",
     "platform_employer:employee_directory:read",
     "platform_employer:headcount_requisition:read",
     "platform_employer:headcount_requisition:decide",
@@ -595,6 +602,7 @@ ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend((
     "platform_employer:organization:decide",
     "platform_employer:hiring_candidate:read",
     "platform_employer:hiring_candidate:profile_read",
+    "platform_employer:interview_calendar:read",
     "platform_employer:hiring_candidate_evidence:read",
     "platform_employer:hiring_offer:read",
     "platform_employer:hiring_offer:decide",
@@ -626,6 +634,9 @@ ROLE_PERMISSIONS_MAP["PLATFORM_CORPORATE_EVIDENCE_REVIEWER"] = [
 ROLE_PERMISSIONS_MAP["PLATFORM_EMPLOYEE_ADMISSION_OFFICER"] = [
     "platform_employer:employee_admission:create",
 ]
+
+# Employee principal marker: no HR, finance, directory or administrative grants.
+ROLE_PERMISSIONS_MAP["EMPLOYEE"] = []
 
 
 # P0-C12F7B sensitivity-specific single-purpose HR document grants.
@@ -914,7 +925,7 @@ ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].extend((
 ))
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.78.0-OWNER-AGGREGATE-READ-GRANT
+# VERSION: v1.79.0-CANDIDATE-CAPACITY-AND-EMPLOYEE-ROLE
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority

@@ -1,6 +1,10 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.5.0-ENGINEERING-UI-COMPONENT-CERT
+VERSION: v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT
+CHANGELOG: v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT adds a fixed allowlisted employee-admission suite for candidate capacity, encrypted activation outbox, staged identity and employer admission regressions.
+CHANGELOG: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT adds candidate enrollment issuer-signed subject/profile/principal proof verification to the isolated unit suite.
+HISTORICAL CHANGELOG: v1.5.2-SES-WORKER-ADMISSION-CERT adds synthetic no-network SES worker STS role, region, verified sender and candidate portal policy checks to the provider-blocked interview suite.
+HISTORICAL CHANGELOG: v1.5.1-CANDIDATE-ENROLLMENT-MONGO-CERT adds real disposable-replica-set candidate enrollment proposal, maker-checker, trusted-policy, rejection, renewal, CAS and audit certification to the isolated interview-mongo allowlist.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE enforces named Engineering-only replica set and direct connection with no extra URI query switches.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds source-certified Projects, POS, Sales, Security, subscriptions and AI tool suites to the exact allowlist without production access or synthetic business commands.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds public Storefront intent persistence and rate-limit denial to the existing source-owned Legal acquisition suite, without claiming tenant signup.
@@ -16,7 +20,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.5.0-ENGINEERING-UI-COMPONENT-CERT adds Owner-only Engineering UI acceptance as an independent synthetic frontend suite; the combined manifest fails on its regressions.
+CHANGELOG: v1.5.1-CANDIDATE-ENROLLMENT-MONGO-CERT adds real disposable-replica-set candidate enrollment proposal, maker-checker, trusted-policy, rejection, renewal, CAS and audit certification to the isolated interview-mongo allowlist.
+HISTORICAL CHANGELOG: v1.5.0-ENGINEERING-UI-COMPONENT-CERT adds Owner-only Engineering UI acceptance as an independent synthetic frontend suite; the combined manifest fails on its regressions.
 CHANGELOG: v1.4.0-ISOLATED-HIRING-CLIENT-ACCEPTANCE adds fixed local Vitest source suites for candidate portal, booking and compact-copy contracts; disallows package download, production mode and live Mongo connection; records independent synthetic outcome evidence.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
@@ -50,12 +55,16 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.5.0-ENGINEERING-UI-COMPONENT-CERT"
+VERSION: Final[str] = "v1.5.4-EMPLOYEE-ADMISSION-BOUNDARY-CERT"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
         "tests/unit/test_hr19_candidate_portal_access_http.py",
         "tests/unit/test_hr19_candidate_portal_access_registry.py",
+        "tests/unit/test_candidate_enrollment_policy_registry.py",
+        "tests/unit/test_candidate_enrollment_registry_lifecycle.py",
+        "tests/unit/test_candidate_enrollment_identity_attestation.py",
+        "tests/unit/test_candidate_enrollment_router.py",
     ),
     "legal-storefront-intent": (
         "tests/unit/test_legal_storefront_public_intent_http.py",
@@ -75,6 +84,7 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
         "tests/unit/test_hr19_interview_attendance_invitation.py",
         "tests/unit/test_hr19_interview_consent_worker.py",
         "tests/unit/test_hr19_candidate_consent_portal_http.py",
+        "tests/unit/test_hr19_interview_invitation_ses_worker.py",
     ),
     "workforce-admission": (
         "tests/unit/test_employee_position_currentness_gate.py",
@@ -116,8 +126,16 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
         "tests/unit/test_ai_tool_registry.py",
         "tests/unit/test_ai_tool_orchestration.py",
     ),
+    "employee-admission": (
+        "tests/unit/test_hr_candidate_employee_admission_boundaries.py",
+        "tests/unit/test_candidate_capacity_registry.py",
+        "tests/unit/test_candidate_activation_delivery_outbox.py",
+        "tests/unit/test_staged_employee_identity_binding.py",
+        "tests/unit/test_candidate_principal_activation.py",
+    ),
     "interview-mongo": (
         "tests/integration/test_hr19_candidate_portal_access_real_mongo.py",
+        "tests/integration/test_candidate_enrollment_registry_real_mongo.py",
     ),
 }
 CLIENT_SUITES: Final[dict[str, tuple[str, ...]]] = {
@@ -291,7 +309,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.5.0-ENGINEERING-UI-COMPONENT-CERT
+# VERSION: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required

@@ -46,14 +46,14 @@ from tools.eos.saas.hr.interview_calendar_oauth_provider import (
 
 router=APIRouter(tags=["Hiring Calendar Enrollment"])
 _MANAGE=RequireTenantAuthorization(
-    "hr:hiring_candidate:transition", "hr_hiring_candidate_transition",
-    platform_employer_permission_id="platform_employer:hiring_candidate:transition",
-    platform_employer_operation="platform_employer_hiring_candidate_transition",
+    "hr:interview_calendar:manage", "hr_interview_calendar_manage",
+    platform_employer_permission_id="platform_employer:interview_calendar:manage",
+    platform_employer_operation="platform_employer_interview_calendar_manage",
 )
 _READ=RequireTenantAuthorization(
-    "hr:hiring_candidate:read", "hr_hiring_candidate_read",
-    platform_employer_permission_id="platform_employer:hiring_candidate:read",
-    platform_employer_operation="platform_employer_hiring_candidate_read",
+    "hr:interview_calendar:read", "hr_interview_calendar_read",
+    platform_employer_permission_id="platform_employer:interview_calendar:read",
+    platform_employer_operation="platform_employer_interview_calendar_read",
 )
 
 

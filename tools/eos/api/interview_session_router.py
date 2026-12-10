@@ -140,6 +140,17 @@ _WRITE = RequireTenantAuthorization(
     platform_employer_operation="platform_employer_hiring_candidate_transition",
 )
 
+_CALENDAR_READ = RequireTenantAuthorization(
+    "hr:interview_calendar:read", "hr_interview_calendar_read",
+    platform_employer_permission_id="platform_employer:interview_calendar:read",
+    platform_employer_operation="platform_employer_interview_calendar_read",
+)
+_CALENDAR_MANAGE = RequireTenantAuthorization(
+    "hr:interview_calendar:manage", "hr_interview_calendar_manage",
+    platform_employer_permission_id="platform_employer:interview_calendar:manage",
+    platform_employer_operation="platform_employer_interview_calendar_manage",
+)
+
 _SELECTION_DECIDE = RequireTenantAuthorization(
     "hr:interview_selection:decide", "hr_interview_selection_decide",
     platform_employer_permission_id="platform_employer:interview_selection:decide",
@@ -624,7 +635,7 @@ async def queue_interview_calendar_event(
     candidate_id: str, interview_id: str, body: InterviewCalendarEventRequest,
     idempotency_key: Annotated[str,Header(
         alias="Idempotency-Key",min_length=1,max_length=160)],
-    context: TenantAuthorizationContext = Depends(_WRITE),
+    context: TenantAuthorizationContext = Depends(_CALENDAR_MANAGE),
 ) -> dict[str,object]:
     """Enqueue only an active, approved-plan, tenant-verified internal interview.
 
@@ -696,7 +707,7 @@ async def queue_interview_calendar_event(
 async def list_interview_calendar_events(
     candidate_id: str, interview_id: str,
     limit: int = Query(default=20,ge=1,le=20),
-    context: TenantAuthorizationContext = Depends(_READ),
+    context: TenantAuthorizationContext = Depends(_CALENDAR_READ),
 ) -> dict[str,object]:
     """Read source-verified calendar execution state for one current interview.
 
@@ -727,7 +738,7 @@ async def list_interview_calendar_events(
 )
 async def read_interview_calendar_event(
     candidate_id: str,interview_id: str,job_id: str,
-    context: TenantAuthorizationContext = Depends(_READ),
+    context: TenantAuthorizationContext = Depends(_CALENDAR_READ),
 ) -> dict[str,object]:
     """Read exact interview's provider status, never credentials or worker leases."""
     def query(sessions,hiring,requisitions,tx):

@@ -1,5 +1,9 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION
+# VERSION: v2.12.0-EMPLOYEE-ADMISSION-BOUNDARY-CERTIFICATION
+# CHANGELOG: v2.12.0-EMPLOYEE-ADMISSION-BOUNDARY-CERTIFICATION runs the fixed employee-admission boundary suite and requires its exact-head report.
+# CHANGELOG: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION includes candidate issuer-signed profile/principal subject binding, trust-currentness and expiry regressions in exact-head Engineering tests.
+# CHANGELOG: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION includes synthetic SES worker role, region, verified sender and candidate portal admission checks in the provider-blocked suite.
+# CHANGELOG: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION includes the candidate enrollment registry lifecycle real-replica-set test in the disposable Mongo suite and watches its source and unit/integration regressions on push and pull request.
 # CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
@@ -7,7 +11,8 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
+# CHANGELOG: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION includes the candidate enrollment registry lifecycle real-replica-set test in the disposable Mongo suite and watches its source and unit/integration regressions on push and pull request.
+# HISTORICAL CHANGELOG: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
 # CHANGELOG: v2.5.0-ENGINEERING-UI-ACCEPTANCE gates the exact Owner Engineering panel React tests as a separate allowlisted suite and requires its success in the combined nonproduction evidence manifest.
 # CHANGELOG: v2.4.0-INTERACTIVE-UI-SAFETY-GATE requires isolated interactive browser source-safety contract and watches the new human-test lab source while retaining all existing synthetic suites and production-denial boundaries.
 # CHANGELOG: v2.3.0-HIRING-CLIENT-ISOLATION-GATE installs pinned client packages and runs fixed synthetic Hiring React tests through the Engineering allowlist, requiring a fresh independent passing evidence report without real user, provider or production database access.
@@ -47,6 +52,18 @@ on:
   pull_request:
     paths:
       - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tests/unit/test_hr_candidate_employee_admission_boundaries.py'
+      - 'tests/unit/test_candidate_capacity_registry.py'
+      - 'tests/unit/test_candidate_activation_delivery_outbox.py'
+      - 'tests/unit/test_staged_employee_identity_binding.py'
+      - 'tools/eos/saas/hr/candidate_capacity_registry.py'
+      - 'tools/eos/saas/hr/candidate_activation_delivery_outbox.py'
+      - 'tools/eos/saas/hr/staged_employee_identity_binding.py'
+      - 'tools/eos/saas/hr/employer_employee_admission.py'
+      - 'tools/eos/api/candidate_capacity_router.py'
+      - 'tools/eos/api/staged_employee_identity_binding_router.py'
+      - 'tools/eos/api/employer_employee_admission_router.py'
+      - 'tools/eos/auth/candidate_principal_activation.py'
       - 'tests/unit/test_engineering_isolated_verification_runner.py'
       - 'tools/eos/engineering/engineering_acceptance.py'
       - 'tests/unit/test_engineering_acceptance_orchestrator.py'
@@ -81,12 +98,35 @@ on:
       - 'tests/unit/test_legal_storefront_public_intent_http.py'
       - 'tests/unit/test_authorization_role_revocation_server_mount.py'
       - 'tests/integration/test_hr19_candidate_portal_access_real_mongo.py'
+      - 'tests/integration/test_candidate_enrollment_registry_real_mongo.py'
+      - 'tests/unit/test_candidate_enrollment_registry_lifecycle.py'
+      - 'tools/eos/saas/hr/candidate_enrollment_policy_registry.py'
+      - 'tools/eos/api/candidate_enrollment_router.py'
+      - 'tests/unit/test_candidate_enrollment_policy_registry.py'
+      - 'tests/unit/test_candidate_enrollment_identity_attestation.py'
+      - 'tools/eos/saas/hr/candidate_enrollment_identity_attestation.py'
+      - 'tests/unit/test_candidate_enrollment_router.py'
+      - 'tools/eos/saas/hr/candidate_enrollment_registry.py'
+      - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tests/unit/test_hr_candidate_employee_admission_boundaries.py'
+      - 'tests/unit/test_candidate_capacity_registry.py'
+      - 'tests/unit/test_candidate_activation_delivery_outbox.py'
+      - 'tests/unit/test_staged_employee_identity_binding.py'
+      - 'tools/eos/saas/hr/candidate_capacity_registry.py'
+      - 'tools/eos/saas/hr/candidate_activation_delivery_outbox.py'
+      - 'tools/eos/saas/hr/staged_employee_identity_binding.py'
+      - 'tools/eos/saas/hr/employer_employee_admission.py'
+      - 'tools/eos/api/candidate_capacity_router.py'
+      - 'tools/eos/api/staged_employee_identity_binding_router.py'
+      - 'tools/eos/api/employer_employee_admission_router.py'
+      - 'tools/eos/auth/candidate_principal_activation.py'
       - 'tests/unit/test_hr19_interview_http.py'
       - 'tests/unit/test_hr19_interview_outcome_registry.py'
       - 'tests/unit/test_hr19_interview_panel_authority.py'
       - 'tests/unit/test_hr19_interview_attendance_invitation.py'
       - 'tests/unit/test_hr19_interview_consent_worker.py'
       - 'tests/unit/test_hr19_candidate_consent_portal_http.py'
+      - 'tests/unit/test_hr19_interview_invitation_ses_worker.py'
       - 'tests/unit/test_employee_position_currentness_gate.py'
       - 'tests/unit/test_hr_workforce_directory_authority.py'
       - 'tests/unit/test_crm_lead_domain.py'
@@ -268,6 +308,9 @@ jobs:
       - name: AI tool registry and governed orchestration suite
         run: python tools/eos/engineering/isolated_verification_runner.py --suite ai-tool-governance
         continue-on-error: true
+      - name: Candidate capacity, activation outbox and employee admission boundaries
+        run: python tools/eos/engineering/isolated_verification_runner.py --suite employee-admission
+        continue-on-error: true
       - name: Validate disposable Mongo command and topology
         run: |
           bash -n tools/eos/engineering/run_isolated_mongo_verification.sh
@@ -282,7 +325,7 @@ jobs:
           import json
           from pathlib import Path
           root=Path('/tmp/wilsy-engineering-verification')
-          names=('engineering-ui','hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','interview-mongo')
+          names=('engineering-ui','hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','employee-admission','interview-mongo')
           invalid=[]
           for name in names:
               path=root/(name+'.json')
@@ -297,7 +340,7 @@ jobs:
                   invalid.append(f'{name}: INVALID_EVIDENCE ({type(error).__name__})')
           if invalid:
               raise SystemExit('Engineering verification FAILED: '+', '.join(invalid))
-          print('All eighteen isolated suite reports passed. No production runtime certification is inferred.')
+          print('All nineteen isolated suite reports passed. No production runtime certification is inferred.')
           PY
       - name: Upload actual test outcome reports
         if: always()
@@ -362,7 +405,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION
+# VERSION: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation

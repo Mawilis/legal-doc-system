@@ -1,4 +1,19 @@
 /**
+ * TITLE: Founder HR engineering test execution UI contract tests.
+ * VERSION: v1.0.2-CANONICAL-TEST-PATH
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
+ * AUTHORITY: Wilsy OS Core Governance.
+ * EPITOME: Verify isolated HR practice controls and the exact authenticated
+ *          API bridge contract without implying production employee admission.
+ * COLLABORATION / OWNERSHIP: FounderHrEngineeringTests.jsx and isolated HR test API.
+ * CHANGELOG: v1.0.2-CANONICAL-TEST-PATH records the canonical artifact path after the bridge assertion repair.
+ * HISTORICAL CHANGELOG: v1.0.1-EXPLICIT-BRIDGE-CONFIG asserts the explicit bridge config argument.
+ * SECURITY / PRIVACY POSTURE: Synthetic disposable identities only; no real candidate PII.
+ * TENANT BOUNDARY: Isolated synthetic practice company only.
+ * AUTHORITY BOUNDARY: No production IAM, employee admission, or provider authority.
+ * FINANCIAL AUTHORITY BOUNDARY: No financial execution or payroll authority.
+ */
+/**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
  * VERSION: v1.3.2-503-AUTHORITY-CAUSE-TEST
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
@@ -121,8 +136,8 @@ describe('Founder HQ HR practice company',()=>{
     const start=await screen.findByRole('button',{name:'Start HR test business'});
     await waitFor(()=>expect(start).toBeEnabled());
     fireEvent.click(start);
-    await waitFor(()=>expect(api.post).toHaveBeenCalledWith(COMPANY,{}));
-    expect(await screen.findByText(/Test company: STARTING/)).toBeInTheDocument();
+    await waitFor(()=>expect(api.post).toHaveBeenCalledWith(COMPANY,{},{}));
+    expect(await screen.findByText(/Test company: Preparing/)).toBeInTheDocument();
     expect(screen.queryByTitle('Isolated HR practice company - real WILSY People application')).toBeNull();
   });
 
@@ -164,5 +179,14 @@ describe('Founder HQ HR practice company',()=>{
  * VERSION: v1.3.2-503-AUTHORITY-CAUSE-TEST
  * TENANT POSTURE: Isolated synthetic actors only.
  * FAIL-CLOSED POSTURE: Missing EOS authorization never launches a business.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
+
+/* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
+ * VERSION: v1.0.2-CANONICAL-TEST-PATH
+ * AUTHORITY BOUNDARY: Synthetic HR practice UI only; no employee admission.
+ * TENANT POSTURE: Isolated synthetic practice company only.
+ * FAIL-CLOSED POSTURE: Failed API calls and missing evidence remain unverified.
+ * FINANCIAL EXECUTION AUTHORITY: No financial execution or payroll authority.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */

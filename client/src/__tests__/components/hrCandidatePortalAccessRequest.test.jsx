@@ -70,7 +70,7 @@ describe('HR candidate access onboarding work',()=>{
       .toHaveAttribute('data-wilsy-status-family','attention');
     expect(screen.getByText('Activation email not verified'))
       .toHaveAttribute('data-wilsy-status-family','attention');
-    expect(screen.getByText(/Request portal access setup to begin candidate enrollment/))
+    expect(screen.getByText(/Begin candidate enrollment before requesting contact consent/))
       .toBeInTheDocument();
     expect(screen.queryByRole('button',{name:/Queue invitation/}))
       .not.toBeInTheDocument();
@@ -87,7 +87,7 @@ describe('HR candidate access onboarding work',()=>{
     fireEvent.click(await screen.findByRole('button',{name:'Request portal access setup'}));
     expect(await screen.findByText('Portal access setup requested'))
       .toHaveAttribute('data-wilsy-status-family','attention');
-    expect(screen.getByText(/candidate activation email has not been sent/))
+    expect(screen.getByText(/Activation email not verified/))
       .toHaveAttribute('data-wilsy-status-family','attention');
     expect(screen.queryByRole('button',{name:'Request portal access setup'}))
       .not.toBeInTheDocument();

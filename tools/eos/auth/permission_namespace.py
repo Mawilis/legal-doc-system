@@ -1,5 +1,6 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON
+VERSION: v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE
+CHANGELOG: v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE Defines exact candidate-capacity proposal and decision permission metadata without granting possession.
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
@@ -290,7 +291,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON"
+VERSION = "v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE"
 
 
 class PermissionDisposition(StrEnum):
@@ -368,6 +369,8 @@ _PERMISSIONS: Final = MappingProxyType(
         "hr:hiring_offer:sign": _meta("hr:hiring_offer:sign", "TENANT", "TENANT", "prepare a canonical offer-signature manifest for an approved own-tenant offer", tenant=True),
         "hr:hiring_candidate_evidence:upload": _meta("hr:hiring_candidate_evidence:upload", "TENANT", "TENANT", "upload own-tenant candidate and offer evidence bytes", tenant=True),
         "hr:hiring_candidate_evidence:read": _meta("hr:hiring_candidate_evidence:read", "TENANT", "TENANT", "read own-tenant candidate and offer evidence bytes", tenant=True),
+        "hr:interview_calendar:read": _meta("hr:interview_calendar:read", "TENANT", "TENANT", "read own-principal calendar connection and interview event sidecar status", tenant=True),
+        "hr:interview_calendar:manage": _meta("hr:interview_calendar:manage", "TENANT", "TENANT", "manage own-principal calendar consent and enqueue approved private interview event sidecar work", tenant=True),
         "security:institutional_signer:enroll": _meta("security:institutional_signer:enroll", "TENANT", "TENANT", "request own-tenant institutional signer enrollment with proofing and mandate evidence", tenant=True),
         "security:institutional_signer:approve": _meta("security:institutional_signer:approve", "TENANT", "TENANT", "independently approve a pending own-tenant institutional signer enrollment", tenant=True),
         "security:institutional_signer:revoke": _meta("security:institutional_signer:revoke", "TENANT", "TENANT", "revoke an active own-tenant institutional signer enrollment", tenant=True),
@@ -418,6 +421,14 @@ _PERMISSIONS: Final = MappingProxyType(
                     "independently decide WILSY platform-employer headcount requisitions",
                 ),
                 (
+                    "platform_employer:interview_calendar:read",
+                    "read own-principal WILSY interview calendar connection and event sidecar status",
+                ),
+                (
+                    "platform_employer:interview_calendar:manage",
+                    "manage own-principal WILSY calendar consent and private interview event sidecar work",
+                ),
+                (
                     "platform_employer:hiring_candidate:read",
                     "read WILSY platform-employer candidate lifecycle evidence",
                 ),
@@ -464,6 +475,14 @@ _PERMISSIONS: Final = MappingProxyType(
                 (
                     "platform_employer:hiring_offer:sign",
                     "prepare WILSY platform-employer offer signature manifests",
+                ),
+                (
+                    "platform_employer:candidate_capacity:propose",
+                    "propose a tenant candidate-portal capacity limit for independent approval",
+                ),
+                (
+                    "platform_employer:candidate_capacity:decide",
+                    "independently approve or reject a candidate-portal capacity limit",
                 ),
                 (
                     "platform_employer:employee_admission:create",
@@ -1552,7 +1571,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON
+# VERSION: v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
