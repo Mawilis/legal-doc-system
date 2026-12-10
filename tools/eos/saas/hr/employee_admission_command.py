@@ -153,7 +153,7 @@ def admit_employee(*, database: Any, session: Any, tenant_id: str,
     offer=hiring_registry.get_offer(tenant_id=tenant,offer_id=offer_key,session=session)
     if (offer.status is not OfferStatus.ACCEPTED or offer.acceptance is None
         or offer.tenant_id!=tenant or offer.candidate_id!=candidate
-        or offer.requisition_id!=req or offer.terms.expires_at<=instant
+        or offer.requisition_id!=req or offer.acceptance.accepted_at>=offer.terms.expires_at
         or offer.acceptance.accepted_at>instant
         or actor in {offer.prepared_by_principal_id, offer.decision.actor_principal_id}):
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_SIGNED_ACCEPTED_OFFER_REQUIRED")
