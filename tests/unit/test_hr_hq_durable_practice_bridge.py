@@ -1,13 +1,14 @@
 """
 TITLE: WILSY HQ Durable HR Bridge Boundary Certificate
-VERSION: v1.1.0-SCREENING-ENTRY-DESCRIPTOR-CERT
+VERSION: v1.2.0-OWNER-REAUTH-READBACK-CERT
 AUTHORITY: Synthetic HTTP boundary and source custody verification only.
 EPITOME: Exercise bridge instance admission, canonical Owner forwarding,
          protected descriptor validation and deny-by-default role handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_hq_durable_practice_bridge.py
 COLLABORATION / OWNERSHIP: HQ Engineering local durable practice bridge.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.1.0-SCREENING-ENTRY-DESCRIPTOR-CERT rejects a ready descriptor without exact verified Screening entry, application bytes and protected identity; retains canonical owner boundary tests.
+CHANGELOG: v1.2.0-OWNER-REAUTH-READBACK-CERT proves an expired Founder credential denies readback without mutating the retained company and a newly authorized credential reads the same company.
+HISTORICAL CHANGELOG: v1.1.0-SCREENING-ENTRY-DESCRIPTOR-CERT rejects a ready descriptor without exact verified Screening entry, application bytes and protected identity; retains canonical owner boundary tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic tokens and mocked canonical HTTP only.
 TENANT BOUNDARY: Exact isolated fixture and canonical Owner guard.
@@ -126,8 +127,38 @@ def test_http_bridge_denies_without_instance_and_owner_authorization(monkeypatch
         assert client.get(bridge.PREFIX, headers=headers).headers["cache-control"] == "no-store"
 
 
+def test_reauthentication_recovers_same_company_without_start_or_stop(monkeypatch):
+    nonce = "f" * 64
+    old_token = "Bearer " + "a" * 80
+    new_token = "Bearer " + "b" * 80
+    origin = "http://127.0.0.1:65433"
+    state = {"status": "READY", "origin": origin, "production_certified": False}
+    descriptor = {"actors": {"hr_manager": {"access_token": "c" * 80}}}
+    def no_mutation():
+        pytest.fail("Reauthentication must not start or stop company")
+    practice = SimpleNamespace(state=lambda: (state, descriptor), start=no_mutation, stop=no_mutation)
+    class Result(io.BytesIO):
+        status = 200
+    def open_request(probe, timeout):
+        if probe.get_header("Authorization") != new_token:
+            raise HTTPError(bridge.CANONICAL, 401, "expired", {}, None)
+        return Result(b'{"catalog":[],"job":{},"production_certified":false}')
+    monkeypatch.setattr(bridge, "build_opener", lambda *args: SimpleNamespace(open=open_request))
+    headers = {"X-Wilsy-HQ-Bridge": nonce, "Origin": bridge.ORIGIN, "X-Tenant-ID": "synthetic-tenant"}
+    # TestClient's peer must match the bridge's real loopback trust boundary.
+    with TestClient(bridge.build_app(practice, nonce), client=("127.0.0.1", 54321)) as client:
+        rejected = client.get(bridge.PREFIX, headers={**headers, "Authorization":old_token})
+        assert rejected.status_code == 401
+        assert rejected.json()["detail"] == "HQ_BRIDGE_CANONICAL_SESSION_REQUIRED"
+        recovered = client.get(bridge.PREFIX, headers={**headers, "Authorization":new_token})
+        assert recovered.status_code == 200 and recovered.json() == state
+        role = client.get(bridge.PREFIX + "/session/hr_manager", headers={**headers, "Authorization":new_token})
+        assert role.status_code == 200 and role.json()["origin"] == origin
+        assert role.json()["token"] == descriptor["actors"]["hr_manager"]["access_token"]
+
+
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
-# VERSION: v1.1.0-SCREENING-ENTRY-DESCRIPTOR-CERT
+# VERSION: v1.2.0-OWNER-REAUTH-READBACK-CERT
 # AUTHORITY BOUNDARY: Mock-only tests; no real IAM.
 # TENANT POSTURE: Synthetic only.
 # FAIL-CLOSED POSTURE: No unauthorized child launch or session handoff.
