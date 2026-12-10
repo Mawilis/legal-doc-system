@@ -137,7 +137,7 @@ def test_renew_requires_distinct_checker_and_trusted_policy_bound():
     assert current.query["approved_by_principal_id"] == {"$nin": [CHECKER, None]}
     assert len(events.rows) == 1
     assert events.rows[0]["action"] == "RENEW"
-    assert events.rows[0]["valid_until"] == valid_until
+    assert events.rows[0]["valid_until"] == valid_until.isoformat()
 
 
 def test_renew_denies_date_beyond_trusted_tenant_policy():
