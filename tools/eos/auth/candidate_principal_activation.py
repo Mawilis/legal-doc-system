@@ -356,6 +356,16 @@ def issue_candidate_activation_challenge(
             if enrollment["valid_until"].tzinfo is None else enrollment["valid_until"].astimezone(timezone.utc)) <= instant
     ):
         raise CandidatePrincipalActivationError("CANDIDATE_ENROLLMENT_NOT_CURRENT")
+    # Expired PENDING rows are removed transactionally so the partial
+    # unique index cannot strand a candidate while the TTL monitor catches up.
+    try:
+        challenge_collection.delete_many({
+            "purpose": CHALLENGE_PURPOSE, "tenant_id": tenant,
+            "candidate_id": candidate, "principal_id": principal,
+            "status": "PENDING", "expires_at": {"$lte": instant},
+        }, session=session)
+    except PyMongoError as error:
+        raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_CHALLENGE_CLEANUP_FAILED") from error
     token = secrets.token_urlsafe(48)
     expires = instant + timedelta(seconds=CHALLENGE_TTL_SECONDS)
     try:
