@@ -1,7 +1,8 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.14.0-EXACT-HEAD-HR21-CERTIFICATION
-# CHANGELOG: v2.14.0-EXACT-HEAD-HR21-CERTIFICATION adds an exact-head push trigger for the enrollment hardening branch so calendar, IAM and candidate-admission suites cannot remain unexecuted.
-# CHANGELOG: v2.14.0-EXACT-HEAD-HR21-CERTIFICATION adds least-privilege calendar IAM, callback continuity, worker STS and calendar real-Mongo suites to Engineering evidence.
+# VERSION: v2.15.0-PINNED-BROWSER-RUNNER-CERT
+# CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT pins the authenticated Playwright browser job to Ubuntu 24.04 to avoid Ubuntu 26.04 package-name drift in Playwright system-dependency installation.
+# CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT adds an exact-head push trigger for the enrollment hardening branch so calendar, IAM and candidate-admission suites cannot remain unexecuted.
+# CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT adds least-privilege calendar IAM, callback continuity, worker STS and calendar real-Mongo suites to Engineering evidence.
 # CHANGELOG: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION includes candidate issuer-signed profile/principal subject binding, trust-currentness and expiry regressions in exact-head Engineering tests.
 # CHANGELOG: v2.10.0-HR-ENROLLMENT-AND-SES-ADMISSION-CERTIFICATION includes synthetic SES worker role, region, verified sender and candidate portal admission checks in the provider-blocked suite.
 # CHANGELOG: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION includes the candidate enrollment registry lifecycle real-replica-set test in the disposable Mongo suite and watches its source and unit/integration regressions on push and pull request.
@@ -477,7 +478,7 @@ jobs:
 
   authenticated-engineering-browser:
     name: Authenticated Engineering and EOS browser acceptance
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
       contents: read
@@ -528,7 +529,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.14.0-EXACT-HEAD-HR21-CERTIFICATION
+# VERSION: v2.15.0-PINNED-BROWSER-RUNNER-CERT
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
