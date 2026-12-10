@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.11.0-COMPACT-ENROLLMENT-HANDOFF
+ * VERSION: v1.12.0-ENROLLMENT-REQUEST-TRUTH
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
  * CERTIFICATION / UPDATE DATE: 2026-12-10
- * CHANGELOG: v1.11.0-COMPACT-ENROLLMENT-HANDOFF consolidates portal prerequisite and action, retains enrollment and delivery evidence in disclosure, and prevents repeated access requests.
+ * CHANGELOG: v1.12.0-ENROLLMENT-REQUEST-TRUTH distinguishes verified access request from outstanding enrollment and activation, and removes repeated request confirmation.
+ * HISTORICAL CHANGELOG: v1.11.0-COMPACT-ENROLLMENT-HANDOFF consolidates portal prerequisite and action, retains enrollment and delivery evidence in disclosure, and prevents repeated access requests.
  * HISTORICAL CHANGELOG: v1.10.0-CANDIDATE-ACCESS-FIRST prioritizes unverified candidate portal admission ahead of contact consent and replaces premature disabled queue actions with a source-owned onboarding next step; preserves the current invitation consent and enrollment gates.
  * CHANGELOG: v1.9.1-ACCESS-ACTION-SEMANTIC-CONTRAST restores scoped high-contrast enabled/disabled task buttons and invalidates optimistic consent readiness on an authoritative EOS 409 queue refusal.\n * HISTORICAL CHANGELOG: v1.9.0-CANDIDATE-ACCESS-WORKFLOW surfaces real source-owned candidate access request, independent enrollment and absent activation email proof; lets authorized HR request onboarding work without representing the request as a sent email, and retains all consent/queue gates.\n * HISTORICAL CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS applies independently computed semantic foreground colour to the actionable candidate instruction and each distinct consent/dispatch/delivery evidence statement; avoids neutralizing pending state inside details.
  * HISTORICAL CHANGELOG: v1.7.0-STATUS-TEXT-FIRST replaces routine status banners with high-contrast inline semantic text, exposes blocked queue reason and retains authorized actions and EOS evidence boundaries.
@@ -189,7 +190,7 @@ export default function HrInterviewInvitationStatus({
         throw new Error('Candidate access request source readback was not verified.');
       }
       setAccess(stored);
-      setMessage('Portal access setup requested in EOS; candidate activation email has not been sent.');
+      setMessage('');
     }catch(error){
       if(generation!==fence.current)return;
       setMessage(error?.response?.status===403
@@ -211,7 +212,7 @@ export default function HrInterviewInvitationStatus({
   const completed=verified&&['RECIPIENT_DELIVERED','CANDIDATE_CONFIRMED'].includes(source?.status);
   const errorState=state==='DENIED'||state==='UNAVAILABLE'||(verified&&
     ['DELIVERY_FAILED','RECONCILIATION_REQUIRED','CANCELLED','CANDIDATE_DECLINED'].includes(source?.status));
-  const tone=errorState?'danger':completed||ready?'success':progress?'progress':'attention';
+  const tone=errorState?'danger':completed||ready||accessRequested?'success':progress||state==='PENDING'?'progress':'attention';
   const colors={
     danger:'var(--wilsy-status-danger-text, #991b1b)',
     success:'var(--wilsy-status-success-text, #166534)',
@@ -222,7 +223,7 @@ export default function HrInterviewInvitationStatus({
   const label=state==='PENDING'?'Checking invitation source…'
     :state==='DENIED'?'Invitation access denied'
     :state==='UNAVAILABLE'?'Invitation source unavailable'
-    :portalMissing?(accessRequested?'Portal access requested':'Candidate portal access required')
+    :portalMissing?(accessRequested?'Portal access request verified':'Candidate portal access required')
     :consentMissing?'Candidate consent required'
     :enrollmentMissing?'Candidate enrollment required'
     :ready?'Contact consent verified'
@@ -235,7 +236,7 @@ export default function HrInterviewInvitationStatus({
     :stateText[source?.status]?.[0]||'Invitation status unavailable';
   const reason=portalMissing
     ? accessRequested
-      ? 'Identity enrollment and activation remain outstanding.'
+      ? 'Independent identity enrollment and account activation required before portal consent. No invitation delivery verified.'
       : 'Begin candidate enrollment before requesting contact consent.'
     :consentMissing
       ? 'Candidate must opt in through their verified portal access.'
@@ -352,7 +353,7 @@ export default function HrInterviewInvitationStatus({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.11.0-COMPACT-ENROLLMENT-HANDOFF
+ * VERSION: v1.12.0-ENROLLMENT-REQUEST-TRUTH
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.
