@@ -1,0 +1,144 @@
+"""TITLE: WILSY EOS encrypted candidate activation delivery outbox.
+VERSION: v1.0.0-CANDIDATE-ACTIVATION-KMS-OUTBOX
+AUTHORITY: Encrypted activation-message intent only; no email delivery truth.
+EPITOME: Persist KMS-encrypted one-use challenge material and decrypt only for an admitted delivery worker.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_delivery_outbox.py
+CERTIFICATION / UPDATE DATE: 2026-12-10.
+CHANGELOG: Adds tenant-bound AWS KMS encryption-context protected activation outbox with immutable event records.
+COMPLIANCE: POPIA section 19; GDPR Article 32; AWS KMS.
+SECURITY / PRIVACY POSTURE: Raw activation token never persists or enters event logs.
+TENANT BOUNDARY: Exact tenant/candidate/principal source binding in ciphertext context.
+AUTHORITY BOUNDARY: No SES dispatch, delivery, bounce or complaint claim.
+TRANSACTION BOUNDARY: Caller-owned transaction required.
+FINANCIAL EXECUTION AUTHORITY: None.
+"""
+from __future__ import annotations
+import base64, hashlib, json, os, re
+from datetime import datetime, timezone
+from typing import Any
+from uuid import uuid4
+from pymongo import ASCENDING
+from pymongo.errors import DuplicateKeyError, PyMongoError
+
+COLLECTION="hr_candidate_activation_delivery_outbox"
+EVENTS="hr_candidate_activation_delivery_events"
+
+class CandidateActivationOutboxError(RuntimeError):
+    def __init__(self, code: str):
+        self.code=code
+        super().__init__(code)
+
+def _ident(v: Any, label: str) -> str:
+    if not isinstance(v,str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,179}",v) is None:
+        raise CandidateActivationOutboxError(f"CANDIDATE_ACTIVATION_OUTBOX_{label}_INVALID")
+    return v
+
+def _tx(session: Any) -> None:
+    marker=getattr(session,"in_transaction",None)
+    if not (marker() if callable(marker) else marker):
+        raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_TRANSACTION_REQUIRED")
+
+class CandidateActivationDeliveryOutbox:
+    def __init__(self, current: Any, events: Any, *, kms_client: Any = None,
+                 key_id: str | None = None, region_name: str | None = None):
+        if current is None or events is None:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_SOURCE_REQUIRED")
+        self.current,self.events=current,events
+        self.key_id=(key_id or os.getenv("WILSY_HR_ACTIVATION_KMS_KEY_ID","")).strip()
+        self.region=(region_name or os.getenv("WILSY_HR_ACTIVATION_KMS_REGION","") or os.getenv("AWS_REGION","") or os.getenv("AWS_DEFAULT_REGION","")).strip()
+        if not re.fullmatch(r"arn:aws[a-z-]*:kms:[a-z0-9-]+:\d{12}:key/[A-Za-z0-9-]+",self.key_id):
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_KMS_KEY_ARN_REQUIRED")
+        if not self.region or f":kms:{self.region}:" not in self.key_id:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_KMS_REGION_MISMATCH")
+        if kms_client is None:
+            try:
+                import boto3
+                kms_client=boto3.client("kms",region_name=self.region)
+            except Exception as error:
+                raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_KMS_CLIENT_UNAVAILABLE") from error
+        self.kms=kms_client
+
+    @staticmethod
+    def ensure_indexes(current: Any, events: Any) -> None:
+        current.create_index([("tenant_id",ASCENDING),("candidate_id",ASCENDING),("principal_id",ASCENDING)],unique=True,name="uq_candidate_activation_outbox_subject")
+        current.create_index([("state",ASCENDING),("created_at",ASCENDING)],name="candidate_activation_outbox_dispatch")
+        events.create_index([("tenant_id",ASCENDING),("event_id",ASCENDING)],unique=True,name="uq_candidate_activation_outbox_event")
+
+    def enqueue(self, *, tenant_id: str, candidate_id: str, principal_id: str,
+                challenge_token: str, expires_at: datetime, session: Any) -> str:
+        _tx(session)
+        tenant,candidate,principal=(_ident(tenant_id,"TENANT"),_ident(candidate_id,"CANDIDATE"),_ident(principal_id,"PRINCIPAL"))
+        if not isinstance(challenge_token,str) or not 40 <= len(challenge_token) <= 128:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_TOKEN_INVALID")
+        if not isinstance(expires_at,datetime) or expires_at.tzinfo is None or expires_at.utcoffset() is None:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_EXPIRY_INVALID")
+        digest=hashlib.sha3_512(challenge_token.encode()).hexdigest()
+        context={"purpose":"WILSY_CANDIDATE_ACTIVATION","tenant_id":tenant,
+                 "candidate_id":candidate,"principal_id":principal,"challenge_digest":digest}
+        try:
+            encrypted=self.kms.encrypt(KeyId=self.key_id,Plaintext=challenge_token.encode("utf-8"),EncryptionContext=context)
+            ciphertext=encrypted.get("CiphertextBlob")
+            if encrypted.get("KeyId") != self.key_id or not isinstance(ciphertext,(bytes,bytearray)) or not ciphertext:
+                raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_KMS_ENVELOPE_INVALID")
+        except CandidateActivationOutboxError: raise
+        except Exception as error: raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_KMS_ENCRYPT_FAILED") from error
+        outbox_id="HRA-"+uuid4().hex.upper()
+        now=datetime.now(timezone.utc)
+        row={"outbox_id":outbox_id,"tenant_id":tenant,"candidate_id":candidate,"principal_id":principal,
+             "challenge_digest":digest,"kms_key_id":self.key_id,
+             "ciphertext_base64":base64.b64encode(bytes(ciphertext)).decode("ascii"),
+             "encryption_context":context,"expires_at":expires_at.astimezone(timezone.utc),
+             "state":"PENDING_DISPATCH","created_at":now,"dispatched_at":None,
+             "provider_message_id":None,"recipient_delivered_at":None}
+        try:
+            self.current.insert_one(row,session=session)
+            self.events.insert_one({"tenant_id":tenant,"event_id":outbox_id,"kind":"ACTIVATION_INTENT_ENCRYPTED",
+                "candidate_id":candidate,"principal_id":principal,"challenge_digest":digest,
+                "occurred_at":now},session=session)
+        except DuplicateKeyError as error: raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_CONFLICT") from error
+        except PyMongoError as error: raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_WRITE_FAILED") from error
+        return outbox_id
+
+    def decrypt_for_admitted_worker(self, *, outbox_id: str, tenant_id: str, worker_id: str,
+                                    session: Any) -> dict[str,str]:
+        """Worker-only secret release. Caller MUST authorize worker before calling."""
+        _tx(session); tenant=_ident(tenant_id,"TENANT"); _ident(worker_id,"WORKER")
+        row=self.current.find_one({"tenant_id":tenant,"outbox_id":_ident(outbox_id,"ID"),
+                                   "state":"PENDING_DISPATCH","expires_at":{"$gt":datetime.now(timezone.utc)}},session=session)
+        if not isinstance(row,dict): raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_NOT_DISPATCHABLE")
+        try:
+            cipher=base64.b64decode(row["ciphertext_base64"],validate=True)
+            result=self.kms.decrypt(CiphertextBlob=cipher,KeyId=row["kms_key_id"],EncryptionContext=row["encryption_context"])
+            plaintext=result.get("Plaintext")
+            if result.get("KeyId") != row["kms_key_id"] or not isinstance(plaintext,(bytes,bytearray)):
+                raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_KMS_DECRYPT_INVALID")
+            token=bytes(plaintext).decode("utf-8")
+        except CandidateActivationOutboxError: raise
+        except Exception as error: raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_KMS_DECRYPT_FAILED") from error
+        if hashlib.sha3_512(token.encode()).hexdigest()!=row["challenge_digest"]:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_CHALLENGE_DIGEST_MISMATCH")
+        return {"tenant_id":tenant,"candidate_id":row["candidate_id"],"principal_id":row["principal_id"],
+                "challenge_token":token,"expires_at":row["expires_at"].isoformat()}
+
+    def mark_provider_accepted(self, *, outbox_id: str, tenant_id: str,
+                               provider_message_id: str, session: Any) -> None:
+        _tx(session); tenant=_ident(tenant_id,"TENANT")
+        if not isinstance(provider_message_id,str) or not 4 <= len(provider_message_id) <= 255:
+            raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_PROVIDER_REFERENCE_INVALID")
+        now=datetime.now(timezone.utc)
+        result=self.current.update_one({"tenant_id":tenant,"outbox_id":_ident(outbox_id,"ID"),
+            "state":"PENDING_DISPATCH"},{"$set":{"state":"PROVIDER_ACCEPTED",
+            "provider_message_id":provider_message_id,"dispatched_at":now}},session=session)
+        if result.modified_count != 1: raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_OUTBOX_STATE_CONFLICT")
+        self.events.insert_one({"tenant_id":tenant,"event_id":outbox_id+":ACCEPTED",
+            "kind":"PROVIDER_ACCEPTED_NOT_DELIVERED","provider_message_id":provider_message_id,
+            "occurred_at":now},session=session)
+
+__all__=["CandidateActivationDeliveryOutbox","CandidateActivationOutboxError","COLLECTION","EVENTS"]
+# ARTIFACT: tools/eos/saas/hr/candidate_activation_delivery_outbox.py
+# VERSION: v1.0.0-CANDIDATE-ACTIVATION-KMS-OUTBOX
+# AUTHORITY BOUNDARY: encrypted dispatch intent and provider acceptance only.
+# TENANT POSTURE: exact tenant/candidate/principal binding.
+# FAIL-CLOSED POSTURE: missing KMS configuration or envelope denies dispatch.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
