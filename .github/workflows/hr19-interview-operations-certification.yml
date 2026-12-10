@@ -85,6 +85,14 @@ on:
       - client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
       - tests/unit/test_hr21_director_plan_queue_http.py
       - tools/eos/saas/hr/interview_calendar_event_worker.py
+      - tools/eos/runtime/hr21_calendar_worker_service.py
+      - tools/eos/runtime/core_worker_service.py
+      - tests/unit/test_hr21_calendar_worker_runtime_iam.py
+      - tests/unit/test_tenant_authorization.py
+      - tests/unit/test_tenant_authority_policy.py
+      - tests/unit/test_permission_namespace.py
+      - tests/unit/test_roles.py
+      - client/src/services/hrService.test.js
       - tests/integration/test_hr21_calendar_worker_real_mongo.py
       - tools/eos/saas/hr/interview_calendar_event_outbox.py
       - tests/integration/test_hr21_calendar_event_outbox_real_mongo.py
@@ -180,6 +188,14 @@ on:
       - client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
       - tests/unit/test_hr21_director_plan_queue_http.py
       - tools/eos/saas/hr/interview_calendar_event_worker.py
+      - tools/eos/runtime/hr21_calendar_worker_service.py
+      - tools/eos/runtime/core_worker_service.py
+      - tests/unit/test_hr21_calendar_worker_runtime_iam.py
+      - tests/unit/test_tenant_authorization.py
+      - tests/unit/test_tenant_authority_policy.py
+      - tests/unit/test_permission_namespace.py
+      - tests/unit/test_roles.py
+      - client/src/services/hrService.test.js
       - tests/integration/test_hr21_calendar_worker_real_mongo.py
       - tools/eos/saas/hr/interview_calendar_event_outbox.py
       - tests/integration/test_hr21_calendar_event_outbox_real_mongo.py
@@ -269,6 +285,13 @@ jobs:
             tests/unit/test_hr21_calendar_http_admission.py \
             tests/unit/test_hr21_director_plan_queue_http.py \
             tools/eos/saas/hr/interview_calendar_event_worker.py \
+            tools/eos/runtime/hr21_calendar_worker_service.py \
+            tools/eos/runtime/core_worker_service.py \
+            tests/unit/test_hr21_calendar_worker_runtime_iam.py \
+            tests/unit/test_tenant_authorization.py \
+            tests/unit/test_tenant_authority_policy.py \
+            tests/unit/test_permission_namespace.py \
+            tests/unit/test_roles.py \
             tests/integration/test_hr21_calendar_worker_real_mongo.py \
             tools/eos/saas/hr/interview_calendar_event_outbox.py \
             tests/integration/test_hr21_calendar_event_outbox_real_mongo.py \
@@ -321,7 +344,7 @@ jobs:
             tests/unit/test_hr19_candidate_consent_portal_http.py \
             tests/integration/test_hr19_interview_sessions_real_mongo.py
       - name: Run deterministic interview registry contracts
-        run: python -m pytest -q tests/unit/test_hr21_director_plan_queue_http.py tests/integration/test_hr21_calendar_worker_real_mongo.py tests/unit/test_hr21_calendar_http_admission.py tests/unit/test_hr21_calendar_event_status_readback.py tests/unit/test_hr21_calendar_oauth_provider.py tests/unit/test_hr21_calendar_oauth_router.py tests/integration/test_hr21_calendar_event_outbox_real_mongo.py tests/integration/test_hr21_calendar_connection_real_mongo.py tests/integration/test_hr21_panel_slots_real_mongo.py tests/unit/test_hr21_interview_calendar_provider.py tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_scorecard_panel_write.py tests/unit/test_hr19_interview_assessment_plan_registry.py tests/unit/test_hr23_founder_interview_compensating_http.py tests/unit/test_hr20_approved_role_basis_http.py tests/unit/test_hr19_interview_round_scorecard.py tests/unit/test_hr19_round_scorecard_http.py tests/unit/test_hr19_candidate_multi_round_gate.py tests/integration/test_hr19_assessment_plan_round_real_mongo.py tests/unit/test_hr19_interview_panel_authority.py tests/unit/test_hr19_interview_outcome_registry.py tests/unit/test_hr19_interview_attendance_invitation.py tests/unit/test_hr19_interview_consent_worker.py tests/unit/test_hr19_candidate_consent_portal_http.py tests/unit/test_hr19_candidate_portal_access_registry.py tests/unit/test_hr19_candidate_portal_access_http.py tests/integration/test_hr19_candidate_portal_access_real_mongo.py tests/unit/test_hr19_interview_my_work_projection.py tests/integration/test_hr19_interview_sessions_real_mongo.py tests/unit/test_hr19_applicant_e164.py tests/unit/test_hr20_applicant_kms_readiness.py
+        run: python -m pytest -q tests/unit/test_hr21_director_plan_queue_http.py tests/integration/test_hr21_calendar_worker_real_mongo.py tests/unit/test_hr21_calendar_http_admission.py tests/unit/test_hr21_calendar_event_status_readback.py tests/unit/test_hr21_calendar_oauth_provider.py tests/unit/test_hr21_calendar_oauth_router.py tests/integration/test_hr21_calendar_event_outbox_real_mongo.py tests/integration/test_hr21_calendar_connection_real_mongo.py tests/integration/test_hr21_panel_slots_real_mongo.py tests/unit/test_hr21_interview_calendar_provider.py tests/unit/test_hr19_interview_session_registry.py tests/unit/test_hr19_interview_http.py tests/unit/test_hr19_scorecard_panel_write.py tests/unit/test_hr19_interview_assessment_plan_registry.py tests/unit/test_hr23_founder_interview_compensating_http.py tests/unit/test_hr20_approved_role_basis_http.py tests/unit/test_hr19_interview_round_scorecard.py tests/unit/test_hr19_round_scorecard_http.py tests/unit/test_hr19_candidate_multi_round_gate.py tests/integration/test_hr19_assessment_plan_round_real_mongo.py tests/unit/test_hr19_interview_panel_authority.py tests/unit/test_hr19_interview_outcome_registry.py tests/unit/test_hr19_interview_attendance_invitation.py tests/unit/test_hr19_interview_consent_worker.py tests/unit/test_hr19_candidate_consent_portal_http.py tests/unit/test_hr19_candidate_portal_access_registry.py tests/unit/test_hr19_candidate_portal_access_http.py tests/integration/test_hr19_candidate_portal_access_real_mongo.py tests/unit/test_hr19_interview_my_work_projection.py tests/integration/test_hr19_interview_sessions_real_mongo.py tests/unit/test_hr19_applicant_e164.py tests/unit/test_hr20_applicant_kms_readiness.py tests/unit/test_hr21_calendar_worker_runtime_iam.py tests/unit/test_tenant_authorization.py tests/unit/test_tenant_authority_policy.py tests/unit/test_permission_namespace.py tests/unit/test_roles.py
 
   interview-client:
     name: Interview task-first production client build
@@ -340,7 +363,7 @@ jobs:
       - name: Install reproducible client dependencies
         run: npm ci --no-audit --no-fund
       - name: Test reviewer/checker task-first React source and denial states
-        run: npm run test:run -- src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx src/__tests__/components/hrInterviewPanelAttendance.test.jsx src/__tests__/components/hrInterviewScoreInput.test.jsx src/__tests__/components/hrInterviewPlanWorkbench.test.jsx src/__tests__/components/hrInterviewPlanTemplates.test.jsx src/__tests__/components/hrInterviewTemplateLibrary.test.js src/__tests__/components/hrInterviewFrozenBooking.test.jsx src/__tests__/components/hrCandidateInterviewConsentPortal.test.jsx src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx src/__tests__/components/InterviewScheduleFirstContract.test.js src/__tests__/components/hrApplicantPhoneField.test.jsx src/__tests__/components/hrHiringStrictBodyTransport.test.js src/__tests__/components/hrHiringContrast.test.js
+        run: npm run test:run -- src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx src/__tests__/components/hrInterviewPanelAttendance.test.jsx src/__tests__/components/hrInterviewScoreInput.test.jsx src/__tests__/components/hrInterviewPlanWorkbench.test.jsx src/__tests__/components/hrInterviewPlanTemplates.test.jsx src/__tests__/components/hrInterviewTemplateLibrary.test.js src/__tests__/components/hrInterviewFrozenBooking.test.jsx src/__tests__/components/hrCandidateInterviewConsentPortal.test.jsx src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx src/__tests__/components/InterviewScheduleFirstContract.test.js src/__tests__/components/hrApplicantPhoneField.test.jsx src/__tests__/components/hrHiringStrictBodyTransport.test.js src/__tests__/components/hrHiringContrast.test.js src/services/hrService.test.js
       - name: Build exact-head React interview workspace
         run: npm run build
 
