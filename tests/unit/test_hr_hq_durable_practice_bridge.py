@@ -21,6 +21,7 @@ import io
 import json
 import os
 import stat
+import sys
 from types import SimpleNamespace
 from urllib.error import HTTPError
 
