@@ -69,7 +69,7 @@ _practice_logfile: Path | None = None
 _practice_started_at: float = 0.0
 _practice_revision: str = ""
 _PRACTICE_TTL_SECONDS = 4 * 60 * 60
-_practice_renewal_nonces: set[str] = set()
+_practice_renewal_nonces: dict[str, int] = {}
 
 
 def _admit(request: Request, context: TenantAuthorizationContext) -> None:
@@ -600,12 +600,13 @@ def renew_hr_practice_session_internal(role: str, request: Request, response: Re
     if not hmac.compare_digest(expected, supplied):
         raise HTTPException(status_code=401, detail="ENGINEERING_HR_RENEWAL_PROOF_INVALID")
     with _practice_lock:
-        if nonce in _practice_renewal_nonces:
+        now = int(time.time())
+        for used_nonce, used_at in list(_practice_renewal_nonces.items()):
+            if now - used_at > 120:
+                _practice_renewal_nonces.pop(used_nonce, None)
+        if nonce in _practice_renewal_nonces or len(_practice_renewal_nonces) >= 4096:
             raise HTTPException(status_code=409, detail="ENGINEERING_HR_RENEWAL_REPLAY_DENIED")
-        _practice_renewal_nonces.add(nonce)
-        if len(_practice_renewal_nonces) > 2048:
-            _practice_renewal_nonces.clear()
-            _practice_renewal_nonces.add(nonce)
+        _practice_renewal_nonces[nonce] = now
     token = _renew_practice_actor_session(role, data)
     _persist_practice_actor_token(data, role, token)
     response.headers["Cache-Control"] = "no-store"
@@ -628,7 +629,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
+# VERSION: v1.6.0-HMAC-BOUND-PRACTICE-RENEWAL
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
