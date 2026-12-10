@@ -78,7 +78,7 @@ def test_descriptor_requires_source_and_protected_identity_route(tmp_path):
                   "screening_entry":{"candidate_id":"CND-"+"A"*32,"requisition_id":"REQ-"+"B"*24,
                       "stage":"SCREENING","revision":2,"application_evidence_verified":True,
                       "protected_identity_verified":True,"screening_decision_recorded":False},
-                  "origin":"http://127.0.0.1:65433", "tenant_id":"browser-tenant-"+"b"*32,
+                  "origin":"http://127.0.0.1:65433", "eos_origin":"http://127.0.0.1:9095", "renewal_secret":"e"*64, "tenant_id":"browser-tenant-"+"b"*32,
                   "actors":{role:{"access_token":"c"*80+role,"principal_id":role}
                             for role in bridge.ROLES}}
     path.write_text(json.dumps(descriptor))
@@ -134,7 +134,12 @@ def test_reauthentication_recovers_same_company_without_start_or_stop(monkeypatc
     new_token = "Bearer " + "b" * 80
     origin = "http://127.0.0.1:65433"
     state = {"status": "READY", "origin": origin, "production_certified": False}
-    descriptor = {"actors": {"hr_manager": {"access_token": "c" * 80}}}
+    descriptor = {
+        "origin":origin, "eos_origin":"http://127.0.0.1:9095",
+        "renewal_secret":"e"*64, "tenant_id":"browser-tenant-"+"b"*32,
+        "source_revision":"a"*40,
+        "actors":{"hr_manager":{"access_token":"c"*80,"principal_id":"hr-manager-principal"}},
+    }
     def no_mutation():
         pytest.fail("Reauthentication must not start or stop company")
     practice = SimpleNamespace(state=lambda: (state, descriptor), start=no_mutation, stop=no_mutation)
@@ -148,9 +153,20 @@ def test_reauthentication_recovers_same_company_without_start_or_stop(monkeypatc
             raise HTTPError(bridge.CANONICAL, 401, "expired", {}, None)
         if probe.full_url == bridge.CANONICAL:
             return Result(b'{"catalog":[],"job":{},"production_certified":false}')
-        if probe.full_url == bridge.CANONICAL_SESSION + "hr_manager/renew":
+        internal_url = descriptor["eos_origin"] + "/api/engineering/local-tests/hr-company/session/hr_manager/renew-internal"
+        if probe.full_url == internal_url:
             assert probe.get_method() == "POST"
             assert probe.data == b"{}"
+            timestamp = probe.get_header("X-wilsy-hr-renewal-timestamp")
+            nonce = probe.get_header("X-wilsy-hr-renewal-nonce")
+            message = "\\n".join((
+                "WILSY-HR-PRACTICE-SESSION-RENEWAL/V1", "hr_manager",
+                descriptor["tenant_id"], "hr-manager-principal",
+                descriptor["source_revision"], timestamp, nonce,
+            ))
+            expected = bridge.hmac.new(bytes.fromhex(descriptor["renewal_secret"]),
+                message.encode("utf-8"), bridge.hashlib.sha256).hexdigest()
+            assert probe.get_header("X-wilsy-hr-renewal-signature") == expected
             return Result(json.dumps({
                 "role":"hr_manager", "origin":origin,
                 "token":renewed_actor_token, "production_certified":False,
@@ -168,7 +184,7 @@ def test_reauthentication_recovers_same_company_without_start_or_stop(monkeypatc
         role = client.get(bridge.PREFIX + "/session/hr_manager", headers={**headers, "Authorization":new_token})
         assert role.status_code == 200 and role.json()["origin"] == origin
         assert role.json()["token"] == renewed_actor_token
-        assert bridge.CANONICAL_SESSION + "hr_manager/renew" in calls
+        assert descriptor["eos_origin"] + "/api/engineering/local-tests/hr-company/session/hr_manager/renew-internal" in calls
 
 
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
