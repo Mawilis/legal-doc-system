@@ -1,7 +1,8 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
 VERSION: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT
-CHANGELOG: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT adds candidate enrollment issuer-signed subject/profile/principal proof verification to the isolated unit suite.\nHISTORICAL CHANGELOG: v1.5.2-SES-WORKER-ADMISSION-CERT adds synthetic no-network SES worker STS role, region, verified sender and candidate portal policy checks to the provider-blocked interview suite.
+CHANGELOG: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT adds candidate enrollment issuer-signed subject/profile/principal proof verification to the isolated unit suite.
+HISTORICAL CHANGELOG: v1.5.2-SES-WORKER-ADMISSION-CERT adds synthetic no-network SES worker STS role, region, verified sender and candidate portal policy checks to the provider-blocked interview suite.
 HISTORICAL CHANGELOG: v1.5.1-CANDIDATE-ENROLLMENT-MONGO-CERT adds real disposable-replica-set candidate enrollment proposal, maker-checker, trusted-policy, rejection, renewal, CAS and audit certification to the isolated interview-mongo allowlist.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE enforces named Engineering-only replica set and direct connection with no extra URI query switches.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds source-certified Projects, POS, Sales, Security, subscriptions and AI tool suites to the exact allowlist without production access or synthetic business commands.
@@ -18,7 +19,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.5.1-CANDIDATE-ENROLLMENT-MONGO-CERT adds real disposable-replica-set candidate enrollment proposal, maker-checker, trusted-policy, rejection, renewal, CAS and audit certification to the isolated interview-mongo allowlist.\nHISTORICAL CHANGELOG: v1.5.0-ENGINEERING-UI-COMPONENT-CERT adds Owner-only Engineering UI acceptance as an independent synthetic frontend suite; the combined manifest fails on its regressions.
+CHANGELOG: v1.5.1-CANDIDATE-ENROLLMENT-MONGO-CERT adds real disposable-replica-set candidate enrollment proposal, maker-checker, trusted-policy, rejection, renewal, CAS and audit certification to the isolated interview-mongo allowlist.
+HISTORICAL CHANGELOG: v1.5.0-ENGINEERING-UI-COMPONENT-CERT adds Owner-only Engineering UI acceptance as an independent synthetic frontend suite; the combined manifest fails on its regressions.
 CHANGELOG: v1.4.0-ISOLATED-HIRING-CLIENT-ACCEPTANCE adds fixed local Vitest source suites for candidate portal, booking and compact-copy contracts; disallows package download, production mode and live Mongo connection; records independent synthetic outcome evidence.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds isolated candidate consent, invitation failure and candidate portal authority suite without using external calendar/SES providers.
