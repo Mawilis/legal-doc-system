@@ -1,7 +1,7 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.5.2-SES-WORKER-ADMISSION-CERT
-CHANGELOG: v1.5.2-SES-WORKER-ADMISSION-CERT adds synthetic no-network SES worker STS role, region, verified sender and candidate portal policy checks to the provider-blocked interview suite.
+VERSION: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT
+CHANGELOG: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT adds candidate enrollment issuer-signed subject/profile/principal proof verification to the isolated unit suite.\nHISTORICAL CHANGELOG: v1.5.2-SES-WORKER-ADMISSION-CERT adds synthetic no-network SES worker STS role, region, verified sender and candidate portal policy checks to the provider-blocked interview suite.
 HISTORICAL CHANGELOG: v1.5.1-CANDIDATE-ENROLLMENT-MONGO-CERT adds real disposable-replica-set candidate enrollment proposal, maker-checker, trusted-policy, rejection, renewal, CAS and audit certification to the isolated interview-mongo allowlist.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE enforces named Engineering-only replica set and direct connection with no extra URI query switches.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds source-certified Projects, POS, Sales, Security, subscriptions and AI tool suites to the exact allowlist without production access or synthetic business commands.
@@ -52,12 +52,14 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.5.2-SES-WORKER-ADMISSION-CERT"
+VERSION: Final[str] = "v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
         "tests/unit/test_hr19_candidate_portal_access_http.py",
         "tests/unit/test_hr19_candidate_portal_access_registry.py",
+        "tests/unit/test_candidate_enrollment_registry_lifecycle.py",
+        "tests/unit/test_candidate_enrollment_identity_attestation.py",
     ),
     "legal-storefront-intent": (
         "tests/unit/test_legal_storefront_public_intent_http.py",
