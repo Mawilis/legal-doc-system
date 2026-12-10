@@ -400,7 +400,7 @@ def test_participant_permissions_are_separately_owned_and_nonpossessory(
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.76.0-CANDIDATE-CAPACITY-GOVERNANCE"
+    assert POLICY_VERSION == "v1.77.0-HR21-CALENDAR-PERMISSIONS"
 
 
 def test_practitioner_binding_provision_permission_is_exact_and_bounded() -> None:
