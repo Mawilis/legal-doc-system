@@ -254,7 +254,7 @@ def _public_enrollment(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-@router.post("/{candidate_id}/proposals", status_code=201)
+@router.post("/candidates/{candidate_id}/proposals", status_code=201)
 async def propose_candidate_enrollment(
     candidate_id: str, body: EnrollmentProposal,
     context: TenantAuthorizationContext = Depends(_MAKER),
@@ -277,7 +277,7 @@ async def propose_candidate_enrollment(
     return _transaction(command, mutate=True)
 
 
-@router.post("/{candidate_id}/decision")
+@router.post("/candidates/{candidate_id}/decision")
 async def decide_candidate_enrollment(
     candidate_id: str, body: EnrollmentDecision,
     context: TenantAuthorizationContext = Depends(_CHECKER),
@@ -285,13 +285,13 @@ async def decide_candidate_enrollment(
     """Approve/reject with independent checker and currently approved tenant policy."""
     tenant, actor = context.tenant_id, context.identity.identity_id
     def command(db, enrollment, policy, tx):
-        current = enrollment.get(
-            tenant_id=tenant, candidate_id=candidate_id,
-            principal_id=(body.proof.attestation.get("candidate_principal_id")
-                          if body.proof and isinstance(body.proof.attestation, dict)
-                          else "unresolved-principal"),
-            actor_id=actor, session=tx,
-        )
+        current = db[CandidateEnrollmentRegistry.COLLECTION].find_one({
+            "tenant_id": tenant, "candidate_id": candidate_id,
+            "revision": body.expected_revision, "state": "PENDING",
+            "approval_state": "PENDING", "revoked_at": None,
+        }, session=tx)
+        if not isinstance(current, dict):
+            raise HTTPException(409, "CANDIDATE_ENROLLMENT_DECISION_STALE")
         if body.decision == "REJECT":
             return _public_enrollment(enrollment.reject(
                 tenant_id=tenant, candidate_id=candidate_id,
@@ -327,7 +327,7 @@ async def decide_candidate_enrollment(
     return _transaction(command, mutate=True)
 
 
-@router.post("/{candidate_id}/renew")
+@router.post("/candidates/{candidate_id}/renew")
 async def renew_candidate_enrollment(
     candidate_id: str, body: EnrollmentRenewal,
     context: TenantAuthorizationContext = Depends(_CHECKER),
@@ -363,7 +363,7 @@ async def renew_candidate_enrollment(
     return _transaction(command, mutate=True)
 
 
-@router.post("/{candidate_id}/revoke")
+@router.post("/candidates/{candidate_id}/revoke")
 async def revoke_candidate_enrollment(
     candidate_id: str, body: EnrollmentRevocation,
     context: TenantAuthorizationContext = Depends(_CHECKER),
@@ -385,7 +385,7 @@ async def revoke_candidate_enrollment(
     return _transaction(command, mutate=True)
 
 
-@router.get("/{candidate_id}")
+@router.get("/candidates/{candidate_id}")
 async def read_candidate_enrollment(
     candidate_id: str,
     context: TenantAuthorizationContext = Depends(_READER),
