@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR Screening Report Accessibility Anti-Regression Contract
- * VERSION: v1.1.5-SCREENING-COMPACT-ACTIONS-CONTRACT
+ * VERSION: v1.1.6-SCREENING-VERIFIED-STATE-CONTRACT
  * AUTHORITY: WILSY OS frontend release checks
  * EPITOME: Prevent white-on-light report heading, uppercase help, and manual candidate-name regression.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, protected-name EOS reader and shared design system.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.1.5-SCREENING-COMPACT-ACTIONS-CONTRACT guards compact desktop evidence actions, touch targets and visible focus without changing verification.
+ * CHANGELOG: v1.1.6-SCREENING-VERIFIED-STATE-CONTRACT guards verified custody presentation after local file disposal and sentence-case PDF status while retaining separate stage authorization.
+ * HISTORICAL CHANGELOG: v1.1.5-SCREENING-COMPACT-ACTIONS-CONTRACT guards compact desktop evidence actions, touch targets and visible focus without changing verification.
  * HISTORICAL CHANGELOG: v1.1.4-SCREENING-PDF-PREVIEW-CONTRACT guards local draft preview scope and independently displayed EOS custody/decision status without replacing verified PDF readback.
  * HISTORICAL CHANGELOG: v1.1.3-SCREENING-READINESS-CONTRACT verifies explicit report blockers, live counts and unchanged custody/identity thresholds.
  * HISTORICAL CHANGELOG: v1.1.2-SCREENING-INTRINSIC-LAYOUT-CONTRACT checks the current nonshrinking screening form, intrinsic role summary and radio dimensions independently of declaration order while retaining compact typography and source identity gates.
@@ -77,7 +78,7 @@ describe('screening report UX and protected identity anti-regressions', () => {
     expect(source).toContain("screeningIdentity.status==='VERIFIED'");
     expect(source).toContain("identity.reviewer_principal_id!==principalId");
     expect(source).not.toContain('screening_candidate_name');
-    expect(source).toContain("documentStatus:'HUMAN DECISION PENDING'");
+    expect(source).toContain("documentStatus:'Human decision pending', documentStatusTone:'attention'");
   });
 
   it('explains each disabled report preparation requirement without relaxing the original gate', () => {
@@ -123,6 +124,17 @@ describe('screening report UX and protected identity anti-regressions', () => {
     expect(compact).toContain('button:disabled{opacity:1!important');
   });
 
+  it('renders verified custody even after the selected file has been released', () => {
+    const evidence=source.slice(source.indexOf('<div className="screeningEvidence md:col-span-2"'),source.indexOf("{hiringCommand.kind==='candidateScorecard' && <>"));
+    expect(evidence).toContain("{candidateEvidenceState.status==='VERIFIED'\n                      ? <div");
+    expect(evidence).toContain('SHA3-512 integrity matched');
+    expect(evidence).toContain("candidateEvidenceState.status!=='VERIFIED' && !(hiringForm.screening_report_reason");
+    expect(source).toContain("status: 'VERIFIED', file: null, verifiedFilename:");
+    expect(source).toContain('verifiedByteLength: readback.contentLength');
+    expect(evidence).toContain('View assessment</button>');
+    expect(evidence).toContain('Screening decision pending');
+  });
+
   it('retains source-verified evidence and separate authorization', () => {
     expect(source).toContain('View assessment</button>');
     expect(source).toContain("candidateEvidenceState.status==='VERIFIED'");
@@ -131,7 +143,7 @@ describe('screening report UX and protected identity anti-regressions', () => {
 });
 
 // ARTIFACT: client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
-// VERSION: v1.1.5-SCREENING-COMPACT-ACTIONS-CONTRACT
+// VERSION: v1.1.6-SCREENING-VERIFIED-STATE-CONTRACT
 // AUTHORITY BOUNDARY: Static UX contract only; browser contrast acceptance is separate.
 // TENANT POSTURE: No synthetic or real PII projected.
 // FAIL-CLOSED POSTURE: Heading and identity regressions fail the build gate.
