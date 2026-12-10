@@ -197,6 +197,7 @@ from .staged_employee_identity_binding_router import router as staged_employee_i
 from .candidate_capacity_router import router as candidate_capacity_router
 from .hiring_lifecycle_router import router as hiring_lifecycle_router
 from .candidate_enrollment_router import router as candidate_enrollment_router
+from .candidate_principal_activation_router import router as candidate_principal_activation_router
 from .candidate_evidence_upload_router import router as candidate_evidence_upload_router
 from .tenant_module_workspace_router import router as tenant_module_workspace_router
 from .customer_success_case_router import router as customer_success_case_router
@@ -1373,6 +1374,7 @@ class WilsyAPIServer:
         app.include_router(candidate_capacity_router, prefix="/api")
         app.include_router(hiring_lifecycle_router, prefix="/api")
         app.include_router(candidate_enrollment_router, prefix="/api")
+        app.include_router(candidate_principal_activation_router, prefix="/api")
         app.include_router(candidate_evidence_upload_router, prefix="/api")
         app.include_router(tenant_module_workspace_router, prefix="/api")
         app.include_router(customer_success_case_router, prefix="/api")
