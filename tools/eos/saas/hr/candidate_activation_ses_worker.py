@@ -97,12 +97,23 @@ class CandidateActivationSesDispatchWorker:
             raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_TENANT_DENIED")
         outbox=CandidateActivationDeliveryOutbox(self.database[CandidateActivationDeliveryOutbox.COLLECTION],
             self.database[CandidateActivationDeliveryOutbox.EVENTS])
-        with self.client.start_session() as session:
-            claim=session.with_transaction(lambda tx:outbox.decrypt_for_admitted_worker(
-                outbox_id=body["outbox_id"],tenant_id=body["tenant_id"],
-                worker_id=self.worker_id,session=tx),
-                read_concern=ReadConcern("snapshot"),write_concern=WriteConcern(w="majority",j=True),
-                read_preference=ReadPreference.PRIMARY)
+        try:
+            with self.client.start_session() as session:
+                claim=session.with_transaction(lambda tx:outbox.decrypt_for_admitted_worker(
+                    outbox_id=body["outbox_id"],tenant_id=body["tenant_id"],
+                    worker_id=self.worker_id,session=tx),
+                    read_concern=ReadConcern("snapshot"),write_concern=WriteConcern(w="majority",j=True),
+                    read_preference=ReadPreference.PRIMARY)
+        except CandidateActivationOutboxError as error:
+            # Duplicate publisher deliveries are harmless once another worker
+            # has atomically claimed or completed the same immutable outbox row.
+            state=outbox.current.find_one({"tenant_id":body["tenant_id"],
+                "outbox_id":body["outbox_id"]},{"_id":0,"state":1})
+            if isinstance(state,dict) and state.get("state")!="PENDING_DISPATCH":
+                self.sqs.delete_message(QueueUrl=self.queue_url,ReceiptHandle=message["ReceiptHandle"])
+                return {"state":"DUPLICATE_SUPPRESSED","provider_accepted":False,
+                    "recipient_delivered":False,"candidate_activated":False,"employee_admitted":False}
+            raise CandidateActivationSesWorkerError(error.code) from error
         # Source resolver re-reads the exact contact, consent and sender policy;
         # a queue body can never supply an email address or sender identity.
         try:
