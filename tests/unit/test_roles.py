@@ -211,7 +211,7 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
         "platform_employer:headcount_requisition:decide": {"HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:hiring_candidate:read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:interview_calendar:read": {"HR_MANAGER", "HR_DIRECTOR"},
-        "platform_employer:interview_calendar:manage": {"HR_MANAGER"},
+        "platform_employer:interview_calendar:manage": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:hiring_candidate:profile_read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:hiring_candidate:create": {"HR_MANAGER"},
         "platform_employer:hiring_candidate:transition": {"HR_MANAGER"},
