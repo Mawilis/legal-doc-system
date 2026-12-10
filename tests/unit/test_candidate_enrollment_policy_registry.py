@@ -10,7 +10,7 @@ COMPLIANCE: POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic tenant and principals; no provider credentials.
 TENANT BOUNDARY: Exact tenant policy lookup.
 AUTHORITY BOUNDARY: Policy only; no candidate or IAM admission.
-FINANCIAL EXECUTION AUTHORITY: None.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution authority is exercised by this test.
 """
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
