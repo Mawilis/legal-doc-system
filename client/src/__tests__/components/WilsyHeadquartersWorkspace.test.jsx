@@ -4,12 +4,13 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
+ * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual lazy-loaded source sections and aligns the leading changelog provenance.
+ * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.64.0-SECTION-BOUNDARY-LAZY-LOAD-CERT
- * CHANGELOG: v1.64.0-SECTION-BOUNDARY-LAZY-LOAD-CERT awaits the actual lazy section before asserting its source-owned content and retains exact navigation and readback requirements.
+ * VERSION: v1.64.1-SECTION-BOUNDARY-HEADER-CERT
+ * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT awaits the actual lazy section before asserting its source-owned content and retains exact navigation and readback requirements.
  * HISTORICAL CHANGELOG: v1.63.0-OWNER-AGGREGATE-ROUTE-CERT tests the independent exact Owner aggregate route; preserves separate directory reads and malformed source denial.
- * CHANGELOG: v1.64.0-SECTION-BOUNDARY-LAZY-LOAD-CERT verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
+ * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
  * CHANGELOG: v1.59.1-COLLAPSED-LAB-DOM-CONTRACT verifies test lab remains accessible as collapsed details but does not demand a hidden heading be in the accessible tree.
  * CHANGELOG: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT ensures task-first My Work and Projects for engineers, truthful release source-unavailable text and Owner-only collapsed test instructions.
  * CHANGELOG: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT checks platform Owner sees the real interactive lab command with secondary test commands collapsed while paying tenants cannot access it.
@@ -1387,7 +1388,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.64.0-SECTION-BOUNDARY-LAZY-LOAD-CERT
+ * VERSION: v1.64.1-SECTION-BOUNDARY-HEADER-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
