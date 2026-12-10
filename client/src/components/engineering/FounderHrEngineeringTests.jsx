@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.3-VISIBLE-SINGLE-FLIGHT-COMPANY-REFRESH
+ * VERSION: v1.4.4-PRACTICE-CHECKPOINT-CONTEXT
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Separate original and durable synthetic tenants; Founder context unchanged.
  * AUTHORITY BOUNDARY: EOS Owner IAM revalidated for every action.
  * FINANCIAL AUTHORITY BOUNDARY: None.
- * CHANGELOG: v1.4.3-VISIBLE-SINGLE-FLIGHT-COMPANY-REFRESH makes manual and automatic company readback visibly busy and single-flight, retries transient durable transport loss without relaunch, preserves exact scope and displays source versus connection errors separately.
+ * CHANGELOG: v1.4.4-PRACTICE-CHECKPOINT-CONTEXT separates initial fixture checkpoint from live candidate lifecycle and removes stale screening instructions.
+ * HISTORICAL CHANGELOG: v1.4.3-VISIBLE-SINGLE-FLIGHT-COMPANY-REFRESH makes manual and automatic company readback visibly busy and single-flight, retries transient durable transport loss without relaunch, preserves exact scope and displays source versus connection errors separately.
  * HISTORICAL CHANGELOG: v1.4.2-HQ-SCREENING-ENTRY-HANDOFF projects only the verified synthetic Screening entry from the durable bridge, stops the setup journey before any human screening decision, and keeps the original company separately selectable.
  * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
  * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
@@ -389,7 +390,7 @@ export default function FounderHrEngineeringTests() {
           : practiceRetry?<span data-company-tone="progress"> · Retrying connection automatically</span>
           : practiceChecked?<span> · Status checked</span>:null}
         {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}</p>
-      {companyMode==='durable'&&practice.status==='READY'&&practice.screening_entry&&<p role="status" style={{...neutral,color:'#166534',fontWeight:700}}>Setup verified through Screening entry. Open Hiring → Applicants → Review screening outcome. No screening decision has been recorded by setup.</p>}
+      {companyMode==='durable'&&practice.status==='READY'&&practice.screening_entry&&<p style={{...neutral,fontSize:12,margin:'4px 0'}}><span data-company-tone="success" style={{color:'#166534',WebkitTextFillColor:'#166534',fontWeight:650}}>Practice setup verified.</span>{' '}<span style={{color:'#334155',WebkitTextFillColor:'#334155'}}>Initial checkpoint: Screening entry. Follow the current candidate stage and next action in the practice application below.</span></p>}
       {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
       {practice.status==='READY'&&practice.origin&&
         <div aria-label="Isolated real HR practice application" style={{display:'grid',gap:7}}>
@@ -467,7 +468,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.3-VISIBLE-SINGLE-FLIGHT-COMPANY-REFRESH
+ * VERSION: v1.4.4-PRACTICE-CHECKPOINT-CONTEXT
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Exact selected isolated company; no real business writes.
  * FAIL-CLOSED POSTURE: Missing bridge, instance, origin or authority denies handoff.
