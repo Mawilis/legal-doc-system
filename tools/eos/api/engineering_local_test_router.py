@@ -1,8 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.5.1-EXPIRED-ACTOR-SESSION-RECOVERY
-CHANGELOG: v1.5.1-EXPIRED-ACTOR-SESSION-RECOVERY allows only the already Owner-admitted POST renewal command to reattach the exact live child EOS/Vite process and private descriptor without relying on an expired HR Manager bearer; ordinary status and GET session reads retain current-token verification.
-CHANGELOG: v1.5.0-OWNER-AUTHORIZED-SESSION-RENEWAL rotates only the exact synthetic HR Manager/Director sessions under current loopback Founder Owner IAM, atomically revokes prior session/refresh state and persists the replacement token in the private descriptor; no company restart or IAM grant.
+VERSION: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -11,7 +9,7 @@ COLLABORATION / OWNERSHIP: Founder Engineering test gateway and standalone isola
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Owner-gated loopback only; private synthetic session descriptors; no real employee authority.
 TENANT BOUNDARY: The platform Founder controls a separate UUID synthetic browser tenant only.
-AUTHORITY BOUNDARY: Renews only pre-existing synthetic HR actor sessions under current Founder Owner IAM; grants no role, employment or financial authority.
+AUTHORITY BOUNDARY: No independent role, token, employment or financial authorization is issued.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS is the sole financial execution authority; this router executes none.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT withholds new iframe session tokens on Git source drift without automatically terminating the owned disposable test company; explicit stop and existing time limit remain unchanged.
@@ -29,7 +27,6 @@ import atexit
 import hashlib
 import json
 import os
-import re
 import signal
 import tempfile
 from pathlib import Path
@@ -277,16 +274,15 @@ def _close_practice() -> None:
 atexit.register(_close_practice)
 
 
-def _recover_running_hr_practice(*, allow_expired_actor: bool = False) -> tuple[dict[str, object], dict[str, object] | None]:
+def _recover_running_hr_practice() -> tuple[dict[str, object], dict[str, object] | None]:
     """Reattach a *running* synthetic company after a main EOS restart.
 
     A legacy managed session was registered only in the main EOS process's
-    memory. Recovery reads the existing owner-only 0600 descriptor and proves
-    the isolated Vite and EOS processes still own that exact descriptor. Normal
-    status reads additionally authenticate the manager token. Only the explicit
-    Founder-authorized renewal command may skip that stale-token probe; it still
-    requires exact process, source, descriptor, synthetic tenant and actor proof.
+    memory. Recovery reads the existing owner-only 0600 descriptor; proves
+    both the isolated Vite and corrected EOS processes still own that exact
+    descriptor; and independently asks EOS to authenticate the manager token.
     This is a read-only projection, not ownership transfer or a restart.
+    No recovery occurs if any proof is missing, duplicate or inconsistent.
     """
     try:
         import psutil
@@ -367,26 +363,22 @@ def _recover_running_hr_practice(*, allow_expired_actor: bool = False) -> tuple[
                         continue
                 if len(matching_eos) != 1 or len(matching_vite) != 1:
                     continue
-                # Ordinary status recovery proves the currently issued worker
-                # token against EOS. The explicit Owner-authorized renewal path
-                # may skip only this token probe: it still proves exact live
-                # child processes, private descriptor, source and tenant, then
-                # re-resolves the actor and ACTIVE principal before minting.
-                if not allow_expired_actor:
-                    request = UrlRequest(
-                        f"http://127.0.0.1:{matching_eos[0]}/api/hr/hiring/profiles/readiness",
-                        headers={"X-Tenant-ID": tenant,
-                                 "Authorization": "Bearer " + actors["hr_manager"]["access_token"]},
-                    )
-                    try:
-                        with urlopen(request, timeout=3) as result:
-                            payload = json.loads(result.read(2048).decode("utf-8"))
-                            if (result.status != 200
-                                    or payload.get("state") != "CONFIGURED_UNVERIFIED"
-                                    or payload.get("encryption_verified") is not False):
-                                continue
-                    except (HTTPError, URLError, OSError, ValueError, UnicodeError):
-                        continue
+                # Authenticate the currently issued test HR Manager token using
+                # the real running EOS IAM stack; no synthetic bypass or mint.
+                request = UrlRequest(
+                    f"http://127.0.0.1:{matching_eos[0]}/api/hr/hiring/profiles/readiness",
+                    headers={"X-Tenant-ID": tenant,
+                             "Authorization": "Bearer " + actors["hr_manager"]["access_token"]},
+                )
+                try:
+                    with urlopen(request, timeout=3) as result:
+                        payload = json.loads(result.read(2048).decode("utf-8"))
+                        if (result.status != 200
+                                or payload.get("state") != "CONFIGURED_UNVERIFIED"
+                                or payload.get("encryption_verified") is not False):
+                            continue
+                except (HTTPError, URLError, OSError, ValueError, UnicodeError):
+                    continue
                 with urlopen(f"http://127.0.0.1:{origin.port}/", timeout=3) as vite:
                     if vite.status != 200:
                         continue
@@ -408,14 +400,14 @@ def _recover_running_hr_practice(*, allow_expired_actor: bool = False) -> tuple[
         return {"status": "SOURCE_UNVERIFIED", "production_certified": False}, None
 
 
-def _practice_details(*, allow_expired_actor: bool = False) -> tuple[dict[str, object], dict[str, object] | None]:
+def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
     with _practice_lock:
         process = _practice_process
         descriptor_path = _practice_descriptor
         started_at = _practice_started_at
         revision = _practice_revision
     if process is None:
-        return _recover_running_hr_practice(allow_expired_actor=allow_expired_actor)
+        return _recover_running_hr_practice()
     if process.poll() is not None:
         return {"status": "FAILED", "production_certified": False}, None
     if time.monotonic() - started_at > _PRACTICE_TTL_SECONDS:
@@ -544,118 +536,12 @@ def start_hr_practice_company(
     return {"status": "STARTING", "production_certified": False}
 
 
-def _renew_practice_actor_session(role: str, data: dict[str, object]) -> str:
-    """Rotate one synthetic HR actor session under current local Founder authority.
-
-    This is not a production login or MFA bypass: _admit has already required
-    current platform Owner IAM, loopback transport and explicit test mode. The
-    actor is re-resolved by exact principal ID and synthetic tenant, must retain
-    its exact HR capacity and completed test MFA marker, and its prior sessions
-    and refresh bearers are revoked in the same Mongo transaction as issuance.
-    """
-    from pymongo.errors import ConnectionFailure
-    from tools.eos.kernel import db as kernel_db
-    from tools.eos.saas.auth.auth_registry import get_auth_registry
-
-    expected_role = {"hr_manager": "HR_MANAGER", "hr_director": "HR_DIRECTOR"}.get(role)
-    actors = data.get("actors")
-    actor = actors.get(role) if isinstance(actors, dict) else None
-    principal_id = actor.get("principal_id") if isinstance(actor, dict) else None
-    tenant_id = data.get("tenant_id")
-    if (expected_role is None or not isinstance(principal_id, str) or not principal_id
-            or not isinstance(tenant_id, str)
-            or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant_id)):
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_ACTOR_AUTHORITY_UNVERIFIED")
-
-    client = kernel_db.get_client()
-    if client is None:
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_SESSION_SOURCE_UNAVAILABLE")
-    mongo_session = client.start_session()
-    try:
-        mongo_session.start_transaction()
-        registry = get_auth_registry(None)
-        user = registry.get_user_by_id(principal_id, session=mongo_session)
-        if (user is None or user.tenantId != tenant_id
-                or str(user.role).upper() != expected_role
-                or getattr(user, "mfaRegistered", False) is not True):
-            raise HTTPException(status_code=403, detail="ENGINEERING_HR_ACTOR_AUTHORITY_DENIED")
-        # create_session independently rechecks canonical tenant and ACTIVE
-        # principal authority. Revocation and issuance share this transaction.
-        registry.revoke_sessions(tenant_id, principal_id, session=mongo_session)
-        registry.revoke_refresh_tokens(tenant_id, principal_id, session=mongo_session)
-        created = registry.create_session(user, session=mongo_session)
-        token = getattr(created, "token", None)
-        if not isinstance(token, str) or len(token) < 50:
-            raise ConnectionFailure("ENGINEERING_HR_SESSION_ISSUANCE_INVALID")
-        mongo_session.commit_transaction()
-        return token
-    except HTTPException:
-        if bool(getattr(mongo_session, "in_transaction", False)):
-            mongo_session.abort_transaction()
-        raise
-    except Exception:
-        if bool(getattr(mongo_session, "in_transaction", False)):
-            mongo_session.abort_transaction()
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_SESSION_RENEWAL_UNAVAILABLE") from None
-    finally:
-        mongo_session.end_session()
-
-
-def _persist_practice_actor_token_locked(data: dict[str, object], role: str, token: str) -> None:
-    """Atomically update only the matching owner-only disposable descriptor."""
-    actors = data.get("actors")
-    actor = actors.get(role) if isinstance(actors, dict) else None
-    if not isinstance(actor, dict):
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_DESCRIPTOR_UNAVAILABLE")
-    matches = []
-    for path in Path(tempfile.gettempdir()).glob("wilsy-hr-practice-*.json"):
-        try:
-            if path.is_symlink() or not path.is_file():
-                continue
-            info = path.stat()
-            if info.st_uid != os.getuid() or info.st_mode & 0o077 or info.st_size > 8192:
-                continue
-            current = json.loads(path.read_text(encoding="utf-8"))
-            if (current.get("schema") == "WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1"
-                    and current.get("source_revision") == data.get("source_revision")
-                    and current.get("tenant_id") == data.get("tenant_id")
-                    and current.get("actors", {}).get(role, {}).get("principal_id") == actor.get("principal_id")):
-                matches.append((path, current))
-        except (OSError, ValueError, TypeError, AttributeError):
-            continue
-    if len(matches) != 1:
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_DESCRIPTOR_CUSTODY_UNVERIFIED")
-    path, current = matches[0]
-    current["actors"][role]["access_token"] = token
-    fd, temporary = tempfile.mkstemp(prefix="wilsy-hr-practice-renew-", dir=str(path.parent))
-    try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as output:
-            json.dump(current, output, separators=(",", ":"), sort_keys=True)
-            output.flush()
-            os.fsync(output.fileno())
-        os.replace(temporary, path)
-    except Exception:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-        Path(temporary).unlink(missing_ok=True)
-        raise HTTPException(status_code=503, detail="ENGINEERING_HR_DESCRIPTOR_UPDATE_FAILED") from None
-
-
-def _persist_practice_actor_token(data: dict[str, object], role: str, token: str) -> None:
-    """Serialize descriptor replacements so concurrent role refreshes cannot clobber."""
-    with _practice_lock:
-        _persist_practice_actor_token_locked(data, role, token)
-
-
 @router.get("/hr-company/session/{role}")
 def read_hr_practice_session(
     role: str, request: Request, response: Response,
     context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
-    """Read the existing session snapshot without issuing or rotating authority."""
+    """Return only a synthetic ephemeral token for the isolated HR iframe."""
     _admit(request, context)
     if role not in {"hr_manager", "hr_director"}:
         raise HTTPException(status_code=404, detail="ENGINEERING_HR_ROLE_UNKNOWN")
@@ -667,31 +553,6 @@ def read_hr_practice_session(
     return {
         "role": role, "origin": status["origin"],
         "token": data["actors"][role]["access_token"],
-        "production_certified": False,
-    }
-
-
-@router.post("/hr-company/session/{role}/renew")
-def renew_hr_practice_session(
-    role: str, request: Request, response: Response,
-    context: TenantAuthorizationContext = Depends(_READ),
-) -> dict[str, object]:
-    """Rotate the exact synthetic HR actor session under current Founder IAM."""
-    _admit(request, context)
-    if role not in {"hr_manager", "hr_director"}:
-        raise HTTPException(status_code=404, detail="ENGINEERING_HR_ROLE_UNKNOWN")
-    # This opt-in recovery proof is exclusive to the already Owner-admitted
-    # POST renewal command; normal status and GET handoff remain token-current.
-    status, data = _practice_details(allow_expired_actor=True)
-    if status["status"] != "READY" or data is None:
-        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
-    token = _renew_practice_actor_session(role, data)
-    _persist_practice_actor_token(data, role, token)
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["Pragma"] = "no-cache"
-    return {
-        "role": role, "origin": status["origin"],
-        "token": token,
         "production_certified": False,
     }
 
@@ -711,7 +572,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.5.1-EXPIRED-ACTOR-SESSION-RECOVERY
+# VERSION: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
