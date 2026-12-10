@@ -67,6 +67,10 @@ class Enrollment:
             "valid_until": NOW + timedelta(days=7),
         }
 
+    @property
+    def current(self):
+        return SimpleNamespace(find_one=lambda query, session=None: dict(self.row))
+
     def get(self, **kwargs):
         assert kwargs["tenant_id"] == TENANT
         assert kwargs["candidate_id"] == CANDIDATE
@@ -217,6 +221,9 @@ def test_candidate_activation_challenge_persists_only_digest_after_mfa():
         def insert_one(self, document, session=None):
             assert session is not None
             self.document = dict(document)
+        def delete_many(self, query, session=None):
+            assert session is not None
+            return SimpleNamespace(deleted_count=0)
 
     from tools.eos.auth.principal_credential import PrincipalCredential
 
