@@ -95,7 +95,12 @@ New Google consent requests only:
   readback for calendars the connected user can access.
 
 These are narrower than the former broad `calendar.events` and
-`calendar.freebusy` scopes. Existing encrypted connections are not deleted;
+`calendar.freebusy` scopes. The requested justification is limited to
+organizer-owned private interview events and free/busy availability. The event
+write payload uses the generic summary `Interview`, private visibility, no
+attendees, and `sendUpdates=none`; it carries only the approved start/end
+times. This is not a candidate invitation and does not disclose candidate
+identity or send provider notifications. Existing encrypted connections are not deleted;
 their stored grants remain readable for migration, while new authorizations
 request the narrower set.
 
