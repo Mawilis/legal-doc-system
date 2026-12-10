@@ -970,8 +970,6 @@ if(window.parent===window){
       schema:'WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1',
       scope:'DISPOSABLE_HR_BUSINESS_ONLY',
       origin:'http://127.0.0.1:'+vitePort,
-      eos_origin:eosBaseUrl,
-      renewal_secret:randomBytes(32).toString('hex'),
       tenant_id:state.tenant_id,
       protected_identity_route_verified:true,
       ...(screeningEntry ? {screening_entry:screeningEntry} : {}),
