@@ -1,11 +1,11 @@
 """TITLE: WILSY HR21 Real Mongo Calendar Event Execution Certification.
-VERSION: v1.0.0-HR21-IDEMPOTENT-LEASE-AND-PROOF
+VERSION: v1.1.0-HR21-GOOGLE-ONLY-OUTBOX
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify durable event outbox semantics under majority Mongo transactions.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr21_calendar_event_outbox_real_mongo.py
 COLLABORATION / OWNERSHIP: interview_calendar_event_outbox and EOS calendar worker.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-IDEMPOTENT-LEASE-AND-PROOF verifies exact tenant,
+CHANGELOG: v1.1.0-HR21-GOOGLE-ONLY-OUTBOX verifies Google-only queue admission, explicit worker identity, exact tenant,
     one-shot claims, divergent replay, unverified failure and proof mismatch.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identities; no OAuth or candidate PII.
@@ -118,7 +118,7 @@ def test_real_mongo_calendar_event_replay_worker_proof_and_cross_tenant():
 
 
 # ARTIFACT: tests/integration/test_hr21_calendar_event_outbox_real_mongo.py
-# VERSION: v1.0.0-HR21-IDEMPOTENT-LEASE-AND-PROOF
+# VERSION: v1.1.0-HR21-GOOGLE-ONLY-OUTBOX
 # AUTHORITY BOUNDARY: Registry certification, not live provider worker.
 # TENANT POSTURE: Cross-tenant absent, duplicate and stale lease denied.
 # FAIL-CLOSED POSTURE: Unknown acknowledgement becomes UNCERTAIN, not delivered.
