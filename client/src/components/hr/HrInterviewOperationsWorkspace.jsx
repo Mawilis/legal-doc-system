@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH
+ * VERSION: v1.43.0-COMPACT-SCHEDULER
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-10
- * CHANGELOG: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH derives scheduling readiness from verified approved plans, presents compact semantic prerequisite guidance, and refreshes both session and plan sources.
+ * CHANGELOG: v1.43.0-COMPACT-SCHEDULER compacts interview draft editing, uses explicit semantic foregrounds and separates saved draft from availability and invitation truth.
+ * HISTORICAL CHANGELOG: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH derives scheduling readiness from verified approved plans, presents compact semantic prerequisite guidance, and refreshes both session and plan sources.
  * HISTORICAL CHANGELOG: v1.41.0-COMPACT-INTERVIEW-CHOICES replaces oversized 48px/16px controls with matching 38px/13px scoped native selects and accessible but visually hidden type guidance; preserves EOS state transitions and visible focus.
  * CHANGELOG: v1.40.0-MATCHED-INTERVIEW-SELECTS applies one accessible typeface, weight, height, border and padding to adjacent interview type and format controls while preserving native keyboard focus and EOS payloads.
  * CHANGELOG: v1.39.0-INTERVIEW-CONTEXTUAL-COPY replaces repetitive interview instructions with concise stage-aware action copy; collapses secondary guidance while preserving reason validation and EOS gates.
@@ -645,7 +646,7 @@ export default function HrInterviewOperationsWorkspace({
           <span className="wilsyInterviewStepNumber">1</span>
           <div>
             <h4>Choose the interview time</h4>
-            <p>Set an available future slot. The approved assessment is already linked.</p>
+            <p>Choose a future slot. Availability is not confirmed by this draft.</p>
           </div>
         </div>
         <div className="wilsyInterviewTwoColumns">
@@ -714,16 +715,14 @@ export default function HrInterviewOperationsWorkspace({
         <div className="wilsyInterviewStepHead">
           <span className="wilsyInterviewStepNumber">2</span>
           <div>
-            <h4>Confirm meeting and interviewers</h4>
-            <p>Record an approved meeting reference and the reviewers responsible.</p>
+            <h4>Meeting and interviewers</h4>
           </div>
         </div>
         <label className="wilsyInterviewField">
           {form.channel==='ONSITE' ? 'Interview location' :
             form.channel==='PHONE' ? 'Dial-in details' : 'Video meeting reference'}
           <span style={{fontSize:12,color:'#465a75',fontWeight:550,display:'block'}}>
-            Optional while saving an unscheduled draft. Required before confirming the appointment.
-            WILSY does not invent meeting links or send invitations.
+            Optional for draft; required before scheduling.
           </span>
           <input maxLength={180} style={field} value={form.location_reference}
             onChange={e => {setForm(v=>({...v,location_reference:e.target.value}));commandKey.current=null;}}
@@ -733,12 +732,12 @@ export default function HrInterviewOperationsWorkspace({
         <div className="wilsyInterviewReviewer">
           <div>
             <strong>Assigned interviewer</strong>
-            <p>EOS verifies interview authority independently of the displayed name.</p>
+            
           </div>
           <span className="wilsyInterviewReviewerChip">{readableReviewer} · Current reviewer</span>
           {panelPicker}
           {form.interview_type !== 'PANEL' && <small>
-            Single-interviewer draft. For a multi-person panel, change Interview type to Panel interview.
+            For multiple reviewers, select Panel interview.
           </small>}
         </div>
       </section>
@@ -747,12 +746,12 @@ export default function HrInterviewOperationsWorkspace({
           <span className="wilsyInterviewStepNumber">3</span>
           <div>
             <h4>Approved assessment</h4>
-            <p>Locked EOS scoring standard · does not require re-preparation.</p>
+            
           </div>
         </div>
         {plans.length===1
-          ? <p className="wilsyInterviewApprovedPlan" role="status">
-              Approved standard · Version {activePlan?.plan_version ?? plans[0].plan_version} · Source verified
+          ? <p className="wilsyInterviewApprovedPlan" data-draft-tone="success" role="status">
+              Assessment verified · Version {activePlan?.plan_version ?? plans[0].plan_version}
             </p>
           : <label className="wilsyInterviewField">EOS-approved interview assessment plan *
           <select required style={field} value={form.assessment_plan_id}
@@ -970,6 +969,30 @@ export default function HrInterviewOperationsWorkspace({
         }
         @media(max-width:680px){.wilsyInterviewTwoColumns{grid-template-columns:minmax(0,1fr);}
           .wilsyInterviewStep{padding:12px;}.wilsyInterviewSubmit{align-items:stretch;}}
+        /* Draft-only compact layout and explicit surface contrast. */
+        [data-wilsy-interview-scheduler] .wilsyInterviewSections{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewStep:nth-child(1){grid-column:1;grid-row:1;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewStep:nth-child(2){grid-column:2;grid-row:1;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewStep:nth-child(3){grid-column:1 / -1;grid-row:auto;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewStep{padding:10px;gap:8px;border-radius:8px;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewStepHead h4{font-size:14px!important;font-weight:700!important;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewStepHead p{font-size:12px!important;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewStepNumber{flex-basis:24px;height:24px;border-radius:5px;background:#edf2f7!important;color:#173451!important;-webkit-text-fill-color:#173451!important;font-size:12px;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewSections :is(input,select){box-sizing:border-box;min-height:38px!important;font-size:13px!important;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewDuration button{min-height:32px;padding:5px 9px;font-weight:600;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewDuration button[aria-pressed=true]{background:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173c70!important;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewReviewer{background:transparent;border:0;padding:0;gap:5px;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewReviewerChip{background:transparent;color:#173451!important;-webkit-text-fill-color:#173451!important;padding:0;border-radius:0;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewSupport{background:transparent!important;border:0!important;padding:4px 0!important;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewCompetencies{background:transparent;border:0;padding:4px 0;gap:4px;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewCompetencies summary{font-size:13px!important;}
+        [data-wilsy-interview-scheduler] [data-draft-tone=success]{color:#166534!important;-webkit-text-fill-color:#166534!important;}
+        [data-wilsy-interview-scheduler] [data-draft-tone=attention]{color:#92400e!important;-webkit-text-fill-color:#92400e!important;}
+        [data-wilsy-interview-scheduler] [data-draft-tone=progress]{color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewSubmit{box-shadow:none;border:0;border-top:1px solid #bacce0;border-radius:0;padding:8px 0;gap:8px;}
+        [data-wilsy-interview-scheduler] .wilsyInterviewSubmit button{min-height:32px!important;}
+        @media(max-width:1050px){[data-wilsy-interview-scheduler] .wilsyInterviewSections{grid-template-columns:minmax(0,1fr);}[data-wilsy-interview-scheduler] .wilsyInterviewStep:nth-child(n){grid-column:1;grid-row:auto;}}
+        @media(pointer:coarse){[data-wilsy-interview-scheduler] .wilsyInterviewSubmit button,[data-wilsy-interview-scheduler] .wilsyInterviewDuration button{min-height:44px!important;}}
       `}</style>
       {(expanded || records.length === 0 || status !== 'VERIFIED') &&
       <div ref={schedulerHeaderRef} className="wilsyInterviewHeader" style={{scrollMarginTop:132,display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
@@ -1045,13 +1068,13 @@ export default function HrInterviewOperationsWorkspace({
             <strong>Interview not verified</strong>
             <p style={{margin:'5px 0 0',fontWeight:550}}>{message}</p>
           </div>}
-          <p style={{fontSize:13,color:'#173451',margin:0,maxWidth:530,fontWeight:650}}>
+          <p role="status" aria-live="polite" data-draft-tone={busy?'progress':'attention'} style={{fontSize:12,margin:0,maxWidth:530,fontWeight:600}}>
             {busy ? 'EOS is verifying the draft…'
-              : !interviewTimeReady ? 'Select a future interview start and a valid end time (maximum 8 hours). The draft will not be saved until the slot is valid.'
-              : !panelReady ? 'Save the panel draft now. Scheduling still requires two authorized interviewers and a real meeting reference.'
-              : 'Save an EOS draft now. Meeting-provider details, invitations and candidate confirmation are separate verified actions.'}
+              : !interviewTimeReady ? 'Choose a future start and end time (maximum 8 hours).'
+              : !panelReady ? 'Draft can be saved. Scheduling requires two authorized reviewers and meeting details.'
+              : 'Ready to save draft. Scheduling and invitations remain separate.'}
           </p>
-          <button type="submit" className="wilsyInterviewSave" disabled={busy || status !== 'VERIFIED' || !draftReady}
+          <button type="submit" className="wilsyInterviewSave wilsyInterviewCompactAction" disabled={busy || status !== 'VERIFIED' || !draftReady}
             style={{...button,background:'#173c70',color:'#fff',justifySelf:'start'}}>
             {busy ? 'Saving…' : 'Save interview draft'}
           </button>
@@ -1287,7 +1310,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH
+ * VERSION: v1.43.0-COMPACT-SCHEDULER
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
