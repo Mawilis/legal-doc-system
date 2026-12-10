@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.5-PRACTICE-SESSION-REFRESH
+ * VERSION: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL
+ * CHANGELOG: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL sends durable-company session refresh through the explicit POST renewal command after Founder refresh; legacy session reads remain read-only.
  * CHANGELOG: v1.4.5-PRACTICE-SESSION-REFRESH re-requests the exact selected HR actor session after every successful company status refresh, including explicit Founder refresh, without starting or stopping the company.
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
@@ -474,7 +475,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.5-PRACTICE-SESSION-REFRESH
+ * VERSION: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Exact selected isolated company; no real business writes.
  * FAIL-CLOSED POSTURE: Missing bridge, instance, origin or authority denies handoff.
