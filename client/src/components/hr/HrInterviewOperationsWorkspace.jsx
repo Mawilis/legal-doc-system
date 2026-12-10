@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.46.0-INTERNAL-INTERVIEW-NEXT-ACTION
+ * VERSION: v1.47.0-STATE-SPECIFIC-EXECUTION-ACTION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-10
- * CHANGELOG: v1.46.0-INTERNAL-INTERVIEW-NEXT-ACTION surfaces the existing internal confirmation action independently of invitation status without changing EOS transitions or consent gates.
+ * CHANGELOG: v1.47.0-STATE-SPECIFIC-EXECUTION-ACTION exposes Start interview and other stage-specific action labels, with accessible explicit execution command labels; retains reason and EOS authorization gates.
+ * HISTORICAL CHANGELOG: v1.46.0-INTERNAL-INTERVIEW-NEXT-ACTION surfaces the existing internal confirmation action independently of invitation status without changing EOS transitions or consent gates.
  * HISTORICAL CHANGELOG: v1.45.0-COMPACT-SCHEDULED-HANDOFF removes the redundant scheduled-state verification banner after exact readback; keeps errors and source-backed session status.
  * HISTORICAL CHANGELOG: v1.44.0-DRAFT-HANDOFF presents compact persisted draft state, stage-specific actions and editable scheduling reason suggestions without asserting availability or delivery.
  * HISTORICAL CHANGELOG: v1.43.0-COMPACT-SCHEDULER compacts interview draft editing, uses explicit semantic foregrounds and separates saved draft from availability and invitation truth.
@@ -1132,16 +1133,16 @@ export default function HrInterviewOperationsWorkspace({
                     ? record.booking.competency_codes.join(',') : '',
                 });
                 setEditMode(false);setReason('');commandKey.current=null;}}>
-              {activeId===record.interview_id?'Close interview actions':record.status==='DRAFT'?'Schedule interview':'Manage interview'}
+              {activeId===record.interview_id?'Close interview actions':({DRAFT:'Schedule interview',SCHEDULED:'Manage interview',CONFIRMED:'Start interview',IN_PROGRESS:'Conduct interview'})[record.status] || 'Manage interview'}
             </button>
           </div>}
           {activeId === record.interview_id && <section id={'interview-actions-'+record.interview_id}
-            role="region" aria-label={record.status==='DRAFT'?'Confirm interview schedule':'Conduct and assess interview'}
+            role="region" aria-label={record.status==='DRAFT'?'Confirm interview schedule':record.status==='CONFIRMED'?'Start interview':'Conduct and assess interview'}
             data-testid="interview-inline-actions"
             style={{marginTop:8,display:'grid',gap:8,padding:'8px 0',borderTop:'1px solid #cedbe9',background:'transparent'}}>
             <div style={{display:'grid',gap:4}}>
               <h4 style={{margin:0,fontSize:16,fontWeight:800,color:'#142b49',
-                WebkitTextFillColor:'#142b49'}}>{record.status==='DRAFT'?'Confirm interview schedule':'Conduct and assess interview'}</h4>
+                WebkitTextFillColor:'#142b49'}}>{record.status==='DRAFT'?'Confirm interview schedule':record.status==='CONFIRMED'?'Start interview':'Conduct and assess interview'}</h4>
               <p data-testid="interview-contextual-next-action"
                 data-draft-tone="attention" style={{margin:0,fontSize:12,lineHeight:1.4,color:'#92400e',WebkitTextFillColor:'#92400e'}}>
                 {editMode ? 'Reschedule — record the verified change.'
@@ -1216,7 +1217,7 @@ export default function HrInterviewOperationsWorkspace({
             <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
               {(editMode ? [record.status] : choices).map(next =>
                 <button key={next} type="button"
-                  className={'wilsyInterviewCompactAction'+(next==='SCHEDULED'?' wilsyInterviewScheduleAction':'')}
+                  className={'wilsyInterviewCompactAction'+(!editMode && ['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(next)?' wilsyInterviewScheduleAction':'')}
                   style={next==='CANCELLED'
                     ? {...button,borderColor:'#b91c1c',color:'#991b1b',
                         WebkitTextFillColor:'#991b1b'}
@@ -1230,6 +1231,9 @@ export default function HrInterviewOperationsWorkspace({
                   {editMode ? 'Save reschedule'
                     : next === 'SCHEDULED' ? 'Confirm interview schedule'
                     : next === 'CONFIRMED' ? 'Record internal confirmation'
+                    : next === 'IN_PROGRESS' ? 'Record interview commencement'
+                    : next === 'COMPLETED' ? 'Complete interview'
+                    : next === 'NO_SHOW' ? 'Record no-show'
                     : next === 'CANCELLED' ? (record.status==='DRAFT' ? 'Cancel draft' : 'Cancel interview')
                     : next.replaceAll('_',' ')}
                 </button>)}
@@ -1310,7 +1314,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.46.0-INTERNAL-INTERVIEW-NEXT-ACTION
+ * VERSION: v1.47.0-STATE-SPECIFIC-EXECUTION-ACTION
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
