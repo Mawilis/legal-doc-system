@@ -344,8 +344,11 @@ def test_bridge_reattaches_existing_practice_descriptor_under_child_development_
         def cmdline(self):
             return ["python","-m","uvicorn","tools.eos.api.server:app","--port","55555"]
         def environ(self): return environment
+    class ViteProcess:
+        def cmdline(self): return ["node","tests/e2e/run-browser-cert.mjs"]
+        def environ(self): return environment
     monkeypatch.setitem(sys.modules,"psutil",SimpleNamespace(
-        process_iter=lambda:[ChildProcess()],
+        process_iter=lambda:[ChildProcess(),ViteProcess()],
         NoSuchProcess=type("NoSuchProcess",(Exception,),{}),
         AccessDenied=type("AccessDenied",(Exception,),{}),
     ))
