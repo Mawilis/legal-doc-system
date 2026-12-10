@@ -904,7 +904,7 @@ export const transitionHiringInterviewSession = (candidateId, interviewId, body,
  */
 export const beginHiringCalendarAuthorization = async (provider, challenge, tenantId) => {
   const tenant=requireTenantScope(tenantId);
-  if(!['GOOGLE','MICROSOFT'].includes(provider)
+  if(provider!=='GOOGLE'
     || !/^[A-Za-z0-9_-]{43}$/.test(challenge||'')) {
     throw createHrTransportError('HR_CALENDAR_OAUTH_START_INVALID',422);
   }
@@ -934,7 +934,7 @@ export const completeHiringCalendarAuthorization = async (
   provider,state,code,verifier,tenantId,principalId,
 ) => {
   const tenant=requireTenantScope(tenantId);
-  if(!['GOOGLE','MICROSOFT'].includes(provider)
+  if(provider!=='GOOGLE'
     || !/^[A-Za-z0-9_-]{40,256}$/.test(state||'')
     || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier||'')
     || typeof code!=='string' || code.length<8 || code.length>4096) {
