@@ -1,5 +1,6 @@
 """TITLE: WILSY EOS candidate-only global principal provisioning and activation.
-VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION
+VERSION: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX
+CHANGELOG: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX requires same-transaction encrypted delivery outbox and returns only its opaque receipt identifier.
 AUTHORITY: Candidate-scoped identity lifecycle orchestration; no employee authority.
 EPITOME: Provision a suspended candidate principal and activate it only after independent enrollment, MFA, and one-use challenge proof.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/candidate_principal_activation.py
@@ -69,7 +70,7 @@ from tools.eos.auth.tenant_membership_repository import (
     TenantMembershipRevisionConflictError,
 )
 
-VERSION = "v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION"
+VERSION = "v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX"
 CHALLENGE_COLLECTION = "hr_candidate_principal_activation_challenges"
 CHALLENGE_PURPOSE = "CANDIDATE_PRINCIPAL_ACTIVATION"
 CHALLENGE_TTL_SECONDS = 900
@@ -512,7 +513,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/candidate_principal_activation.py
-# VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION
+# VERSION: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX
 # AUTHORITY BOUNDARY: Candidate principal lifecycle only; no employee or delegated role creation.
 # TENANT POSTURE: Exact tenant/candidate/principal source and membership.
 # FAIL-CLOSED POSTURE: Requires independently verified identity, approved enrollment, current capacity, MFA and one-use activation.
