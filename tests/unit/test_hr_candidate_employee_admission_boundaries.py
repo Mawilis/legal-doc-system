@@ -56,3 +56,14 @@ def test_employee_admission_requires_caller_transaction_before_source_access():
             capacity_authority=object(),tenant_id="tenant-A",offer_id="offer-A",
             employee_record={},employer_principal_id="admission-officer-A",
             session=NoTransaction())
+
+
+def test_tenant_employee_is_a_non_authorizing_canonical_business_role():
+    from tools.eos.auth.tenant_business_role import TenantBusinessRoleAuthority,TenantBusinessRoleStatus
+    from tools.eos.auth.tenant_authority_policy import TENANT_ROLES,tenant_role_operation_eligibility,DENY
+    now=datetime.now(timezone.utc)
+    fact=TenantBusinessRoleAuthority(principal_id="principal-A",tenant_id="tenant-A",
+        business_role="tenant_employee",status=TenantBusinessRoleStatus.ACTIVE,
+        revision=0,effective_at=now,revoked_at=None)
+    assert fact.business_role in TENANT_ROLES
+    assert tenant_role_operation_eligibility(fact.business_role,"hr_employee_relation_write") is DENY
