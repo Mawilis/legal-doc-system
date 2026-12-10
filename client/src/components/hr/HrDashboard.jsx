@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.3-SCREENING-STATUS-TEXT replaces generated report banner with compact sentence-case independent preparation and custody statuses; preserves evidence and decision gates.
+ * CHANGELOG: v4.81.4-SCREENING-PDF-PREVIEW adds scope-bound local PDF preview before upload and compact independent preparation, custody and decision statuses; verified EOS PDF readback and stage gates remain unchanged.
+ * HISTORICAL CHANGELOG: v4.81.3-SCREENING-STATUS-TEXT replaces generated report banner with compact sentence-case independent preparation and custody statuses; preserves evidence and decision gates.
  * HISTORICAL CHANGELOG: v4.81.2-SCREENING-READINESS-GUIDANCE exposes exact report preparation blockers and live trimmed character counts without relaxing identity, evidence or EOS decision gates.
  * HISTORICAL CHANGELOG: v4.81.1-SCREENING-INTRINSIC-LAYOUT prevents screening form track compression with content-sized nonshrinking sections, a wrapping minimum-height role summary and native radio sizing; preserves EOS stage and custody gates.
  * HISTORICAL CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
@@ -32,7 +33,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.3-SCREENING-STATUS-TEXT
+ * VERSION: v4.81.4-SCREENING-PDF-PREVIEW
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -4019,9 +4020,46 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const file=new File([pdf.output('blob')],'wilsy-screening-assessment.pdf',{type:'application/pdf'});
       selectCandidateEvidenceFile({target:{files:[file],value:''}});
       setHiringForm(previous=>({...previous,screening_report_reason:notes,screening_report_source:source}));
-      setHiringCommandState({status:'IDLE',detail:'Branded assessment generated. Upload and verify with EOS, then inspect the verified PDF before deciding.'});
+      setHiringCommandState({status:'IDLE',detail:''});
     }catch{
       setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'The official branded assessment could not be generated. No evidence or candidate stage was changed.'});
+    }
+  };
+
+  /**
+   * @description Preview only the locally generated current-candidate draft PDF.
+   * No network, custody, approval, or stage mutation; verified copies use EOS readback.
+   */
+  const previewGeneratedScreeningAssessment = () => {
+    const selection=candidateEvidenceState;
+    const scope=tenantScopeKey;
+    if (!scope || !tenantId || tenantScopeKeyRef.current!==scope
+      || hiringCommand.scopeKey!==scope || selection.scopeKey!==scope
+      || hiringCommand.kind!=='candidateTransition'
+      || hiringCommand.item?.stage!=='SCREENING'
+      || hiringForm.target_stage!=='INTERVIEW'
+      || selection.candidateId!==hiringCommand.item?.candidate_id
+      || !hiringForm.screening_report_reason || screeningIdentity.status!=='VERIFIED'
+      || selection.status!=='SELECTED' || candidateEvidenceOperationRef.current
+      || selection.file?.type!=='application/pdf' || !selection.file.size) {
+      setHiringCommandState({status:'INPUT_INVALID',detail:'A current generated screening draft is required for preview.'});
+      return;
+    }
+    const tab=window.open('about:blank','_blank');
+    if(!tab){
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Allow a new browser tab to preview the draft PDF.'});
+      return;
+    }
+    let url;
+    try {
+      tab.opener=null;
+      url=window.URL.createObjectURL(selection.file);
+      tab.location.replace(url);
+      window.setTimeout(()=>window.URL.revokeObjectURL(url),120000);
+    } catch {
+      if(url) window.URL.revokeObjectURL(url);
+      tab.close();
+      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Draft PDF preview failed. No evidence or stage decision was recorded.'});
     }
   };
 
@@ -8250,7 +8288,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         {candidateEvidenceState.status==='VERIFIED'?'Verified':'Required'}
                       </span>
                     </div>
-                    <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
+                    {!(hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.file) && <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
                       {hiringForm.target_stage==='SCREENING'
                         ? 'Attach the CV, application or qualifications used to open screening. This does not prove screening is complete.'
                         : hiringForm.target_stage==='INTERVIEW'
@@ -8260,18 +8298,18 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         : hiringForm.target_stage==='SELECTED'
                         ? 'Attach a completed reference-check report or documented role-related selection assessment.'
                         : 'Attach the withdrawal instruction or job-related decision record that supports closing the application.'}
-                    </p>
+                    </p>}
                     {hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.file
                       ? <div className="screeningGeneratedStatus" role="status" aria-live="polite">
-                          <span data-tone="neutral">Screening assessment prepared locally</span>
-                          <span data-tone="neutral">{candidateEvidenceState.file.name} · {candidateEvidenceState.file.size.toLocaleString('en-ZA')} bytes</span>
+                          <span data-tone="success">Assessment generated</span>
+                          <span data-tone="neutral">{candidateEvidenceState.file.name} · {candidateEvidenceState.file.size.toLocaleString('en-US')} bytes</span>
                           {candidateEvidenceState.status==='VERIFIED'
-                            ? <span data-tone="success">Evidence verified by EOS. Review the assessment before recording the decision.</span>
+                            ? <span data-tone="success">EOS evidence verified</span>
                             : ['UPLOADING','VERIFYING'].includes(candidateEvidenceState.status)
-                              ? <span data-tone="progress">Evidence verification in progress.</span>
-                              : candidateEvidenceState.status==='DENIED'
-                                ? <span data-tone="danger">Evidence access denied by EOS.</span>
-                                : <span data-tone="attention">Evidence verification required — select Upload and verify evidence.</span>}
+                              ? <span data-tone="progress">EOS evidence verification in progress</span>
+                              : ['DENIED','UNAVAILABLE','UNCERTAIN','MISSING','UNVERIFIED'].includes(candidateEvidenceState.status)
+                                ? <span data-tone="danger">EOS evidence verification not confirmed</span>
+                                : <span data-tone="attention">EOS evidence verification required</span>}
                         </div>
                       : <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
                           <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
@@ -8280,6 +8318,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         </label>}
                     {candidateEvidenceState.file && !(hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW') && <p>Selected: {candidateEvidenceState.file.name}</p>}
                     <div className="screeningEvidenceActions">
+                      {hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.status==='SELECTED' && candidateEvidenceState.file?.type==='application/pdf' &&
+                        <button type="button" onClick={previewGeneratedScreeningAssessment}
+                          className="screeningDocumentView" aria-label="Preview generated screening assessment PDF"><FileText size={16} aria-hidden="true"/> Preview PDF</button>}
                       {candidateEvidenceState.status!=='VERIFIED' && <button type="button"
                         disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
                         onClick={()=>void verifyCandidateEvidence({upload:true})}>
@@ -8291,7 +8332,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         <button type="button" onClick={()=>void viewVerifiedScreeningAssessment()}
                           className="screeningDocumentView" aria-label="View verified screening assessment PDF"><FileText size={16} aria-hidden="true"/> View assessment</button>}
                     </div>
-                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
+                    {hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && <div className="screeningGeneratedStatus"><span data-tone="attention">Screening decision pending</span></div>}
+                    {candidateEvidenceState.detail && !(hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.status==='SELECTED') && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
                   </div>
                 </>}
                 {hiringCommand.kind==='candidateScorecard' && <>
@@ -8534,7 +8576,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.3-SCREENING-STATUS-TEXT
+ * VERSION: v4.81.4-SCREENING-PDF-PREVIEW
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
