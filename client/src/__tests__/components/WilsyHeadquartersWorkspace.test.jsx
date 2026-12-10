@@ -571,7 +571,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getByRole('heading', { name: 'Company performance' })).toBeInTheDocument();
   });
 
-  it('reveals additional existing destinations through View more without inventing project actions', () => {
+  it('reveals additional existing destinations through View more without inventing project actions', async () => {
     renderHeadquarters();
     const toggle = screen.getByRole('button', { name: 'View more' });
     const additionalActions = document.getElementById('hq-quick-actions-more');
