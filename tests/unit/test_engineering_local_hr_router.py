@@ -406,12 +406,12 @@ def test_expired_actor_token_recovery_requires_exact_live_process_proof(monkeypa
         "MONGODB_URI": "mongodb://127.0.0.1:27019/wilsy_l8_8m_r3_engineering_test",
     }
     class Process:
-        def __init__(self, argv): self._argv = argv
+        def __init__(self, argv, pid): self._argv = argv; self.pid = pid
         def cmdline(self): return self._argv
         def environ(self): return env
     processes = [
-        Process(["python", "-m", "uvicorn", "tools.eos.api.server:app", "--port", "55555"]),
-        Process(["node", "vite", "--port", "65433"]),
+        Process(["python", "-m", "uvicorn", "tools.eos.api.server:app", "--port", "55555"], 101),
+        Process(["node", "vite", "--port", "65433"], 102),
     ]
     monkeypatch.setitem(sys.modules, "psutil", SimpleNamespace(process_iter=lambda: processes))
     monkeypatch.setattr(api.tempfile, "gettempdir", lambda: str(tmp_path))
