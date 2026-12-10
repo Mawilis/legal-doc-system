@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR Screening Report Accessibility Anti-Regression Contract
- * VERSION: v1.1.7-SCREENING-DECISION-GUIDANCE-CONTRACT
+ * VERSION: v1.1.8-SCREENING-ACTION-SEMANTICS-CONTRACT
  * AUTHORITY: WILSY OS frontend release checks
  * EPITOME: Prevent white-on-light report heading, uppercase help, and manual candidate-name regression.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, protected-name EOS reader and shared design system.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.1.7-SCREENING-DECISION-GUIDANCE-CONTRACT guards actionable verified decision readiness and in-flight status.
+ * CHANGELOG: v1.1.8-SCREENING-ACTION-SEMANTICS-CONTRACT requires attention foreground for outstanding reviewer action.
+ * HISTORICAL CHANGELOG: v1.1.7-SCREENING-DECISION-GUIDANCE-CONTRACT guards actionable verified decision readiness and in-flight status.
  * HISTORICAL CHANGELOG: v1.1.6-SCREENING-VERIFIED-STATE-CONTRACT guards verified custody presentation after local file disposal and sentence-case PDF status while retaining separate stage authorization.
  * HISTORICAL CHANGELOG: v1.1.5-SCREENING-COMPACT-ACTIONS-CONTRACT guards compact desktop evidence actions, touch targets and visible focus without changing verification.
  * HISTORICAL CHANGELOG: v1.1.4-SCREENING-PDF-PREVIEW-CONTRACT guards local draft preview scope and independently displayed EOS custody/decision status without replacing verified PDF readback.
@@ -109,7 +110,8 @@ describe('screening report UX and protected identity anti-regressions', () => {
     expect(source).toContain('data-tone="attention">EOS evidence verification required');
     expect(source).toContain("candidateEvidenceState.status==='VERIFIED'?'Ready for screening decision':'Screening decision pending'");
     expect(source).toContain("hiringCommandState.status==='PENDING'?'Recording screening decision…'");
-    expect(source).toContain('Review the assessment and confirm progression to interview.');
+    expect(source).toContain('<span data-tone="attention">Review the assessment and confirm progression to interview.</span>');
+    expect(source).not.toContain('<span data-tone="neutral">Review the assessment and confirm progression to interview.</span>');
     expect(source).toContain('data-tone="progress">EOS evidence verification in progress');
     expect(source).toContain('data-tone="danger">EOS evidence verification not confirmed');
     expect(source).not.toContain('Next: select Upload and verify evidence. The candidate remains in Screening');
@@ -146,7 +148,7 @@ describe('screening report UX and protected identity anti-regressions', () => {
 });
 
 // ARTIFACT: client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
-// VERSION: v1.1.7-SCREENING-DECISION-GUIDANCE-CONTRACT
+// VERSION: v1.1.8-SCREENING-ACTION-SEMANTICS-CONTRACT
 // AUTHORITY BOUNDARY: Static UX contract only; browser contrast acceptance is separate.
 // TENANT POSTURE: No synthetic or real PII projected.
 // FAIL-CLOSED POSTURE: Heading and identity regressions fail the build gate.
