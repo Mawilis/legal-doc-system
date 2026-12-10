@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.8.0-INDEPENDENT-REVIEW-REASONS
- * CHANGELOG: v1.8.0-INDEPENDENT-REVIEW-REASONS verifies evidence-first review, explicit decision selection, editable suggestions and stale reason clearing before exact EOS command.
+ * VERSION: v1.9.0-VERIFIED-DECISION-HANDOFF
+ * CHANGELOG: v1.9.0-VERIFIED-DECISION-HANDOFF verifies parent notification only after exact decision readback and completed review closure.
+ * HISTORICAL CHANGELOG: v1.8.0-INDEPENDENT-REVIEW-REASONS verifies evidence-first review, explicit decision selection, editable suggestions and stale reason clearing before exact EOS command.
  * HISTORICAL CHANGELOG: v1.7.0-SUBMISSION-HANDOFF-SEMANTICS asserts independent submission and approval semantics, compact handoff and unchanged maker-checker authority.
  * CHANGELOG: v1.6.0-SEMANTIC-STANDARDS-CONTRACT verifies semantic readiness and collapsed exact role references while retaining independent source and command assertions.
  * CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT updates stale exact-status assertions for the verified amber blocked handoff without relaxing distinct-principal decision checks.
@@ -60,9 +61,9 @@ const submitted={...draft,status:'SUBMITTED',revision:2};
 const approved={...draft,status:'APPROVED',revision:3,
   decided_by_principal_id:'director-B'};
 
-const mount=(capacity='tenant_hr_manager',principal='manager-A')=>
+const mount=(capacity='tenant_hr_manager',principal='manager-A',onDecisionVerified)=>
   render(<HrInterviewPlanWorkbench tenantId={tenant} scopeKey={'tenant:'+principal}
-    principalId={principal} capacity={capacity} approvedRoles={[role]}/>);
+    principalId={principal} capacity={capacity} approvedRoles={[role]} onDecisionVerified={onDecisionVerified}/>);
 
 const standardsSource=readFileSync(resolve(process.cwd(),
   'src/components/hr/HrInterviewPlanWorkbench.jsx'),'utf8');
@@ -201,7 +202,8 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     service.getHiringInterviewPlans.mockResolvedValueOnce([submitted])
       .mockResolvedValueOnce([approved]);
     service.transitionHiringInterviewPlan.mockResolvedValue(approved);
-    mount('tenant_hr_director','director-B');
+    const onDecisionVerified=vi.fn();
+    mount('tenant_hr_director','director-B',onDecisionVerified);
     fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
       target:{value:'REQ-A'},
     });
@@ -226,6 +228,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.change(screen.getByRole('textbox',{name:'Decision reason'}),{
       target:{value:'calibrated job requirements confirmed'},
     });
+    expect(onDecisionVerified).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button',{name:'Record independent decision'}));
     await waitFor(()=>expect(service.transitionHiringInterviewPlan).toHaveBeenCalledWith(
       'REQ-A',draft.plan_id,{
@@ -234,6 +237,10 @@ describe('HR19 role-specific assessment standards workbench',()=>{
       },tenant,expect.any(String),
     ));
     expect(await screen.findByText(/Assessment approved and verified in EOS\./)).toBeInTheDocument();
+    expect(onDecisionVerified).toHaveBeenCalledTimes(1);
+    expect(onDecisionVerified).toHaveBeenCalledWith({planId:draft.plan_id,requisitionId:'REQ-A',status:'APPROVED',revision:3});
+    expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
+    expect(screen.queryByText('Approved assessment ready · 1')).not.toBeInTheDocument();
   });
 
   it('does not infer approval from denied plan source',async()=>{
@@ -249,7 +256,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.8.0-INDEPENDENT-REVIEW-REASONS
+ * VERSION: v1.9.0-VERIFIED-DECISION-HANDOFF
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.
