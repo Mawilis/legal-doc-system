@@ -223,8 +223,6 @@ def read_descriptor(path: Path, revision: str) -> dict:
             or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", origin)
             or not 1024 <= int(origin.rsplit(":", 1)[1]) <= 65535
             or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", str(data.get("tenant_id", "")))
-            or not re.fullmatch(r"http://127\.0\.0\.1:[1-9]\d{3,4}", str(data.get("eos_origin", "")))
-            or not re.fullmatch(r"[a-f0-9]{64}", str(data.get("renewal_secret", "")))
             or not isinstance(actors, dict) or set(actors) != set(ROLES)
             or any(not isinstance(actors[role], dict)
                    or not isinstance(actors[role].get("access_token"), str)
