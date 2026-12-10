@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.4-SCREENING-PDF-PREVIEW adds scope-bound local PDF preview before upload and compact independent preparation, custody and decision statuses; verified EOS PDF readback and stage gates remain unchanged.
+ * CHANGELOG: v4.81.5-SCREENING-COMPACT-ACTIONS normalizes screening evidence action sizing, visual hierarchy, keyboard focus and coarse-pointer targets without changing PDF or custody commands.
+ * HISTORICAL CHANGELOG: v4.81.4-SCREENING-PDF-PREVIEW adds scope-bound local PDF preview before upload and compact independent preparation, custody and decision statuses; verified EOS PDF readback and stage gates remain unchanged.
  * HISTORICAL CHANGELOG: v4.81.3-SCREENING-STATUS-TEXT replaces generated report banner with compact sentence-case independent preparation and custody statuses; preserves evidence and decision gates.
  * HISTORICAL CHANGELOG: v4.81.2-SCREENING-READINESS-GUIDANCE exposes exact report preparation blockers and live trimmed character counts without relaxing identity, evidence or EOS decision gates.
  * HISTORICAL CHANGELOG: v4.81.1-SCREENING-INTRINSIC-LAYOUT prevents screening form track compression with content-sized nonshrinking sections, a wrapping minimum-height role summary and native radio sizing; preserves EOS stage and custody gates.
@@ -33,7 +34,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.4-SCREENING-PDF-PREVIEW
+ * VERSION: v4.81.5-SCREENING-COMPACT-ACTIONS
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -8045,6 +8046,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=success]{color:var(--wilsy-status-success-text,#166534)!important;-webkit-text-fill-color:var(--wilsy-status-success-text,#166534)!important}
           .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=progress]{color:var(--wilsy-status-progress-text,#1e40af)!important;-webkit-text-fill-color:var(--wilsy-status-progress-text,#1e40af)!important}
           .wilsyScreeningDecision .screeningGeneratedStatus span[data-tone=danger]{color:var(--wilsy-status-danger-text,#991b1b)!important;-webkit-text-fill-color:var(--wilsy-status-danger-text,#991b1b)!important}
+          /* WILSY compact evidence action contract: desktop density, touch-safe targets. */
+          .wilsyScreeningDecision .screeningEvidenceActions{column-gap:8px!important;row-gap:6px!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button,.wilsyScreeningDecision .screeningEvidenceActions>button.screeningDocumentView{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:32px!important;padding:5px 10px!important;box-sizing:border-box!important;border:1px solid #9eb3ca!important;border-radius:6px!important;font-size:13px!important;line-height:20px!important;font-weight:600!important;letter-spacing:normal!important;text-transform:none!important;white-space:normal!important;box-shadow:none!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button:not(.screeningDocumentView){background:#173c70!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173c70!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button.screeningDocumentView{background:#fff!important;color:#15395f!important;-webkit-text-fill-color:#15395f!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button:not(.screeningDocumentView):hover:not(:disabled){background:#102e57!important;border-color:#102e57!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button.screeningDocumentView:hover:not(:disabled){background:#edf4fc!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button:disabled{opacity:1!important;background:#e7edf4!important;color:#4c6078!important;-webkit-text-fill-color:#4c6078!important;border-color:#c1cfdf!important;cursor:not-allowed!important}
+          .wilsyScreeningDecision .screeningEvidenceActions>button:focus-visible{outline:2px solid #2563eb!important;outline-offset:2px!important}
+          @media(pointer:coarse){.wilsyScreeningDecision .screeningEvidenceActions>button,.wilsyScreeningDecision .screeningEvidenceActions>button.screeningDocumentView{min-height:44px!important}}
           .wilsyScreeningDecision .screeningCustodyGuidance{display:block!important;font-size:12px!important;line-height:1.4!important;font-weight:400!important;letter-spacing:normal!important;text-transform:none!important;color:#526781!important;-webkit-text-fill-color:#526781!important;opacity:1!important}
           @media(max-width:640px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>header h2{font-size:17px!important}.wilsyScreeningDecision>form{padding:9px 12px 0!important}.wilsyScreeningDecision>form>footer{margin:0 -12px!important;padding:10px 12px!important}.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr!important}.wilsyScreeningDecision .screeningChoices label{justify-content:flex-start!important;min-height:44px!important}}
           @media(max-height:680px){.wilsyScreeningDecision>header{padding:8px 12px!important}.wilsyScreeningDecision>form{gap:7px!important}}
@@ -8576,7 +8587,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.4-SCREENING-PDF-PREVIEW
+ * VERSION: v4.81.5-SCREENING-COMPACT-ACTIONS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
