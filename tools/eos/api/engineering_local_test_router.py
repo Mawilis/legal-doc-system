@@ -276,15 +276,16 @@ def _close_practice() -> None:
 atexit.register(_close_practice)
 
 
-def _recover_running_hr_practice() -> tuple[dict[str, object], dict[str, object] | None]:
+def _recover_running_hr_practice(*, allow_expired_actor: bool = False) -> tuple[dict[str, object], dict[str, object] | None]:
     """Reattach a *running* synthetic company after a main EOS restart.
 
     A legacy managed session was registered only in the main EOS process's
-    memory. Recovery reads the existing owner-only 0600 descriptor; proves
-    both the isolated Vite and corrected EOS processes still own that exact
-    descriptor; and independently asks EOS to authenticate the manager token.
+    memory. Recovery reads the existing owner-only 0600 descriptor and proves
+    the isolated Vite and EOS processes still own that exact descriptor. Normal
+    status reads additionally authenticate the manager token. Only the explicit
+    Founder-authorized renewal command may skip that stale-token probe; it still
+    requires exact process, source, descriptor, synthetic tenant and actor proof.
     This is a read-only projection, not ownership transfer or a restart.
-    No recovery occurs if any proof is missing, duplicate or inconsistent.
     """
     try:
         import psutil
@@ -365,22 +366,26 @@ def _recover_running_hr_practice() -> tuple[dict[str, object], dict[str, object]
                         continue
                 if len(matching_eos) != 1 or len(matching_vite) != 1:
                     continue
-                # Authenticate the currently issued test HR Manager token using
-                # the real running EOS IAM stack; no synthetic bypass or mint.
-                request = UrlRequest(
-                    f"http://127.0.0.1:{matching_eos[0]}/api/hr/hiring/profiles/readiness",
-                    headers={"X-Tenant-ID": tenant,
-                             "Authorization": "Bearer " + actors["hr_manager"]["access_token"]},
-                )
-                try:
-                    with urlopen(request, timeout=3) as result:
-                        payload = json.loads(result.read(2048).decode("utf-8"))
-                        if (result.status != 200
-                                or payload.get("state") != "CONFIGURED_UNVERIFIED"
-                                or payload.get("encryption_verified") is not False):
-                            continue
-                except (HTTPError, URLError, OSError, ValueError, UnicodeError):
-                    continue
+                # Ordinary status recovery proves the currently issued worker
+                # token against EOS. The explicit Owner-authorized renewal path
+                # may skip only this token probe: it still proves exact live
+                # child processes, private descriptor, source and tenant, then
+                # re-resolves the actor and ACTIVE principal before minting.
+                if not allow_expired_actor:
+                    request = UrlRequest(
+                        f"http://127.0.0.1:{matching_eos[0]}/api/hr/hiring/profiles/readiness",
+                        headers={"X-Tenant-ID": tenant,
+                                 "Authorization": "Bearer " + actors["hr_manager"]["access_token"]},
+                    )
+                    try:
+                        with urlopen(request, timeout=3) as result:
+                            payload = json.loads(result.read(2048).decode("utf-8"))
+                            if (result.status != 200
+                                    or payload.get("state") != "CONFIGURED_UNVERIFIED"
+                                    or payload.get("encryption_verified") is not False):
+                                continue
+                    except (HTTPError, URLError, OSError, ValueError, UnicodeError):
+                        continue
                 with urlopen(f"http://127.0.0.1:{origin.port}/", timeout=3) as vite:
                     if vite.status != 200:
                         continue
@@ -402,14 +407,14 @@ def _recover_running_hr_practice() -> tuple[dict[str, object], dict[str, object]
         return {"status": "SOURCE_UNVERIFIED", "production_certified": False}, None
 
 
-def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
+def _practice_details(*, allow_expired_actor: bool = False) -> tuple[dict[str, object], dict[str, object] | None]:
     with _practice_lock:
         process = _practice_process
         descriptor_path = _practice_descriptor
         started_at = _practice_started_at
         revision = _practice_revision
     if process is None:
-        return _recover_running_hr_practice()
+        return _recover_running_hr_practice(allow_expired_actor=allow_expired_actor)
     if process.poll() is not None:
         return {"status": "FAILED", "production_certified": False}, None
     if time.monotonic() - started_at > _PRACTICE_TTL_SECONDS:
@@ -674,7 +679,9 @@ def renew_hr_practice_session(
     _admit(request, context)
     if role not in {"hr_manager", "hr_director"}:
         raise HTTPException(status_code=404, detail="ENGINEERING_HR_ROLE_UNKNOWN")
-    status, data = _practice_details()
+    # This opt-in recovery proof is exclusive to the already Owner-admitted
+    # POST renewal command; normal status and GET handoff remain token-current.
+    status, data = _practice_details(allow_expired_actor=True)
     if status["status"] != "READY" or data is None:
         raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
     token = _renew_practice_actor_session(role, data)
