@@ -1,11 +1,13 @@
 """TITLE: WILSY EOS governed candidate enrollment writer.
-VERSION: v1.2.0-REJECT-RENEW-LIFECYCLE
+VERSION: v1.2.1-POLICY-BOUNDED-RENEWAL
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist independent candidate enrollment decisions for Interviews and Offers.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_enrollment_registry.py
 COLLABORATION / OWNERSHIP: CandidatePortalSessionAdmission and authenticated IAM controllers.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: v1.2.0-REJECT-RENEW-LIFECYCLE adds independent rejection and bounded renewal with revision-checked audit events; no authenticated route or identity issuance is implied.
+CHANGELOG: v1.2.1-POLICY-BOUNDED-RENEWAL removes an unapproved fixed renewal window; renewal must be bounded by a separately resolved trusted tenant policy and revision-checked audit event.
+HISTORICAL CHANGELOG: v1.2.0-REJECT-RENEW-LIFECYCLE adds independent rejection and renewal methods.
+HISTORICAL CHANGELOG: v1.1.0-ENROLLMENT-LIFECYCLE adds exact readback and revocation, explicit bounded validity, and durable replay for identical proposals.
 HISTORICAL CHANGELOG: v1.1.0-ENROLLMENT-LIFECYCLE adds exact readback and revocation, explicit bounded validity, and durable replay for identical proposals.
 HISTORICAL CHANGELOG: v1.0.0-CANDIDATE-ENROLLMENT adds transaction-bound proposal and approval.
 COMPLIANCE: AGENTS.md; POPIA section 19.
@@ -130,7 +132,9 @@ class CandidateEnrollmentRegistry:
                  "revoked_at": None}
         now = datetime.now(timezone.utc)
         if (not isinstance(valid_until, datetime) or valid_until.utcoffset() is None
-            or not now < valid_until <= now + timedelta(days=90)):
+            or not isinstance(policy_max_valid_until, datetime)
+            or policy_max_valid_until.utcoffset() is None
+            or not now < valid_until <= policy_max_valid_until):
             raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_VALIDITY_INVALID")
         row = self.current.find_one_and_update(query, {"$set": {
             "state": "ACTIVE", "approval_state": "APPROVED",
@@ -188,8 +192,15 @@ class CandidateEnrollmentRegistry:
         return {key: value for key, value in row.items() if key != "_id"}
 
     def renew(self, *, tenant_id, candidate_id, principal_id, actor_id,
-              expected_revision, valid_until, session):
-        """Extend an active enrollment after independent, bounded re-approval."""
+              expected_revision, valid_until, policy_max_valid_until, session):
+        """Renew only within a separately resolved, trusted tenant policy window.
+
+        The HTTP controller must load policy_max_valid_until from the canonical
+        tenant policy authority in the same transaction. It must never accept
+        this boundary from browser input. The registry deliberately embeds no
+        default renewal duration because the governing policy has not been
+        approved in this artifact.
+        """
         scope = self._scope(tenant_id, candidate_id, principal_id, actor_id, session)
         if type(expected_revision) is not int or expected_revision < 2:
             raise CandidateEnrollmentConflict("CANDIDATE_ENROLLMENT_REVISION_INVALID")
@@ -213,7 +224,7 @@ class CandidateEnrollmentRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/candidate_enrollment_registry.py
-# VERSION: v1.2.0-REJECT-RENEW-LIFECYCLE
+# VERSION: v1.2.1-POLICY-BOUNDED-RENEWAL
 # AUTHORITY BOUNDARY: Internal transaction service; controller authorization mandatory.
 # TENANT POSTURE: Exact scoped compare-and-swap and unique candidate.
 # FAIL-CLOSED POSTURE: No self-approval, no credentials or delivery inference.
