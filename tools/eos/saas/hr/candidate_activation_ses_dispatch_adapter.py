@@ -32,7 +32,7 @@ class VerifiedCandidateActivationNoticeSource:
     principal_id:str
     outbox_id:str
     recipient_email:str
-    contact_verified:bool
+    contact_source_verified:bool
     contact_consent_reference:str
     sender_email:str
     sender_policy_reference:str
@@ -72,7 +72,7 @@ def submit_candidate_activation_notice_to_ses(*, claim:dict[str,Any],
         or claim.get("principal_id")!=source.principal_id or claim.get("outbox_id")!=source.outbox_id
         or claim.get("state")!="IN_FLIGHT"):
         raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_OUTBOX_SOURCE_MISMATCH")
-    if source.contact_verified is not True or not source.contact_consent_reference:
+    if source.contact_source_verified is not True or not source.contact_consent_reference:
         raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_CONTACT_CONSENT_REQUIRED")
     sender=_email(source.sender_email,"SENDER_EMAIL")
     recipient=_email(source.recipient_email,"RECIPIENT_EMAIL")
