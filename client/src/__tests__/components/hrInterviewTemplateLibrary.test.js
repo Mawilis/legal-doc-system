@@ -44,13 +44,14 @@ const occupationalCases=[
   ['Warehouse Dispatcher','logistics'],
   ['Military Soldier','military'],
   ['HR Director','human-resources'],
+  ['Recruitment Specialist','talent-acquisition'],
   ['Unfamiliar newly invented position','general'],
 ];
 
 describe('HR20 cross-sector interview catalogue governance',()=>{
   it('covers 26 distinct local family profiles, each with four canonical weighted competencies',()=>{
     const all=listInterviewTemplates();
-    expect(all).toHaveLength(26);
+    expect(all).toHaveLength(27);
     expect(new Set(all.map(row=>row.id)).size).toBe(all.length);
     for(const item of all){
       const draft=createInterviewTemplateDraft(item.id);
