@@ -371,6 +371,76 @@ def test_practice_actor_token_descriptor_is_atomically_replaced_for_exact_actor(
     assert not list(tmp_path.glob("wilsy-hr-practice-renew-*"))
 
 
+
+def test_expired_actor_token_recovery_requires_exact_live_process_proof(monkeypatch, tmp_path):
+    import json
+    import sys
+    from types import SimpleNamespace
+    from urllib.error import HTTPError
+
+    revision = "e" * 40
+    descriptor = tmp_path / "wilsy-hr-practice-recover.json"
+    origin = "http://127.0.0.1:65433"
+    tenant_id = "browser-tenant-" + "f" * 32
+    payload = {
+        "schema": "WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1",
+        "scope": "DISPOSABLE_HR_BUSINESS_ONLY",
+        "production_certified": False,
+        "source_revision": revision,
+        "origin": origin,
+        "tenant_id": tenant_id,
+        "actors": {
+            "hr_manager": {"principal_id": "manager-principal", "access_token": "expired-manager-" + "a" * 70},
+            "hr_director": {"principal_id": "director-principal", "access_token": "expired-director-" + "b" * 70},
+        },
+    }
+    descriptor.write_text(json.dumps(payload), encoding="utf-8")
+    descriptor.chmod(0o600)
+    env = {
+        "WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE": str(descriptor),
+        "WILSY_ENGINEERING_MANAGED_HR": "1",
+        "WILSY_ENGINEERING_TEST_MODE": "isolated",
+        "WILSY_ENV": "test",
+        "WILSY_HR_APPLICANT_KMS_PROVIDER": "ISOLATED_AESGCM",
+        "MONGODB_URI": "mongodb://127.0.0.1:27019/wilsy_l8_8m_r3_engineering_test",
+    }
+    class Process:
+        def __init__(self, argv): self._argv = argv
+        def cmdline(self): return self._argv
+        def environ(self): return env
+    processes = [
+        Process(["python", "-m", "uvicorn", "tools.eos.api.server:app", "--port", "55555"]),
+        Process(["node", "vite", "--port", "65433"]),
+    ]
+    monkeypatch.setitem(sys.modules, "psutil", SimpleNamespace(process_iter=lambda: processes))
+    monkeypatch.setattr(api.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr(api.subprocess, "run", lambda *args, **kwargs:
+                        SimpleNamespace(returncode=0, stdout=revision + "\\n"))
+    calls = []
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+    def fake_urlopen(request, timeout=3):
+        url = request.full_url if hasattr(request, "full_url") else request
+        calls.append(url)
+        if "/api/hr/hiring/profiles/readiness" in url:
+            raise HTTPError(url, 401, "expired actor token", {}, None)
+        return Response()
+    monkeypatch.setattr(api, "urlopen", fake_urlopen)
+
+    denied, absent = api._recover_running_hr_practice()
+    assert denied["status"] == "STOPPED" and absent is None
+    assert calls == ["http://127.0.0.1:55555/api/hr/hiring/profiles/readiness"]
+
+    calls.clear()
+    recovered, existing = api._recover_running_hr_practice(allow_expired_actor=True)
+    assert recovered["status"] == "READY"
+    assert recovered["reconnected"] is True
+    assert existing["tenant_id"] == tenant_id
+    assert calls == [origin + "/"]
+
+
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
 # VERSION: v1.7.0-OWNER-SESSION-RENEWAL-CERT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
