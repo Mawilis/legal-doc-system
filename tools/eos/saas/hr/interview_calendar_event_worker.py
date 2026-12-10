@@ -79,8 +79,8 @@ class InterviewCalendarEventWorker:
         if (not isinstance(expected_role_arn,str) or _ROLE.fullmatch(expected_role_arn) is None
             or not isinstance(region,str) or _REGION.fullmatch(region) is None
             or not isinstance(kms_key_id,str) or not kms_key_id
-            or not isinstance(worker_id,str) or not worker_id.strip()
-            or worker_id!=worker_id.strip()):
+            or not isinstance(worker_id,str)
+            or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,179}",worker_id) is None):
             raise CalendarWorkerError("CALENDAR_WORKER_CONFIGURATION_INVALID")
         self._client=client
         self._database=database
