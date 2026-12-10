@@ -114,7 +114,7 @@ class ChallengeCollection:
 
 
 def test_enrollment_fixture_is_independently_approved_and_active():
-    row = Enrollment().get(tenant_id=TENANT,candidate_id=CANDIDATE,principal_id=PRINCIPAL)
+    row = Enrollment().get(tenant_id=TENANT,candidate_id=CANDIDATE,principal_id=PRINCIPAL,session=Session())
     assert row["state"] == "ACTIVE"
     assert row["approval_state"] == "APPROVED"
     assert row["enrolled_by_principal_id"] == "enroller-A"
@@ -365,6 +365,7 @@ def test_candidate_principal_provisioning_defers_credential_until_candidate_sets
 
 # ARTIFACT: tests/unit/test_candidate_principal_activation.py
 # VERSION: v1.4.0-APPROVED-ENROLLMENT-FIXTURE-CERT
+# TENANT POSTURE: Synthetic tenant and candidate only; no practice-company or cross-tenant writes.
 # AUTHORITY BOUNDARY: Synthetic unit tests; no external issuer/provider proof.
 # FAIL-CLOSED POSTURE: Exact source, capacity, MFA and one-use challenge required.
 # FINANCIAL EXECUTION AUTHORITY: None.
