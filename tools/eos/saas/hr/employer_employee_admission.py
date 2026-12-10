@@ -164,8 +164,16 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_IDENTITY_PROOF_FINGERPRINT_CHANGED")
     enrollment=database[CANDIDATE_ENROLLMENTS].find_one({"tenant_id":tenant,"candidate_id":offer.candidate_id,
         "principal_id":principal_id,"role":"CANDIDATE","state":"ACTIVE","approval_state":"APPROVED",
-        "revoked_at":None,"valid_until":{"$gt":instant}},session=session)
-    if not isinstance(enrollment,dict):
+        "revoked_at":None,"valid_from":{"$lte":instant},"valid_until":{"$gt":instant}},session=session)
+    if (not isinstance(enrollment,dict)
+        or not isinstance(enrollment.get("enrolled_by_principal_id"),str)
+        or not isinstance(enrollment.get("approved_by_principal_id"),str)
+        or enrollment["enrolled_by_principal_id"]==enrollment["approved_by_principal_id"]
+        or principal_id in {enrollment["enrolled_by_principal_id"],enrollment["approved_by_principal_id"]}
+        or not isinstance(enrollment.get("subject_binding_sha3_512"),str)
+        or not re.fullmatch(r"[0-9a-f]{128}",enrollment["subject_binding_sha3_512"])
+        or not isinstance(enrollment.get("enrollment_evidence_sha3_512"),str)
+        or not re.fullmatch(r"[0-9a-f]{128}",enrollment["enrollment_evidence_sha3_512"])):
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANDIDATE_ENROLLMENT_NOT_CURRENT")
     principal=PrincipalAuthorityRepository.get(principal_id,database["principal_authorities"],session=session)
     membership=TenantMembershipRepository.resolve(principal_id,tenant,database["tenant_memberships"],session=session)
