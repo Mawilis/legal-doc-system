@@ -18,6 +18,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import base64
 import hashlib
+import hmac
 import json
 import re
 from typing import Any, Mapping
@@ -137,7 +138,7 @@ def verify_candidate_enrollment_identity_attestation(
     if len({created_by, approved_by, external_verified_by, issuer}) != 4:
         raise CandidateEnrollmentIdentityProofError("CANDIDATE_IDENTITY_TRUST_INDEPENDENCE_INVALID")
     method = attestation["identity_proof_method"]
-    if method not in IDENTITY_PROOF_METHODS:
+    if not isinstance(method, str) or method not in IDENTITY_PROOF_METHODS:
         raise CandidateEnrollmentIdentityProofError("CANDIDATE_IDENTITY_METHOD_UNACCEPTABLE")
     reference = _text(attestation["identity_proof_reference"], "EVIDENCE_REFERENCE")
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{8,239}", reference) is None:
@@ -160,7 +161,7 @@ def verify_candidate_enrollment_identity_attestation(
         raise CandidateEnrollmentIdentityProofError("CANDIDATE_IDENTITY_SUBJECT_MISMATCH")
     public_key = _b64(trust["public_key_base64"], "TRUST_PUBLIC_KEY", 32)
     public_digest = hashlib.sha3_512(public_key).hexdigest()
-    if not hashlib.compare_digest(public_digest, _digest(trust["public_key_sha3_512"], "TRUST_KEY_DIGEST")):
+    if not hmac.compare_digest(public_digest, _digest(trust["public_key_sha3_512"], "TRUST_KEY_DIGEST")):
         raise CandidateEnrollmentIdentityProofError("CANDIDATE_IDENTITY_TRUST_KEY_DRIFT")
     signature = _b64(signature_base64, "SIGNATURE", 64)
     try:
