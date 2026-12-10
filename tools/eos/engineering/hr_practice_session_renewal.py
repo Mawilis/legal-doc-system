@@ -1,9 +1,16 @@
-"""Owner-authorized renewal of one synthetic HR practice actor in its own EOS runtime.
-
-This module is invoked only as a short-lived subprocess with the exact isolated
-company EOS process environment. It never creates tenants, principals, roles or
-business records; it rotates authentication state for one existing synthetic
-HR Manager or HR Director in the disposable practice database.
+"""TITLE: WILSY Isolated HR Practice Session Renewal Worker
+VERSION: v1.0.0-CHILD-DATABASE-SESSION-ROTATION
+AUTHORITY: Canonical Founder Owner reauthentication via the local durable bridge.
+EPITOME: Rotate only an existing synthetic HR actor's session in the exact
+         disposable child EOS Mongo database and signing environment.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/hr_practice_session_renewal.py
+COLLABORATION / OWNERSHIP: HQ durable practice bridge and isolated child EOS runtime.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Local-only subprocess, owner-only descriptor, test-only Mongo, no cloud credentials.
+TENANT BOUNDARY: Exact browser-tenant UUID and one existing HR Manager or HR Director principal.
+AUTHORITY BOUNDARY: No principal, tenant, role, membership or employment authority is created.
+FINANCIAL AUTHORITY BOUNDARY: None.
+CHANGELOG: v1.0.0-CHILD-DATABASE-SESSION-ROTATION uses the child EOS environment and JWT signing secret so the new bearer is verifiable by the existing practice process.
 """
 from __future__ import annotations
 
@@ -13,8 +20,8 @@ import re
 import stat
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
 from typing import Any
+from urllib.parse import urlsplit
 
 
 class RenewalDenied(RuntimeError):
@@ -65,12 +72,15 @@ def _load_descriptor(role: str, principal_id: str, tenant_id: str, descriptor_pa
                     or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size > 8192):
                 raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_CUSTODY_INVALID")
             data = json.load(stream)
+    except RenewalDenied:
+        raise
     except (OSError, ValueError, TypeError):
         raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_UNAVAILABLE") from None
 
+    if not isinstance(data, dict):
+        raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_UNAVAILABLE")
     actors = data.get("actors")
     actor = actors.get(role) if isinstance(actors, dict) else None
-    expected_role = "HR_MANAGER" if role == "hr_manager" else "HR_DIRECTOR"
     if (data.get("schema") != "WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1"
             or data.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY"
             or data.get("production_certified") is not False
@@ -79,10 +89,10 @@ def _load_descriptor(role: str, principal_id: str, tenant_id: str, descriptor_pa
             or not isinstance(actor, dict)
             or actor.get("principal_id") != principal_id
             or not isinstance(actor.get("access_token"), str)
-            or len(actor["access_token"]) < 50):
+            or len(actor["access_token"]) < 50
+            or not isinstance(actors, dict)
+            or set(actors) != {"hr_manager", "hr_director"}):
         raise RenewalDenied("HR_PRACTICE_DESCRIPTOR_AUTHORITY_MISMATCH")
-    if set(actors) != {"hr_manager", "hr_director"}:
-        raise RenewalDenied("HR_PRACTICE_ACTOR_SET_INVALID")
     return data
 
 
@@ -96,7 +106,7 @@ def renew_session(
     mongo_client: Any = None,
 ) -> str:
     """Rotate only the existing synthetic actor's sessions in its own Mongo."""
-    data = _load_descriptor(role, principal_id, tenant_id, descriptor_path)
+    _load_descriptor(role, principal_id, tenant_id, descriptor_path)
     from tools.eos.kernel import db as kernel_db
     from tools.eos.saas.auth.auth_registry import get_auth_registry
 
@@ -113,8 +123,6 @@ def renew_session(
                 or str(user.role).upper() != expected_role
                 or getattr(user, "mfaRegistered", False) is not True):
             raise RenewalDenied("HR_PRACTICE_ACTOR_AUTHORITY_DENIED")
-        # create_session independently rechecks canonical tenant and ACTIVE
-        # principal authority. These writes affect auth state only.
         authority.revoke_sessions(tenant_id, principal_id, session=session)
         authority.revoke_refresh_tokens(tenant_id, principal_id, session=session)
         created = authority.create_session(user, session=session)
