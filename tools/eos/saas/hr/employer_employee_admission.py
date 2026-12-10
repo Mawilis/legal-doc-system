@@ -31,6 +31,7 @@ from tools.eos.auth.tenant_membership_repository import TenantMembershipReposito
 from tools.eos.auth.tenant_membership import TenantMembershipStatus
 from tools.eos.auth.role_assignment import RoleAssignmentAuthority, RoleAssignmentStatus
 from tools.eos.auth.role_assignment_repository import RoleAssignmentRepository
+from tools.eos.saas.hr.candidate_enrollment_registry import CandidateEnrollmentRegistry
 from tools.eos.workforce.service.employee_identity_signature_verifier import verify_employee_identity_attestation, EmployeeIdentityProofDenied
 from tools.eos.workforce.service.identity_issuer_accreditation_currentness import require_current_identity_issuer_accreditation, IdentityIssuerAccreditationDenied
 
@@ -105,6 +106,10 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
     requisition=headcount_registry.get(tenant_id=tenant,requisition_id=offer.requisition_id,session=session)
     if requisition.status is not RequisitionStatus.APPROVED or requisition.approval is None:
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_APPROVED_HEADCOUNT_REQUIRED")
+    if (offer.terms.position_title!=requisition.position_title
+        or offer.terms.employment_type!=requisition.employment_type
+        or offer.terms.work_location!=requisition.work_location):
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_OFFER_REQUISITION_TERMS_MISMATCH")
     try:
         salary_scaled=Decimal(str(employee.basicSalary))*Decimal("100")
         if not salary_scaled.is_finite() or salary_scaled != salary_scaled.to_integral_value():
@@ -240,6 +245,18 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
          "$inc":{"revision":1}},session=session)
     if consumed.modified_count!=1:
         raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_STAGED_BINDING_CONSUMPTION_CONFLICT")
+    # Employee admission ends candidate-portal enrollment; the global principal
+    # and active tenant membership continue under the zero-privilege EMPLOYEE role.
+    enrollment_registry=CandidateEnrollmentRegistry(
+        database[CandidateEnrollmentRegistry.COLLECTION],
+        database[CandidateEnrollmentRegistry.EVENTS])
+    try:
+        enrollment_registry.revoke(
+            tenant_id=tenant,candidate_id=offer.candidate_id,principal_id=principal_id,
+            actor_id=actor,expected_revision=enrollment["revision"],
+            reason="Candidate portal access closed after employee admission",session=session)
+    except Exception as error:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_CANDIDATE_ENROLLMENT_CLOSE_FAILED") from error
     return {k:v for k,v in event.items() if k!="_id"}
 
 __all__=["EMPLOYEES","SLOTS","EVENTS","EmployeeAdmissionError","ensure_indexes","admit_employee"]
