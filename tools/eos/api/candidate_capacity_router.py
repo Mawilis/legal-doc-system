@@ -3,6 +3,7 @@ VERSION: v1.0.0-CANDIDATE-CAPACITY-GOVERNANCE-ROUTER
 AUTHORITY: Independent HR Manager maker / HR Director checker through canonical IAM.
 EPITOME: Approve tenant candidate portal seat limits before any candidate principal reservation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_capacity_router.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: Exposes maker/checker policy proposal and decision commands.
 COMPLIANCE: POPIA section 19; GDPR Article 32.
