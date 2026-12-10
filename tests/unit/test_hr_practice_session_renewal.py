@@ -42,7 +42,7 @@ def _fixture(monkeypatch, tmp_path):
     descriptor.write_text(json.dumps(data), encoding="utf-8")
     descriptor.chmod(0o600)
     env = {
-        "ENV": "test",
+        "ENV": "development",
         "WILSY_ENV": "test",
         "WILSY_ENGINEERING_TEST_MODE": "isolated",
         "WILSY_ENGINEERING_MANAGED_HR": "1",
