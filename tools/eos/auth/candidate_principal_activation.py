@@ -100,7 +100,7 @@ class CandidateActivationChallengeReceipt:
     candidate_id: str
     principal_id: str
     expires_at: datetime
-    challenge_token: str
+    delivery_outbox_id: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -307,6 +307,7 @@ def issue_candidate_activation_challenge(
     credential_collection: Any,
     membership_collection: Any,
     challenge_collection: Any,
+    activation_outbox: Any,
     session: Any,
     now: datetime | None = None,
 ) -> CandidateActivationChallengeReceipt:
@@ -324,7 +325,7 @@ def issue_candidate_activation_challenge(
     actor = _exact(actor_principal_id, "CANDIDATE_ACTIVATION_ACTOR_INVALID")
     if actor in (principal, ""):
         raise CandidatePrincipalActivationError("CANDIDATE_SELF_ACTIVATION_DENIED")
-    if challenge_collection is None or enrollment_registry is None:
+    if challenge_collection is None or enrollment_registry is None or not callable(getattr(activation_outbox, "enqueue", None)):
         raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_DEPENDENCY_REQUIRED")
     try:
         current = PrincipalAuthorityRepository.get(principal, principal_collection, session=session)
@@ -379,7 +380,14 @@ def issue_candidate_activation_challenge(
         raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_CHALLENGE_ALREADY_ISSUED") from error
     except PyMongoError as error:
         raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_CHALLENGE_WRITE_FAILED") from error
-    return CandidateActivationChallengeReceipt(tenant, candidate, principal, expires, token)
+    try:
+        outbox_id = activation_outbox.enqueue(
+            tenant_id=tenant, candidate_id=candidate, principal_id=principal,
+            challenge_token=token, expires_at=expires, session=session,
+        )
+    except Exception as error:
+        raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_OUTBOX_ENQUEUE_FAILED") from error
+    return CandidateActivationChallengeReceipt(tenant, candidate, principal, expires, outbox_id)
 
 
 def activate_candidate_principal(
