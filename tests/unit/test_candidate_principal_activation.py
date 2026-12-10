@@ -75,7 +75,7 @@ class Enrollment:
 
 
 class Capacity:
-    def require_candidate_capacity(self, **kwargs):
+    def reserve_candidate_capacity(self, **kwargs):
         assert kwargs["tenant_id"] == TENANT
         assert kwargs["candidate_id"] == CANDIDATE
         assert kwargs["principal_id"] == PRINCIPAL
