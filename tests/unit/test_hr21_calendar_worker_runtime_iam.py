@@ -12,6 +12,7 @@ ROLE = "arn:aws:iam::123456789012:role/WilsyCalendarEventWorker"
 
 class STS:
     def __init__(self, account="123456789012", arn=None, failure=None):
+        self.meta = SimpleNamespace(region_name="af-south-1")
         self.account = account
         self.arn = arn or "arn:aws:sts::123456789012:assumed-role/WilsyCalendarEventWorker/session-A"
         self.failure = failure
@@ -46,11 +47,28 @@ def test_worker_requires_exact_assumed_role_before_database_access():
     assert wrong.calls == 1
 
 
+def test_worker_rejects_same_role_name_under_wrong_iam_path():
+    wrong = STS(arn="arn:aws:sts::123456789012:assumed-role/other/WilsyCalendarEventWorker/session-A")
+    with pytest.raises(CalendarWorkerError, match="IAM_REGION_DENIED"):
+        make_worker(sts=wrong).execute(
+            tenant_id="tenant-A", job_id="CJ-" + "A" * 32,
+        )
+
+
 def test_worker_rejects_wrong_aws_account_before_database_access():
     wrong = STS(account="999999999999",
                 arn="arn:aws:sts::999999999999:assumed-role/WilsyCalendarEventWorker/session-A")
     with pytest.raises(CalendarWorkerError, match="IAM_REGION_DENIED"):
         make_worker(sts=wrong).execute(
+            tenant_id="tenant-A", job_id="CJ-" + "A" * 32,
+        )
+
+
+def test_worker_rejects_sts_region_drift_before_database_access():
+    sts = STS()
+    sts.meta.region_name = "us-east-1"
+    with pytest.raises(CalendarWorkerError, match="IAM_REGION_DENIED"):
+        make_worker(sts=sts).execute(
             tenant_id="tenant-A", job_id="CJ-" + "A" * 32,
         )
 
