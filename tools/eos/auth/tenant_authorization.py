@@ -8,8 +8,8 @@ TITLE: WILSY OS Tenant Authorization Composition.
 VERSION: v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS
 CHANGELOG: v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS Binds exact canonical WILSY candidate-capacity maker/checker and employee-admission commands to their separate permissions.
 AUTHORITY: Read-only composition of current principal, membership, role and permission truth.
-CHANGELOG: v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
-CHANGELOG: v1.75.0-CANDIDATE-CAPACITY-AND-ADMISSION-BINDINGS registers dedicated tenant and canonical-employer applicant protected-name read operations, with existing exact IAM and HR currentness gates.
+CHANGELOG: v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
+CHANGELOG: v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING registers dedicated tenant and canonical-employer applicant protected-name read operations, with existing exact IAM and HR currentness gates.
 EPITOME: Produces deterministic fail-closed tenant authorization decisions,
 including the own-tenant WILSY AI usage-capacity and billing-intelligence
 evidence read bindings, authenticated field-service command bindings, sheriff
