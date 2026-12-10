@@ -38,6 +38,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request as URLRequest, build_opener
+from urllib.request import urlopen
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response
