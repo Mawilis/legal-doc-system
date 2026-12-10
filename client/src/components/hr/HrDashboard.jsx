@@ -41,7 +41,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.12-INTERVIEW-QUEUE-STYLE-SCOPE
+ * VERSION: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE
+ * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -2566,9 +2567,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     status:'IDLE',items:[],hasMore:false,
   });
 
+  const [directorQueueRefresh,setDirectorQueueRefresh]=useState(0);
   useEffect(() => {
     let cancelled=false;
-    if (activeTab!=='overview' || currentCapacity!=='tenant_hr_director' || !tenantId) {
+    if (!['overview','candidates'].includes(activeTab) || currentCapacity!=='tenant_hr_director' || !tenantId) {
       setDirectorPlanQueue({status:'IDLE',items:[],hasMore:false});
       return () => {cancelled=true;};
     }
@@ -2597,7 +2599,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       });
     });
     return ()=>{cancelled=true;};
-  },[activeTab,currentCapacity,tenantId]);
+  },[activeTab,currentCapacity,tenantId,principalId,tenantScopeKey,location.search,directorQueueRefresh]);
 
   const [workforceView, setWorkforceView] = useState(() => window.location.pathname === '/people/workforce/organization' ? 'organization' : 'directory');
   const [workforceOrganization, setWorkforceOrganization] = useState(null);
@@ -6701,12 +6703,31 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <button type="button" onClick={()=>changeTab('jobOpenings')} style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid #b0c5db',background:'#fff',color:'#173c70',fontSize:12,fontWeight:700}}>Positions</button>
                 {currentCapacity==='tenant_hr_director'&&authenticatedTenantId==='WILSYTENANT-4CD2FZ4O'&&<button type="button" onClick={()=>navigate('/people/corporate-review')}
                   style={{minHeight:36,padding:'6px 10px',borderRadius:7,border:'1px solid #b0c5db',background:'#fff',color:'#173c70',fontSize:12,fontWeight:700}}>CIPC reviews</button>}
-                {hiringView!=='interviews'&&<button type="button" disabled={!hiringHasApprovedRequisition||!canPrepareHiringCandidate}
+                {hiringView!=='interviews'&&currentCapacity!=='tenant_hr_director'&&<button type="button" disabled={!hiringHasApprovedRequisition||!canPrepareHiringCandidate}
                   title={!canPrepareHiringCandidate?'HR Manager capacity required':!hiringHasApprovedRequisition?'Approved requisition required':'Add a candidate'}
                   onClick={()=>beginHiringCommand('candidateCreate')}
                   style={{minHeight:36,padding:'6px 11px',borderRadius:7,border:'1px solid #14694c',background:'#12664b',color:'#fff',WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750,opacity:hiringHasApprovedRequisition&&canPrepareHiringCandidate?1:0.55}}>+ Add candidate</button>}
               </nav>
             </div>}
+            {currentCapacity==='tenant_hr_director' && !(hiringSchedulerCandidate?.scopeKey===tenantScopeKey) &&
+              <section aria-label="Interview approval decisions" style={{display:'grid',gap:8,margin:'10px 14px',padding:'10px 12px',border:'1px solid #ccd9e8',borderRadius:8}}>
+                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+                  <h3 style={{fontSize:14,margin:0,color:'#173451'}}>Interview approval decisions</h3>
+                  <button type="button" disabled={directorPlanQueue.status==='PENDING'} onClick={()=>setDirectorQueueRefresh(v=>v+1)} style={{minHeight:32,padding:'5px 10px',fontSize:13,border:'1px solid #a9bed5',borderRadius:6,color:'#173c70',background:'#fff'}}>Refresh decisions</button>
+                </div>
+                {directorPlanQueue.status==='VERIFIED' ? <>
+                  {directorPlanQueue.items.length===0 && <span style={{fontSize:12,color:'#405a76'}}>No submitted interview plans in the current authorized page.</span>}
+                  {directorPlanQueue.items.map(plan=><div key={plan.plan_id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,borderTop:'1px solid #dce5ef',paddingTop:8}}>
+                    <div style={{display:'grid',gap:3}}>
+                      <strong style={{fontSize:13,color:'#173451'}}>{plan.position_title}</strong>
+                      <span data-wilsy-status-family={plan.can_request_decision?'attention':'danger'} style={{fontSize:12,color:plan.can_request_decision?'#92400e':'#991b1b',WebkitTextFillColor:plan.can_request_decision?'#92400e':'#991b1b'}}>{plan.can_request_decision?'Independent review required':'Independent reviewer required · Self-approval prohibited'}</span>
+                    </div>
+                    <button type="button" className={plan.can_request_decision?'wilsyInterviewQueuePrimary':undefined} style={{minHeight:32,padding:'5px 10px',fontSize:13,border:'1px solid #a9bed5',borderRadius:6,background:plan.can_request_decision?'#173c70':'#fff',color:plan.can_request_decision?'#fff':'#173c70'}}
+                      onClick={()=>{setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(plan.requisition_id)+'&planId='+encodeURIComponent(plan.plan_id));}}>{plan.can_request_decision?'Review assessment plan':'View submitted plan'}</button>
+                  </div>)}
+                  {directorPlanQueue.hasMore&&<span style={{fontSize:12,color:'#92400e'}}>Additional decisions exist beyond this authorized page.</span>}
+                </> : <span role={['DENIED','UNAVAILABLE'].includes(directorPlanQueue.status)?'alert':'status'} style={{fontSize:12,color:['DENIED','UNAVAILABLE'].includes(directorPlanQueue.status)?'#991b1b':'#1e40af'}}>{directorPlanQueue.status==='DENIED'?'Interview decision source access denied':directorPlanQueue.status==='UNAVAILABLE'?'Interview decision source unavailable':'Checking interview approval decisions…'}</span>}
+              </section>}
             {hiringView==='interviews' && hiringRequisitionsVerified &&
               !(hiringSchedulerCandidate?.scopeKey===tenantScopeKey) &&
               <details key={'interview-standards:'+location.search}
@@ -6931,7 +6952,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       style={{minHeight:40,padding:'8px 12px',border:'1px solid #a9bed5',borderRadius:8,
                         color:'#173c70',WebkitTextFillColor:'#173c70',background:dossierOpen?'#eaf2ff':'#fff',
                         fontSize:12,fontWeight:750}}>{dossierOpen?'Close details':'Open application'}</button>
-                    {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
+                    {currentCapacity!=='tenant_hr_director' && ['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
                       <button type="button" disabled={hiringCommandState.status==='PENDING'}
                         onClick={()=>item.stage==='INTERVIEW'
                           ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}),
@@ -6944,7 +6965,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           ...(item.stage==='INTERVIEW'?{background:'#173c70',borderColor:'#173c70',fontWeight:600}: {})}}>
                         {stagePresentation.next}
                       </button>}
-                    {item.stage==='INTERVIEW' && <span role="status" data-wilsy-status-family="attention"
+                    {currentCapacity!=='tenant_hr_director' && item.stage==='INTERVIEW' && <span role="status" data-wilsy-status-family="attention"
                       className="wilsyInterviewQueueGuidance"
                       style={{fontSize:12,color:'var(--wilsy-status-attention-text,#92400e)',WebkitTextFillColor:'var(--wilsy-status-attention-text,#92400e)',fontWeight:600}}>
                       Schedule and conduct the interview before recording an assessment.
@@ -8606,7 +8627,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.12-INTERVIEW-QUEUE-STYLE-SCOPE
+ * VERSION: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
