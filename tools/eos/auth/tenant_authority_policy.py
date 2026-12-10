@@ -5,7 +5,8 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY
+VERSION: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY
+CHANGELOG: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY Adds distinct HR Manager capacity proposal and HR Director capacity decision business eligibility; no capacity, IAM or employee authority is assigned.
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -18,8 +19,8 @@ exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-09
-CHANGELOG: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
-CHANGELOG: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY completes dedicated exact-tenant and canonical employer protected-name read eligibility only for HR Manager and HR Director; independent assigned IAM and tenant scope remain mandatory.
+CHANGELOG: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
+CHANGELOG: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY completes dedicated exact-tenant and canonical employer protected-name read eligibility only for HR Manager and HR Director; independent assigned IAM and tenant scope remain mandatory.
 HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY defines Customer Success case business operations independently of CRM; reassignment requires Owner/Admin business capacity and separately held permission.
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-ASSIGNMENT-INDEPENDENT-ELIGIBILITY introduced independently gated CRM source reassignment eligibility for verified tenant manager/owner/admin capacity, never IAM possession, source ownership, or recipient admission.
 HISTORICAL CHANGELOG: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION restores shared Projects participant-only eligibility after the distinct Finance Controller role enters the tenant catalogue; eligibility is never IAM, membership or project access.
@@ -260,7 +261,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY"
+VERSION = "v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -1619,7 +1620,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY
+# VERSION: v1.80.0-CANDIDATE-CAPACITY-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
