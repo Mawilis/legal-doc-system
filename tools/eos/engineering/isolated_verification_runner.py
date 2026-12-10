@@ -63,6 +63,7 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
         "tests/unit/test_candidate_enrollment_policy_registry.py",
         "tests/unit/test_candidate_enrollment_registry_lifecycle.py",
         "tests/unit/test_candidate_enrollment_identity_attestation.py",
+        "tests/unit/test_candidate_enrollment_router.py",
     ),
     "legal-storefront-intent": (
         "tests/unit/test_legal_storefront_public_intent_http.py",
