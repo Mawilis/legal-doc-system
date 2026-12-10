@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.45.0-COMPACT-SCHEDULED-HANDOFF
+ * VERSION: v1.46.0-INTERNAL-INTERVIEW-NEXT-ACTION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-10
- * CHANGELOG: v1.45.0-COMPACT-SCHEDULED-HANDOFF removes the redundant scheduled-state verification banner after exact readback; keeps errors and source-backed session status.
+ * CHANGELOG: v1.46.0-INTERNAL-INTERVIEW-NEXT-ACTION surfaces the existing internal confirmation action independently of invitation status without changing EOS transitions or consent gates.
+ * HISTORICAL CHANGELOG: v1.45.0-COMPACT-SCHEDULED-HANDOFF removes the redundant scheduled-state verification banner after exact readback; keeps errors and source-backed session status.
  * HISTORICAL CHANGELOG: v1.44.0-DRAFT-HANDOFF presents compact persisted draft state, stage-specific actions and editable scheduling reason suggestions without asserting availability or delivery.
  * HISTORICAL CHANGELOG: v1.43.0-COMPACT-SCHEDULER compacts interview draft editing, uses explicit semantic foregrounds and separates saved draft from availability and invitation truth.
  * HISTORICAL CHANGELOG: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH derives scheduling readiness from verified approved plans, presents compact semantic prerequisite guidance, and refreshes both session and plan sources.
@@ -1114,7 +1115,7 @@ export default function HrInterviewOperationsWorkspace({
             </div>
           </div>
           {choices.length > 0 && <div style={{marginTop:10,display:'flex',gap:8,flexWrap:'wrap'}}>
-            <button type="button" style={button} disabled={busy}
+            <button type="button" className={'wilsyInterviewCompactAction'+(activeId!==record.interview_id&&['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(record.status)?' wilsyInterviewScheduleAction':'')} style={button} disabled={busy}
               aria-expanded={activeId===record.interview_id}
               aria-controls={'interview-actions-'+record.interview_id}
               onClick={() => {setActiveId(v=>v===record.interview_id?'':record.interview_id);
@@ -1142,11 +1143,11 @@ export default function HrInterviewOperationsWorkspace({
               <h4 style={{margin:0,fontSize:16,fontWeight:800,color:'#142b49',
                 WebkitTextFillColor:'#142b49'}}>{record.status==='DRAFT'?'Confirm interview schedule':'Conduct and assess interview'}</h4>
               <p data-testid="interview-contextual-next-action"
-                style={{margin:0,fontSize:13,lineHeight:1.4,color:'#334155',WebkitTextFillColor:'#334155'}}>
+                data-draft-tone="attention" style={{margin:0,fontSize:12,lineHeight:1.4,color:'#92400e',WebkitTextFillColor:'#92400e'}}>
                 {editMode ? 'Reschedule — record the verified change.'
-                  : record.status==='SCHEDULED' ? 'Scheduled — confirm arrangements.'
-                  : record.status==='CONFIRMED' ? 'Confirmed — start when the interview begins.'
-                  : record.status==='IN_PROGRESS' ? 'In progress — record the outcome.'
+                  : record.status==='SCHEDULED' ? 'Confirm only arrangements independently agreed with the participants. Portal invitation delivery remains a separate requirement.'
+                  : record.status==='CONFIRMED' ? 'Start only when the interview actually begins.'
+                  : record.status==='IN_PROGRESS' ? 'Record assessment evidence and complete the interview when it actually ends.'
                   : record.status==='DRAFT' ? 'Review the booking details before confirming.'
                   : 'Choose an interview action.'}
               </p>
@@ -1309,7 +1310,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.45.0-COMPACT-SCHEDULED-HANDOFF
+ * VERSION: v1.46.0-INTERNAL-INTERVIEW-NEXT-ACTION
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
