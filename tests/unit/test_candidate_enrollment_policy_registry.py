@@ -5,7 +5,7 @@ EPITOME: Verify tenant policy proposal, maker/checker, CAS and currentness.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_enrollment_policy_registry.py
 COLLABORATION / OWNERSHIP: Candidate enrollment policy registry.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: v1.0.0 covers approved policy readback, stale revision, independent checker, rejection and expiry.
+CHANGELOG: v1.0.0-CANDIDATE-ENROLLMENT-POLICY-TEST covers approved policy readback, stale revision, independent checker, rejection and expiry.
 COMPLIANCE: POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic tenant and principals; no provider credentials.
 TENANT BOUNDARY: Exact tenant policy lookup.
