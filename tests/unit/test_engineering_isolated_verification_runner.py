@@ -145,7 +145,7 @@ def test_skipped_suite_is_not_passed(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_engineering_isolated_verification_runner.py
-# VERSION: v1.2.0-ENGINEERING-UI-SUITE-CONTRACT
+# VERSION: v1.3.0-HR21-CALENDAR-CLIENT-SUITE
 # AUTHORITY BOUNDARY: Synthetic mock source assertions only
 # TENANT POSTURE: Never admits a real tenant or user
 # FAIL-CLOSED POSTURE: Unknown, unsafe and skipped tests do not pass
