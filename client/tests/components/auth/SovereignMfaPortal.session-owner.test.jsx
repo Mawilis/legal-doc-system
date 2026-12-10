@@ -1,7 +1,8 @@
 /**
  * TITLE: Post-MFA Session Ownership Certificate
- * VERSION: v1.0.2-SESSION-TENANT-BINDING-SOVEREIGN-METADATA
- * CHANGELOG: v1.0.2-SESSION-TENANT-BINDING-SOVEREIGN-METADATA completes privacy and financial boundary metadata without changing certificate behavior.
+ * VERSION: v1.1.0-MFA-PROVIDER-GUIDANCE-CERT
+ * CHANGELOG: v1.1.0-MFA-PROVIDER-GUIDANCE-CERT proves provider unavailable feedback clears the attempted factor and never navigates or claims session success.
+ * HISTORICAL CHANGELOG: v1.0.2-SESSION-TENANT-BINDING-SOVEREIGN-METADATA completes privacy and financial boundary metadata without changing certificate behavior.
  * CHANGELOG: v1.0.1-SESSION-TENANT-BINDING-CERT — certifies discovered tenant propagation into the AuthProvider OTP handoff.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Proves MFA presentation delegates session persistence to AuthProvider
@@ -58,6 +59,19 @@ describe('MFA session ownership', () => {
     verifyOTP.mockResolvedValue({ user: { tenantId: 'TENANT-A', hasSignedCovenant: false } });
   });
 
+  it('shows safe MFA provider recovery guidance and requires a fresh code', async () => {
+    verifyOTP.mockRejectedValueOnce({response:{status:503,data:{detail:'GLOBAL_MFA_PROVIDER_CREDENTIALS_UNAVAILABLE'}}});
+    const completed = vi.fn();
+    render(<SovereignMfaPortal onVerificationSuccess={completed}/>);
+    fireEvent.change(screen.getByLabelText('Six-digit code'), {target:{value:'123456'}});
+    fireEvent.click(screen.getByRole('button',{name:'Verify identity'}));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/fresh authenticator code/i);
+    expect(screen.getByLabelText('Six-digit code')).toHaveValue('');
+    expect(screen.getByRole('button',{name:'Verify identity'})).toBeDisabled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(completed).not.toHaveBeenCalled();
+  });
+
   it('delegates OTP verification to AuthProvider and navigates once without window.location', async () => {
     const locationDescriptor = Object.getOwnPropertyDescriptor(window, 'location');
     render(<SovereignMfaPortal />);
@@ -72,7 +86,7 @@ describe('MFA session ownership', () => {
 
 /**
  * ARTIFACT: client/tests/components/auth/SovereignMfaPortal.session-owner.test.jsx
- * VERSION: v1.0.2-SESSION-TENANT-BINDING-SOVEREIGN-METADATA
+ * VERSION: v1.1.0-MFA-PROVIDER-GUIDANCE-CERT
  * AUTHORITY BOUNDARY: MFA presentation and transport only
  * TENANT POSTURE: tenant identity is display-only server evidence
  * FAIL-CLOSED POSTURE: invalid challenge state redirects to sign-in
