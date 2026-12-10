@@ -466,6 +466,14 @@ _PERMISSIONS: Final = MappingProxyType(
                     "prepare WILSY platform-employer offer signature manifests",
                 ),
                 (
+                    "platform_employer:candidate_capacity:propose",
+                    "propose a tenant candidate-portal capacity limit for independent approval",
+                ),
+                (
+                    "platform_employer:candidate_capacity:decide",
+                    "independently approve or reject a candidate-portal capacity limit",
+                ),
+                (
                     "platform_employer:employee_admission:create",
                     "admit an employee only from independently verified WILSY employment evidence",
                 ),
