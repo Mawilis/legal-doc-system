@@ -1,6 +1,6 @@
 """TITLE: Candidate-only principal provisioning and activation unit certificate.
-VERSION: v1.3.0-PENDING-ENROLLMENT-DENIAL-CERT
-CHANGELOG: v1.3.0-PENDING-ENROLLMENT-DENIAL-CERT proves pending candidate enrollment is denied before principal, credential or membership writes; active approved enrollment remains required.
+VERSION: v1.4.0-APPROVED-ENROLLMENT-FIXTURE-CERT
+CHANGELOG: v1.4.0-APPROVED-ENROLLMENT-FIXTURE-CERT proves active independent enrollment fixtures and pending-enrollment denial before principal, credential or membership writes.
 CHANGELOG: v1.1.0-CANDIDATE-PRINCIPAL-ACTIVATION-OUTBOX-TEST asserts challenge delivery is encrypted through the same-transaction outbox.
 AUTHORITY: Synthetic repository and transaction doubles only.
 EPITOME: Verify suspended candidate creation, exact enrollment binding and atomic one-use activation.
@@ -111,6 +111,14 @@ class ChallengeCollection:
         self.updated = (query, update)
         self.row.update(update["$set"])
         return SimpleNamespace(matched_count=1)
+
+
+def test_enrollment_fixture_is_independently_approved_and_active():
+    row = Enrollment().get(tenant_id=TENANT,candidate_id=CANDIDATE,principal_id=PRINCIPAL)
+    assert row["state"] == "ACTIVE"
+    assert row["approval_state"] == "APPROVED"
+    assert row["enrolled_by_principal_id"] == "enroller-A"
+    assert row["approved_by_principal_id"] == "checker-A"
 
 
 def test_provisioning_creates_only_suspended_candidate_authorities(monkeypatch):
@@ -356,7 +364,7 @@ def test_candidate_principal_provisioning_defers_credential_until_candidate_sets
 
 
 # ARTIFACT: tests/unit/test_candidate_principal_activation.py
-# VERSION: v1.3.0-PENDING-ENROLLMENT-DENIAL-CERT
+# VERSION: v1.4.0-APPROVED-ENROLLMENT-FIXTURE-CERT
 # AUTHORITY BOUNDARY: Synthetic unit tests; no external issuer/provider proof.
 # FAIL-CLOSED POSTURE: Exact source, capacity, MFA and one-use challenge required.
 # FINANCIAL EXECUTION AUTHORITY: None.
