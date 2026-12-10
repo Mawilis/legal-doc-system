@@ -97,10 +97,12 @@ def canonical_practice_session(request: Request, role: str, expected_origin: str
     token = request.headers.get("authorization", "")
     tenant = request.headers.get("x-tenant-id", "")
     probe = URLRequest(
-        CANONICAL_SESSION + role,
+        CANONICAL_SESSION + role + "/renew",
+        data=b"{}",
         headers={
             "Authorization": token, "X-Tenant-ID": tenant,
             "Origin": ORIGIN, "Accept": "application/json",
+            "Content-Type": "application/json",
         },
     )
     try:
