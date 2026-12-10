@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS privileged interview calendar provider execution worker.
-VERSION: v1.1.0-HR21-CONFIRMED-SOURCE-WORKER
+VERSION: v1.2.0-HR21-GOOGLE-WORKER-RENEWAL
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Revalidate tenant/source/panel/calendar consent before provider event
     transmission and persist exact readback or durable uncertain result.
@@ -7,7 +7,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: calendar connection KMS registry, event outbox,
     canonical interview registry, panel IAM source and provider adapter.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: v1.1.0-HR21-CONFIRMED-SOURCE-WORKER aligns the worker admission and pre/post provider source fences with the confirmed-interview queue contract, preserving exact revision and time checks.
+CHANGELOG: v1.2.0-HR21-GOOGLE-WORKER-RENEWAL wires explicitly injected Google OAuth renewal into the worker, with current consent and credential-generation custody before provider writes.
+HISTORICAL CHANGELOG: v1.1.0-HR21-CONFIRMED-SOURCE-WORKER aligns the worker admission and pre/post provider source fences with the confirmed-interview queue contract, preserving exact revision and time checks.
 HISTORICAL CHANGELOG: v1.0.1-HR21-UTC-SOURCE-AND-POST-WRITE-FENCE canonicalizes interview UTC offsets versus provider Z timestamps and revalidates current source after provider write before green custody readback.\nHISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-WORKER-EXACT-SOURCE introduces a privileged
     one-shot job executor with exact tenant interviewer authorization, encrypted
     provider token reads, all-panel free/busy and event verification.
@@ -48,6 +49,9 @@ from tools.eos.saas.hr.interview_panel_authority import (
 )
 
 
+from tools.eos.saas.hr.interview_calendar_oauth_provider import CalendarOAuthError
+
+
 class CalendarWorkerError(RuntimeError):
     """Non-sensitive exact source, provider or connection denial code."""
     def __init__(self,code: str):
@@ -66,7 +70,8 @@ class InterviewCalendarEventWorker:
     """
 
     def __init__(self,*,client: Any,database: Any,kms_client: Any,kms_key_id: str,
-                 transport_factory: Callable=AuthenticatedCalendarHTTPTransport):
+                 transport_factory: Callable=AuthenticatedCalendarHTTPTransport,
+                 google_oauth_factory: Callable | None = None):
         if any(x is None for x in (client,database,kms_client)):
             raise CalendarWorkerError("CALENDAR_WORKER_SOURCE_UNAVAILABLE")
         if not callable(transport_factory):
@@ -76,6 +81,7 @@ class InterviewCalendarEventWorker:
         self._kms=kms_client
         self._key_id=kms_key_id
         self._transport_factory=transport_factory
+        self._google_oauth_factory=google_oauth_factory
 
     def _tx(self,fn):
         """Run one majority/snapshot transaction; never wrap provider requests."""
@@ -102,7 +108,7 @@ class InterviewCalendarEventWorker:
         """Execute one queued CREATE, or preserve uncertain outcome for review.
 
         No implicit retry after a failed or unknown external write. Refreshing
-        a token is a separately authorized connection-revision operation.
+        a Google token uses separately fenced credential custody when configured.
         """
         if not isinstance(tenant_id,str) or not tenant_id:
             raise CalendarWorkerError("CALENDAR_WORKER_TENANT_REQUIRED")
@@ -187,9 +193,22 @@ class InterviewCalendarEventWorker:
                 if expiry.tzinfo is None:
                     expiry=expiry.replace(tzinfo=timezone.utc)
                 if (metadata["status"]!="ACTIVE"
-                    or metadata["revision"]!=account["revision"]
-                    or expiry<=now+timedelta(minutes=2)):
-                    raise CalendarWorkerError("CALENDAR_PROVIDER_TOKEN_REFRESH_REQUIRED")
+                    or metadata["revision"]!=account["revision"]):
+                    raise CalendarWorkerError("CALENDAR_ORGANIZER_CONNECTION_STALE")
+                if expiry<=now+timedelta(minutes=2):
+                    if account["provider"]!="GOOGLE" or not callable(self._google_oauth_factory):
+                        raise CalendarWorkerError("CALENDAR_PROVIDER_TOKEN_REFRESH_REQUIRED")
+                    snapshot=self._tx(lambda tx:self._connections().refresh_snapshot(
+                        tenant_id=tenant_id,connection_id=account["connection_id"],
+                        expected_revision=account["revision"],session=tx))
+                    # Provider network exchange is outside the Mongo transaction.
+                    renewed=self._google_oauth_factory().refresh_google(
+                        refresh_token=snapshot["credentials"]["refresh_token"],
+                        granted_scopes=tuple(snapshot["metadata"]["scopes"]))
+                    self._tx(lambda tx:self._connections().persist_google_refresh(
+                        tenant_id=tenant_id,connection_id=account["connection_id"],
+                        expected_revision=account["revision"],
+                        expected_generation=snapshot["generation"],tokens=renewed,session=tx))
                 credentials=self._tx(lambda tx:self._connections().credentials_for_worker(
                     tenant_id=tenant_id,connection_id=account["connection_id"],
                     expected_revision=account["revision"],session=tx))
@@ -230,7 +249,7 @@ class InterviewCalendarEventWorker:
                     or final_window.end_utc!=window.end_utc):
                     verified=None
         except (CalendarWorkerError,CalendarProviderError,
-                CalendarConnectionError,CalendarEventError):
+                CalendarConnectionError,CalendarEventError,CalendarOAuthError):
             # The exact failure is only reported to privileged operations.
             # The persisted public state remains UNCERTAIN, never green.
             pass
@@ -243,7 +262,7 @@ class InterviewCalendarEventWorker:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_event_worker.py
-# VERSION: v1.1.0-HR21-CONFIRMED-SOURCE-WORKER
+# VERSION: v1.2.0-HR21-GOOGLE-WORKER-RENEWAL
 # AUTHORITY BOUNDARY: Privileged source and independent IAM, no public route.
 # TENANT POSTURE: Exact source tenant, panel accounts and provider connections.
 # FAIL-CLOSED POSTURE: Uncertain writes never become provider-verified bookings.
