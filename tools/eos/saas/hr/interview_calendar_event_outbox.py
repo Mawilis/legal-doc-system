@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview calendar event outbox and provider custody.
-VERSION: v1.2.0-HR21-WORKER-IDENTITY-AUDIT
+VERSION: v1.3.0-HR21-GOOGLE-CREATE-ONLY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Separate audited EOS interview scheduling authority from uncertain
     third-party calendar writes through replay-safe durable worker leases.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: interview_session_router source, protected calendar
     connection registry, calendar provider worker, invitation outbox.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR21-WORKER-IDENTITY-AUDIT records the exact assumed worker identity on the exclusive lease and immutable audit event without exposing credentials or claiming invitation delivery.
+CHANGELOG: v1.3.0-HR21-GOOGLE-CREATE-ONLY records the exact assumed worker identity on the exclusive lease and immutable audit event without exposing credentials or claiming invitation delivery.
 HISTORICAL CHANGELOG: v1.0.0-HR21-PROVIDER-EXECUTION-OUTBOX introduces idempotent
     event intents, immutable tenant-scoped transitions, exclusive worker leases,
     exact provider readback and UNCERTAIN reconciliation boundary.
@@ -303,7 +303,7 @@ class InterviewCalendarEventOutbox:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_calendar_event_outbox.py
-# VERSION: v1.2.0-HR21-WORKER-IDENTITY-AUDIT
+# VERSION: v1.3.0-HR21-GOOGLE-CREATE-ONLY
 # AUTHORITY BOUNDARY: Queue and worker claims require separately authenticated EOS.
 # TENANT POSTURE: Exact-tenant replay, job read, lease and audited result.
 # FAIL-CLOSED POSTURE: QUEUED/UNCERTAIN never imply provider acceptance.
