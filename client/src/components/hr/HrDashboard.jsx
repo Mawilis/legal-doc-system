@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.7-SCREENING-DOCUMENT-STATUS uses opt-in sentence-case amber document status, preserving existing verified evidence bytes.
+ * CHANGELOG: v4.81.8-SCREENING-ROLE-PROJECTION reads the approved requisition location from the canonical job-openings projection rather than the unprojected API property.
+ * HISTORICAL CHANGELOG: v4.81.7-SCREENING-DOCUMENT-STATUS uses opt-in sentence-case amber document status, preserving existing verified evidence bytes.
  * HISTORICAL CHANGELOG: v4.81.6-SCREENING-VERIFIED-STATE renders verified custody independently of the deliberately cleared local file, suppresses obsolete upload controls and clarifies screening report recommendation without changing EOS authority.
  * HISTORICAL CHANGELOG: v4.81.5-SCREENING-COMPACT-ACTIONS normalizes screening evidence action sizing, visual hierarchy, keyboard focus and coarse-pointer targets without changing PDF or custody commands.
  * HISTORICAL CHANGELOG: v4.81.4-SCREENING-PDF-PREVIEW adds scope-bound local PDF preview before upload and compact independent preparation, custody and decision statuses; verified EOS PDF readback and stage gates remain unchanged.
@@ -36,7 +37,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.7-SCREENING-DOCUMENT-STATUS
+ * VERSION: v4.81.8-SCREENING-ROLE-PROJECTION
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
@@ -4000,7 +4001,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         ],
         sections:[
           {title:'Approved role and assessment scope',
-           text:'Position: '+(role.title||'')+'. Employment type: '+(role.employment_type||'Not specified by EOS')+'. Location: '+(role.work_location||'Not specified by EOS')+'. Detailed competency thresholds are not represented as approved unless verified from their own governed source.'},
+           text:'Position: '+(role.title||'')+'. Employment type: '+(role.employment_type||'Not specified by EOS')+'. Location: '+(role.location||'Not specified by EOS')+'. Detailed competency thresholds are not represented as approved unless verified from their own governed source.'},
           {title:'Evidence findings and provisional role fit',
            text:'Materials: '+source+'. Review status: '+(roleFit==='MEETS'?'Provisional criteria match':roleFit==='PARTIAL'?'Partial match, further checks required':'Criteria not yet established')+'. Recorded findings: '+notes},
           {title:'Gaps and outstanding verification',
@@ -8592,7 +8593,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.7-SCREENING-DOCUMENT-STATUS
+ * VERSION: v4.81.8-SCREENING-ROLE-PROJECTION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
