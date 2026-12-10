@@ -48,9 +48,13 @@ def _ident(value: Any, label: str) -> str:
     return value
 
 
-def _utc(value: Any, label: str) -> datetime:
-    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
+def _utc(value: Any, label: str, *, persisted: bool = False) -> datetime:
+    if not isinstance(value, datetime):
         raise CandidateEnrollmentPolicyError("CANDIDATE_ENROLLMENT_POLICY_" + label + "_INVALID")
+    if value.tzinfo is None or value.utcoffset() is None:
+        if not persisted:
+            raise CandidateEnrollmentPolicyError("CANDIDATE_ENROLLMENT_POLICY_" + label + "_INVALID")
+        value = value.replace(tzinfo=timezone.utc)
     return value.astimezone(timezone.utc)
 
 
@@ -161,7 +165,7 @@ class CandidateEnrollmentPolicyRegistry:
             raise CandidateEnrollmentPolicyConflict("CANDIDATE_ENROLLMENT_POLICY_MAKER_CHECKER_REQUIRED")
         now = datetime.now(timezone.utc)
         if decision == "APPROVE":
-            start, end = _utc(pending["valid_from"], "VALID_FROM"), _utc(pending["valid_until"], "VALID_UNTIL")
+            start, end = _utc(pending["valid_from"], "VALID_FROM", persisted=True), _utc(pending["valid_until"], "VALID_UNTIL", persisted=True)
             if not start <= now < end:
                 raise CandidateEnrollmentPolicyConflict("CANDIDATE_ENROLLMENT_POLICY_WINDOW_EXPIRED")
             active = {
@@ -198,12 +202,12 @@ class CandidateEnrollmentPolicyRegistry:
             raise CandidateEnrollmentPolicyError("CANDIDATE_ENROLLMENT_POLICY_NOT_APPROVED")
         instant = _utc(now or datetime.now(timezone.utc), "CLOCK")
         active = row["active"]
-        if not _utc(active["valid_from"], "VALID_FROM") <= instant < _utc(active["valid_until"], "VALID_UNTIL"):
+        if not _utc(active["valid_from"], "VALID_FROM", persisted=True) <= instant < _utc(active["valid_until"], "VALID_UNTIL", persisted=True):
             raise CandidateEnrollmentPolicyError("CANDIDATE_ENROLLMENT_POLICY_NOT_CURRENT")
         return {
             "tenant_id": tenant, "revision": row["revision"],
             "max_validity_days": active["max_validity_days"],
-            "policy_valid_until": _utc(active["valid_until"], "VALID_UNTIL"),
+            "policy_valid_until": _utc(active["valid_until"], "VALID_UNTIL", persisted=True),
             "approved_by_principal_id": active["checker_principal_id"],
         }
 
