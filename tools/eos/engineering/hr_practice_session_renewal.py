@@ -123,12 +123,14 @@ def renew_session(
             raise RenewalDenied("HR_PRACTICE_SESSION_ISSUANCE_INVALID")
         session.commit_transaction()
         return token
+    except RenewalDenied:
+        if bool(getattr(session, "in_transaction", False)):
+            session.abort_transaction()
+        raise
     except Exception:
         if bool(getattr(session, "in_transaction", False)):
             session.abort_transaction()
-        if isinstance(_, RenewalDenied):
-            pass
-        raise
+        raise RenewalDenied("HR_PRACTICE_SESSION_RENEWAL_FAILED") from None
     finally:
         session.end_session()
 
