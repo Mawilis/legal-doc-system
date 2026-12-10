@@ -226,6 +226,16 @@ def provision_candidate_principal(
         or initial_status_evidence.target_status is not PrincipalStatus.SUSPENDED
     ):
         raise CandidatePrincipalActivationError("CANDIDATE_INITIAL_SUSPENDED_AUTHORITY_REQUIRED")
+    try:
+        existing_email_credential = PrincipalCredentialRepository.get_by_email(
+            email, credential_collection, session=session,
+        )
+    except PrincipalCredentialNotFoundError:
+        existing_email_credential = None
+    except PrincipalCredentialRepositoryError as error:
+        raise CandidatePrincipalActivationError("CANDIDATE_EMAIL_UNIQUENESS_SOURCE_UNAVAILABLE") from error
+    if existing_email_credential is not None and existing_email_credential.principal_id != principal:
+        raise CandidatePrincipalActivationError("CANDIDATE_EMAIL_ALREADY_BOUND_TO_ANOTHER_PRINCIPAL")
     if enrollment_registry is None or capacity_authority is None:
         raise CandidatePrincipalActivationError("CANDIDATE_ENROLLMENT_OR_CAPACITY_AUTHORITY_REQUIRED")
     try:
