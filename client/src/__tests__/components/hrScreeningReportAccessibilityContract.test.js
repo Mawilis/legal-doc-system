@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR Screening Report Accessibility Anti-Regression Contract
- * VERSION: v1.1.3-SCREENING-READINESS-CONTRACT
+ * VERSION: v1.1.4-SCREENING-PDF-PREVIEW-CONTRACT
  * AUTHORITY: WILSY OS frontend release checks
  * EPITOME: Prevent white-on-light report heading, uppercase help, and manual candidate-name regression.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, protected-name EOS reader and shared design system.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.1.3-SCREENING-READINESS-CONTRACT verifies explicit report blockers, live counts and unchanged custody/identity thresholds.
+ * CHANGELOG: v1.1.4-SCREENING-PDF-PREVIEW-CONTRACT guards local draft preview scope and independently displayed EOS custody/decision status without replacing verified PDF readback.
+ * HISTORICAL CHANGELOG: v1.1.3-SCREENING-READINESS-CONTRACT verifies explicit report blockers, live counts and unchanged custody/identity thresholds.
  * HISTORICAL CHANGELOG: v1.1.2-SCREENING-INTRINSIC-LAYOUT-CONTRACT checks the current nonshrinking screening form, intrinsic role summary and radio dimensions independently of declaration order while retaining compact typography and source identity gates.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Source-only checks; no candidate information or live requests.
@@ -90,6 +91,25 @@ describe('screening report UX and protected identity anti-regressions', () => {
     expect(source).toContain('outstanding.length<10 || notes.length<60');
   });
 
+  it('exposes local preview separately from verified EOS readback and preserves mixed status', () => {
+    const preview = source.slice(source.indexOf('const previewGeneratedScreeningAssessment ='), source.indexOf('const viewVerifiedScreeningAssessment ='));
+    expect(preview).toContain('tenantScopeKeyRef.current!==scope');
+    expect(preview).toContain('selection.scopeKey!==scope');
+    expect(preview).toContain('selection.candidateId!==hiringCommand.item?.candidate_id');
+    expect(preview).toContain("selection.status!=='SELECTED'");
+    expect(preview).toContain("selection.file?.type!=='application/pdf'");
+    expect(preview).toContain('createObjectURL(selection.file)');
+    expect(preview).not.toContain('hrService.');
+    expect(source).toContain('Preview PDF</button>');
+    expect(source).toContain('View assessment</button>');
+    expect(source).toContain('data-tone="success">Assessment generated');
+    expect(source).toContain('data-tone="attention">EOS evidence verification required');
+    expect(source).toContain('data-tone="attention">Screening decision pending');
+    expect(source).toContain('data-tone="progress">EOS evidence verification in progress');
+    expect(source).toContain('data-tone="danger">EOS evidence verification not confirmed');
+    expect(source).not.toContain('Next: select Upload and verify evidence. The candidate remains in Screening');
+  });
+
   it('retains source-verified evidence and separate authorization', () => {
     expect(source).toContain('View assessment</button>');
     expect(source).toContain("candidateEvidenceState.status==='VERIFIED'");
@@ -98,7 +118,7 @@ describe('screening report UX and protected identity anti-regressions', () => {
 });
 
 // ARTIFACT: client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
-// VERSION: v1.1.3-SCREENING-READINESS-CONTRACT
+// VERSION: v1.1.4-SCREENING-PDF-PREVIEW-CONTRACT
 // AUTHORITY BOUNDARY: Static UX contract only; browser contrast acceptance is separate.
 // TENANT POSTURE: No synthetic or real PII projected.
 // FAIL-CLOSED POSTURE: Heading and identity regressions fail the build gate.
