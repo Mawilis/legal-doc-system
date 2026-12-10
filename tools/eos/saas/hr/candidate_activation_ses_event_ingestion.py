@@ -80,7 +80,7 @@ def ingest_verified_candidate_activation_ses_event(*,event:Mapping[str,Any],
         raise CandidateActivationSesEventError("CANDIDATE_ACTIVATION_SES_EVENT_PROVIDER_MISMATCH")
     source=mail.get("source")
     destinations=mail.get("destination")
-    if not isinstance(source,str) or not isinstance(destinations,list) or not destinations:
+    if not isinstance(source,str) or not isinstance(destinations,list) or len(destinations)!=1:
         raise CandidateActivationSesEventError("CANDIDATE_ACTIVATION_SES_EVENT_ADDRESS_SOURCE_MISSING")
     sender_digest=sha3_512(source.strip().lower().encode()).hexdigest()
     destination_digests={sha3_512(value.strip().lower().encode()).hexdigest()
