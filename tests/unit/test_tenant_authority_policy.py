@@ -1094,7 +1094,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
         "platform_employer_corporate_evidence_upload": "platform_employer:corporate_evidence:upload",
         "platform_employer_corporate_evidence_review": "platform_employer:corporate_evidence:review",
     }
-    assert len(expected) == 29
+    assert len(expected) == 28
     assert set(expected) == set(PLATFORM_EMPLOYER_OPERATIONS)
     for operation, permission in expected.items():
         assert BUSINESS_ROLE_OPERATION_PERMISSIONS[operation] == permission
