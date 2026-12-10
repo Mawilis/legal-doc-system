@@ -34,6 +34,8 @@ from tools.eos.auth.tenant_membership_repository import TenantMembershipReposito
 from tools.eos.auth.tenant_membership import TenantMembershipStatus
 from tools.eos.auth.role_assignment import RoleAssignmentAuthority, RoleAssignmentStatus
 from tools.eos.auth.role_assignment_repository import RoleAssignmentRepository
+from tools.eos.auth.tenant_business_role import TenantBusinessRoleAuthority, TenantBusinessRoleStatus
+from tools.eos.auth.tenant_business_role_repository import TenantBusinessRoleRepository
 from tools.eos.saas.hr.candidate_enrollment_registry import CandidateEnrollmentRegistry
 from tools.eos.workforce.service.employee_identity_signature_verifier import verify_employee_identity_attestation, EmployeeIdentityProofDenied
 from tools.eos.workforce.service.identity_issuer_accreditation_currentness import require_current_identity_issuer_accreditation, IdentityIssuerAccreditationDenied
@@ -69,6 +71,7 @@ def ensure_indexes(database: Any) -> None:
     database[EVENTS].create_index([("tenant_id",ASCENDING),("candidate_id",ASCENDING)],unique=True,name="uq_employee_admission_candidate")
     database[EMPLOYEE_BINDINGS].create_index([("tenant_id",ASCENDING),("employee_id",ASCENDING)],unique=True,name="uq_employee_binding_tenant_employee")
     database[EMPLOYEE_BINDINGS].create_index([("tenant_id",ASCENDING),("principal_id",ASCENDING)],unique=True,name="uq_employee_binding_tenant_principal")
+    TenantBusinessRoleRepository.ensure_multi_capacity_indexes(database)
 
 def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
     headcount_registry: HeadcountRequisitionRegistry, capacity_authority: Any,
@@ -241,6 +244,18 @@ def admit_employee(*, database: Any, hiring_registry: HiringLifecycleRegistry,
             status=RoleAssignmentStatus.ACTIVE,revision=0),
             collection=database["role_assignments"],session=session)
     except Exception as error: raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_EMPLOYEE_ROLE_ISSUANCE_FAILED") from error
+    # The tenant_employee business-role fact is a separate, non-authorizing
+    # canonical IAM fact. Persist it in the multi-capacity authority so the
+    # candidate role can coexist without overwriting another tenant capacity.
+    try:
+        TenantBusinessRoleRepository.record_capacity_revision(
+            TenantBusinessRoleAuthority(
+                principal_id=principal_id,tenant_id=tenant,business_role="tenant_employee",
+                status=TenantBusinessRoleStatus.ACTIVE,revision=0,
+                effective_at=instant,revoked_at=None),
+            expected_revision=None,database=database,session=session)
+    except Exception as error:
+        raise EmployeeAdmissionError("EMPLOYEE_ADMISSION_TENANT_EMPLOYEE_BUSINESS_ROLE_ISSUANCE_FAILED") from error
     try:
         capacity_authority.release_candidate_capacity(tenant_id=tenant,candidate_id=offer.candidate_id,
             principal_id=principal_id,employee_id=employee_id,session=session)
