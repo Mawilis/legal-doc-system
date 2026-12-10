@@ -198,7 +198,7 @@ def test_child_session_renewal_uses_exact_child_eos_process_environment(monkeypa
         "WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE": str(descriptor_path),
         "WILSY_ENGINEERING_MANAGED_HR": "1",
         "WILSY_ENGINEERING_TEST_MODE": "isolated",
-        "WILSY_ENV": "test", "ENV": "test",
+        "WILSY_ENV": "test", "ENV": "development",
         "WILSY_ENGINEERING_SOURCE_REVISION": revision,
         "WILSY_JWT_SECRET": "synthetic-child-secret",
         "AWS_EC2_METADATA_DISABLED": "true",
@@ -308,6 +308,58 @@ def test_bridge_restart_reattaches_existing_company_without_start_or_stop(monkey
         practice.stop()
     assert stop.value.status_code == 409
 
+
+
+def test_bridge_reattaches_existing_practice_descriptor_under_child_development_mode(monkeypatch, tmp_path):
+    revision = "b" * 40
+    tenant = "browser-tenant-" + "c" * 32
+    descriptor_path = tmp_path / "wilsy-hr-practice-live.json"
+    descriptor = {
+        "schema":"WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1",
+        "scope":"DISPOSABLE_HR_BUSINESS_ONLY", "source_revision":revision,
+        "protected_identity_route_verified":True, "production_certified":False,
+        "screening_entry":{"candidate_id":"CND-"+"A"*32,"requisition_id":"REQ-"+"B"*24,
+            "stage":"SCREENING","revision":2,"application_evidence_verified":True,
+            "protected_identity_verified":True,"screening_decision_recorded":False},
+        "origin":"http://127.0.0.1:65433", "tenant_id":tenant,
+        "actors":{role:{"access_token":"x"*80+role,"principal_id":role}
+                  for role in bridge.ROLES},
+    }
+    descriptor_path.write_text(json.dumps(descriptor), encoding="utf-8")
+    descriptor_path.chmod(0o600)
+    environment = {
+        "WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE":str(descriptor_path),
+        "WILSY_ENGINEERING_MANAGED_HR":"1",
+        "WILSY_ENGINEERING_TEST_MODE":"isolated",
+        "WILSY_ENV":"test", "ENV":"development",
+        "WILSY_ENGINEERING_SOURCE_REVISION":revision,
+        "WILSY_JWT_SECRET":"synthetic-child-secret",
+        "AWS_EC2_METADATA_DISABLED":"true",
+        "AWS_SHARED_CREDENTIALS_FILE":os.devnull,
+        "AWS_CONFIG_FILE":os.devnull,
+        "MONGODB_URI":"mongodb://127.0.0.1:27019/wilsy_l8_8m_r3_engineering_"+"d"*20,
+    }
+    class ChildProcess:
+        def cmdline(self):
+            return ["python","-m","uvicorn","tools.eos.api.server:app","--port","55555"]
+        def environ(self): return environment
+    monkeypatch.setitem(sys.modules,"psutil",SimpleNamespace(
+        process_iter=lambda:[ChildProcess()],
+        NoSuchProcess=type("NoSuchProcess",(Exception,),{}),
+        AccessDenied=type("AccessDenied",(Exception,),{}),
+    ))
+    monkeypatch.setattr(bridge.tempfile,"gettempdir",lambda:str(tmp_path))
+    class Response:
+        status=200
+        def __enter__(self): return self
+        def __exit__(self,*args): return False
+    monkeypatch.setattr(bridge,"urlopen",lambda *args,**kwargs:Response())
+
+    recovered = bridge._recoverable_practice_descriptor()
+    assert recovered is not None
+    assert recovered[0] == descriptor_path
+    assert recovered[1]["tenant_id"] == tenant
+    assert recovered[1]["source_revision"] == revision
 
 # ARTIFACT: tests/unit/test_hr_hq_durable_practice_bridge.py
 # VERSION: v1.4.0-CHILD-DATABASE-SESSION-RENEWAL-CERT
