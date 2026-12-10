@@ -10,10 +10,10 @@ COMPLIANCE: POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No real identity documents, principals, issuers or secrets.
 TENANT BOUNDARY: Synthetic exact tenant/candidate/profile/principal.
 AUTHORITY BOUNDARY: Verifier only; no account or IAM writes.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution authority is exercised by this test.
 FINANCIAL EXECUTION AUTHORITY: None.
 """
 from __future__ import annotations
-
 from datetime import datetime, timedelta, timezone
 import base64
 import hashlib
