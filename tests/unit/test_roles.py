@@ -210,6 +210,8 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
         "platform_employer:organization:decide": {"HR_DIRECTOR"},
         "platform_employer:headcount_requisition:decide": {"HR_DIRECTOR", "TENANT_OWNER"},
         "platform_employer:hiring_candidate:read": {"HR_MANAGER", "HR_DIRECTOR"},
+        "platform_employer:interview_calendar:read": {"HR_MANAGER", "HR_DIRECTOR"},
+        "platform_employer:interview_calendar:manage": {"HR_MANAGER"},
         "platform_employer:hiring_candidate:profile_read": {"HR_MANAGER", "HR_DIRECTOR"},
         "platform_employer:hiring_candidate:create": {"HR_MANAGER"},
         "platform_employer:hiring_candidate:transition": {"HR_MANAGER"},
@@ -226,7 +228,7 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
         "platform_employer:corporate_evidence:upload": {"TENANT_OWNER"},
         "platform_employer:corporate_evidence:review": {"PLATFORM_CORPORATE_EVIDENCE_REVIEWER"},
     }
-    assert len(expected_roles) == 24
+    assert len(expected_roles) == 26
     for permission, expected in expected_roles.items():
         assert set(get_roles_granting_permission(permission)) == expected
         for role, grants in ROLE_PERMISSIONS_MAP.items():
@@ -237,6 +239,8 @@ def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     assert set(get_roles_granting_permission("hr:organization:read")) == {"HR_MANAGER", "HR_DIRECTOR"}
     assert set(get_roles_granting_permission("hr:organization:create")) == {"HR_MANAGER", "HR_DIRECTOR"}
     assert set(get_roles_granting_permission("hr:organization:decide")) == {"HR_DIRECTOR"}
+    assert set(get_roles_granting_permission("hr:interview_calendar:read")) == {"HR_MANAGER", "HR_DIRECTOR"}
+    assert set(get_roles_granting_permission("hr:interview_calendar:manage")) == {"HR_MANAGER"}
     assert "TENANT_OWNER" not in get_roles_granting_permission("hr:organization:decide")
     assert get_roles_granting_permission("platform_employer:hiring_offer:accept") == ()
 
