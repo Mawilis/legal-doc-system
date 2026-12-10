@@ -69,6 +69,7 @@ def test_real_mongo_calendar_event_replay_worker_proof_and_cross_tenant():
         claimed=tx(lambda s:registry.claim(
             tenant_id="TENANT-A",job_id=queued["job_id"],session=s))
         assert claimed["status"]=="IN_FLIGHT" and claimed["lease_id"]
+        assert records.find_one({"tenant_id":"TENANT-A","job_id":queued["job_id"]})["worker_id"]=="calendar-worker-A"
         with pytest.raises(CalendarEventConflict,match="NOT_CLAIMABLE"):
             tx(lambda s:registry.claim(
                 tenant_id="TENANT-A",job_id=queued["job_id"],session=s))
