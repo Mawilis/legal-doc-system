@@ -1,6 +1,17 @@
 # WILSY OS — Candidate-to-Employee Production Integration Map
 
-**Version:** v1.0.0-HR-CANDIDATE-TO-EMPLOYEE-INTEGRATION-MAP  
+**TITLE:** WILSY OS candidate-to-employee production integration architecture map  
+**AUTHORITY:** Architecture and engineering sequencing only; no runtime IAM or provider authority.  
+**EPITOME:** Trace candidate identity, principal activation, provider execution, offer acceptance and employee admission gates.  
+**ABSOLUTE CANONICAL PATH:** /Users/wilsonkhanyezi/legal-doc-system/docs/architecture/hr-candidate-to-employee-production-integration-map.md  
+**COLLABORATION / OWNERSHIP:** EOS HR, Global Principal IAM, identity trust, provider operations and workforce admission.  
+**CERTIFICATION / UPDATE DATE:** 2026-12-10.  
+**CHANGELOG:** v1.0.1 adds sovereign governance metadata and records exact integration boundaries and external evidence gates.  
+**COMPLIANCE:** POPIA section 19; GDPR Article 32.  
+**SECURITY / PRIVACY POSTURE:** Fail-closed source map; no identity documents, credentials, tokens or synthetic production claims.  
+**FINANCIAL AUTHORITY BOUNDARY:** No financial execution authority is exercised by this document.
+
+**Version:** v1.0.1-HR-CANDIDATE-TO-EMPLOYEE-INTEGRATION-MAP  
 **Date:** 2026-12-10  
 **Status:** Engineering integration map; not a production-readiness certificate.  
 **Branch:** `eos/hr-enrollment-lifecycle-hardening-20261210`  
@@ -70,7 +81,7 @@ Keep PR #501 a draft and all production-facing gates fail-closed until the exact
 
 <!--
 ARTIFACT: docs/architecture/hr-candidate-to-employee-production-integration-map.md
-VERSION: v1.0.0-HR-CANDIDATE-TO-EMPLOYEE-INTEGRATION-MAP
+VERSION: v1.0.1-HR-CANDIDATE-TO-EMPLOYEE-INTEGRATION-MAP
 AUTHORITY BOUNDARY: Architecture and release sequencing only; execution remains in source-owned EOS authorities.
 TENANT POSTURE: Exact tenant, principal and source boundaries remain mandatory.
 FAIL-CLOSED POSTURE: No synthetic evidence substitutes for live issuer, provider, signature or admission proof.
