@@ -282,7 +282,7 @@ def _user_calls(collection: _RecordingCollection, operation: str) -> list[dict[s
 
 
 def test_public_api_signatures_and_certificate_version() -> None:
-    assert auth_registry_module.VERSION == 'v1.17.0-COMBINED-LEGACY-IDENTITY-READ'
+    assert auth_registry_module.VERSION == 'v1.18.0-EXACT-TENANT-PRINCIPAL-NAME'
     assert list(inspect.signature(AuthRegistry.register_user).parameters) == [
         "self", "email", "password", "firstName", "lastName", "role", "tenantId", "session"
     ]
