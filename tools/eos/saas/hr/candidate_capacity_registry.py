@@ -3,6 +3,7 @@ VERSION: v1.0.0-CANDIDATE-CAPACITY-RESERVATIONS
 AUTHORITY: Tenant candidate-portal capacity; separate from employee headcount.
 EPITOME: Maker/checker-approved candidate seat limits and transaction-bound reservation/release.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_capacity_registry.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
 CHANGELOG: Establishes independent candidate seat policy and atomic tenant reservation ledger.
 COMPLIANCE: POPIA section 19; GDPR Article 32.
