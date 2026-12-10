@@ -55,6 +55,9 @@ class Current:
             if isinstance(condition, dict) and "$nin" in condition:
                 if self.row.get(key) in condition["$nin"]:
                     return None
+            if isinstance(condition, dict) and "$gt" in condition:
+                if self.row.get(key) is None or self.row[key] <= condition["$gt"]:
+                    return None
         self.row.update(update.get("$set", {}))
         self.row["revision"] += update.get("$inc", {}).get("revision", 0)
         return dict(self.row)
@@ -85,6 +88,7 @@ def registry(state="PENDING"):
         "enrolled_by_principal_id": MAKER,
         "approved_by_principal_id": MAKER if state == "ACTIVE" else None,
         "revoked_at": None,
+        "valid_until": datetime.now(timezone.utc) + timedelta(days=10) if state == "ACTIVE" else None,
     }
     current, events = Current(row), Events()
     return CandidateEnrollmentRegistry(current, events), current, events
@@ -135,6 +139,8 @@ def test_renew_requires_distinct_checker_and_trusted_policy_bound():
     assert result["revision"] == 3
     assert result["state"] == "ACTIVE"
     assert current.query["approved_by_principal_id"] == {"$nin": [CHECKER, None]}
+    assert current.query["enrolled_by_principal_id"] == {"$nin": [CHECKER, None]}
+    assert current.query["valid_until"]["$gt"] < valid_until
     assert len(events.rows) == 1
     assert events.rows[0]["action"] == "RENEW"
     assert events.rows[0]["valid_until"] == valid_until.isoformat()
