@@ -125,7 +125,11 @@ class CandidateActivationSesDispatchWorker:
         with self.client.start_session() as session:
             session.with_transaction(lambda tx:outbox.mark_provider_accepted(
                 outbox_id=accepted["outbox_id"],tenant_id=accepted["tenant_id"],
-                worker_id=self.worker_id,provider_message_id=accepted["provider_message_id"],session=tx),
+                worker_id=self.worker_id,provider_message_id=accepted["provider_message_id"],
+                sender_sha3_512=accepted["sender_sha3_512"],
+                recipient_sha3_512=accepted["recipient_sha3_512"],
+                configuration_set=accepted["configuration_set"],aws_region=accepted["aws_region"],
+                session=tx),
                 read_concern=ReadConcern("snapshot"),write_concern=WriteConcern(w="majority",j=True),
                 read_preference=ReadPreference.PRIMARY)
         self.sqs.delete_message(QueueUrl=self.queue_url,ReceiptHandle=message["ReceiptHandle"])
