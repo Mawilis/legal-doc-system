@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR Screening Report Accessibility Anti-Regression Contract
- * VERSION: v1.1.4-SCREENING-PDF-PREVIEW-CONTRACT
+ * VERSION: v1.1.5-SCREENING-COMPACT-ACTIONS-CONTRACT
  * AUTHORITY: WILSY OS frontend release checks
  * EPITOME: Prevent white-on-light report heading, uppercase help, and manual candidate-name regression.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, protected-name EOS reader and shared design system.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: v1.1.4-SCREENING-PDF-PREVIEW-CONTRACT guards local draft preview scope and independently displayed EOS custody/decision status without replacing verified PDF readback.
+ * CHANGELOG: v1.1.5-SCREENING-COMPACT-ACTIONS-CONTRACT guards compact desktop evidence actions, touch targets and visible focus without changing verification.
+ * HISTORICAL CHANGELOG: v1.1.4-SCREENING-PDF-PREVIEW-CONTRACT guards local draft preview scope and independently displayed EOS custody/decision status without replacing verified PDF readback.
  * HISTORICAL CHANGELOG: v1.1.3-SCREENING-READINESS-CONTRACT verifies explicit report blockers, live counts and unchanged custody/identity thresholds.
  * HISTORICAL CHANGELOG: v1.1.2-SCREENING-INTRINSIC-LAYOUT-CONTRACT checks the current nonshrinking screening form, intrinsic role summary and radio dimensions independently of declaration order while retaining compact typography and source identity gates.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
@@ -110,6 +111,18 @@ describe('screening report UX and protected identity anti-regressions', () => {
     expect(source).not.toContain('Next: select Upload and verify evidence. The candidate remains in Screening');
   });
 
+  it('normalizes evidence action dimensions and retains touch and keyboard access', () => {
+    const compact=source.slice(source.indexOf('/* WILSY compact evidence action contract:'),source.indexOf('.wilsyScreeningDecision .screeningCustodyGuidance{'));
+    expect(compact).toContain('min-height:32px!important');
+    expect(compact).toContain('font-size:13px!important');
+    expect(compact).toContain('border-radius:6px!important');
+    expect(compact).toContain('min-width:0!important');
+    expect(compact).toContain('button:focus-visible{outline:2px solid');
+    expect(compact).toContain('@media(pointer:coarse)');
+    expect(compact).toContain('min-height:44px!important');
+    expect(compact).toContain('button:disabled{opacity:1!important');
+  });
+
   it('retains source-verified evidence and separate authorization', () => {
     expect(source).toContain('View assessment</button>');
     expect(source).toContain("candidateEvidenceState.status==='VERIFIED'");
@@ -118,7 +131,7 @@ describe('screening report UX and protected identity anti-regressions', () => {
 });
 
 // ARTIFACT: client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
-// VERSION: v1.1.4-SCREENING-PDF-PREVIEW-CONTRACT
+// VERSION: v1.1.5-SCREENING-COMPACT-ACTIONS-CONTRACT
 // AUTHORITY BOUNDARY: Static UX contract only; browser contrast acceptance is separate.
 // TENANT POSTURE: No synthetic or real PII projected.
 // FAIL-CLOSED POSTURE: Heading and identity regressions fail the build gate.
