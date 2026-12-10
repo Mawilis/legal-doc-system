@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Calendar Connection Enrollment
- * VERSION: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT
+ * VERSION: v1.1.0-GOOGLE-ONLY-CALENDAR-SESSION-CONTINUITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Operator-managed Google/Microsoft calendar consent with browser PKCE,
  *   independently authenticated EOS token custody and own-principal readback.
@@ -167,7 +167,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       <div style={{display:'grid',gap:3}}>
         <strong style={{fontSize:14,color:'#163654'}}>Interview calendars</strong>
         <span style={{fontSize:12,color:secondary}}>
-          Connect your own calendar to enable separately governed provider availability.
+          Connect your own Google Calendar to enable separately governed provider availability.
         </span>
       </div>
       <button type="button" onClick={reload} disabled={locked} style={button}>
@@ -178,7 +178,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       <button type="button" style={button} disabled={locked}
         onClick={()=>connect('GOOGLE')}>Connect Google Calendar</button>
       <button type="button" style={button} disabled={locked}
-        onClick={()=>connect('MICROSOFT')}>Connect Microsoft Outlook</button>
+        disabled>Microsoft Outlook (deferred)</button>
     </div>
     {view.status==='VERIFIED' && active.length===0 &&
       <p role="status" style={{fontSize:12,color:secondary}}>
