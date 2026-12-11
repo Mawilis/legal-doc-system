@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET
+ * VERSION: v1.20.0-DURABLE-MANAGED-HR-RESUME
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,7 +13,8 @@
  *   /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v1.20.0-DURABLE-MANAGED-HR-RESUME retains private fixture state and keys, reissues sessions on resume and never deletes managed HR data; separate ephemeral certification unchanged.
  * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
  * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
  * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET serves a temporary test-only same-window bootstrap on the isolated Vite origin, and retains the UUID-scoped EOS/Mongo HR company until the explicitly authorized Founder ends the managed session; independent authenticated browser preflights remain required.
@@ -68,7 +69,7 @@
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Tokens, credentials, full URIs, response bodies,
  *                             raw logs, and legal evidence are not emitted.
- * TENANT BOUNDARY: One UUID-isolated synthetic fixture database per run.
+ * TENANT BOUNDARY: Dedicated durable synthetic HR fixture or UUID-isolated transient certificate.
  * AUTHORITY BOUNDARY: Test orchestration only; EOS remains authoritative.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains exclusive.
  */
@@ -77,9 +78,9 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createConnection, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
-import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rename, rm, writeFile, lstat, chmod } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -102,8 +103,13 @@ const chrome = process.env.WILSY_BROWSER_EXECUTABLE
   || (process.platform === 'darwin'
     ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
     : '');
+const durableHr = managedHrPractice && !!managedDescriptor;
+if (durableHr && process.env.WILSY_ENGINEERING_DURABLE_HR !== '1') {
+  throw new Error('ENGINEERING_MANAGED_HR_DURABLE_STORAGE_REQUIRED');
+}
 const runDirectory = await mkdtemp(join(tmpdir(), 'wilsy-l8-8m-r3-'));
-const statePath = join(runDirectory, 'state.json');
+const durableDirectory = join(homedir(), '.wilsy-durable-hr-practice');
+const statePath = join(durableHr ? durableDirectory : runDirectory, 'state.json');
 const viteConfigPath = join(clientDirectory, '.wilsy-browser-cert-vite-' + process.pid + '.config.js');
 // Engineering must never reuse a stale browser certificate's fixed EOS port.
 const isolatedEngineering = process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated'
@@ -149,7 +155,39 @@ if (
 ) {
   throw new Error('BROWSER_CERT_DISPOSABLE_MONGO_TARGET_REQUIRED');
 }
-const secret = randomBytes(32).toString('hex');
+let durableKeys;
+let resumeDurable = false;
+if (durableHr) {
+  if (mongoTarget.hostname !== '127.0.0.1' || mongoTarget.port !== '27021'
+    || mongoDatabase !== 'wilsy_l8_8m_r3_engineering_7d3b9e4a0c62f815bd29'
+    || mongoTarget.searchParams.get('replicaSet') !== 'wilsyVendorCertRS') {
+    throw new Error('ENGINEERING_DURABLE_HR_TARGET_DENIED');
+  }
+  await mkdir(durableDirectory, { mode: 0o700, recursive: true });
+  const info = await lstat(durableDirectory);
+  if (!info.isDirectory() || info.isSymbolicLink() || info.uid !== process.getuid()
+    || (info.mode & 0o077) !== 0) throw new Error('ENGINEERING_DURABLE_DIRECTORY_UNTRUSTED');
+  const keyPath = join(durableDirectory, 'keys.json');
+  if (existsSync(keyPath)) {
+    const keyInfo = await lstat(keyPath);
+    if (!keyInfo.isFile() || keyInfo.isSymbolicLink() || keyInfo.uid !== process.getuid()
+      || (keyInfo.mode & 0o077) !== 0) throw new Error('ENGINEERING_DURABLE_KEYS_UNTRUSTED');
+    durableKeys = JSON.parse(await readFile(keyPath, 'utf8'));
+  } else {
+    if (existsSync(statePath)) throw new Error('ENGINEERING_DURABLE_KEYS_MISSING');
+    durableKeys = { jwt: randomBytes(32).toString('hex'), history: randomBytes(32).toString('base64') };
+    await writeFile(keyPath, JSON.stringify(durableKeys), { mode: 0o600, flag: 'wx' });
+  }
+  if (!/^[a-f0-9]{64}$/.test(durableKeys.jwt || '')
+    || !/^[A-Za-z0-9+/]{43}=$/.test(durableKeys.history || '')) throw new Error('ENGINEERING_DURABLE_KEYS_INVALID');
+  resumeDurable = existsSync(statePath);
+  if (resumeDurable) {
+    const stateInfo = await lstat(statePath);
+    if (!stateInfo.isFile() || stateInfo.isSymbolicLink() || stateInfo.uid !== process.getuid()
+      || (stateInfo.mode & 0o077) !== 0) throw new Error('ENGINEERING_DURABLE_STATE_UNTRUSTED');
+  }
+}
+const secret = durableKeys?.jwt || randomBytes(32).toString('hex');
 const environment = {
   ...process.env,
   BROWSER_CERT_MONGO_URI: mongoUri,
@@ -158,7 +196,7 @@ const environment = {
   WILSY_JWT_SECRET: secret,
   // Disposable fixture history must have its own AEAD key. Never borrow an
   // operator's real history key or expose this random value in test output.
-  WILSY_AI_HISTORY_KEY_B64: randomBytes(32).toString('base64'),
+  WILSY_AI_HISTORY_KEY_B64: durableKeys?.history || randomBytes(32).toString('base64'),
   WILSY_PLATFORM_WORKFORCE_SCOPE_ID: 'browser-cert-platform-workforce',
   ENV: 'development',
   WILSY_KENNEL_DB_TLS: '0',
@@ -660,7 +698,7 @@ try {
   setPhase('seed_attempt', 'uuid_scoped_synthetic_fixture');
   await runAndWait(
     python,
-    [fixture, 'seed', '--state', statePath],
+    [fixture, durableHr ? (resumeDurable ? 'resume-durable' : 'seed-durable') : 'seed', '--state', statePath],
     { stdio: ['ignore', 'pipe', 'pipe'] },
     'FIXTURE_SEED',
   );
@@ -719,7 +757,7 @@ try {
   let configuredVite = baseViteConfig
     .replaceAll('http://localhost:9095', eosBaseUrl)
     .replaceAll('http://127.0.0.1:9095', eosBaseUrl);
-  if (managedHrPractice) {
+  if (durableHr) {
     // This bootstrapping endpoint exists only in a throwaway Vite config, never
     // the normal or deployed frontend. Tokens arrive only via origin-checked
     // postMessage from the authenticated local Founder HQ.
@@ -826,7 +864,7 @@ if(window.parent===window){
     console.info('[BROWSER-CERT-DOCK-EVIDENCE] directory='
       + playwrightEnvironment.WILSY_DOCK_EVIDENCE_DIR);
   }
-  await runAndWait(
+  if (!resumeDurable) await runAndWait(
     playwright,
     ['test', '--config', 'tests/e2e/playwright.config.js', ...process.argv.slice(2)],
     { env: playwrightEnvironment, stdio: ['ignore', 'inherit', 'inherit'] },
@@ -854,14 +892,15 @@ if(window.parent===window){
   const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
     : dailySuite ? 'daily'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
-  await runAndWait(
+  if (!resumeDurable) await runAndWait(
     python,
     [scopeVerifier, '--state', statePath, '--scope', verificationScope],
     { env: playwrightEnvironment, stdio: ['ignore', 'pipe', 'pipe'] },
     'FIXTURE_VERIFY',
   );
-  console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
-  if (managedHrPractice) {
+  if (!resumeDurable) console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
+  else console.info('[ENGINEERING-HR-PRACTICE] existing fixture resumed; browser certificate not rerun');
+  if (durableHr) {
     if (!managedDescriptor.startsWith(join(tmpdir(), 'wilsy-hr-practice-'))
       || !managedDescriptor.endsWith('.json')
       || browserTestArguments.length !== 1
@@ -938,7 +977,9 @@ if(window.parent===window){
     console.error('[BROWSER-CERT-SHUTDOWN-FAILURE] ' + JSON.stringify(shutdownFailure));
   }
 
-  if (fixtureSeedStarted) {
+  if (durableHr) {
+    console.info('[BROWSER-CERT-CLEANUP] managed_fixture=retained');
+  } else if (fixtureSeedStarted) {
     setPhase('fixture_cleanup', 'owned_uuid_database_only');
     try {
       await runAndWait(
@@ -975,7 +1016,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET
+// VERSION: v1.20.0-DURABLE-MANAGED-HR-RESUME
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
