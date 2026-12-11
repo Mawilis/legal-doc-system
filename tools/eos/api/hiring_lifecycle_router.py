@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.26.0-HR21-CALENDAR-OAUTH-ROUTES
+VERSION: v2.26.1-DURABLE-ISOLATED-APPLICANT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
+  v2.26.1-DURABLE-ISOLATED-APPLICANT restores strictly isolated durable applicant custody; ordinary AWS KMS remains unchanged.
   v2.26.0-HR21-CALENDAR-OAUTH-ROUTES — Mounts independently authenticated own-principal calendar OAuth start, completion, status and revocation routes; no secret or provider truth shortcut.\n  HISTORICAL v2.25.0-HR20-CANDIDATE-EVENT-HISTORY-READ — Adds authenticated candidate-only immutable stage/activity metadata with no profile, snapshot or communications disclosure.
   HISTORICAL v2.24.0-HR20-CANDIDATE-AUTHORIZED-FILTERS — Exposes exact-scoped candidate identity, requisition and stage filters via the existing authorized Mongo read path.
   HISTORICAL v2.23.1-HR19-TESTABLE-COMPLETE-ROUND-ADMISSION — Isolates current candidate multi-round stage admission in a transaction-bound source verifier with explicit cross-tenant/unfinished-round tests.
@@ -523,14 +524,31 @@ def _project_my_work(
     return _transaction(read)
 
 
-def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
+def _profile_registry(database: Any, *, initialize_indexes: bool = True) -> ProtectedApplicantProfileRegistry:
     """Bind exact-tenant KMS-backed custody; never fall back to plaintext."""
     key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
     region = os.environ.get("AWS_REGION", "").strip()
-    if not key_id or not region:
-        raise HTTPException(status_code=503, detail="APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED")
+    isolated = os.environ.get("WILSY_HR_APPLICANT_KMS_PROVIDER") == "ISOLATED_AESGCM"
+    if isolated:
+        from tools.eos.engineering.isolated_applicant_kms import isolated_applicant_crypto_admitted
+        if not isolated_applicant_crypto_admitted():
+            raise HTTPException(status_code=503, detail="APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED")
+        from tools.eos.engineering.isolated_applicant_kms import (
+            IsolatedApplicantKms, IsolatedApplicantKeyError,
+        )
+        try:
+            kms = IsolatedApplicantKms.from_environment()
+        except IsolatedApplicantKeyError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        key_id = "WILSY-ISOLATED-HR-APPLICANT"
+    else:
+        if not key_id or not region:
+            raise HTTPException(status_code=503, detail="APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED")
+        try:
+            kms = boto3.client("kms", region_name=region)
+        except Exception as error:
+            raise HTTPException(status_code=503, detail="APPLICANT_PROFILE_DEPENDENCY_UNAVAILABLE") from error
     try:
-        kms = boto3.client("kms", region_name=region)
         profiles = database.get_collection(
             PROFILE_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
             read_concern=ReadConcern("majority"),
@@ -539,7 +557,8 @@ def _profile_registry(database: Any) -> ProtectedApplicantProfileRegistry:
             PROFILE_EVENT_COLLECTION, write_concern=WriteConcern(w="majority", j=True),
             read_concern=ReadConcern("majority"),
         )
-        ProtectedApplicantProfileRegistry.ensure_indexes(profiles, events)
+        if initialize_indexes:
+            ProtectedApplicantProfileRegistry.ensure_indexes(profiles, events)
         return ProtectedApplicantProfileRegistry(
             profiles, events, kms_client=kms, kms_key_id=key_id,
         )
@@ -573,7 +592,24 @@ async def applicant_profile_readiness(
     """Fail-closed capacity-authorized configuration preflight, not KMS proof."""
     key_id = os.environ.get("WILSY_HR_APPLICANT_KMS_KEY_ID", "").strip()
     region = os.environ.get("AWS_REGION", "").strip()
-    if not key_id or not region:
+    isolated_requested = os.environ.get("WILSY_HR_APPLICANT_KMS_PROVIDER") == "ISOLATED_AESGCM"
+    if isolated_requested:
+        from tools.eos.engineering.isolated_applicant_kms import isolated_applicant_crypto_admitted
+    if isolated_requested and not isolated_applicant_crypto_admitted():
+        return {
+            "state": "BLOCKED",
+            "reason": "APPLICANT_ISOLATED_ENCRYPTION_CONTEXT_DENIED",
+            "encryption_verified": False,
+        }
+    if isolated_requested:
+        from tools.eos.engineering.isolated_applicant_kms import (
+            read_isolated_applicant_key, IsolatedApplicantKeyError,
+        )
+        try:
+            read_isolated_applicant_key()
+        except IsolatedApplicantKeyError as error:
+            return {"state": "BLOCKED", "reason": str(error), "encryption_verified": False}
+    if not isolated_requested and (not key_id or not region):
         return {
             "state": "BLOCKED",
             "reason": "APPLICANT_PROFILE_KMS_CONFIGURATION_REQUIRED",
@@ -1840,7 +1876,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.26.0-HR21-CALENDAR-OAUTH-ROUTES
+# VERSION: v2.26.1-DURABLE-ISOLATED-APPLICANT
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
