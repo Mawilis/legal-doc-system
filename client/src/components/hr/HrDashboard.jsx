@@ -14,9 +14,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.14-SCREENING-DISCLOSURE
+ * VERSION: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION
  * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
+ * CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
+ * HISTORICAL CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
  * CHANGELOG: v4.72.13-APPLICANT-REGISTER-DENSITY uses available width for source application reference and date, compact actions and responsive wrapping.
  * CHANGELOG: v4.72.12-APPLICANT-ACTION-ALIGNMENT aligns actions to the row end with responsive wrapping and full-width expanded details.
  * CHANGELOG: v4.72.11-REQUISITION-APPLICANT-MANAGEMENT routes approved requisitions to exact server-filtered applicant management instead of repeated creation.
@@ -8014,7 +8015,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         {candidateEvidenceState.status==='VERIFIED'?'Verified':'Required'}
                       </span>
                     </div>
-                    <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
+                    {candidateEvidenceState.status!=='VERIFIED' && !candidateEvidenceState.file && <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
                       {hiringForm.target_stage==='SCREENING'
                         ? 'Attach the CV, application or qualifications used to open screening. This does not prove screening is complete.'
                         : hiringForm.target_stage==='INTERVIEW'
@@ -8024,17 +8025,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         : hiringForm.target_stage==='SELECTED'
                         ? 'Attach a completed reference-check report or documented role-related selection assessment.'
                         : 'Attach the withdrawal instruction or job-related decision record that supports closing the application.'}
-                    </p>
-                    <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
+                    </p>}
+                    {candidateEvidenceState.status!=='VERIFIED' && !candidateEvidenceState.file && <label><span>{hiringForm.target_stage==='SCREENING'?'Application document':hiringForm.target_stage==='INTERVIEW'?'Screening report or checklist':hiringForm.target_stage==='REFERENCE_CHECK'?'Completed interview assessment':hiringForm.target_stage==='SELECTED'?'Reference-check report':'Decision supporting document'} *</span>
                       <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
                         disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
                         onChange={selectCandidateEvidenceFile}/>
-                    </label>
+                    </label>}
                     {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
                     <div className="screeningEvidenceActions">
-                      <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
+                      {candidateEvidenceState.status!=='VERIFIED' && <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
                         onClick={()=>void verifyCandidateEvidence({upload:true})}>
-                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}</button>
+                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}</button>}
                       {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
                         onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
@@ -8272,7 +8273,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.14-SCREENING-DISCLOSURE
+ * VERSION: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
