@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.5.0-EXPLICIT-STANDALONE-HR-LAB
+# VERSION: v1.6.0-HR-PERSISTENT-STORAGE
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
-# CERTIFICATION / UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.5.0-EXPLICIT-STANDALONE-HR-LAB admits an explicit terminal-only separate HR practice lab with independent applicant and evidence keys, fresh UUID database, no HQ descriptor and disabled cloud credentials; original managed company remains untouched.
+# CERTIFICATION / UPDATE DATE: 2026-12-11
+# CHANGELOG: v1.6.0-HR-PERSISTENT-STORAGE uses a separately named per-database volume for interactive HR, retains it on shutdown, and refuses to start a second Docker workload. CI remains disposable.
+# HISTORICAL CHANGELOG: v1.5.0-EXPLICIT-STANDALONE-HR-LAB admits an explicit terminal-only separate HR practice lab with independent applicant and evidence keys, fresh UUID database, no HQ descriptor and disabled cloud credentials; original managed company remains untouched.
 # CHANGELOG: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT reads the exact Docker-published localhost port from this run's UUID Compose project, validates loopback and port bounds, and verifies the dedicated replica set before creating test fixtures. Does not modify other containers.
 # CHANGELOG: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB adds exact --interactive opt-in to open real authenticated WILSY Engineering in a disposable browser after source checks, retaining separate Mongo, Chromium and unconditional teardown.
 # CHANGELOG: v1.1.0-TARGETED-ENGINEERING-CHROMIUM-CERT adds same Mac/CI
@@ -77,11 +78,28 @@ command -v node >/dev/null || { echo "ENGINEERING_DENIED: Node missing" >&2; exi
 project="wilsy-browser-$("$python" -c 'import secrets; print(secrets.token_hex(5))')"
 database="wilsy_l8_8m_r3_engineering_$("$python" -c 'import secrets; print(secrets.token_hex(10))')"
 started=false
+durable=false
+if [[ "$managed" == true || "$standalone_hr" == true ]]; then
+  durable=true
+  # A fresh practice must never compete with an existing recovery database.
+  running="$(docker ps -q)"
+  [[ -z "$running" ]] || { echo "ENGINEERING_DENIED: Existing Docker workload; recover or explicitly stop it before creating practice" >&2; exit 2; }
+  volume="wilsy-hr-${database}"
+  if docker volume inspect "$volume" >/dev/null 2>&1; then
+    echo "ENGINEERING_DENIED: Practice volume already exists" >&2; exit 2
+  fi
+  docker volume create --label wilsy.purpose=durable-hr-practice --label "wilsy.database=$database" "$volume" >/dev/null
+  echo "ENGINEERING_HR_PERSISTENT_VOLUME=$volume"
+fi
 cleanup() {
   result=$?
   trap - EXIT INT TERM
   if [[ "$started" == true ]]; then
-    docker compose -p "$project" -f "$compose" down --remove-orphans >/dev/null 2>&1 || true
+    if [[ "$durable" == true ]]; then
+      docker stop "$project" >/dev/null || { echo "ENGINEERING_HR_STOP_FAILED" >&2; result=1; }
+    else
+      docker compose -p "$project" -f "$compose" down --remove-orphans >/dev/null 2>&1 || true
+    fi
   fi
   exit "$result"
 }
@@ -89,14 +107,30 @@ trap cleanup EXIT INT TERM
 
 cd "$repo"
 started=true
-docker compose -p "$project" -f "$compose" up -d --wait browser-mongo
-docker compose -p "$project" -f "$compose" exec -T browser-mongo \
-  mongosh --quiet --eval 'rs.initiate({_id:"wilsyVendorCertRS",members:[{_id:0,host:"127.0.0.1:27017"}]})' >/dev/null
+if [[ "$durable" == true ]]; then
+  docker run -d --name "$project" --restart=no --label wilsy.purpose=durable-hr-practice \
+    --label "wilsy.database=$database" --publish '127.0.0.1::27017' \
+    --mount "type=volume,source=$volume,target=/data/db" \
+    --security-opt no-new-privileges:true mongo:7.0.37 \
+    mongod --replSet wilsyVendorCertRS --bind_ip_all --port 27017 --wiredTigerCacheSizeGB 0.5 >/dev/null
+  mongo_exec() { docker exec "$project" "$@"; }
+else
+  docker compose -p "$project" -f "$compose" up -d --wait browser-mongo
+  mongo_exec() { docker compose -p "$project" -f "$compose" exec -T browser-mongo "$@"; }
+fi
+ping_ready=false
+for attempt in $(seq 1 40); do
+  if mongo_exec mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' 2>/dev/null | grep -qx 1; then
+    ping_ready=true; break
+  fi
+  sleep 1
+done
+[[ "$ping_ready" == true ]] || { echo "ENGINEERING_DENIED: Mongo ping unavailable" >&2; exit 1; }
+mongo_exec mongosh --quiet --eval 'rs.initiate({_id:"wilsyVendorCertRS",members:[{_id:0,host:"127.0.0.1:27017"}]})' >/dev/null
 
 ready=false
 for attempt in $(seq 1 40); do
-  if docker compose -p "$project" -f "$compose" exec -T browser-mongo \
-    mongosh --quiet --eval 'db.hello().isWritablePrimary' 2>/dev/null | grep -qx true; then
+  if mongo_exec mongosh --quiet --eval 'db.hello().isWritablePrimary' 2>/dev/null | grep -qx true; then
     ready=true; break
   fi
   sleep 1
@@ -104,7 +138,11 @@ done
 [[ "$ready" == true ]] || { echo "ENGINEERING_DENIED: Browser replica set unavailable" >&2; exit 1; }
 
 # Resolve the exact port owned by this Compose project; never guess or reuse 27020.
-published="$(docker compose -p "$project" -f "$compose" port browser-mongo 27017)"
+if [[ "$durable" == true ]]; then
+  published="$(docker port "$project" 27017/tcp)"
+else
+  published="$(docker compose -p "$project" -f "$compose" port browser-mongo 27017)"
+fi
 if [[ ! "$published" =~ ^127[.]0[.]0[.]1:([0-9]{4,5})$ ]]; then
   echo "ENGINEERING_DENIED: Browser Mongo is not published to an exact loopback port" >&2
   exit 2
@@ -217,9 +255,9 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.5.0-EXPLICIT-STANDALONE-HR-LAB
+# VERSION: v1.6.0-HR-PERSISTENT-STORAGE
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
-# TENANT POSTURE: Synthetic fixture and ephemeral Mongo only
+# TENANT POSTURE: Synthetic fixture only; interactive HR named volume retained, CI ephemeral
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
 # END OF WILSY OS SOVEREIGN ARTIFACT
