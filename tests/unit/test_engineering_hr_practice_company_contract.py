@@ -107,7 +107,8 @@ def test_durable_company_keeps_canonical_hq_selection_and_preflight():
     assert "Original company — preserve" in HQ
     assert "Durable HR company — new isolated records" in HQ
     assert "proof.nonce !== data.nonce" in HQ
-    assert "http://127.0.0.1:9095/api/engineering/local-tests/hr" in bridge
+    assert 'CANONICAL_ROOT = "http://127.0.0.1:9095/api/engineering/local-tests"' in bridge
+    assert 'CANONICAL = CANONICAL_ROOT + "/hr"' in bridge
     assert "canonical_owner(request)" in bridge
     assert "configuredVite.replace('open: true,', 'open: false,')" in RUNNER
     assert "identityResult.detail !== 'HIRING_CANDIDATE_NOT_FOUND'" in RUNNER
