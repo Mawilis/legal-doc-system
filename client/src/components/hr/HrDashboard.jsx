@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.5-HEADCOUNT-REVIEW-CLARITY
+ * VERSION: v4.72.6-HEADCOUNT-COMPACT-TABLE
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.6-HEADCOUNT-COMPACT-TABLE compacts headcount review presentation while preserving EOS decision authority.
  * CHANGELOG: v4.72.5-HEADCOUNT-REVIEW-CLARITY uses exact-tenant department labels, concise review guidance and hides unnecessary pagination.
  * CHANGELOG: v4.72.4-HEADCOUNT-EXACT-POSITION-ROUTE routes approved positions to the focused requisition editor; removes list controls while editing.
  * CHANGELOG: v4.72.2-ORGANIZATION-ON-DEMAND-CONTROLS collapses registry tools and filters without changing EOS commands; active filters remain disclosed and unverified totals are withheld.
@@ -4896,7 +4897,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     const sourceIdentity = item.id || item.employeeId || item.candidate_id || item.offer_id || item.requisition_id || 'record';
     const statusIndex = { employees: 4, candidates: 2, offers: 3, jobOpenings: 4 }[activeTab];
     return (rows[activeTab] || rows.employees).map((value, index) => <td
-      key={`${sourceIdentity}-${index}`} className="px-4 py-3 text-sm text-slate-800">
+      key={`${sourceIdentity}-${index}`} className="px-4 py-3 text-sm text-slate-800" style={activeTab==='jobOpenings'?{padding:'9px 10px',fontSize:13,lineHeight:1.4,overflowWrap:'anywhere',fontWeight:index===0?650:400}:undefined}>
       {index === statusIndex && typeof value === 'string'
         ? <span className={workStatusClasses(value)} style={statusPaint(value)}>{activeTab==='jobOpenings' ? value.replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase()) : value.replaceAll('_', ' ')}</span>
         : value ?? 'Unavailable'}
@@ -7301,7 +7302,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </div>
               </details>
             </section>}
-                        {activeTab === 'jobOpenings' && <div className="border-t border-slate-200 px-4 py-3">
+                        {activeTab === 'jobOpenings' && (headcountEditorActive || currentCapacity==='tenant_hr_manager') && <div className="px-4 py-2">
               <FounderHeadcountStart
                 tenantId={tenantId}
                 key={tenantScopeKey}
@@ -7328,16 +7329,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               && !offerCandidatesPageVerified && <p role="status" className="border-t border-slate-200 px-4 py-2 text-xs text-slate-700">No employment offers have been recorded for this employer. Nothing has been approved or sent.</p>}
             {!(headcountEditorActive && activeTab==='jobOpenings') && activeTab!=='offers' && isSourceConnected && isVerifiedReadState(shownState) && shownDataset.items.length > 0
               && <div className="overflow-x-auto" role="region" aria-label="Verified People records" tabIndex={0}>
-                <table className="w-full min-w-[680px] text-left text-sm">
+                <table className="w-full min-w-[680px] text-left text-sm" data-wilsy-people-table={activeTab} style={activeTab==='jobOpenings'?{tableLayout:'fixed',width:'100%',minWidth:700}:undefined}>
+                  {activeTab==='jobOpenings' && <colgroup>{[25,18,23,8,11,15].map((width,index)=><col key={index} style={{width:width+'%'}}/>)}</colgroup>}
                   <thead className="bg-slate-100 text-xs font-semibold text-slate-700"><tr>
-                    {activeTableColumns.map(column => <th key={column} className="px-4 py-3">{column}</th>)}
-                    <th className="px-4 py-3">{activeTab==='jobOpenings'?'Next action':'Authorized action'}</th>
+                    {activeTableColumns.map(column => <th scope="col" key={column} className="px-4 py-3" style={activeTab==='jobOpenings'?{padding:'8px 10px',fontSize:12}:undefined}>{column==='Requested seats'&&activeTab==='jobOpenings'?'Seats':column==='EOS Status'&&activeTab==='jobOpenings'?'Status':column}</th>)}
+                    <th scope="col" className="px-4 py-3" style={activeTab==='jobOpenings'?{padding:'8px 10px',fontSize:12}:undefined}>{activeTab==='jobOpenings'?'Next action':'Authorized action'}</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-200">
-                    {shownDataset.items.map((item, index) => <tr key={item.id || item.employeeId || item.candidate_id || item.offer_id || index}
+                    {(activeTab==='jobOpenings'?[...shownDataset.items].sort((a,b)=>Number(b.status==='SUBMITTED'&&b.current_principal_is_maker===false)-Number(a.status==='SUBMITTED'&&a.current_principal_is_maker===false)):shownDataset.items).map((item, index) => <tr key={item.id || item.employeeId || item.candidate_id || item.offer_id || index}
                       className="align-middle hover:bg-blue-50/40">
                       {renderRowCells(item)}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" style={activeTab==='jobOpenings'?{padding:'8px 10px'}:undefined}>
                         {activeTab === 'candidates' && ['APPLIED', 'SCREENING', 'INTERVIEW', 'REFERENCE_CHECK'].includes(item.stage)
                           ? <button type="button" disabled={hiringCommandState.status === 'PENDING'}
                             onClick={() => beginHiringCommand('candidateTransition', item)}
@@ -8232,7 +8234,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.5-HEADCOUNT-REVIEW-CLARITY
+ * VERSION: v4.72.6-HEADCOUNT-COMPACT-TABLE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
