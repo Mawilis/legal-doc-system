@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS
+VERSION: v1.10.0-PROTECT-POPULATED-PRACTICE
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,6 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
+CHANGELOG: v1.10.0-PROTECT-POPULATED-PRACTICE refuses seed and cleanup on populated HR practice databases containing recruitment or protected applicant records.
 CHANGELOG: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS enrolls separate HR Manager and HR Director synthetic users with canonical durable tenant business/IAM roles and independent active tenant workforce facts in the same UUID-disposable company. The real HR entitlement already exists; no applicant, employee offer or approval is faked.
 CHANGELOG: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY separates
            screening-only seed evidence from conflict reviews created by
@@ -877,6 +878,19 @@ def _seed_independent_module_entitlements(
     return activated
 
 
+def _assert_disposable_hr_data_absent(database: Any) -> None:
+    """Reject destructive fixture operations when durable HR records exist."""
+    for name in (
+        "wilsy_headcount_requisitions",
+        "wilsy_headcount_requisition_events",
+        "wilsy_hr_candidate_applications",
+        "wilsy_hr_protected_applicant_profiles",
+        "wilsy_hr_candidate_evidence_metadata",
+    ):
+        if database[name].find_one({}, {"_id": 1}) is not None:
+            raise RuntimeError("BROWSER_CERT_POPULATED_HR_DATABASE_PROTECTED")
+
+
 def seed(state_path: Path) -> None:
     uri = _uri()
     client = MongoClient(uri, serverSelectionTimeoutMS=5000, tz_aware=True)
@@ -885,6 +899,7 @@ def seed(state_path: Path) -> None:
         if hello.get("setName") != "wilsyVendorCertRS" or not hello.get("isWritablePrimary"):
             raise RuntimeError("BROWSER_CERT_MONGO_REPLICA_SET_NOT_WRITABLE")
         database = _owned_database(client)
+        _assert_disposable_hr_data_absent(database)
         connected, _ = kernel_db.connect_db(force_reconnect=True)
         if not connected or kernel_db.get_database() is None:
             raise RuntimeError("BROWSER_CERT_KERNEL_DATABASE_UNAVAILABLE")
@@ -1445,6 +1460,7 @@ def cleanup() -> None:
     client = MongoClient(uri, serverSelectionTimeoutMS=5000)
     try:
         database = _owned_database(client)
+        _assert_disposable_hr_data_absent(database)
         client.drop_database(database.name)
     finally:
         client.close()
@@ -1835,7 +1851,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY
+# VERSION: v1.10.0-PROTECT-POPULATED-PRACTICE
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
