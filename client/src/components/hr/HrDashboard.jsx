@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.7-HEADCOUNT-INTAKE-PRIMARY
+ * VERSION: v4.72.8-CANDIDATE-INTAKE-CONTEXT
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.8-CANDIDATE-INTAKE-CONTEXT carries verified requisition into compact intake; optional phone and custody details disclosed on demand.
  * CHANGELOG: v4.72.7-HEADCOUNT-INTAKE-PRIMARY keeps the approved headcount next action compact and prominent without changing navigation or authority.
  * CHANGELOG: v4.72.6-HEADCOUNT-COMPACT-TABLE compacts headcount review presentation while preserving EOS decision authority.
  * CHANGELOG: v4.72.5-HEADCOUNT-REVIEW-CLARITY uses exact-tenant department labels, concise review guidance and hides unnecessary pagination.
@@ -3807,6 +3808,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         detail:'Open Hiring and select a candidate linked to a currently approved requisition before preparing an offer.'});
       return;
     }
+    const linkedIntakeRole=kind==='candidateCreate'&&item ? datasets.jobOpenings.items.find(role=>role.id===item.id&&role.status==='APPROVED') : null;
+    if(kind==='candidateCreate' && item && !linkedIntakeRole) return;
     if(kind==='candidateCreate' && (!isVerifiedReadState(datasetReadStates.jobOpenings)
       || datasetReadStates.jobOpenings.revalidating
       || !datasets.jobOpenings.items.some(row=>row.status==='APPROVED'
@@ -3818,7 +3821,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       REFERENCE_CHECK: ['SELECTED', 'DECLINED', 'WITHDRAWN'],
     };
     const defaults = {
-      candidateCreate: { requisition_id: '', source: '', legal_given_name: '', legal_family_name: '', contact_email: '', contact_phone_country: 'ZA', contact_phone: '' },
+      candidateCreate: { requisition_id: linkedIntakeRole?.id || '', source: '', legal_given_name: '', legal_family_name: '', contact_email: '', contact_phone_country: 'ZA', contact_phone: '' },
       candidateScorecard: {
         expected_candidate_revision: item?.revision || 0,
         interview_id: '', expected_interview_revision: 0, plan_id:'',
@@ -7363,7 +7366,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                   admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
                                   requisition={item} onDecided={() => loadDashboard()} />
                             : activeTab === 'jobOpenings' && item.status === 'APPROVED'
-                              ? <button type="button" onClick={() => changeTab('candidates')}
+                              ? <button type="button" disabled={!canPrepareHiringCandidate || !hiringApprovedRoles.some(role=>role.id===item.id)} onClick={() => {changeTab('candidates');beginHiringCommand('candidateCreate',item);}}
                                 style={{backgroundColor:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',whiteSpace:'nowrap',fontSize:12,padding:'7px 10px',minHeight:36}} className="rounded-md border border-blue-800 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" aria-label="Open candidate intake">
                                 Candidate intake
                               </button>
@@ -7677,8 +7680,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyCandidateIntake label, .wilsyCandidateIntake label span, .wilsyCandidateIntake p,
           .wilsyCandidateIntake small {color:#17304f !important;-webkit-text-fill-color:#17304f !important;text-transform:none !important;letter-spacing:normal !important;}
           .wilsyCandidateIntake {background:#fff !important;color:#17304f !important;}
-          .wilsyCandidateIntake > header {padding:14px 21px !important;min-height:75px !important;}
-          .wilsyCandidateIntake > header h2 {display:block !important;color:#102744 !important;-webkit-text-fill-color:#102744 !important;font-size:22px !important;line-height:1.25 !important;font-weight:800 !important;opacity:1 !important;visibility:visible !important;margin:4px 0 0 !important;}
+          .wilsyCandidateIntake > header {padding:10px 18px !important;min-height:58px !important;}
+          .wilsyCandidateIntake > header h2 {display:block !important;color:#102744 !important;-webkit-text-fill-color:#102744 !important;font-size:18px !important;line-height:1.25 !important;font-weight:800 !important;opacity:1 !important;visibility:visible !important;margin:4px 0 0 !important;}
           .wilsyCandidateIntake > header span {font-size:11px !important;text-transform:none !important;letter-spacing:normal !important;}
           .wilsyCandidateIntake .wilsyCandidateIntro {display:grid;gap:6px;padding:0 0 13px;border-bottom:1px solid #dce5ef;}
           .wilsyCandidateIntake .wilsyCandidateIntro h3 {font-size:17px !important;line-height:1.35;font-weight:800;}
@@ -7690,7 +7693,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyCandidateIntake .wilsyCandidateRole {display:grid;gap:9px;}
           .wilsyCandidateIntake .wilsyCandidateField {display:grid;align-content:start;gap:5px;font-size:13px;font-weight:700;line-height:1.4;}
           .wilsyCandidateIntake .wilsyCandidateField span {font-weight:700;}
-          .wilsyCandidateIntake .wilsyCandidateField input, .wilsyCandidateIntake .wilsyCandidateField select {width:100%;min-height:45px;border:1px solid #9eb3cf !important;border-radius:8px;background:#fff !important;color:#17304f !important;-webkit-text-fill-color:#17304f !important;padding:9px 12px !important;font-size:14px !important;font-weight:500;}
+          .wilsyCandidateIntake .wilsyCandidateField input, .wilsyCandidateIntake .wilsyCandidateField select {width:100%;min-height:38px;border:1px solid #9eb3cf !important;border-radius:8px;background:#fff !important;color:#17304f !important;-webkit-text-fill-color:#17304f !important;padding:9px 12px !important;font-size:14px !important;font-weight:500;}
           .wilsyCandidateIntake .wilsyCandidateField input::placeholder {color:#63768e !important;-webkit-text-fill-color:#63768e !important;}
           .wilsyCandidateIntake .wilsyCandidateField small {font-weight:500;font-size:11px !important;color:#526982 !important;-webkit-text-fill-color:#526982 !important;}
           .wilsyCandidateIntake .wilsyCandidateField input:focus-visible, .wilsyCandidateIntake .wilsyCandidateField select:focus-visible {outline:3px solid #2563eb;outline-offset:2px;}
@@ -7744,7 +7747,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyCandidateIntake > form > footer button:not([data-primary=true]) {background:#fff !important;color:#173451 !important;border-color:#b2c5d9 !important;}
           .wilsyCandidateIntake [role=alert] {color:#a12424 !important;-webkit-text-fill-color:#a12424 !important;}
           @media(max-width:680px){.wilsyCandidateIntake {max-height:96dvh !important;width:calc(100vw - 16px) !important;}.wilsyCandidateIntake > form {grid-template-columns:1fr !important;padding:12px 15px 0 !important;}.wilsyCandidateIntake .wilsyApplicantPhoneControls {grid-template-columns:1fr;}.wilsyCandidateIntake .wilsyApplicantCountry{grid-template-columns:1fr 1fr;}.wilsyCandidateIntake > form > footer {margin:0 -15px !important;padding:10px 15px !important;}}
-          .wilsyCandidateIntake > form {gap:14px !important;padding-top:15px !important;}
+          .wilsyCandidateIntake > form {gap:9px !important;padding-top:10px !important;}
           .wilsyCandidateIntake > form > footer button {min-height:43px;font-size:13px !important;text-transform:none !important;letter-spacing:normal !important;}
           .wilsyCandidateIntake > form > footer [data-primary=true] {background:#1c46a7 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;}
           @media(max-width:640px){.wilsyCandidateIntake > header {padding:12px 15px !important;}.wilsyCandidateIntake > form {padding:14px !important;}}
@@ -7806,14 +7809,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       borderRadius:8,padding:'9px 12px',fontSize:12,color:applicantReadiness.state==='BLOCKED'?'#991b1b':'#173c70'}}>
                     <strong style={{display:'block',fontSize:12}}>
                       {applicantReadiness.state==='BLOCKED'?'Protected applicant intake blocked'
-                        :applicantReadiness.state==='CONFIGURED_UNVERIFIED'?'Encryption configuration present · final admission still verified by EOS'
+                        :applicantReadiness.state==='CONFIGURED_UNVERIFIED'?'Encryption configured · custody pending'
                         :applicantReadiness.state==='DENIED'?'Applicant readiness access denied'
                         :applicantReadiness.state==='CHECKING'?'Checking protected applicant custody…':'Protected applicant custody not verified'}
                     </strong>
                     {applicantReadiness.state==='BLOCKED'
                       ? 'EOS needs a dedicated applicant KMS key and AWS region configured by an authorized platform operator. Do not collect personal details until resolved.'
                       : applicantReadiness.state==='CONFIGURED_UNVERIFIED'
-                      ? 'The platform is configured; only successful encrypted creation and persisted readback confirm custody.'
+                      ? <details><summary style={{cursor:'pointer'}}>Custody details</summary>The platform is configured; only successful encrypted creation and persisted readback confirm custody.</details>
                       : applicantReadiness.state==='CHECKING'
                       ? 'The system is checking the authoritative configuration before enabling submission.'
                       : 'EOS could not verify applicant-custody readiness. No permission or protected storage is inferred.'}
@@ -7822,11 +7825,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         onClick={()=>setApplicantReadinessRefresh(x=>x+1)}>Recheck encryption</button>}
                   </div>
                   {applicantReadiness.state==='CONFIGURED_UNVERIFIED'&&<>
-                  <div className="wilsyCandidateIntro md:col-span-2">
-                    <p className="wilsyCandidateStep">Candidate intake · New application</p>
-                    <h3>Register applicant</h3>
-                    <p>Link an approved role, capture the applicant’s details and submit to the protected candidate register.</p>
-                  </div>
+                  
                   <div className="wilsyCandidateRole md:col-span-2">
                     <label className="wilsyCandidateField" htmlFor="wilsy-candidate-requisition">
                       <span>Hiring for <span aria-hidden="true">*</span></span>
@@ -7845,7 +7844,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         <strong>{role.title}</strong>
                         <span>{role.department||'Department unavailable'} · {role.id}</span>
                       </div>)}
-                    <p className="wilsyCandidateHelper">Only currently verified approved requisitions for this employer are available.</p>
+                    
                   </div>
                   <div className="wilsyCandidateSectionTitle md:col-span-2">
                     <h3>Applicant details</h3>
@@ -7866,7 +7865,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         ['OTHER','Other source'],
                       ].map(([value,label])=><option key={value} value={value}>{label}</option>)}
                     </select>
-                    <small>Application source is recorded for audit.</small>
+                    
                   </label>
                   <label className="wilsyCandidateField" htmlFor="wilsy-candidate-given">
                     <span>Given name <span aria-hidden="true">*</span></span>
@@ -7889,10 +7888,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       value={hiringForm.contact_email||''}
                       onChange={event=>setHiringForm(previous=>({...previous,contact_email:event.target.value}))}/>
                   </label>
-                  <HrApplicantPhoneField country={hiringForm.contact_phone_country||'ZA'}
+                  <details className="md:col-span-2" open={hiringForm.contact_phone?true:undefined}><summary style={{cursor:'pointer',fontSize:13,fontWeight:650,color:'#173c70'}}>Phone number (optional)</summary><HrApplicantPhoneField country={hiringForm.contact_phone_country||'ZA'}
                     value={hiringForm.contact_phone||''}
                     onCountryChange={code=>setHiringForm(previous=>({...previous,contact_phone_country:code}))}
-                    onChange={value=>setHiringForm(previous=>({...previous,contact_phone:value}))}/>
+                    onChange={value=>setHiringForm(previous=>({...previous,contact_phone:value}))}/></details>
                   <div className="wilsyCandidatePrivacy md:col-span-2">
                     <ShieldCheck size={17} aria-hidden />
                     <p><strong>Protected candidate record.</strong> EOS encrypts personal details. Confirm that the employer’s recruitment privacy notice and lawful collection requirements have been met.</p>
@@ -8235,7 +8234,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.7-HEADCOUNT-INTAKE-PRIMARY
+ * VERSION: v4.72.8-CANDIDATE-INTAKE-CONTEXT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
