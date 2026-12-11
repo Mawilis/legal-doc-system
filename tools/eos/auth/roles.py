@@ -22,8 +22,9 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
+CHANGELOG: v1.81.0-HR-PRACTICE-RECOVERY-ROLE adds the separate practice recovery decision permission to HR Director only; no role assignment or production route authority.
 CHANGELOG: v1.80.0-HR21-CALENDAR-ROLE-GRANTS adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
-VERSION: v1.80.0-HR21-CALENDAR-ROLE-GRANTS
+VERSION: v1.81.0-HR-PRACTICE-RECOVERY-ROLE
 CHANGELOG: v1.80.0-HR21-CALENDAR-ROLE-GRANTS Adds HR Manager/Director capacity maker/checker grants and a zero-permission EMPLOYEE role marker; no principal assignments are created.
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
@@ -40,7 +41,7 @@ creating tenant-wide matter reads, deputy possession, service, or financial
 authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/roles.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-12-01
+CERTIFICATION / UPDATE DATE: 2026-12-11
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
 SECURITY / PRIVACY POSTURE: Contains no credentials, principal records,
 memberships or runtime secrets. A role definition never proves possession.
@@ -275,7 +276,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.80.0-HR21-CALENDAR-ROLE-GRANTS"
+VERSION = "v1.81.0-HR-PRACTICE-RECOVERY-ROLE"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
@@ -540,6 +541,7 @@ ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend([
     "hr:interview_calendar:read", "hr:interview_calendar:manage",
 ])
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend([
+    "hr:hiring_candidate:practice_identity_recover",
     "hr:hiring_candidate:read", "hr:hiring_candidate:profile_read", "hr:hiring_offer:read",
     "hr:hiring_offer:decide", "hr:hiring_offer:accept",
     "hr:interview_calendar:read", "hr:interview_calendar:manage",
@@ -927,7 +929,7 @@ ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].extend((
 ))
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.80.0-HR21-CALENDAR-ROLE-GRANTS
+# VERSION: v1.81.0-HR-PRACTICE-RECOVERY-ROLE
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
