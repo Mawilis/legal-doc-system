@@ -1,11 +1,11 @@
 # TITLE: Live isolated screening identity synchronization
-# VERSION: v1.1.0-LIVE-SCREENING-IDENTITY-BRIDGE
+# VERSION: v1.1.1-CAPACITY-ELIGIBILITY-BRIDGE
 # AUTHORITY: Local synthetic HR engineering only.
 # EPITOME: Attach a narrow encrypted applicant API without restarting original EOS.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/hr_screening_identity_sidecar_sync.py
 # COLLABORATION / OWNERSHIP: EOS and HR transport.
 # CERTIFICATION / UPDATE DATE: 2026-12-11
-# CHANGELOG: v1.1.0-LIVE-SCREENING-IDENTITY-BRIDGE guards existing database and publishes verified local bridge.
+# CHANGELOG: v1.1.1-CAPACITY-ELIGIBILITY-BRIDGE pins the corrected business-capacity eligibility policy and preserves the original key.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Owner-only key, no logged secrets.
 # TENANT BOUNDARY: Exact synthetic descriptor and Mongo.
@@ -60,7 +60,7 @@ def main():
     require(key.exists(),'ORIGINAL_APPLICANT_KEY_REQUIRED')
     require(not key.is_symlink() and key.stat().st_uid==os.getuid() and stat.S_IMODE(key.stat().st_mode)==0o600 and key.stat().st_size==32,'KEY_CUSTODY_DENIED')
     source=Path(tempfile.mkdtemp(prefix='wilsy-applicant-sidecar-'))/'src'
-    subprocess.run(['git','worktree','add','--detach',str(source),'e1e82e98ec047d2d95a12e8b7a0de7fee9146743'],check=True)
+    subprocess.run(['git','worktree','add','--detach',str(source),'222391133029731e5de801bc0f06836aed002ef2'],check=True)
     local=repo/'client/src/services/hrService.js'
     canonical=source/'client/src/services/hrService.js'
     old=local.read_text(); new=canonical.read_text()
@@ -115,7 +115,7 @@ if __name__=='__main__':
         print('SYNC_STOPPED: '+(str(e) if isinstance(e,RuntimeError) else type(e).__name__),file=sys.stderr)
         sys.exit(1)
 # ARTIFACT: scripts/hr_screening_identity_sidecar_sync.py
-# VERSION: v1.1.0-LIVE-SCREENING-IDENTITY-BRIDGE
+# VERSION: v1.1.1-CAPACITY-ELIGIBILITY-BRIDGE
 # AUTHORITY BOUNDARY: Existing EOS IAM.
 # TENANT POSTURE: Synthetic only.
 # FAIL-CLOSED POSTURE: Original key and authenticated identity readback required.
