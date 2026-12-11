@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.34.0-HR-CONSENT-READINESS-TRANSPORT
+ * VERSION: v1.34.1-ISOLATED-APPLICANT-BRIDGE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/hrService.js
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v1.34.1-ISOLATED-APPLICANT-BRIDGE routes three synthetic applicant operations through an exact-scope loopback manifest.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
@@ -612,13 +613,32 @@ const requireHiringIdempotencyKey = (value) => {
  * @returns {Promise<Object>} Source acknowledgement; callers must independently read back durable state.
  * @throws {Error} On missing scope/key, EOS denial, network failure or source rejection.
  */
+const resolveApplicantSidecar = async (tenantId) => {
+  if (typeof window === 'undefined' || window.location.protocol !== 'http:' ||
+      !['127.0.0.1','localhost'].includes(window.location.hostname) ||
+      !/^browser-tenant-[a-f0-9]{32}$/.test(tenantId)) return {};
+  const response = await fetch('/wilsy-isolated-applicant-bridge.json', {cache:'no-store',credentials:'omit',redirect:'error'});
+  if (response.status === 404 || (response.ok && !(response.headers.get('content-type')||'').includes('application/json'))) return {};
+  if (!response.ok) throw new Error('APPLICANT_SIDECAR_MANIFEST_UNAVAILABLE');
+  const m = await response.json();
+  if (m.tenant_id !== tenantId) return {};
+  const url = new URL(m.origin);
+  if (m.schema !== 'WILSY-ISOLATED-APPLICANT-BRIDGE/V1' || m.vite_origin !== window.location.origin ||
+      url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || Number(url.port)<1024 ||
+      url.origin !== m.origin || url.username || url.password || url.pathname !== '/' || url.search || url.hash)
+    throw new Error('APPLICANT_SIDECAR_SCOPE_DENIED');
+  return {baseURL:url.origin+'/api',withCredentials:false};
+};
+
 const postHiringCommand = async (
   endpoint, payload, tenantId, idempotencyKey, headers = {},
 ) => {
   const scopedTenantId = requireTenantScope(tenantId);
   const commandKey = requireHiringIdempotencyKey(idempotencyKey);
   try {
+    const sidecar = ['/hr/hiring/profiles','/hr/hiring/candidates/intake'].includes(endpoint) ? await resolveApplicantSidecar(scopedTenantId) : {};
     const response = await api.post(endpoint, sanitizePayload(payload || {}), {
+      ...sidecar,
       headers: {
         'X-Tenant-ID': scopedTenantId,
         'Idempotency-Key': commandKey,
@@ -655,6 +675,7 @@ const postHiringCommand = async (
 /** Authorized preflight: configuration only, not a successful KMS encryption test. */
 export const getHiringApplicantProfileReadiness = async (tenantId) => {
   const response = await api.get('/hr/hiring/profiles/readiness', {
+    ...await resolveApplicantSidecar(requireTenantScope(tenantId)),
     headers: {'X-Tenant-ID': requireTenantScope(tenantId)},
   });
   return response?.data;
@@ -2007,7 +2028,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.34.0-HR-CONSENT-READINESS-TRANSPORT
+ * VERSION: v1.34.1-ISOLATED-APPLICANT-BRIDGE
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
