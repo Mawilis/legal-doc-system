@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.8-CANDIDATE-INTAKE-CONTEXT
+ * VERSION: v4.72.9-CANDIDATE-INTAKE-SELECTION
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.9-CANDIDATE-INTAKE-SELECTION opens row-bound intake without route remount and preselects a sole approved role only on a complete verified page.
  * CHANGELOG: v4.72.8-CANDIDATE-INTAKE-CONTEXT carries verified requisition into compact intake; optional phone and custody details disclosed on demand.
  * CHANGELOG: v4.72.7-HEADCOUNT-INTAKE-PRIMARY keeps the approved headcount next action compact and prominent without changing navigation or authority.
  * CHANGELOG: v4.72.6-HEADCOUNT-COMPACT-TABLE compacts headcount review presentation while preserving EOS decision authority.
@@ -3808,7 +3809,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         detail:'Open Hiring and select a candidate linked to a currently approved requisition before preparing an offer.'});
       return;
     }
-    const linkedIntakeRole=kind==='candidateCreate'&&item ? datasets.jobOpenings.items.find(role=>role.id===item.id&&role.status==='APPROVED') : null;
+    const approvedIntakeRoles=kind==='candidateCreate'&&isVerifiedReadState(datasetReadStates.jobOpenings)&&!datasetReadStates.jobOpenings.revalidating ? datasets.jobOpenings.items.filter(role=>role.status==='APPROVED'&&typeof role.id==='string'&&role.id.length>0) : [];
+    const linkedIntakeRole=kind==='candidateCreate' ? (item ? approvedIntakeRoles.find(role=>role.id===item.id) : approvedIntakeRoles.length===1&&!datasets.jobOpenings.hasMore&&datasets.jobOpenings.offset===0&&datasets.jobOpenings.total===datasets.jobOpenings.items.length ? approvedIntakeRoles[0] : null) : null;
     if(kind==='candidateCreate' && item && !linkedIntakeRole) return;
     if(kind==='candidateCreate' && (!isVerifiedReadState(datasetReadStates.jobOpenings)
       || datasetReadStates.jobOpenings.revalidating
@@ -7366,7 +7368,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                   admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
                                   requisition={item} onDecided={() => loadDashboard()} />
                             : activeTab === 'jobOpenings' && item.status === 'APPROVED'
-                              ? <button type="button" disabled={!canPrepareHiringCandidate || !hiringApprovedRoles.some(role=>role.id===item.id)} onClick={() => {changeTab('candidates');beginHiringCommand('candidateCreate',item);}}
+                              ? <button type="button" disabled={!canPrepareHiringCandidate || !hiringApprovedRoles.some(role=>role.id===item.id)} onClick={() => beginHiringCommand('candidateCreate',item)}
                                 style={{backgroundColor:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',whiteSpace:'nowrap',fontSize:12,padding:'7px 10px',minHeight:36}} className="rounded-md border border-blue-800 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" aria-label="Open candidate intake">
                                 Candidate intake
                               </button>
@@ -7834,7 +7836,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         onChange={event=>setHiringForm(previous=>({...previous,requisition_id:event.target.value}))}>
                         <option value="">Choose an approved role</option>
                         {hiringApprovedRoles.map(role=><option key={role.id} value={role.id}>
-                          {role.title} · {role.department||'Department unavailable'}
+                          {role.title} · {(workforceStructureStatus==='VERIFIED'&&workforceStructure?.tenant_id===tenantId ? workforceStructure.items.find(row=>row.kind==='DEPARTMENT'&&row.record_id===role.department)?.name : null)||role.department||'Department unavailable'}
                         </option>)}
                       </select>
                     </label>
@@ -7842,7 +7844,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <div key={role.id} className="wilsyCandidateRoleDetail" role="status">
                         <span className="wilsyCandidateVerified">Approved requisition</span>
                         <strong>{role.title}</strong>
-                        <span>{role.department||'Department unavailable'} · {role.id}</span>
+                        <span>{(workforceStructureStatus==='VERIFIED'&&workforceStructure?.tenant_id===tenantId ? workforceStructure.items.find(row=>row.kind==='DEPARTMENT'&&row.record_id===role.department)?.name : null)||role.department||'Department unavailable'}</span>
                       </div>)}
                     
                   </div>
@@ -8234,7 +8236,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.8-CANDIDATE-INTAKE-CONTEXT
+ * VERSION: v4.72.9-CANDIDATE-INTAKE-SELECTION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
