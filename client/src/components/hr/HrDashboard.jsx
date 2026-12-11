@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.12-APPLICANT-ACTION-ALIGNMENT
+ * VERSION: v4.72.13-APPLICANT-REGISTER-DENSITY
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.13-APPLICANT-REGISTER-DENSITY uses available width for source application reference and date, compact actions and responsive wrapping.
  * CHANGELOG: v4.72.12-APPLICANT-ACTION-ALIGNMENT aligns actions to the row end with responsive wrapping and full-width expanded details.
  * CHANGELOG: v4.72.11-REQUISITION-APPLICANT-MANAGEMENT routes approved requisitions to exact server-filtered applicant management instead of repeated creation.
  * CHANGELOG: v4.72.10-VERIFIED-INTAKE-HANDOFF opens the verified candidate dossier after intake and promotes the screening action.
@@ -6705,9 +6706,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 const dossierOpen = hiringFocusedCandidate?.scopeKey === tenantScopeKey
                   && hiringFocusedCandidate?.candidateId === item.candidate_id;
                 return <article data-hiring-candidate-row="true" key={item.candidate_id} aria-label={'Application '+item.candidate_id}
-                  style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8,
-                    padding:'9px 12px',border:'1px solid #d4dfeb',borderLeft:'4px solid '+stagePresentation.ink,borderRadius:8,background:'#fff'}}>
-                  <div style={{flex:'1 1 280px',minWidth:0,display:'grid',gap:6}}>
+                  style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'8px 20px',
+                    padding:'7px 12px',border:'1px solid #d4dfeb',borderLeft:'4px solid '+stagePresentation.ink,borderRadius:8,background:'#fff'}}>
+                  <div style={{flex:'1 1 250px',minWidth:0,display:'grid',gap:3}}>
                     <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
                       <strong style={{fontSize:15,color:'#143351',WebkitTextFillColor:'#143351',fontWeight:750}}>
                         {recruitingRole?.title || 'Applicant for an existing position'}
@@ -6722,11 +6723,19 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       {item.source && <><span aria-hidden="true">·</span><span>{item.source.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,character=>character.toUpperCase())}</span></>}
                     </div>
                   </div>
-                  <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end',alignItems:'center',marginLeft:'auto',maxWidth:'100%',minWidth:0}}>
+                  <div style={{flex:'1 1 165px',minWidth:0,display:'grid',gap:3,fontSize:12,color:'#405a76'}}>
+                    <span style={{fontWeight:700,color:'#173451'}}>Application</span>
+                    <span title={item.candidate_id} style={{overflowWrap:'anywhere'}}>{item.candidate_id}</span>
+                  </div>
+                  <div style={{flex:'0 1 115px',minWidth:0,display:'grid',gap:3,fontSize:12,color:'#405a76'}}>
+                    <span style={{fontWeight:700,color:'#173451'}}>Applied on</span>
+                    <span>{item.created_at && Number.isFinite(Date.parse(item.created_at)) ? new Intl.DateTimeFormat('en-ZA',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(item.created_at)) : 'Unavailable'}</span>
+                  </div>
+                  <div style={{display:'flex',gap:6,flexWrap:'wrap',justifyContent:'flex-end',alignItems:'center',marginLeft:'auto',maxWidth:'100%',minWidth:0}}>
                     <button type="button" aria-expanded={dossierOpen} aria-controls={'hiring-dossier-'+item.candidate_id}
                       onClick={()=>setHiringFocusedCandidate(dossierOpen?null:{scopeKey:tenantScopeKey,candidateId:item.candidate_id})}
                       className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                      style={{minHeight:40,padding:'8px 12px',border:'1px solid #a9bed5',borderRadius:8,
+                      style={{minHeight:36,padding:'6px 10px',border:'1px solid #a9bed5',borderRadius:6,
                         color:'#173c70',WebkitTextFillColor:'#173c70',background:dossierOpen?'#eaf2ff':'#fff',
                         fontSize:12,fontWeight:750}}>{dossierOpen?'Close details':'Open application'}</button>
                     {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
@@ -6735,8 +6744,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}),
                               navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id)))
                           : beginHiringCommand('candidateTransition',item)}
-                        style={{minHeight:40,border:'1px solid #173c70',background:'#173c70',
-                          padding:'8px 12px',borderRadius:8,color:'#fff',
+                        style={{minHeight:36,minWidth:174,border:'1px solid #173c70',background:'#173c70',
+                          padding:'6px 10px',borderRadius:6,color:'#fff',
                           WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750}}>
                         {stagePresentation.next}
                       </button>}
@@ -8259,7 +8268,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.12-APPLICANT-ACTION-ALIGNMENT
+ * VERSION: v4.72.13-APPLICANT-REGISTER-DENSITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
