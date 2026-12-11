@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.4.4-VERIFIED-POSITION-HANDOFF
+ * VERSION: v3.4.5-COMPACT-APPROVED-POSITION-CHOICE
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
- * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v3.4.5-COMPACT-APPROVED-POSITION-CHOICE exposes approved positions without mandatory reference category and compacts the request editor.
  * CHANGELOG: v3.4.4-VERIFIED-POSITION-HANDOFF reads an optional position deep-link only after exact-tenant EOS approval verification, prefills untouched headcount fields for HR Manager and never submits or grants employment.
  * CHANGELOG: v3.4.3-DECISION-REASON-DRAFT-SAFETY prevents recording unresolved bracketed drafting instructions; requires human-completed evidence rationale.
  * CHANGELOG: v3.4.2-DECISION-SENTENCE-CASE restores calm sentence-case typography to the decision dialog, removes inherited tracking/uppercase at its scoped boundary and shortens explicit Founder acknowledgement without altering the EOS decision payload or legal audit consent.
@@ -267,7 +268,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
               return {...previous,position_title:matched[0].name,
                 department_id:matched[0].department_id};
             });
-            setRoleFamily('TECH');
+            setRoleFamily('');
             setStatus({kind:'IDLE',text:''});
           } else {
             setStatus({kind:'ERROR',text:'The linked position is not uniquely approved in this employer’s current EOS Organization registry. Select an approved position manually; no requisition was created.'});
@@ -327,7 +328,8 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     ...overlaps.map(row=>row.id).sort()].join(':');
   const positionReferences=getHeadcountFamilyTitles(roleFamily,form.position_title);
   const employmentChoice=EMPLOYMENT_RELATIONSHIPS.find(item=>item.value===form.employment_type);
-  const approvedRoleMatch = organization.positions.find(item => item.name.trim().toLocaleLowerCase() === form.position_title.trim().toLocaleLowerCase());
+  const matches = organization.positions.filter(item => item.name.trim().toLocaleLowerCase() === form.position_title.trim().toLocaleLowerCase() && item.department_id===form.department_id);
+  const approvedRoleMatch = matches.length===1 ? matches[0] : null;
   const drafts = suggestHeadcountJustifications(form);
   const insertSuggestedDraft = suggestion => {
     if (!admitted || inFlight.current || !drafts.some(item => item.id === suggestion.id)) return;
@@ -471,19 +473,19 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
         <p className="mt-2 text-xs text-slate-700">{guidanceFootnote}</p>
       </section>}
       <div id="first-hr-headcount-form" hidden={!open}>
-        {open && canCreateDraft && <form onSubmit={submit} className="mt-3 grid gap-4 rounded-lg border border-slate-300 bg-white p-4 sm:grid-cols-2">
+        {open && canCreateDraft && <form onSubmit={submit} className="mt-2 grid gap-3 rounded-lg border border-slate-300 bg-white p-3 sm:grid-cols-2">
           <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-semibold text-slate-800">Role category *
-              <select required aria-label="Role category" value={roleFamily}
-                onChange={event=>{setRoleFamily(event.target.value);update('position_title','');}}
+            <label className="text-sm font-semibold text-slate-800">Role category (optional)
+              <select aria-label="Role category" value={roleFamily}
+                onChange={event=>{setRoleFamily(event.target.value);}}
                 className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900">
                 <option value="">Choose a role category</option>
                 {HEADCOUNT_ROLE_FAMILIES.map(family=><option key={family.id} value={family.id}>{family.label}</option>)}
               </select>
             </label>
             <label className="text-sm font-semibold text-slate-800">Role *
-            <input required aria-label="Position title" list="wilsy-headcount-role-suggestions" disabled={!roleFamily}
-              maxLength={180} value={form.position_title} placeholder={roleFamily?'Search or enter a role':'Select a category first'}
+            <input required aria-label="Position title" list="wilsy-headcount-role-suggestions"
+              maxLength={180} value={form.position_title} placeholder="Search or enter a role"
               onChange={event => update('position_title', event.target.value)}
               className="mt-1 block min-h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900" />
             <datalist id="wilsy-headcount-role-suggestions">
@@ -492,8 +494,8 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
             </label>
           </div>
           <div className="sm:col-span-2">
-            <p className="text-xs text-slate-600">Category narrows reference titles only. You may enter another title. References are not approved company positions.</p>
-            {roleFamily && organization.positions.length>0 && <select aria-label="Approved position" value={approvedRoleMatch?.record_id||''}
+            <p className="text-xs text-slate-600">Choose an approved company position below, or enter a role. Reference categories are optional.</p>
+            {organization.positions.length>0 && <select aria-label="Approved position" value={approvedRoleMatch?.record_id||''}
               onChange={event=>{
                 const record=organization.positions.find(item=>item.record_id===event.target.value);
                 if (record) {
@@ -559,7 +561,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
             <label htmlFor="wilsy-headcount-business-case" className="block text-xs font-semibold text-slate-800">Business justification *</label>
  
             <textarea id="wilsy-headcount-business-case" aria-label="Business justification" required maxLength={4000}
-              rows={5} value={form.business_justification}
+              rows={3} value={form.business_justification}
               onChange={event => update('business_justification', event.target.value)}
               placeholder="Explain the confirmed business need, alternatives, funding owner and expected outcomes."
               className="mt-2 block w-full rounded-md border border-slate-300 bg-white p-3 text-sm text-slate-900"/>
@@ -585,7 +587,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
             <button type="submit" name="intent" value="draft" disabled={inFlight.current || !admitted || !canCreateDraft || organization.status!=='VERIFIED'}
               className="min-h-10 rounded-md border border-blue-300 bg-white px-4 text-sm font-semibold text-blue-900 disabled:opacity-50">Save draft</button>
             <button type="submit" name="intent" value="submit" disabled={inFlight.current || !admitted || !canCreateDraft || organization.status!=='VERIFIED'}
-              className="min-h-10 rounded-md bg-blue-800 px-4 text-sm font-semibold text-white disabled:opacity-50">Submit for approval</button>
+              style={{backgroundColor:'#173c70',color:'#fff',WebkitTextFillColor:'#fff'}} className="min-h-10 rounded-md px-4 text-sm font-semibold disabled:opacity-50">Submit for approval</button>
           </div>
         </form>}
       </div>
