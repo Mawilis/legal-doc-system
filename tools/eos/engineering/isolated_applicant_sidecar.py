@@ -1,11 +1,11 @@
 # TITLE: Isolated applicant intake sidecar
-# VERSION: v1.0.0-APPLICANT-ONLY-SIDECAR
+# VERSION: v1.1.0-SCREENING-IDENTITY
 # AUTHORITY: Local Engineering synthetic HR only.
 # EPITOME: Reuse governed applicant custody and intake routes on loopback.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/isolated_applicant_sidecar.py
 # COLLABORATION / OWNERSHIP: EOS HR engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-11
-# CHANGELOG: v1.0.0-APPLICANT-ONLY-SIDECAR restricts routes and exact synthetic tenant.
+# CHANGELOG: v1.1.0-SCREENING-IDENTITY admits exact authorized screening name read.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: No plaintext persistence or token issuance.
 # TENANT BOUNDARY: Exact synthetic tenant only.
@@ -46,7 +46,10 @@ allowed={
 
 @app.middleware("http")
 async def scope(request:Request,call_next):
-    if request.url.path not in allowed or request.method not in (allowed[request.url.path],"OPTIONS"):
+    method = allowed.get(request.url.path)
+    if re.fullmatch(r"/api/hr/hiring/candidates/CND-[A-F0-9]{32}/screening-identity", request.url.path):
+        method = "GET"
+    if method is None or request.method not in (method,"OPTIONS"):
         return JSONResponse(status_code=404,content={"detail":"SIDECAR_ROUTE_NOT_EXPOSED"})
     if request.headers.get("origin") not in (None,origin):
         return JSONResponse(status_code=403,content={"detail":"SIDECAR_ORIGIN_DENIED"})
@@ -56,7 +59,7 @@ async def scope(request:Request,call_next):
 
 app.include_router(router,prefix="/api")
 # ARTIFACT: tools/eos/engineering/isolated_applicant_sidecar.py
-# VERSION: v1.0.0-APPLICANT-ONLY-SIDECAR
+# VERSION: v1.1.0-SCREENING-IDENTITY
 # AUTHORITY BOUNDARY: Existing EOS IAM only.
 # TENANT POSTURE: Exact synthetic tenant.
 # FAIL-CLOSED POSTURE: Scope, key and Mongo required.
