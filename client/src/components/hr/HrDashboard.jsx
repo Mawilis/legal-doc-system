@@ -14,7 +14,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.0-TASK-FIRST-ORGANIZATION-DRAFT
+ * VERSION: v4.72.1-ORGANIZATION-WORK-FIRST
  * CERTIFICATION / UPDATE DATE: 2026-12-11
  * CHANGELOG: v4.72.0-TASK-FIRST-ORGANIZATION-DRAFT removes duplicate draft headings, compacts the editor and moves optional position reference controls behind a native disclosure after editable fields; preserves existing EOS command and validation authority.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
@@ -6008,11 +6008,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       : <div style={{display:'grid',gap:8}}>
                           {(organizationFocusedRecordId
                             ? workforceStructure.items.filter(item=>item.record_id===organizationFocusedRecordId)
-                            : organizationVisibleRows).map(item => <div key={item.kind+':'+item.record_id}
+                            : [...organizationVisibleRows].sort((a,b) => Number(['DRAFT','SUBMITTED'].includes(b.status))-Number(['DRAFT','SUBMITTED'].includes(a.status)))).map(item => <div key={item.kind+':'+item.record_id}
                             style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',border:'1px solid #dce6f1',borderRadius:8,padding:'12px 14px'}}>
                             <div>
                               <strong style={{fontSize:13,color:'#143454'}}>{item.name}</strong>
-                              <p style={{fontSize:12,color:'#526781',marginTop:4}}>{item.kind === 'POSITION' ? 'Position' : 'Department'} · {item.record_id} · {item.status} · Revision {item.revision}</p>
+                              <p style={{fontSize:12,color:'#526781',marginTop:4}}>{item.kind === 'POSITION' ? 'Position' : 'Department'} · {item.record_id} · <span style={{fontWeight:700,color:item.status==='APPROVED'?'#166534':['DRAFT','SUBMITTED'].includes(item.status)?'#92400e':item.status==='REJECTED'?'#991b1b':'#334155'}}>{({APPROVED:'Approved',DRAFT:'Draft',SUBMITTED:'Submitted',REJECTED:'Rejected'})[item.status] || item.status}</span> · Revision {item.revision}</p>
                               {item.kind === 'POSITION' && <p style={{fontSize:12,color:'#526781'}}>Department {item.department_id} · Planned capacity {item.capacity}</p>}
                             </div>
                             <div style={{display:'flex',gap:7}}>
@@ -6020,7 +6020,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 onClick={() => focusOrganizationRecord(item.record_id)}
                                 style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Open record</button>}
                               {item.status === 'DRAFT' && <button type="button" disabled={organizationCommandState.status === 'PENDING'} onClick={() => runOrganizationCommand('submit',item)}
-                                style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Submit for approval</button>}
+                                style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#173c70',color:'#fff',fontWeight:700}}>Submit for approval</button>}
                               {item.status === 'SUBMITTED' && (!item.current_principal_is_maker || canonicalFounderDecisionEligible) && <button type="button"
                                 disabled={organizationCommandState.status === 'PENDING'}
                                 onClick={() => {setOrganizationReviewId(item.kind+':'+item.record_id);setOrganizationDecisionReason('');setFounderDecisionAcknowledged(false);setOrganizationCommandState({status:'IDLE',message:''});}}
@@ -8226,7 +8226,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.0-TASK-FIRST-ORGANIZATION-DRAFT
+ * VERSION: v4.72.1-ORGANIZATION-WORK-FIRST
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
