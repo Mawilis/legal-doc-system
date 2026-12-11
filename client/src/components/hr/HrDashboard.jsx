@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.4-HEADCOUNT-EXACT-POSITION-ROUTE
+ * VERSION: v4.72.5-HEADCOUNT-REVIEW-CLARITY
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.5-HEADCOUNT-REVIEW-CLARITY uses exact-tenant department labels, concise review guidance and hides unnecessary pagination.
  * CHANGELOG: v4.72.4-HEADCOUNT-EXACT-POSITION-ROUTE routes approved positions to the focused requisition editor; removes list controls while editing.
  * CHANGELOG: v4.72.2-ORGANIZATION-ON-DEMAND-CONTROLS collapses registry tools and filters without changing EOS commands; active filters remain disclosed and unverified totals are withheld.
  * CHANGELOG: v4.72.0-TASK-FIRST-ORGANIZATION-DRAFT removes duplicate draft headings, compacts the editor and moves optional position reference controls behind a native disclosure after editable fields; preserves existing EOS command and validation authority.
@@ -3374,7 +3375,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   // Independent emerging-canonical organization registry. The verified
   // employee distribution above never substitutes for approved departments.
   useEffect(() => {
-    if (activeTab !== 'employees' || workforceView !== 'organization' || !tenantScopeKey) return undefined;
+    if (!tenantScopeKey || (activeTab !== 'jobOpenings' && (activeTab !== 'employees' || workforceView !== 'organization'))) return undefined;
     const scope = tenantScopeKey;
     const seq = ++workforceStructureSequenceRef.current;
     setWorkforceStructure(null);
@@ -4883,7 +4884,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       employees: [item.name, item.email, item.department || 'Unassigned', item.position || 'Staff', item.status || 'ACTIVE'],
       candidates: [item.candidate_id, item.requisition_id, item.stage, item.source, item.revision],
       offers: [item.offer_id, item.candidate_id, item.requisition_id, item.status==='SENT'?deliveryLabel:item.status, item.revision],
-      jobOpenings: [item.title || 'Position unavailable', item.department || 'Department unavailable', item.location || 'Location unavailable', item.headcount ?? 'Not verified', item.status ?? 'Not verified'],
+      jobOpenings: [item.title || 'Position unavailable', (workforceStructureStatus==='VERIFIED' && workforceStructure?.tenant_id===tenantId ? workforceStructure.items.find(row=>row.kind==='DEPARTMENT' && row.record_id===item.department)?.name : null) || item.department || 'Department unavailable', item.location || 'Location unavailable', item.headcount ?? 'Not verified', item.status ?? 'Not verified'],
       payroll: [item.employeeName || item.name, item.period || 'Current', `${formatMoney(item.grossPay)} gross`, `${formatMoney(item.employeeTax || item.statutoryDeductions || 0)} tax`, item.status || item.payrollGateStatus || 'READY'],
       benefits: [item.name, item.coverage || 'Coverage pending', formatMoney(item.cost), item.status || 'ACTIVE', item.type || 'Benefit'],
       performance: [item.employeeName || item.name, item.reviewerName || 'Reviewer pending', `${item.rating || '—'} / ${item.productivityScore || 0}`, item.period || 'Current', item.status || 'PENDING'],
@@ -4897,7 +4898,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     return (rows[activeTab] || rows.employees).map((value, index) => <td
       key={`${sourceIdentity}-${index}`} className="px-4 py-3 text-sm text-slate-800">
       {index === statusIndex && typeof value === 'string'
-        ? <span className={workStatusClasses(value)} style={statusPaint(value)}>{value.replaceAll('_', ' ')}</span>
+        ? <span className={workStatusClasses(value)} style={statusPaint(value)}>{activeTab==='jobOpenings' ? value.replaceAll('_',' ').toLowerCase().replace(/^./,letter=>letter.toUpperCase()) : value.replaceAll('_', ' ')}</span>
         : value ?? 'Unavailable'}
     </td>);
   };
@@ -6795,7 +6796,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <button type="button" onClick={()=>changeTab('candidates')}
                   className="min-h-10 rounded-lg border border-blue-300 bg-white px-3 text-xs font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">Hiring pipeline</button>
               </div>}
-              {isSourceConnected && activeTab!=='offers' && <div className="flex flex-wrap items-center gap-2">
+              {isSourceConnected && activeTab!=='offers' && (activeTab!=='jobOpenings' || totalPages>1 || activeDataset.hasMore || activeDataset.offset>0) && <div className="flex flex-wrap items-center gap-2">
                 {activeTab === 'employees' && <label className={styles.peopleSearch + " flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2"}>
                   <Search size={16} aria-hidden />
                   <input aria-label="Search workforce" value={searchTerm} onChange={event => setSearchTerm(event.target.value)}
@@ -7330,7 +7331,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <table className="w-full min-w-[680px] text-left text-sm">
                   <thead className="bg-slate-100 text-xs font-semibold text-slate-700"><tr>
                     {activeTableColumns.map(column => <th key={column} className="px-4 py-3">{column}</th>)}
-                    <th className="px-4 py-3">Authorized action</th>
+                    <th className="px-4 py-3">{activeTab==='jobOpenings'?'Next action':'Authorized action'}</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-200">
                     {shownDataset.items.map((item, index) => <tr key={item.id || item.employeeId || item.candidate_id || item.offer_id || index}
@@ -7352,8 +7353,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                             : activeTab === 'jobOpenings' && item.status === 'SUBMITTED'
                             ? item.current_principal_is_maker === true
                               ? <div className="max-w-xs text-xs font-semibold leading-5 text-slate-700">
-                                  You submitted this request. An independent reviewer must decide it.
-                                  Canonical WILSY Owner may use the separately governed Founder review under Owner capacity.
+                                  Awaiting independent HR review.
+                                  {tenantId==='WILSYTENANT-4CD2FZ4O' && <p>Where authorized, the WILSY Owner may use the governed Founder review.</p>}
                                 </div>
                               : <HeadcountIndependentDecision tenantId={tenantId}
                                   admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
@@ -8231,7 +8232,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.4-HEADCOUNT-EXACT-POSITION-ROUTE
+ * VERSION: v4.72.5-HEADCOUNT-REVIEW-CLARITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
