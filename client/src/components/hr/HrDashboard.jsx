@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.3-ORGANIZATION-COMPACT-ACTIONS
+ * VERSION: v4.72.4-HEADCOUNT-EXACT-POSITION-ROUTE
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.4-HEADCOUNT-EXACT-POSITION-ROUTE routes approved positions to the focused requisition editor; removes list controls while editing.
  * CHANGELOG: v4.72.2-ORGANIZATION-ON-DEMAND-CONTROLS collapses registry tools and filters without changing EOS commands; active filters remain disclosed and unverified totals are withheld.
  * CHANGELOG: v4.72.0-TASK-FIRST-ORGANIZATION-DRAFT removes duplicate draft headings, compacts the editor and moves optional position reference controls behind a native disclosure after editable fields; preserves existing EOS command and validation authority.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
@@ -2487,6 +2488,7 @@ const buildHrWorkspace = ({ activeTab, snapshot, datasets, datasetReadStates, sn
 const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const headcountEditorActive = location.pathname === '/people/headcount/new';
   const { activeTenant, authorityMismatch } = useTenants();
   const auth = useAuth() || {};
   const { user: authUser, logout } = auth;
@@ -6018,6 +6020,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               {!organizationFocusedRecordId && <button type="button"
                                 onClick={() => focusOrganizationRecord(item.record_id)}
                                 style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#173c70',fontWeight:700}}>Open record</button>}
+                              {item.kind==='POSITION' && item.status==='APPROVED' && currentCapacity==='tenant_hr_manager' && <button type="button" onClick={()=>navigate('/people/headcount/new?position='+encodeURIComponent(item.record_id))} style={{border:'1px solid #173c70',borderRadius:8,padding:'8px 12px',background:'#173c70',color:'#fff',fontWeight:700}}>Request headcount</button>}
                               {item.status === 'DRAFT' && <button type="button" disabled={organizationCommandState.status === 'PENDING'} onClick={() => runOrganizationCommand('submit',item)}
                                 style={{border:'1px solid #aabbd0',borderRadius:8,padding:'8px 12px',background:'#173c70',color:'#fff',fontWeight:700}}>Submit for approval</button>}
                               {item.status === 'SUBMITTED' && (!item.current_principal_is_maker || canonicalFounderDecisionEligible) && <button type="button"
@@ -6773,8 +6776,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             </div>}
           </section>}
           {activeTab === 'onboarding' && <HrOnboardingPreparationWorkspace tenantId={tenantId} scopeKey={tenantScopeKey} />}
-          {activeTab !== 'employees' && activeTab !== 'candidates' && activeTab !== 'onboarding' && <section className="rounded-xl border border-slate-200 bg-white" aria-labelledby="people-current-heading">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
+          {activeTab !== 'employees' && activeTab !== 'candidates' && activeTab !== 'onboarding' && <section className="rounded-xl border border-slate-200 bg-white" aria-labelledby={headcountEditorActive && activeTab==='jobOpenings' ? 'wilsy-headcount-editor-heading' : 'people-current-heading'}>
+            {!(headcountEditorActive && activeTab==='jobOpenings') && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
               <div>
                 <p className="text-xs font-semibold text-slate-600">People operations</p>
                 <h2 id="people-current-heading" className="mt-1 text-lg font-bold !text-[#142b49]">
@@ -6804,7 +6807,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-blue-800 disabled:opacity-50"
                   disabled={isRefreshing || !activeDataset.hasMore} onClick={() => updatePageOffset(true)}>Next</button>
               </div>}
-            </div>
+            </div>}
             {activeTab==='offers' && <section className="border-b border-slate-200 bg-[#f8fafc] px-4 py-4 sm:px-5" aria-label="Offer workbench" data-testid="offer-workbench">
               <section aria-label="Offer lifecycle actions" data-testid="offer-lifecycle-guide" className="mb-4 rounded-xl border border-[#b8cbe0] bg-white px-4 py-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -7300,6 +7303,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         {activeTab === 'jobOpenings' && <div className="border-t border-slate-200 px-4 py-3">
               <FounderHeadcountStart
                 tenantId={tenantId}
+                key={tenantScopeKey}
+                routePath={location.pathname}
+                positionHint={new URLSearchParams(location.search).get('position')}
                 onRouteChange={nextPath => {
                   if (nextPath !== '/people/headcount' && nextPath !== '/people/headcount/new') return;
                   if (location.pathname !== nextPath) navigate(nextPath);
@@ -7315,11 +7321,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             {isSourceConnected && shownState?.status === HR_READ_STATE.PENDING
               && <p role="status" className="p-5 text-sm text-slate-600">Verifying authorized People source…</p>}
             {isSourceConnected && shownState?.status === HR_READ_STATE.VERIFIED_EMPTY
-              && activeTab!=='offers'
+              && activeTab!=='offers' && !(headcountEditorActive && activeTab==='jobOpenings')
               && <p role="status" className="p-5 text-sm text-slate-600">No records yet. Choose a relevant action to begin.</p>}
             {activeTab==='offers'&&shownState?.status===HR_READ_STATE.VERIFIED_EMPTY
               && !offerCandidatesPageVerified && <p role="status" className="border-t border-slate-200 px-4 py-2 text-xs text-slate-700">No employment offers have been recorded for this employer. Nothing has been approved or sent.</p>}
-            {activeTab!=='offers' && isSourceConnected && isVerifiedReadState(shownState) && shownDataset.items.length > 0
+            {!(headcountEditorActive && activeTab==='jobOpenings') && activeTab!=='offers' && isSourceConnected && isVerifiedReadState(shownState) && shownDataset.items.length > 0
               && <div className="overflow-x-auto" role="region" aria-label="Verified People records" tabIndex={0}>
                 <table className="w-full min-w-[680px] text-left text-sm">
                   <thead className="bg-slate-100 text-xs font-semibold text-slate-700"><tr>
@@ -8225,7 +8231,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.3-ORGANIZATION-COMPACT-ACTIONS
+ * VERSION: v4.72.4-HEADCOUNT-EXACT-POSITION-ROUTE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
