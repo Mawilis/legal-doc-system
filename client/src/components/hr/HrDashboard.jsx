@@ -14,7 +14,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.2-ORGANIZATION-ON-DEMAND-CONTROLS
+ * VERSION: v4.72.3-ORGANIZATION-COMPACT-ACTIONS
  * CERTIFICATION / UPDATE DATE: 2026-12-11
  * CHANGELOG: v4.72.2-ORGANIZATION-ON-DEMAND-CONTROLS collapses registry tools and filters without changing EOS commands; active filters remain disclosed and unverified totals are withheld.
  * CHANGELOG: v4.72.0-TASK-FIRST-ORGANIZATION-DRAFT removes duplicate draft headings, compacts the editor and moves optional position reference controls behind a native disclosure after editable fields; preserves existing EOS command and validation authority.
@@ -6214,7 +6214,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                             unit.record_id !== organizationForm.record_id
                           ).map(unit => <option key={unit.record_id} value={unit.record_id}>{unit.name} · {unit.record_id}</option>)}
                         </select>
-                        <small>Only approved, same-tenant {organizationKind === 'departments' ? 'departments' : 'positions'} from EOS are selectable.</small>
+                        <small style={{textTransform:'none',letterSpacing:'normal',fontSize:12,lineHeight:1.35}}>Only approved records in this company are selectable.</small>
                       </div>
                       <label>
                         <span>Effective from (YYYY-MM-DD)</span>
@@ -6223,11 +6223,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       </label>
                     </div>
                     {organizationKind === 'positions' && <details aria-label="Search a position title reference" style={{borderTop:'1px solid #d6e1ef',paddingTop:8}}>
-                      <summary style={{cursor:'pointer',fontSize:13,fontWeight:650,color:'#173c70',minHeight:32}}>Optional job title reference catalogue</summary>
+                      <summary style={{cursor:'pointer',fontSize:13,fontWeight:650,color:'#173c70',minHeight:28}}>Find a reference job title (optional)</summary>
                       <section className={styles.organizationGuidedPick}>
                       <div className={styles.organizationGuidedTitle}>
-                        <strong>Find the job title first</strong>
-                        <p>Search a reusable WILSY reference title, then confirm your approved department and effective date. Selecting a title fills the draft name and suggests an available code; EOS alone approves the position.</p>
+                        <strong>Job title references</strong>
+                        <p>Select a reference title to populate the draft. EOS approval remains separate.</p>
                       </div>
                       <div className={styles.organizationDraftGrid}>
                         <label>
@@ -6322,7 +6322,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         Founder/shareholder status, corporate offices, employment assignments and WILSY OS IAM capacities are separate records and authorities.
                       </p>
                     </section></details>}
-                    <div className={styles.organizationDraftActions}>
+                    <div data-wilsy-draft-compact="true" className={styles.organizationDraftActions} style={{position:'sticky',bottom:0,zIndex:2,background:'#fff',borderTop:'1px solid #d6e1ef',padding:'8px 0'}}>
                       <button type="submit" disabled={organizationCommandState.status === 'PENDING' ||
                         (organizationKind === 'positions' && !workforceStructure.items.some(unit => unit.kind === 'DEPARTMENT' && unit.status === 'APPROVED'))}>{organizationCommandState.status === 'PENDING' ? 'Saving draft…' : 'Save draft'}</button>
                       <button type="button" onClick={() => setOrganizationFormOpen(false)}>Cancel</button>
@@ -8225,7 +8225,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.2-ORGANIZATION-ON-DEMAND-CONTROLS
+ * VERSION: v4.72.3-ORGANIZATION-COMPACT-ACTIONS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
