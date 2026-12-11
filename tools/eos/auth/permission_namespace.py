@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
+CHANGELOG: v1.78.0-HR-PRACTICE-RECOVERY-PERMISSION defines independent synthetic applicant identity recovery vocabulary without granting authority.
 CHANGELOG: v1.77.0-HR21-CALENDAR-PERMISSIONS adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
-VERSION: v1.77.0-HR21-CALENDAR-PERMISSIONS
+VERSION: v1.78.0-HR-PRACTICE-RECOVERY-PERMISSION
 CHANGELOG: v1.77.0-HR21-CALENDAR-PERMISSIONS Defines exact candidate-capacity proposal and decision permission metadata without granting possession.
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-12-09
+CERTIFICATION / UPDATE DATE: 2026-12-11
 CHANGELOG: v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
 CHANGELOG: v1.75.0-OWNER-WORKFORCE-AGGREGATE-CANON registers dedicated own-tenant and canonical employer protected candidate name-read metadata; no permission possession or employment admission is conferred.
 HISTORICAL CHANGELOG: v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY introduces distinct read/create/transition/assign source-case permissions without implying CRM work authority, tenant membership or IAM possession.
@@ -292,7 +293,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.77.0-HR21-CALENDAR-PERMISSIONS"
+VERSION = "v1.78.0-HR-PRACTICE-RECOVERY-PERMISSION"
 
 
 class PermissionDisposition(StrEnum):
@@ -357,6 +358,7 @@ _PERMISSIONS: Final = MappingProxyType(
         "hr:hiring_candidate:read": _meta("hr:hiring_candidate:read", "TENANT", "TENANT", "read own-tenant candidate lifecycle evidence", tenant=True),
         "hr:hiring_candidate:profile_read": _meta("hr:hiring_candidate:profile_read", "TENANT", "TENANT", "read exact own-tenant protected applicant names for screening only", tenant=True),
         "hr:hiring_candidate:create": _meta("hr:hiring_candidate:create", "TENANT", "TENANT", "create own-tenant candidate applications", tenant=True),
+        "hr:hiring_candidate:practice_identity_recover": _meta("hr:hiring_candidate:practice_identity_recover", "TENANT", "TENANT", "independently approve synthetic HR practice applicant identity re-enrollment only", tenant=True),
         "hr:hiring_candidate:transition": _meta("hr:hiring_candidate:transition", "TENANT", "TENANT", "advance own-tenant candidate lifecycle with evidence", tenant=True),
         "hr:offer_budget:prepare": _meta("hr:offer_budget:prepare", "TENANT", "TENANT", "prepare own-tenant employer budget allocation proposals only", tenant=True),
         "hr:offer_budget:authorize": _meta("hr:offer_budget:authorize", "TENANT", "TENANT", "independently authorize own-tenant employer hiring budget after source checks", tenant=True),
@@ -1572,7 +1574,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.77.0-HR21-CALENDAR-PERMISSIONS
+# VERSION: v1.78.0-HR-PRACTICE-RECOVERY-PERMISSION
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
