@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS governed interview standards workbench
- * VERSION: v1.14.3-APPROVED-STANDARD-NO-REPREPARATION
+ * VERSION: v1.14.4-FOCUSED-ASSESSMENT-PREPARATION
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Productive role-question preparation, maker submission and independent
  *   HR Director plan decisions visible even before any candidate is admitted.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPlanWorkbench.jsx
  * COLLABORATION / OWNERSHIP: Hiring Interview workspace and HR plan transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.14.3-APPROVED-STANDARD-NO-REPREPARATION hides the primary assessment preparation command when an approved plan already exists for the exact selected role; retains independent maker-checker authority and approved source evidence.
+ * CHANGELOG: v1.14.4-FOCUSED-ASSESSMENT-PREPARATION compacts rubric controls and emits verified plan refresh.
+ * HISTORICAL CHANGELOG: v1.14.3-APPROVED-STANDARD-NO-REPREPARATION hides the primary assessment preparation command when an approved plan already exists for the exact selected role; retains independent maker-checker authority and approved source evidence.
  * HISTORICAL CHANGELOG: v1.14.2-SAME-PRINCIPAL-DIRECTOR-TRUTH binds the verified candidate requisition to interview standards and distinguishes amber blocked reviewer handoff from Manager action; no authorization changes.
  * CHANGELOG: v1.14.3-APPROVED-STANDARD-NO-REPREPARATION explicitly reports same-principal Director ineligibility in the handoff and opened plan without enabling a decision, and preserves independent EOS authority.
  * HISTORICAL CHANGELOG: v1.14.0-HR-DIRECTOR-EXACT-PLAN-DEEPLINK opens only an actually fetched current SUBMITTED plan referenced by Director Overview; no URL alone can introduce authority or source state.\n * HISTORICAL CHANGELOG: v1.13.0-HR-DIRECTOR-APPROVED-REQUISITION-DEEPLINK accepts Director Overview requisition deep link only when it matches current authorized approved role options, preserving source read and maker-checker.\n * HISTORICAL CHANGELOG: v1.12.0-HR20-SOURCE-BOUND-APPROVAL-HANDOFF maps EOS SUBMITTED to a purple pending handoff with capacity-aware HR Director decision and status refresh, maps approved readback to a green scheduling signal, and replaces generic completed-decision copy with explicit next actions. Maker-checker is unchanged.
@@ -101,7 +102,7 @@ const emptyCriteria=()=>categories.map(([code])=>({
  * @returns {React.ReactElement} Accessible sourced plan preparation and decisions.
  */
 export default function HrInterviewPlanWorkbench({
-  tenantId,scopeKey,principalId,capacity,approvedRoles=[],focusedRequisitionId=null,
+  tenantId,scopeKey,principalId,capacity,approvedRoles=[],focusedRequisitionId=null,onEditorActiveChange,onPlansChanged,
 }) {
   const [roleId,setRoleId]=useState('');
   const [plans,setPlans]=useState([]);
@@ -109,6 +110,8 @@ export default function HrInterviewPlanWorkbench({
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [expanded,setExpanded]=useState(false);
+  const [libraryOpen,setLibraryOpen]=useState(false);
+  useEffect(()=>{onEditorActiveChange?.(expanded);return ()=>onEditorActiveChange?.(false);},[expanded,onEditorActiveChange]);
   const [selected,setSelected]=useState('');
   const [criteria,setCriteria]=useState(emptyCriteria);
   const [templateNotice,setTemplateNotice]=useState('');
@@ -135,6 +138,7 @@ export default function HrInterviewPlanWorkbench({
     if(!draft||!isMaker||!role||busy)return;
     setCriteria(draft.criteria);
     setTemplateId(draft.id);
+    setLibraryOpen(false);
     setTemplateNotice('Unsaved preparation · '+draft.label+'. Review the rubric and save the draft to persist in EOS.');
     operationKey.current=null;
   };
@@ -192,10 +196,11 @@ export default function HrInterviewPlanWorkbench({
       const requestedPlan=params.get('planId');
       const requestedRole=params.get('requisitionId');
       if(requestedRole===roleId && requestedPlan &&
-        rows.some(plan=>plan.plan_id===requestedPlan && plan.status==='SUBMITTED')) {
+        rows.some(plan=>plan.plan_id===requestedPlan && ['DRAFT','SUBMITTED'].includes(plan.status))) {
         setSelected(requestedPlan);
       }
       setStatus('VERIFIED');
+      if(params.get('prepare')==='1'&&requestedRole===roleId&&isMaker&&!rows.some(p=>['DRAFT','SUBMITTED','APPROVED'].includes(p.status))){applyStarter(recommendedTemplateId);setExpanded(true);}
     }).catch(error=>{
       if(generation!==fence.current)return;
       setStatus(error?.response?.status===403?'DENIED':'UNAVAILABLE');
@@ -209,6 +214,7 @@ export default function HrInterviewPlanWorkbench({
     if(generation!==fence.current)return;
     setPlans(rows);
     setStatus('VERIFIED');
+    onPlansChanged?.();
     return rows;
   };
   const patch=(index,field,value,anchor)=>{
@@ -377,7 +383,7 @@ export default function HrInterviewPlanWorkbench({
           </option>)}
         </select>
       </label>
-      {isMaker&&role&&status==='VERIFIED'&&submittedPlans.length===0&&approvedPlans.length===0&&<button type="button"
+      {isMaker&&role&&status==='VERIFIED'&&submittedPlans.length===0&&approvedPlans.length===0&&!plans.some(p=>p.status==='DRAFT')&&<button type="button"
         style={{...action,background:'#173c70',color:'#fff',minHeight:38}}
         onClick={()=>{
           if(!expanded)applyStarter(recommendedTemplateId);
@@ -443,9 +449,8 @@ export default function HrInterviewPlanWorkbench({
         <strong>Prepare role assessment · Version {nextVersion}</strong>
         <span style={{fontSize:12,color:subtle}}>Draft → Submit → Independent decision</span>
       </div>
-      <div style={{display:'grid',gap:8,padding:12,border:'1px solid #c1d2e5',borderRadius:9,background:'#f3f7fd'}}
-        aria-label="Interview assessment template library">
-        <strong style={{fontSize:13,color:ink}}>Interview library · {templates.length} occupational starters</strong>
+      <details open={libraryOpen} onToggle={e=>setLibraryOpen(e.currentTarget.open)} aria-label="Interview assessment template library">
+        <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:ink}}>Interview library · {templates.find(item=>item.id===templateId)?.label||'Choose template'}</summary>
         <span style={{fontSize:12,color:subtle}}>Recommended for {role?.title||'selected role'}: {templates.find(item=>item.id===recommendedTemplateId)?.label}. Review before use.</span>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:9}}>
           <label style={{display:'grid',gap:4,fontSize:13,color:ink}}>
@@ -464,7 +469,7 @@ export default function HrInterviewPlanWorkbench({
         </div>
         {templateId!==recommendedTemplateId&&<p role="status" style={{fontSize:12,color:'#5b21b6',WebkitTextFillColor:'#5b21b6',background:'#f5f3ff',padding:'7px 9px',borderRadius:6}}>Different job family selected. Confirm this assessment fits the approved role before loading.</p>}
         <p style={{fontSize:12,color:subtle,margin:0}}>Choosing a family fills an editable draft immediately. Nothing persists until Save interview plan draft and verified EOS readback.</p>
-      </div>
+      </details>
       {templateNotice&&<p role="status" style={{color:'#244564',WebkitTextFillColor:'#244564',background:'#eff6ff',border:'1px solid #bfd5f0',padding:'8px 10px',borderRadius:8,fontSize:12,fontWeight:550}}>{templateNotice}</p>}
       <div aria-label="Rating anchor explanation" style={{display:'grid',gap:8,padding:'10px 12px',border:'1px solid #c6d8e9',borderRadius:8,background:'#f8fbff'}}>
         <strong style={{fontSize:13,color:ink}}>Prepare the rating guide — do not score candidates here</strong>
@@ -479,19 +484,19 @@ export default function HrInterviewPlanWorkbench({
         <span style={{fontSize:12,color:'#435b76'}}>EOS freezes its actual approved revision and fingerprint when saving. This is requisition evidence, not separate job-analysis approval.</span>
       </div>
       {criteria.map((criterion,index)=><fieldset key={criterion.code} style={{
-        display:'grid',gap:9,padding:13,borderRadius:9,
+        display:'grid',gridTemplateColumns:'minmax(0,1fr) 100px',gap:6,padding:8,borderRadius:7,
         border:'1px solid #c6d7e9',minWidth:0,
       }}>
         <legend style={{fontSize:13,fontWeight:750,padding:'0 5px',color:ink}}>
           {categories[index][1]}
         </legend>
         <label style={{display:'grid',gap:5,fontSize:12,color:ink}}>Role-related question *
-          <textarea required minLength={20} maxLength={600} rows={2} style={{...control,fontSize:12,fontWeight:450,lineHeight:1.5,minHeight:62}}
+          <textarea required minLength={20} maxLength={600} rows={2} style={{...control,fontSize:12,fontWeight:450,lineHeight:1.4,minHeight:44}}
             placeholder="Enter a job-related interview question"
             value={criterion.question}
             onChange={e=>patch(index,'question',e.target.value)}/>
         </label>
-        <details style={{border:'1px solid #d7e2ed',borderRadius:8,padding:'9px 11px',background:'#f8fbff'}}>
+        <details style={{gridColumn:'1 / -1',gridRow:2,border:'1px solid #d7e2ed',borderRadius:6,padding:'5px 8px',background:'#f8fbff'}}>
           <summary>Review and edit rating anchors · 1 below · 3 meets · 5 exceptional</summary>
           <p className="wilsyAnchorGuide" style={{margin:'8px 0'}}>These describe job-related benchmarks, not candidate scores. Confirm them against the actual role.</p>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:9}}>
@@ -508,7 +513,7 @@ export default function HrInterviewPlanWorkbench({
               </label>)}
           </div>
         </details>
-        <label style={{display:'grid',gap:5,fontSize:12,color:ink,maxWidth:170}}>
+        <label style={{gridColumn:2,gridRow:1,alignSelf:'start',display:'grid',gap:4,fontSize:12,color:ink,maxWidth:100}}>
           Weight (%) *
           <input type="number" required min={1} max={97} step={1}
             style={control} value={criterion.weight_basis_points/100}
@@ -524,7 +529,7 @@ export default function HrInterviewPlanWorkbench({
         {busy?'Saving…':'Save interview plan draft'}
       </button>
     </form>}
-    {status==='VERIFIED'&&role&&<div style={{display:'grid',gap:8}}>
+    {!expanded&&status==='VERIFIED'&&role&&<div style={{display:'grid',gap:8}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
         <strong style={{fontSize:13}}>Role assessment plans · {plans.length}</strong>
         <button type="button" style={action} disabled={busy}
@@ -686,7 +691,7 @@ export default function HrInterviewPlanWorkbench({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPlanWorkbench.jsx
- * VERSION: v1.14.3-APPROVED-STANDARD-NO-REPREPARATION
+ * VERSION: v1.14.4-FOCUSED-ASSESSMENT-PREPARATION
  * AUTHORITY BOUNDARY: Separate maker/checker EOS commands.
  * TENANT POSTURE: Exact current role, principal and scope readback.
  * FAIL-CLOSED POSTURE: Denied/unavailable source never becomes approved plan.
