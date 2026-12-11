@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.4.5-COMPACT-APPROVED-POSITION-CHOICE
+ * VERSION: v3.4.6-ROUTER-POSITION-HANDOFF
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v3.4.6-ROUTER-POSITION-HANDOFF consumes router position hints and verified employer context without granting authority.
  * CHANGELOG: v3.4.5-COMPACT-APPROVED-POSITION-CHOICE exposes approved positions without mandatory reference category and compacts the request editor.
  * CHANGELOG: v3.4.4-VERIFIED-POSITION-HANDOFF reads an optional position deep-link only after exact-tenant EOS approval verification, prefills untouched headcount fields for HR Manager and never submits or grants employment.
  * CHANGELOG: v3.4.3-DECISION-REASON-DRAFT-SAFETY prevents recording unresolved bracketed drafting instructions; requires human-completed evidence rationale.
@@ -167,7 +168,7 @@ const safeCode = error => {
   return /^[A-Z0-9_]{3,100}$/.test(String(code)) ? String(code) : 'HEADCOUNT_COMMAND_UNVERIFIED';
 };
 
-export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequisitions = null, onCreated, onRouteChange }) {
+export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequisitions = null, onCreated, onRouteChange, routePath, positionHint }) {
   const auth=useAuth() || {};
   const selectedCapacity=auth.user?.businessRole || auth.user?.role;
   const canCreateDraft=selectedCapacity==='tenant_hr_manager';
@@ -192,7 +193,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     ? 'EOS still requires valid employer membership and assigned permissions; selecting a capacity does not itself grant access.'
     : 'Access depends on the employer’s active membership, entitlements and EOS-assigned permissions. Changing a capacity does not grant access by itself.';
   const [roleFamily,setRoleFamily]=useState('');
-  const [open, setOpen] = useState(() => window.location.pathname === '/people/headcount/new');
+  const [open, setOpen] = useState(() => (routePath ?? window.location.pathname) === '/people/headcount/new');
   const [organization, setOrganization] = useState({status:'IDLE',departments:[],positions:[]});
   const [showDraftHelp,setShowDraftHelp] = useState(false);
   const pendingSubmitKey = useRef(null);
@@ -201,8 +202,8 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
   // A deep link is a lookup hint only: it cannot establish an approved role.
   // Admit it only after the exact-tenant EOS Organization read has succeeded.
   const requestedPositionRef = useRef(
-    window.location.pathname === '/people/headcount/new'
-      ? new URLSearchParams(window.location.search).get('position') : null,
+    (routePath ?? window.location.pathname) === '/people/headcount/new'
+      ? (positionHint ?? new URLSearchParams(window.location.search).get('position')) : null,
   );
   const [form, setForm] = useState({ ...EMPTY });
   const [draftChoice, setDraftChoice] = useState('');
@@ -214,7 +215,8 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
   const scopeRef = useRef(tenantId);
   useEffect(() => {
     scopeRef.current = tenantId;
-    setOpen(window.location.pathname === '/people/headcount/new');
+    setOpen((routePath ?? window.location.pathname) === '/people/headcount/new');
+    requestedPositionRef.current = (routePath ?? window.location.pathname) === '/people/headcount/new' ? (positionHint ?? new URLSearchParams(window.location.search).get('position')) : null;
     setOrganization({status:'IDLE',departments:[],positions:[]});
     setShowDraftHelp(false);
     pendingSubmitKey.current = null;
@@ -228,10 +230,16 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
     keyRef.current = null;
   }, [tenantId]);
   useEffect(() => {
+    if (routePath === undefined) return;
+    setOpen(routePath === '/people/headcount/new');
+    requestedPositionRef.current = routePath === '/people/headcount/new' ? positionHint : null;
+  }, [routePath, positionHint]);
+  useEffect(() => {
+    if (routePath !== undefined) return undefined;
     const onPop = () => setOpen(window.location.pathname === '/people/headcount/new');
     window.addEventListener('popstate',onPop);
     return () => window.removeEventListener('popstate',onPop);
-  },[]);
+  },[routePath]);
   useEffect(() => {
     if (!open || !tenantId || !admitted) return undefined;
     const seq = ++organizationSequence.current;
@@ -281,7 +289,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
         setOrganization({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',departments:[],positions:[]});
       });
     return () => { organizationSequence.current += 1; };
-  },[open,tenantId,admitted,canCreateDraft]);
+  },[open,tenantId,admitted,canCreateDraft,positionHint]);
   const closeEditor = () => {
     if (inFlight.current) return;
     setOpen(false);
@@ -462,7 +470,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
         Request headcount
       </button>}
       {open && <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-lg font-bold text-slate-900">Request headcount</h2>
+        <div><h2 id="wilsy-headcount-editor-heading" className="text-lg font-bold text-slate-900">Request headcount</h2>
           <p className="text-sm text-slate-600">Open a role for independent approval.</p></div>
         <button type="button" onClick={closeEditor} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-blue-900">Back to headcount</button>
       </header>}
@@ -474,6 +482,7 @@ export default function FounderHeadcountStart({ tenantId, admitted, verifiedRequ
       </section>}
       <div id="first-hr-headcount-form" hidden={!open}>
         {open && canCreateDraft && <form onSubmit={submit} className="mt-2 grid gap-3 rounded-lg border border-slate-300 bg-white p-3 sm:grid-cols-2">
+          {approvedRoleMatch && <div className="sm:col-span-2 text-sm text-slate-900"><strong>{approvedRoleMatch.name}</strong><p style={{color:'#166534'}}>Approved organization position · {organization.departments.find(d=>d.record_id===approvedRoleMatch.department_id)?.name}</p></div>}
           <div className="sm:col-span-2 grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-semibold text-slate-800">Role category (optional)
               <select aria-label="Role category" value={roleFamily}
