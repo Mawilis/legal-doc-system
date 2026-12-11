@@ -1,4 +1,17 @@
 #!/usr/bin/env python3
+# TITLE: WILSY OS Mac organization-controls synchronization
+# VERSION: v1.0.1-SOVEREIGN-SYNC
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Apply bounded HR presentation edits to a locally modified component.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/wilsy-mac-sync-organization-controls.py
+# COLLABORATION / OWNERSHIP: HR frontend and engineering release owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-11
+# CHANGELOG: v1.0.1-SOVEREIGN-SYNC adds mandatory artifact metadata without changing sync behavior.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Local source backup only; no credentials or tenant records read.
+# TENANT BOUNDARY: No tenant scope or source authorization changes.
+# AUTHORITY BOUNDARY: Frontend source synchronization only.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution authority.
 """WILSY OS organization on-demand controls. 2026-12-11.
 Browser presentation only; no EOS or database changes.
 """
@@ -27,4 +40,10 @@ tmp.chmod(p.stat().st_mode & 0o777)
 tmp.replace(p)
 print('Backup:',backup)
 print('WILSY_ORGANIZATION_CONTROLS_SYNC_VERIFIED')
+# ARTIFACT: scripts/wilsy-mac-sync-organization-controls.py
+# VERSION: v1.0.1-SOVEREIGN-SYNC
+# AUTHORITY BOUNDARY: Local source synchronization only.
+# TENANT POSTURE: Existing EOS tenant controls preserved.
+# FAIL-CLOSED POSTURE: Unique source anchors required before replacement.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
