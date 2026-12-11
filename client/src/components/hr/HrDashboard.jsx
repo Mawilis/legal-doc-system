@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.13-APPLICANT-REGISTER-DENSITY
+ * VERSION: v4.72.14-SCREENING-DISCLOSURE
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
  * CHANGELOG: v4.72.13-APPLICANT-REGISTER-DENSITY uses available width for source application reference and date, compact actions and responsive wrapping.
  * CHANGELOG: v4.72.12-APPLICANT-ACTION-ALIGNMENT aligns actions to the row end with responsive wrapping and full-width expanded details.
  * CHANGELOG: v4.72.11-REQUISITION-APPLICANT-MANAGEMENT routes approved requisitions to exact server-filtered applicant management instead of repeated creation.
@@ -7937,7 +7938,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <strong>{hiringApprovedRoles.find(role=>role.id===hiringCommand.item?.requisition_id)?.title||'Candidate application'}</strong>
                     <span>Current stage: {String(hiringCommand.item?.stage||'').replaceAll('_',' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}</span>
                   </div>}
-                  {hiringCommand.kind==='candidateTransition' && <fieldset className="screeningOutcomes md:col-span-2">
+                  {hiringCommand.kind==='candidateTransition' && <details data-wilsy-outcome-disclosure className="md:col-span-2">
+                    <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Outcome: {({SCREENING:'Start screening',INTERVIEW:'Move to interview stage',REFERENCE_CHECK:'Record completed interview',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'})[hiringForm.target_stage]||'Choose outcome'}</summary>
+                    <fieldset className="screeningOutcomes md:col-span-2">
                     <legend>What should happen next?</legend>
                     <div className="screeningChoices">
                       {({APPLIED:['SCREENING','DECLINED','WITHDRAWN'],
@@ -7960,7 +7963,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <p>{hiringForm.target_stage==='DECLINED'?'This closes the application. Record an objective decision reason and supporting evidence.'
                       :hiringForm.target_stage==='WITHDRAWN'?'Only choose this if the candidate has withdrawn; retain the withdrawal instruction.'
                       :'Use evidence relevant to this decision. EOS verifies custody; advancing the candidate does not book an interview.'}</p>
-                  </fieldset>}
+                  </fieldset></details>}
                   {hiringCommand.kind==='candidateTransition' && <label className="screeningReason md:col-span-2">
                     <span>{hiringForm.target_stage==='DECLINED'?'Reason for declining':hiringForm.target_stage==='WITHDRAWN'?'Withdrawal details':'Decision notes'} *</span>
                     <textarea required maxLength={2000} rows={3} value={hiringForm.reason||''}
@@ -8004,7 +8007,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
                       <small style={{color:'#405a73'}}>Reviewer-authored record only. EOS still verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
-                  <div className="screeningEvidence md:col-span-2">
+                  <details data-wilsy-evidence-disclosure className="screeningEvidence md:col-span-2" open={Boolean(String(hiringForm.reason||'').trim()) || Boolean(candidateEvidenceState.file) || candidateEvidenceState.status==='VERIFIED' ? true : undefined}>
+                    <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Supporting evidence · <span style={{color:candidateEvidenceState.status==='VERIFIED'?'#166534':['DENIED','UNAVAILABLE','UNVERIFIED','UNCERTAIN'].includes(candidateEvidenceState.status)?'#991b1b':'#92400e'}}>{candidateEvidenceState.status==='VERIFIED'?'Verified':['DENIED','UNAVAILABLE','UNVERIFIED','UNCERTAIN'].includes(candidateEvidenceState.status)?'Verification failed':'Required'}</span></summary>
                     <div className="screeningEvidenceHeading"><strong>{hiringForm.target_stage==='SCREENING'?'Application evidence':hiringForm.target_stage==='INTERVIEW'?'Screening assessment':hiringForm.target_stage==='REFERENCE_CHECK'?'Interview completion evidence':hiringForm.target_stage==='SELECTED'?'Reference-check evidence':'Decision evidence'}</strong>
                       <span data-verified={candidateEvidenceState.status==='VERIFIED'}>
                         {candidateEvidenceState.status==='VERIFIED'?'Verified':'Required'}
@@ -8036,7 +8040,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
                     </div>
                     {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
-                  </div>
+                  </details>
                 </>}
                 {hiringCommand.kind==='candidateScorecard' && <>
                   <p className="md:col-span-2 text-sm text-slate-700">
@@ -8268,7 +8272,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.13-APPLICANT-REGISTER-DENSITY
+ * VERSION: v4.72.14-SCREENING-DISCLOSURE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
