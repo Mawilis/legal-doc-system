@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Authorization Composition.
-VERSION: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS
+VERSION: v1.73.1-PROTECTED-SCREENING-IDENTITY
 AUTHORITY: Read-only composition of current principal, membership, role and permission truth.
 EPITOME: Produces deterministic fail-closed tenant authorization decisions,
 including the own-tenant WILSY AI usage-capacity and billing-intelligence
@@ -16,7 +16,8 @@ binding, exact WILSY platform-employer tenant restriction, and governed platform
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS adds the exact crm_work_item_reassign -> crm:work_item:reassign operation-permission binding, ensuring IAM separately composes ACTIVE tenant, eligible business role and assigned static privilege before permitting a source handoff.
+CHANGELOG: v1.73.1-PROTECTED-SCREENING-IDENTITY restores dedicated exact-tenant screening identity custody.
+HISTORICAL CHANGELOG: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS adds the exact crm_work_item_reassign -> crm:work_item:reassign operation-permission binding, ensuring IAM separately composes ACTIVE tenant, eligible business role and assigned static privilege before permitting a source handoff.
 HISTORICAL CHANGELOG: v1.71.0-HR19-INDEPENDENT-INTERVIEW-SELECTION binds separately authorized own-tenant and canonical-employer independent interview selection, without inheriting offer approval or candidate transition.\nHISTORICAL CHANGELOG: v1.70.0-HR18-INDEPENDENT-OFFER-EXCEPTION-BINDINGS maps separately assignable withdraw, expire and rescind operations without granting any current role; current tenant, membership, entitlement and platform-employer fences remain mandatory.
 CHANGELOG: v1.69.0-HR16-CORPORATE-EVIDENCE-OPERATION-BINDINGS adds exact documentary read/upload and independent review operation-to-permission bindings under existing canonical-tenant, active membership, selected capacity and assigned IAM checks; no employment admission or self-verification.
 CHANGELOG: v1.68.1-ORGANIZATION-CONFIDENTIAL-READ-BINDING adds separately authorized own-tenant and WILSY employer organization proposal read, without inheriting employee-directory or headcount access.
@@ -590,6 +591,7 @@ _BINDINGS = MappingProxyType({
 # Candidate and offer commands have independent exact tenant IAM bindings.
 _BINDINGS = MappingProxyType({**_BINDINGS,
     "hr_hiring_candidate_read": "hr:hiring_candidate:read",
+    "hr_hiring_candidate_profile_read": "hr:hiring_candidate:profile_read",
     "hr_hiring_candidate_create": "hr:hiring_candidate:create",
     "hr_hiring_candidate_transition": "hr:hiring_candidate:transition",
     "hr_hiring_offer_read": "hr:hiring_offer:read",
@@ -624,6 +626,8 @@ _BINDINGS = MappingProxyType({
         "platform_employer:organization:decide",
     "platform_employer_hiring_candidate_read":
         "platform_employer:hiring_candidate:read",
+    "platform_employer_hiring_candidate_profile_read":
+        "platform_employer:hiring_candidate:profile_read",
     "platform_employer_hiring_candidate_create":
         "platform_employer:hiring_candidate:create",
     "platform_employer_hiring_candidate_transition":
@@ -692,7 +696,7 @@ _BINDINGS = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authorization.py
-# VERSION: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS
+# VERSION: v1.73.1-PROTECTED-SCREENING-IDENTITY
 # AUTHORITY BOUNDARY: current-truth composition only; no mutation or transport
 # TENANT POSTURE: platform_employer and the internal Projects Platform Owner grant are restricted to the canonical WILSY company tenant; all operations still require exact active membership, eligible business role, exact permission-operation pair, and active granting role
 # FAIL-CLOSED POSTURE: unknown, inactive, missing, ambiguous, unavailable, out-of-scope, mismatched, or financial requests deny; admission has no route or command and offer acceptance remains unbound
