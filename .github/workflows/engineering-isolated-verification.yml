@@ -1,6 +1,7 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.15.0-PINNED-BROWSER-RUNNER-CERT
-# CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT pins the authenticated Playwright browser job to Ubuntu 24.04 to avoid Ubuntu 26.04 package-name drift in Playwright system-dependency installation.
+# VERSION: v2.16.0-HR-PERSISTENCE-RESTART-GATE
+# CHANGELOG: v2.16.0-HR-PERSISTENCE-RESTART-GATE executes the real managed shell launcher with a bounded storage-only probe and verifies Mongo records and named volume after a Docker restart, separately from browser admission.
+# HISTORICAL CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT pins the authenticated Playwright browser job to Ubuntu 24.04 to avoid Ubuntu 26.04 package-name drift in Playwright system-dependency installation.
 # CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT adds an exact-head push trigger for the enrollment hardening branch so calendar, IAM and candidate-admission suites cannot remain unexecuted.
 # CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT adds least-privilege calendar IAM, callback continuity, worker STS and calendar real-Mongo suites to Engineering evidence.
 # CHANGELOG: v2.11.0-CANDIDATE-IDENTITY-PROOF-CERTIFICATION includes candidate issuer-signed profile/principal subject binding, trust-currentness and expiry regressions in exact-head Engineering tests.
@@ -12,7 +13,7 @@
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
-# CERTIFICATION / UPDATE DATE: 2026-12-08
+# CERTIFICATION / UPDATE DATE: 2026-12-11
 # CHANGELOG: v2.9.0-CANDIDATE-ENROLLMENT-MONGO-CERTIFICATION includes the candidate enrollment registry lifecycle real-replica-set test in the disposable Mongo suite and watches its source and unit/integration regressions on push and pull request.
 # HISTORICAL CHANGELOG: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
 # CHANGELOG: v2.5.0-ENGINEERING-UI-ACCEPTANCE gates the exact Owner Engineering panel React tests as a separate allowlisted suite and requires its success in the combined nonproduction evidence manifest.
@@ -516,6 +517,92 @@ jobs:
         run: |
           bash -n tools/eos/engineering/run_isolated_browser_verification.sh
           docker compose -f tools/eos/engineering/docker-compose.browser-verification.yml config --quiet
+      - name: Certify managed HR launcher storage and restart
+        env:
+          WILSY_ENGINEERING_TEST_MODE: isolated
+          WILSY_ENGINEERING_PYTHON: python
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, subprocess, tempfile, time
+          from pymongo import MongoClient
+          from urllib.parse import urlsplit
+
+          def run(*args, **kwargs):
+              return subprocess.check_output(args, text=True, **kwargs).strip()
+
+          assert not run("docker", "ps", "-q"), "unexpected active Docker workload"
+          label = "wilsy.purpose=durable-hr-practice"
+          before = set(run("docker", "ps", "-aq", "--filter", "label="+label).split())
+          old_volumes = set(run("docker", "volume", "ls", "-q", "--filter", "label="+label).split())
+          with tempfile.TemporaryDirectory(prefix="wilsy-storage-cert-") as temporary:
+              root = pathlib.Path(temporary)
+              home = root / "home"
+              home.mkdir(mode=0o700)
+              bin_dir = root / "bin"
+              bin_dir.mkdir()
+              probe = bin_dir / "node"
+              # Substitute only the browser process to isolate the storage lifecycle.
+              # The subsequent browser step runs the real Node and Playwright suite.
+              probe.write_text("""#!/usr/bin/env python
+          import os
+          from pathlib import Path
+          from pymongo import MongoClient
+          uri = os.environ["BROWSER_CERT_MONGO_URI"]
+          with MongoClient(uri, serverSelectionTimeoutMS=5000) as client:
+              db = client.get_default_database()
+              assert client.admin.command("hello")["isWritablePrimary"]
+              db.storage_restart_probe.insert_one({"_id":"durability","value":1})
+              Path(os.environ["STORAGE_PROBE_URI_FILE"]).write_text(uri)
+          """)
+              probe.chmod(0o700)
+              uri_file = root / "uri"
+              env = dict(os.environ, HOME=str(home),
+                         PATH=str(bin_dir)+os.pathsep+os.environ["PATH"],
+                         STORAGE_PROBE_URI_FILE=str(uri_file),
+                         WILSY_ENGINEERING_MANAGED_HR="1",
+                         WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE=str(root/"descriptor.json"),
+                         WILSY_ENV="test", ENV="test")
+              try:
+                  subprocess.run(["bash","tools/eos/engineering/run_isolated_browser_verification.sh","--managed"],
+                                 env=env, check=True, timeout=180)
+                  current = set(run("docker","ps","-aq","--filter","label="+label).split()) - before
+                  assert len(current) == 1, "expected one retained managed container"
+                  cid = current.pop()
+                  info = json.loads(run("docker","inspect",cid))[0]
+                  assert info["State"]["Status"] == "exited"
+                  assert not info["HostConfig"].get("Tmpfs")
+                  mounts = [m for m in info["Mounts"] if m["Destination"] == "/data/db"]
+                  assert len(mounts) == 1 and mounts[0]["Type"] == "volume"
+                  volume = mounts[0]["Name"]
+                  uri = urlsplit(uri_file.read_text())
+                  database = uri.path[1:]
+                  assert volume == "wilsy-hr-" + database
+                  for suffix in (".key", ".evidence.key"):
+                      key = home / ".wilsy-isolated-applicant-keys" / (database+suffix)
+                      assert key.stat().st_size == 32 and key.stat().st_mode & 0o777 == 0o600
+                  run("docker","start",cid)
+                  for _ in range(40):
+                      result = subprocess.run(["docker","exec",cid,"mongosh","--quiet","--eval",
+                                               "db.hello().isWritablePrimary"],capture_output=True,text=True)
+                      if result.returncode == 0 and result.stdout.strip() == "true":
+                          break
+                      time.sleep(1)
+                  else:
+                      raise AssertionError("persistent replica did not regain primary")
+                  port = run("docker","port",cid,"27017/tcp")
+                  assert port.startswith("127.0.0.1:")
+                  with MongoClient("mongodb://"+port+"/"+database+
+                                   "?replicaSet=wilsyVendorCertRS&directConnection=true",
+                                   serverSelectionTimeoutMS=5000) as client:
+                      assert client[database].storage_restart_probe.find_one({"_id":"durability"}) == {"_id":"durability","value":1}
+                  assert len(run("docker","ps","-q").split()) == 1
+                  print("HR_MANAGED_STORAGE_RESTART_VERIFIED; browser_recovery_certified=false")
+              finally:
+                  for cid in set(run("docker","ps","-aq","--filter","label="+label).split()) - before:
+                      subprocess.run(["docker","rm","-f",cid],check=True)
+                  for volume in set(run("docker","volume","ls","-q","--filter","label="+label).split()) - old_volumes:
+                      subprocess.run(["docker","volume","rm",volume],check=True)
+          PY
       - name: Run disposable authenticated Headquarters and Engineering acceptance
         env:
           WILSY_ENGINEERING_TEST_MODE: isolated
@@ -539,7 +626,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.15.0-PINNED-BROWSER-RUNNER-CERT
+# VERSION: v2.16.0-HR-PERSISTENCE-RESTART-GATE
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
