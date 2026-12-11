@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.9-CANDIDATE-INTAKE-SELECTION
+ * VERSION: v4.72.10-VERIFIED-INTAKE-HANDOFF
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.10-VERIFIED-INTAKE-HANDOFF opens the verified candidate dossier after intake and promotes the screening action.
  * CHANGELOG: v4.72.9-CANDIDATE-INTAKE-SELECTION opens row-bound intake without route remount and preselects a sole approved role only on a complete verified page.
  * CHANGELOG: v4.72.8-CANDIDATE-INTAKE-CONTEXT carries verified requisition into compact intake; optional phone and custody details disclosed on demand.
  * CHANGELOG: v4.72.7-HEADCOUNT-INTAKE-PRIMARY keeps the approved headcount next action compact and prominent without changing navigation or authority.
@@ -4331,7 +4332,18 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       setHiringForm({});
       candidateEvidenceOperationRef.current = null;
       setCandidateEvidenceState(createEmptyCandidateEvidenceState());
-      pushFeedback({ tone: 'ready', title: 'Hiring command verified', detail: action + ' was confirmed by the current Python EOS source readback.' });
+      if (kind === 'candidateCreate') {
+        setHiringCandidateSearch('');
+        setHiringStageFilter('ALL');
+        setHiringWorkFilter('ALL');
+        setHiringSchedulerCandidate(null);
+        setPageStates(previous=>({...previous,candidates:{...previous.candidates,offset:0}}));
+        changeTab('candidates');
+        setHiringFocusedCandidate({scopeKey:requestedScope,candidateId:aggregateId});
+        pushFeedback({tone:'ready',title:'Candidate registered',detail:'Application saved and verified. Open the highlighted application or begin screening.'});
+      } else {
+        pushFeedback({ tone: 'ready', title: 'Hiring command verified', detail: action + ' was confirmed by the current Python EOS source readback.' });
+      }
     } catch (error) {
       if (tenantScopeKeyRef.current !== requestedScope || hiringCommandInFlightRef.current !== token) return;
       const failureState = classifyHrReadFailure(error);
@@ -6721,9 +6733,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}),
                               navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id)))
                           : beginHiringCommand('candidateTransition',item)}
-                        style={{minHeight:40,border:'1px solid #afc2d8',background:'#fff',
-                          padding:'8px 12px',borderRadius:8,color:'#173c70',
-                          WebkitTextFillColor:'#173c70',fontSize:12,fontWeight:750}}>
+                        style={{minHeight:40,border:'1px solid #173c70',background:'#173c70',
+                          padding:'8px 12px',borderRadius:8,color:'#fff',
+                          WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750}}>
                         {stagePresentation.next}
                       </button>}
                     {item.stage==='INTERVIEW' && <span role="status"
@@ -8236,7 +8248,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.9-CANDIDATE-INTAKE-SELECTION
+ * VERSION: v4.72.10-VERIFIED-INTAKE-HANDOFF
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
