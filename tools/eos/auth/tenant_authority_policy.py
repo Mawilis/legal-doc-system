@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY
+VERSION: v1.77.1-SCREENING-IDENTITY-ELIGIBILITY
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -18,7 +18,8 @@ exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY defines Customer Success case business operations independently of CRM; reassignment requires Owner/Admin business capacity and separately held permission.
+CHANGELOG: v1.77.1-SCREENING-IDENTITY-ELIGIBILITY restores HR Manager and HR Director eligibility for the dedicated protected-name operation; current IAM remains required.
+HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY defines Customer Success case business operations independently of CRM; reassignment requires Owner/Admin business capacity and separately held permission.
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-ASSIGNMENT-INDEPENDENT-ELIGIBILITY introduced independently gated CRM source reassignment eligibility for verified tenant manager/owner/admin capacity, never IAM possession, source ownership, or recipient admission.
 HISTORICAL CHANGELOG: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION restores shared Projects participant-only eligibility after the distinct Finance Controller role enters the tenant catalogue; eligibility is never IAM, membership or project access.
 HISTORICAL CHANGELOG: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY binds a separate interview selection capability only to exact HR Director capacity and active IAM assignment.\nHISTORICAL CHANGELOG: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY restricts offer budget preparation to Owner and offer budget authorization/review to a separate Finance controller capacity, without granting IAM possession.
@@ -1207,6 +1208,7 @@ ELIGIBILITY = MappingProxyType(_pos_eligibility)
 # of the corresponding HR authorization-role assignment.
 HIRING_OPERATIONS = (
     "hr_hiring_candidate_read",
+    "hr_hiring_candidate_profile_read",
     "hr_hiring_candidate_create",
     "hr_hiring_candidate_transition",
     "hr_hiring_offer_read",
@@ -1220,6 +1222,7 @@ OPERATIONS = frozenset((*OPERATIONS, *HIRING_OPERATIONS))
 BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     **BUSINESS_ROLE_OPERATION_PERMISSIONS,
     "hr_hiring_candidate_read": "hr:hiring_candidate:read",
+    "hr_hiring_candidate_profile_read": "hr:hiring_candidate:profile_read",
     "hr_hiring_candidate_create": "hr:hiring_candidate:create",
     "hr_hiring_candidate_transition": "hr:hiring_candidate:transition",
     "hr_hiring_offer_read": "hr:hiring_offer:read",
@@ -1233,6 +1236,7 @@ _hiring_eligibility = dict(ELIGIBILITY)
 _hiring_manager = dict(_hiring_eligibility["tenant_hr_manager"])
 _hiring_manager.update({
     "hr_hiring_candidate_read": ELIGIBLE,
+    "hr_hiring_candidate_profile_read": ELIGIBLE,
     "hr_hiring_candidate_create": ELIGIBLE,
     "hr_hiring_candidate_transition": ELIGIBLE,
     "hr_hiring_offer_read": ELIGIBLE,
@@ -1244,6 +1248,7 @@ _hiring_eligibility["tenant_hr_manager"] = MappingProxyType(_hiring_manager)
 _hiring_director = dict(_hiring_eligibility["tenant_hr_director"])
 _hiring_director.update({
     "hr_hiring_candidate_read": ELIGIBLE,
+    "hr_hiring_candidate_profile_read": ELIGIBLE,
     "hr_hiring_offer_read": ELIGIBLE,
     "hr_hiring_offer_decide": ELIGIBLE,
     "hr_hiring_offer_accept": ELIGIBLE,
@@ -1375,6 +1380,7 @@ PLATFORM_EMPLOYER_OPERATIONS = (
     "platform_employer_organization_create",
     "platform_employer_organization_decide",
     "platform_employer_hiring_candidate_read",
+    "platform_employer_hiring_candidate_profile_read",
     "platform_employer_hiring_candidate_create",
     "platform_employer_hiring_candidate_transition",
     "platform_employer_hiring_candidate_evidence_upload",
@@ -1401,6 +1407,7 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     "platform_employer_organization_create": "platform_employer:organization:create",
     "platform_employer_organization_decide": "platform_employer:organization:decide",
     "platform_employer_hiring_candidate_read": "platform_employer:hiring_candidate:read",
+    "platform_employer_hiring_candidate_profile_read": "platform_employer:hiring_candidate:profile_read",
     "platform_employer_hiring_candidate_create": "platform_employer:hiring_candidate:create",
     "platform_employer_hiring_candidate_transition": "platform_employer:hiring_candidate:transition",
     "platform_employer_hiring_candidate_evidence_upload": "platform_employer:hiring_candidate_evidence:upload",
@@ -1429,6 +1436,7 @@ _pfe_role_operations = {
         "platform_employer_organization_read",
         "platform_employer_organization_create",
         "platform_employer_hiring_candidate_read",
+        "platform_employer_hiring_candidate_profile_read",
         "platform_employer_hiring_candidate_create",
         "platform_employer_hiring_candidate_transition",
         "platform_employer_hiring_candidate_evidence_upload",
@@ -1446,6 +1454,7 @@ _pfe_role_operations = {
         "platform_employer_organization_create",
         "platform_employer_organization_decide",
         "platform_employer_hiring_candidate_read",
+        "platform_employer_hiring_candidate_profile_read",
         "platform_employer_hiring_candidate_evidence_read",
         "platform_employer_hiring_offer_read",
         "platform_employer_hiring_offer_decide",
@@ -1589,7 +1598,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY
+# VERSION: v1.77.1-SCREENING-IDENTITY-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
