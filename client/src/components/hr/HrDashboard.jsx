@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.11-REQUISITION-APPLICANT-MANAGEMENT
+ * VERSION: v4.72.12-APPLICANT-ACTION-ALIGNMENT
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.12-APPLICANT-ACTION-ALIGNMENT aligns actions to the row end with responsive wrapping and full-width expanded details.
  * CHANGELOG: v4.72.11-REQUISITION-APPLICANT-MANAGEMENT routes approved requisitions to exact server-filtered applicant management instead of repeated creation.
  * CHANGELOG: v4.72.10-VERIFIED-INTAKE-HANDOFF opens the verified candidate dossier after intake and promotes the screening action.
  * CHANGELOG: v4.72.9-CANDIDATE-INTAKE-SELECTION opens row-bound intake without route remount and preselects a sole approved role only on a complete verified page.
@@ -6704,9 +6705,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 const dossierOpen = hiringFocusedCandidate?.scopeKey === tenantScopeKey
                   && hiringFocusedCandidate?.candidateId === item.candidate_id;
                 return <article data-hiring-candidate-row="true" key={item.candidate_id} aria-label={'Application '+item.candidate_id}
-                  style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,280px),1fr))',alignItems:'center',gap:7,
+                  style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8,
                     padding:'9px 12px',border:'1px solid #d4dfeb',borderLeft:'4px solid '+stagePresentation.ink,borderRadius:8,background:'#fff'}}>
-                  <div style={{minWidth:0,display:'grid',gap:6}}>
+                  <div style={{flex:'1 1 280px',minWidth:0,display:'grid',gap:6}}>
                     <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
                       <strong style={{fontSize:15,color:'#143351',WebkitTextFillColor:'#143351',fontWeight:750}}>
                         {recruitingRole?.title || 'Applicant for an existing position'}
@@ -6721,7 +6722,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       {item.source && <><span aria-hidden="true">·</span><span>{item.source.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,character=>character.toUpperCase())}</span></>}
                     </div>
                   </div>
-                  <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-start',alignItems:'center'}}>
+                  <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'flex-end',alignItems:'center',marginLeft:'auto',maxWidth:'100%',minWidth:0}}>
                     <button type="button" aria-expanded={dossierOpen} aria-controls={'hiring-dossier-'+item.candidate_id}
                       onClick={()=>setHiringFocusedCandidate(dossierOpen?null:{scopeKey:tenantScopeKey,candidateId:item.candidate_id})}
                       className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
@@ -6754,7 +6755,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </div>
                   {dossierOpen && <section id={'hiring-dossier-'+item.candidate_id}
                     aria-label={'Application details for '+item.candidate_id}
-                    style={{gridColumn:'1 / -1',minWidth:0,display:'grid',gap:5,
+                    style={{flex:'1 0 100%',minWidth:0,display:'grid',gap:5,
                       borderTop:'1px solid #dce5ef',paddingTop:9}}>
                     <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:12,
                       fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>
@@ -8258,7 +8259,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.11-REQUISITION-APPLICANT-MANAGEMENT
+ * VERSION: v4.72.12-APPLICANT-ACTION-ALIGNMENT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
