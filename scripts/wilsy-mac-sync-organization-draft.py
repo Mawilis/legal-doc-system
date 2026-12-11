@@ -1,4 +1,17 @@
 #!/usr/bin/env python3
+# TITLE: WILSY OS Mac organization-draft synchronization
+# VERSION: v1.0.1-SOVEREIGN-SYNC
+# AUTHORITY: Wilsy OS Core Governance
+# EPITOME: Apply bounded HR presentation edits to a locally modified component.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/wilsy-mac-sync-organization-draft.py
+# COLLABORATION / OWNERSHIP: HR frontend and engineering release owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-11
+# CHANGELOG: v1.0.1-SOVEREIGN-SYNC adds mandatory artifact metadata without changing sync behavior.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Local source backup only; no credentials or tenant records read.
+# TENANT BOUNDARY: No tenant scope or source authorization changes.
+# AUTHORITY BOUNDARY: Frontend source synchronization only.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution authority.
 """Targeted Mac sync for organization draft UX; preserves local Screening changes.
 Authority: browser presentation only. No EOS, IAM, database or session changes.
 Version: 1.0.0; 2026-12-11. Canonical: scripts/wilsy-mac-sync-organization-draft.py.
@@ -77,4 +90,10 @@ def main():
 
 if __name__=='__main__':
     main()
+# ARTIFACT: scripts/wilsy-mac-sync-organization-draft.py
+# VERSION: v1.0.1-SOVEREIGN-SYNC
+# AUTHORITY BOUNDARY: Local source synchronization only.
+# TENANT POSTURE: Existing EOS tenant controls preserved.
+# FAIL-CLOSED POSTURE: Unique source anchors required before replacement.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
