@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.10-VERIFIED-INTAKE-HANDOFF
+ * VERSION: v4.72.11-REQUISITION-APPLICANT-MANAGEMENT
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.11-REQUISITION-APPLICANT-MANAGEMENT routes approved requisitions to exact server-filtered applicant management instead of repeated creation.
  * CHANGELOG: v4.72.10-VERIFIED-INTAKE-HANDOFF opens the verified candidate dossier after intake and promotes the screening action.
  * CHANGELOG: v4.72.9-CANDIDATE-INTAKE-SELECTION opens row-bound intake without route remount and preselects a sole approved role only on a complete verified page.
  * CHANGELOG: v4.72.8-CANDIDATE-INTAKE-CONTEXT carries verified requisition into compact intake; optional phone and custody details disclosed on demand.
@@ -7380,9 +7381,18 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                   admitted={Boolean(tenantScopeKey) && isVerifiedReadState(shownState)}
                                   requisition={item} onDecided={() => loadDashboard()} />
                             : activeTab === 'jobOpenings' && item.status === 'APPROVED'
-                              ? <button type="button" disabled={!canPrepareHiringCandidate || !hiringApprovedRoles.some(role=>role.id===item.id)} onClick={() => beginHiringCommand('candidateCreate',item)}
-                                style={{backgroundColor:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',whiteSpace:'nowrap',fontSize:12,padding:'7px 10px',minHeight:36}} className="rounded-md border border-blue-800 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" aria-label="Open candidate intake">
-                                Candidate intake
+                              ? <button type="button" onClick={() => {
+                                  setHiringCandidateSearch('');
+                                  setHiringStageFilter('ALL');
+                                  setHiringWorkFilter('ALL');
+                                  setHiringFocusedCandidate(null);
+                                  setHiringSchedulerCandidate(null);
+                                  setHiringServerFilters({candidate_id:'',requisition_id:item.id});
+                                  setPageStates(previous=>({...previous,candidates:{...previous.candidates,offset:0}}));
+                                  changeTab('candidates');
+                                }}
+                                style={{backgroundColor:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',whiteSpace:'nowrap',fontSize:12,padding:'7px 10px',minHeight:36}} className="rounded-md border border-blue-800 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" aria-label="Manage applicants for approved requisition">
+                                Manage applicants
                               </button>
                             : activeTab === 'offers' && ['DRAFT', 'SUBMITTED', 'APPROVED'].includes(item.status)
                               ? <button type="button" disabled={hiringCommandState.status === 'PENDING'}
@@ -8248,7 +8258,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.10-VERIFIED-INTAKE-HANDOFF
+ * VERSION: v4.72.11-REQUISITION-APPLICANT-MANAGEMENT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
