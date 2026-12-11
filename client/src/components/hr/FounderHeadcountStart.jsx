@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.4.6-ROUTER-POSITION-HANDOFF
+ * VERSION: v3.4.7-COMPACT-REVIEW-ACTION
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v3.4.7-COMPACT-REVIEW-ACTION compacts headcount review presentation while preserving EOS decision authority.
  * CHANGELOG: v3.4.6-ROUTER-POSITION-HANDOFF consumes router position hints and verified employer context without granting authority.
  * CHANGELOG: v3.4.5-COMPACT-APPROVED-POSITION-CHOICE exposes approved positions without mandatory reference category and compacts the request editor.
  * CHANGELOG: v3.4.4-VERIFIED-POSITION-HANDOFF reads an optional position deep-link only after exact-tenant EOS approval verification, prefills untouched headcount fields for HR Manager and never submits or grants employment.
@@ -887,7 +888,7 @@ export function HeadcountIndependentDecision({
         disabled={!admitted || state.kind === 'PENDING'}
         aria-haspopup="dialog" aria-expanded={open}
         onClick={() => { setState({ kind: 'IDLE', text: '' }); setOpen(true); }}
-        className="min-h-10 rounded-lg border border-blue-300 bg-white px-4 py-2 text-sm font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:opacity-50">
+        style={{backgroundColor:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',whiteSpace:'nowrap',fontSize:12,padding:'7px 10px',minHeight:36}} className="rounded-md border border-blue-800 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 disabled:opacity-50">
         Review decision
       </button>
       {state.kind !== 'IDLE' && !open && <p role={state.kind === 'ERROR' ? 'alert' : 'status'}
