@@ -107,8 +107,9 @@ def test_durable_company_keeps_canonical_hq_selection_and_preflight():
     assert "Original company — preserve" in HQ
     assert "Durable HR company — new isolated records" in HQ
     assert "proof.nonce !== data.nonce" in HQ
-    assert 'CANONICAL_ROOT = "http://127.0.0.1:9095/api/engineering/local-tests"' in bridge
-    assert 'CANONICAL = CANONICAL_ROOT + "/hr"' in bridge
+    assert 'helper = ROOT / "tools/eos/engineering/hr_practice_session_renewal.py"' in bridge
+    assert '@app.post(PREFIX + "/session/{role}/renew")' in bridge
+    assert "renew_child_practice_session(self.descriptor, current, role)" in bridge
     assert "canonical_owner(request)" in bridge
     assert "configuredVite.replace('open: true,', 'open: false,')" in RUNNER
     assert "identityResult.detail !== 'HIRING_CANDIDATE_NOT_FOUND'" in RUNNER
