@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.10.0-PROTECT-POPULATED-PRACTICE
+VERSION: v1.11.0-DURABLE-HR-FIXTURE-RESUME
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -10,7 +10,8 @@ EPITOME: Seed existing EOS repositories with disposable authenticated Legal
 ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
-CERTIFICATION / UPDATE DATE: 2026-12-08
+CERTIFICATION / UPDATE DATE: 2026-12-11
+CHANGELOG: v1.11.0-DURABLE-HR-FIXTURE-RESUME restricts persistent seed to an empty dedicated database, retains identity and refreshes sessions through EOS on resume; durable cleanup is denied.
 CHANGELOG: v1.10.0-PROTECT-POPULATED-PRACTICE refuses seed and cleanup on populated HR practice databases containing recruitment or protected applicant records.
 CHANGELOG: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS enrolls separate HR Manager and HR Director synthetic users with canonical durable tenant business/IAM roles and independent active tenant workforce facts in the same UUID-disposable company. The real HR entitlement already exists; no applicant, employee offer or approval is faked.
 CHANGELOG: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY separates
@@ -1455,8 +1456,103 @@ def seed(state_path: Path) -> None:
         client.close()
 
 
+def _durable_target() -> str:
+    uri = _uri()
+    target = urlsplit(uri)
+    if (
+        os.getenv("WILSY_ENGINEERING_DURABLE_HR") != "1"
+        or os.getenv("WILSY_ENGINEERING_MANAGED_HR") != "1"
+        or os.getenv("WILSY_ENGINEERING_TEST_MODE") != "isolated"
+        or os.getenv("ENV") != "development"
+        or os.getenv("WILSY_ENV") not in {"development", "test"}
+        or target.hostname != "127.0.0.1"
+        or target.port != 27021
+        or target.path != "/wilsy_l8_8m_r3_engineering_7d3b9e4a0c62f815bd29"
+        or parse_qs(target.query).get("replicaSet") != ["wilsyVendorCertRS"]
+        or os.getenv("MONGODB_URI") != uri
+    ):
+        raise RuntimeError("ENGINEERING_DURABLE_HR_TARGET_DENIED")
+    return uri
+
+
+def _durable_state_path(path: Path, *, existing: bool) -> None:
+    directory = Path.home() / ".wilsy-durable-hr-practice"
+    if path != directory / "state.json" or directory.is_symlink():
+        raise RuntimeError("ENGINEERING_DURABLE_STATE_PATH_DENIED")
+    info = directory.stat()
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise RuntimeError("ENGINEERING_DURABLE_STATE_DIRECTORY_UNTRUSTED")
+    if existing:
+        if not path.is_file() or path.is_symlink():
+            raise RuntimeError("ENGINEERING_DURABLE_STATE_MISSING")
+        info = path.stat()
+        if info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise RuntimeError("ENGINEERING_DURABLE_STATE_UNTRUSTED")
+    elif path.exists() or path.is_symlink():
+        raise RuntimeError("ENGINEERING_DURABLE_STATE_ALREADY_EXISTS")
+
+
+def _persist_durable_state(path: Path, state: dict[str, Any]) -> None:
+    pending = path.with_name("state.pending-" + uuid4().hex)
+    try:
+        with os.fdopen(os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as handle:
+            json.dump(state, handle, sort_keys=True)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(pending, path)
+        fd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    finally:
+        pending.unlink(missing_ok=True)
+
+
+def seed_durable(state_path: Path) -> None:
+    uri = _durable_target()
+    _durable_state_path(state_path, existing=False)
+    with MongoClient(uri, serverSelectionTimeoutMS=5000) as client:
+        if _owned_database(client).list_collection_names():
+            raise RuntimeError("ENGINEERING_DURABLE_DATABASE_ALREADY_POPULATED")
+    # The existing fixture remains the sole authority for initial admission.
+    # Do not retry an interrupted partial seed against a populated database.
+    previous_umask = os.umask(0o077)
+    try:
+        seed(state_path)
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        _persist_durable_state(state_path, state)
+    finally:
+        os.umask(previous_umask)
+
+
+def resume_durable(state_path: Path) -> None:
+    _durable_target()
+    _durable_state_path(state_path, existing=True)
+    verify_seed(state_path)
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    connected, _ = kernel_db.connect_db(force_reconnect=True)
+    if not connected or kernel_db.get_database() is None:
+        raise RuntimeError("ENGINEERING_DURABLE_KERNEL_DATABASE_UNAVAILABLE")
+    registry = AuthRegistry()
+    for group in ("actors", "system_actors"):
+        actors = state[group]
+        if not isinstance(actors, dict) or not actors:
+            raise RuntimeError("ENGINEERING_DURABLE_ACTORS_MISSING")
+        for actor in actors.values():
+            user = registry.get_user_by_id(actor["principal_id"])
+            if user is None:
+                raise RuntimeError("ENGINEERING_DURABLE_ACTOR_UNAVAILABLE")
+            actor["access_token"] = registry.create_session(user).token
+    state["access_token"] = state["actors"]["partner"]["access_token"]
+    _persist_durable_state(state_path, state)
+    print("ENGINEERING_DURABLE_FIXTURE_RESUMED")
+
+
 def cleanup() -> None:
     uri = _uri()
+    if urlsplit(uri).port == 27021 or os.getenv("WILSY_ENGINEERING_DURABLE_HR") == "1":
+        raise RuntimeError("ENGINEERING_DURABLE_DATABASE_CLEANUP_DENIED")
     client = MongoClient(uri, serverSelectionTimeoutMS=5000)
     try:
         database = _owned_database(client)
@@ -1823,13 +1919,20 @@ def fingerprint(state_path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Disposable browser-cert fixture")
-    parser.add_argument("command", choices=("seed", "verify", "verify-seed", "fingerprint", "cleanup"))
+    parser.add_argument("command", choices=("seed", "seed-durable", "resume-durable", "verify", "verify-seed", "fingerprint", "cleanup"))
     parser.add_argument("--state", type=Path)
     args = parser.parse_args()
     if args.command == "seed":
         if args.state is None:
             raise SystemExit("--state is required for seed")
         seed(args.state)
+    elif args.command in {"seed-durable", "resume-durable"}:
+        if args.state is None:
+            raise SystemExit("--state is required for durable fixture")
+        if args.command == "seed-durable":
+            seed_durable(args.state)
+        else:
+            resume_durable(args.state)
     elif args.command == "verify":
         if args.state is None:
             raise SystemExit("--state is required for verify")
@@ -1851,7 +1954,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.10.0-PROTECT-POPULATED-PRACTICE
+# VERSION: v1.11.0-DURABLE-HR-FIXTURE-RESUME
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
