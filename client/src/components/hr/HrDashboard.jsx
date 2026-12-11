@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.6-HEADCOUNT-COMPACT-TABLE
+ * VERSION: v4.72.7-HEADCOUNT-INTAKE-PRIMARY
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.7-HEADCOUNT-INTAKE-PRIMARY keeps the approved headcount next action compact and prominent without changing navigation or authority.
  * CHANGELOG: v4.72.6-HEADCOUNT-COMPACT-TABLE compacts headcount review presentation while preserving EOS decision authority.
  * CHANGELOG: v4.72.5-HEADCOUNT-REVIEW-CLARITY uses exact-tenant department labels, concise review guidance and hides unnecessary pagination.
  * CHANGELOG: v4.72.4-HEADCOUNT-EXACT-POSITION-ROUTE routes approved positions to the focused requisition editor; removes list controls while editing.
@@ -7363,8 +7364,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                   requisition={item} onDecided={() => loadDashboard()} />
                             : activeTab === 'jobOpenings' && item.status === 'APPROVED'
                               ? <button type="button" onClick={() => changeTab('candidates')}
-                                className="min-h-9 rounded-md border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-900 hover:bg-emerald-100">
-                                Open candidate intake
+                                style={{backgroundColor:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',whiteSpace:'nowrap',fontSize:12,padding:'7px 10px',minHeight:36}} className="rounded-md border border-blue-800 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" aria-label="Open candidate intake">
+                                Candidate intake
                               </button>
                             : activeTab === 'offers' && ['DRAFT', 'SUBMITTED', 'APPROVED'].includes(item.status)
                               ? <button type="button" disabled={hiringCommandState.status === 'PENDING'}
@@ -8234,7 +8235,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.6-HEADCOUNT-COMPACT-TABLE
+ * VERSION: v4.72.7-HEADCOUNT-INTAKE-PRIMARY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
