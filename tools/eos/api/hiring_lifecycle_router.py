@@ -1,12 +1,13 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.27.6-DURABLE-REVIEWER-NAME
+VERSION: v2.28.0-ISOLATED-APPLICANT-REENROLMENT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hiring_lifecycle_router.py
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
-CERTIFICATION / UPDATE DATE: 2026-12-09.
+CERTIFICATION / UPDATE DATE: 2026-12-11.
 CHANGELOG:
+  v2.28.0-ISOLATED-APPLICANT-REENROLMENT — Adds explicitly opted-in synthetic recovery proposal and independent HR Director approval, preserving original ciphertext, candidate history and exact tenant/requisition binding; no identity-continuity, offer or admission claim.
   CHANGELOG: v2.27.6-DURABLE-REVIEWER-NAME obtains the current authorized reviewer's exact tenant-bound durable given and family names under the same read session as the applicant; no JWT username, email or caller-provided fallback.
   HISTORICAL CHANGELOG: v2.27.5-ISOLATED-KEY-CONTINUITY requires existing protected isolated applicant key custody for both readiness and registry composition, preserving canonical production KMS and exact authorization.
   HISTORICAL CHANGELOG: v2.27.4-NONCACHEABLE-PROTECTED-NAME exposes a separately authorized candidate-specific protected-name read and current authenticated reviewer account/capacity without exposing email or applicant profile content.
@@ -55,6 +56,7 @@ TRANSACTION BOUNDARY: MongoDB snapshot transactions own persisted lifecycle chan
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from uuid import uuid4
 import base64
@@ -62,9 +64,11 @@ import hashlib
 import hmac
 import json
 import os
+import re
 from typing import Annotated, Any, Literal
 
 import boto3
+from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
@@ -169,7 +173,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.27.6-DURABLE-REVIEWER-NAME"
+VERSION = "v2.28.0-ISOLATED-APPLICANT-REENROLMENT"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -185,6 +189,10 @@ _CANDIDATE_CREATE = RequireTenantAuthorization(
     "hr:hiring_candidate:create", "hr_hiring_candidate_create",
     platform_employer_permission_id="platform_employer:hiring_candidate:create",
     platform_employer_operation="platform_employer_hiring_candidate_create",
+)
+_PRACTICE_RECOVERY_DECIDE = RequireTenantAuthorization(
+    "hr:hiring_candidate:practice_identity_recover",
+    "hr_hiring_candidate_practice_identity_recover",
 )
 _CANDIDATE_TRANSITION = RequireTenantAuthorization(
     "hr:hiring_candidate:transition", "hr_hiring_candidate_transition",
@@ -247,6 +255,25 @@ class ApplicantProfileCreate(StrictModel):
     legal_family_name: str = Field(min_length=1, max_length=240)
     contact_email: str = Field(min_length=3, max_length=254)
     contact_phone: str | None = Field(default=None, max_length=240)
+
+
+class PracticeIdentityRecoveryProposal(StrictModel):
+    """Fresh synthetic applicant submission; it never proves the original identity."""
+
+    expected_revision: int = Field(strict=True, ge=1)
+    acknowledge_original_identity_unverified: Literal[True]
+    legal_given_name: str = Field(min_length=1, max_length=240)
+    legal_family_name: str = Field(min_length=1, max_length=240)
+    contact_email: str = Field(min_length=3, max_length=254)
+    contact_phone: str | None = Field(default=None, max_length=240)
+
+
+class PracticeIdentityRecoveryDecision(StrictModel):
+    """Independent approval of one reserved submission, not a stage advancement."""
+
+    expected_revision: int = Field(strict=True, ge=1)
+    proposal_reference: str = Field(pattern=r"^applicant-profile://[a-f0-9]{32}$")
+    acknowledge_original_identity_unverified: Literal[True]
 
 
 class CandidateIntake(StrictModel):
@@ -585,7 +612,7 @@ def _verify_profile(
             tenant_id=tenant_id, requisition_id=requisition_id,
             profile_reference=profile_reference, session=session,
         )
-    except ApplicantProfileNotFound as error:
+    except (ApplicantProfileNotFound, ApplicantProfileConflict) as error:
         raise HTTPException(status_code=409, detail=error.code) from error
     except ApplicantProfileError as error:
         status = 422 if error.code == "APPLICANT_PROFILE_REFERENCE_INVALID" else 503
@@ -947,6 +974,231 @@ async def read_screening_identity(
         raise HTTPException(status_code=503, detail=error.code) from error
 
 
+def _practice_recovery_scope(context: TenantAuthorizationContext, candidate_id: str, role: str) -> tuple[Any, str]:
+    """Admit only one explicitly selected restored synthetic company/candidate."""
+    from urllib.parse import urlsplit
+    from tools.eos.engineering.isolated_applicant_kms import isolated_applicant_crypto_admitted
+
+    tenant = context.tenant_id
+    digest = os.getenv("WILSY_HR_PRACTICE_RECOVERY_CHECKPOINT_SHA3_256", "")
+    database = get_database()
+    uri = urlsplit(os.getenv("MONGODB_URI", ""))
+    if (
+        os.getenv("WILSY_HR_PRACTICE_IDENTITY_RECOVERY_ENABLED") != "1"
+        or not isolated_applicant_crypto_admitted()
+        or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant)
+        or tenant != os.getenv("WILSY_HR_PRACTICE_RECOVERY_TENANT")
+        or not re.fullmatch(r"CND-[A-F0-9]{32}", candidate_id)
+        or candidate_id != os.getenv("WILSY_HR_PRACTICE_RECOVERY_CANDIDATE")
+        or not re.fullmatch(r"[a-f0-9]{64}", digest)
+        or context.decision.business_role != role
+        or database is None or database.name != uri.path[1:]
+        or any(os.getenv(key) for key in (
+            "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+            "AWS_PROFILE", "AWS_DEFAULT_PROFILE", "AWS_WEB_IDENTITY_TOKEN_FILE",
+            "AWS_ROLE_ARN", "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI",
+            "AWS_CONTAINER_CREDENTIALS_FULL_URI",
+        ))
+    ):
+        raise HTTPException(status_code=403, detail="PRACTICE_IDENTITY_RECOVERY_SCOPE_DENIED")
+    return database, digest
+
+
+def _practice_recovery_candidate(registry: HiringLifecycleRegistry, tx: Any, database: Any,
+                                 tenant: str, candidate_id: str, revision: int) -> CandidateApplication:
+    """Require the exact unchanged Applied candidate and approved headcount."""
+    current = registry.get_candidate(tenant_id=tenant, candidate_id=candidate_id, session=tx)
+    if current.stage is not CandidateStage.APPLIED or current.revision != revision:
+        raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_APPLIED_REVISION_REQUIRED")
+    headcount = HeadcountRequisitionRegistry(database[HEADCOUNT_COLLECTION], database[HEADCOUNT_EVENT_COLLECTION])
+    try:
+        requisition = headcount.get(tenant_id=tenant, requisition_id=current.requisition_id, session=tx)
+    except HeadcountRequisitionNotFound as error:
+        raise HTTPException(status_code=409, detail="HIRING_APPROVED_REQUISITION_REQUIRED") from error
+    if requisition.status is not RequisitionStatus.APPROVED:
+        raise HTTPException(status_code=409, detail="HIRING_APPROVED_REQUISITION_REQUIRED")
+    return current
+
+
+def _practice_unreadable_original(database: Any, custody: ProtectedApplicantProfileRegistry,
+                                  current: CandidateApplication, tx: Any) -> str:
+    """Return only the original ciphertext digest after a specific AEAD failure.
+
+    Configuration/network errors, missing records, malformed data, and a
+    successfully decryptable original cannot authorize a fresh submission.
+    Authentication failure does not establish why the original is unreadable.
+    """
+    query = {"tenant_id": current.tenant_id, "profile_reference": current.candidate_profile_reference,
+             "requisition_id": current.requisition_id}
+    row = database[PROFILE_COLLECTION].find_one(query, session=tx)
+    event = database[PROFILE_EVENT_COLLECTION].find_one({**query, "action": "APPLICANT_PROFILE_CREATED"}, session=tx)
+    blob = row.get("ciphertext") if row else None
+    if (not row or not event or row.get("schema") != "wilsy.hr.applicant_profile.v1"
+            or row.get("kms_key_id") != "WILSY-ISOLATED-HR-APPLICANT"
+            or event.get("actor_principal_id") != row.get("created_by_principal_id")
+            or not isinstance(blob, bytes) or not blob.startswith(b"WILSY-HR-ISOLATED-V1:")
+            or len(blob) <= len(b"WILSY-HR-ISOLATED-V1:") + 28):
+        raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_ORIGINAL_CUSTODY_UNVERIFIED")
+    try:
+        custody.read_profile(tenant_id=current.tenant_id, profile_reference=current.candidate_profile_reference,
+                             expected_requisition_id=current.requisition_id, session=tx)
+    except ApplicantProfileError as error:
+        cause = error.__cause__
+        if (error.code != "APPLICANT_PROFILE_DECRYPTION_UNAVAILABLE"
+                or not isinstance(cause, ClientError)
+                or cause.response.get("Error", {}).get("Code") != "InvalidCiphertextException"):
+            raise HTTPException(status_code=503, detail="PRACTICE_RECOVERY_ORIGINAL_READ_UNAVAILABLE") from error
+        return hashlib.sha3_512(blob).hexdigest()
+    raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_ORIGINAL_DECRYPTABLE")
+
+
+@router.post("/candidates/{candidate_id}/practice-identity-recovery/proposals", status_code=201)
+async def propose_practice_identity_recovery(
+    candidate_id: str, body: PracticeIdentityRecoveryProposal,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_CANDIDATE_CREATE),
+):
+    """Reserve a separately encrypted fresh submission without altering the candidate."""
+    database, digest = _practice_recovery_scope(context, candidate_id, "tenant_hr_manager")
+    tenant, actor = context.tenant_id, context.identity.identity_id
+    custody = _profile_registry(database)
+    fields = body.model_dump(exclude_none=True, exclude={"expected_revision", "acknowledge_original_identity_unverified"})
+    profile_key = "practice-recovery:" + hashlib.sha3_512(idempotency_key.encode()).hexdigest()
+    command_hash = _command_fingerprint(tenant_id=tenant, actor_id=actor, aggregate_id=candidate_id,
+        action="PRACTICE_IDENTITY_RECOVERY_PROPOSED", payload={"expected_revision": body.expected_revision, "checkpoint": digest})
+
+    def command(registry: HiringLifecycleRegistry, tx: Any):
+        prior = database[PROFILE_EVENT_COLLECTION].find_one({"tenant_id": tenant, "idempotency_key": profile_key}, session=tx)
+        if prior:
+            row = database[PROFILE_COLLECTION].find_one({"tenant_id": tenant, "profile_reference": prior.get("profile_reference")}, session=tx)
+            proposal = row.get("practice_recovery") if row else None
+            if (not isinstance(proposal, dict) or proposal.get("proposal_command_fingerprint") != command_hash
+                    or proposal.get("submitted_by") != actor or proposal.get("candidate_id") != candidate_id):
+                raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_DIVERGENT_REPLAY")
+            ref = custody.create_profile(tenant_id=tenant, requisition_id=row["requisition_id"],
+                actor_principal_id=actor, idempotency_key=profile_key, fields=fields, session=tx)
+            return {"proposal_reference": ref, "status": proposal["status"], "candidate_id": candidate_id,
+                    "identity_continuity_verified": False}
+        current = _practice_recovery_candidate(registry, tx, database, tenant, candidate_id, body.expected_revision)
+        original_digest = _practice_unreadable_original(database, custody, current, tx)
+        ref = custody.create_profile(tenant_id=tenant, requisition_id=current.requisition_id,
+            actor_principal_id=actor, idempotency_key=profile_key, fields=fields, session=tx)
+        marker = {"status": "PENDING", "candidate_id": candidate_id, "candidate_revision": current.revision,
+            "original_profile_reference": current.candidate_profile_reference,
+            "original_ciphertext_sha3_512": original_digest, "checkpoint_sha3_256": digest,
+            "submitted_by": actor, "submitted_at": datetime.now(timezone.utc).isoformat(),
+            "proposal_command_fingerprint": command_hash, "identity_continuity_verified": False}
+        changed = database[PROFILE_COLLECTION].update_one(
+            {"tenant_id": tenant, "profile_reference": ref, "practice_recovery": {"$exists": False}},
+            {"$set": {"practice_recovery": marker}}, session=tx)
+        if changed.matched_count != 1:
+            raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_PROPOSAL_CONFLICT")
+        return {"proposal_reference": ref, "status": "PENDING", "candidate_id": candidate_id,
+                "identity_continuity_verified": False}
+
+    try:
+        return _transaction(command)
+    except ApplicantProfileConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except ApplicantProfileError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
+
+
+@router.get("/candidates/{candidate_id}/practice-identity-recovery/proposals")
+async def read_practice_identity_recovery_proposals(candidate_id: str, response: Response,
+        context: TenantAuthorizationContext = Depends(_PRACTICE_RECOVERY_DECIDE)):
+    """Read only current synthetic submissions for the independent reviewer."""
+    database, digest = _practice_recovery_scope(context, candidate_id, "tenant_hr_director")
+    tenant = context.tenant_id
+    response.headers["Cache-Control"] = "no-store, private"
+    custody = _profile_registry(database, initialize_indexes=False)
+
+    def read(registry: HiringLifecycleRegistry, tx: Any):
+        current = registry.get_candidate(tenant_id=tenant, candidate_id=candidate_id, session=tx)
+        rows = list(database[PROFILE_COLLECTION].find({"tenant_id": tenant, "requisition_id": current.requisition_id,
+            "practice_recovery.candidate_id": candidate_id, "practice_recovery.candidate_revision": current.revision,
+            "practice_recovery.checkpoint_sha3_256": digest, "practice_recovery.status": "PENDING"}, session=tx).limit(11))
+        if len(rows) > 10:
+            raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_PROPOSAL_LIMIT")
+        items = []
+        for row in rows:
+            marker = row["practice_recovery"]
+            if marker["submitted_by"] == context.identity.identity_id:
+                continue
+            fields = custody.read_profile(tenant_id=tenant, profile_reference=row["profile_reference"],
+                expected_requisition_id=current.requisition_id, session=tx)
+            items.append({"proposal_reference": row["profile_reference"], "expected_revision": current.revision,
+                "legal_given_name": fields["legal_given_name"], "legal_family_name": fields["legal_family_name"],
+                "submitted_by": marker["submitted_by"], "identity_continuity_verified": False})
+        return {"candidate_id": candidate_id, "items": items}
+    return _transaction(read, read_only=True)
+
+
+@router.post("/candidates/{candidate_id}/practice-identity-recovery/decision")
+async def approve_practice_identity_recovery(candidate_id: str, body: PracticeIdentityRecoveryDecision,
+        idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+        context: TenantAuthorizationContext = Depends(_PRACTICE_RECOVERY_DECIDE)):
+    """Approve a distinct maker's submission and append one same-stage revision.
+
+    The original ciphertext and its creation event remain immutable. The new
+    reference is reserved to this candidate, not proof of identity continuity.
+    Neither Screening nor employment/admission is advanced by this command.
+    """
+    database, digest = _practice_recovery_scope(context, candidate_id, "tenant_hr_director")
+    tenant, actor = context.tenant_id, context.identity.identity_id
+    custody = _profile_registry(database)
+    action = "CANDIDATE_PRACTICE_IDENTITY_REENROLLED"
+    command_hash = _command_fingerprint(tenant_id=tenant, actor_id=actor, aggregate_id=candidate_id,
+        action=action, payload={**body.model_dump(mode="json"), "checkpoint": digest})
+
+    def command(registry: HiringLifecycleRegistry, tx: Any):
+        replay = registry.get_transition_replay(tenant_id=tenant, aggregate_type="CANDIDATE", aggregate_id=candidate_id,
+            action=action, idempotency_key=idempotency_key, command_fingerprint=command_hash, session=tx)
+        if replay is not None:
+            return replay
+        current = _practice_recovery_candidate(registry, tx, database, tenant, candidate_id, body.expected_revision)
+        ref = body.proposal_reference
+        row = database[PROFILE_COLLECTION].find_one({"tenant_id": tenant, "profile_reference": ref,
+            "requisition_id": current.requisition_id}, session=tx)
+        marker = row.get("practice_recovery") if row else None
+        event = database[PROFILE_EVENT_COLLECTION].find_one({"tenant_id": tenant, "profile_reference": ref,
+            "requisition_id": current.requisition_id, "action": "APPLICANT_PROFILE_CREATED"}, session=tx)
+        if (not isinstance(marker, dict) or not event or ref == current.candidate_profile_reference
+                or marker.get("status") != "PENDING" or marker.get("candidate_id") != candidate_id
+                or marker.get("candidate_revision") != current.revision
+                or marker.get("checkpoint_sha3_256") != digest
+                or marker.get("original_profile_reference") != current.candidate_profile_reference
+                or not marker.get("submitted_by") or marker["submitted_by"] == actor
+                or marker["submitted_by"] != event.get("actor_principal_id")
+                or marker["submitted_by"] != row.get("created_by_principal_id")
+                or marker.get("identity_continuity_verified") is not False):
+            raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_PROPOSAL_NOT_CURRENT")
+        original_digest = _practice_unreadable_original(database, custody, current, tx)
+        if not hmac.compare_digest(original_digest, str(marker.get("original_ciphertext_sha3_512", ""))):
+            raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_ORIGINAL_CHANGED")
+        if database[CANDIDATE_COLLECTION].find_one({"tenant_id": tenant, "candidate_profile_reference": ref}, session=tx):
+            raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_PROFILE_ALREADY_BOUND")
+        now = datetime.now(timezone.utc)
+        approved = {**marker, "status": "APPROVED", "approved_by": actor, "approved_at": now.isoformat(),
+                    "decision_command_fingerprint": command_hash}
+        changed = database[PROFILE_COLLECTION].update_one({"tenant_id": tenant, "profile_reference": ref,
+            "practice_recovery": marker}, {"$set": {"practice_recovery": approved}}, session=tx)
+        if changed.matched_count != 1:
+            raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_PROPOSAL_CONFLICT")
+        custody.verify_reference(tenant_id=tenant, requisition_id=current.requisition_id, profile_reference=ref,
+            recovery_candidate_id=candidate_id, session=tx)
+        history = CandidateStageEvidence(actor_principal_id=actor, target_stage=CandidateStage.APPLIED,
+            reason="Synthetic applicant identity re-enrollment approved; original identity continuity unverified",
+            evidence_reference=ref, evidence_fingerprint=command_hash, occurred_at=now)
+        updated = replace(current, candidate_profile_reference=ref, history=(*current.history, history),
+            revision=current.revision+1, fingerprint="")
+        return registry.transition_candidate(current=current, updated=updated, actor_principal_id=actor,
+            action=action, occurred_at=now, expected_revision=body.expected_revision, session=tx,
+            idempotency_key=idempotency_key, command_fingerprint=command_hash)
+    updated = _transaction(command)
+    return {"candidate": updated.to_dict(), "identity_continuity_verified": False}
+
+
 @router.get("/candidates/{candidate_id}/activity")
 async def list_candidate_activity(
     candidate_id: str,
@@ -1154,6 +1406,16 @@ async def transition_candidate(
         if replay is not None:
             return replay
         current = registry.get_candidate(tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx)
+        if (body.target_stage is CandidateStage.SCREENING
+                and os.getenv("WILSY_HR_PRACTICE_IDENTITY_RECOVERY_ENABLED") == "1"):
+            _practice_recovery_scope(context, candidate_id, "tenant_hr_manager")
+            try:
+                _profile_registry(database, initialize_indexes=False).verify_reference(
+                    tenant_id=context.tenant_id, requisition_id=current.requisition_id,
+                    profile_reference=current.candidate_profile_reference,
+                    recovery_candidate_id=candidate_id, session=tx)
+            except ApplicantProfileError as error:
+                raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_PROTECTED_IDENTITY_REQUIRED") from error
         try:
             source_evidence = evidence_registry.get(
                 tenant_id=context.tenant_id, candidate_id=candidate_id,
@@ -1950,7 +2212,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.27.6-DURABLE-REVIEWER-NAME
+# VERSION: v2.28.0-ISOLATED-APPLICANT-REENROLMENT
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
