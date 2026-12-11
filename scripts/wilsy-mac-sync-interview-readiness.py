@@ -1,11 +1,11 @@
 # TITLE: Interview readiness and focused preparation synchronization
-# VERSION: v1.0.0-INTERVIEW-READINESS
+# VERSION: v1.0.1-UNCONDITIONAL-INTERVIEW-HOOKS
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Apply bounded source changes without replacing local HR evidence features.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/wilsy-mac-sync-interview-readiness.py
 # COLLABORATION / OWNERSHIP: HR engineering
 # CERTIFICATION / UPDATE DATE: 2026-12-11
-# CHANGELOG: v1.0.0-INTERVIEW-READINESS applies verified plan routing and compact editor.
+# CHANGELOG: v1.0.1-UNCONDITIONAL-INTERVIEW-HOOKS applies verified plan routing and compact editor.
 # COMPLIANCE: AGENTS.md; WCAG 2.2 AA.
 # SECURITY / PRIVACY POSTURE: No credential or evidence mutation.
 # TENANT BOUNDARY: Existing exact tenant EOS reads.
@@ -24,6 +24,20 @@ with tempfile.TemporaryDirectory() as directory:
             if new in s: continue
             if s.count(old)!=1: raise SystemExit('ANCHOR_MISMATCH: '+str(p)+' '+old[:100])
             s=s.replace(old,new,1)
+        if p.name=='HrDashboard.jsx':
+            start=s.index('  const hiringView = new URLSearchParams')
+            end=s.index('  // This is the authorized page',start)
+            anchor='  const activeDataset = datasets[activeTab] || EMPTY_DATASET;'
+            # Relocate the entire derived-data and hook block before early returns.
+            if start>s.index(anchor):
+                block=s[start:end]
+                s=s[:start]+s[end:]
+                if s.count(anchor)!=1: raise SystemExit('HOOK_RELOCATION_ANCHOR_MISMATCH')
+                s=s.replace(anchor,block+'\n'+anchor,1)
+            s=s.replace("if(activeTab!=='candidates'||!tenantId)return;","if(activeTab!=='candidates'||!tenantId||!tenantScopeKey||dataScopeKey!==tenantScopeKey||loading)return;")
+            s=s.replace('[activeTab,tenantId,interviewReadKey,interviewRoleKeys]);','[activeTab,tenantId,tenantScopeKey,dataScopeKey,loading,interviewReadKey,interviewRoleKeys]);')
+            if not s.index('const [interviewReadiness') < s.index('if (!tenantScopeKey || snapshotReadState.status'):
+                raise SystemExit('HOOK_ORDER_VERIFICATION_FAILED')
         t=Path(directory)/p.name
         t.write_text(s)
         subprocess.run(['node','-e',"require('@babel/parser').parse(require('fs').readFileSync(process.argv[1],'utf8'),{sourceType:'module',plugins:['jsx']})",str(t)],cwd='client',check=True)
@@ -38,7 +52,7 @@ for p,s in prepared:
     t.write_text(s);t.chmod(p.stat().st_mode & 0o777);t.replace(p)
 print('WILSY_INTERVIEW_READINESS_SYNC_COMPLETE')
 # ARTIFACT: scripts/wilsy-mac-sync-interview-readiness.py
-# VERSION: v1.0.0-INTERVIEW-READINESS
+# VERSION: v1.0.1-UNCONDITIONAL-INTERVIEW-HOOKS
 # AUTHORITY BOUNDARY: Presentation only.
 # TENANT POSTURE: Existing EOS tenant scope.
 # FAIL-CLOSED POSTURE: Exact anchors and both JSX parses before writes.
