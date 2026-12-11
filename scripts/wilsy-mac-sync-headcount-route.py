@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # TITLE: WILSY OS Headcount Route Mac Sync
-# VERSION: v1.0.0-HEADCOUNT-ROUTE-SYNC
+# VERSION: v1.0.1-INSTALLED-JSX-PARSER
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Synchronize exact committed composer and bounded dashboard route edits.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/wilsy-mac-sync-headcount-route.py
 # COLLABORATION / OWNERSHIP: HR frontend and engineering release owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-11
-# CHANGELOG: v1.0.0-HEADCOUNT-ROUTE-SYNC preserves divergent local dashboard changes.
+# CHANGELOG: v1.0.1-INSTALLED-JSX-PARSER uses installed Babel parser or esbuild; preserves divergent local dashboard changes.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Local source backups only; no credentials read.
 # TENANT BOUNDARY: Existing EOS scope checks preserved.
@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as d:
     b=Path(d)/'FounderHeadcountStart.jsx'
     a.write_text(new)
     b.write_bytes(incoming)
-    subprocess.run(['node','-e',"const e=require('esbuild');const fs=require('fs');for(const p of process.argv.slice(1))e.transformSync(fs.readFileSync(p,'utf8'),{loader:'jsx'});console.log('JSX_SYNTAX_VERIFIED')",str(a),str(b)],cwd='client',check=True)
+    subprocess.run(['node','-e',"const fs=require('fs');let parse;try{const p=require('@babel/parser');parse=s=>p.parse(s,{sourceType:'module',plugins:['jsx']});}catch(err){if(err.code!=='MODULE_NOT_FOUND')throw err;try{const e=require('esbuild');parse=s=>e.transformSync(s,{loader:'jsx'});}catch(err2){if(err2.code!=='MODULE_NOT_FOUND')throw err2;console.error('STOP: no installed JSX parser; no source changed');process.exit(1);}}for(const p of process.argv.slice(1))parse(fs.readFileSync(p,'utf8'));console.log('JSX_SYNTAX_VERIFIED')",str(a),str(b)],cwd='client',check=True)
 backup=Path.home()/'wilsy-hr-checkpoints'/('headcount-route-sync-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
 backup.mkdir(parents=True)
 for p in (dashboard,composer):
@@ -64,7 +64,7 @@ for p,data in ((dashboard,new.encode()),(composer,incoming)):
 print('Backup:',backup)
 print('WILSY_HEADCOUNT_SYNC_COMPLETE')
 # ARTIFACT: scripts/wilsy-mac-sync-headcount-route.py
-# VERSION: v1.0.0-HEADCOUNT-ROUTE-SYNC
+# VERSION: v1.0.1-INSTALLED-JSX-PARSER
 # AUTHORITY BOUNDARY: Local frontend source only.
 # TENANT POSTURE: Existing EOS checks unchanged.
 # FAIL-CLOSED POSTURE: Abort on missing anchors, local composer changes or JSX errors.
