@@ -1,13 +1,14 @@
 """TITLE: WILSY EOS protected applicant profile custody registry.
-VERSION: v1.4.0-REQUISITION-BOUND-PROTECTED-IDENTITY-READ
+VERSION: v1.5.0-RECOVERY-PROFILE-BINDING
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Store encrypted applicant identity/contact records with exact-tenant
          transaction and immutable non-PII command evidence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/protected_applicant_profile_registry.py
 COLLABORATION / OWNERSHIP: Python EOS hiring lifecycle router owns authentication,
     authorization, approved-headcount admission and command transaction.
-CERTIFICATION / UPDATE DATE: 2026-11-29.
+CERTIFICATION / UPDATE DATE: 2026-12-11.
 CHANGELOG:
+  v1.5.0-RECOVERY-PROFILE-BINDING — Refuses normal binding of a reserved practice recovery profile; only an approved exact-candidate recovery binding can pass verification.
   v1.4.0-REQUISITION-BOUND-PROTECTED-IDENTITY-READ — Requires an optional exact requisition match before protected-name decryption; existing create/replay behavior is unchanged.
   v1.1.0-CRYPTOGRAPHIC-BINDING-CERT — Requires KMS decrypt and canonical payload validation before binding a profile to a candidate; hashes tenant/profile identifiers in KMS context to avoid exposing raw scope metadata in CloudTrail.
   v1.0.0-ENCRYPTED-APPLICANT-CUSTODY — Introduces KMS-encrypted applicant profile
@@ -38,7 +39,7 @@ from bson.binary import Binary
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.4.0-REQUISITION-BOUND-PROTECTED-IDENTITY-READ"
+VERSION = "v1.5.0-RECOVERY-PROFILE-BINDING"
 PROFILE_COLLECTION = "wilsy_hr_protected_applicant_profiles"
 PROFILE_EVENT_COLLECTION = "wilsy_hr_protected_applicant_profile_events"
 SCHEMA = "wilsy.hr.applicant_profile.v1"
@@ -258,12 +259,14 @@ class ProtectedApplicantProfileRegistry:
         except PyMongoError as error:
             raise ApplicantProfileError("APPLICANT_PROFILE_WRITE_UNAVAILABLE") from error
 
-    def verify_reference(self, *, tenant_id: str, requisition_id: str, profile_reference: str, session: object) -> None:
+    def verify_reference(self, *, tenant_id: str, requisition_id: str, profile_reference: str,
+                         session: object, recovery_candidate_id: str | None = None) -> None:
         """Validate durable, encrypted, exact-tenant profile custody before binding.
 
         This is an existence-and-structure check, not legal-identity proof.
         Neither a stale uncommitted reference nor another tenant's reference
-        can pass this check.
+        can pass this check. A reserved recovery profile can be used only for
+        its separately approved, exact candidate; normal intake cannot bind it.
         """
         tenant = _scope(tenant_id, "APPLICANT_PROFILE_TENANT_INVALID")
         ref = _reference(profile_reference)
@@ -277,6 +280,12 @@ class ProtectedApplicantProfileRegistry:
             raise ApplicantProfileError("APPLICANT_PROFILE_READ_UNAVAILABLE") from error
         if row is None or row.get("requisition_id") != requisition:
             raise ApplicantProfileNotFound("APPLICANT_PROFILE_NOT_FOUND")
+        if "practice_recovery" in row:
+            binding = row["practice_recovery"]
+            if (not isinstance(binding, dict) or binding.get("status") != "APPROVED"
+                    or not recovery_candidate_id
+                    or binding.get("candidate_id") != recovery_candidate_id):
+                raise ApplicantProfileConflict("APPLICANT_PROFILE_RECOVERY_BINDING_REQUIRED")
         if (
             row.get("schema") != SCHEMA or
             not isinstance(row.get("ciphertext"), (bytes, Binary)) or
@@ -343,7 +352,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/protected_applicant_profile_registry.py
-# VERSION: v1.4.0-REQUISITION-BOUND-PROTECTED-IDENTITY-READ
+# VERSION: v1.5.0-RECOVERY-PROFILE-BINDING
 # AUTHORITY BOUNDARY: Caller-owned EOS IAM and transaction; registry never grants access.
 # TENANT POSTURE: Exact-tenant idempotent writes, reads, KMS context and binding checks.
 # FAIL-CLOSED POSTURE: Missing KMS, malformed ciphertext, diverging replays or absent custody reject.
