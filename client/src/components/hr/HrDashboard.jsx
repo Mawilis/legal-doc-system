@@ -14,9 +14,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION
+ * VERSION: v4.72.16-INTERVIEW-READINESS-ACTIONS
  * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
+ * CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
+ * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
  * HISTORICAL CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
  * CHANGELOG: v4.72.13-APPLICANT-REGISTER-DENSITY uses available width for source application reference and date, compact actions and responsive wrapping.
  * CHANGELOG: v4.72.12-APPLICANT-ACTION-ALIGNMENT aligns actions to the row end with responsive wrapping and full-width expanded details.
@@ -5298,6 +5299,49 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     ? datasets.jobOpenings.items.filter(item=>item.status==='APPROVED'
       && typeof item.id==='string' && item.id.length>0) : [];
   const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
+  const [interviewReadiness,setInterviewReadiness]=useState({key:'',rows:{}});
+  const [interviewReadEpoch,setInterviewReadEpoch]=useState(0);
+  const [interviewEditorActive,setInterviewEditorActive]=useState(false);
+  const interviewRoleKeys=JSON.stringify([...new Set(hiringLoadedCandidates.filter(row=>row.stage==='INTERVIEW'&&hiringApprovedRoles.some(role=>role.id===row.requisition_id)).map(row=>row.requisition_id))].sort());
+  const interviewReadKey=JSON.stringify([tenantScopeKey,principalId,currentCapacity,interviewRoleKeys,interviewReadEpoch,location.search,hiringView]);
+  useEffect(()=>{
+    let live=true;
+    if(activeTab!=='candidates'||!tenantId)return;
+    const ids=JSON.parse(interviewRoleKeys);
+    setInterviewReadiness({key:interviewReadKey,rows:{}});
+    for(const id of ids){
+      hrService.getHiringInterviewPlans(id,tenantId).then(plans=>{
+        if(!Array.isArray(plans)||plans.some(p=>p.requisition_id!==id))throw Error('INTERVIEW_PLAN_SCOPE_MISMATCH');
+        if(live)setInterviewReadiness(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[id]:{status:'VERIFIED',plans}}}:previous);
+      }).catch(()=>{
+        if(live)setInterviewReadiness(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[id]:{status:'UNAVAILABLE'}}}:previous);
+      });
+    }
+    return ()=>{live=false;};
+  },[activeTab,tenantId,interviewReadKey,interviewRoleKeys]);
+  useEffect(()=>{setInterviewEditorActive(false);},[tenantScopeKey,location.search,activeTab]);
+  const interviewActionFor=item=>{
+    const source=interviewReadiness.key===interviewReadKey?interviewReadiness.rows[item.requisition_id]:null;
+    if(!hiringApprovedRoles.some(role=>role.id===item.requisition_id))return {label:'Verify approved role',kind:'retry'};
+    if(!source)return {label:'Checking assessment plan…',kind:'pending'};
+    if(source.status!=='VERIFIED')return {label:'Retry verification',kind:'retry'};
+    const plans=[...source.plans].sort((a,b)=>Number(b.plan_version)-Number(a.plan_version));
+    const approved=plans.find(p=>p.status==='APPROVED');
+    const submitted=plans.find(p=>p.status==='SUBMITTED');
+    const draft=plans.find(p=>p.status==='DRAFT');
+    if(submitted)return currentCapacity==='tenant_hr_director'&&submitted.created_by_principal_id!==principalId
+      ?{label:'Review assessment plan',kind:'standards',plan:submitted.plan_id}
+      :{label:'Await independent approval',kind:'standards',plan:submitted.plan_id};
+    if(draft)return currentCapacity==='tenant_hr_manager'&&draft.created_by_principal_id===principalId
+      ?{label:'Continue preparation',kind:'standards',plan:draft.plan_id}
+      :{label:'Await HR Manager preparation',kind:'standards'};
+    if(approved)return currentCapacity==='tenant_hr_manager'
+      ?{label:'Schedule interview',kind:'schedule'}:{label:'View approved assessment',kind:'standards'};
+    if(plans.some(p=>!['REJECTED','SUPERSEDED'].includes(p.status)))return {label:'Retry verification',kind:'retry'};
+    return currentCapacity==='tenant_hr_manager'
+      ?{label:plans.some(p=>p.status==='REJECTED')?'Revise assessment plan':'Prepare assessment plan',kind:'standards',prepare:true}
+      :{label:'Await HR Manager preparation',kind:'standards'};
+  };
   // This is the authorized page, never an inferred tenant-wide stage total.
   const hiringLocalStageCounts = hiringLoadedCandidates.reduce((counts, item) => {
     const stage = String(item.stage || '');
@@ -6523,6 +6567,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <HrInterviewPlanWorkbench tenantId={tenantId} scopeKey={tenantScopeKey}
                   principalId={principalId} capacity={currentCapacity}
                   approvedRoles={hiringApprovedRoles}
+                  onEditorActiveChange={setInterviewEditorActive} onPlansChanged={()=>setInterviewReadEpoch(v=>v+1)}
                   focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey
                     ? hiringLoadedCandidates.find(row=>row.candidate_id===hiringSchedulerCandidate.candidateId
                       &&row.stage==='INTERVIEW')?.requisition_id||null : null}/>
@@ -6593,7 +6638,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   />
                 </section>;
               })()}
-            {(!hiringSchedulerCandidate || hiringSchedulerCandidate.scopeKey!==tenantScopeKey) &&
+            {!interviewEditorActive && (!hiringSchedulerCandidate || hiringSchedulerCandidate.scopeKey!==tenantScopeKey) &&
               isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div style={{padding:'9px 13px',display:'grid',gap:7}}>
               <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
                 <strong style={{fontSize:13,color:'#173451',WebkitTextFillColor:'#173451'}}>Applicant queue</strong>
@@ -6705,6 +6750,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   DECLINED:{label:'Declined',background:'#fee2e2',ink:'#991b1b',next:null},
                   WITHDRAWN:{label:'Withdrawn',background:'#e2e8f0',ink:'#334155',next:null},
                 }[item.stage]||{label:'Unverified stage',background:'#e2e8f0',ink:'#334155',next:null};
+                const interviewAction=item.stage==='INTERVIEW'?interviewActionFor(item):null;
                 const dossierOpen = hiringFocusedCandidate?.scopeKey === tenantScopeKey
                   && hiringFocusedCandidate?.candidateId === item.candidate_id;
                 return <article data-hiring-candidate-row="true" key={item.candidate_id} aria-label={'Application '+item.candidate_id}
@@ -6741,20 +6787,22 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         color:'#173c70',WebkitTextFillColor:'#173c70',background:dossierOpen?'#eaf2ff':'#fff',
                         fontSize:12,fontWeight:750}}>{dossierOpen?'Close details':'Open application'}</button>
                     {['APPLIED','SCREENING','INTERVIEW','REFERENCE_CHECK'].includes(item.stage) &&
-                      <button type="button" disabled={hiringCommandState.status==='PENDING'}
-                        onClick={()=>item.stage==='INTERVIEW'
-                          ? (setHiringFocusedCandidate(null),setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id}),
-                              navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id)))
-                          : beginHiringCommand('candidateTransition',item)}
+                      <button type="button" disabled={hiringCommandState.status==='PENDING'||interviewAction?.kind==='pending'}
+                        onClick={()=>{
+                          if(item.stage!=='INTERVIEW')return beginHiringCommand('candidateTransition',item);
+                          if(interviewAction.kind==='retry'){setInterviewReadEpoch(v=>v+1);return;}
+                          if(interviewAction.kind==='schedule'){
+                            setHiringFocusedCandidate(null);setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id});
+                            navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id));return;
+                          }
+                          setHiringFocusedCandidate(null);setHiringSchedulerCandidate(null);
+                          navigate('/people/hiring?workspace=interviews&standards=1&requisitionId='+encodeURIComponent(item.requisition_id)+(interviewAction.plan?'&planId='+encodeURIComponent(interviewAction.plan):'')+(interviewAction.prepare?'&prepare=1':''));
+                        }}
                         style={{minHeight:36,minWidth:174,border:'1px solid #173c70',background:'#173c70',
                           padding:'6px 10px',borderRadius:6,color:'#fff',
                           WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750}}>
-                        {stagePresentation.next}
+                        {interviewAction?.label||stagePresentation.next}
                       </button>}
-                    {item.stage==='INTERVIEW' && <span role="status"
-                      style={{fontSize:12,color:'#6b21a8',fontWeight:700}}>
-                      Book and start a real interview before scoring or recording an outcome
-                    </span>}
                     {item.stage==='SELECTED' && <button type="button"
                       disabled={hiringCommandState.status==='PENDING'}
                       onClick={()=>beginHiringCommand('offerCreate',item)}
@@ -8273,7 +8321,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION
+ * VERSION: v4.72.16-INTERVIEW-READINESS-ACTIONS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
