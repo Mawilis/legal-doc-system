@@ -14,8 +14,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.71.1-HIRING-EMPTY-STATE-READABILITY
- * CERTIFICATION / UPDATE DATE: 2026-12-09
+ * VERSION: v4.72.0-TASK-FIRST-ORGANIZATION-DRAFT
+ * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v4.72.0-TASK-FIRST-ORGANIZATION-DRAFT removes duplicate draft headings, compacts the editor and moves optional position reference controls behind a native disclosure after editable fields; preserves existing EOS command and validation authority.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY passes a display label derived only from the authenticated HR session to the interview panel while EOS continues to use exact principal IDs internally.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY moves interview-standard administration into a collapsed on-demand disclosure, keeping candidate scheduling first when a current approved plan is available without weakening approval or session command gates.
@@ -5940,8 +5941,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               style={{padding:'22px',borderTop:'1px solid #dbe5f0',background:'#fff',color:'#142b49'}}>
               <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',flexWrap:'wrap',gap:16,marginBottom:20}}>
                 <div style={{display:'grid',gap:5}}>
-                  <h2 id="workforce-organization-heading" style={{fontSize:22,fontWeight:750,color:'#102744',margin:0,scrollMarginTop:185}}>{organizationFormOpen ? 'New ' + (organizationKind === 'departments' ? 'department' : 'position') + ' draft' : 'Organization & positions'}</h2>
-                  <p style={{fontSize:13,color:'#4c6078',margin:0}}>{organizationFormOpen ? 'Create an EOS proposal. Approval remains a separate independent action.' : organizationFocusedRecordId ? 'Saved and independently verified. Continue with the authorized approval lifecycle.' : 'Create and approve governed departments and positions before assigning people.'}</p>
+                  <h2 id="workforce-organization-heading" style={{fontSize:18,fontWeight:750,color:'#102744',margin:0,scrollMarginTop:185}}>{organizationFormOpen ? 'Create ' + (organizationKind === 'departments' ? 'department' : 'position') : 'Organization & positions'}</h2>
+                  <p style={{fontSize:13,color:'#4c6078',margin:0}}>{organizationFormOpen ? 'Save a draft, then submit for independent approval.' : organizationFocusedRecordId ? 'Saved and independently verified. Continue with the authorized approval lifecycle.' : 'Create and approve governed departments and positions before assigning people.'}</p>
                 </div>
                 {organizationFocusedRecordId && !organizationFormOpen && <button type="button" onClick={() => focusOrganizationRecord(null)}
                     style={{border:'1px solid #aabdd3',borderRadius:8,background:'#fff',color:'#173c70',fontSize:13,fontWeight:700,padding:'10px 13px',minHeight:40}}>View all organization work</button>}
@@ -6073,14 +6074,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </React.Fragment>}
                   {workforceStructureStatus === 'VERIFIED' && organizationFormOpen && <form
                     className={styles.organizationDraftForm}
+                    style={{gap:12,padding:12}}
                     onSubmit={event => {event.preventDefault();void runOrganizationCommand('create');}}
                     aria-label="Organization draft form">
-                    <div className={styles.organizationDraftHeading}>
-                      <div>
-                        <strong>New {organizationKind === 'departments' ? 'department' : 'position'} draft</strong>
-                        <p>Save a proposal first. Submitting and independent approval are separate EOS actions.</p>
-                      </div>
-                      <span>Draft · not approved</span>
+                    <div role="status" style={{fontSize:12,fontWeight:650,color:'#92400e',WebkitTextFillColor:'#92400e'}}>
+                      Draft · not approved
                     </div>
                     {organizationKind === 'departments' && <section className={styles.organizationGuidedPick} aria-label="Explore enterprise and WILSY product departments">
                       <div className={styles.organizationGuidedTitle}>
@@ -6160,7 +6158,74 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         One mixed-activity company may create multiple departments; each remains a separate EOS proposal, submission and independent decision.
                       </p>
                     </section>}
-                    {organizationKind === 'positions' && <section className={styles.organizationGuidedPick} aria-label="Search a position title reference">
+                    
+                    <div className={styles.organizationDraftGrid}>
+                      <label>
+                        <span>{organizationKind === 'positions' ? 'Position title' : 'Department name'}</span>
+                        <input required maxLength={180} value={organizationForm.name}
+                          placeholder={organizationKind === 'departments' ? 'Enter your department name' : 'Enter the position title'}
+                          onChange={event => {trackOrganizationDraftField('name');if(organizationKind==='positions')setPositionCatalogSelection('');setOrganizationForm(prev => ({...prev,name:event.target.value}));}}/>
+                      </label>
+                      <div className={styles.organizationCodeField}>
+                        <div className={styles.organizationCodeLabelRow}>
+                          <label htmlFor="wilsy-organization-record-code">Unique code</label>
+                          <details className={styles.organizationCodeHelp}>
+                            <summary aria-label="Why does a department need a unique code?" title="About this code">?</summary>
+                            <p>Codes identify records in EOS. You can edit this suggestion; EOS checks availability when you save the draft.</p>
+                          </details>
+                        </div>
+                        <div className={styles.organizationCodeInput}>
+                          <input id="wilsy-organization-record-code" required maxLength={120} pattern="[A-Za-z0-9][A-Za-z0-9_.:\-]*"
+                            value={organizationForm.record_id} placeholder={organizationKind === 'departments' ? 'e.g. DEP-OPERATIONS' : 'e.g. POS-OPERATIONS-LEAD'}
+                            onChange={event => {trackOrganizationDraftField('record_id');setOrganizationForm(prev => ({...prev,record_id:event.target.value}));}}/>
+                          <button type="button" onClick={() => {
+                            const slug = organizationForm.name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toUpperCase().slice(0,105);
+                            if (slug) setOrganizationForm(prev => ({...prev,record_id:organizationKind === 'positions'
+                              ? suggestPositionDraftCode(organizationForm.name,workforceStructure.items)
+                              : suggestDepartmentDraftCode(organizationForm.name,workforceStructure.items)}));
+                          }} disabled={!organizationForm.name.trim()}>Suggest code</button>
+                        </div>
+                      </div>
+                      {organizationKind === 'positions' && <>
+                        <label>
+                          <span>Approved department code</span>
+                          <select required value={organizationForm.department_id}
+                            onChange={event => setOrganizationForm(prev => ({...prev,department_id:event.target.value}))}>
+                            <option value="">Select an approved department</option>
+                            {workforceStructure.items.filter(unit => unit.kind === 'DEPARTMENT' && unit.status === 'APPROVED').map(unit =>
+                              <option key={unit.record_id} value={unit.record_id}>{unit.name} · {unit.record_id}</option>)}
+                          </select>
+                          {!workforceStructure.items.some(unit => unit.kind === 'DEPARTMENT' && unit.status === 'APPROVED') &&
+                            <small role="status">Approve a department before creating a position. No unapproved records are offered.</small>}
+                        </label>
+                        <label>
+                          <span>Planned capacity</span>
+                          <input type="number" required min="1" max="500" step="1" value={organizationForm.capacity}
+                            onChange={event => setOrganizationForm(prev => ({...prev,capacity:event.target.value}))}/>
+                        </label>
+                      </>}
+                      <div className={styles.organizationCodeField}>
+                        <label htmlFor="wilsy-organization-parent-code">Parent code (optional)</label>
+                        <select id="wilsy-organization-parent-code" value={organizationForm.parent_id}
+                          onChange={event => {trackOrganizationDraftField('parent_id');setOrganizationForm(prev => ({...prev,parent_id:event.target.value}));}}>
+                          <option value="">Top level · no parent</option>
+                          {workforceStructure.items.filter(unit =>
+                            unit.status === 'APPROVED' &&
+                            unit.kind === (organizationKind === 'departments' ? 'DEPARTMENT' : 'POSITION') &&
+                            unit.record_id !== organizationForm.record_id
+                          ).map(unit => <option key={unit.record_id} value={unit.record_id}>{unit.name} · {unit.record_id}</option>)}
+                        </select>
+                        <small>Only approved, same-tenant {organizationKind === 'departments' ? 'departments' : 'positions'} from EOS are selectable.</small>
+                      </div>
+                      <label>
+                        <span>Effective from (YYYY-MM-DD)</span>
+                        <input type="date" required value={organizationForm.effective_from}
+                          onChange={event => {trackOrganizationDraftField('effective_from');setOrganizationForm(prev => ({...prev,effective_from:event.target.value}));}}/>
+                      </label>
+                    </div>
+                    {organizationKind === 'positions' && <details aria-label="Search a position title reference" style={{borderTop:'1px solid #d6e1ef',paddingTop:8}}>
+                      <summary style={{cursor:'pointer',fontSize:13,fontWeight:650,color:'#173c70',minHeight:32}}>Optional job title reference catalogue</summary>
+                      <section className={styles.organizationGuidedPick}>
                       <div className={styles.organizationGuidedTitle}>
                         <strong>Find the job title first</strong>
                         <p>Search a reusable WILSY reference title, then confirm your approved department and effective date. Selecting a title fills the draft name and suggests an available code; EOS alone approves the position.</p>
@@ -6257,74 +6322,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         Version {POSITION_REFERENCE_VERSION}. Role and product references are optional functional vocabulary, not certified occupational classifications, subscribed products, approved job profiles or appointments.
                         Founder/shareholder status, corporate offices, employment assignments and WILSY OS IAM capacities are separate records and authorities.
                       </p>
-                    </section>}
-                    <div className={styles.organizationDraftGrid}>
-                      <label>
-                        <span>Name</span>
-                        <input required maxLength={180} value={organizationForm.name}
-                          placeholder={organizationKind === 'departments' ? 'Enter your department name' : 'Enter the position title'}
-                          onChange={event => {trackOrganizationDraftField('name');if(organizationKind==='positions')setPositionCatalogSelection('');setOrganizationForm(prev => ({...prev,name:event.target.value}));}}/>
-                      </label>
-                      <div className={styles.organizationCodeField}>
-                        <div className={styles.organizationCodeLabelRow}>
-                          <label htmlFor="wilsy-organization-record-code">Unique code</label>
-                          <details className={styles.organizationCodeHelp}>
-                            <summary aria-label="Why does a department need a unique code?" title="About this code">?</summary>
-                            <p>Codes identify records in EOS. You can edit this suggestion; EOS checks availability when you save the draft.</p>
-                          </details>
-                        </div>
-                        <div className={styles.organizationCodeInput}>
-                          <input id="wilsy-organization-record-code" required maxLength={120} pattern="[A-Za-z0-9][A-Za-z0-9_.:\-]*"
-                            value={organizationForm.record_id} placeholder={organizationKind === 'departments' ? 'e.g. DEP-OPERATIONS' : 'e.g. POS-OPERATIONS-LEAD'}
-                            onChange={event => {trackOrganizationDraftField('record_id');setOrganizationForm(prev => ({...prev,record_id:event.target.value}));}}/>
-                          <button type="button" onClick={() => {
-                            const slug = organizationForm.name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toUpperCase().slice(0,105);
-                            if (slug) setOrganizationForm(prev => ({...prev,record_id:organizationKind === 'positions'
-                              ? suggestPositionDraftCode(organizationForm.name,workforceStructure.items)
-                              : suggestDepartmentDraftCode(organizationForm.name,workforceStructure.items)}));
-                          }} disabled={!organizationForm.name.trim()}>Suggest code</button>
-                        </div>
-                      </div>
-                      {organizationKind === 'positions' && <>
-                        <label>
-                          <span>Approved department code</span>
-                          <select required value={organizationForm.department_id}
-                            onChange={event => setOrganizationForm(prev => ({...prev,department_id:event.target.value}))}>
-                            <option value="">Select an approved department</option>
-                            {workforceStructure.items.filter(unit => unit.kind === 'DEPARTMENT' && unit.status === 'APPROVED').map(unit =>
-                              <option key={unit.record_id} value={unit.record_id}>{unit.name} · {unit.record_id}</option>)}
-                          </select>
-                          {!workforceStructure.items.some(unit => unit.kind === 'DEPARTMENT' && unit.status === 'APPROVED') &&
-                            <small role="status">Approve a department before creating a position. No unapproved records are offered.</small>}
-                        </label>
-                        <label>
-                          <span>Planned capacity</span>
-                          <input type="number" required min="1" max="500" step="1" value={organizationForm.capacity}
-                            onChange={event => setOrganizationForm(prev => ({...prev,capacity:event.target.value}))}/>
-                        </label>
-                      </>}
-                      <div className={styles.organizationCodeField}>
-                        <label htmlFor="wilsy-organization-parent-code">Parent code (optional)</label>
-                        <select id="wilsy-organization-parent-code" value={organizationForm.parent_id}
-                          onChange={event => {trackOrganizationDraftField('parent_id');setOrganizationForm(prev => ({...prev,parent_id:event.target.value}));}}>
-                          <option value="">Top level · no parent</option>
-                          {workforceStructure.items.filter(unit =>
-                            unit.status === 'APPROVED' &&
-                            unit.kind === (organizationKind === 'departments' ? 'DEPARTMENT' : 'POSITION') &&
-                            unit.record_id !== organizationForm.record_id
-                          ).map(unit => <option key={unit.record_id} value={unit.record_id}>{unit.name} · {unit.record_id}</option>)}
-                        </select>
-                        <small>Only approved, same-tenant {organizationKind === 'departments' ? 'departments' : 'positions'} from EOS are selectable.</small>
-                      </div>
-                      <label>
-                        <span>Effective from (YYYY-MM-DD)</span>
-                        <input type="date" required value={organizationForm.effective_from}
-                          onChange={event => {trackOrganizationDraftField('effective_from');setOrganizationForm(prev => ({...prev,effective_from:event.target.value}));}}/>
-                      </label>
-                    </div>
+                    </section></details>}
                     <div className={styles.organizationDraftActions}>
                       <button type="submit" disabled={organizationCommandState.status === 'PENDING' ||
-                        (organizationKind === 'positions' && !workforceStructure.items.some(unit => unit.kind === 'DEPARTMENT' && unit.status === 'APPROVED'))}>Save draft</button>
+                        (organizationKind === 'positions' && !workforceStructure.items.some(unit => unit.kind === 'DEPARTMENT' && unit.status === 'APPROVED'))}>{organizationCommandState.status === 'PENDING' ? 'Saving draft…' : 'Save draft'}</button>
                       <button type="button" onClick={() => setOrganizationFormOpen(false)}>Cancel</button>
                     </div>
                   </form>}
@@ -8225,7 +8226,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.71.1-HIRING-EMPTY-STATE-READABILITY
+ * VERSION: v4.72.0-TASK-FIRST-ORGANIZATION-DRAFT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
