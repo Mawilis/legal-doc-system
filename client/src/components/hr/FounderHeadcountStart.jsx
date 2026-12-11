@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS First HR Leadership Headcount Command
- * VERSION: v3.4.7-COMPACT-REVIEW-ACTION
+ * VERSION: v3.4.8-ON-DEMAND-REQUISITION-CONTEXT
  * AUTHORITY: Existing Python EOS HeadcountRequisitionRouter only.
  * EPITOME: Source-verified, tenant-scoped headcount creation with explicit
  *          human-selected role-context justification suggestions, never approval.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/FounderHeadcountStart.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard authenticated scope and source readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v3.4.8-ON-DEMAND-REQUISITION-CONTEXT collapses requisition context by default while retaining accessible review details.
  * CHANGELOG: v3.4.7-COMPACT-REVIEW-ACTION compacts headcount review presentation while preserving EOS decision authority.
  * CHANGELOG: v3.4.6-ROUTER-POSITION-HANDOFF consumes router position hints and verified employer context without granting authority.
  * CHANGELOG: v3.4.5-COMPACT-APPROVED-POSITION-CHOICE exposes approved positions without mandatory reference category and compacts the request editor.
@@ -913,17 +914,16 @@ export function HeadcountIndependentDecision({
               Close
             </button>
           </header>
-          <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <p className="text-xs font-semibold text-slate-600">Submitted requisition</p>
-              <h3 className="mt-1 text-lg font-bold text-slate-950">{requisition.title || 'Position not verified'}</h3>
+          <div className="min-h-0 overflow-y-auto px-5 py-3 sm:px-6">
+            <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-slate-900">Submitted requisition · {requisition.title || 'Position not verified'}</summary>
               <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="font-semibold text-slate-600">Department</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.department || 'Unavailable'}</dd></div>
                 <div><dt className="font-semibold text-slate-600">Requested seats</dt><dd className="mt-1 font-medium text-slate-900">{Number.isSafeInteger(requisition.headcount) ? requisition.headcount : 'Unavailable'}</dd></div>
                 <div><dt className="font-semibold text-slate-600">Work location</dt><dd className="mt-1 break-words font-medium text-slate-900">{requisition.location || 'Unavailable'}</dd></div>
-                <div><dt className="font-semibold text-slate-600">EOS status</dt><dd className="mt-1"><span className="wilsyDecisionStatus inline-flex rounded-md border border-amber-700 bg-amber-700 px-2 py-1 text-xs font-bold text-white">SUBMITTED</span></dd></div>
+                <div><dt className="font-semibold text-slate-600">EOS status</dt><dd className="mt-1"><span className="wilsyDecisionStatus inline-flex rounded-md border border-amber-700 bg-amber-700 px-2 py-1 text-xs font-bold text-white">Submitted</span></dd></div>
               </dl>
-            </div>
+            </details>
             <p id={dialogHelpId} className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm leading-6 text-slate-800">
               {compensatingReview
                 ? 'Canonical WILSY Founder compensating review: you are the original maker. This is not an independent review. Python EOS will require active Owner capacity, a separately assigned headcount decision permission, your acknowledgement and a documented reason.'
@@ -1011,7 +1011,7 @@ export function HeadcountIndependentDecision({
 }
 
 /* ARTIFACT: client/src/components/hr/FounderHeadcountStart.jsx
- * VERSION: v3.4.3-DECISION-REASON-DRAFT-SAFETY
+ * VERSION: v3.4.8-ON-DEMAND-REQUISITION-CONTEXT
  * AUTHORITY BOUNDARY: Authenticated EOS draft requisition only.
  * TENANT POSTURE: Verified tenant-bound request and response; never a fallback.
  * FAIL-CLOSED POSTURE: No approval or employee existence inferred.
