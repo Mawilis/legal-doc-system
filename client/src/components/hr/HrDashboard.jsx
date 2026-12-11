@@ -14,9 +14,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.16-INTERVIEW-READINESS-ACTIONS
+ * VERSION: v4.72.17-UNCONDITIONAL-INTERVIEW-HOOKS
  * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
+ * CHANGELOG: v4.72.17-UNCONDITIONAL-INTERVIEW-HOOKS executes readiness hooks before authentication and loading returns.
+ * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
  * HISTORICAL CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
  * CHANGELOG: v4.72.13-APPLICANT-REGISTER-DENSITY uses available width for source application reference and date, compact actions and responsive wrapping.
@@ -5207,6 +5208,62 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     );
   };
 
+  const hiringView = new URLSearchParams(location.search).get('workspace') === 'interviews' ? 'interviews' : 'pipeline';
+  const hiringCandidatesVerified = isVerifiedReadState(datasetReadStates.candidates);
+  const hiringRequisitionsVerified = isVerifiedReadState(datasetReadStates.jobOpenings);
+  const hiringOffersVerified = isVerifiedReadState(datasetReadStates.offers);
+  const hiringPipelineVerified = hiringCandidatesVerified && hiringRequisitionsVerified && hiringOffersVerified;
+  const hiringHasApprovedRequisition = hiringRequisitionsVerified
+    && !datasetReadStates.jobOpenings.revalidating
+    && datasets.jobOpenings.items.some(item => item.status === 'APPROVED');
+  const hiringApprovedRoles = hiringHasApprovedRequisition
+    ? datasets.jobOpenings.items.filter(item=>item.status==='APPROVED'
+      && typeof item.id==='string' && item.id.length>0) : [];
+  const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
+  const [interviewReadiness,setInterviewReadiness]=useState({key:'',rows:{}});
+  const [interviewReadEpoch,setInterviewReadEpoch]=useState(0);
+  const [interviewEditorActive,setInterviewEditorActive]=useState(false);
+  const interviewRoleKeys=JSON.stringify([...new Set(hiringLoadedCandidates.filter(row=>row.stage==='INTERVIEW'&&hiringApprovedRoles.some(role=>role.id===row.requisition_id)).map(row=>row.requisition_id))].sort());
+  const interviewReadKey=JSON.stringify([tenantScopeKey,principalId,currentCapacity,interviewRoleKeys,interviewReadEpoch,location.search,hiringView]);
+  useEffect(()=>{
+    let live=true;
+    if(activeTab!=='candidates'||!tenantId||!tenantScopeKey||dataScopeKey!==tenantScopeKey||loading)return;
+    const ids=JSON.parse(interviewRoleKeys);
+    setInterviewReadiness({key:interviewReadKey,rows:{}});
+    for(const id of ids){
+      hrService.getHiringInterviewPlans(id,tenantId).then(plans=>{
+        if(!Array.isArray(plans)||plans.some(p=>p.requisition_id!==id))throw Error('INTERVIEW_PLAN_SCOPE_MISMATCH');
+        if(live)setInterviewReadiness(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[id]:{status:'VERIFIED',plans}}}:previous);
+      }).catch(()=>{
+        if(live)setInterviewReadiness(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[id]:{status:'UNAVAILABLE'}}}:previous);
+      });
+    }
+    return ()=>{live=false;};
+  },[activeTab,tenantId,tenantScopeKey,dataScopeKey,loading,interviewReadKey,interviewRoleKeys]);
+  useEffect(()=>{setInterviewEditorActive(false);},[tenantScopeKey,location.search,activeTab]);
+  const interviewActionFor=item=>{
+    const source=interviewReadiness.key===interviewReadKey?interviewReadiness.rows[item.requisition_id]:null;
+    if(!hiringApprovedRoles.some(role=>role.id===item.requisition_id))return {label:'Verify approved role',kind:'retry'};
+    if(!source)return {label:'Checking assessment plan…',kind:'pending'};
+    if(source.status!=='VERIFIED')return {label:'Retry verification',kind:'retry'};
+    const plans=[...source.plans].sort((a,b)=>Number(b.plan_version)-Number(a.plan_version));
+    const approved=plans.find(p=>p.status==='APPROVED');
+    const submitted=plans.find(p=>p.status==='SUBMITTED');
+    const draft=plans.find(p=>p.status==='DRAFT');
+    if(submitted)return currentCapacity==='tenant_hr_director'&&submitted.created_by_principal_id!==principalId
+      ?{label:'Review assessment plan',kind:'standards',plan:submitted.plan_id}
+      :{label:'Await independent approval',kind:'standards',plan:submitted.plan_id};
+    if(draft)return currentCapacity==='tenant_hr_manager'&&draft.created_by_principal_id===principalId
+      ?{label:'Continue preparation',kind:'standards',plan:draft.plan_id}
+      :{label:'Await HR Manager preparation',kind:'standards'};
+    if(approved)return currentCapacity==='tenant_hr_manager'
+      ?{label:'Schedule interview',kind:'schedule'}:{label:'View approved assessment',kind:'standards'};
+    if(plans.some(p=>!['REJECTED','SUPERSEDED'].includes(p.status)))return {label:'Retry verification',kind:'retry'};
+    return currentCapacity==='tenant_hr_manager'
+      ?{label:plans.some(p=>p.status==='REJECTED')?'Revise assessment plan':'Prepare assessment plan',kind:'standards',prepare:true}
+      :{label:'Await HR Manager preparation',kind:'standards'};
+  };
+
   const activeDataset = datasets[activeTab] || EMPTY_DATASET;
   const hiringSearchDisabled = ['candidates', 'offers'].includes(activeTab);
   const activeTableColumns = {
@@ -5287,61 +5344,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const secondaryPeopleModules = firstUseVerified
     ? peopleModules.filter(module => !firstUsePrimaryTabs.has(module.id))
     : [];
-  const hiringView = new URLSearchParams(location.search).get('workspace') === 'interviews' ? 'interviews' : 'pipeline';
-  const hiringCandidatesVerified = isVerifiedReadState(datasetReadStates.candidates);
-  const hiringRequisitionsVerified = isVerifiedReadState(datasetReadStates.jobOpenings);
-  const hiringOffersVerified = isVerifiedReadState(datasetReadStates.offers);
-  const hiringPipelineVerified = hiringCandidatesVerified && hiringRequisitionsVerified && hiringOffersVerified;
-  const hiringHasApprovedRequisition = hiringRequisitionsVerified
-    && !datasetReadStates.jobOpenings.revalidating
-    && datasets.jobOpenings.items.some(item => item.status === 'APPROVED');
-  const hiringApprovedRoles = hiringHasApprovedRequisition
-    ? datasets.jobOpenings.items.filter(item=>item.status==='APPROVED'
-      && typeof item.id==='string' && item.id.length>0) : [];
-  const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
-  const [interviewReadiness,setInterviewReadiness]=useState({key:'',rows:{}});
-  const [interviewReadEpoch,setInterviewReadEpoch]=useState(0);
-  const [interviewEditorActive,setInterviewEditorActive]=useState(false);
-  const interviewRoleKeys=JSON.stringify([...new Set(hiringLoadedCandidates.filter(row=>row.stage==='INTERVIEW'&&hiringApprovedRoles.some(role=>role.id===row.requisition_id)).map(row=>row.requisition_id))].sort());
-  const interviewReadKey=JSON.stringify([tenantScopeKey,principalId,currentCapacity,interviewRoleKeys,interviewReadEpoch,location.search,hiringView]);
-  useEffect(()=>{
-    let live=true;
-    if(activeTab!=='candidates'||!tenantId)return;
-    const ids=JSON.parse(interviewRoleKeys);
-    setInterviewReadiness({key:interviewReadKey,rows:{}});
-    for(const id of ids){
-      hrService.getHiringInterviewPlans(id,tenantId).then(plans=>{
-        if(!Array.isArray(plans)||plans.some(p=>p.requisition_id!==id))throw Error('INTERVIEW_PLAN_SCOPE_MISMATCH');
-        if(live)setInterviewReadiness(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[id]:{status:'VERIFIED',plans}}}:previous);
-      }).catch(()=>{
-        if(live)setInterviewReadiness(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[id]:{status:'UNAVAILABLE'}}}:previous);
-      });
-    }
-    return ()=>{live=false;};
-  },[activeTab,tenantId,interviewReadKey,interviewRoleKeys]);
-  useEffect(()=>{setInterviewEditorActive(false);},[tenantScopeKey,location.search,activeTab]);
-  const interviewActionFor=item=>{
-    const source=interviewReadiness.key===interviewReadKey?interviewReadiness.rows[item.requisition_id]:null;
-    if(!hiringApprovedRoles.some(role=>role.id===item.requisition_id))return {label:'Verify approved role',kind:'retry'};
-    if(!source)return {label:'Checking assessment plan…',kind:'pending'};
-    if(source.status!=='VERIFIED')return {label:'Retry verification',kind:'retry'};
-    const plans=[...source.plans].sort((a,b)=>Number(b.plan_version)-Number(a.plan_version));
-    const approved=plans.find(p=>p.status==='APPROVED');
-    const submitted=plans.find(p=>p.status==='SUBMITTED');
-    const draft=plans.find(p=>p.status==='DRAFT');
-    if(submitted)return currentCapacity==='tenant_hr_director'&&submitted.created_by_principal_id!==principalId
-      ?{label:'Review assessment plan',kind:'standards',plan:submitted.plan_id}
-      :{label:'Await independent approval',kind:'standards',plan:submitted.plan_id};
-    if(draft)return currentCapacity==='tenant_hr_manager'&&draft.created_by_principal_id===principalId
-      ?{label:'Continue preparation',kind:'standards',plan:draft.plan_id}
-      :{label:'Await HR Manager preparation',kind:'standards'};
-    if(approved)return currentCapacity==='tenant_hr_manager'
-      ?{label:'Schedule interview',kind:'schedule'}:{label:'View approved assessment',kind:'standards'};
-    if(plans.some(p=>!['REJECTED','SUPERSEDED'].includes(p.status)))return {label:'Retry verification',kind:'retry'};
-    return currentCapacity==='tenant_hr_manager'
-      ?{label:plans.some(p=>p.status==='REJECTED')?'Revise assessment plan':'Prepare assessment plan',kind:'standards',prepare:true}
-      :{label:'Await HR Manager preparation',kind:'standards'};
-  };
   // This is the authorized page, never an inferred tenant-wide stage total.
   const hiringLocalStageCounts = hiringLoadedCandidates.reduce((counts, item) => {
     const stage = String(item.stage || '');
@@ -8321,7 +8323,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.16-INTERVIEW-READINESS-ACTIONS
+ * VERSION: v4.72.17-UNCONDITIONAL-INTERVIEW-HOOKS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
