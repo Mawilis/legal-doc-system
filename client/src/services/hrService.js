@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.34.1-ISOLATED-APPLICANT-BRIDGE
+ * VERSION: v1.34.2-SCREENING-IDENTITY-BRIDGE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CHANGELOG: v1.34.2-SCREENING-IDENTITY-BRIDGE routes exact protected screening read to authorized durable custody.
  * CHANGELOG: v1.34.1-ISOLATED-APPLICANT-BRIDGE routes three synthetic applicant operations through an exact-scope loopback manifest.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
@@ -1479,6 +1480,30 @@ export const uploadHiringCandidateEvidence = async (
  * @returns {Promise<{blob:Blob,contentDigestSha3_512:string,contentLength:number}>} Authenticated binary readback and EOS digest metadata.
  * @throws {Error} On denial, unavailable storage, malformed response, invalid digest or size mismatch.
  */
+export const getHiringScreeningIdentity = async (candidateId, tenantId) => {
+  const scopedTenantId = requireTenantScope(tenantId);
+  if (typeof candidateId !== 'string' ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(candidateId)) {
+    throw createHrTransportError('HR_SCREENING_CANDIDATE_ID_INVALID', 400);
+  }
+  const response = await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/screening-identity`,
+    {...await resolveApplicantSidecar(scopedTenantId),headers:{'X-Tenant-ID':scopedTenantId},disableSourceBackoff:true},
+  );
+  const value=response?.data;
+  if (!value || value.tenant_id!==scopedTenantId
+      || value.candidate_id!==candidateId
+      || value.candidate_name_source!=='EOS_PROTECTED_APPLICANT_PROFILE'
+      || value.reviewer_name_source!=='EOS_DURABLE_PRINCIPAL_PROFILE'
+      || typeof value.candidate_given_name!=='string' || !value.candidate_given_name.trim()
+      || typeof value.candidate_family_name!=='string' || !value.candidate_family_name.trim()
+      || typeof value.reviewer_display_name!=='string' || !value.reviewer_display_name.trim()
+      || typeof value.reviewer_principal_id!=='string' || !value.reviewer_principal_id.trim()) {
+    throw createHrTransportError('HR_SCREENING_IDENTITY_SOURCE_INVALID',502);
+  }
+  return value;
+};
+
 export const readHiringCandidateEvidence = async (
   candidateId, evidenceId, evidenceVersionId, tenantId,
 ) => {
@@ -1990,6 +2015,7 @@ export default {
   getHiringInterviewScorecard,
   transitionHiringCandidate,
   uploadHiringCandidateEvidence,
+  getHiringScreeningIdentity,
   readHiringCandidateEvidence,
   createHiringOnboardingPreparation,
   getHiringOnboardingPreparation,
@@ -2028,7 +2054,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.34.1-ISOLATED-APPLICANT-BRIDGE
+ * VERSION: v1.34.2-SCREENING-IDENTITY-BRIDGE
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
