@@ -5,8 +5,9 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
+CHANGELOG: v1.82.0-HR-PRACTICE-RECOVERY-ELIGIBILITY admits independent HR Director recovery decision eligibility only, not general candidate transition or production identity proof.
 CHANGELOG: v1.81.0-HR21-CALENDAR-ELIGIBILITY adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
-VERSION: v1.81.0-HR21-CALENDAR-ELIGIBILITY
+VERSION: v1.82.0-HR-PRACTICE-RECOVERY-ELIGIBILITY
 CHANGELOG: v1.81.0-HR21-CALENDAR-ELIGIBILITY Adds distinct HR Manager capacity proposal and HR Director capacity decision business eligibility; no capacity, IAM or employee authority is assigned.
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
@@ -19,7 +20,7 @@ tenant_legal_client-only client-matter projection read eligibility, plus the
 exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-12-09
+CERTIFICATION / UPDATE DATE: 2026-12-11
 CHANGELOG: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
 CHANGELOG: v1.79.0-OWNER-WORKFORCE-AGGREGATE-ELIGIBILITY completes dedicated exact-tenant and canonical employer protected-name read eligibility only for HR Manager and HR Director; independent assigned IAM and tenant scope remain mandatory.
 HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY defines Customer Success case business operations independently of CRM; reassignment requires Owner/Admin business capacity and separately held permission.
@@ -262,7 +263,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.81.0-HR21-CALENDAR-ELIGIBILITY"
+VERSION = "v1.82.0-HR-PRACTICE-RECOVERY-ELIGIBILITY"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -1210,6 +1211,7 @@ ELIGIBILITY = MappingProxyType(_pos_eligibility)
 # Candidate and offer workflow business eligibility is distinct from possession
 # of the corresponding HR authorization-role assignment.
 HIRING_OPERATIONS = (
+    "hr_hiring_candidate_practice_identity_recover",
     "hr_hiring_candidate_read",
     "hr_hiring_candidate_profile_read",
     "hr_hiring_candidate_create",
@@ -1226,6 +1228,7 @@ HIRING_OPERATIONS = (
 OPERATIONS = frozenset((*OPERATIONS, *HIRING_OPERATIONS))
 BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     **BUSINESS_ROLE_OPERATION_PERMISSIONS,
+    "hr_hiring_candidate_practice_identity_recover": "hr:hiring_candidate:practice_identity_recover",
     "hr_hiring_candidate_read": "hr:hiring_candidate:read",
     "hr_hiring_candidate_profile_read": "hr:hiring_candidate:profile_read",
     "hr_hiring_candidate_create": "hr:hiring_candidate:create",
@@ -1256,6 +1259,7 @@ _hiring_manager.update({
 _hiring_eligibility["tenant_hr_manager"] = MappingProxyType(_hiring_manager)
 _hiring_director = dict(_hiring_eligibility["tenant_hr_director"])
 _hiring_director.update({
+    "hr_hiring_candidate_practice_identity_recover": ELIGIBLE,
     "hr_hiring_candidate_read": ELIGIBLE,
     "hr_hiring_candidate_profile_read": ELIGIBLE,
     "hr_hiring_offer_read": ELIGIBLE,
@@ -1637,7 +1641,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.81.0-HR21-CALENDAR-ELIGIBILITY
+# VERSION: v1.82.0-HR-PRACTICE-RECOVERY-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
