@@ -1,5 +1,6 @@
 """
-CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES adds separately assignable Customer Success agent/supervisor roles and limited Owner/Admin static case permission vocabulary; current IAM and source owner remain mandatory.
+CHANGELOG: v1.77.1-PROTECTED-SCREENING-IDENTITY restores dedicated exact-tenant screening identity custody.
+HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES adds separately assignable Customer Success agent/supervisor roles and limited Owner/Admin static case permission vocabulary; current IAM and source owner remain mandatory.
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-DELEGATION-INDEPENDENT-ROLE-GRANTS added CRM work reassignment static possession to Owner/Admin without assigning principals.
 HISTORICAL CHANGELOG: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION grants only separately assigned HR_DIRECTOR static selection permission, not HR Manager, interviewer or Owner; no IAM assignment is created.\nHISTORICAL CHANGELOG: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE adds separate employer budget maker and independently assignable Finance review/authorization role, without any assignment or payment grant.
 HISTORICAL CHANGELOG: v1.63.0-CORPORATE-EVIDENCE-REVIEWER-ROLE adds separately assignable corporate verification-review possession to a non-Founder reviewer; no principal, employee or permission assignment is created.
@@ -20,7 +21,7 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-VERSION: v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES
+VERSION: v1.77.1-PROTECTED-SCREENING-IDENTITY
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
 least-privilege subscription/plan-catalogue grants, read-only WILSY AI
@@ -530,12 +531,12 @@ ROLE_PERMISSIONS_MAP["OFFER_FINANCE_CONTROLLER"] = [
 ROLE_PERMISSIONS_MAP["HR_MANAGER"].append("hr:headcount_requisition:create")
 ROLE_PERMISSIONS_MAP["HR_MANAGER"].append("hr:headcount_requisition:read")
 ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend([
-    "hr:hiring_candidate:read", "hr:hiring_candidate:create",
+    "hr:hiring_candidate:read", "hr:hiring_candidate:profile_read", "hr:hiring_candidate:create",
     "hr:hiring_candidate:transition", "hr:hiring_offer:read",
     "hr:hiring_offer:create", "hr:hiring_offer:submit", "hr:hiring_offer:send",
 ])
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend([
-    "hr:hiring_candidate:read", "hr:hiring_offer:read",
+    "hr:hiring_candidate:read", "hr:hiring_candidate:profile_read", "hr:hiring_offer:read",
     "hr:hiring_offer:decide", "hr:hiring_offer:accept",
 ])
 ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend([
@@ -574,6 +575,7 @@ ROLE_PERMISSIONS_MAP["HR_MANAGER"].extend((
     "platform_employer:organization:read",
     "platform_employer:organization:create",
     "platform_employer:hiring_candidate:read",
+    "platform_employer:hiring_candidate:profile_read",
     "platform_employer:hiring_candidate:create",
     "platform_employer:hiring_candidate:transition",
     "platform_employer:hiring_candidate_evidence:upload",
@@ -591,6 +593,7 @@ ROLE_PERMISSIONS_MAP["HR_DIRECTOR"].extend((
     "platform_employer:organization:create",
     "platform_employer:organization:decide",
     "platform_employer:hiring_candidate:read",
+    "platform_employer:hiring_candidate:profile_read",
     "platform_employer:hiring_candidate_evidence:read",
     "platform_employer:hiring_offer:read",
     "platform_employer:hiring_offer:decide",
@@ -908,7 +911,7 @@ ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].extend((
 ))
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES
+# VERSION: v1.77.1-PROTECTED-SCREENING-IDENTITY
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
