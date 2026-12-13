@@ -3,7 +3,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 Authenticated tenant Projects lifecycle HTTP authority.
 
 TITLE: WILSY OS Projects HTTP Router
-VERSION: v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE
+VERSION: v1.56.0-GOVERNED-WORKFLOW-EXECUTION
 AUTHORITY: Python EOS canonical tenant IAM, entitlement and Projects registry.
 EPITOME: Exposes one tenant-scoped Projects lifecycle through the existing
          validated domain and caller-transaction-owned registry. Role/entitlement activation is limited to the explicitly authorized Founder
@@ -29,7 +29,8 @@ TRANSACTION BOUNDARY: Router owns each Mongo transaction and passes its exact
                       response follows commit. The registry never opens one.
 FINANCIAL AUTHORITY BOUNDARY: Projects cannot authorize spend, approval,
                               payment, execution or settlement; Kennel EOS only.
-CHANGELOG: v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE adds exact-project incident reports, revisioned remediation and independent evidence-backed resolution through existing project authority.
+CHANGELOG: v1.56.0-GOVERNED-WORKFLOW-EXECUTION adds exact approved hosted workflow dispatch, one durable claim per independent review and read-only provider reconciliation outside Mongo transactions.
+HISTORICAL CHANGELOG: v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE adds exact-project incident reports, revisioned remediation and independent evidence-backed resolution through existing project authority.
 HISTORICAL CHANGELOG: v1.54.0-GITHUB-PROVIDER-READ adds current owner and participant read of independently bound GitHub repository observations outside the Mongo transaction, with current source recheck.
 HISTORICAL CHANGELOG: v1.53.0-ENGINEERING-CATALOGUE exposes typed project-bound engineering definitions, exact immutable revision readback and owner-authorized updates through the existing transaction.
 HISTORICAL CHANGELOG: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ adds separately IAM-gated Owner and active-project participant read of source-owned, paginated milestone acceptance children and complete lifecycle counts; independent EOS task source, no checkbox verification or release authority.
@@ -251,7 +252,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from tools.eos.saas.projects import project_engineering_catalogue as engineering_catalogue
-from tools.eos.engineering import github_repository_provider
+from tools.eos.engineering import github_repository_provider, github_workflow_execution
 from tools.eos.saas.projects import project_engineering_incidents as engineering_incidents
 
 from tools.eos.api.tenant_authorization_http import (
@@ -388,7 +389,7 @@ from tools.eos.saas.projects.project_registry import (
 )
 
 
-VERSION: Final[str] = "v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE"
+VERSION: Final[str] = "v1.56.0-GOVERNED-WORKFLOW-EXECUTION"
 logger = logging.getLogger("WilsyOS.API.Projects")
 
 def _safe_projects_read_trace() -> str:
@@ -4791,6 +4792,122 @@ def read_engineering_incident_revision(response: Response,
     return _transaction(context,read)
 
 
+class EngineeringWorkflowCommand(BaseModel):
+    """Exact enrolled target and existing independent project approval."""
+    model_config = ConfigDict(extra="forbid",strict=True)
+    target_fingerprint: str = Field(pattern=r"^[a-f0-9]{128}$")
+    task_id: str = Field(pattern=r"^ptk-[a-f0-9]{48}$")
+    approval_id: str = Field(pattern=r"^par-[a-f0-9]{48}$")
+
+
+def _current_engineering_repository(context: TenantAuthorizationContext, project_id: str,
+                                    record_id: str, registry: ProjectRegistry, session: Any) -> dict[str,Any]:
+    registry.get(tenant_id=context.tenant_id,project_id=project_id,session=session)
+    records=cast(list[dict[str,Any]],_engineering_catalogue_projection(context,project_id,session)["items"])
+    record=next((item for item in records if item["record_id"]==record_id),None)
+    if record is None:
+        raise HTTPException(404,"ENGINEERING_CATALOGUE_RECORD_NOT_FOUND")
+    return record
+
+
+@router.get("/{project_id}/engineering-catalogue/{record_id}/execution-targets")
+def read_engineering_execution_targets(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str,object]:
+    """Return enrolled exact targets, not a grant to execute."""
+    response.headers["Cache-Control"]="no-store"
+    def read(registry: ProjectRegistry,session: Any) -> dict[str,object]:
+        record=_current_engineering_repository(context,project_id,record_id,registry,session)
+        return {"schema":"WILSY-ENGINEERING-EXECUTION-TARGETS/V1","tenant_id":context.tenant_id,
+                "project_id":project_id,"principal_id":context.identity.identity_id,"record_id":record_id,
+                "revision":record["revision"],"items":github_workflow_execution.targets(record)}
+    return _transaction(context,read)
+
+
+@router.post("/{project_id}/engineering-catalogue/{record_id}/execution")
+def execute_engineering_workflow(payload: EngineeringWorkflowCommand,response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    context: TenantAuthorizationContext = Depends(_UPDATE),
+) -> dict[str,object]:
+    """Dispatch only the enrolled exact target approved independently in Projects.
+
+    A majority-committed one-use claim precedes any external side effect.
+    A process crash or ambiguous response leaves an uncertain claim, never
+    automatic retry. Provider workflow completion is not release health.
+    """
+    response.headers["Cache-Control"]="no-store"
+    tenant=context.tenant_id
+    actor=context.identity.identity_id
+    def admit(registry: ProjectRegistry,session: Any) -> tuple[dict[str,Any],dict[str,Any],bool]:
+        record=_current_engineering_repository(context,project_id,record_id,registry,session)
+        target=github_workflow_execution.select_target(record,payload.target_fingerprint)
+        task=_project_task_store(registry,tenant,project_id,session).get(
+            tenant_id=tenant,project_id=project_id,task_id=payload.task_id,session=session)
+        approval=_project_approval_store(registry,tenant,project_id,payload.task_id,session).get(
+            tenant_id=tenant,project_id=project_id,task_id=payload.task_id,approval_id=payload.approval_id,session=session)
+        if (approval.status!="APPROVED" or approval.reviewer_principal_id in {actor,task.assignee_principal_id,task.created_by_principal_id}
+            or approval.rationale!=github_workflow_execution.approval_rationale(target,task.fingerprint)
+            or approval.requested_at<task.updated_at or not approval.evidence_attachment_ids):
+            raise HTTPException(409,"ENGINEERING_EXECUTION_EXACT_INDEPENDENT_APPROVAL_REQUIRED")
+        database=kernel_db.get_database()
+        if database is None or not _project_participant_eligible(database,tenant,approval.reviewer_principal_id,session):
+            raise HTTPException(409,"ENGINEERING_EXECUTION_REVIEWER_NOT_CURRENT")
+        reviewer=_project_participants(registry,tenant,project_id,session).get(
+            tenant_id=tenant,project_id=project_id,principal_id=approval.reviewer_principal_id,session=session)
+        if reviewer.role!="CONTRIBUTOR":
+            raise HTTPException(409,"ENGINEERING_EXECUTION_REVIEWER_NOT_CURRENT")
+        for attachment in approval.evidence_attachment_ids:
+            _require_cleared_project_attachment(registry,tenant,project_id,payload.task_id,attachment,session)
+        command,claimed=github_workflow_execution.claim(_engineering_collection(),tenant=tenant,project=project_id,
+            actor=actor,approval_id=approval.approval_id,approval_fingerprint=approval.fingerprint,
+            task_id=payload.task_id,target=target,session=session)
+        return record,command,claimed
+    record,command,claimed=_transaction(context,admit,write=True)
+    if claimed:
+        run_id=None
+        try:
+            run_id=github_workflow_execution.dispatch(record,command["target"],command["command_id"])
+        except HTTPException:
+            # A network failure can occur after provider admission. Do not retry.
+            pass
+        def finish(registry: ProjectRegistry,session: Any) -> dict[str,Any]:
+            return github_workflow_execution.finish(_engineering_collection(),tenant=tenant,project=project_id,
+                    command_id=command["command_id"],run_id=run_id,session=session)
+        command=_transaction(context,finish,write=True)
+    return {"schema":"WILSY-ENGINEERING-EXECUTION-RESULT/V1","tenant_id":tenant,
+            "project_id":project_id,"principal_id":actor,"command":command}
+
+
+@router.get("/{project_id}/engineering-execution/{command_id}")
+def read_engineering_execution(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    command_id: str = Path(pattern=r"^ewc-[a-f0-9]{64}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str,object]:
+    """Reconcile a known provider run without ever dispatching again."""
+    response.headers["Cache-Control"]="no-store"
+    tenant=context.tenant_id
+    def read(registry: ProjectRegistry,session: Any) -> tuple[dict[str,Any],dict[str,Any]]:
+        registry.get(tenant_id=tenant,project_id=project_id,session=session)
+        command=github_workflow_execution.read_command(_engineering_collection(),tenant=tenant,
+                    project=project_id,command_id=command_id,session=session)
+        record=_current_engineering_repository(context,project_id,command["target"]["record_id"],registry,session)
+        return command,record
+    command,record=_transaction(context,read)
+    observation=None
+    if command["state"]=="RUN_IDENTIFIED":
+        observation=github_workflow_execution.observe(record,command["target"],command["run_id"])
+        current,current_record=_transaction(context,read)
+        if current["fingerprint"]!=command["fingerprint"] or current_record["fingerprint"]!=record["fingerprint"]:
+            raise HTTPException(409,"ENGINEERING_EXECUTION_SOURCE_CHANGED")
+    return {"schema":"WILSY-ENGINEERING-EXECUTION-RESULT/V1","tenant_id":tenant,
+            "project_id":project_id,"principal_id":context.identity.identity_id,"command":command,
+            "observation":observation}
+
+
 __all__ = [
     "VERSION",
     "router",
@@ -4800,7 +4917,7 @@ __all__ = [
 ]
 
 # ARTIFACT: projects_router.py
-# VERSION: v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE
+# VERSION: v1.56.0-GOVERNED-WORKFLOW-EXECUTION
 # AUTHORITY BOUNDARY: existing canonical tenant IAM and active product entitlement plus source-owned project persistence
 # TENANT POSTURE: request tenant must equal authenticated session tenant; persistence and entitlement queries are exact-tenant scoped
 # FAIL-CLOSED POSTURE: unverified owner/department, missing entitlement, malformed source, stale revision, replay conflict or transaction failure rejects without IAM expansion
