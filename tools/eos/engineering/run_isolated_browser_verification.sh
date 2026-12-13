@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.6.0-RESTORED-HR-ATTACHMENT
+# VERSION: v1.7.0-VERIFIED-PRACTICE-RECOVERY
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
-# CERTIFICATION / UPDATE DATE: 2026-12-11
-# CHANGELOG: v1.6.0-RESTORED-HR-ATTACHMENT attaches the exact restored December 9 synthetic database without reseeding or modifying the other durable company.
+# CERTIFICATION / UPDATE DATE: 2026-12-14
+# CHANGELOG: v1.7.0-VERIFIED-PRACTICE-RECOVERY selects only the two fixed synthetic profiles and resumes the exact existing local Docker container after checking volume and configured loopback binding.
+# HISTORICAL CHANGELOG: v1.6.0-RESTORED-HR-ATTACHMENT attaches the exact restored December 9 synthetic database without reseeding or modifying the other durable company.
 # CHANGELOG: v1.5.0-DURABLE-MANAGED-HR-STORAGE binds managed HR exclusively to the verified named durable volume; transient certification remains disposable.
 # HISTORICAL CHANGELOG: v1.4.0-FOUNDER-MANAGED-HR-PRACTICE allows only an explicitly opted-in local EOS-managed HR company session, keeps disposable services alive for Founder-driven HR UI actions, and destroys owned Docker project when signaled to stop.
 # CHANGELOG: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT reads the exact Docker-published localhost port from this run's UUID Compose project, validates loopback and port bounds, and verifies the dedicated replica set before creating test fixtures. Does not modify other containers.
@@ -73,18 +74,42 @@ trap cleanup EXIT INT TERM
 cd "$repo"
 if [[ "$managed" == true ]]; then
   # Never create, remove or reconfigure the operator's durable Mongo container.
-  durable_mount="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data/db"}}{{.Name}}:{{.RW}}{{end}}{{end}}' wilsy-hr-durable-mongo)"
-  durable_port="$(docker port wilsy-hr-durable-mongo 27017/tcp)"
-  [[ "$durable_mount" == "wilsy_hr_durable_data:true" && "$durable_port" == "127.0.0.1:27021" ]] ||
+  # Validate the configured binding before starting a stopped container.
+  profile="${WILSY_ENGINEERING_HR_PROFILE:-restored}"
+  case "$profile" in
+    restored)
+      database="wilsy_l8_8m_r3_engineering_ac76fab9213f0b8ac5ac"
+      export WILSY_ENGINEERING_RESTORED_HR=1 ;;
+    durable)
+      database="wilsy_l8_8m_r3_engineering_7d3b9e4a0c62f815bd29"
+      unset WILSY_ENGINEERING_RESTORED_HR ;;
+    *) echo "ENGINEERING_DENIED: Unknown managed HR profile" >&2; exit 2 ;;
+  esac
+  docker_endpoint="$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null)" ||
+    { echo "ENGINEERING_DENIED: Local Docker context unavailable" >&2; exit 2; }
+  [[ "$docker_endpoint" == unix://* && -z "${DOCKER_HOST:-}" ]] ||
+    { echo "ENGINEERING_DENIED: Local Docker context required" >&2; exit 2; }
+  docker info >/dev/null 2>&1 ||
+    { echo "ENGINEERING_DENIED: Docker daemon unavailable" >&2; exit 2; }
+  durable_id="$(docker inspect --format '{{.Id}}' wilsy-hr-durable-mongo 2>/dev/null)" ||
+    { echo "ENGINEERING_DENIED: Durable HR container missing" >&2; exit 2; }
+  [[ "$durable_id" =~ ^[a-f0-9]{64}$ ]] ||
+    { echo "ENGINEERING_DENIED: Durable HR container identity unverified" >&2; exit 2; }
+  durable_mount="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data/db"}}{{.Name}}:{{.RW}}{{end}}{{end}}' "$durable_id")"
+  durable_port="$(docker inspect --format '{{range (index .HostConfig.PortBindings "27017/tcp")}}{{.HostIp}}:{{.HostPort}}{{end}}' "$durable_id")"
+  durable_network="$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$durable_id")"
+  durable_privileged="$(docker inspect --format '{{.HostConfig.Privileged}}' "$durable_id")"
+  [[ "$durable_mount" == "wilsy_hr_durable_data:true" && "$durable_port" == "127.0.0.1:27021" &&
+     "$durable_network" != host && "$durable_privileged" == false ]] ||
     { echo "ENGINEERING_DENIED: Durable HR volume or loopback binding unverified" >&2; exit 2; }
-  [[ "$(docker inspect --format '{{.State.Running}}' wilsy-hr-durable-mongo)" == true ]] ||
-    { echo "ENGINEERING_DENIED: Durable HR Mongo must be running" >&2; exit 2; }
+  if [[ "$(docker inspect --format '{{.State.Running}}' "$durable_id")" != true ]]; then
+    docker start "$durable_id" >/dev/null ||
+      { echo "ENGINEERING_DENIED: Durable HR container restart failed" >&2; exit 2; }
+  fi
+  [[ "$(docker port "$durable_id" 27017/tcp)" == "127.0.0.1:27021" ]] ||
+    { echo "ENGINEERING_DENIED: Durable HR volume or loopback binding unverified" >&2; exit 2; }
   export WILSY_ENGINEERING_BROWSER_MONGO_PORT=27021
   browser_mongo_port=27021
-  # A private, stable database identifier is reserved by the runner, not by the browser.
-  # The Node runner must verify its durable state before allowing any seed or resume.
-  database="wilsy_l8_8m_r3_engineering_ac76fab9213f0b8ac5ac"
-  export WILSY_ENGINEERING_RESTORED_HR=1
   export WILSY_ENGINEERING_DURABLE_HR=1
 else
 started=true
@@ -118,14 +143,26 @@ fi
 # Verify the host-visible identity, not just container liveness.
 "$python" - <<'PY'
 import os
+import time
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 port = int(os.environ["WILSY_ENGINEERING_BROWSER_MONGO_PORT"])
 client = MongoClient(f"mongodb://127.0.0.1:{port}/?directConnection=true",
                      serverSelectionTimeoutMS=3000)
+deadline = time.monotonic() + 30
 try:
-    hello = client.admin.command("hello")
-    if hello.get("setName") != "wilsyVendorCertRS" or hello.get("isWritablePrimary") is not True:
-        raise SystemExit("ENGINEERING_DENIED: Wrong browser replica set on assigned loopback port")
+    while True:
+        try:
+            hello = client.admin.command("hello")
+            if hello.get("setName") is not None and hello.get("setName") != "wilsyVendorCertRS":
+                raise SystemExit("ENGINEERING_DENIED: Wrong browser replica set on assigned loopback port")
+            if hello.get("setName") == "wilsyVendorCertRS" and hello.get("isWritablePrimary") is True:
+                break
+        except PyMongoError:
+            pass
+        if time.monotonic() >= deadline:
+            raise SystemExit("ENGINEERING_DENIED: Wrong browser replica set on assigned loopback port")
+        time.sleep(1)
 finally:
     client.close()
 PY
@@ -147,7 +184,7 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.6.0-RESTORED-HR-ATTACHMENT
+# VERSION: v1.7.0-VERIFIED-PRACTICE-RECOVERY
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic managed durable storage; other certificates ephemeral
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks

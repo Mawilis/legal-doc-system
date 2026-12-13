@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.5.0-SELECTIVE-HR-VERIFICATION
+ * VERSION: v1.6.0-VERIFIED-PRACTICE-PROFILES
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION runs a selected source check without repeating the full HR verification suite and exposes explicit runtime status text.
+ * CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES provides explicit profile selection and runtime recovery guidance for fixed synthetic databases.
+ * HISTORICAL CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION runs a selected source check without repeating the full HR verification suite and exposes explicit runtime status text.
  * HISTORICAL CHANGELOG: v1.4.1-PRACTICE-RECOVERY-CONTROLS removes stray literal newline text and bounds phase lookup.
  * HISTORICAL CHANGELOG: v1.4.0-PRACTICE-RECOVERY-CONTROLS accepts reconciled start/stop responses, surfaces safe runner causes, and accurately describes persistent storage.
  * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
@@ -52,6 +53,11 @@ const PRACTICE_PHASES = Object.freeze({
 });
 const PRACTICE_FAILURES = Object.freeze({
   HR_DOCKER_MISSING:'Docker is missing. Install Docker before retrying.',
+  HR_DOCKER_CONTEXT_UNAVAILABLE:'The local Docker context is unavailable. Restore the local Docker connection.',
+  HR_DOCKER_CONTEXT_DENIED:'Select a local Unix-socket Docker context. Remote Docker execution is denied.',
+  HR_DOCKER_DAEMON_UNAVAILABLE:'Start Docker Desktop, then retry the existing test company.',
+  HR_STORAGE_CONTAINER_MISSING:'The approved durable Mongo container is missing. Recover its existing storage; do not create a replacement.',
+  HR_STORAGE_RESTART_FAILED:'The approved durable Mongo container could not restart. Inspect Docker Desktop before retrying.',
   HR_COMPOSE_MISSING:'Docker Compose is missing. Restore the local runtime prerequisites.',
   HR_PYTHON_MISSING:'The isolated Python executable is missing. Restore the pinned EOS environment.',
   HR_NODE_MISSING:'Node is missing. Restore the pinned client runtime.',
@@ -87,6 +93,7 @@ export default function FounderHrEngineeringTests() {
   const [error,setError] = useState('');
   const [available,setAvailable] = useState(false);
   const [practice,setPractice] = useState({status:'CHECKING'});
+  const [practiceProfile,setPracticeProfile] = useState('restored');
   const [practiceRole,setPracticeRole] = useState('hr_manager');
   const [practiceSession,setPracticeSession] = useState(null);
   const [practiceBusy,setPracticeBusy] = useState(false);
@@ -210,7 +217,7 @@ export default function FounderHrEngineeringTests() {
     if(practiceBusy || !['STOPPED','FAILED'].includes(practice.status) || practice.can_stop) return;
     setPracticeBusy(true);setPracticeError('');
     try {
-      const {data}=await api.post(COMPANY,{});
+      const {data}=practiceProfile==='restored' ? await api.post(COMPANY,{}) : await api.post(COMPANY+'?profile=durable',{});
       if(!PRACTICE_STATES.has(data?.status)||data?.production_certified!==false)
         throw Error('ENGINEERING_HR_COMPANY_START_UNVERIFIED');
       setPractice(data);
@@ -281,6 +288,17 @@ export default function FounderHrEngineeringTests() {
               {practice.status==='STARTING'?'Preparing test company…':'Start HR test business'}
             </button>}
         </div>
+      </div>
+      <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+        <label style={{fontSize:12,display:'flex',alignItems:'center',gap:6}}>Practice environment
+          <select value={['STOPPED','FAILED'].includes(practice.status)&&!practice.can_stop ? practiceProfile : (practice.profile||practiceProfile)}
+            disabled={practiceBusy||!['STOPPED','FAILED'].includes(practice.status)||practice.can_stop}
+            onChange={event=>setPracticeProfile(event.target.value)} style={{...button,minHeight:34}}>
+            <option value="restored">Restored HR company</option>
+            <option value="durable">Persistent HR practice company</option>
+          </select>
+        </label>
+        <p style={neutral}>Stop the active runtime before switching. Existing company data is retained.</p>
       </div>
       <p style={neutral}><strong data-engineering-result-state={practice.status}>Test company: {practice.status}</strong>
         {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}
@@ -373,7 +391,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.5.0-SELECTIVE-HR-VERIFICATION
+ * VERSION: v1.6.0-VERIFIED-PRACTICE-PROFILES
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

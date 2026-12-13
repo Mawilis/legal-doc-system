@@ -1,12 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.6.0-SELECTIVE-HR-VERIFICATION
+VERSION: v1.7.0-VERIFIED-PRACTICE-PROFILES
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.6.0-SELECTIVE-HR-VERIFICATION admits a single fixed HR verification suite or the full set; preserves source revision and local execution boundary.
+CHANGELOG: v1.7.0-VERIFIED-PRACTICE-PROFILES selects two fixed synthetic storage profiles; refuses switching a running session and exposes profile-specific recovery codes.
+HISTORICAL CHANGELOG: v1.6.0-SELECTIVE-HR-VERIFICATION admits a single fixed HR verification suite or the full set; preserves source revision and local execution boundary.
 HISTORICAL CHANGELOG: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS exposes bounded runner phase and allowlisted recovery codes without returning raw logs or credentials.
 HISTORICAL CHANGELOG: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION serializes start/stop, returns existing session status idempotently, preserves diagnostics, and prevents shutdown from reporting stopped before child exit.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
@@ -67,6 +68,8 @@ _practice_descriptor: Path | None = None
 _practice_logfile: Path | None = None
 _practice_started_at: float = 0.0
 _practice_revision: str = ""
+_practice_profile: str = "restored"
+_PRACTICE_PROFILES = frozenset({"restored", "durable"})
 _PRACTICE_TTL_SECONDS = 4 * 60 * 60
 _practice_stopping = False
 _PRACTICE_START_TIMEOUT_SECONDS = 300
@@ -302,6 +305,12 @@ atexit.register(_close_practice)
 # Only these exact, non-secret runner messages may cross the HTTP boundary.
 _PRACTICE_DENIALS = {
     "ENGINEERING_DENIED: Docker missing": "HR_DOCKER_MISSING",
+    "ENGINEERING_DENIED: Local Docker context unavailable": "HR_DOCKER_CONTEXT_UNAVAILABLE",
+    "ENGINEERING_DENIED: Local Docker context required": "HR_DOCKER_CONTEXT_DENIED",
+    "ENGINEERING_DENIED: Docker daemon unavailable": "HR_DOCKER_DAEMON_UNAVAILABLE",
+    "ENGINEERING_DENIED: Durable HR container missing": "HR_STORAGE_CONTAINER_MISSING",
+    "ENGINEERING_DENIED: Durable HR container identity unverified": "HR_STORAGE_BINDING_UNVERIFIED",
+    "ENGINEERING_DENIED: Durable HR container restart failed": "HR_STORAGE_RESTART_FAILED",
     "ENGINEERING_DENIED: Docker Compose missing": "HR_COMPOSE_MISSING",
     "ENGINEERING_DENIED: Python missing": "HR_PYTHON_MISSING",
     "ENGINEERING_DENIED: Node missing": "HR_NODE_MISSING",
@@ -459,22 +468,33 @@ def get_hr_practice_company(
     request: Request, context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
     _admit(request, context)
-    status, _ = _practice_details()
-    return status
+    with _practice_lock:
+        status, _ = _practice_details()
+        return {**status, "profile": _practice_profile}
 
 
 @router.post("/hr-company")
 def start_hr_practice_company(
     request: Request, context: TenantAuthorizationContext = Depends(_READ),
+    profile: str = "restored",
 ) -> dict[str, object]:
-    """The fixed allowlisted runner starts the real app in an isolated database."""
+    """Resume one fixed synthetic storage profile using the owned local runner.
+
+    Repeat starts for the same active profile reconcile without spawning again.
+    A different active profile must be explicitly stopped first. No production
+    data, keys, external targets or user-provided commands are admitted.
+    """
     global _practice_process, _practice_descriptor, _practice_logfile
-    global _practice_started_at, _practice_revision
+    global _practice_started_at, _practice_revision, _practice_profile
     _admit(request, context)
+    if profile not in _PRACTICE_PROFILES:
+        raise HTTPException(status_code=422, detail="ENGINEERING_HR_PROFILE_UNKNOWN")
     with _practice_lock:
         if _practice_stopping or (_practice_process is not None and _practice_process.poll() is None):
+            if profile != _practice_profile:
+                raise HTTPException(status_code=409, detail="ENGINEERING_HR_PROFILE_ACTIVE")
             status, _ = _practice_details()
-            return status
+            return {**status, "profile": _practice_profile}
         if _practice_descriptor is not None:
             _practice_descriptor.unlink(missing_ok=True)
         source = subprocess.run(
@@ -504,6 +524,7 @@ def start_hr_practice_company(
             WILSY_ENGINEERING_PYTHON=sys.executable,
             WILSY_ENGINEERING_SOURCE_REVISION=revision,
             WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE=descriptor_name,
+            WILSY_ENGINEERING_HR_PROFILE=profile,
             PYTHONPATH=str(_ROOT),
         )
         try:
@@ -523,7 +544,8 @@ def start_hr_practice_company(
         _practice_logfile = Path(log_name)
         _practice_started_at = time.monotonic()
         _practice_revision = revision
-    return {"status": "STARTING", "production_certified": False}
+        _practice_profile = profile
+    return {"status": "STARTING", "profile": profile, "production_certified": False}
 
 
 @router.get("/hr-company/session/{role}")
@@ -561,7 +583,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.6.0-SELECTIVE-HR-VERIFICATION
+# VERSION: v1.7.0-VERIFIED-PRACTICE-PROFILES
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.

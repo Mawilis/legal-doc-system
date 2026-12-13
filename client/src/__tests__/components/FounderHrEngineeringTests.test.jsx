@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.5.0-SELECTIVE-HR-VERIFICATION
+ * VERSION: v1.6.0-VERIFIED-PRACTICE-PROFILES
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -11,8 +11,8 @@
  * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION verifies exact selected-suite request.
- * CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION covers safe diagnostic text and idempotent status reconciliation.
+ * CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES verifies selection of the fixed persistent profile and the exact selected-suite request.
+ * CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES covers safe diagnostic text and idempotent status reconciliation.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19.
  * SECURITY: Test tokens are synthetic; no actual browser/evidence service invoked.
  */
@@ -147,6 +147,18 @@ describe('Founder HQ HR practice company',()=>{
     expect(screen.queryByTitle('Isolated HR practice company - real WILSY People application')).toBeNull();
   });
 
+  it('selects the fixed persistent practice environment without accepting a database URI',async()=>{
+    api.post.mockResolvedValue({data:{status:'STARTING',profile:'durable',production_certified:false}});
+    render(<FounderHrEngineeringTests/>);
+    const select=await screen.findByRole('combobox',{name:'Practice environment'});
+    await waitFor(()=>expect(select).toBeEnabled());
+    fireEvent.change(select,{target:{value:'durable'}});
+    fireEvent.click(screen.getByRole('button',{name:'Start HR test business'}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledWith(COMPANY+'?profile=durable',{}));
+    expect(await screen.findByText(/Test company: STARTING/)).toBeInTheDocument();
+    expect(select).toBeDisabled();
+  });
+
   it('shows a specific storage recovery action without exposing arbitrary logs',async()=>{
     api.get.mockImplementation(url=>Promise.resolve(url===COMPANY?{data:{
       status:'FAILED',failure_code:'HR_STORAGE_STOPPED',exit_code:2,
@@ -203,7 +215,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.5.0-SELECTIVE-HR-VERIFICATION
+ * VERSION: v1.6.0-VERIFIED-PRACTICE-PROFILES
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
