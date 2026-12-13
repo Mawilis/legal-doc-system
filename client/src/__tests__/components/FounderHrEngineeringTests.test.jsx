@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.6.0-VERIFIED-PRACTICE-PROFILES
+ * VERSION: v1.6.1-RESULT-SCOPE-CERT
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -11,14 +11,15 @@
  * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES verifies selection of the fixed persistent profile and the exact selected-suite request.
- * CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES covers safe diagnostic text and idempotent status reconciliation.
+ * CHANGELOG: v1.6.1-RESULT-SCOPE-CERT scopes the original failure assertion to the actual evidence results rather than the now-visible scenario catalogue option.
+ * HISTORICAL CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES verifies selection of the fixed persistent profile and the exact selected-suite request.
+ * CHANGELOG: v1.6.1-RESULT-SCOPE-CERT covers safe diagnostic text and idempotent status reconciliation.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19.
  * SECURITY: Test tokens are synthetic; no actual browser/evidence service invoked.
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import FounderHrEngineeringTests from '../../components/engineering/FounderHrEngineeringTests.jsx';
 import api from '../../services/api.js';
 
@@ -207,15 +208,16 @@ describe('Founder HQ HR practice company',()=>{
     ];
     api.get.mockImplementation(url=>Promise.resolve(url===COMPANY?stopped:r));
     render(<FounderHrEngineeringTests/>);
-    expect(await screen.findByText('Hiring · React UI and consent')).toBeInTheDocument();
-    expect(screen.getByLabelText('HR engineering test outcomes')).toBeInTheDocument();
-    expect(screen.getByText('FAILED')).toBeInTheDocument();
+    const outcomes=await screen.findByLabelText('HR engineering test outcomes');
+    expect(within(outcomes).getByText('Hiring · React UI and consent')).toBeInTheDocument();
+    expect(within(outcomes).getByText('PASSED')).toBeInTheDocument();
+    expect(within(outcomes).getByText('FAILED')).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.6.0-VERIFIED-PRACTICE-PROFILES
+ * VERSION: v1.6.1-RESULT-SCOPE-CERT
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.7.0-VERIFIED-PRACTICE-RECOVERY
+# VERSION: v1.7.1-VERIFIED-PRACTICE-RECOVERY
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-14
-# CHANGELOG: v1.7.0-VERIFIED-PRACTICE-RECOVERY selects only the two fixed synthetic profiles and resumes the exact existing local Docker container after checking volume and configured loopback binding.
+# CHANGELOG: v1.7.1-VERIFIED-PRACTICE-RECOVERY rejects additional exposed ports and host bind mounts before starting existing storage.
+# HISTORICAL CHANGELOG: v1.7.0-VERIFIED-PRACTICE-RECOVERY selects only the two fixed synthetic profiles and resumes the exact existing local Docker container after checking volume and configured loopback binding.
 # HISTORICAL CHANGELOG: v1.6.0-RESTORED-HR-ATTACHMENT attaches the exact restored December 9 synthetic database without reseeding or modifying the other durable company.
 # CHANGELOG: v1.5.0-DURABLE-MANAGED-HR-STORAGE binds managed HR exclusively to the verified named durable volume; transient certification remains disposable.
 # HISTORICAL CHANGELOG: v1.4.0-FOUNDER-MANAGED-HR-PRACTICE allows only an explicitly opted-in local EOS-managed HR company session, keeps disposable services alive for Founder-driven HR UI actions, and destroys owned Docker project when signaled to stop.
@@ -99,8 +100,11 @@ if [[ "$managed" == true ]]; then
   durable_port="$(docker inspect --format '{{range (index .HostConfig.PortBindings "27017/tcp")}}{{.HostIp}}:{{.HostPort}}{{end}}' "$durable_id")"
   durable_network="$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$durable_id")"
   durable_privileged="$(docker inspect --format '{{.HostConfig.Privileged}}' "$durable_id")"
+  durable_port_count="$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$durable_id")"
+  durable_bind_mounts="$(docker inspect --format '{{range .Mounts}}{{if eq .Type "bind"}}bind{{end}}{{end}}' "$durable_id")"
   [[ "$durable_mount" == "wilsy_hr_durable_data:true" && "$durable_port" == "127.0.0.1:27021" &&
-     "$durable_network" != host && "$durable_privileged" == false ]] ||
+     "$durable_network" != host && "$durable_privileged" == false &&
+     "$durable_port_count" == 1 && -z "$durable_bind_mounts" ]] ||
     { echo "ENGINEERING_DENIED: Durable HR volume or loopback binding unverified" >&2; exit 2; }
   if [[ "$(docker inspect --format '{{.State.Running}}' "$durable_id")" != true ]]; then
     docker start "$durable_id" >/dev/null ||
@@ -184,7 +188,7 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.7.0-VERIFIED-PRACTICE-RECOVERY
+# VERSION: v1.7.1-VERIFIED-PRACTICE-RECOVERY
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic managed durable storage; other certificates ephemeral
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
