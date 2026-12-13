@@ -1,7 +1,8 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.6.0-TENANT-ENGINEERING-SOURCE-CERT
-CHANGELOG: v1.6.0-TENANT-ENGINEERING-SOURCE-CERT adds tenant Engineering source acceptance to the canonical suite.
+VERSION: v1.7.0-ENGINEERING-CATALOGUE-CERT
+CHANGELOG: v1.7.0-ENGINEERING-CATALOGUE-CERT includes catalogue source tests in the Projects delivery suite.
+HISTORICAL CHANGELOG: v1.6.0-TENANT-ENGINEERING-SOURCE-CERT adds tenant Engineering source acceptance to the canonical suite.
 HISTORICAL CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE enforces named Engineering-only replica set and direct connection with no extra URI query switches.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds source-certified Projects, POS, Sales, Security, subscriptions and AI tool suites to the exact allowlist without production access or synthetic business commands.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE adds public Storefront intent persistence and rate-limit denial to the existing source-owned Legal acquisition suite, without claiming tenant signup.
@@ -17,7 +18,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.6.0-TENANT-ENGINEERING-SOURCE-CERT includes the tenant Engineering source acceptance alongside Headquarters regression checks.
+CHANGELOG: v1.7.0-ENGINEERING-CATALOGUE-CERT includes the tenant Engineering source acceptance alongside Headquarters regression checks.
 HISTORICAL CHANGELOG: v1.5.0-ENGINEERING-UI-COMPONENT-CERT adds Owner-only Engineering UI acceptance as an independent synthetic frontend suite; the combined manifest fails on its regressions.
 CHANGELOG: v1.4.0-ISOLATED-HIRING-CLIENT-ACCEPTANCE adds fixed local Vitest source suites for candidate portal, booking and compact-copy contracts; disallows package download, production mode and live Mongo connection; records independent synthetic outcome evidence.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
@@ -52,7 +53,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.6.0-TENANT-ENGINEERING-SOURCE-CERT"
+VERSION: Final[str] = "v1.7.0-ENGINEERING-CATALOGUE-CERT"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -97,6 +98,7 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     "projects-delivery": (
         "tests/unit/test_project_task_registry.py",
         "tests/unit/test_project_participant_registry.py",
+        "tests/unit/test_project_engineering_catalogue.py",
     ),
     "pos-operations": (
         "tests/unit/test_pos_workspace_service.py",
@@ -294,7 +296,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.6.0-TENANT-ENGINEERING-SOURCE-CERT
+# VERSION: v1.7.0-ENGINEERING-CATALOGUE-CERT
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
