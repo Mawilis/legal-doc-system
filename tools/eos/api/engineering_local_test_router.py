@@ -1,11 +1,12 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND
+VERSION: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
-CERTIFICATION / UPDATE DATE: 2026-12-08.
+CERTIFICATION / UPDATE DATE: 2026-12-14.
+CHANGELOG: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION serializes start/stop, returns existing session status idempotently, preserves diagnostics, and prevents shutdown from reporting stopped before child exit.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
@@ -59,6 +60,8 @@ _practice_logfile: Path | None = None
 _practice_started_at: float = 0.0
 _practice_revision: str = ""
 _PRACTICE_TTL_SECONDS = 4 * 60 * 60
+_practice_stopping = False
+_PRACTICE_START_TIMEOUT_SECONDS = 300
 
 
 def _admit(request: Request, context: TenantAuthorizationContext) -> None:
@@ -229,37 +232,43 @@ def start_local_hr_tests(
         return {"job": _public(_job), "production_certified": False}
 
 
-def _close_practice() -> None:
-    """Stop only the retained child and allow its trap to remove its own Mongo."""
-    global _practice_process, _practice_descriptor, _practice_logfile
+def _close_practice(expected_process: subprocess.Popen | None = None) -> None:
+    """Serialize runtime termination; never delete persistent business records."""
+    global _practice_process, _practice_descriptor, _practice_stopping
     with _practice_lock:
         process = _practice_process
+        if expected_process is not None and process is not expected_process:
+            return
+        if process is None or _practice_stopping:
+            return
+        _practice_stopping = True
         descriptor = _practice_descriptor
-        logfile = _practice_logfile
-        _practice_process = None
-        _practice_descriptor = None
-        _practice_logfile = None
-    if process is not None and process.poll() is None:
-        try:
-            if process.stdin:
-                process.stdin.write("\n")
-                process.stdin.flush()
-            process.wait(timeout=35)
-        except (BrokenPipeError, OSError, subprocess.TimeoutExpired):
+    try:
+        if process.poll() is None:
             try:
-                os.killpg(process.pid, signal.SIGTERM)
-                process.wait(timeout=8)
-            except (OSError, ProcessLookupError, subprocess.TimeoutExpired):
+                if process.stdin:
+                    process.stdin.write("\n")
+                    process.stdin.flush()
+                process.wait(timeout=35)
+            except (BrokenPipeError, OSError, subprocess.TimeoutExpired):
                 try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except (OSError, ProcessLookupError):
-                    pass
-    for item in (descriptor, logfile):
-        if item and item.is_file():
-            try:
-                item.unlink()
-            except OSError:
-                pass
+                    os.killpg(process.pid, signal.SIGTERM)
+                    process.wait(timeout=8)
+                except (OSError, ProcessLookupError, subprocess.TimeoutExpired):
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                        process.wait(timeout=8)
+                    except (OSError, ProcessLookupError, subprocess.TimeoutExpired):
+                        pass
+        with _practice_lock:
+            if _practice_process is process and process.poll() is not None:
+                _practice_process = None
+                _practice_descriptor = None
+                if descriptor:
+                    descriptor.unlink(missing_ok=True)
+    finally:
+        with _practice_lock:
+            _practice_stopping = False
 
 
 atexit.register(_close_practice)
@@ -271,14 +280,20 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
         descriptor_path = _practice_descriptor
         started_at = _practice_started_at
         revision = _practice_revision
+        stopping = _practice_stopping
+    if stopping:
+        return {"status": "STOPPING", "production_certified": False}, None
     if process is None:
         return {"status": "STOPPED", "production_certified": False}, None
     if process.poll() is not None:
-        return {"status": "FAILED", "production_certified": False}, None
+        return {"status": "FAILED", "failure_code": "HR_RUNTIME_EXITED", "exit_code": process.returncode, "production_certified": False}, None
     if time.monotonic() - started_at > _PRACTICE_TTL_SECONDS:
-        threading.Thread(target=_close_practice, daemon=True).start()
+        threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
         return {"status": "EXPIRING", "production_certified": False}, None
     if not descriptor_path or not descriptor_path.is_file():
+        if time.monotonic() - started_at > _PRACTICE_START_TIMEOUT_SECONDS:
+            threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
+            return {"status": "FAILED", "failure_code": "HR_RUNTIME_START_TIMEOUT", "production_certified": False}, None
         return {"status": "STARTING", "production_certified": False}, None
     try:
         checked = subprocess.run(
@@ -286,7 +301,7 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
             capture_output=True, text=True, timeout=3, check=False,
         )
         if checked.returncode != 0 or checked.stdout.strip() != revision:
-            threading.Thread(target=_close_practice, daemon=True).start()
+            threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
             return {"status": "SOURCE_CHANGED", "production_certified": False}, None
     except (OSError, subprocess.TimeoutExpired):
         return {"status": "SOURCE_UNVERIFIED", "production_certified": False}, None
@@ -341,8 +356,11 @@ def start_hr_practice_company(
     global _practice_started_at, _practice_revision
     _admit(request, context)
     with _practice_lock:
-        if _practice_process is not None and _practice_process.poll() is None:
-            raise HTTPException(status_code=409, detail="ENGINEERING_HR_COMPANY_ALREADY_RUNNING")
+        if _practice_stopping or (_practice_process is not None and _practice_process.poll() is None):
+            status, _ = _practice_details()
+            return status
+        if _practice_descriptor is not None:
+            _practice_descriptor.unlink(missing_ok=True)
         source = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=_ROOT,
             capture_output=True, text=True, check=False, timeout=3,
@@ -418,12 +436,16 @@ def stop_hr_practice_company(
     request: Request, context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
     _admit(request, context)
-    threading.Thread(target=_close_practice, daemon=True).start()
-    return {"status": "STOPPING", "production_certified": False}
+    with _practice_lock:
+        process = _practice_process
+        if process is None:
+            return {"status": "STOPPED", "production_certified": False}
+        threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
+        return {"status": "STOPPING", "production_certified": False}
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND
+# VERSION: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
