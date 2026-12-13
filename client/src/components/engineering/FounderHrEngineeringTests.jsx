@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.6.0-VERIFIED-PRACTICE-PROFILES
+ * VERSION: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES provides explicit profile selection and runtime recovery guidance for fixed synthetic databases.
+ * CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE separates cross-product source verification from the HR practice environment and consumes the canonical EOS suite catalogue.
+ * HISTORICAL CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES provides explicit profile selection and runtime recovery guidance for fixed synthetic databases.
  * HISTORICAL CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION runs a selected source check without repeating the full HR verification suite and exposes explicit runtime status text.
  * HISTORICAL CHANGELOG: v1.4.1-PRACTICE-RECOVERY-CONTROLS removes stray literal newline text and bounds phase lookup.
  * HISTORICAL CHANGELOG: v1.4.0-PRACTICE-RECOVERY-CONTROLS accepts reconciled start/stop responses, surfaces safe runner causes, and accurately describes persistent storage.
@@ -27,7 +28,8 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import api from '../../services/api.js';
 
-const ROOT = '/api/engineering/local-tests/hr';
+const HR_ROOT = '/api/engineering/local-tests/hr';
+const PLATFORM_ROOT = '/api/engineering/local-tests/verification';
 const COMPANY = '/api/engineering/local-tests/hr-company';
 const neutral = { fontSize:12, color:'#344563', margin:0 };
 const button = { fontSize:13, minHeight:34, padding:'6px 11px', borderRadius:7,
@@ -85,7 +87,8 @@ function practiceFailure(data) {
 }
 
 /** Local, EOS-authorized synthetic practice controls; never a production execution grant. */
-export default function FounderHrEngineeringTests() {
+export default function FounderHrEngineeringTests({allComponents=false} = {}) {
+  const ROOT = allComponents ? PLATFORM_ROOT : HR_ROOT;
   const [job,setJob] = useState(initial);
   const [catalog,setCatalog] = useState([]);
   const [selectedSuite,setSelectedSuite] = useState('');
@@ -111,6 +114,8 @@ export default function FounderHrEngineeringTests() {
       setError('');
     } catch (failure) {
       setAvailable(false);
+      setJob(initial);
+      setCatalog([]);
       const status = failure?.response?.status;
       setError(status === 404
         ? 'Local Engineering execution is unavailable. The non-production EOS service must be running.'
@@ -118,7 +123,7 @@ export default function FounderHrEngineeringTests() {
           ? 'EOS did not authorize this Founder for Engineering test execution.'
           : 'Engineering test evidence source is unavailable.');
     }
-  }, []);
+  }, [ROOT]);
 
   const refreshPractice = useCallback(async () => {
     try {
@@ -253,11 +258,55 @@ export default function FounderHrEngineeringTests() {
       setJob(data.job);
     } catch(failure) {
       const status=failure?.response?.status;
-      setError(status === 409 ? 'An HR Engineering test run is already active.'
+      setError(status === 409 ? 'A test run is active or the tracked source is not clean. Refresh the source before retrying.'
         : status === 403 ? 'Current EOS Owner authorization denied.'
         : 'Test run was not confirmed by EOS. No success has been recorded.');
     } finally { setBusy(false); }
   };
+
+  const verificationPanel = <>
+      <details open={allComponents || undefined}>
+        <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
+          {allComponents?'Platform verification · all registered components':'Automated HR source and browser checks'}
+        </summary>
+        <div style={{display:'grid',gap:7,paddingTop:8}}>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <label style={{fontSize:12,display:'grid',gap:3}}>
+              Verification scenario
+              <select value={selectedSuite} onChange={event=>setSelectedSuite(event.target.value)}
+                disabled={!available||busy||job.status==='RUNNING'}
+                style={{...button,minHeight:34}}>
+                <option value="">{allComponents?'All registered source checks':'All HR checks'}</option>
+                {catalog.map(item=><option key={item.id} value={item.id}>{item.label}{allComponents&&item.kind!=='SOURCE'?' · '+item.kind:''}</option>)}
+              </select>
+            </label>
+            <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
+            <button type="button" data-engineering-hr-action="true"
+              style={{...button,background:'#173f75',color:'#fff',
+                opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
+              onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
+              {job.status==='RUNNING'?'Practice checks running…':selectedSuite?'Run selected check':(allComponents?'Run all source checks':'Run HR practice checks')}
+            </button>
+          </div>
+          {allComponents&&<p style={neutral}>Every registered source suite can be run separately. Database and browser checks require explicit selection; new components must register their source-owned checks. A passed check is not production certification.</p>}
+          {error&&<p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
+          <p style={neutral}>{catalog.length?catalog.length+' allowlisted checks · ':''}
+            <strong data-engineering-result-state={job.status}>State: {job.status}</strong>
+            {job.suite && !['HR','PLATFORM'].includes(job.suite)?' · '+(catalog.find(item=>item.id===job.suite)?.label||'Selected source check'):''}
+            {job.source_revision?' · Source '+job.source_revision.slice(0,12):''}</p>
+        </div>
+      </details>
+      {job.results?.length>0 && <div aria-label={allComponents?"Platform engineering test outcomes":"HR engineering test outcomes"}
+        style={{display:'grid',gap:5}}>
+        {job.results.map(item=><div key={item.suite} style={{display:'flex',
+          justifyContent:'space-between',fontSize:12,gap:10}}>
+          <span>{catalog.find(x=>x.id===item.suite)?.label||item.suite}</span>
+          <strong data-engineering-result-state={item.result} style={{color:item.result==='PASSED'?'#166534':'#991b1b'}}>
+            {item.result}
+          </strong>
+        </div>)}
+      </div>}
+  </>;
 
   return (
     <section aria-label="Founder HR engineering test execution" data-engineering-hr-native="true"
@@ -270,6 +319,7 @@ export default function FounderHrEngineeringTests() {
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="EXPIRING"],[data-engineering-result-state="SOURCE_CHANGED"]) {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
       `}</style>
+      {allComponents&&verificationPanel}
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
         <div>
           <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR test business · Hire to Exit</h2>
@@ -341,46 +391,7 @@ export default function FounderHrEngineeringTests() {
           </li>)}
         </ol>
       </details>
-      <details>
-        <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
-          Automated HR source and browser checks
-        </summary>
-        <div style={{display:'grid',gap:7,paddingTop:8}}>
-          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-            <label style={{fontSize:12,display:'grid',gap:3}}>
-              Verification scenario
-              <select value={selectedSuite} onChange={event=>setSelectedSuite(event.target.value)}
-                disabled={!available||busy||job.status==='RUNNING'}
-                style={{...button,minHeight:34}}>
-                <option value="">All HR checks</option>
-                {catalog.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
-              </select>
-            </label>
-            <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
-            <button type="button" data-engineering-hr-action="true"
-              style={{...button,background:'#173f75',color:'#fff',
-                opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
-              onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
-              {job.status==='RUNNING'?'Practice checks running…':selectedSuite?'Run selected check':'Run HR practice checks'}
-            </button>
-          </div>
-          {error&&<p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
-          <p style={neutral}>{catalog.length?catalog.length+' allowlisted checks · ':''}
-            <strong data-engineering-result-state={job.status}>State: {job.status}</strong>
-            {job.suite && job.suite!=='HR'?' · '+(catalog.find(item=>item.id===job.suite)?.label||'Selected source check'):''}
-            {job.source_revision?' · Source '+job.source_revision.slice(0,12):''}</p>
-        </div>
-      </details>
-      {job.results?.length>0 && <div aria-label="HR engineering test outcomes"
-        style={{display:'grid',gap:5}}>
-        {job.results.map(item=><div key={item.suite} style={{display:'flex',
-          justifyContent:'space-between',fontSize:12,gap:10}}>
-          <span>{catalog.find(x=>x.id===item.suite)?.label||item.suite}</span>
-          <strong data-engineering-result-state={item.result} style={{color:item.result==='PASSED'?'#166534':'#991b1b'}}>
-            {item.result}
-          </strong>
-        </div>)}
-      </div>}
+      {!allComponents&&verificationPanel}
       <p style={{...neutral,fontSize:11}}>
         The HR practice browser verifies the real People screens under separate disposable
         HR Manager and HR Director identities. Full hire-to-exit commands and EOS readbacks
@@ -391,7 +402,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.6.0-VERIFIED-PRACTICE-PROFILES
+ * VERSION: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

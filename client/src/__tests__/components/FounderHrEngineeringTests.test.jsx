@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.6.1-RESULT-SCOPE-CERT
+ * VERSION: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -11,9 +11,10 @@
  * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.6.1-RESULT-SCOPE-CERT scopes the original failure assertion to the actual evidence results rather than the now-visible scenario catalogue option.
+ * CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE proves non-HR selection through the platform endpoint.
+ * HISTORICAL CHANGELOG: v1.6.1-RESULT-SCOPE-CERT scopes the original failure assertion to the actual evidence results rather than the now-visible scenario catalogue option.
  * HISTORICAL CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES verifies selection of the fixed persistent profile and the exact selected-suite request.
- * CHANGELOG: v1.6.1-RESULT-SCOPE-CERT covers safe diagnostic text and idempotent status reconciliation.
+ * CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE covers safe diagnostic text and idempotent status reconciliation.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19.
  * SECURITY: Test tokens are synthetic; no actual browser/evidence service invoked.
  */
@@ -123,6 +124,22 @@ describe('Founder HQ HR practice company',()=>{
     expect(screen.getByText(/Production certified: No/)).toBeInTheDocument();
   });
 
+  it('executes a non-HR component from the platform catalogue', async()=>{
+    const platform='/api/engineering/local-tests/verification';
+    const result=response();
+    result.data.catalog=[{id:'pos-operations',label:'Point of sale',kind:'SOURCE'}];
+    api.get.mockImplementation(url=>Promise.resolve(url===COMPANY?stopped:result));
+    api.post.mockResolvedValue({data:{job:{id:'ENG-PLATFORM-TEST',suite:'pos-operations',
+      status:'RUNNING',results:[],production_certified:false},production_certified:false}});
+    render(<FounderHrEngineeringTests allComponents/>);
+    const select=await screen.findByRole('combobox',{name:'Verification scenario'});
+    await waitFor(()=>expect(select).toBeEnabled());
+    fireEvent.change(select,{target:{value:'pos-operations'}});
+    fireEvent.click(screen.getByRole('button',{name:'Run selected check'}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledWith(platform+'?suite=pos-operations',{}));
+    expect(api.get).toHaveBeenCalledWith(platform);
+  });
+
   it('runs only the selected source verification check', async()=>{
     api.post.mockResolvedValue({data:{job:{id:'ENG-HR-SELECTED',suite:'hiring-client',
       status:'RUNNING',source_revision:'a'.repeat(40),results:[],production_certified:false},
@@ -217,7 +234,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.6.1-RESULT-SCOPE-CERT
+ * VERSION: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.

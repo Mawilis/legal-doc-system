@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.58.0-ENGINEERING-DAILY-WORK-FIRST
- * CHANGELOG: v4.58.0-ENGINEERING-DAILY-WORK-FIRST places source-owned assigned work ahead of the internal HR lab, and links authorized account-security reporting without granting responder rights.
+ * VERSION: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE
+ * CHANGELOG: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE mounts platform-wide verification above the HR-specific persistent practice, preserving tenant-only work and incident routing.
+ * HISTORICAL CHANGELOG: v4.58.0-ENGINEERING-DAILY-WORK-FIRST places source-owned assigned work ahead of the internal HR lab, and links authorized account-security reporting without granting responder rights.
  * HISTORICAL CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
@@ -2055,7 +2056,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   </p>}
                   <p style={{fontSize:12,margin:0,color:'#475569'}}>Task completion is source-owned. Deployment is not implied by work acceptance.</p>
                 </section>
-                {platformOwnerWorkspace && <FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} />}
+                {platformOwnerWorkspace && <FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents />}
                 <section aria-label="Engineering incident handoff" style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
                   <div>
                     <h2 style={{fontSize:14,fontWeight:750,margin:0}}>Incident reporting</h2>
@@ -2763,7 +2764,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.58.0-ENGINEERING-DAILY-WORK-FIRST
+ * VERSION: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

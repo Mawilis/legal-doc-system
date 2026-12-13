@@ -1,12 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.7.0-VERIFIED-PRACTICE-PROFILES
+VERSION: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
-EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
+EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.7.0-VERIFIED-PRACTICE-PROFILES selects two fixed synthetic storage profiles; refuses switching a running session and exposes profile-specific recovery codes.
+CHANGELOG: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE exposes the canonical cross-product suite registry through independent local platform admission and a shared single-flight job controller.
+HISTORICAL CHANGELOG: v1.7.0-VERIFIED-PRACTICE-PROFILES selects two fixed synthetic storage profiles; refuses switching a running session and exposes profile-specific recovery codes.
 HISTORICAL CHANGELOG: v1.6.0-SELECTIVE-HR-VERIFICATION admits a single fixed HR verification suite or the full set; preserves source revision and local execution boundary.
 HISTORICAL CHANGELOG: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS exposes bounded runner phase and allowlisted recovery codes without returning raw logs or credentials.
 HISTORICAL CHANGELOG: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION serializes start/stop, returns existing session status idempotently, preserves diagnostics, and prevents shutdown from reporting stopped before child exit.
@@ -44,6 +45,8 @@ from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
 from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
+from tools.eos.engineering import isolated_verification_runner as lab
+from tools.eos.engineering.engineering_acceptance import _source_revision
 
 router = APIRouter(prefix="/engineering/local-tests", tags=["Engineering Local Tests"])
 _ROOT = Path(__file__).resolve().parents[3]
@@ -52,6 +55,7 @@ _READ = RequireTenantAuthorization(
     platform_employer_permission_id="platform_employer:headcount_requisition:read",
     platform_employer_operation="platform_employer_headcount_requisition_read",
 )
+_PLATFORM_READ = RequireTenantAuthorization("project:read", "project_list")
 _SUITES = {
     "hiring-client": "Hiring · React UI and consent",
     "interview-access": "Interview · IAM and source",
@@ -60,6 +64,30 @@ _SUITES = {
     "workforce-admission": "Workforce · admission boundaries",
     "hr-test-business-browser": "HR practice company · actual People browser",
 }
+def _platform_catalog() -> list[dict[str, object]]:
+    """Discover source-owned suite IDs from the canonical runner, not UI inventory."""
+    return [
+        {
+            "id": name,
+            "label": _SUITES.get(name, name.replace("-", " ").capitalize()),
+            "kind": "MONGO" if name == "interview-mongo" else "SOURCE",
+            "source_count": len(paths),
+        }
+        for name, paths in {**lab.SUITES, **lab.CLIENT_SUITES}.items()
+    ] + [{"id": "hr-test-business-browser", "label": _SUITES["hr-test-business-browser"],
+          "kind": "BROWSER", "source_count": 1}]
+
+
+def _select_platform_suites(suite: str | None) -> list[str]:
+    """Select all registered source checks or exactly one fixed execution adapter."""
+    catalog = _platform_catalog()
+    if suite is None:
+        return [str(item["id"]) for item in catalog if item["kind"] == "SOURCE"]
+    if not any(item["id"] == suite for item in catalog):
+        raise HTTPException(status_code=422, detail="ENGINEERING_PLATFORM_SUITE_UNKNOWN")
+    return [suite]
+
+
 _lock = threading.Lock()
 _job: dict[str, object] | None = None
 _practice_lock = threading.RLock()
@@ -140,6 +168,17 @@ def _execute(job_id: str, suites: list[str]) -> None:
                 argv = ["bash", str(_ROOT / "tools/eos/engineering/run_isolated_browser_verification.sh")]
                 environment["WILSY_ENGINEERING_PYTHON"] = python
                 environment["WILSY_ENGINEERING_MANAGED_HR"] = "1"
+            elif name == "interview-mongo":
+                # Do not run the disposable Compose command against a remote daemon.
+                docker_context = subprocess.run(
+                    ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+                    cwd=_ROOT, env=environment, capture_output=True, text=True, timeout=5, check=False,
+                )
+                if docker_context.returncode != 0 or not docker_context.stdout.strip().startswith("unix://"):
+                    raise ValueError("ENGINEERING_LOCAL_DOCKER_CONTEXT_REQUIRED")
+                environment["WILSY_ENGINEERING_PYTHON"] = python
+                argv = ["bash", str(_ROOT / "tools/eos/engineering/run_isolated_mongo_verification.sh"),
+                        "--suite", name]
             else:
                 argv = [
                     python, str(_ROOT / "tools/eos/engineering/isolated_verification_runner.py"),
@@ -147,7 +186,7 @@ def _execute(job_id: str, suites: list[str]) -> None:
                 ]
             result = subprocess.run(
                 argv, cwd=str(_ROOT), env=environment, capture_output=True,
-                text=True, timeout=300 if browser_suite else 120, check=False,
+                text=True, timeout=360 if name == "interview-mongo" else 300 if browser_suite else 260, check=False,
             )
             if browser_suite:
                 output = (result.stdout or "")[-16000:]
@@ -172,7 +211,7 @@ def _execute(job_id: str, suites: list[str]) -> None:
             )
             receipt = {
                 "suite": name, "result": "PASSED" if accepted else "FAILED",
-                "scope": "ISOLATED_HR_BROWSER_ROUTE_SMOKE_ONLY" if browser_suite else "LOCAL_SOURCE_CONTRACT_ONLY",
+                "scope": "ISOLATED_HR_BROWSER_ROUTE_SMOKE_ONLY" if browser_suite else "ISOLATED_MONGO_CONTRACT_ONLY" if name == "interview-mongo" else "LOCAL_SOURCE_CONTRACT_ONLY",
                 "evidence_sha3_512": digest if digest_valid else None,
             }
         except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError):
@@ -191,7 +230,12 @@ def _execute(job_id: str, suites: list[str]) -> None:
         current_revision = ""
     with _lock:
         if _job and _job["id"] == job_id:
-            if current_revision != _job["source_revision"]:
+            platform_run = _job.get("catalogue") == "PLATFORM"
+            source_stable = True
+            if platform_run:
+                verified_revision, clean = _source_revision()
+                source_stable = clean and verified_revision == current_revision
+            if current_revision != _job["source_revision"] or not source_stable:
                 _job["results"].append({
                     "suite":"source-revision", "result":"FAILED", "evidence_sha3_512":None,
                 })
@@ -234,9 +278,39 @@ def start_local_hr_tests(
     A concurrent run is rejected; no persisted business state is mutated.
     Passing checks are not production certification or employment admission.
     """
-    global _job
     _admit(request, context)
-    suites = _select_hr_suites(suite)
+    return _start_verification(_select_hr_suites(suite), suite or "HR", platform=False)
+
+
+@router.get("/verification")
+def read_platform_verification(
+    request: Request, context: TenantAuthorizationContext = Depends(_PLATFORM_READ),
+) -> dict[str, object]:
+    """Expose local platform suite inventory and shared job, never customer data."""
+    _admit(request, context)
+    with _lock:
+        snapshot = _public(_job)
+    return {"catalog": _platform_catalog(), "job": snapshot,
+            "scope": "LOCAL_PLATFORM_SYNTHETIC_TESTS_ONLY", "production_certified": False}
+
+
+@router.post("/verification")
+def start_platform_verification(
+    request: Request, context: TenantAuthorizationContext = Depends(_PLATFORM_READ),
+    suite: str | None = None,
+) -> dict[str, object]:
+    """Start a fixed source suite, explicit infrastructure check or all source checks.
+
+    Current project-read authority plus local canonical Owner admission is
+    required. The shared runner rejects concurrent starts and dirty source.
+    No release or real business mutation is authorized by this command.
+    """
+    _admit(request, context)
+    return _start_verification(_select_platform_suites(suite), suite or "PLATFORM", platform=True)
+
+
+def _start_verification(suites: list[str], label: str, *, platform: bool) -> dict[str, object]:
+    global _job
     with _lock:
         if _job and _job["status"] == "RUNNING":
             raise HTTPException(status_code=409, detail="ENGINEERING_TEST_ALREADY_RUNNING")
@@ -250,8 +324,13 @@ def start_local_hr_tests(
             revision = ""
         if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
             raise HTTPException(status_code=503, detail="ENGINEERING_SOURCE_REVISION_UNVERIFIED")
-        job_id = "ENG-HR-" + uuid4().hex
-        _job = {"id": job_id, "status": "RUNNING", "suite": suite or "HR",
+        if platform:
+            verified_revision, clean = _source_revision()
+            if not clean or verified_revision != revision:
+                raise HTTPException(status_code=409, detail="ENGINEERING_TRACKED_SOURCE_NOT_CLEAN")
+        job_id = ("ENG-PLATFORM-" if platform else "ENG-HR-") + uuid4().hex
+        _job = {"id": job_id, "status": "RUNNING", "suite": label,
+                "catalogue": "PLATFORM" if platform else "HR",
                 "source_revision": revision, "results": []}
         threading.Thread(
             target=_execute, args=(job_id, suites), daemon=True,
@@ -583,7 +662,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.7.0-VERIFIED-PRACTICE-PROFILES
+# VERSION: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
