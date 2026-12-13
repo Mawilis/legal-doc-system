@@ -1,16 +1,23 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS
+ * VERSION: v1.4.0-PRACTICE-RECOVERY-CONTROLS
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
  * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
- * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
- * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
- * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
- * CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
+ * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * COLLABORATION / OWNERSHIP: Engineering operations and EOS authorization.
+ * COMPLIANCE: AGENTS.md; semantic status mandate; WCAG 2.2 AA; POPIA section 19.
+ * SECURITY / PRIVACY POSTURE: Fixed public diagnostic labels only; no raw logs.
+ * TENANT BOUNDARY: Local synthetic test company only.
+ * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ * CHANGELOG: v1.4.0-PRACTICE-RECOVERY-CONTROLS accepts reconciled start/stop responses, surfaces safe runner causes, and accurately describes persistent storage.
+ * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
+ * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
+ * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
+ * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS embeds the genuinely isolated HR People application in Founder HQ using separately scoped test-origin storage, Founder-controlled session lifecycle and role switching. Real business commands remain EOS source-owned in the disposable database; screenshot/suite pass cannot fabricate production certification.
+ * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS makes normal hire-to-exit business stages the primary Engineering HR scope, exposes genuine disposable HR Manager/Director browser evidence separately from unit source tests, and prevents screen-opening from falsely certifying employment admission or exit.
  * SECURITY: Frontend is not authority; EOS rejects production, remote, nonowner.
  * TENANT: Does not create or alter any real HR, applicant or employee record.
  */
@@ -35,6 +42,41 @@ const HR_JOURNEY = Object.freeze([
   'Exit, revoke access & close evidence',
 ]);
 
+const PRACTICE_PHASES = Object.freeze({
+  STORAGE:'Verifying isolated storage', IDENTITY:'Recovering test identities',
+  EOS_STARTUP:'Starting isolated EOS', AUTHENTICATION:'Verifying HR authority',
+  CLIENT_STARTUP:'Starting People workspace', BROWSER_CHECK:'Checking browser journey',
+  EVIDENCE:'Checking evidence', SESSION:'Opening test session',
+});
+const PRACTICE_FAILURES = Object.freeze({
+  HR_DOCKER_MISSING:'Docker is missing. Install Docker before retrying.',
+  HR_COMPOSE_MISSING:'Docker Compose is missing. Restore the local runtime prerequisites.',
+  HR_PYTHON_MISSING:'The isolated Python executable is missing. Restore the pinned EOS environment.',
+  HR_NODE_MISSING:'Node is missing. Restore the pinned client runtime.',
+  HR_DEPENDENCIES_MISSING:'Verification sources or pinned browser dependencies are missing. Restore the repository dependencies.',
+  HR_STORAGE_BINDING_UNVERIFIED:'The durable Mongo volume or loopback port did not match the approved configuration. Verify the existing storage; do not recreate it.',
+  HR_STORAGE_STOPPED:'The durable Mongo container is stopped. Start the existing container, then retry.',
+  HR_REPLICA_UNVERIFIED:'The isolated Mongo replica is not verified. Inspect its existing replica configuration.',
+  HR_RESTORED_DATABASE_EMPTY:'The restored database has no collections. Verify the approved checkpoint; do not seed over it.',
+  HR_RESTORED_TARGET_DENIED:'The restored database target was denied. Verify the approved local attachment.',
+  HR_RESTORED_STATE_UNTRUSTED:'The private restored state path or permissions are not trusted. Verify its custody without replacing keys.',
+  HR_RESTORED_DATABASE_UNAVAILABLE:'EOS could not attach the restored database. Verify its connection and replica identity.',
+  HR_RESTORED_MANAGER_UNAVAILABLE:'The restored HR Manager identity could not be verified. Recover the existing identity through the governed source.',
+  HR_RESTORED_DIRECTOR_UNAVAILABLE:'The restored HR Director identity could not be verified. Recover the existing identity through the governed source.',
+  HR_RESTORED_ACTOR_CONFLICT:'The restored HR actors are not independent. Resolve the identity conflict before opening People.',
+  HR_SESSION_DESCRIPTOR_UNVERIFIED:'The isolated session descriptor could not be verified. Stop the runtime and retry without deleting business data.',
+  HR_RUNTIME_START_TIMEOUT:'The isolated runtime did not become ready before its startup deadline. Refresh until shutdown completes, then retry.',
+  HR_RUNTIME_EXITED:'The isolated runtime exited. Refresh or retry after checking its local runner diagnostics.',
+});
+const PRACTICE_STATES = new Set(['STOPPED','STARTING','READY','STOPPING','EXPIRING','FAILED','SOURCE_CHANGED','SOURCE_UNVERIFIED']);
+function practiceFailure(data) {
+  if (data.status !== 'FAILED') return '';
+  return (Object.hasOwn(PRACTICE_FAILURES,data.failure_code) ? PRACTICE_FAILURES[data.failure_code] : '') ||
+    (PRACTICE_PHASES[data.phase] ? PRACTICE_PHASES[data.phase]+ ' failed. Inspect local runner diagnostics before retrying.' :
+      'The isolated HR company failed before a verified session was available. Inspect local runner diagnostics.');
+}
+
+/** Local, EOS-authorized synthetic practice controls; never a production execution grant. */
 export default function FounderHrEngineeringTests() {
   const [job,setJob] = useState(initial);
   const [catalog,setCatalog] = useState([]);
@@ -71,13 +113,12 @@ export default function FounderHrEngineeringTests() {
   const refreshPractice = useCallback(async () => {
     try {
       const {data} = await api.get(COMPANY);
-      if (data?.production_certified !== false || typeof data.status !== 'string') {
+      if (data?.production_certified !== false || !PRACTICE_STATES.has(data.status)) {
         throw Error('ENGINEERING_HR_COMPANY_UNVERIFIED');
       }
       setPractice(data);
       if (data.status !== 'READY') setPracticeSession(null);
-      if (data.status === 'FAILED') setPracticeError('The isolated HR company runner exited or its session descriptor failed verification. Inspect local EOS logs; no test business is admitted.');
-      else setPracticeError('');
+      setPracticeError(practiceFailure(data));
     } catch(failure) {
       setPractice({status:'UNAVAILABLE'});
       setPracticeSession(null);
@@ -130,7 +171,7 @@ export default function FounderHrEngineeringTests() {
     return () => clearInterval(handle);
   }, [job.status, available, refresh]);
   useEffect(() => {
-    if (!['STARTING','STOPPING','EXPIRING'].includes(practice.status)) return undefined;
+    if (!['STARTING','READY','STOPPING','EXPIRING','SOURCE_CHANGED','SOURCE_UNVERIFIED'].includes(practice.status)) return undefined;
     const id = setInterval(refreshPractice, 1600);
     return () => clearInterval(id);
   }, [practice.status, refreshPractice]);
@@ -163,13 +204,14 @@ export default function FounderHrEngineeringTests() {
   }, [practiceSession,practice.origin]);
 
   const startPractice = async () => {
-    if(practiceBusy || ['STARTING','READY','STOPPING'].includes(practice.status)) return;
+    if(practiceBusy || !['STOPPED','FAILED'].includes(practice.status) || practice.can_stop) return;
     setPracticeBusy(true);setPracticeError('');
     try {
       const {data}=await api.post(COMPANY,{});
-      if(data?.status!=='STARTING'||data?.production_certified!==false)
+      if(!PRACTICE_STATES.has(data?.status)||data?.production_certified!==false)
         throw Error('ENGINEERING_HR_COMPANY_START_UNVERIFIED');
       setPractice(data);
+      setPracticeError(practiceFailure(data));
     } catch(failure){
       setPracticeError(failure?.response?.status===409
         ?'An HR practice session already exists. Refresh its status.'
@@ -177,11 +219,11 @@ export default function FounderHrEngineeringTests() {
     } finally {setPracticeBusy(false);}
   };
   const stopPractice = async () => {
-    if(practiceBusy||practice.status!=='READY')return;
+    if(practiceBusy||!(practice.status==='READY'||practice.status==='STARTING'||practice.can_stop))return;
     setPracticeBusy(true);setPracticeError('');
     try {
       const {data}=await api.post(COMPANY+'/stop',{});
-      if(data?.status!=='STOPPING'||data?.production_certified!==false)
+      if(!['STOPPING','STOPPED'].includes(data?.status)||data?.production_certified!==false)
         throw Error('ENGINEERING_HR_COMPANY_STOP_UNVERIFIED');
       setPractice(data);setPracticeSession(null);
     } catch {setPracticeError('EOS did not confirm the isolated practice company stop.');}
@@ -222,19 +264,21 @@ export default function FounderHrEngineeringTests() {
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
           <button type="button" data-engineering-hr-action="true" style={button}
             onClick={refreshPractice}>Refresh company</button>
-          {practice.status==='READY'?
+          {(practice.status==='READY'||practice.status==='STARTING'||practice.can_stop)?
             <button type="button" data-engineering-hr-action="true" style={button}
               onClick={stopPractice} disabled={practiceBusy}>End test business</button>:
             <button type="button" data-engineering-hr-action="true"
               style={{...button,background:'#173f75',color:'#fff'}}
               onClick={startPractice}
-              disabled={practiceBusy||['CHECKING','STARTING','STOPPING','EXPIRING','UNAVAILABLE'].includes(practice.status)}>
+              disabled={practiceBusy||!['STOPPED','FAILED'].includes(practice.status)}>
               {practice.status==='STARTING'?'Preparing test company…':'Start HR test business'}
             </button>}
         </div>
       </div>
       <p style={neutral}><strong>Test company: {practice.status}</strong>
-        {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}</p>
+        {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}
+        {practice.phase&&PRACTICE_PHASES[practice.phase]?' · '+PRACTICE_PHASES[practice.phase]:''}
+        {Number.isInteger(practice.exit_code)?' · Exit '+practice.exit_code:''}</p>
       {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
       {practice.status==='READY'&&practice.origin&&
         <div aria-label="Isolated real HR practice application" style={{display:'grid',gap:7}}>
@@ -256,9 +300,9 @@ export default function FounderHrEngineeringTests() {
               referrerPolicy="no-referrer"/>:
             <p role="status" style={neutral}>Verifying the selected test worker's EOS authority…</p>}
           <p style={{...neutral,fontSize:11}}>
-            The framed application has its own test-origin authentication and disposable database.
-            HR work completed here does not affect the real Founder tenant. Close the practice company
-            when finished to remove its test database.
+            The framed application uses separate test authentication and isolated storage.
+            HR work here does not affect the real Founder tenant. Ending the test company stops its runtime;
+            the managed database is retained.
           </p>
         </div>}
       <details>
@@ -312,7 +356,10 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS
+ * VERSION: v1.4.0-PRACTICE-RECOVERY-CONTROLS
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
+ * TENANT POSTURE: Local synthetic test company only.
+ * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */

@@ -1,11 +1,12 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.6.2-NOCACHE-SESSION-BOUNDARY
-CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
-CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
-CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
-CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
+VERSION: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS checks fixed diagnostic projection and primary phase preservation.
+CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
+CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
+CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
+CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
@@ -173,6 +174,22 @@ def test_practice_descriptor_requires_synthetic_roles_and_current_head(monkeypat
         monkeypatch.setattr(api, "_practice_descriptor", None)
 
 
+def test_practice_diagnostics_allowlist_and_preserves_primary_phase(tmp_path):
+    logfile = tmp_path / "runner.log"
+    logfile.write_text(
+        '[BROWSER-CERT-PHASE] phase=seed_attempt subphase=uuid_scoped_synthetic_fixture\n'
+        '[BROWSER-CERT-PRIMARY-FAILURE] {"phase":"seed_attempt","subphase":"uuid_scoped_synthetic_fixture","original_exception":{"message":"ENGINEERING_RESTORED_ACTOR_UNAVAILABLE:hr_director"},"message":"secret-token"}\n'
+        '[BROWSER-CERT-PHASE] phase=owned_process_shutdown subphase=runner_spawned_children_only\n'
+    )
+    assert api._practice_diagnostics(logfile) == {
+        "phase": "IDENTITY", "failure_code": "HR_RESTORED_DIRECTOR_UNAVAILABLE",
+    }
+    logfile.write_text("ENGINEERING_DENIED: Durable HR Mongo must be running\n")
+    assert api._practice_diagnostics(logfile) == {"failure_code": "HR_STORAGE_STOPPED"}
+    logfile.write_text("arbitrary confidential log content\n")
+    assert api._practice_diagnostics(logfile) == {}
+
+
 def test_hr_practice_role_session_does_not_admit_unknown_role(monkeypatch):
     monkeypatch.setenv("WILSY_ENGINEERING_LOCAL_TESTS_ENABLED", "1")
     monkeypatch.setenv("ENV", "development")
@@ -195,6 +212,6 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.6.2-NOCACHE-SESSION-BOUNDARY
+# VERSION: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # END OF WILSY OS SOVEREIGN ARTIFACT

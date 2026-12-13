@@ -1,17 +1,24 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION
+VERSION: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION serializes start/stop, returns existing session status idempotently, preserves diagnostics, and prevents shutdown from reporting stopped before child exit.
+CHANGELOG: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS exposes bounded runner phase and allowlisted recovery codes without returning raw logs or credentials.
+HISTORICAL CHANGELOG: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION serializes start/stop, returns existing session status idempotently, preserves diagnostics, and prevents shutdown from reporting stopped before child exit.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
 CHANGELOG: v1.2.0-DISPOSABLE-HR-PRACTICE-BROWSER adds an allowlisted Docker-disposable real-browser People workflow smoke suite with separately admitted HR Manager and HR Director identities, no external providers or real business data. Separate true hire-to-exit business commands remain uncertified.
 SECURITY: Loopback-only, explicitly non-production, canonical WILSY tenant, current
   platform employer IAM and Owner role, fixed argv, minimal environment.
+COLLABORATION / OWNERSHIP: Engineering operations and EOS authorization.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Bounded diagnostics only; no raw logs, tokens or paths in status.
+TENANT BOUNDARY: Canonical platform Owner only; synthetic isolated business data.
+AUTHORITY BOUNDARY: Local test execution only; no production or remote execution.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 PRODUCTION: Never mount in production; no build, Git mutation, merge or deployment.
 """
 
@@ -274,6 +281,88 @@ def _close_practice(expected_process: subprocess.Popen | None = None) -> None:
 atexit.register(_close_practice)
 
 
+# Only these exact, non-secret runner messages may cross the HTTP boundary.
+_PRACTICE_DENIALS = {
+    "ENGINEERING_DENIED: Docker missing": "HR_DOCKER_MISSING",
+    "ENGINEERING_DENIED: Docker Compose missing": "HR_COMPOSE_MISSING",
+    "ENGINEERING_DENIED: Python missing": "HR_PYTHON_MISSING",
+    "ENGINEERING_DENIED: Node missing": "HR_NODE_MISSING",
+    "ENGINEERING_DENIED: Verification sources or npm ci installation missing": "HR_DEPENDENCIES_MISSING",
+    "ENGINEERING_DENIED: Durable HR volume or loopback binding unverified": "HR_STORAGE_BINDING_UNVERIFIED",
+    "ENGINEERING_DENIED: Durable HR Mongo must be running": "HR_STORAGE_STOPPED",
+    "ENGINEERING_DENIED: Wrong browser replica set on assigned loopback port": "HR_REPLICA_UNVERIFIED",
+}
+_PRACTICE_PHASES = {
+    ("mongo_connectivity", "disposable_replica_set_hello_in_fixture_seed"): "STORAGE",
+    ("seed_attempt", "uuid_scoped_synthetic_fixture"): "IDENTITY",
+    ("startup", "eos_startup"): "EOS_STARTUP",
+    ("authenticated_preflights", "partner_practice_and_owner_commercial_authority"): "AUTHENTICATION",
+    ("startup", "vite_startup"): "CLIENT_STARTUP",
+    ("browser_suite", "playwright_authenticated_journeys"): "BROWSER_CHECK",
+    ("browser_suite", "durable_fixture_verification"): "EVIDENCE",
+    ("engineering_managed_hr", "founder_operated_test_company"): "SESSION",
+}
+_RESTORED_FAILURES = {
+    "ENGINEERING_RESTORED_HR_TARGET_DENIED": "HR_RESTORED_TARGET_DENIED",
+    "ENGINEERING_RESTORED_STATE_PATH_DENIED": "HR_RESTORED_STATE_UNTRUSTED",
+    "ENGINEERING_RESTORED_STATE_DIRECTORY_UNTRUSTED": "HR_RESTORED_STATE_UNTRUSTED",
+    "ENGINEERING_RESTORED_STATE_UNTRUSTED": "HR_RESTORED_STATE_UNTRUSTED",
+    "ENGINEERING_RESTORED_DATABASE_EMPTY": "HR_RESTORED_DATABASE_EMPTY",
+    "ENGINEERING_RESTORED_REPLICA_UNAVAILABLE": "HR_REPLICA_UNVERIFIED",
+    "ENGINEERING_RESTORED_KERNEL_DATABASE_UNAVAILABLE": "HR_RESTORED_DATABASE_UNAVAILABLE",
+    "ENGINEERING_RESTORED_ACTOR_UNAVAILABLE:hr_manager": "HR_RESTORED_MANAGER_UNAVAILABLE",
+    "ENGINEERING_RESTORED_ACTOR_UNAVAILABLE:hr_director": "HR_RESTORED_DIRECTOR_UNAVAILABLE",
+    "ENGINEERING_RESTORED_ACTOR_CONFLICT": "HR_RESTORED_ACTOR_CONFLICT",
+}
+
+
+def _practice_diagnostics(logfile: Path | None) -> dict[str, str]:
+    """Project only fixed phase and cause enums from the owned runner log.
+
+    No raw text, file paths, actor identities, exception payloads or credentials
+    are returned. Read at most the final 64 KiB; absent evidence stays unknown.
+    The result is diagnostic, not business or authorization evidence.
+    """
+    if logfile is None:
+        return {}
+    try:
+        with logfile.open("rb") as source:
+            source.seek(0, os.SEEK_END)
+            source.seek(max(0, source.tell() - 65536))
+            lines = source.read(65536).decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        return {}
+    result: dict[str, str] = {}
+    for line in lines:
+        if line in _PRACTICE_DENIALS:
+            result["failure_code"] = _PRACTICE_DENIALS[line]
+        if line.startswith("[BROWSER-CERT-PHASE] phase="):
+            fields = line.removeprefix("[BROWSER-CERT-PHASE] phase=").split(" subphase=", 1)
+            if len(fields) == 2:
+                phase = _PRACTICE_PHASES.get((fields[0], fields[1]))
+                if phase:
+                    result["phase"] = phase
+        if line.startswith("[BROWSER-CERT-PRIMARY-FAILURE] "):
+            try:
+                failure = json.loads(line.removeprefix("[BROWSER-CERT-PRIMARY-FAILURE] "))
+            except ValueError:
+                continue
+            if not isinstance(failure, dict):
+                continue
+            raw_phase, raw_subphase = failure.get("phase"), failure.get("subphase")
+            if isinstance(raw_phase, str) and isinstance(raw_subphase, str):
+                phase = _PRACTICE_PHASES.get((raw_phase, raw_subphase))
+                if phase:
+                    result["phase"] = phase
+            original = failure.get("original_exception")
+            message = original.get("message") if isinstance(original, dict) else None
+            if isinstance(message, str) and message in _RESTORED_FAILURES:
+                result["failure_code"] = _RESTORED_FAILURES[message]
+            elif "phase" in result:
+                result["failure_code"] = "HR_" + result["phase"] + "_FAILED"
+    return result
+
+
 def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
     with _practice_lock:
         process = _practice_process
@@ -281,12 +370,15 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
         started_at = _practice_started_at
         revision = _practice_revision
         stopping = _practice_stopping
+        logfile = _practice_logfile
     if stopping:
         return {"status": "STOPPING", "production_certified": False}, None
     if process is None:
         return {"status": "STOPPED", "production_certified": False}, None
     if process.poll() is not None:
-        return {"status": "FAILED", "failure_code": "HR_RUNTIME_EXITED", "exit_code": process.returncode, "production_certified": False}, None
+        return {"status": "FAILED", "failure_code": "HR_RUNTIME_EXITED",
+                "exit_code": process.returncode, **_practice_diagnostics(logfile),
+                "production_certified": False}, None
     if time.monotonic() - started_at > _PRACTICE_TTL_SECONDS:
         threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
         return {"status": "EXPIRING", "production_certified": False}, None
@@ -294,7 +386,7 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
         if time.monotonic() - started_at > _PRACTICE_START_TIMEOUT_SECONDS:
             threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
             return {"status": "FAILED", "failure_code": "HR_RUNTIME_START_TIMEOUT", "production_certified": False}, None
-        return {"status": "STARTING", "production_certified": False}, None
+        return {"status": "STARTING", **{key: value for key, value in _practice_diagnostics(logfile).items() if key == "phase"}, "production_certified": False}, None
     try:
         checked = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=_ROOT,
@@ -316,6 +408,7 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
             or data.get("source_revision") != revision
             or origin.scheme != "http" or origin.hostname != "127.0.0.1"
             or not origin.port or origin.username or origin.password or origin.path
+            or origin.query or origin.fragment
             or not str(data.get("tenant_id", "")).startswith("browser-tenant-")
             or not isinstance(roles, dict)
             or set(roles) != {"hr_manager", "hr_director"}
@@ -324,10 +417,12 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
                 and len(str(roles[key].get("access_token", ""))) >= 50
                 and roles[key].get("principal_id") for key in roles
             )
+            or roles["hr_manager"]["principal_id"] == roles["hr_director"]["principal_id"]
         ):
             raise ValueError("ENGINEERING_HR_PRACTICE_DESCRIPTOR_UNTRUSTED")
-    except (OSError, ValueError, TypeError):
-        return {"status": "FAILED", "production_certified": False}, None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {"status": "FAILED", "failure_code": "HR_SESSION_DESCRIPTOR_UNVERIFIED",
+                "can_stop": True, "production_certified": False}, None
     return {
         "status": "READY",
         "origin": data["origin"],
@@ -445,7 +540,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION
+# VERSION: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.

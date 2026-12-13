@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.3.2-503-AUTHORITY-CAUSE-TEST
+ * VERSION: v1.4.0-PRACTICE-RECOVERY-TEST
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
  * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CHANGELOG: v1.4.0-PRACTICE-RECOVERY-TEST covers safe diagnostic text and idempotent status reconciliation.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19.
  * SECURITY: Test tokens are synthetic; no actual browser/evidence service invoked.
  */
@@ -126,6 +127,27 @@ describe('Founder HQ HR practice company',()=>{
     expect(screen.queryByTitle('Isolated HR practice company - real WILSY People application')).toBeNull();
   });
 
+  it('shows a specific storage recovery action without exposing arbitrary logs',async()=>{
+    api.get.mockImplementation(url=>Promise.resolve(url===COMPANY?{data:{
+      status:'FAILED',failure_code:'HR_STORAGE_STOPPED',exit_code:2,
+      raw_log:'never show this confidential log',production_certified:false,
+    }}:response()));
+    render(<FounderHrEngineeringTests/>);
+    expect(await screen.findByText(/durable Mongo container is stopped/)).toBeInTheDocument();
+    expect(screen.queryByText(/confidential log/)).toBeNull();
+    expect(screen.getByRole('button',{name:'Start HR test business'})).toBeEnabled();
+  });
+
+  it('accepts an idempotent stopping response to start instead of reporting a false error',async()=>{
+    api.post.mockResolvedValue({data:{status:'STOPPING',production_certified:false}});
+    render(<FounderHrEngineeringTests/>);
+    const start=await screen.findByRole('button',{name:'Start HR test business'});
+    await waitFor(()=>expect(start).toBeEnabled());
+    fireEvent.click(start);
+    expect(await screen.findByText(/Test company: STOPPING/)).toBeInTheDocument();
+    expect(screen.queryByText(/EOS did not confirm an isolated/)).toBeNull();
+  });
+
   it('embeds separate-origin real People UI with synthetic HR Manager role',async()=>{
     const origin='http://127.0.0.1:58881';
     api.get.mockImplementation(url => {
@@ -161,7 +183,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.3.2-503-AUTHORITY-CAUSE-TEST
+ * VERSION: v1.4.0-PRACTICE-RECOVERY-TEST
  * TENANT POSTURE: Isolated synthetic actors only.
  * FAIL-CLOSED POSTURE: Missing EOS authorization never launches a business.
  * END OF WILSY OS SOVEREIGN ARTIFACT
