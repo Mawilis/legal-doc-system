@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.0-PRACTICE-RECOVERY-CONTROLS
+ * VERSION: v1.4.1-PRACTICE-RECOVERY-CONTROLS
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.4.0-PRACTICE-RECOVERY-CONTROLS accepts reconciled start/stop responses, surfaces safe runner causes, and accurately describes persistent storage.
+ * CHANGELOG: v1.4.1-PRACTICE-RECOVERY-CONTROLS removes stray literal newline text and bounds phase lookup.
+ * HISTORICAL CHANGELOG: v1.4.0-PRACTICE-RECOVERY-CONTROLS accepts reconciled start/stop responses, surfaces safe runner causes, and accurately describes persistent storage.
  * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
  * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
  * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS disables startup until EOS confirms the local HR business bridge, keeps each role's test-origin token isolated, and preserves the existing authenticated Founder capacity on the parent HQ screen.
@@ -72,7 +73,7 @@ const PRACTICE_STATES = new Set(['STOPPED','STARTING','READY','STOPPING','EXPIRI
 function practiceFailure(data) {
   if (data.status !== 'FAILED') return '';
   return (Object.hasOwn(PRACTICE_FAILURES,data.failure_code) ? PRACTICE_FAILURES[data.failure_code] : '') ||
-    (PRACTICE_PHASES[data.phase] ? PRACTICE_PHASES[data.phase]+ ' failed. Inspect local runner diagnostics before retrying.' :
+    (Object.hasOwn(PRACTICE_PHASES,data.phase) ? PRACTICE_PHASES[data.phase]+ ' failed. Inspect local runner diagnostics before retrying.' :
       'The isolated HR company failed before a verified session was available. Inspect local runner diagnostics.');
 }
 
@@ -256,7 +257,8 @@ export default function FounderHrEngineeringTests() {
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="PASSED"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="FAILED"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
-      `}</style>\n      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
+      `}</style>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
         <div>
           <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR test business · Hire to Exit</h2>
           <p style={neutral}>Operate the real People application as an isolated HR Manager or Director. No real employees, tenants or providers.</p>
@@ -277,7 +279,7 @@ export default function FounderHrEngineeringTests() {
       </div>
       <p style={neutral}><strong>Test company: {practice.status}</strong>
         {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}
-        {practice.phase&&PRACTICE_PHASES[practice.phase]?' · '+PRACTICE_PHASES[practice.phase]:''}
+        {Object.hasOwn(PRACTICE_PHASES,practice.phase)?' · '+PRACTICE_PHASES[practice.phase]:''}
         {Number.isInteger(practice.exit_code)?' · Exit '+practice.exit_code:''}</p>
       {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
       {practice.status==='READY'&&practice.origin&&
@@ -356,7 +358,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.0-PRACTICE-RECOVERY-CONTROLS
+ * VERSION: v1.4.1-PRACTICE-RECOVERY-CONTROLS
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.
