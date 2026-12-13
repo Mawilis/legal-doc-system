@@ -6,8 +6,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION
- * CHANGELOG: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
+ * VERSION: v1.63.0-ENGINEERING-COLD-WORK-CERT
+ * CHANGELOG: v1.63.0-ENGINEERING-COLD-WORK-CERT verifies direct Engineering entry reads My Work, and scopes focus/return accessibility queries to the actual authorized work queue without weakening assertions.
+ * HISTORICAL CHANGELOG: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
  * CHANGELOG: v1.59.1-COLLAPSED-LAB-DOM-CONTRACT verifies test lab remains accessible as collapsed details but does not demand a hidden heading be in the accessible tree.
  * CHANGELOG: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT ensures task-first My Work and Projects for engineers, truthful release source-unavailable text and Owner-only collapsed test instructions.
  * CHANGELOG: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT checks platform Owner sees the real interactive lab command with secondary test commands collapsed while paying tenants cannot access it.
@@ -459,6 +460,12 @@ describe('WILSY Headquarters authenticated shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close module catalogue' }));
     expect(screen.queryByText('People & HR')).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('reads the current My Work source on direct Engineering entry', async () => {
+    renderHeadquarters(['/headquarters?section=engineering']);
+    expect(await screen.findByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
+    await waitFor(() => expect(api.get.mock.calls.some(([path]) => path === '/my-work')).toBe(true));
   });
 
   it('isolates platform Engineering internals from a paying tenant while preserving governed Projects work', async () => {
@@ -931,13 +938,13 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('opens an exact source record in view and hands it into My Work without inventing authority', async () => {
     renderHeadquarters();
-    fireEvent.click(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
+    fireEvent.click(await within(await screen.findByLabelText('Authorized Headquarters work queue')).findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
     expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Selected work record' })).toBeNull();
     expect(screen.getByTestId('my-work-focus').textContent).toBe('OPERATIONS:HQ-1');
     expect(screen.queryByRole('navigation', { name: 'Headquarters navigation' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Headquarters' }));
-    expect(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeVisible();
+    expect(await within(await screen.findByLabelText('Authorized Headquarters work queue')).findByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeVisible();
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     fireEvent.click(within(navigation).getByRole('button', { name: /My Work/ }));
     expect(screen.getByTestId('my-work-focus').textContent).toBe('');
@@ -1345,7 +1352,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('routes Headquarters completion into the canonical source workspace instead of issuing a duplicate command', async () => {
     renderHeadquarters();
-    fireEvent.click(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
+    fireEvent.click(await within(await screen.findByLabelText('Authorized Headquarters work queue')).findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
     expect(screen.getByTestId('my-work-focus')).toHaveTextContent('OPERATIONS:HQ-1');
     expect(screen.queryByLabelText('Completion note for Repair source workflow')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Complete work' })).toBeNull();
@@ -1354,12 +1361,12 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('restores the authorized Headquarters queue after focused work navigation without claiming a completed record', async () => {
     renderHeadquarters();
-    fireEvent.click(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
+    fireEvent.click(await within(await screen.findByLabelText('Authorized Headquarters work queue')).findByRole('button', { name: 'Open authorized record: Repair source workflow' }));
     expect(screen.getByTestId('my-work-focus')).toHaveTextContent('OPERATIONS:HQ-1');
     expect(screen.queryByRole('navigation', { name: 'Headquarters navigation' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Headquarters' }));
     expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('/headquarters');
-    expect(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
+    expect(await within(await screen.findByLabelText('Authorized Headquarters work queue')).findByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.queryByText('Completion confirmed by EOS and a fresh authorized work readback.')).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -1384,7 +1391,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION
+ * VERSION: v1.63.0-ENGINEERING-COLD-WORK-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.

@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.60.0-TENANT-ENGINEERING-WORK
- * CHANGELOG: v4.60.0-TENANT-ENGINEERING-WORK mounts real tenant-scoped Engineering task intake and runbook notes on the canonical Projects source.
+ * VERSION: v4.61.0-ENGINEERING-COLD-WORK-READ
+ * CHANGELOG: v4.61.0-ENGINEERING-COLD-WORK-READ independently loads and refreshes the current My Work projection when entering Engineering directly, without requiring prior Headquarters overview navigation.
+ * HISTORICAL CHANGELOG: v4.60.0-TENANT-ENGINEERING-WORK mounts real tenant-scoped Engineering task intake and runbook notes on the canonical Projects source.
  * HISTORICAL CHANGELOG: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE mounts platform-wide verification above the HR-specific persistent practice, preserving tenant-only work and incident routing.
  * HISTORICAL CHANGELOG: v4.58.0-ENGINEERING-DAILY-WORK-FIRST places source-owned assigned work ahead of the internal HR lab, and links authorized account-security reporting without granting responder rights.
  * HISTORICAL CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
@@ -1006,7 +1007,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [myWorkRefresh, setMyWorkRefresh] = useState(0);
   const myWorkRetryRef = useRef({ scope: null, attempts: 0 });
   useEffect(() => {
-    if (!['overview', 'finance'].includes(section) || showMyWork) return undefined;
+    if (!['overview', 'finance', 'engineering'].includes(section) || showMyWork) return undefined;
     if (!workScope) {
       setMyWorkSnapshot(null);
       setMyWorkSnapshotScope(null);
@@ -1054,13 +1055,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   }, [section, showMyWork, myWorkRefresh, workScope, workTenantId]);
 
   useEffect(() => {
-    if (!workScope || section !== 'overview' || showMyWork) return undefined;
+    if (!workScope || !['overview','engineering'].includes(section) || showMyWork) return undefined;
     return subscribeUnifiedMyWork(workScope, () => {
       setMyWorkRefresh((value) => value + 1);
     });
   }, [workScope, section, showMyWork]);
   useEffect(() => {
-    if (!workScope || section !== 'overview' || showMyWork
+    if (!workScope || !['overview','engineering'].includes(section) || showMyWork
       || !myWorkError || myWorkError === 'MY_WORK_ACCESS_DENIED'
       || myWorkError === 'MY_WORK_AUTHENTICATED_SCOPE_REQUIRED') return undefined;
     if (myWorkRetryRef.current.scope !== workScope) {
@@ -2770,7 +2771,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.60.0-TENANT-ENGINEERING-WORK
+ * VERSION: v4.61.0-ENGINEERING-COLD-WORK-READ
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering catalogue UI certificate
- * VERSION: v1.0.0-ENGINEERING-CATALOGUE-UI-CERT
+ * VERSION: v1.1.0-GITHUB-OBSERVATION-UI-CERT
  * AUTHORITY: Mocked client transport only.
  * EPITOME: Verify immutable source readback, exact scope and denied mutation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/EngineeringCatalogue.test.jsx
  * COLLABORATION / OWNERSHIP: EOS Engineering catalogue and Projects.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.0.0-ENGINEERING-CATALOGUE-UI-CERT verifies catalogue definition save and replay.
+ * CHANGELOG: v1.1.0-GITHUB-OBSERVATION-UI-CERT checks scoped provider observations and explicit enrollment denial without execution controls.
+ * HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-CATALOGUE-UI-CERT verifies catalogue definition save and replay.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic records only.
  * TENANT BOUNDARY: Exact tenant/project/principal fixture.
@@ -70,6 +71,32 @@ describe('Engineering catalogue',()=>{
     expect(screen.queryByText(/Production line/)).toBeNull();
     expect(screen.queryByRole('button',{name:'Add engineering asset'})).toBeNull();
   });
+  it('shows provider readback for the exact enrolled repository and no execution authority',async()=>{
+    const repo={...record,kind:'REPOSITORY',name:'Plant repository',reference:'https://github.com/acme/plant'};
+    const observed={data:{...scope,schema:'WILSY-ENGINEERING-GITHUB-OBSERVATION/V1',
+      record_id:repo.record_id,revision:repo.revision,fingerprint:repo.fingerprint,
+      execution_authorized:false,production_certified:false,observation:{repository:'acme/plant',
+        default_branch:'main',archived:false,observed_at:'2026-12-14T00:00:00Z',
+        branches:[{name:'main',head_sha:'a'.repeat(40)}],pull_requests:[],
+        workflow_runs:[{id:1,name:'CI',status:'completed',conclusion:'success',head_sha:'a'.repeat(40)}]}}};
+    api.get.mockImplementation(path=>Promise.resolve(path.endsWith('/github')?observed:catalogue([repo])));
+    render(<EngineeringCatalogue {...{tenantId,principalId,projectId}} owner allowed/>);
+    fireEvent.click(await screen.findByText(/Plant repository · Repository/));
+    fireEvent.click(screen.getByRole('button',{name:'Inspect repository & CI'}));
+    expect(await screen.findByText('Repository source observed: acme/plant')).toBeTruthy();
+    expect(screen.getByText('success')).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+  it('shows enrollment required without claiming a connected provider',async()=>{
+    const repo={...record,kind:'REPOSITORY',name:'Plant repository',reference:'https://github.com/acme/plant'};
+    api.get.mockImplementation(path=>path.endsWith('/github')?
+      Promise.reject({response:{status:503,data:{detail:'ENGINEERING_GITHUB_ENROLLMENT_REQUIRED'}}}):Promise.resolve(catalogue([repo])));
+    render(<EngineeringCatalogue {...{tenantId,principalId,projectId}} owner allowed/>);
+    fireEvent.click(await screen.findByText(/Plant repository · Repository/));
+    fireEvent.click(screen.getByRole('button',{name:'Inspect repository & CI'}));
+    expect(await screen.findByText('GitHub App enrollment required for this repository revision.')).toBeTruthy();
+    expect(screen.queryByText(/Repository source observed/)).toBeNull();
+  });
   it('does not expose write controls to a participant',async()=>{
     api.get.mockResolvedValue(catalogue([record]));
     render(<EngineeringCatalogue {...{tenantId,principalId,projectId}} owner={false} allowed={false}/>);
@@ -80,7 +107,7 @@ describe('Engineering catalogue',()=>{
   });
 });
 /* ARTIFACT: client/src/__tests__/components/EngineeringCatalogue.test.jsx
- * VERSION: v1.0.0-ENGINEERING-CATALOGUE-UI-CERT
+ * VERSION: v1.1.0-GITHUB-OBSERVATION-UI-CERT
  * AUTHORITY BOUNDARY: Mock source only.
  * TENANT POSTURE: Synthetic tenant/project/principal.
  * FAIL-CLOSED POSTURE: Foreign or unreadable source never passes.
