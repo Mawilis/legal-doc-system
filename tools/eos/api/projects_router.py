@@ -3,7 +3,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 Authenticated tenant Projects lifecycle HTTP authority.
 
 TITLE: WILSY OS Projects HTTP Router
-VERSION: v1.54.0-GITHUB-PROVIDER-READ
+VERSION: v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE
 AUTHORITY: Python EOS canonical tenant IAM, entitlement and Projects registry.
 EPITOME: Exposes one tenant-scoped Projects lifecycle through the existing
          validated domain and caller-transaction-owned registry. Role/entitlement activation is limited to the explicitly authorized Founder
@@ -29,7 +29,8 @@ TRANSACTION BOUNDARY: Router owns each Mongo transaction and passes its exact
                       response follows commit. The registry never opens one.
 FINANCIAL AUTHORITY BOUNDARY: Projects cannot authorize spend, approval,
                               payment, execution or settlement; Kennel EOS only.
-CHANGELOG: v1.54.0-GITHUB-PROVIDER-READ adds current owner and participant read of independently bound GitHub repository observations outside the Mongo transaction, with current source recheck.
+CHANGELOG: v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE adds exact-project incident reports, revisioned remediation and independent evidence-backed resolution through existing project authority.
+HISTORICAL CHANGELOG: v1.54.0-GITHUB-PROVIDER-READ adds current owner and participant read of independently bound GitHub repository observations outside the Mongo transaction, with current source recheck.
 HISTORICAL CHANGELOG: v1.53.0-ENGINEERING-CATALOGUE exposes typed project-bound engineering definitions, exact immutable revision readback and owner-authorized updates through the existing transaction.
 HISTORICAL CHANGELOG: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ adds separately IAM-gated Owner and active-project participant read of source-owned, paginated milestone acceptance children and complete lifecycle counts; independent EOS task source, no checkbox verification or release authority.
 HISTORICAL CHANGELOG: v1.51.0-COMPLETED-SOURCE-PAGING adds independently IAM-gated, exact-project completed-task paging with bounded search, assignee filtering, newest/oldest completion sort and immutable source-event completion metadata; no task mutation or access expansion.
@@ -251,6 +252,7 @@ from pymongo.write_concern import WriteConcern
 
 from tools.eos.saas.projects import project_engineering_catalogue as engineering_catalogue
 from tools.eos.engineering import github_repository_provider
+from tools.eos.saas.projects import project_engineering_incidents as engineering_incidents
 
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization,
@@ -386,7 +388,7 @@ from tools.eos.saas.projects.project_registry import (
 )
 
 
-VERSION: Final[str] = "v1.54.0-GITHUB-PROVIDER-READ"
+VERSION: Final[str] = "v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE"
 logger = logging.getLogger("WilsyOS.API.Projects")
 
 def _safe_projects_read_trace() -> str:
@@ -4666,6 +4668,129 @@ def read_participant_github_repository(response: Response,
     return _github_repository_observation(context, project_id, record_id, True)
 
 
+class EngineeringIncidentCommand(BaseModel):
+    """Bounded incident report or exact next lifecycle command."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    incident_id: str | None = Field(default=None, pattern=r"^ein-[a-f0-9]{48}$")
+    expected_revision: int = Field(ge=0)
+    state: Literal["REPORTED","TRIAGED","REMEDIATING","AWAITING_REVIEW","RESOLVED"]
+    title: str | None = Field(default=None,min_length=1,max_length=180)
+    description: str | None = Field(default=None,min_length=1,max_length=4000)
+    severity: Literal["LOW","MEDIUM","HIGH","CRITICAL"] | None = None
+    reason: str = Field(min_length=10,max_length=1000)
+    task_id: str | None = Field(default=None,pattern=r"^ptk-[a-f0-9]{48}$")
+    approval_id: str | None = Field(default=None,pattern=r"^par-[a-f0-9]{48}$")
+
+
+def _incident_list(context: TenantAuthorizationContext, project_id: str, offset: int,
+                   limit: int, participant: bool) -> dict[str, object]:
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        if participant:
+            _require_current_project_participation(context, registry, project_id, session)
+        else:
+            registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        return {**engineering_incidents.list_incidents(_engineering_collection(),
+                    tenant=context.tenant_id, project=project_id, offset=offset, limit=limit, session=session),
+                "principal_id":context.identity.identity_id}
+    return _transaction(context,read)
+
+
+@router.get("/{project_id}/engineering-incidents")
+def read_owner_engineering_incidents(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"), offset: int = Query(default=0,ge=0),
+    limit: int = Query(default=50,ge=1,le=50), context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Read incident source only through current project and tenant authority."""
+    response.headers["Cache-Control"] = "no-store"
+    return _incident_list(context,project_id,offset,limit,False)
+
+
+@router.get("/{project_id}/my-project/engineering-incidents")
+def read_participant_engineering_incidents(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"), offset: int = Query(default=0,ge=0),
+    limit: int = Query(default=50,ge=1,le=50), context: TenantAuthorizationContext = Depends(_PARTICIPANT_DETAIL),
+) -> dict[str, object]:
+    """Read only incidents of the currently assigned project."""
+    response.headers["Cache-Control"] = "no-store"
+    return _incident_list(context,project_id,offset,limit,True)
+
+
+@router.post("/{project_id}/engineering-incidents")
+def command_engineering_incident(payload: EngineeringIncidentCommand, response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    idempotency_key: str | None = Header(default=None,alias="Idempotency-Key"),
+    context: TenantAuthorizationContext = Depends(_UPDATE),
+) -> dict[str, object]:
+    """Record a reported incident or advance one exact revision.
+
+    Review requires a completed linked task, subsequent independent approval
+    with evidence, and current exact-project reviewer eligibility. It certifies
+    reviewed resolution, never that a live provider has recovered.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    key = _note_idempotency_key(idempotency_key)
+    def write(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id,project_id=project_id,session=session)
+        def verify(prior: dict[str, Any], command: dict[str, Any]) -> dict[str, Any] | None:
+            state = command["state"]
+            if state == "TRIAGED":
+                return None
+            task_id = command["task_id"] if state=="REMEDIATING" else prior["task_id"]
+            if not task_id:
+                raise HTTPException(409,"ENGINEERING_INCIDENT_TASK_REQUIRED")
+            task = _project_task_store(registry,context.tenant_id,project_id,session).get(
+                tenant_id=context.tenant_id,project_id=project_id,task_id=task_id,session=session)
+            if state=="REMEDIATING" and task.status not in {"TODO","IN_PROGRESS","BLOCKED"}:
+                raise HTTPException(409,"ENGINEERING_INCIDENT_ACTIVE_TASK_REQUIRED")
+            if state in {"AWAITING_REVIEW","RESOLVED"} and task.status!="DONE":
+                raise HTTPException(409,"ENGINEERING_INCIDENT_REMEDIATION_INCOMPLETE")
+            if state!="RESOLVED":
+                return None
+            approval = _project_approval_store(registry,context.tenant_id,project_id,task_id,session).get(
+                tenant_id=context.tenant_id,project_id=project_id,task_id=task_id,
+                approval_id=command["approval_id"],session=session)
+            if (approval.status!="APPROVED" or not approval.evidence_attachment_ids
+                    or approval.reviewer_principal_id in {prior["reporter_principal_id"],context.identity.identity_id,task.assignee_principal_id}
+                    or approval.requested_at < task.updated_at
+                    or approval.requested_at < datetime.fromisoformat(prior["updated_at"])):
+                raise HTTPException(409,"ENGINEERING_INCIDENT_INDEPENDENT_REVIEW_REQUIRED")
+            database = kernel_db.get_database()
+            if database is None or not _project_participant_eligible(database,context.tenant_id,
+                    approval.reviewer_principal_id,session):
+                raise HTTPException(409,"ENGINEERING_INCIDENT_REVIEWER_NOT_CURRENT")
+            reviewer = _project_participants(registry,context.tenant_id,project_id,session).get(
+                tenant_id=context.tenant_id,project_id=project_id,principal_id=approval.reviewer_principal_id,session=session)
+            if reviewer.role!="CONTRIBUTOR":
+                raise HTTPException(409,"ENGINEERING_INCIDENT_REVIEWER_NOT_CURRENT")
+            for attachment_id in approval.evidence_attachment_ids:
+                _require_cleared_project_attachment(registry,context.tenant_id,project_id,task_id,attachment_id,session)
+            return {"approval_id":approval.approval_id,"approval_fingerprint":approval.fingerprint,
+                    "task_fingerprint":task.fingerprint,"reviewer_principal_id":approval.reviewer_principal_id,
+                    "scope":"EVIDENCE_REVIEWED_RESOLUTION_ONLY"}
+        record = engineering_incidents.apply_command(_engineering_collection(),tenant=context.tenant_id,
+            project=project_id,actor=context.identity.identity_id,key=key,payload=payload.model_dump(),
+            session=session,verify=verify)
+        return {"schema":"WILSY-PROJECT-ENGINEERING-INCIDENT-RESULT/V1","tenant_id":context.tenant_id,
+                "principal_id":context.identity.identity_id,"project_id":project_id,"record":record}
+    return _transaction(context,write,write=True)
+
+
+@router.get("/{project_id}/engineering-incidents/{incident_id}/revisions/{revision}")
+def read_engineering_incident_revision(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"), incident_id: str = Path(pattern=r"^ein-[a-f0-9]{48}$"),
+    revision: int = Path(ge=1), context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Independently read exact immutable incident command evidence."""
+    response.headers["Cache-Control"] = "no-store"
+    def read(registry: ProjectRegistry,session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id,project_id=project_id,session=session)
+        record = engineering_incidents.read_revision(_engineering_collection(),tenant=context.tenant_id,
+            project=project_id,incident=incident_id,revision=revision,session=session)
+        return {"schema":"WILSY-PROJECT-ENGINEERING-INCIDENT-RESULT/V1","tenant_id":context.tenant_id,
+                "principal_id":context.identity.identity_id,"project_id":project_id,"record":record}
+    return _transaction(context,read)
+
+
 __all__ = [
     "VERSION",
     "router",
@@ -4675,7 +4800,7 @@ __all__ = [
 ]
 
 # ARTIFACT: projects_router.py
-# VERSION: v1.54.0-GITHUB-PROVIDER-READ
+# VERSION: v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE
 # AUTHORITY BOUNDARY: existing canonical tenant IAM and active product entitlement plus source-owned project persistence
 # TENANT POSTURE: request tenant must equal authenticated session tenant; persistence and entitlement queries are exact-tenant scoped
 # FAIL-CLOSED POSTURE: unverified owner/department, missing entitlement, malformed source, stale revision, replay conflict or transaction failure rejects without IAM expansion
