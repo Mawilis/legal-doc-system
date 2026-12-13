@@ -1,12 +1,13 @@
 """Incident lifecycle and immutable source tests.
 TITLE: WILSY OS Engineering Incident Certificate
-VERSION: v1.0.0-INCIDENT-LIFECYCLE-CERT
+VERSION: v1.0.1-INCIDENT-STANDALONE-CERT
 AUTHORITY: Synthetic unit tests only.
 EPITOME: Verify report, sequential transition, independent review and replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_project_engineering_incidents.py
 COLLABORATION / OWNERSHIP: EOS Projects Engineering incidents.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.0.0-INCIDENT-LIFECYCLE-CERT verifies exact incident state and scope.
+CHANGELOG: v1.0.1-INCIDENT-STANDALONE-CERT uses a standalone synthetic collection rather than importing a different test module.
+HISTORICAL CHANGELOG: v1.0.0-INCIDENT-LIFECYCLE-CERT verifies exact incident state and scope.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Mock source; no production data.
 TENANT BOUNDARY: Synthetic exact project/tenant.
@@ -16,7 +17,36 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 import pytest
 from fastapi import HTTPException
 
-from tests.unit.test_project_engineering_catalogue import Collection, SESSION, PROJECT
+from copy import deepcopy
+from types import SimpleNamespace
+from pymongo.errors import DuplicateKeyError
+
+PROJECT = "prj-" + "a"*48
+SESSION = object()
+
+
+class Collection:
+    """Standalone fake collection; not Mongo transaction certification."""
+    def __init__(self):
+        self.rows = {}
+
+    def find_one(self, query, *, session):
+        assert session is SESSION
+        row = self.rows.get(query["_id"])
+        return deepcopy(row) if row and all(row.get(k)==v for k,v in query.items()) else None
+
+    def insert_one(self,row,*,session):
+        assert session is SESSION
+        if row["_id"] in self.rows:
+            raise DuplicateKeyError("duplicate")
+        self.rows[row["_id"]] = deepcopy(row)
+
+    def replace_one(self,query,row,*,session):
+        if self.find_one(query,session=session) is None:
+            return SimpleNamespace(matched_count=0)
+        self.rows[row["_id"]] = deepcopy(row)
+        return SimpleNamespace(matched_count=1)
+
 from tools.eos.saas.projects import project_engineering_incidents as incidents
 
 TASK = "ptk-" + "c"*48
@@ -71,7 +101,7 @@ def test_incident_replay_conflict_and_foreign_tenant_denied():
 
 
 # ARTIFACT: tests/unit/test_project_engineering_incidents.py
-# VERSION: v1.0.0-INCIDENT-LIFECYCLE-CERT
+# VERSION: v1.0.1-INCIDENT-STANDALONE-CERT
 # AUTHORITY BOUNDARY: Mock source only.
 # TENANT POSTURE: Synthetic exact tenant/project.
 # FAIL-CLOSED POSTURE: Skip, unreviewed resolution and foreign record denied.

@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering incident response workspace
- * VERSION: v1.0.0-INCIDENT-RESPONSE-UI
+ * VERSION: v1.1.0-INCIDENT-REJECTION-RECOVERY
  * AUTHORITY: Current EOS Project IAM and independent source review.
  * EPITOME: Report, triage, link remediation and review incident resolution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/EngineeringIncidents.jsx
  * COLLABORATION / OWNERSHIP: Tenant Engineering and canonical Projects.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.0.0-INCIDENT-RESPONSE-UI exposes governed incident commands with immutable readback.
+ * CHANGELOG: v1.1.0-INCIDENT-REJECTION-RECOVERY distinguishes explicit source denial from uncertain mutation and enables correcting rejected commands.
+ * HISTORICAL CHANGELOG: v1.0.0-INCIDENT-RESPONSE-UI exposes governed incident commands with immutable readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No provider secrets, logs or raw credentials.
  * TENANT BOUNDARY: Exact project, principal and tenant on every response.
@@ -103,8 +104,10 @@ export default function EngineeringIncidents({tenantId,principalId,projectId,own
     if(pending.current&&pending.current.identity!==commandIdentity)return;
     const command=pending.current||{identity:commandIdentity,key:crypto.randomUUID()};
     pending.current=command;inflight.current=true;setBusy(true);setOutcome(null);
+    let acknowledged=false;
     try{
       const {data}=await api.post(root,payload,{headers:{...headers,'Idempotency-Key':command.key}});
+      acknowledged=true;
       if(!alive.current||current.current!==scope)return;
       const receipt=scoped(data,'WILSY-PROJECT-ENGINEERING-INCIDENT-RESULT/V1',tenantId,principalId,projectId).record;
       if(!valid(receipt,tenantId,projectId)||receipt.state!==payload.state||
@@ -116,7 +119,15 @@ export default function EngineeringIncidents({tenantId,principalId,projectId,own
       pending.current=null;setDraft(null);setOutcome(['success',STATES[receipt.state][0]+' · revision independently verified.']);
       setRefresh(value=>value+1);
     }catch(failure){
-      if(alive.current&&current.current===scope)setOutcome(['danger',problem(failure)+' Retry the same command to reconcile its key.']);
+      if(alive.current&&current.current===scope){
+        const status=failure?.response?.status;
+        const detail=failure?.response?.data?.detail;
+        const denied=!acknowledged&&[403,404,409,422].includes(status)&&
+          typeof detail==='string'&&detail.startsWith('ENGINEERING_INCIDENT_')&&
+          !['ENGINEERING_INCIDENT_CONCURRENT_COMMAND','ENGINEERING_INCIDENT_CONCURRENT_REVISION','ENGINEERING_INCIDENT_REPLAY_CONFLICT'].includes(detail);
+        if(denied)pending.current=null;
+        setOutcome(['danger',problem(failure)+(denied?' Correct the rejected action or return to the source task.':' Retry the same command to reconcile its key.')]);
+      }
     }finally{inflight.current=false;if(alive.current)setBusy(false);}
   }
   const blocked=busy||Boolean(pending.current);
@@ -162,7 +173,7 @@ export default function EngineeringIncidents({tenantId,principalId,projectId,own
   </section>;
 }
 /* ARTIFACT: client/src/components/engineering/EngineeringIncidents.jsx
- * VERSION: v1.0.0-INCIDENT-RESPONSE-UI
+ * VERSION: v1.1.0-INCIDENT-REJECTION-RECOVERY
  * AUTHORITY BOUNDARY: Existing EOS project source independently authorizes.
  * TENANT POSTURE: Exact tenant, project, principal and current record.
  * FAIL-CLOSED POSTURE: No verified transition without immutable revision readback.

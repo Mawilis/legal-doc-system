@@ -1,7 +1,8 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.10.0-ENGINEERING-INCIDENT-CERT
-CHANGELOG: v1.10.0-ENGINEERING-INCIDENT-CERT registers the incident source lifecycle tests in Projects delivery.
+VERSION: v1.11.0-ENGINEERING-INCIDENT-UI-CERT
+CHANGELOG: v1.11.0-ENGINEERING-INCIDENT-UI-CERT registers the incident UI source acceptance alongside the existing Engineering tests.
+HISTORICAL CHANGELOG: v1.10.0-ENGINEERING-INCIDENT-CERT registers the incident source lifecycle tests in Projects delivery.
 HISTORICAL CHANGELOG: v1.9.0-GITHUB-PROVIDER-CERT registers the tenant GitHub installation boundary tests in Projects delivery.
 HISTORICAL CHANGELOG: v1.8.0-ENGINEERING-CATALOGUE-CLIENT-CERT includes immutable catalogue revision UI acceptance.
 HISTORICAL CHANGELOG: v1.7.0-ENGINEERING-CATALOGUE-CERT includes catalogue source tests in the Projects delivery suite.
@@ -21,7 +22,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engine
 COLLABORATION / OWNERSHIP: Engineering test lab; existing HR19, Legal Storefront
                             and IAM test suites remain individually owned.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.10.0-ENGINEERING-INCIDENT-CERT includes the tenant Engineering source acceptance alongside Headquarters regression checks.
+CHANGELOG: v1.11.0-ENGINEERING-INCIDENT-UI-CERT includes the tenant Engineering source acceptance alongside Headquarters regression checks.
 HISTORICAL CHANGELOG: v1.5.0-ENGINEERING-UI-COMPONENT-CERT adds Owner-only Engineering UI acceptance as an independent synthetic frontend suite; the combined manifest fails on its regressions.
 CHANGELOG: v1.4.0-ISOLATED-HIRING-CLIENT-ACCEPTANCE adds fixed local Vitest source suites for candidate portal, booking and compact-copy contracts; disallows package download, production mode and live Mongo connection; records independent synthetic outcome evidence.
 CHANGELOG: v1.3.2-PROVIDER-INDEPENDENT-INTERVIEW-LIFECYCLE expands the allowlist to source-owned HR lifecycle, workforce, CRM, billing and customer-success tests without any unrestricted command execution.
@@ -56,7 +57,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.10.0-ENGINEERING-INCIDENT-CERT"
+VERSION: Final[str] = "v1.11.0-ENGINEERING-INCIDENT-UI-CERT"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -139,6 +140,7 @@ CLIENT_SUITES: Final[dict[str, tuple[str, ...]]] = {
         "client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx",
         "client/src/__tests__/components/TenantEngineeringWork.test.jsx",
         "client/src/__tests__/components/EngineeringCatalogue.test.jsx",
+        "client/src/__tests__/components/EngineeringIncidents.test.jsx",
     ),
 }
 ISOLATED_MONGO_PORT: Final[int] = 27019
@@ -302,7 +304,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.10.0-ENGINEERING-INCIDENT-CERT
+# VERSION: v1.11.0-ENGINEERING-INCIDENT-UI-CERT
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
