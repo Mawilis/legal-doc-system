@@ -3,7 +3,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 Authenticated tenant Projects lifecycle HTTP authority.
 
 TITLE: WILSY OS Projects HTTP Router
-VERSION: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ
+VERSION: v1.53.0-ENGINEERING-CATALOGUE
 AUTHORITY: Python EOS canonical tenant IAM, entitlement and Projects registry.
 EPITOME: Exposes one tenant-scoped Projects lifecycle through the existing
          validated domain and caller-transaction-owned registry. Role/entitlement activation is limited to the explicitly authorized Founder
@@ -12,7 +12,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pr
 COLLABORATION / OWNERSHIP: Projects domain and registry own business lifecycle;
                            tenant authorization and entitlement registries own
                            independent admission; server.py mounts this router.
-CERTIFICATION / UPDATE DATE: 2026-11-24.
+CERTIFICATION / UPDATE DATE: 2026-12-14.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No client-provided actor or tenant authority; IDs,
                             idempotency and revision are bounded; no-store
@@ -29,7 +29,8 @@ TRANSACTION BOUNDARY: Router owns each Mongo transaction and passes its exact
                       response follows commit. The registry never opens one.
 FINANCIAL AUTHORITY BOUNDARY: Projects cannot authorize spend, approval,
                               payment, execution or settlement; Kennel EOS only.
-CHANGELOG: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ adds separately IAM-gated Owner and active-project participant read of source-owned, paginated milestone acceptance children and complete lifecycle counts; independent EOS task source, no checkbox verification or release authority.
+CHANGELOG: v1.53.0-ENGINEERING-CATALOGUE exposes typed project-bound engineering definitions, exact immutable revision readback and owner-authorized updates through the existing transaction.
+HISTORICAL CHANGELOG: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ adds separately IAM-gated Owner and active-project participant read of source-owned, paginated milestone acceptance children and complete lifecycle counts; independent EOS task source, no checkbox verification or release authority.
 HISTORICAL CHANGELOG: v1.51.0-COMPLETED-SOURCE-PAGING adds independently IAM-gated, exact-project completed-task paging with bounded search, assignee filtering, newest/oldest completion sort and immutable source-event completion metadata; no task mutation or access expansion.
 CHANGELOG: v1.50.0-BOUNDED-AUDITED-COMMENT-CORRECTIONS\n  Original-author task comment corrections are append-only and admitted only
   within 30 minutes of the original source timestamp; EOS checks author,
@@ -247,6 +248,8 @@ from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
+from tools.eos.saas.projects import project_engineering_catalogue as engineering_catalogue
+
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization,
     TenantAuthorizationContext,
@@ -381,7 +384,7 @@ from tools.eos.saas.projects.project_registry import (
 )
 
 
-VERSION: Final[str] = "v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ"
+VERSION: Final[str] = "v1.53.0-ENGINEERING-CATALOGUE"
 logger = logging.getLogger("WilsyOS.API.Projects")
 
 def _safe_projects_read_trace() -> str:
@@ -4516,6 +4519,103 @@ def archive_project(
     return _transaction(context, archive, write=True)
 
 
+class EngineeringCatalogueCommand(BaseModel):
+    """Typed descriptive engineering record; provider secrets and execution are excluded."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    record_id: str | None = Field(default=None, pattern=r"^ecr-[a-f0-9]{48}$")
+    expected_revision: int = Field(ge=0)
+    kind: Literal["SERVICE", "ENVIRONMENT", "REPOSITORY", "PIPELINE", "RUNBOOK"]
+    name: str = Field(min_length=1, max_length=180)
+    description: str = Field(default="", max_length=4000)
+    reference: str = Field(default="", max_length=500)
+    related_task_id: str | None = Field(default=None, pattern=r"^ptk-[a-f0-9]{48}$")
+    state: Literal["ACTIVE", "ARCHIVED"] = "ACTIVE"
+
+
+def _engineering_collection() -> Any:
+    database = kernel_db.get_database()
+    if database is None:
+        raise HTTPException(503, "ENGINEERING_CATALOGUE_SOURCE_UNAVAILABLE")
+    return database[engineering_catalogue.COLLECTION]
+
+
+def _engineering_catalogue_projection(context: TenantAuthorizationContext, project_id: str,
+                                      session: Any) -> dict[str, object]:
+    return {**engineering_catalogue.read_catalogue(_engineering_collection(), tenant=context.tenant_id,
+                project=project_id, session=session), "principal_id": context.identity.identity_id}
+
+
+@router.get("/{project_id}/engineering-catalogue")
+def read_owner_engineering_catalogue(
+    response: Response, project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Read exact project definitions under current owner authority and entitlement."""
+    response.headers["Cache-Control"] = "no-store"
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        return _engineering_catalogue_projection(context, project_id, session)
+    return _transaction(context, read)
+
+
+@router.get("/{project_id}/my-project/engineering-catalogue")
+def read_participant_engineering_catalogue(
+    response: Response, project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    context: TenantAuthorizationContext = Depends(_PARTICIPANT_DETAIL),
+) -> dict[str, object]:
+    """Read only currently assigned exact-project definitions; no owner grant."""
+    response.headers["Cache-Control"] = "no-store"
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        _require_current_project_participation(context, registry, project_id, session)
+        return _engineering_catalogue_projection(context, project_id, session)
+    return _transaction(context, read)
+
+
+@router.post("/{project_id}/engineering-catalogue")
+def save_owner_engineering_catalogue(
+    payload: EngineeringCatalogueCommand, response: Response,
+    project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    context: TenantAuthorizationContext = Depends(_UPDATE),
+) -> dict[str, object]:
+    """Persist a typed engineering definition under existing current update authority.
+
+    Exact related task is validated in the same transaction; no CI, release,
+    financial or provider permission is delegated by recording a definition.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    key = _note_idempotency_key(idempotency_key)
+    def write(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        if payload.related_task_id is not None:
+            _project_task_store(registry, context.tenant_id, project_id, session).get(
+                tenant_id=context.tenant_id, project_id=project_id,
+                task_id=payload.related_task_id, session=session)
+        record = engineering_catalogue.save_catalogue_record(
+            _engineering_collection(), tenant=context.tenant_id, project=project_id,
+            actor=context.identity.identity_id, key=key, payload=payload.model_dump(), session=session)
+        return {"schema": "WILSY-PROJECT-ENGINEERING-RECORD/V1", "tenant_id": context.tenant_id,
+                "project_id": project_id, "principal_id": context.identity.identity_id, "record": record}
+    return _transaction(context, write, write=True)
+
+
+@router.get("/{project_id}/engineering-catalogue/{record_id}/revisions/{revision}")
+def read_engineering_catalogue_revision(
+    response: Response, project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    revision: int = Path(ge=1), context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Read the immutable exact revision independently of current state."""
+    response.headers["Cache-Control"] = "no-store"
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        record = engineering_catalogue.read_record_revision(_engineering_collection(),
+            tenant=context.tenant_id, project=project_id, record_id=record_id, revision=revision, session=session)
+        return {"schema": "WILSY-PROJECT-ENGINEERING-RECORD/V1", "tenant_id": context.tenant_id,
+                "project_id": project_id, "principal_id": context.identity.identity_id, "record": record}
+    return _transaction(context, read)
+
+
 __all__ = [
     "VERSION",
     "router",
@@ -4525,7 +4625,7 @@ __all__ = [
 ]
 
 # ARTIFACT: projects_router.py
-# VERSION: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ
+# VERSION: v1.53.0-ENGINEERING-CATALOGUE
 # AUTHORITY BOUNDARY: existing canonical tenant IAM and active product entitlement plus source-owned project persistence
 # TENANT POSTURE: request tenant must equal authenticated session tenant; persistence and entitlement queries are exact-tenant scoped
 # FAIL-CLOSED POSTURE: unverified owner/department, missing entitlement, malformed source, stale revision, replay conflict or transaction failure rejects without IAM expansion
