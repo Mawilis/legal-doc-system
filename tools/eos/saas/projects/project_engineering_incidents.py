@@ -1,12 +1,13 @@
 """Source-owned Engineering incident state and independent review linkage.
 TITLE: WILSY OS Project Engineering Incidents
-VERSION: v1.0.0-ENGINEERING-INCIDENT-LIFECYCLE
+VERSION: v1.0.1-INCIDENT-REPLAY-READBACK
 AUTHORITY: Existing EOS project IAM, entitlement, project task and review source.
 EPITOME: Persist reported incidents, revisioned response and evidence-reviewed closure.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/projects/project_engineering_incidents.py
 COLLABORATION / OWNERSHIP: Tenant Engineering, Projects and independent approval.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.0.0-ENGINEERING-INCIDENT-LIFECYCLE establishes exact-scope incident history and review-gated resolution.
+CHANGELOG: v1.0.1-INCIDENT-REPLAY-READBACK compares immutable revision to original command evidence on replay.
+HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-INCIDENT-LIFECYCLE establishes exact-scope incident history and review-gated resolution.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Descriptive incident records; no provider secrets or raw logs.
 TENANT BOUNDARY: Every document and command is exact tenant/project scoped.
@@ -112,8 +113,11 @@ def apply_command(collection: Any, *, tenant: str, project: str, actor: str, key
         if old.get("command_fingerprint") != command_fingerprint:
             raise HTTPException(409, "ENGINEERING_INCIDENT_REPLAY_CONFLICT")
         snapshot = _verified(old.get("record"), scope)
-        return read_revision(collection, tenant=tenant, project=project, incident=snapshot["incident_id"],
-                             revision=snapshot["revision"], session=session)
+        revision = read_revision(collection, tenant=tenant, project=project, incident=snapshot["incident_id"],
+                                 revision=snapshot["revision"], session=session)
+        if revision != snapshot or snapshot["actor_principal_id"] != actor:
+            raise HTTPException(503, "ENGINEERING_INCIDENT_REPLAY_UNVERIFIED")
+        return revision
     incident = payload["incident_id"]
     expected = payload["expected_revision"]
     target = payload["state"]
@@ -174,7 +178,7 @@ def apply_command(collection: Any, *, tenant: str, project: str, actor: str, key
 
 
 # ARTIFACT: tools/eos/saas/projects/project_engineering_incidents.py
-# VERSION: v1.0.0-ENGINEERING-INCIDENT-LIFECYCLE
+# VERSION: v1.0.1-INCIDENT-REPLAY-READBACK
 # AUTHORITY BOUNDARY: Existing project transaction and independently reviewed task evidence.
 # TENANT POSTURE: Every query is exact tenant/project scoped.
 # FAIL-CLOSED POSTURE: Stale, foreign or unreviewed incident transition denied.

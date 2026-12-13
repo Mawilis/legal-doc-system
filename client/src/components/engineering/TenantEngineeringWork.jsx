@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS tenant engineering work intake and knowledge
- * VERSION: v1.1.0-ENGINEERING-CATALOGUE-ENTRY
+ * VERSION: v1.2.0-INCIDENT-RESPONSE-ENTRY
  * AUTHORITY: EOS Projects current IAM, product entitlement and project participation.
  * EPITOME: Tenant-owned engineering task intake and runbook notes with exact source readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/TenantEngineeringWork.jsx
  * COLLABORATION / OWNERSHIP: Engineering Headquarters and canonical Projects task and note services.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.1.0-ENGINEERING-CATALOGUE-ENTRY mounts the typed catalogue on an explicit selected-project tab.
+ * CHANGELOG: v1.2.0-INCIDENT-RESPONSE-ENTRY mounts the incident lifecycle on an explicit selected-project tab.
+ * HISTORICAL CHANGELOG: v1.1.0-ENGINEERING-CATALOGUE-ENTRY mounts the typed catalogue on an explicit selected-project tab.
  * HISTORICAL CHANGELOG: v1.0.0-PROJECT-SOURCE-ENGINEERING connects owner and participant project work, incident remediation intake and runbook notes without duplicate task storage.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No provider credentials, external commands or automatic release claims.
@@ -17,6 +18,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import api from '../../services/api.js';
 import EngineeringCatalogue from './EngineeringCatalogue.jsx';
+import EngineeringIncidents from './EngineeringIncidents.jsx';
 
 const PROJECT = /^prj-[a-f0-9]{48}$/;
 const TASK = /^ptk-[a-f0-9]{48}$/;
@@ -89,7 +91,7 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
     if(!selectedProject)return;
     const controller=new AbortController();
     const path=base+'/'+view+'?limit=50&offset='+page;
-    if(view!=='catalogue')api.get(path,getConfig(controller.signal)).then(({data})=>{
+    if(['tasks','notes'].includes(view))api.get(path,getConfig(controller.signal)).then(({data})=>{
       if(controller.signal.aborted)return;
       envelope(data,view==='tasks'?'WILSY-PROJECT-TASK-LIST/V1':'WILSY-PROJECT-NOTE-LIST/V1',tenantId,principalId,selected);
       if(!Array.isArray(data.items)||!data.items.every(row=>view==='tasks'?
@@ -165,9 +167,10 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
         <button type="button" className={btn} disabled={blocked} aria-pressed={view==='tasks'} onClick={()=>selectView('tasks')}>Engineering tasks</button>
         <button type="button" className={btn} disabled={blocked} aria-pressed={view==='notes'} onClick={()=>selectView('notes')}>Runbooks & references</button>
         <button type="button" className={btn} disabled={blocked} aria-pressed={view==='catalogue'} onClick={()=>selectView('catalogue')}>Service & asset catalogue</button>
-        {view!=='catalogue'&&allowed&&rows!==null&&!editor&&<button type="button" className={btn} onClick={()=>{setKind(view==='tasks'?TASK_TYPES[0]:NOTE_TYPES[0]);setOutcome(null);setEditor(true);}}>{view==='tasks'?'Create engineering task':'Add knowledge note'}</button>}
+        <button type="button" className={btn} disabled={blocked} aria-pressed={view==='incidents'} onClick={()=>selectView('incidents')}>Incidents</button>
+        {['tasks','notes'].includes(view)&&allowed&&rows!==null&&!editor&&<button type="button" className={btn} onClick={()=>{setKind(view==='tasks'?TASK_TYPES[0]:NOTE_TYPES[0]);setOutcome(null);setEditor(true);}}>{view==='tasks'?'Create engineering task':'Add knowledge note'}</button>}
       </div>
-      {view==='catalogue'?<EngineeringCatalogue key={selected} tenantId={tenantId} principalId={principalId} projectId={selected} owner={owner} allowed={allowed} onBlocked={setCatalogueBlocked} onOpenTask={onOpenTask}/>:<>
+      {view==='catalogue'?<EngineeringCatalogue key={selected} tenantId={tenantId} principalId={principalId} projectId={selected} owner={owner} allowed={allowed} onBlocked={setCatalogueBlocked} onOpenTask={onOpenTask}/>:view==='incidents'?<EngineeringIncidents key={selected} tenantId={tenantId} principalId={principalId} projectId={selected} owner={owner} allowed={allowed} onBlocked={setCatalogueBlocked} onOpenTask={onOpenTask}/>:<>
       {editor&&<form onSubmit={submit} className="grid gap-2">
         <label>Category<select className={field} value={kind} disabled={blocked} onChange={event=>setKind(event.target.value)}>{(view==='tasks'?TASK_TYPES:NOTE_TYPES).map(value=><option key={value}>{value}</option>)}</select></label>
         <label>Title<input className={field} required maxLength={140} value={title} disabled={blocked} onChange={event=>setTitle(event.target.value)}/></label>
@@ -189,7 +192,7 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
   </section>;
 }
 /* ARTIFACT: client/src/components/engineering/TenantEngineeringWork.jsx
- * VERSION: v1.1.0-ENGINEERING-CATALOGUE-ENTRY
+ * VERSION: v1.2.0-INCIDENT-RESPONSE-ENTRY
  * AUTHORITY BOUNDARY: Existing EOS Projects owns all mutations.
  * TENANT POSTURE: Exact selected tenant and current principal.
  * FAIL-CLOSED POSTURE: No records or actions on unverifiable source.
