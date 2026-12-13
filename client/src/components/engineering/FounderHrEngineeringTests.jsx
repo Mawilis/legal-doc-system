@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE
+ * VERSION: v1.8.0-LOCAL-VERIFICATION-RECEIPTS
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE separates cross-product source verification from the HR practice environment and consumes the canonical EOS suite catalogue.
+ * CHANGELOG: v1.8.0-LOCAL-VERIFICATION-RECEIPTS displays bounded per-check failure reasons and private historical verification summaries independently of the current run.
+ * HISTORICAL CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE separates cross-product source verification from the HR practice environment and consumes the canonical EOS suite catalogue.
  * HISTORICAL CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES provides explicit profile selection and runtime recovery guidance for fixed synthetic databases.
  * HISTORICAL CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION runs a selected source check without repeating the full HR verification suite and exposes explicit runtime status text.
  * HISTORICAL CHANGELOG: v1.4.1-PRACTICE-RECOVERY-CONTROLS removes stray literal newline text and bounds phase lookup.
@@ -91,6 +92,7 @@ export default function FounderHrEngineeringTests({allComponents=false} = {}) {
   const ROOT = allComponents ? PLATFORM_ROOT : HR_ROOT;
   const [job,setJob] = useState(initial);
   const [catalog,setCatalog] = useState([]);
+  const [history,setHistory] = useState(null);
   const [selectedSuite,setSelectedSuite] = useState('');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -110,12 +112,14 @@ export default function FounderHrEngineeringTests({allComponents=false} = {}) {
           data.production_certified !== false) throw Error('ENGINEERING_EVIDENCE_INVALID');
       setCatalog(data.catalog);
       setJob(data.job);
+      setHistory(data.history_state==='AVAILABLE' && Array.isArray(data.history) ? data.history : null);
       setAvailable(true);
       setError('');
     } catch (failure) {
       setAvailable(false);
       setJob(initial);
       setCatalog([]);
+      setHistory(null);
       const status = failure?.response?.status;
       setError(status === 404
         ? 'Local Engineering execution is unavailable. The non-production EOS service must be running.'
@@ -300,12 +304,25 @@ export default function FounderHrEngineeringTests({allComponents=false} = {}) {
         style={{display:'grid',gap:5}}>
         {job.results.map(item=><div key={item.suite} style={{display:'flex',
           justifyContent:'space-between',fontSize:12,gap:10}}>
-          <span>{catalog.find(x=>x.id===item.suite)?.label||item.suite}</span>
+          <span>{catalog.find(x=>x.id===item.suite)?.label||item.suite}
+            {Number.isSafeInteger(item.duration_ms)?' · '+(item.duration_ms/1000).toFixed(1)+' s':''}
+            {item.failure_code==='CHECK_TIMEOUT'?' · Execution deadline exceeded':item.failure_code==='CHECK_RUNTIME_UNAVAILABLE'?' · Runtime unavailable':item.failure_code==='CHECK_EVIDENCE_INVALID'?' · Evidence could not be validated':item.failure_code==='CHECK_FAILED_OR_EVIDENCE_UNVERIFIED'?' · Check or evidence failed':''}</span>
           <strong data-engineering-result-state={item.result} style={{color:item.result==='PASSED'?'#166534':'#991b1b'}}>
             {item.result}
           </strong>
         </div>)}
       </div>}
+      {allComponents&&job.evidence_custody==='UNAVAILABLE'&&<p role="alert" style={neutral}>Verification completed, but durable receipt custody could not be confirmed.</p>}
+      {allComponents&&<details>
+        <summary style={{fontSize:12,fontWeight:700,cursor:'pointer'}}>Recent verification receipts</summary>
+        {history===null?<p role="status" style={neutral}>Receipt history unavailable.</p>:history.length===0?<p style={neutral}>No completed platform receipts recorded locally.</p>:
+          <div style={{display:'grid',gap:4,paddingTop:6}}>{history.map(item=><div key={item.id} style={{display:'flex',gap:8,flexWrap:'wrap',fontSize:12}}>
+            <strong data-engineering-result-state={item.status}>{item.status==='PASSED'?'Passed':'Failed'}</strong>
+            <span>Source {item.source_revision.slice(0,12)} · {item.passed} passed · {item.failed} failed</span>
+            {Number.isSafeInteger(item.duration_ms)&&<span>{(item.duration_ms/1000).toFixed(1)} s</span>}
+          </div>)}</div>}
+        <p style={neutral}>Historical local test evidence; not a production release or current readiness assertion.</p>
+      </details>}
   </>;
 
   return (
@@ -402,7 +419,7 @@ export default function FounderHrEngineeringTests({allComponents=false} = {}) {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE
+ * VERSION: v1.8.0-LOCAL-VERIFICATION-RECEIPTS
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

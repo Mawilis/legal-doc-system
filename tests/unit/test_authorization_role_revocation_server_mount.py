@@ -1,16 +1,17 @@
 """Direct certificate for the authorization-role revocation server mount.
 
 TITLE: Authorization Role Revocation Server Mount Certificate
-VERSION: v1.0.3-ENGINEERING-CURRENT-SERVER-ALIGNMENT
+VERSION: v1.0.4-EXPLICIT-RUNNER-SERVER-ALIGNMENT
 AUTHORITY: Wilsy OS Core Governance / sovereign API composition certification.
 EPITOME: Prove the certified revocation router is imported and mounted exactly
          once without importing unrelated privileged-security bootstraps.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_authorization_role_revocation_server_mount.py
 COLLABORATION / OWNERSHIP: Certifies only server composition of the already
                             certified authorization-role revocation router.
-CERTIFICATION / UPDATE DATE: 2026-10-18
-CHANGELOG: v1.0.3-ENGINEERING-CURRENT-SERVER-ALIGNMENT aligns the exact server version certificate to the now-current synchronized EOS source, preserving all router, IAM, startup-index and authority assertions.
-HISTORICAL CHANGELOG: v1.0.3-ENGINEERING-CURRENT-SERVER-ALIGNMENT pins the certificate to the current v1.43 server composition; router assertions are unchanged.
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.0.4-EXPLICIT-RUNNER-SERVER-ALIGNMENT aligns the exact server version to the verified explicit local runner opt-in; all revocation mount and security assertions remain.
+CHANGELOG: v1.0.4-EXPLICIT-RUNNER-SERVER-ALIGNMENT aligns the exact server version certificate to the now-current synchronized EOS source, preserving all router, IAM, startup-index and authority assertions.
+HISTORICAL CHANGELOG: v1.0.4-EXPLICIT-RUNNER-SERVER-ALIGNMENT pins the certificate to the current v1.43 server composition; router assertions are unchanged.
 CHANGELOG: v1.0.1-P1-R3E-SERVER-MOUNT-PRESERVATION-HARNESS-REPAIR corrects the composition harness without changing router authority.
 CHANGELOG: v1.0.0-P1-R3E establishes exact import, mount, route, preservation,
            version-alignment, and privileged-bootstrap exclusion evidence.
@@ -33,7 +34,7 @@ from fastapi.routing import APIRoute, _iter_routes_with_context
 import tools.eos.api.server as server_api
 
 
-VERSION = "v1.0.1-P1-R3E-SERVER-MOUNT-PRESERVATION-HARNESS-REPAIR"
+VERSION = "v1.0.4-EXPLICIT-RUNNER-SERVER-ALIGNMENT"
 SERVER = Path("tools/eos/api/server.py")
 ROUTE = "/api/tenants/role-assignments/revocations"
 
@@ -132,7 +133,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
     """Certify one current version across header, runtime, changelog, and seal."""
     source = SERVER.read_text(encoding="utf-8")
     current = server_api.VERSION
-    assert current == "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
+    assert current == "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
     assert f"VERSION: {current}" in source
     assert f'VERSION = "{current}"' in source
     assert f"# VERSION: {current}" in source
@@ -143,7 +144,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
 
 
 # ARTIFACT: test_authorization_role_revocation_server_mount.py
-# VERSION: v1.0.3-ENGINEERING-CURRENT-SERVER-ALIGNMENT
+# VERSION: v1.0.4-EXPLICIT-RUNNER-SERVER-ALIGNMENT
 # AUTHORITY BOUNDARY: server composition verification only; no IAM or mutation authority
 # TENANT POSTURE: mounted router retains authenticated tenant admission ownership
 # FAIL-CLOSED POSTURE: absent, duplicate, widened, or mixed-authority mounts fail

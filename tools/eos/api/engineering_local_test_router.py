@@ -1,12 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE
+VERSION: v1.9.0-LOCAL-VERIFICATION-RECEIPTS
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE exposes the canonical cross-product suite registry through independent local platform admission and a shared single-flight job controller.
+CHANGELOG: v1.9.0-LOCAL-VERIFICATION-RECEIPTS records private revision-bound terminal verification receipts, bounded failure reasons and elapsed time; exposes historical evidence separately from live readiness.
+HISTORICAL CHANGELOG: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE exposes the canonical cross-product suite registry through independent local platform admission and a shared single-flight job controller.
 HISTORICAL CHANGELOG: v1.7.0-VERIFIED-PRACTICE-PROFILES selects two fixed synthetic storage profiles; refuses switching a running session and exposes profile-specific recovery codes.
 HISTORICAL CHANGELOG: v1.6.0-SELECTIVE-HR-VERIFICATION admits a single fixed HR verification suite or the full set; preserves source revision and local execution boundary.
 HISTORICAL CHANGELOG: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS exposes bounded runner phase and allowlisted recovery codes without returning raw logs or credentials.
@@ -28,10 +29,13 @@ PRODUCTION: Never mount in production; no build, Git mutation, merge or deployme
 from __future__ import annotations
 
 import atexit
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import re
 import signal
+import stat
 import tempfile
 from pathlib import Path
 import subprocess
@@ -138,6 +142,87 @@ def _admit(request: Request, context: TenantAuthorizationContext) -> None:
         raise HTTPException(status_code=503, detail="ENGINEERING_RUNNER_UNAVAILABLE")
 
 
+_RECEIPT_NAME = re.compile(r"ENG-PLATFORM-[a-f0-9]{32}\.json")
+_HISTORY_LIMIT = 20
+_HISTORY_MAX_BYTES = 131072
+
+
+def _history_directory() -> Path:
+    """Open only an owner-private local synthetic evidence directory."""
+    directory = Path.home() / ".wilsy-engineering-verification-history"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    info = directory.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise OSError("ENGINEERING_HISTORY_DIRECTORY_UNTRUSTED")
+    return directory
+
+
+def _persist_verification_receipt(job: dict[str, object]) -> None:
+    """Persist one terminal local verification receipt without raw logs or credentials."""
+    public = _public(job)
+    filename = str(public["id"]) + ".json"
+    if not _RECEIPT_NAME.fullmatch(filename) or public["status"] not in {"PASSED", "FAILED"}:
+        raise ValueError("ENGINEERING_HISTORY_RECEIPT_INVALID")
+    directory = _history_directory()
+    payload = json.dumps(public, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    if len(payload) > _HISTORY_MAX_BYTES:
+        raise ValueError("ENGINEERING_HISTORY_RECEIPT_TOO_LARGE")
+    temporary = directory / (".pending-" + uuid4().hex)
+    try:
+        with os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        # Publish without overwriting another receipt.
+        os.link(temporary, directory / filename)
+        fd = os.open(directory, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _read_verification_history() -> tuple[str, list[dict[str, object]]]:
+    """Return only bounded historical summaries; history is not current readiness."""
+    try:
+        directory = _history_directory()
+        entries = []
+        for entry in directory.iterdir():
+            if _RECEIPT_NAME.fullmatch(entry.name):
+                info = entry.lstat()
+                if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+                    raise OSError("ENGINEERING_HISTORY_RECEIPT_UNTRUSTED")
+                entries.append((info.st_mtime_ns, entry))
+        summaries = []
+        for _, entry in sorted(entries, key=lambda pair: pair[0], reverse=True)[:_HISTORY_LIMIT]:
+            with entry.open("rb") as handle:
+                payload = handle.read(_HISTORY_MAX_BYTES + 1)
+            if len(payload) > _HISTORY_MAX_BYTES:
+                raise ValueError("ENGINEERING_HISTORY_RECEIPT_TOO_LARGE")
+            data = json.loads(payload)
+            if (not isinstance(data, dict) or data.get("id") != entry.stem
+                or data.get("status") not in {"PASSED", "FAILED"}
+                or data.get("production_certified") is not False
+                or not re.fullmatch(r"[a-f0-9]{40}", str(data.get("source_revision", "")))
+                or not isinstance(data.get("results"), list)):
+                raise ValueError("ENGINEERING_HISTORY_RECEIPT_INVALID")
+            results = data["results"]
+            if any(not isinstance(item, dict) or item.get("result") not in {"PASSED", "FAILED"}
+                   for item in results):
+                raise ValueError("ENGINEERING_HISTORY_RESULTS_INVALID")
+            elapsed = data.get("duration_ms")
+            summaries.append({"id": entry.stem, "status": data["status"],
+                "source_revision": data["source_revision"],
+                "passed": sum(item["result"] == "PASSED" for item in results),
+                "failed": sum(item["result"] == "FAILED" for item in results),
+                "duration_ms": elapsed if type(elapsed) is int and elapsed >= 0 else None})
+        return "AVAILABLE", summaries
+    except (OSError, ValueError, TypeError):
+        return "UNAVAILABLE", []
+
+
 def _public(job: dict[str, object] | None) -> dict[str, object]:
     if job is None:
         return {"status": "IDLE", "production_certified": False, "results": []}
@@ -145,6 +230,7 @@ def _public(job: dict[str, object] | None) -> dict[str, object]:
         "id": job["id"], "status": job["status"], "suite": job["suite"],
         "source_revision": job["source_revision"],
         "results": list(job["results"]), "production_certified": False,
+        **{key: job[key] for key in ("started_at", "finished_at", "duration_ms", "evidence_custody") if key in job},
     }
 
 
@@ -159,7 +245,9 @@ def _execute(job_id: str, suites: list[str]) -> None:
         ENV="test", WILSY_ENV="test", WILSY_ENGINEERING_TEST_MODE="isolated",
         PYTHONPATH=str(_ROOT), PYTHONDONTWRITEBYTECODE="1",
     )
+    job_start = time.monotonic()
     for name in suites:
+        suite_start = time.monotonic()
         try:
             browser_suite = name == "hr-test-business-browser"
             if browser_suite:
@@ -211,11 +299,17 @@ def _execute(job_id: str, suites: list[str]) -> None:
             )
             receipt = {
                 "suite": name, "result": "PASSED" if accepted else "FAILED",
+                "failure_code": None if accepted else "CHECK_FAILED_OR_EVIDENCE_UNVERIFIED",
                 "scope": "ISOLATED_HR_BROWSER_ROUTE_SMOKE_ONLY" if browser_suite else "ISOLATED_MONGO_CONTRACT_ONLY" if name == "interview-mongo" else "LOCAL_SOURCE_CONTRACT_ONLY",
                 "evidence_sha3_512": digest if digest_valid else None,
             }
-        except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError):
-            receipt = {"suite": name, "result": "FAILED", "evidence_sha3_512": None}
+        except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError, AttributeError) as error:
+            failure_code = ("CHECK_TIMEOUT" if isinstance(error, subprocess.TimeoutExpired)
+                            else "CHECK_RUNTIME_UNAVAILABLE" if isinstance(error, OSError)
+                            else "CHECK_EVIDENCE_INVALID")
+            receipt = {"suite": name, "result": "FAILED", "evidence_sha3_512": None,
+                       "failure_code": failure_code}
+        receipt["duration_ms"] = max(0, int((time.monotonic() - suite_start) * 1000))
         with _lock:
             if _job is None or _job["id"] != job_id:
                 return
@@ -244,6 +338,14 @@ def _execute(job_id: str, suites: list[str]) -> None:
                 and all(r["result"] == "PASSED" for r in _job["results"])
                 else "FAILED"
             )
+            if platform_run:
+                _job["finished_at"] = datetime.now(timezone.utc).isoformat()
+                _job["duration_ms"] = max(0, int((time.monotonic() - job_start) * 1000))
+                _job["evidence_custody"] = "PERSISTED"
+                try:
+                    _persist_verification_receipt(_job)
+                except (OSError, ValueError, TypeError):
+                    _job["evidence_custody"] = "UNAVAILABLE"
 
 
 @router.get("/hr")
@@ -290,7 +392,9 @@ def read_platform_verification(
     _admit(request, context)
     with _lock:
         snapshot = _public(_job)
+    history_state, history = _read_verification_history()
     return {"catalog": _platform_catalog(), "job": snapshot,
+            "history_state": history_state, "history": history,
             "scope": "LOCAL_PLATFORM_SYNTHETIC_TESTS_ONLY", "production_certified": False}
 
 
@@ -331,7 +435,8 @@ def _start_verification(suites: list[str], label: str, *, platform: bool) -> dic
         job_id = ("ENG-PLATFORM-" if platform else "ENG-HR-") + uuid4().hex
         _job = {"id": job_id, "status": "RUNNING", "suite": label,
                 "catalogue": "PLATFORM" if platform else "HR",
-                "source_revision": revision, "results": []}
+                "source_revision": revision, "results": [],
+                "started_at": datetime.now(timezone.utc).isoformat()}
         threading.Thread(
             target=_execute, args=(job_id, suites), daemon=True,
             name="wilsy-engineering-isolated-hr",
@@ -662,7 +767,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE
+# VERSION: v1.9.0-LOCAL-VERIFICATION-RECEIPTS
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
