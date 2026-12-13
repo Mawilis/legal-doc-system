@@ -1,12 +1,18 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.4.0-PRACTICE-RECOVERY-TEST
+ * VERSION: v1.5.0-SELECTIVE-HR-VERIFICATION
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
- * ABSOLUTE CANONICAL PATH: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
+ * COLLABORATION / OWNERSHIP: Engineering verification and client tests.
+ * SECURITY / PRIVACY POSTURE: Mock API and synthetic data only.
+ * TENANT BOUNDARY: No real tenant or production operations.
+ * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.4.0-PRACTICE-RECOVERY-TEST covers safe diagnostic text and idempotent status reconciliation.
+ * CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION verifies exact selected-suite request.
+ * CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION covers safe diagnostic text and idempotent status reconciliation.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19.
  * SECURITY: Test tokens are synthetic; no actual browser/evidence service invoked.
  */
@@ -116,6 +122,20 @@ describe('Founder HQ HR practice company',()=>{
     expect(screen.getByText(/Production certified: No/)).toBeInTheDocument();
   });
 
+  it('runs only the selected source verification check', async()=>{
+    api.post.mockResolvedValue({data:{job:{id:'ENG-HR-SELECTED',suite:'hiring-client',
+      status:'RUNNING',source_revision:'a'.repeat(40),results:[],production_certified:false},
+      production_certified:false}});
+    render(<FounderHrEngineeringTests/>);
+    fireEvent.click(screen.getByText('Automated HR source and browser checks'));
+    const select=await screen.findByRole('combobox',{name:'Verification scenario'});
+    await waitFor(()=>expect(select).toBeEnabled());
+    fireEvent.change(select,{target:{value:'hiring-client'}});
+    fireEvent.click(screen.getByRole('button',{name:'Run selected check'}));
+    await waitFor(()=>expect(api.post).toHaveBeenCalledWith(SOURCE+'?suite=hiring-client',{}));
+    expect(await screen.findByText(/State: RUNNING/)).toBeInTheDocument();
+  });
+
   it('starts the disposable HR business and never sends an arbitrary command', async()=>{
     api.post.mockResolvedValue({data:{status:'STARTING',production_certified:false}});
     render(<FounderHrEngineeringTests/>);
@@ -183,8 +203,10 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.4.0-PRACTICE-RECOVERY-TEST
+ * VERSION: v1.5.0-SELECTIVE-HR-VERIFICATION
+ * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
  * FAIL-CLOSED POSTURE: Missing EOS authorization never launches a business.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */

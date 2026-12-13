@@ -1,12 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS
+VERSION: v1.6.0-SELECTIVE-HR-VERIFICATION
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS exposes bounded runner phase and allowlisted recovery codes without returning raw logs or credentials.
+CHANGELOG: v1.6.0-SELECTIVE-HR-VERIFICATION admits a single fixed HR verification suite or the full set; preserves source revision and local execution boundary.
+HISTORICAL CHANGELOG: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS exposes bounded runner phase and allowlisted recovery codes without returning raw logs or credentials.
 HISTORICAL CHANGELOG: v1.4.0-PRACTICE-LIFECYCLE-RECONCILIATION serializes start/stop, returns existing session status idempotently, preserves diagnostics, and prevents shutdown from reporting stopped before child exit.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
@@ -210,12 +211,29 @@ def read_local_hr_tests(
             "production_certified": False}
 
 
+def _select_hr_suites(suite: str | None) -> list[str]:
+    """Resolve only the fixed source-test allowlist, never arbitrary commands."""
+    if suite is None:
+        return list(_SUITES)
+    if suite not in _SUITES:
+        raise HTTPException(status_code=422, detail="ENGINEERING_HR_SUITE_UNKNOWN")
+    return [suite]
+
+
 @router.post("/hr")
 def start_local_hr_tests(
     request: Request, context: TenantAuthorizationContext = Depends(_READ),
+    suite: str | None = None,
 ) -> dict[str, object]:
+    """Start one authorized synthetic verification run at the current revision.
+
+    Only the local platform Owner can invoke this process-local test runner.
+    A concurrent run is rejected; no persisted business state is mutated.
+    Passing checks are not production certification or employment admission.
+    """
     global _job
     _admit(request, context)
+    suites = _select_hr_suites(suite)
     with _lock:
         if _job and _job["status"] == "RUNNING":
             raise HTTPException(status_code=409, detail="ENGINEERING_TEST_ALREADY_RUNNING")
@@ -230,10 +248,10 @@ def start_local_hr_tests(
         if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
             raise HTTPException(status_code=503, detail="ENGINEERING_SOURCE_REVISION_UNVERIFIED")
         job_id = "ENG-HR-" + uuid4().hex
-        _job = {"id": job_id, "status": "RUNNING", "suite": "HR",
+        _job = {"id": job_id, "status": "RUNNING", "suite": suite or "HR",
                 "source_revision": revision, "results": []}
         threading.Thread(
-            target=_execute, args=(job_id, list(_SUITES)), daemon=True,
+            target=_execute, args=(job_id, suites), daemon=True,
             name="wilsy-engineering-isolated-hr",
         ).start()
         return {"job": _public(_job), "production_certified": False}
@@ -396,7 +414,7 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
             threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
             return {"status": "SOURCE_CHANGED", "production_certified": False}, None
     except (OSError, subprocess.TimeoutExpired):
-        return {"status": "SOURCE_UNVERIFIED", "production_certified": False}, None
+        return {"status": "SOURCE_UNVERIFIED", "can_stop": True, "production_certified": False}, None
     try:
         data = json.loads(descriptor_path.read_text(encoding="utf-8"))
         origin = urlsplit(str(data.get("origin", "")))
@@ -423,6 +441,9 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
     except (OSError, ValueError, TypeError, AttributeError):
         return {"status": "FAILED", "failure_code": "HR_SESSION_DESCRIPTOR_UNVERIFIED",
                 "can_stop": True, "production_certified": False}, None
+    with _practice_lock:
+        if _practice_process is not process or _practice_stopping or process.poll() is not None:
+            return {"status": "STOPPING" if _practice_stopping else "STOPPED", "production_certified": False}, None
     return {
         "status": "READY",
         "origin": data["origin"],
@@ -540,7 +561,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.5.0-PRACTICE-RECOVERY-DIAGNOSTICS
+# VERSION: v1.6.0-SELECTIVE-HR-VERIFICATION
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.

@@ -1,12 +1,22 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS
+VERSION: v1.8.0-SELECTIVE-HR-VERIFICATION
+AUTHORITY: Local unit tests only.
+EPITOME: Verify the fixed runner allowlist, diagnostic projection and local admission.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
+COLLABORATION / OWNERSHIP: EOS Engineering verification.
+COMPLIANCE: AGENTS.md; POPIA section 19.
+SECURITY / PRIVACY POSTURE: Synthetic contexts and mocked subprocesses only.
+TENANT BOUNDARY: No real tenant or cross-tenant operation.
+AUTHORITY BOUNDARY: Tests grant no execution authority.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS checks fixed diagnostic projection and primary phase preservation.
-CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
-CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
-CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
-CHANGELOG: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
+CHANGELOG: v1.8.0-SELECTIVE-HR-VERIFICATION tests single-suite selection and unknown-suite denial.
+CHANGELOG: v1.8.0-SELECTIVE-HR-VERIFICATION checks fixed diagnostic projection and primary phase preservation.
+CHANGELOG: v1.8.0-SELECTIVE-HR-VERIFICATION proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
+CHANGELOG: v1.8.0-SELECTIVE-HR-VERIFICATION verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
+CHANGELOG: v1.8.0-SELECTIVE-HR-VERIFICATION verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
+CHANGELOG: v1.8.0-SELECTIVE-HR-VERIFICATION asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
@@ -78,6 +88,15 @@ def test_wilsy_canonical_tenant_owner_with_local_opt_in_is_admitted(monkeypatch)
     monkeypatch.setenv("ENV", "development")
     monkeypatch.setenv("WILSY_ENV", "development")
     assert api._admit(_request(), _context(roles=("tenant_owner",))) is None
+
+
+def test_selective_suite_is_exact_allowlist():
+    assert api._select_hr_suites(None) == list(api._SUITES)
+    assert api._select_hr_suites("interview-workflow") == ["interview-workflow"]
+    for value in ("", "INTERVIEW-WORKFLOW", "../interview-workflow", "interview-workflow; whoami"):
+        with pytest.raises(HTTPException) as exc:
+            api._select_hr_suites(value)
+        assert exc.value.status_code == 422
 
 
 def test_local_engineering_is_fixed_allowlist_and_readonly_scope():
@@ -212,6 +231,9 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.7.0-BOUNDED-RECOVERY-DIAGNOSTICS
+# VERSION: v1.8.0-SELECTIVE-HR-VERIFICATION
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
+# TENANT POSTURE: Mocked synthetic identities only.
+# FAIL-CLOSED POSTURE: Unknown suites cannot execute.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT

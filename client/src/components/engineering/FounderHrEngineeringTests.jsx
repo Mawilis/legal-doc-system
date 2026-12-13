@@ -1,10 +1,10 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.1-PRACTICE-RECOVERY-CONTROLS
+ * VERSION: v1.5.0-SELECTIVE-HR-VERIFICATION
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
- * ABSOLUTE CANONICAL PATH: client/src/components/engineering/FounderHrEngineeringTests.jsx
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/FounderHrEngineeringTests.jsx
  * CERTIFICATION / UPDATE DATE: 2026-12-14
  * COLLABORATION / OWNERSHIP: Engineering operations and EOS authorization.
  * COMPLIANCE: AGENTS.md; semantic status mandate; WCAG 2.2 AA; POPIA section 19.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.4.1-PRACTICE-RECOVERY-CONTROLS removes stray literal newline text and bounds phase lookup.
+ * CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION runs a selected source check without repeating the full HR verification suite and exposes explicit runtime status text.
+ * HISTORICAL CHANGELOG: v1.4.1-PRACTICE-RECOVERY-CONTROLS removes stray literal newline text and bounds phase lookup.
  * HISTORICAL CHANGELOG: v1.4.0-PRACTICE-RECOVERY-CONTROLS accepts reconciled start/stop responses, surfaces safe runner causes, and accurately describes persistent storage.
  * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS replaces literal backslash-n text leaked above the HR panel with actual stylesheet newlines; no changes to EOS authority or practice creation.
  * HISTORICAL CHANGELOG: v1.3.3-503-AUTHORITY-CAUSE-DIAGNOSTICS distinguishes unmounted dev-only EOS execution route, IAM forbidden, service unreachable, upstream errors and exact backend reason; keeps launch disabled without verified source readback and provides owner-actionable local configuration guidance.
@@ -81,6 +82,7 @@ function practiceFailure(data) {
 export default function FounderHrEngineeringTests() {
   const [job,setJob] = useState(initial);
   const [catalog,setCatalog] = useState([]);
+  const [selectedSuite,setSelectedSuite] = useState('');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [available,setAvailable] = useState(false);
@@ -236,7 +238,8 @@ export default function FounderHrEngineeringTests() {
     setBusy(true);
     setError('');
     try {
-      const {data} = await api.post(ROOT, {});
+      if (selectedSuite && !catalog.some(item=>item.id===selectedSuite)) throw Error('ENGINEERING_HR_SUITE_UNKNOWN');
+      const {data} = await api.post(selectedSuite ? ROOT+'?suite='+encodeURIComponent(selectedSuite) : ROOT, {});
       if (data?.production_certified !== false || !data?.job?.id) {
         throw Error('ENGINEERING_START_UNVERIFIED');
       }
@@ -254,8 +257,10 @@ export default function FounderHrEngineeringTests() {
       style={{border:'1px solid #bbc9db',borderRadius:8,background:'#fff',padding:11,
         display:'grid',gap:8}}>
       <style>{`
-        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="PASSED"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
-        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong[data-engineering-result-state="FAILED"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="PASSED"],[data-engineering-result-state="READY"]) {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="FAILED"],[data-engineering-result-state="UNAVAILABLE"],[data-engineering-result-state="SOURCE_UNVERIFIED"]) {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="STARTING"],[data-engineering-result-state="RUNNING"],[data-engineering-result-state="STOPPING"]) {color:#173f75 !important;-webkit-text-fill-color:#173f75 !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="EXPIRING"],[data-engineering-result-state="SOURCE_CHANGED"]) {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
       `}</style>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
@@ -277,7 +282,7 @@ export default function FounderHrEngineeringTests() {
             </button>}
         </div>
       </div>
-      <p style={neutral}><strong>Test company: {practice.status}</strong>
+      <p style={neutral}><strong data-engineering-result-state={practice.status}>Test company: {practice.status}</strong>
         {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}
         {Object.hasOwn(PRACTICE_PHASES,practice.phase)?' · '+PRACTICE_PHASES[practice.phase]:''}
         {Number.isInteger(practice.exit_code)?' · Exit '+practice.exit_code:''}</p>
@@ -324,17 +329,27 @@ export default function FounderHrEngineeringTests() {
         </summary>
         <div style={{display:'grid',gap:7,paddingTop:8}}>
           <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+            <label style={{fontSize:12,display:'grid',gap:3}}>
+              Verification scenario
+              <select value={selectedSuite} onChange={event=>setSelectedSuite(event.target.value)}
+                disabled={!available||busy||job.status==='RUNNING'}
+                style={{...button,minHeight:34}}>
+                <option value="">All HR checks</option>
+                {catalog.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+              </select>
+            </label>
             <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
             <button type="button" data-engineering-hr-action="true"
               style={{...button,background:'#173f75',color:'#fff',
                 opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
               onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
-              {job.status==='RUNNING'?'Practice checks running…':'Run HR practice checks'}
+              {job.status==='RUNNING'?'Practice checks running…':selectedSuite?'Run selected check':'Run HR practice checks'}
             </button>
           </div>
           {error&&<p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
           <p style={neutral}>{catalog.length?catalog.length+' allowlisted checks · ':''}
-            <strong>State: {job.status}</strong>
+            <strong data-engineering-result-state={job.status}>State: {job.status}</strong>
+            {job.suite && job.suite!=='HR'?' · '+(catalog.find(item=>item.id===job.suite)?.label||'Selected source check'):''}
             {job.source_revision?' · Source '+job.source_revision.slice(0,12):''}</p>
         </div>
       </details>
@@ -358,7 +373,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.1-PRACTICE-RECOVERY-CONTROLS
+ * VERSION: v1.5.0-SELECTIVE-HR-VERIFICATION
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.
