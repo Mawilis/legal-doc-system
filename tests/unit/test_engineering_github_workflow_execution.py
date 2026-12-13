@@ -1,12 +1,13 @@
 """Governed hosted execution boundary certificate.
 TITLE: WILSY OS Engineering Workflow Execution Tests
-VERSION: v1.1.0-EXACT-HOSTED-SCENARIO-CERT
+VERSION: v1.2.0-PROVIDER-RELEASE-PROTECTION-CERT
 AUTHORITY: Synthetic unit tests only.
 EPITOME: Test enrollment isolation, exact target dispatch, single-use approval and readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_github_workflow_execution.py
 COLLABORATION / OWNERSHIP: Engineering provider and Projects.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.1.0-EXACT-HOSTED-SCENARIO-CERT verifies named scenario enrollment and command fingerprint binding.
+CHANGELOG: v1.2.0-PROVIDER-RELEASE-PROTECTION-CERT tests independently protected deployment and rollback target dispatch and denial.
+HISTORICAL CHANGELOG: v1.1.0-EXACT-HOSTED-SCENARIO-CERT verifies named scenario enrollment and command fingerprint binding.
 HISTORICAL CHANGELOG: v1.0.0-EXACT-WORKFLOW-EXECUTION-CERT verifies provider, target, claim and unknown-state isolation.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Mock HTTP and collection only; no live credentials.
@@ -120,6 +121,37 @@ def test_dispatch_exact_workflow_and_tag_then_read_only_observation(monkeypatch)
     assert token_calls==[True,False]
 
 
+@pytest.mark.parametrize("operation",["DEPLOY","ROLLBACK"])
+def test_release_dispatch_requires_fresh_environment_review_and_exact_tag(monkeypatch,operation):
+    target=enroll(monkeypatch,[{**TARGET,"operation":operation,"environment":"staging",
+                                "artifact_digest":"sha256:"+"a"*64}])[0]
+    root="/repos/acme/plant"
+    calls=[]
+    protected=True
+    monkeypatch.setattr(execution,"_token",lambda *a,**k:("synthetic-token",root,8))
+    def request(client,method,path,token,deadline,payload=None):
+        calls.append((method,path,payload))
+        if path.endswith("/dispatches"):
+            return {"workflow_run_id":12}
+        if "/git/ref/tags/" in path:
+            return {"ref":"refs/tags/"+TARGET["tag"],"object":{"type":"commit","sha":SHA}}
+        if path.endswith("/deployment-branch-policies?per_page=100"):
+            return {"total_count":1,"branch_policies":[{"type":"tag","name":TARGET["tag"]}]}
+        if path.endswith("/environments/staging"):
+            return {"name":"staging","deployment_branch_policy":{"protected_branches":False,"custom_branch_policies":True},
+                    "protection_rules":[{"type":"required_reviewers","prevent_self_review":protected,"reviewers":[{"type":"User","reviewer":{"id":1}}]}]}
+        return {"id":9,"path":TARGET["workflow_path"],"state":"active"}
+    monkeypatch.setattr(execution,"_request",request)
+    assert execution.dispatch(RECORD,target,"ewc-"+"e"*64)==12
+    assert calls[-1][2]["inputs"]["artifact_digest"]==target["artifact_digest"]
+    assert calls[-1][2]["inputs"]["environment"]=="staging"
+    protected=False
+    calls.clear()
+    with pytest.raises(HTTPException,match="ENGINEERING_EXECUTION_ENVIRONMENT_PROTECTION_REQUIRED"):
+        execution.dispatch(RECORD,target,"ewc-"+"e"*64)
+    assert all(method=="GET" for method,_,_ in calls)
+
+
 def test_changed_tag_prevents_dispatch(monkeypatch):
     target=enroll(monkeypatch)[0]
     monkeypatch.setattr(execution,"_token",lambda *a,**k:("synthetic-token","/repos/acme/plant",8))
@@ -153,7 +185,7 @@ def test_one_approval_claim_and_uncertain_outcome_are_never_redispatched(monkeyp
 
 
 # ARTIFACT: tests/unit/test_engineering_github_workflow_execution.py
-# VERSION: v1.1.0-EXACT-HOSTED-SCENARIO-CERT
+# VERSION: v1.2.0-PROVIDER-RELEASE-PROTECTION-CERT
 # AUTHORITY BOUNDARY: Synthetic mocks only.
 # TENANT POSTURE: Exact synthetic tenant/project.
 # FAIL-CLOSED POSTURE: Changed target, cross-tenant and reused approval denied.

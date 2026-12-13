@@ -1,12 +1,13 @@
 """Explicitly enrolled GitHub workflow execution and durable admission.
 TITLE: WILSY OS Governed Engineering Workflow Execution
-VERSION: v1.2.0-EXACT-HOSTED-SCENARIO
+VERSION: v1.3.0-PROVIDER-RELEASE-PROTECTION
 AUTHORITY: Current EOS Projects approval and independently provisioned provider binding.
 EPITOME: Pin exact workflow, tag, commit, operation and artifact; claim one dispatch per approval.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/github_workflow_execution.py
 COLLABORATION / OWNERSHIP: EOS Engineering, Projects and tenant GitHub App enrollment.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.2.0-EXACT-HOSTED-SCENARIO pins named scenario inputs within the approved target fingerprint and dispatches only the enrolled scenario.
+CHANGELOG: v1.3.0-PROVIDER-RELEASE-PROTECTION requires fresh provider environment reviewer, no-self-review and exact tag policy evidence before release or rollback dispatch.
+HISTORICAL CHANGELOG: v1.2.0-EXACT-HOSTED-SCENARIO pins named scenario inputs within the approved target fingerprint and dispatches only the enrolled scenario.
 HISTORICAL CHANGELOG: v1.1.0-EXECUTION-HISTORY adds scoped durable history and verifies lightweight tag object identity without relying on provider URL formatting.
 HISTORICAL CHANGELOG: v1.0.0-EXACT-WORKFLOW-ADMISSION introduces bounded hosted dispatch, durable single-use claims and separate run observation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -181,6 +182,33 @@ def _token(client: httpx.Client, record: dict[str,Any], deadline: float, *, writ
     return token,root,binding["repository_id"]
 
 
+def _require_release_protection(client: httpx.Client, root: str, token: str,
+                                deadline: float, target: dict[str,Any]) -> None:
+    """Read current GitHub environment and exact tag policy; never modify or bypass them."""
+    path=root+"/environments/"+target["environment"]
+    env=_request(client,"GET",path,token,deadline)
+    if not isinstance(env,dict) or env.get("name")!=target["environment"]:
+        raise _error("ENGINEERING_EXECUTION_ENVIRONMENT_UNVERIFIED")
+    rules=env.get("protection_rules")
+    policy=env.get("deployment_branch_policy")
+    if (not isinstance(rules,list) or not isinstance(policy,dict)
+        or policy.get("custom_branch_policies") is not True
+        or policy.get("protected_branches") is not False
+        or not any(isinstance(rule,dict) and rule.get("type")=="required_reviewers"
+                   and rule.get("prevent_self_review") is True
+                   and isinstance(rule.get("reviewers"),list) and bool(rule["reviewers"])
+                   for rule in rules)):
+        raise _error("ENGINEERING_EXECUTION_ENVIRONMENT_PROTECTION_REQUIRED")
+    policies=_request(client,"GET",path+"/deployment-branch-policies?per_page=100",token,deadline)
+    if not isinstance(policies,dict) or not isinstance(policies.get("branch_policies"),list):
+        raise _error("ENGINEERING_EXECUTION_ENVIRONMENT_TAG_POLICY_REQUIRED")
+    entries=policies["branch_policies"]
+    if (type(policies.get("total_count")) is not int or policies["total_count"]!=len(entries)
+        or not any(isinstance(rule,dict) and rule.get("type")=="tag" and rule.get("name")==target["tag"]
+                   for rule in entries)):
+        raise _error("ENGINEERING_EXECUTION_ENVIRONMENT_TAG_POLICY_REQUIRED")
+
+
 def dispatch(record: dict[str,Any], target: dict[str,Any], command_id: str) -> int:
     """Dispatch once after durable claim. Any uncertain response must not be retried."""
     if not IDENTITY.fullmatch(command_id) or select_target(record,target["target_fingerprint"])!=target:
@@ -200,6 +228,7 @@ def dispatch(record: dict[str,Any], target: dict[str,Any], command_id: str) -> i
         if target["operation"]=="SCENARIO":
             inputs["scenario"]=target["scenario"]
         if target["operation"] in ("DEPLOY","ROLLBACK"):
+            _require_release_protection(client,root,token,deadline,target)
             inputs.update({"environment":target["environment"],"artifact_digest":target["artifact_digest"]})
         response=_request(client,"POST",root+"/actions/workflows/"+str(target["workflow_id"])+"/dispatches",
                           token,deadline,{"ref":target["tag"],"inputs":inputs})
@@ -290,7 +319,7 @@ def finish(collection: Any,*,tenant: str,project: str,command_id: str,run_id: in
 
 
 # ARTIFACT: tools/eos/engineering/github_workflow_execution.py
-# VERSION: v1.2.0-EXACT-HOSTED-SCENARIO
+# VERSION: v1.3.0-PROVIDER-RELEASE-PROTECTION
 # AUTHORITY BOUNDARY: Exact independent approval and separately enrolled execution App.
 # TENANT POSTURE: Exact project, tenant, repository and immutable target.
 # FAIL-CLOSED POSTURE: Unknown dispatch never automatically repeated; provider success never implies production health.
