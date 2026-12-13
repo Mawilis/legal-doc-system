@@ -1,6 +1,7 @@
 """TITLE: WILSY OS Engineering Isolated Runner Boundary Certificate.
-VERSION: v1.2.0-ENGINEERING-UI-SUITE-CONTRACT
-CHANGELOG: v1.0.2-EXACT-REPLICA-CONNECTION-CERT additionally denies Projects port 27018 and incorrect replica-set or arbitrary query options while permitting only Engineering's exact 27019 replica set.
+VERSION: v1.3.0-TENANT-ENGINEERING-SUITE-CONTRACT
+CHANGELOG: v1.3.0-TENANT-ENGINEERING-SUITE-CONTRACT pins the expanded exact client allowlist and verifies the new catalogue source suite is registered.
+HISTORICAL CHANGELOG: v1.0.2-EXACT-REPLICA-CONNECTION-CERT additionally denies Projects port 27018 and incorrect replica-set or arbitrary query options while permitting only Engineering's exact 27019 replica set.
 HISTORICAL CHANGELOG: v1.0.1-ENGINEERING-RUNNER-BOUNDARY-CERT reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Prove only approved synthetic suites, isolated loopback Mongo,
@@ -8,7 +9,7 @@ EPITOME: Prove only approved synthetic suites, isolated loopback Mongo,
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_isolated_verification_runner.py
 COLLABORATION / OWNERSHIP: Engineering lab runner, read-only existing source suites.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.2.0-ENGINEERING-UI-SUITE-CONTRACT adds independently bounded Engineering HQ frontend regression suite to the synthetic runner allowlist.
+CHANGELOG: v1.3.0-TENANT-ENGINEERING-SUITE-CONTRACT adds independently bounded Engineering HQ frontend regression suite to the synthetic runner allowlist.
 CHANGELOG: v1.1.0-HIRING-CLIENT-ISOLATION-CERT verifies explicit frontend suite allowlist, disallows production and Mongo access, and preserves source-owned test evidence and absence of test-data creation.
 CHANGELOG: v1.0.2-EXACT-REPLICA-CONNECTION-CERT covers allowlists,
     source-required opt-in, Mongo isolation, skipped failure and no production certification.
@@ -83,7 +84,10 @@ def test_hiring_client_suite_is_source_allowlisted_and_cannot_reach_live_mongo(m
     assert set(lab.CLIENT_SUITES) == {"hiring-client", "engineering-ui"}
     assert lab.CLIENT_SUITES["engineering-ui"] == (
         "client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx",
+        "client/src/__tests__/components/TenantEngineeringWork.test.jsx",
+        "client/src/__tests__/components/EngineeringCatalogue.test.jsx",
     )
+    assert "tests/unit/test_project_engineering_catalogue.py" in lab.SUITES["projects-delivery"]
     paths = lab.CLIENT_SUITES["hiring-client"]
     assert len(paths) == 3
     assert all(path.startswith("client/src/__tests__/components/") for path in paths)
@@ -145,7 +149,7 @@ def test_skipped_suite_is_not_passed(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_engineering_isolated_verification_runner.py
-# VERSION: v1.2.0-ENGINEERING-UI-SUITE-CONTRACT
+# VERSION: v1.3.0-TENANT-ENGINEERING-SUITE-CONTRACT
 # AUTHORITY BOUNDARY: Synthetic mock source assertions only
 # TENANT POSTURE: Never admits a real tenant or user
 # FAIL-CLOSED POSTURE: Unknown, unsafe and skipped tests do not pass
