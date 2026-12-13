@@ -1,13 +1,14 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION
-# CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
+# VERSION: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE
+# CHANGELOG: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE includes all tenant Engineering source changes in exact-head CI triggers, including hosted workflow provider and Projects source.
+# HISTORICAL CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
 #   and retain real evidence artifacts without implying deployed certification.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
-# CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
+# CERTIFICATION / UPDATE DATE: 2026-12-14
+# CHANGELOG: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
 # CHANGELOG: v2.5.0-ENGINEERING-UI-ACCEPTANCE gates the exact Owner Engineering panel React tests as a separate allowlisted suite and requires its success in the combined nonproduction evidence manifest.
 # CHANGELOG: v2.4.0-INTERACTIVE-UI-SAFETY-GATE requires isolated interactive browser source-safety contract and watches the new human-test lab source while retaining all existing synthetic suites and production-denial boundaries.
 # CHANGELOG: v2.3.0-HIRING-CLIENT-ISOLATION-GATE installs pinned client packages and runs fixed synthetic Hiring React tests through the Engineering allowlist, requiring a fresh independent passing evidence report without real user, provider or production database access.
@@ -46,7 +47,14 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tools/eos/engineering/**'
+      - 'tools/eos/saas/projects/project_engineering_*.py'
+      - 'tools/eos/api/projects_router.py'
+      - 'client/src/components/engineering/**'
+      - 'client/src/__tests__/components/Engineering*.test.jsx'
+      - 'client/src/__tests__/components/TenantEngineeringWork.test.jsx'
+      - 'tests/unit/test_engineering_github*.py'
+      - 'tests/unit/test_project_engineering_*.py'
       - 'tests/unit/test_engineering_isolated_verification_runner.py'
       - 'tools/eos/engineering/engineering_acceptance.py'
       - 'tests/unit/test_engineering_acceptance_orchestrator.py'
@@ -109,7 +117,14 @@ on:
       - 'tests/unit/test_ai_tool_orchestration.py'
   push:
     paths:
-      - 'tools/eos/engineering/isolated_verification_runner.py'
+      - 'tools/eos/engineering/**'
+      - 'tools/eos/saas/projects/project_engineering_*.py'
+      - 'tools/eos/api/projects_router.py'
+      - 'client/src/components/engineering/**'
+      - 'client/src/__tests__/components/Engineering*.test.jsx'
+      - 'client/src/__tests__/components/TenantEngineeringWork.test.jsx'
+      - 'tests/unit/test_engineering_github*.py'
+      - 'tests/unit/test_project_engineering_*.py'
       - 'tests/unit/test_engineering_isolated_verification_runner.py'
       - 'tools/eos/engineering/engineering_acceptance.py'
       - 'tests/unit/test_engineering_acceptance_orchestrator.py'
@@ -208,7 +223,7 @@ jobs:
           python -m py_compile tests/e2e/browser_cert_fixture.py
           python -m py_compile tools/eos/engineering/isolated_verification_runner.py
           python -m py_compile tools/eos/engineering/engineering_acceptance.py
-          python -m py_compile tools/eos/api/engineering_local_test_router.py
+          python -m py_compile tools/eos/api/engineering_local_test_router.py tools/eos/api/projects_router.py tools/eos/engineering/github_workflow_execution.py
           python tools/eos/engineering/isolated_verification_runner.py --list
       - name: Verify isolated runner authority and outcome contract
         run: python -m pytest -q tests/unit/test_engineering_isolated_verification_runner.py tests/unit/test_engineering_acceptance_orchestrator.py tests/unit/test_engineering_browser_scope_contract.py tests/unit/test_engineering_interactive_lab_contract.py
@@ -362,7 +377,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.8.0-IN-HQ-HR-PRACTICE-CERTIFICATION
+# VERSION: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
