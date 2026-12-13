@@ -3,7 +3,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 Authenticated tenant Projects lifecycle HTTP authority.
 
 TITLE: WILSY OS Projects HTTP Router
-VERSION: v1.53.0-ENGINEERING-CATALOGUE
+VERSION: v1.54.0-GITHUB-PROVIDER-READ
 AUTHORITY: Python EOS canonical tenant IAM, entitlement and Projects registry.
 EPITOME: Exposes one tenant-scoped Projects lifecycle through the existing
          validated domain and caller-transaction-owned registry. Role/entitlement activation is limited to the explicitly authorized Founder
@@ -29,7 +29,8 @@ TRANSACTION BOUNDARY: Router owns each Mongo transaction and passes its exact
                       response follows commit. The registry never opens one.
 FINANCIAL AUTHORITY BOUNDARY: Projects cannot authorize spend, approval,
                               payment, execution or settlement; Kennel EOS only.
-CHANGELOG: v1.53.0-ENGINEERING-CATALOGUE exposes typed project-bound engineering definitions, exact immutable revision readback and owner-authorized updates through the existing transaction.
+CHANGELOG: v1.54.0-GITHUB-PROVIDER-READ adds current owner and participant read of independently bound GitHub repository observations outside the Mongo transaction, with current source recheck.
+HISTORICAL CHANGELOG: v1.53.0-ENGINEERING-CATALOGUE exposes typed project-bound engineering definitions, exact immutable revision readback and owner-authorized updates through the existing transaction.
 HISTORICAL CHANGELOG: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ adds separately IAM-gated Owner and active-project participant read of source-owned, paginated milestone acceptance children and complete lifecycle counts; independent EOS task source, no checkbox verification or release authority.
 HISTORICAL CHANGELOG: v1.51.0-COMPLETED-SOURCE-PAGING adds independently IAM-gated, exact-project completed-task paging with bounded search, assignee filtering, newest/oldest completion sort and immutable source-event completion metadata; no task mutation or access expansion.
 CHANGELOG: v1.50.0-BOUNDED-AUDITED-COMMENT-CORRECTIONS\n  Original-author task comment corrections are append-only and admitted only
@@ -249,6 +250,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from tools.eos.saas.projects import project_engineering_catalogue as engineering_catalogue
+from tools.eos.engineering import github_repository_provider
 
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization,
@@ -384,7 +386,7 @@ from tools.eos.saas.projects.project_registry import (
 )
 
 
-VERSION: Final[str] = "v1.53.0-ENGINEERING-CATALOGUE"
+VERSION: Final[str] = "v1.54.0-GITHUB-PROVIDER-READ"
 logger = logging.getLogger("WilsyOS.API.Projects")
 
 def _safe_projects_read_trace() -> str:
@@ -4616,6 +4618,54 @@ def read_engineering_catalogue_revision(
     return _transaction(context, read)
 
 
+def _github_repository_observation(context: TenantAuthorizationContext, project_id: str,
+                                   record_id: str, participant: bool) -> dict[str, object]:
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, Any]:
+        if participant:
+            _require_current_project_participation(context, registry, project_id, session)
+        else:
+            registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        items = _engineering_catalogue_projection(context, project_id, session)["items"]
+        record = next((item for item in cast(list[dict[str, Any]], items)
+                       if item["record_id"] == record_id), None)
+        if record is None:
+            raise HTTPException(404, "ENGINEERING_CATALOGUE_RECORD_NOT_FOUND")
+        return record
+
+    original = _transaction(context, read)
+    observation = github_repository_provider.read_repository(original)
+    current = _transaction(context, read)
+    if current["fingerprint"] != original["fingerprint"]:
+        raise HTTPException(409, "ENGINEERING_GITHUB_SOURCE_CHANGED")
+    return {"schema": "WILSY-ENGINEERING-GITHUB-OBSERVATION/V1",
+            "tenant_id": context.tenant_id, "principal_id": context.identity.identity_id,
+            "project_id": project_id, "record_id": record_id, "revision": original["revision"],
+            "fingerprint": original["fingerprint"], "observation": observation,
+            "execution_authorized": False, "production_certified": False}
+
+
+@router.get("/{project_id}/engineering-catalogue/{record_id}/github")
+def read_owner_github_repository(response: Response,
+    project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Observe only an independently bound current repository; no provider writes."""
+    response.headers["Cache-Control"] = "no-store"
+    return _github_repository_observation(context, project_id, record_id, False)
+
+
+@router.get("/{project_id}/my-project/engineering-catalogue/{record_id}/github")
+def read_participant_github_repository(response: Response,
+    project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    context: TenantAuthorizationContext = Depends(_PARTICIPANT_DETAIL),
+) -> dict[str, object]:
+    """Observe only the current assigned project's independently bound repository."""
+    response.headers["Cache-Control"] = "no-store"
+    return _github_repository_observation(context, project_id, record_id, True)
+
+
 __all__ = [
     "VERSION",
     "router",
@@ -4625,7 +4675,7 @@ __all__ = [
 ]
 
 # ARTIFACT: projects_router.py
-# VERSION: v1.53.0-ENGINEERING-CATALOGUE
+# VERSION: v1.54.0-GITHUB-PROVIDER-READ
 # AUTHORITY BOUNDARY: existing canonical tenant IAM and active product entitlement plus source-owned project persistence
 # TENANT POSTURE: request tenant must equal authenticated session tenant; persistence and entitlement queries are exact-tenant scoped
 # FAIL-CLOSED POSTURE: unverified owner/department, missing entitlement, malformed source, stale revision, replay conflict or transaction failure rejects without IAM expansion
