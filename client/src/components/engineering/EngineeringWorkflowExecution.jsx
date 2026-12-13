@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS governed workflow execution desk
- * VERSION: v1.0.0-EXACT-APPROVAL-EXECUTION-UI
+ * VERSION: v1.1.0-HOSTED-SCENARIO-TARGET
  * AUTHORITY: EOS Projects independent approval and separately enrolled provider.
  * EPITOME: Select an enrolled target, prepare exact review, dispatch once and reconcile.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/EngineeringWorkflowExecution.jsx
  * COLLABORATION / OWNERSHIP: Tenant Engineering and EOS Projects.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.0.0-EXACT-APPROVAL-EXECUTION-UI connects durable workflow claims and provider observations.
+ * CHANGELOG: v1.1.0-HOSTED-SCENARIO-TARGET shows the exact enrolled scenario before approval and dispatch.
+ * HISTORICAL CHANGELOG: v1.0.0-EXACT-APPROVAL-EXECUTION-UI connects durable workflow claims and provider observations.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No provider keys, commands or arbitrary execution targets.
  * TENANT BOUNDARY: Exact tenant, project, principal and repository revision.
@@ -126,8 +127,8 @@ export default function EngineeringWorkflowExecution({tenantId,principalId,proje
     {error&&<p role="alert" data-tenant-eng-state="danger">{error}</p>}
     {targets?.length===0?<p data-tenant-eng-state="attention">No execution targets enrolled for this repository revision.</p>:targets===null?<p role="status">Execution targets not yet verified.</p>:<>
       <label>Enrolled workflow target<select className={field} disabled={busy} value={target} onChange={event=>{setPrepared(null);setReviews(null);setApproval('');setTarget(event.target.value);}}>
-        <option value="">Select an exact target</option>{targets.map(row=><option key={row.target_fingerprint} value={row.target_fingerprint}>{operationLabels[row.operation]} · {row.workflow_path} · {row.head_sha.slice(0,12)}</option>)}</select></label>
-      {chosen&&<p className="break-all text-xs">Exact commit {chosen.head_sha}{chosen.environment?' · Environment '+chosen.environment:''}{chosen.artifact_digest?' · Artifact '+chosen.artifact_digest:''}</p>}
+        <option value="">Select an exact target</option>{targets.map(row=><option key={row.target_fingerprint} value={row.target_fingerprint}>{operationLabels[row.operation]}{row.scenario?' · '+row.scenario:''} · {row.workflow_path} · {row.head_sha.slice(0,12)}</option>)}</select></label>
+      {chosen&&<p className="break-all text-xs">Exact commit {chosen.head_sha}{chosen.scenario?' · Scenario '+chosen.scenario:''}{chosen.environment?' · Environment '+chosen.environment:''}{chosen.artifact_digest?' · Artifact '+chosen.artifact_digest:''}</p>}
       <label>Project task (first 50)<select className={field} disabled={busy||tasks===null} value={task} onChange={event=>{setPrepared(null);setReviews(null);setApproval('');setTask(event.target.value);}}>
         <option value="">Select work requiring independent review</option>{tasks?.map(row=><option key={row.task_id} value={row.task_id}>{row.title}</option>)}</select></label>
       {prepared&&<><label>Exact approval rationale<textarea readOnly rows={3} className={field} value={prepared.rationale}/></label>
@@ -150,7 +151,7 @@ export default function EngineeringWorkflowExecution({tenantId,principalId,proje
   </section>;
 }
 /* ARTIFACT: client/src/components/engineering/EngineeringWorkflowExecution.jsx
- * VERSION: v1.0.0-EXACT-APPROVAL-EXECUTION-UI
+ * VERSION: v1.1.0-HOSTED-SCENARIO-TARGET
  * AUTHORITY BOUNDARY: EOS independent approval and exact enrollment.
  * TENANT POSTURE: Exact authenticated project and repository.
  * FAIL-CLOSED POSTURE: No execution without exact current reviewed target.

@@ -1,0 +1,108 @@
+# TITLE: WILSY OS exact-revision hosted scenario verification
+# VERSION: v1.0.0-EXACT-HOSTED-SCENARIO
+# AUTHORITY: Enrolled GitHub workflow and exact source-owned isolated runner.
+# EPITOME: Run one canonical component suite on a disposable hosted runner.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-hosted-scenario.yml
+# COLLABORATION / OWNERSHIP: WILSY Engineering and source suite owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-14
+# CHANGELOG: v1.0.0-EXACT-HOSTED-SCENARIO validates exact commit, command and named source suite; retains synthetic evidence.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No production secrets, cloud credentials or customer data; no arbitrary command inputs.
+# TENANT BOUNDARY: Disposable hosted runner and synthetic fixtures only.
+# AUTHORITY BOUNDARY: Hosted source verification is not interactive production or release certification.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively; provider cost enrollment is external.
+name: Engineering hosted component scenario
+on:
+  workflow_dispatch:
+    inputs:
+      wilsy_command_id:
+        description: Exact EOS execution command identifier
+        required: true
+        type: string
+      expected_sha:
+        description: Approved exact commit
+        required: true
+        type: string
+      scenario:
+        description: Canonical source-owned component suite
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: engineering-scenario-${{ inputs.wilsy_command_id }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WILSY_ENGINEERING_TEST_MODE: isolated
+      ENV: test
+      WILSY_ENV: test
+      PYTHONPATH: .
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      COMMAND_ID: ${{ inputs.wilsy_command_id }}
+      SCENARIO: ${{ inputs.scenario }}
+    steps:
+      - name: Deny unbound execution before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$COMMAND_ID" =~ ^ewc-[a-f0-9]{64}$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$GITHUB_SHA" == "$EXPECTED_SHA" ]]
+          [[ "$GITHUB_REF" == "refs/tags/wilsy-execution-$EXPECTED_SHA" ]]
+          [[ "$SCENARIO" =~ ^[a-z][a-z0-9-]{0,79}$ ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.expected_sha }}
+          persist-credentials: false
+      - name: Verify exact checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned EOS dependencies
+        run: python -m pip install -r requirements.txt pytest==9.1.1
+      - name: Validate canonical scenario selection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          from tools.eos.engineering.isolated_verification_runner import SUITES, CLIENT_SUITES
+          scenario=os.environ["SCENARIO"]
+          if scenario not in SUITES and scenario not in CLIENT_SUITES:
+              raise SystemExit("Unknown canonical scenario")
+          if scenario=="interview-mongo":
+              raise SystemExit("Real Mongo verification requires the separate isolated replica workflow")
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install pinned client dependencies
+        run: npm --prefix client ci
+      - name: Execute exact canonical scenario
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/eos/engineering/isolated_verification_runner.py --suite "$SCENARIO"
+      - name: Retain synthetic verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-scenario-${{ inputs.wilsy_command_id }}
+          path: /tmp/wilsy-engineering-verification/*.json
+          if-no-files-found: error
+          retention-days: 14
+# ARTIFACT: .github/workflows/engineering-hosted-scenario.yml
+# VERSION: v1.0.0-EXACT-HOSTED-SCENARIO
+# AUTHORITY BOUNDARY: Synthetic source verification only.
+# TENANT POSTURE: Disposable hosted runner; no customer records.
+# FAIL-CLOSED POSTURE: Exact tag, commit, command and canonical suite mandatory.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

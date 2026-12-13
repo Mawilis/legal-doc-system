@@ -1,12 +1,13 @@
 """Explicitly enrolled GitHub workflow execution and durable admission.
 TITLE: WILSY OS Governed Engineering Workflow Execution
-VERSION: v1.1.0-EXECUTION-HISTORY
+VERSION: v1.2.0-EXACT-HOSTED-SCENARIO
 AUTHORITY: Current EOS Projects approval and independently provisioned provider binding.
 EPITOME: Pin exact workflow, tag, commit, operation and artifact; claim one dispatch per approval.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/github_workflow_execution.py
 COLLABORATION / OWNERSHIP: EOS Engineering, Projects and tenant GitHub App enrollment.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.1.0-EXECUTION-HISTORY adds scoped durable history and verifies lightweight tag object identity without relying on provider URL formatting.
+CHANGELOG: v1.2.0-EXACT-HOSTED-SCENARIO pins named scenario inputs within the approved target fingerprint and dispatches only the enrolled scenario.
+HISTORICAL CHANGELOG: v1.1.0-EXECUTION-HISTORY adds scoped durable history and verifies lightweight tag object identity without relying on provider URL formatting.
 HISTORICAL CHANGELOG: v1.0.0-EXACT-WORKFLOW-ADMISSION introduces bounded hosted dispatch, durable single-use claims and separate run observation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No arbitrary commands, redirects, user tokens or raw provider responses.
@@ -71,7 +72,7 @@ def targets(record: dict[str, Any]) -> list[dict[str, Any]]:
             raise ValueError
         fields = {"tenant_id","project_id","record_id","revision","repository_id","operation",
                   "workflow_id","workflow_path","tag","head_sha","environment","artifact_digest",
-                  "hosted_execution_authorized","protected_ref_certified"}
+                  "hosted_execution_authorized","protected_ref_certified","scenario"}
         selected = []
         seen = set()
         for row in rows:
@@ -86,6 +87,11 @@ def targets(record: dict[str, Any]) -> list[dict[str, Any]]:
                 or not isinstance(row["tag"],str) or not TAG.fullmatch(row["tag"])
                 or row["tag"]!="wilsy-execution-"+row["head_sha"]
                 or row["hosted_execution_authorized"] is not True or row["protected_ref_certified"] is not True):
+                raise ValueError
+            if row["operation"]=="SCENARIO":
+                if not isinstance(row["scenario"],str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,79}",row["scenario"]):
+                    raise ValueError
+            elif row["scenario"] is not None:
                 raise ValueError
             if row["operation"] in ("DEPLOY","ROLLBACK"):
                 if (not isinstance(row["environment"],str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}",row["environment"])
@@ -191,6 +197,8 @@ def dispatch(record: dict[str,Any], target: dict[str,Any], command_id: str) -> i
             or tag["object"].get("sha")!=target["head_sha"]):
             raise _error("ENGINEERING_EXECUTION_REF_UNVERIFIED")
         inputs={"wilsy_command_id":command_id,"expected_sha":target["head_sha"]}
+        if target["operation"]=="SCENARIO":
+            inputs["scenario"]=target["scenario"]
         if target["operation"] in ("DEPLOY","ROLLBACK"):
             inputs.update({"environment":target["environment"],"artifact_digest":target["artifact_digest"]})
         response=_request(client,"POST",root+"/actions/workflows/"+str(target["workflow_id"])+"/dispatches",
@@ -282,7 +290,7 @@ def finish(collection: Any,*,tenant: str,project: str,command_id: str,run_id: in
 
 
 # ARTIFACT: tools/eos/engineering/github_workflow_execution.py
-# VERSION: v1.1.0-EXECUTION-HISTORY
+# VERSION: v1.2.0-EXACT-HOSTED-SCENARIO
 # AUTHORITY BOUNDARY: Exact independent approval and separately enrolled execution App.
 # TENANT POSTURE: Exact project, tenant, repository and immutable target.
 # FAIL-CLOSED POSTURE: Unknown dispatch never automatically repeated; provider success never implies production health.

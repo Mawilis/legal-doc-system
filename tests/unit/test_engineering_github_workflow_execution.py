@@ -1,12 +1,13 @@
 """Governed hosted execution boundary certificate.
 TITLE: WILSY OS Engineering Workflow Execution Tests
-VERSION: v1.0.0-EXACT-WORKFLOW-EXECUTION-CERT
+VERSION: v1.1.0-EXACT-HOSTED-SCENARIO-CERT
 AUTHORITY: Synthetic unit tests only.
 EPITOME: Test enrollment isolation, exact target dispatch, single-use approval and readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_github_workflow_execution.py
 COLLABORATION / OWNERSHIP: Engineering provider and Projects.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.0.0-EXACT-WORKFLOW-EXECUTION-CERT verifies provider, target, claim and unknown-state isolation.
+CHANGELOG: v1.1.0-EXACT-HOSTED-SCENARIO-CERT verifies named scenario enrollment and command fingerprint binding.
+HISTORICAL CHANGELOG: v1.0.0-EXACT-WORKFLOW-EXECUTION-CERT verifies provider, target, claim and unknown-state isolation.
 COMPLIANCE: AGENTS.md; POPIA section 19.
 SECURITY / PRIVACY POSTURE: Mock HTTP and collection only; no live credentials.
 TENANT BOUNDARY: Synthetic exact tenant/project/repository.
@@ -32,7 +33,7 @@ SHA="c"*40
 TARGET={**{key:BINDING[key] for key in ("tenant_id","project_id","record_id","revision","repository_id")},
         "operation":"CI","workflow_id":9,"workflow_path":".github/workflows/ci.yml",
         "tag":"wilsy-execution-"+SHA,"head_sha":SHA,"environment":None,"artifact_digest":None,
-        "hosted_execution_authorized":True,"protected_ref_certified":True}
+        "hosted_execution_authorized":True,"protected_ref_certified":True,"scenario":None}
 SESSION=object()
 APPROVAL="par-"+"d"*48
 
@@ -78,6 +79,16 @@ def test_exact_enrollment_and_independent_approval_binding(monkeypatch):
         enroll(monkeypatch,[{**TARGET,"protected_ref_certified":False}])
     with pytest.raises(HTTPException):
         enroll(monkeypatch,[{**TARGET,"operation":"DEPLOY"}])
+
+
+def test_hosted_scenario_is_part_of_exact_approval(monkeypatch):
+    first=enroll(monkeypatch,[{**TARGET,"operation":"SCENARIO","scenario":"pos-operations"}])[0]
+    second=enroll(monkeypatch,[{**TARGET,"operation":"SCENARIO","scenario":"projects-delivery"}])[0]
+    assert first["target_fingerprint"]!=second["target_fingerprint"]
+    with pytest.raises(HTTPException):
+        enroll(monkeypatch,[{**TARGET,"operation":"SCENARIO","scenario":"../shell"}])
+    with pytest.raises(HTTPException):
+        enroll(monkeypatch,[{**TARGET,"operation":"SCENARIO"}])
 
 
 def test_dispatch_exact_workflow_and_tag_then_read_only_observation(monkeypatch):
@@ -142,7 +153,7 @@ def test_one_approval_claim_and_uncertain_outcome_are_never_redispatched(monkeyp
 
 
 # ARTIFACT: tests/unit/test_engineering_github_workflow_execution.py
-# VERSION: v1.0.0-EXACT-WORKFLOW-EXECUTION-CERT
+# VERSION: v1.1.0-EXACT-HOSTED-SCENARIO-CERT
 # AUTHORITY BOUNDARY: Synthetic mocks only.
 # TENANT POSTURE: Exact synthetic tenant/project.
 # FAIL-CLOSED POSTURE: Changed target, cross-tenant and reused approval denied.
