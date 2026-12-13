@@ -1,12 +1,13 @@
 """Explicitly enrolled GitHub workflow execution and durable admission.
 TITLE: WILSY OS Governed Engineering Workflow Execution
-VERSION: v1.0.0-EXACT-WORKFLOW-ADMISSION
+VERSION: v1.1.0-EXECUTION-HISTORY
 AUTHORITY: Current EOS Projects approval and independently provisioned provider binding.
 EPITOME: Pin exact workflow, tag, commit, operation and artifact; claim one dispatch per approval.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/github_workflow_execution.py
 COLLABORATION / OWNERSHIP: EOS Engineering, Projects and tenant GitHub App enrollment.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.0.0-EXACT-WORKFLOW-ADMISSION introduces bounded hosted dispatch, durable single-use claims and separate run observation.
+CHANGELOG: v1.1.0-EXECUTION-HISTORY adds scoped durable history and verifies lightweight tag object identity without relying on provider URL formatting.
+HISTORICAL CHANGELOG: v1.0.0-EXACT-WORKFLOW-ADMISSION introduces bounded hosted dispatch, durable single-use claims and separate run observation.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No arbitrary commands, redirects, user tokens or raw provider responses.
 TENANT BOUNDARY: Exact tenant/project/repository revision and immutable provider identity.
@@ -185,7 +186,9 @@ def dispatch(record: dict[str,Any], target: dict[str,Any], command_id: str) -> i
         if not isinstance(workflow,dict) or workflow.get("id")!=target["workflow_id"] or workflow.get("path")!=target["workflow_path"] or workflow.get("state")!="active":
             raise _error("ENGINEERING_EXECUTION_WORKFLOW_UNVERIFIED")
         tag=_request(client,"GET",root+"/git/ref/tags/"+target["tag"],token,deadline)
-        if not isinstance(tag,dict) or tag.get("ref")!="refs/tags/"+target["tag"] or tag.get("object")!={"type":"commit","sha":target["head_sha"],"url":github._HOST+root+"/git/commits/"+target["head_sha"]}:
+        if (not isinstance(tag,dict) or tag.get("ref")!="refs/tags/"+target["tag"]
+            or not isinstance(tag.get("object"),dict) or tag["object"].get("type")!="commit"
+            or tag["object"].get("sha")!=target["head_sha"]):
             raise _error("ENGINEERING_EXECUTION_REF_UNVERIFIED")
         inputs={"wilsy_command_id":command_id,"expected_sha":target["head_sha"]}
         if target["operation"] in ("DEPLOY","ROLLBACK"):
@@ -234,6 +237,13 @@ def read_command(collection: Any,*,tenant: str,project: str,command_id: str,sess
     return value
 
 
+def list_commands(collection: Any,*,tenant: str,project: str,record_id: str,session: Any) -> list[dict[str,Any]]:
+    rows=collection.find({"tenant_id":tenant,"project_id":project,"doc_kind":"WORKFLOW_COMMAND",
+                          "record.target.record_id":record_id},session=session).sort("record.created_at",-1).limit(20)
+    return [read_command(collection,tenant=tenant,project=project,command_id=row["_id"],session=session)
+            for row in rows]
+
+
 def claim(collection: Any,*,tenant: str,project: str,actor: str,approval_id: str,
           approval_fingerprint: str,task_id: str,target: dict[str,Any],session: Any) -> tuple[dict[str,Any],bool]:
     """One durable dispatch claim per approval, irrespective of client retry key."""
@@ -272,7 +282,7 @@ def finish(collection: Any,*,tenant: str,project: str,command_id: str,run_id: in
 
 
 # ARTIFACT: tools/eos/engineering/github_workflow_execution.py
-# VERSION: v1.0.0-EXACT-WORKFLOW-ADMISSION
+# VERSION: v1.1.0-EXECUTION-HISTORY
 # AUTHORITY BOUNDARY: Exact independent approval and separately enrolled execution App.
 # TENANT POSTURE: Exact project, tenant, repository and immutable target.
 # FAIL-CLOSED POSTURE: Unknown dispatch never automatically repeated; provider success never implies production health.

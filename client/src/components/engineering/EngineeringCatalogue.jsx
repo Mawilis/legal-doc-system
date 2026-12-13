@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS project Engineering catalogue editor
- * VERSION: v1.1.0-GITHUB-PROVIDER-READ
+ * VERSION: v1.2.0-GOVERNED-WORKFLOW-ENTRY
  * AUTHORITY: Existing EOS project catalogue, current IAM and immutable revision readback.
  * EPITOME: Create and revise typed Engineering definitions within the selected tenant project.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/EngineeringCatalogue.jsx
  * COLLABORATION / OWNERSHIP: Tenant Engineering and EOS Projects.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.1.0-GITHUB-PROVIDER-READ adds explicit live repository and CI observation for enrolled records without allowing execution.
+ * CHANGELOG: v1.2.0-GOVERNED-WORKFLOW-ENTRY mounts explicit exact-target execution and source approval preparation for owner capacity.
+ * HISTORICAL CHANGELOG: v1.1.0-GITHUB-PROVIDER-READ adds explicit live repository and CI observation for enrolled records without allowing execution.
  * HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-CATALOGUE-EDITOR adds source-bound catalogue read, create, revision and archive.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: References are descriptive; no secret capture or remote execution.
@@ -16,6 +17,7 @@
  */
 import React,{useEffect,useRef,useState} from 'react';
 import api from '../../services/api.js';
+import EngineeringWorkflowExecution from './EngineeringWorkflowExecution.jsx';
 
 const KINDS={SERVICE:'Service',ENVIRONMENT:'Environment',REPOSITORY:'Repository',PIPELINE:'Pipeline',RUNBOOK:'Runbook'};
 const ID=/^ecr-[a-f0-9]{48}$/;
@@ -46,6 +48,8 @@ export default function EngineeringCatalogue({tenantId,principalId,projectId,own
   const [filter,setFilter]=useState(''),[showArchived,setShowArchived]=useState(false);
   const [busy,setBusy]=useState(false),[outcome,setOutcome]=useState(null),[refresh,setRefresh]=useState(0);
   const [provider,setProvider]=useState(null);
+  const [executionRecord,setExecutionRecord]=useState(null);
+  const [executionBusy,setExecutionBusy]=useState(false);
   const providerRequest=useRef(null);
   const pending=useRef(null),inflight=useRef(false),alive=useRef(true);
   const headers={'X-Tenant-ID':tenantId};
@@ -53,10 +57,10 @@ export default function EngineeringCatalogue({tenantId,principalId,projectId,own
   const identity=JSON.stringify([tenantId,principalId,projectId,owner]);
   const current=useRef(identity);current.current=identity;
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
-  useEffect(()=>{onBlocked?.(busy||Boolean(pending.current));return()=>onBlocked?.(false);},[busy,outcome,onBlocked]);
+  useEffect(()=>{onBlocked?.(busy||Boolean(pending.current)||executionBusy);return()=>onBlocked?.(false);},[busy,outcome,onBlocked,executionBusy]);
   useEffect(()=>{
     const controller=new AbortController();
-    setRows(null);setError('');setProvider(null);providerRequest.current?.abort();
+    setRows(null);setError('');setProvider(null);setExecutionRecord(null);providerRequest.current?.abort();
     api.get(root,{headers,forceNetworkRetry:true,signal:controller.signal}).then(({data})=>{
       if(controller.signal.aborted)return;
       assertScope(data,'WILSY-PROJECT-ENGINEERING-CATALOGUE/V1',tenantId,principalId,projectId);
@@ -121,7 +125,7 @@ export default function EngineeringCatalogue({tenantId,principalId,projectId,own
       inflight.current=false;if(alive.current)setBusy(false);
     }
   }
-  const blocked=busy||Boolean(pending.current);
+  const blocked=busy||Boolean(pending.current)||executionBusy;
   const filtered=rows?.filter(row=>(!filter||row.kind===filter)&&(showArchived||row.state!=='ARCHIVED'));
   return <section aria-label="Engineering service and asset catalogue" className="grid gap-2">
     <h3 className="text-sm font-bold">Service & asset catalogue</h3>
@@ -155,8 +159,10 @@ export default function EngineeringCatalogue({tenantId,principalId,projectId,own
         <div className="flex flex-wrap gap-2">
           {owner&&allowed&&row.state==='ACTIVE'&&<button type="button" className={button} disabled={blocked||Boolean(draft)} onClick={()=>edit(row)}>Revise {row.name}</button>}
           {row.kind==='REPOSITORY'&&row.state==='ACTIVE'&&<button type="button" className={button} disabled={blocked||provider?.state==='loading'} onClick={()=>void inspectRepository(row)}>Inspect repository & CI</button>}
+          {owner&&allowed&&row.kind==='REPOSITORY'&&row.state==='ACTIVE'&&<button type="button" className={button} disabled={blocked} onClick={()=>setExecutionRecord(value=>value===row.record_id?null:row.record_id)}>Governed workflow execution</button>}
           {row.related_task_id&&<button type="button" className={button} disabled={blocked} onClick={()=>onOpenTask?.(projectId,row.related_task_id)}>Open related work</button>}
         </div>
+        {executionRecord===row.record_id&&owner&&allowed&&<EngineeringWorkflowExecution key={row.record_id+':'+row.revision} {...{tenantId,principalId,projectId}} record={row} onBusy={setExecutionBusy} onOpenTask={onOpenTask}/>}
         {provider?.id===row.record_id&&provider.revision===row.revision&&<div className="grid gap-1 py-2 text-xs">
           {provider.state==='loading'?<p role="status" data-tenant-eng-state="progress">Checking enrolled GitHub source…</p>:provider.state==='failed'?<p role="alert" data-tenant-eng-state="danger">{provider.message}</p>:<>
             <p data-tenant-eng-state="success">Repository source observed: {provider.value.repository}</p>
@@ -171,7 +177,7 @@ export default function EngineeringCatalogue({tenantId,principalId,projectId,own
   </section>;
 }
 /* ARTIFACT: client/src/components/engineering/EngineeringCatalogue.jsx
- * VERSION: v1.1.0-GITHUB-PROVIDER-READ
+ * VERSION: v1.2.0-GOVERNED-WORKFLOW-ENTRY
  * AUTHORITY BOUNDARY: EOS catalogue and current project IAM.
  * TENANT POSTURE: Exact tenant, principal and project.
  * FAIL-CLOSED POSTURE: Save success requires immutable revision readback.
