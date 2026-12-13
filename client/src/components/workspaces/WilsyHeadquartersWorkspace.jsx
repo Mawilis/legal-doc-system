@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE
- * CHANGELOG: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE mounts platform-wide verification above the HR-specific persistent practice, preserving tenant-only work and incident routing.
+ * VERSION: v4.60.0-TENANT-ENGINEERING-WORK
+ * CHANGELOG: v4.60.0-TENANT-ENGINEERING-WORK mounts real tenant-scoped Engineering task intake and runbook notes on the canonical Projects source.
+ * HISTORICAL CHANGELOG: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE mounts platform-wide verification above the HR-specific persistent practice, preserving tenant-only work and incident routing.
  * HISTORICAL CHANGELOG: v4.58.0-ENGINEERING-DAILY-WORK-FIRST places source-owned assigned work ahead of the internal HR lab, and links authorized account-security reporting without granting responder rights.
  * HISTORICAL CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
@@ -266,6 +267,7 @@ import {
 import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
+ import TenantEngineeringWork from '../engineering/TenantEngineeringWork.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
 import WilsySystemFooter from '../chrome/WilsySystemFooter.jsx';
 import { unifiedMyWorkSourceLabel } from '../../services/unifiedMyWorkProjection.js';
@@ -2056,6 +2058,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   </p>}
                   <p style={{fontSize:12,margin:0,color:'#475569'}}>Task completion is source-owned. Deployment is not implied by work acceptance.</p>
                 </section>
+                {workScope && <TenantEngineeringWork key={workScope} tenantId={workTenantId} principalId={authUser.id}
+                  owner={operatingCapacity==='tenant_owner'}
+                  onOpenProject={projectId=>navigate({pathname:'/headquarters',search:'?section=projects&project='+encodeURIComponent(projectId)+(operatingCapacity==='tenant_owner'?'':'&view=assigned')})}
+                  onOpenTask={(projectId,taskId)=>navigate({pathname:'/headquarters',search:'?section=projects&project='+encodeURIComponent(projectId)+'&task='+encodeURIComponent(taskId)+(operatingCapacity==='tenant_owner'?'':'&view=assigned')})}/>}
                 {platformOwnerWorkspace && <FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents />}
                 <section aria-label="Engineering incident handoff" style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
                   <div>
@@ -2764,7 +2770,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE
+ * VERSION: v4.60.0-TENANT-ENGINEERING-WORK
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
