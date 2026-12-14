@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.12.1-EXACT-SOURCE-RECOVERY-GUIDANCE
+ * VERSION: v1.13.0-EXPLICIT-REFRESH-FEEDBACK
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.12.1-EXACT-SOURCE-RECOVERY-GUIDANCE distinguishes an uncommitted-source startup denial from an already active practice session; business data and readiness remain source-owned.
+ * CHANGELOG: v1.13.0-EXPLICIT-REFRESH-FEEDBACK gives manual refresh accessible pending, successful readback and error feedback; prevents overlapping reads.
+ * HISTORICAL CHANGELOG: v1.12.1-EXACT-SOURCE-RECOVERY-GUIDANCE distinguishes an uncommitted-source startup denial from an already active practice session; business data and readiness remain source-owned.
  * HISTORICAL CHANGELOG: v1.12.0-COMPACT-PRACTICE-CONTROLS uses sentence-case runtime labels, consistent controls and collapses secondary custody and source detail without altering EOS commands.
  * HISTORICAL CHANGELOG: v1.11.0-FOCUSED-SOURCE-READS reads only the selected verification or practice area on entry, while active job and session reconciliation continues independently of visible area.
  * HISTORICAL CHANGELOG: v1.10.0-PUBLIC-GIT-OBSERVATION adds explicit authenticated Git checkout and public exact-head CI observation, with independent local and remote states.
@@ -103,6 +104,10 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [available,setAvailable] = useState(false);
+  const [testRefresh,setTestRefresh] = useState('idle');
+  const [companyRefresh,setCompanyRefresh] = useState('idle');
+  const testRefreshLock = useRef(false);
+  const companyRefreshLock = useRef(false);
   const [practice,setPractice] = useState({status:'CHECKING'});
   const [practiceProfile,setPracticeProfile] = useState('restored');
   const [practiceRole,setPracticeRole] = useState('hr_manager');
@@ -144,7 +149,10 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
     }finally{if(!controller.signal.aborted)setGitBusy(false);}
   }
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (manual=false) => {
+    if(testRefreshLock.current)return;
+    testRefreshLock.current=true;
+    if(manual===true)setTestRefresh('loading');
     try {
       const { data } = await api.get(ROOT);
       if (!data || !Array.isArray(data.catalog) || !data.job ||
@@ -154,6 +162,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
       setHistory(data.history_state==='AVAILABLE' && Array.isArray(data.history) ? data.history : null);
       setAvailable(true);
       setError('');
+      if(manual===true)setTestRefresh('success');
     } catch (failure) {
       setAvailable(false);
       setJob(initial);
@@ -165,10 +174,14 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
         : status === 403
           ? 'EOS did not authorize this Founder for Engineering test execution.'
           : 'Engineering test evidence source is unavailable.');
-    }
+      if(manual===true)setTestRefresh('failed');
+    }finally{testRefreshLock.current=false;}
   }, [ROOT]);
 
-  const refreshPractice = useCallback(async () => {
+  const refreshPractice = useCallback(async (manual=false) => {
+    if(companyRefreshLock.current)return;
+    companyRefreshLock.current=true;
+    if(manual===true)setCompanyRefresh('loading');
     try {
       const {data} = await api.get(COMPANY);
       if (data?.production_certified !== false || !PRACTICE_STATES.has(data.status)) {
@@ -177,6 +190,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
       setPractice(data);
       if (data.status !== 'READY') setPracticeSession(null);
       setPracticeError(practiceFailure(data));
+      if(manual===true)setCompanyRefresh('success');
     } catch(failure) {
       setPractice({status:'UNAVAILABLE'});
       setPracticeSession(null);
@@ -219,8 +233,8 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
                 : 'Transport unavailable · Check Vite on localhost:5173 can reach EOS on 127.0.0.1:9095. This is not an HR lifecycle failure.';
       setPracticeError([reason, sourceCause, publicCode ? 'EOS code: '+publicCode : '',
         detail ? 'EOS detail: '+detail : ''].filter(Boolean).join(' · '));
-
-    }
+      if(manual===true)setCompanyRefresh('failed');
+    }finally{companyRefreshLock.current=false;}
   }, []);
   useEffect(() => {
     if(area==='all'||area==='verification')refresh();
@@ -328,7 +342,8 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
                 {catalog.map(item=><option key={item.id} value={item.id}>{item.label}{allComponents&&item.kind!=='SOURCE'?' · '+item.kind:''}</option>)}
               </select>
             </label>
-            <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
+            <button type="button" data-engineering-hr-action="true" style={button} onClick={()=>refresh(true)} disabled={testRefresh==='loading'} aria-busy={testRefresh==='loading'}>{testRefresh==='loading'?'Refreshing tests…':'Refresh tests'}</button>
+            {testRefresh!=='idle'&&<span role="status" style={{...neutral,color:testRefresh==='success'?'#166534':testRefresh==='failed'?'#991b1b':'#334155'}}>{testRefresh==='loading'?'Reading test evidence…':testRefresh==='success'?'Test evidence refreshed':'Refresh failed'}</span>}
             <button type="button" data-engineering-hr-action="true"
               style={{...button,background:'#173f75',color:'#fff',
                 opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
@@ -416,7 +431,8 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
         </div>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
           <button type="button" data-engineering-hr-action="true" style={button}
-            onClick={refreshPractice}>Refresh company</button>
+            onClick={()=>refreshPractice(true)} disabled={companyRefresh==='loading'} aria-busy={companyRefresh==='loading'}>{companyRefresh==='loading'?'Refreshing company…':'Refresh company'}</button>
+          {companyRefresh!=='idle'&&<span role="status" style={{...neutral,color:companyRefresh==='success'?'#166534':companyRefresh==='failed'?'#991b1b':'#334155'}}>{companyRefresh==='loading'?'Reading company state…':companyRefresh==='success'?'Company state refreshed':'Refresh failed'}</span>}
           {(practice.status==='READY'||practice.status==='STARTING'||practice.can_stop)?
             <button type="button" data-engineering-hr-action="true" style={button}
               onClick={stopPractice} disabled={practiceBusy}>End test business</button>:
@@ -485,7 +501,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.12.1-EXACT-SOURCE-RECOVERY-GUIDANCE
+ * VERSION: v1.13.0-EXPLICIT-REFRESH-FEEDBACK
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.
