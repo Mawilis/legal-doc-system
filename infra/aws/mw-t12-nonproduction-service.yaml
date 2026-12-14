@@ -1,0 +1,99 @@
+# TITLE: MW-T12 governed nonproduction ECS service
+# VERSION: v1.0.0-NONPRODUCTION-SERVICE-SCHEDULER
+# AUTHORITY: WILSY OS Core Governance; existing MW-T12 independent activation gate.
+# EPITOME: Define the missing Fargate service on the existing closed foundation.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/mw-t12-nonproduction-service.yaml
+# COLLABORATION / OWNERSHIP: MW-T12 Engineering, existing ECR/task admission and recovery verifier.
+# CERTIFICATION / UPDATE DATE: 2026-12-14
+# CHANGELOG: v1.0.0-NONPRODUCTION-SERVICE-SCHEDULER adds a separate zero-task-by-default service with circuit breaker and exact task ARN.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Reuse the closed foundation network; no ingress, secrets, IAM grants or new network resources.
+# TENANT BOUNDARY: Dedicated synthetic nonproduction only; never a production task or tenant.
+# AUTHORITY BOUNDARY: Reviewed activation and independent isolation, cost and recovery proof required outside this template.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively; default desired count zero.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  MW-T12 separate Fargate service scheduler. Defaults to zero tasks. Uses
+  existing approved nonproduction task definition, closed security group and
+  public-egress subnets. No load balancer, ingress, NAT, roles or secrets.
+  Do not activate until exact image, storage, security, cost and recovery
+  admission have been independently verified.
+Parameters:
+  TaskDefinitionArn:
+    Type: String
+    AllowedPattern: '^arn:aws:ecs:af-south-1:121014832643:task-definition/wilsy-mwt12-eos-nonproduction:[1-9][0-9]*$'
+    Description: Existing approved immutable nonproduction task-definition revision.
+  ClosedSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Exact closed group from wilsy-mwt12-nonproduction-foundation; verify no ingress.
+  ReviewedSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Existing reviewed MW-T12 subnets; no implicit network discovery.
+  DesiredTaskCount:
+    Type: Number
+    Default: 0
+    AllowedValues: [0, 1]
+    Description: Zero until separately approved bounded compute activation.
+  ActivationReview:
+    Type: String
+    Default: 'not-approved'
+    AllowedValues: ['not-approved', 'independently-approved']
+    Description: Operator assertion only; not a substitute for the MW-T12 evidence and cost gate.
+Rules:
+  ExactAccountAndRegion:
+    Assertions:
+      - Assert: !Equals [!Ref AWS::AccountId, '121014832643']
+        AssertDescription: Dedicated WILSY account only.
+      - Assert: !Equals [!Ref AWS::Region, 'af-south-1']
+        AssertDescription: Cape Town nonproduction region only.
+  ActivationRequiresReview:
+    RuleCondition: !Equals [!Ref DesiredTaskCount, '1']
+    Assertions:
+      - Assert: !Equals [!Ref ActivationReview, 'independently-approved']
+        AssertDescription: Complete independent activation admission before enabling one task.
+Resources:
+  EosNonproductionService:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: wilsy-mwt12-eos-nonproduction
+      Cluster: !Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:cluster/wilsy-mwt12-nonproduction'
+      TaskDefinition: !Ref TaskDefinitionArn
+      DesiredCount: !Ref DesiredTaskCount
+      LaunchType: FARGATE
+      PlatformVersion: '1.4.0'
+      SchedulingStrategy: REPLICA
+      DeploymentController:
+        Type: ECS
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      EnableExecuteCommand: false
+      EnableECSManagedTags: true
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          SecurityGroups:
+            - !Ref ClosedSecurityGroupId
+          Subnets: !Ref ReviewedSubnetIds
+      Tags:
+        - Key: Environment
+          Value: nonproduction
+        - Key: Project
+          Value: MW-T12
+Outputs:
+  ServiceArn:
+    Value: !Ref EosNonproductionService
+  DesiredTaskCount:
+    Value: !Ref DesiredTaskCount
+  ReleaseCertification:
+    Value: NOT_CERTIFIED
+# ARTIFACT: infra/aws/mw-t12-nonproduction-service.yaml
+# VERSION: v1.0.0-NONPRODUCTION-SERVICE-SCHEDULER
+# AUTHORITY BOUNDARY: Separate service definition; external approval and evidence mandatory before compute.
+# TENANT POSTURE: Dedicated synthetic nonproduction only.
+# FAIL-CLOSED POSTURE: Zero default; exact account, region and task family; no production certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
