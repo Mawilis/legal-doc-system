@@ -1,9 +1,10 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
- * CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT matches the source-owned in-progress action's full accessible task-specific name before asserting the real milestone acceptance editor and EOS child persistence.
- * CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT verifies tenant-neutral wording in the source-owned milestone acceptance editor.
+ * CHANGELOG: v2.87.3-CALENDAR-CORRECT-DUE-CERT verifies persisted task date and calendar-correct overdue label after editing, rather than assuming a fixed future date.
+ * HISTORICAL CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT matches the source-owned in-progress action's full accessible task-specific name before asserting the real milestone acceptance editor and EOS child persistence.
+ * HISTORICAL CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT verifies tenant-neutral wording in the source-owned milestone acceptance editor.
  * CHANGELOG: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT verifies milestone acceptance creates a real EOS child with locked parent, required evidence conditions, compact first-step UX and immutable command readback.
- * VERSION: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT
+ * VERSION: v2.87.3-CALENDAR-CORRECT-DUE-CERT
  * CHANGELOG: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT checks the normal unselected Projects H1 explicitly has WebKit dark text fill and nonzero opacity, plus original selection contrast.
  * HISTORICAL CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
  * HISTORICAL CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
@@ -1403,7 +1404,12 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     revisedRow.focus();
     fireEvent.keyDown(revisedRow, { key: 'Enter' });
     const reopened = screen.getByRole('dialog', { name: 'Work details: Updated task handoff' });
-    expect(within(reopened).getByText('Due 2026-12-11')).toBeVisible();
+    // The persisted date is fixed evidence; its display status depends on the
+    // actual calendar day. Verify the date and the truthful status separately.
+    const today = new Date();
+    const todayISO = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
+    const expectedDueLabel = todayISO > '2026-12-11' ? 'Overdue · 2026-12-11' : 'Due 2026-12-11';
+    expect(within(reopened).getByText(expectedDueLabel)).toBeVisible();
     expect(persisted.status).toBe('planned');
   });
 
@@ -3147,7 +3153,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
 
 /*
  * ARTIFACT: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT
+ * VERSION: v2.87.3-CALENDAR-CORRECT-DUE-CERT
  * AUTHORITY BOUNDARY: Synthetic client transport only; EOS remains authoritative.
  * TENANT POSTURE: Tests validate synthetic exact tenant/principal scope; live isolation is not claimed.
  * FAIL-CLOSED POSTURE: Uncertainty and denial cannot create client-side business truth.
