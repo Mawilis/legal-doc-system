@@ -1,6 +1,7 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION
-CHANGELOG: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION admits only source-authorized, exact-tenant, current-owner Customer Success case work and revision into personal queue; no generalized CRM authority or case completion claim.
+VERSION: v1.26.0-PROJECT-DEPARTMENT-PROJECTION
+CHANGELOG: v1.26.0-PROJECT-DEPARTMENT-PROJECTION carries validated active department metadata only from admitted Projects rows; separate from work purpose and command authority.
+HISTORICAL CHANGELOG: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION admits only source-authorized, exact-tenant, current-owner Customer Success case work and revision into personal queue; no generalized CRM authority or case completion claim.
 HISTORICAL CHANGELOG: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD required exact positive assignment revision on delegated module work.
 HISTORICAL CHANGELOG: v1.24.0-P0-MODULE-CURRENT-ASSIGNEE-PROJECTION initializes Projects-only dependency projections to None for all other source rows; preserves the exact Projects source evidence denial and eliminates unbound optional values under Pyright.
 HISTORICAL CHANGELOG: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY rejects any CRM queue row whose source-owned principal differs from the authenticated My Work user, as a second independent boundary after source filtering; source IAM and CRM operations remain unchanged.
@@ -18,7 +19,7 @@ EPITOME: Deterministically compose independently admitted EOS source work while
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workspaces/service/unified_my_work_projection.py
 COLLABORATION / OWNERSHIP: unified_my_work_router admits Legal, Operations,
                            Intelligence, CRM and HR through their own authorities.
-CERTIFICATION / UPDATE DATE: 2026-12-03.
+CERTIFICATION / UPDATE DATE: 2026-12-14.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION
          projects only source-attested Projects readiness and predecessor
          counts; no new command permission or cross-task visibility.
@@ -66,7 +67,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION"
+VERSION = "v1.26.0-PROJECT-DEPARTMENT-PROJECTION"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "CUSTOMER_SUCCESS", "HR", "PROJECTS")
@@ -314,6 +315,19 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("PROJECTS_SOURCE_ITEM_INVALID")
+            department = raw.get("project_department")
+            if department is not None and (
+                source != "PROJECTS" or not isinstance(department, Mapping)
+                or set(department) != {"department_id", "name", "revision", "status"}
+                or not isinstance(department.get("department_id"), str)
+                or not re.fullmatch(r"dept-[0-9a-f]{32}", department["department_id"])
+                or not isinstance(department.get("name"), str)
+                or not 2 <= len(department["name"]) <= 100
+                or department["name"] != department["name"].strip()
+                or type(department.get("revision")) is not int or department["revision"] < 1
+                or department.get("status") != "ACTIVE"
+            ):
+                raise UnifiedMyWorkProjectionError("PROJECT_DEPARTMENT_EVIDENCE_INVALID")
             total = None
             remaining = None
             readiness = None
@@ -377,6 +391,7 @@ def build_unified_my_work(
                 "approval_request_id": raw.get("approval_request_id")
                     if source == "HR" and raw.get("kind") == "APPROVAL" else None,
                 "project_id": raw.get("project_id") if source == "PROJECTS" else None,
+                "project_department": dict(department) if department is not None else None,
                 "due_date": raw.get("due_date") if source == "PROJECTS" else None,
                 "dependency_readiness": readiness if source == "PROJECTS" else None,
                 "dependency_total": total if source == "PROJECTS" else None,
@@ -389,7 +404,7 @@ def build_unified_my_work(
                               "audience", "audience_evidence_ref",
                               "audience_source_revision", "critical_gate",
                               "dependency_readiness", "dependency_total",
-                              "dependency_remaining")
+                              "dependency_remaining", "project_department")
                 if any(previous[field] != candidate[field] for field in comparable):
                     raise UnifiedMyWorkProjectionError("SOURCE_ITEM_DIVERGENCE")
             else:
@@ -444,7 +459,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION
+# VERSION: v1.26.0-PROJECT-DEPARTMENT-PROJECTION
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.
