@@ -1,6 +1,7 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.12.0-AUDITED-DEPARTMENT-CAPABILITY-CERT
-# CHANGELOG: v2.12.0-AUDITED-DEPARTMENT-CAPABILITY-CERT requires department designation source/HTTP/settings tests, authenticated source fixture and exact-head trigger coverage.
+# VERSION: v2.12.1-SHARED-PROJECT-IAM-EXACT-HEAD-GATE
+# CHANGELOG: v2.12.1-SHARED-PROJECT-IAM-EXACT-HEAD-GATE watches shared Projects workspace and authorization dependencies on both push and pull request so cross-workflow corrections receive Engineering exact-head evidence.
+# HISTORICAL CHANGELOG: v2.12.0-AUDITED-DEPARTMENT-CAPABILITY-CERT requires department designation source/HTTP/settings tests, authenticated source fixture and exact-head trigger coverage.
 # HISTORICAL CHANGELOG: v2.11.0-DEPARTMENT-CHANGE-GATE triggers exact-head verification for department attention, aggregate and client contracts and their tests.
 # HISTORICAL CHANGELOG: v2.10.0-ENGINEERING-INFRASTRUCTURE-GATE also watches Engineering infrastructure and hosted workflow source on push and pull request.
 # HISTORICAL CHANGELOG: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE includes all tenant Engineering source changes in exact-head CI triggers, including hosted workflow provider and Projects source.
@@ -95,6 +96,14 @@ on:
       - 'client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx'
       - 'client/src/__tests__/components/hrInterviewContextualCopy.test.js'
       - 'client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx'
+      - 'client/src/__tests__/components/ProjectsWorkspace.test.jsx'
+      - 'client/src/components/workspaces/ProjectsWorkspace.jsx'
+      - 'tools/eos/auth/permission_namespace.py'
+      - 'tools/eos/auth/tenant_authority_policy.py'
+      - 'tools/eos/auth/tenant_authorization.py'
+      - 'tests/unit/test_permission_namespace.py'
+      - 'tests/unit/test_tenant_authority_policy.py'
+      - 'tests/unit/test_tenant_authorization.py'
       - 'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx'
       - 'client/src/components/hr/HrInterviewInvitationStatus.jsx'
       - 'client/src/components/hr/HrInterviewOperationsWorkspace.jsx'
@@ -176,6 +185,14 @@ on:
       - 'client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx'
       - 'client/src/__tests__/components/hrInterviewContextualCopy.test.js'
       - 'client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx'
+      - 'client/src/__tests__/components/ProjectsWorkspace.test.jsx'
+      - 'client/src/components/workspaces/ProjectsWorkspace.jsx'
+      - 'tools/eos/auth/permission_namespace.py'
+      - 'tools/eos/auth/tenant_authority_policy.py'
+      - 'tools/eos/auth/tenant_authorization.py'
+      - 'tests/unit/test_permission_namespace.py'
+      - 'tests/unit/test_tenant_authority_policy.py'
+      - 'tests/unit/test_tenant_authorization.py'
       - 'client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx'
       - 'client/src/components/hr/HrInterviewInvitationStatus.jsx'
       - 'client/src/components/hr/HrInterviewOperationsWorkspace.jsx'
@@ -402,7 +419,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.12.0-AUDITED-DEPARTMENT-CAPABILITY-CERT
+# VERSION: v2.12.1-SHARED-PROJECT-IAM-EXACT-HEAD-GATE
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
