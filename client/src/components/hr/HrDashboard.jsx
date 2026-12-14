@@ -14,10 +14,11 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * CHANGELOG: v4.72.18-COMPACT-DECISION-DENSITY enforces horizontal 54px screening decision choices and native radio geometry against inherited form styles.
- * VERSION: v4.72.18-COMPACT-DECISION-DENSITY
+ * CHANGELOG: v4.72.19-SCREENING-EVIDENCE-SPACING enforces horizontal 54px screening decision choices and native radio geometry against inherited form styles.
+ * CHANGELOG: v4.72.19-SCREENING-EVIDENCE-SPACING guarantees 6px label-to-file and 10px action separation within the shared screening evidence disclosure without changing custody or authorization.
+ * VERSION: v4.72.19-SCREENING-EVIDENCE-SPACING
  * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v4.72.18-COMPACT-DECISION-DENSITY executes readiness hooks before authentication and loading returns.
+ * CHANGELOG: v4.72.19-SCREENING-EVIDENCE-SPACING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
  * HISTORICAL CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
@@ -7869,7 +7870,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningEvidenceHeading strong{color:#173451!important;-webkit-text-fill-color:#173451!important}
           .wilsyScreeningDecision .screeningEvidenceHeading span{color:#92400e!important;-webkit-text-fill-color:#92400e!important}
           .wilsyScreeningDecision .screeningEvidenceHeading span[data-verified=true],.wilsyScreeningDecision .screeningVerified{color:#166534!important;-webkit-text-fill-color:#166534!important}
-          .wilsyScreeningDecision .screeningEvidenceActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+          .wilsyScreeningDecision .screeningEvidence > label{display:grid!important;gap:6px!important;margin:0!important}
+          .wilsyScreeningDecision .screeningEvidence > label > input[type=file]{display:block!important;box-sizing:border-box!important;width:100%!important;margin:0!important}
+          .wilsyScreeningDecision .screeningEvidence > .screeningEvidenceActions{display:flex!important;align-items:center;gap:8px;flex-wrap:wrap;margin-block-start:10px!important;margin-block-end:2px!important}
           .wilsyScreeningDecision .screeningEvidenceActions button{min-height:36px;padding:6px 10px}
           .wilsyScreeningDecision .screeningReason{display:grid;gap:5px}
           .wilsyScreeningDecision .screeningReason textarea{padding:9px 11px;border-radius:8px;min-height:80px;resize:vertical}
@@ -8324,7 +8327,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.18-COMPACT-DECISION-DENSITY
+ * VERSION: v4.72.19-SCREENING-EVIDENCE-SPACING
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
