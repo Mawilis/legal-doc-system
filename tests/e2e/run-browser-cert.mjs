@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.22.0-AUTHENTICATED-ENGINEERING-DEPARTMENT-CERT
+ * VERSION: v1.23.0-CANONICAL-RESTORED-HR-PREFLIGHT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +14,8 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.22.0-AUTHENTICATED-ENGINEERING-DEPARTMENT-CERT provisions explicitly authorized synthetic department scenarios before read-only Engineering browser execution; verifies source fingerprints after the journey and never seeds durable HR.
+ * CHANGELOG: v1.23.0-CANONICAL-RESTORED-HR-PREFLIGHT verifies canonical headcount and candidate reads for both restored actors, exact tenant rows and bounded non-PII diagnostics.
+ * HISTORICAL CHANGELOG: v1.22.0-AUTHENTICATED-ENGINEERING-DEPARTMENT-CERT provisions explicitly authorized synthetic department scenarios before read-only Engineering browser execution; verifies source fingerprints after the journey and never seeds durable HR.
  * HISTORICAL CHANGELOG: v1.21.0-RESTORED-HR-ATTACHMENT uses a separate private state directory for restored practice and exact restored-actor admission instead of a new seed.
  * CHANGELOG: v1.20.0-DURABLE-MANAGED-HR-RESUME retains private fixture state and keys, reissues sessions on resume and never deletes managed HR data; separate ephemeral certification unchanged.
  * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
@@ -746,9 +747,31 @@ try {
   if (!restoredHr) await preflightSystemServices(eosBaseUrl);
   if (restoredHr) {
     const state = JSON.parse(await readFile(statePath, 'utf8'));
-    for (const actor of Object.values(state.actors)) {
-      const response = await fetch(eosBaseUrl + '/api/hr/hiring/requisitions', {headers:{Authorization:'Bearer '+actor.access_token,'X-Tenant-ID':state.tenant_id},signal:AbortSignal.timeout(15000)});
-      if (!response.ok) throw new Error('ENGINEERING_RESTORED_HR_AUTHENTICATED_READ_FAILED:'+response.status);
+    if (state.tenant_id !== 'browser-tenant-4a0dd5530e8f485594164053e534c0df'
+      || !state.actors?.hr_manager || !state.actors?.hr_director
+      || state.actors.hr_manager.principal_id === state.actors.hr_director.principal_id) {
+      throw new Error('ENGINEERING_RESTORED_HR_SCOPE_INVALID');
+    }
+    for (const role of ['hr_manager', 'hr_director']) {
+      const actor = state.actors[role];
+      if (actor.business_role !== 'tenant_' + role || typeof actor.access_token !== 'string') {
+        throw new Error('ENGINEERING_RESTORED_HR_SCOPE_INVALID');
+      }
+      const headers = {Authorization:'Bearer '+actor.access_token,'X-Tenant-ID':state.tenant_id};
+      for (const [label, route] of [
+        ['REQUISITIONS', '/api/hr/headcount-requisitions'],
+        ['CANDIDATES', '/api/hr/hiring/candidates?limit=50&offset=0'],
+      ]) {
+        const response = await fetch(eosBaseUrl + route, {headers,signal:AbortSignal.timeout(15000)});
+        if (!response.ok) throw new Error('ENGINEERING_RESTORED_HR_AUTHENTICATED_READ_FAILED:'+role+':'+label+':'+response.status);
+        const data = await response.json();
+        if (!Array.isArray(data?.items) || data.items.some(item => item?.tenant_id !== state.tenant_id)
+          || (label === 'REQUISITIONS' && (data.schema !== 'WILSY-HEADCOUNT-REQUISITIONS/V1' || data.tenant_id !== state.tenant_id))
+          || (label === 'CANDIDATES' && (!Number.isSafeInteger(data.total) || data.total < data.items.length))) {
+          throw new Error('ENGINEERING_RESTORED_HR_READBACK_INVALID:'+role+':'+label);
+        }
+        console.info('[ENGINEERING-RESTORED-HR-READBACK] role='+role+' source='+label+' count='+data.items.length);
+      }
     }
   }
   const failedPreflights = preflightResults.filter((result) => result.status !== 200);
@@ -1040,7 +1063,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.22.0-AUTHENTICATED-ENGINEERING-DEPARTMENT-CERT
+// VERSION: v1.23.0-CANONICAL-RESTORED-HR-PREFLIGHT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
