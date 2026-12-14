@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.64.0-LAZY-ENGINEERING-WORK-AREAS
- * CHANGELOG: v4.64.0-LAZY-ENGINEERING-WORK-AREAS mounts project and local engineering sources only after explicit navigation, preserves mounted tools within the current authenticated scope and removes eager startup requests from the work landing.
+ * VERSION: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS
+ * CHANGELOG: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS removes nested Engineering framing, simplifies navigation and separates source-attested platform-build assignments from other project work without inferring department ownership.
+ * HISTORICAL CHANGELOG: v4.64.0-LAZY-ENGINEERING-WORK-AREAS mounts project and local engineering sources only after explicit navigation, preserves mounted tools within the current authenticated scope and removes eager startup requests from the work landing.
  * HISTORICAL CHANGELOG: v4.63.0-PLATFORM-GIT-ENTRY supplies exact authenticated Git observation context and stable local-tool navigation controls.
  * HISTORICAL CHANGELOG: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE adds URL-restorable focused work areas, compact source-owned assigned rows, semantic statuses and accurate source handoffs; mounted practice and project editors survive area switches.
  * HISTORICAL CHANGELOG: v4.61.0-ENGINEERING-COLD-WORK-READ independently loads and refreshes the current My Work projection when entering Engineering directly, without requiring prior Headquarters overview navigation.
@@ -1475,6 +1476,9 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   // A retained same-scope snapshot may be useful for retry, but must never
   // masquerade as current action authority during an EOS read failure/refresh.
   const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;
+  const assignedProjectWork = (currentVerifiedWork?.items || []).filter(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser?.id);
+  const platformBuildWork = assignedProjectWork.filter(item=>item.audience==='PLATFORM_BUILD'&&typeof item.audience_evidence_ref==='string'&&item.audience_evidence_ref.trim().length>0&&Number.isInteger(item.audience_source_revision)&&item.audience_source_revision>0);
+  const otherProjectWork = assignedProjectWork.filter(item=>!platformBuildWork.includes(item));
   const currentFounderHeadcountSummary = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
     ? founderHeadcountSummary : null;
   const currentFounderHeadcountState = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
@@ -1677,7 +1681,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
         <div className={applicationOwnsCanvas ? "hq-content hq-content--people-owned" : "hq-content"}>
           {!desktopNavigationOpen && <button type="button" className="hq-navigation-open" aria-label="Open Headquarters navigation" aria-expanded="false" onClick={() => setDesktopNavigationOpen(true)}><Menu size={15}/> Show navigation</button>}
 
-          <div className={(showMyWork || section === 'crm') ? 'hq-subworkspace hq-my-work-owned' : peopleOwnsCanvas ? 'hq-subworkspace hq-people-owned' : section === 'overview' ? '' : 'hq-subworkspace'}>
+          <div className={(showMyWork || section === 'crm') ? 'hq-subworkspace hq-my-work-owned' : peopleOwnsCanvas ? 'hq-subworkspace hq-people-owned' : ['overview','engineering'].includes(section) ? '' : 'hq-subworkspace'}>
           {showMyWork ? (
             <MyWorkWorkspace focusWorkItem={myWorkFocusItem} />
           ) : section === 'overview' && calendarOpen ? (
@@ -2024,7 +2028,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             />
           ) : ['projects', 'engineering'].includes(section) ? (
             <>
-              {section === 'engineering' && <section aria-label="Engineering delivery and verification command" data-hq-engineering-desk="true" className="mb-3" style={{display:'grid',gap:8,background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:10,padding:12}}>
+              {section === 'engineering' && <section aria-label="Engineering delivery and verification command" data-hq-engineering-desk="true" className="mb-3" style={{display:'grid',gap:10,background:'#fff',borderRadius:10,padding:14}}>
                 <style>{`
                   [data-hq-engineering-desk="true"] :is(h1,h2,h3,strong,summary,label) {
                     color:#142b49 !important;-webkit-text-fill-color:#142b49 !important;
@@ -2049,9 +2053,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   [data-hq-engineering-desk="true"] [data-engineering-navigation] button[aria-pressed="true"] {
                     background:#173c70 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border-color:#173c70 !important;
                   }
-                  [data-hq-engineering-desk="true"] [data-engineering-work-row] {
-                    width:100%;border:0 !important;border-bottom:1px solid #e2e8f0 !important;border-radius:0 !important;
+                  [data-hq-engineering-desk="true"] button[data-engineering-work-row] {
+                    width:100%;border:0 !important;border-bottom:1px solid #e2e8f0 !important;border-radius:0 !important;background:transparent !important;
                   }
+                  [data-hq-engineering-desk="true"] button[data-engineering-work-row]:hover {background:#f1f5f9 !important;}
+                  [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] {border:0 !important;padding:0 !important;}
+                  [data-hq-engineering-desk="true"] [data-engineering-navigation] button[aria-pressed="false"] {border-color:transparent !important;background:transparent !important;}
                   [data-hq-engineering-desk="true"] [data-engineering-semantic="success"] {
                     color:#166534 !important;-webkit-text-fill-color:#166534 !important;
                   }
@@ -2072,14 +2079,14 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 `}</style>
                 <header style={{display:'grid',gap:5}}>
                   <h1 style={{fontSize:18,fontWeight:800,margin:0,color:'#142b49'}}>{platformOwnerWorkspace?'Engineering & verification':'Engineering delivery'}</h1>
-                  <p style={{margin:0,fontSize:12,lineHeight:1.4,color:'#334155'}}>{platformOwnerWorkspace?'Daily platform delivery starts with your assigned work. Verification and production release remain separate governed operations.':'Complete your assigned development, change and acceptance tasks. Your tenant role does not grant WILSY internal release authority.'}</p>
+                  
                 </header>
                 <nav aria-label="Engineering work areas" data-engineering-navigation="true" style={{display:'flex',gap:5,flexWrap:'wrap',padding:'3px 0 6px',borderBottom:'1px solid #cbd5e1'}}>
                   {engineeringViews.map(([key,label])=><button key={key} type="button" aria-pressed={engineeringView===key}
                     aria-controls={['verification','practice'].includes(key)?'engineering-area-local':'engineering-area-'+key} onClick={()=>openEngineeringView(key)}>{label}</button>)}
                 </nav>
                 <div id="engineering-area-work" hidden={engineeringView!=='work'}>
-                <section aria-label="Engineering assigned execution" style={{display:'grid',gap:6,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
+                <section aria-label="Engineering assigned execution" style={{display:'grid',gap:8,background:'#fff'}}>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
                     <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Today's assigned Engineering work</h2>
                     <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
@@ -2089,8 +2096,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   </div>
                   {currentVerifiedWork?.sources_included.includes('PROJECTS') ? (
                     <div style={{display:'grid',gap:0}}>
-                      <p style={{fontSize:12,margin:'0 0 5px'}}>Assigned Projects work in your verified queue; departmental classification is not inferred. Open My Work for the full queue.</p>
-                      {currentVerifiedWork.items.filter(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser.id).slice(0,8).map(item=>
+                      <p style={{fontSize:12,margin:'0 0 5px'}}>Verified platform-build assignments ({platformBuildWork.length}). Department ownership is not established by this classification.</p>
+                      {platformBuildWork.slice(0,8).map(item=>
                         <button type="button" key={item.source_key} onClick={()=>openGovernedWork(item)} data-engineering-work-row="true"
                           aria-label={'Open assigned project task '+item.title}
                           style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,textAlign:'left'}}>
@@ -2102,13 +2109,18 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                             {item.status?item.status.replaceAll('_',' ').toLowerCase().replace(/^./,value=>value.toUpperCase()):'Open source'}
                           </span>
                         </button>)}
-                      {!currentVerifiedWork.items.some(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser.id) &&
-                        <p style={{fontSize:13,color:'#334155',margin:0}}>No current PROJECTS tasks assigned to this principal in the verified My Work source. Open Projects to create or assign governed delivery work.</p>}
+                      {platformBuildWork.length===0 && <p style={{fontSize:13,margin:0}}>No verified platform-build assignments in this source.</p>}
+                      {platformBuildWork.length>8&&<button type="button" onClick={()=>openMyWork()}>View remaining assigned work</button>}
+                      {otherProjectWork.length>0&&<details style={{marginTop:8}}><summary style={{fontSize:13,cursor:'pointer'}}>Other Projects assignments ({otherProjectWork.length})</summary>
+                        <p style={{fontSize:12,margin:'4px 0'}}>Operating or unclassified work is not counted as platform-build work.</p>
+                        {otherProjectWork.slice(0,8).map(item=><button type="button" key={item.source_key} data-engineering-work-row="true" onClick={()=>openGovernedWork(item)} style={{display:'flex',justifyContent:'space-between',gap:8,textAlign:'left'}}><strong>{item.title}</strong><span>{item.audience==='OPERATING'?'Operating':'Classification unverified'}</span></button>)}
+                        <button type="button" onClick={()=>openMyWork()}>Open full work queue</button>
+                      </details>}
                     </div>
                   ) : <p role="status" data-engineering-semantic={myWorkError?'danger':'attention'} style={{fontSize:13,color:myWorkError?'#991b1b':'#854d0e',WebkitTextFillColor:myWorkError?'#991b1b':'#854d0e',margin:0}}>
                     {myWorkLoading?'Checking assigned source work…':myWorkError?'Assigned work source unavailable · Retry through My Work.':'Projects assignment source not independently admitted in this session. Do not infer an empty backlog.'}
                   </p>}
-                  <p style={{fontSize:12,margin:0,color:'#475569'}}>Task completion is source-owned. Deployment is not implied by work acceptance.</p>
+                  
                 </section>
                 </div>
                 <div id="engineering-area-delivery" hidden={engineeringView!=='delivery'}>
@@ -2832,7 +2844,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.64.0-LAZY-ENGINEERING-WORK-AREAS
+ * VERSION: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
