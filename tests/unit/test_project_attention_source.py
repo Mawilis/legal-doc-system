@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Exact-Participant Project Daily Attention Certificate
-VERSION: v1.2.1-COMPLETED-PREDECESSOR-CERT
+VERSION: v1.3.0-CURRENT-DEPARTMENT-SOURCE-CERT
 AUTHORITY: Synthetic authenticated-source isolation and projection tests.
 EPITOME: Verify exact principal/tenant queue, current project participation,
          blocked work, revoked visibility and denial of inherited founder IAM.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_project_attention_source.py
 COLLABORATION / OWNERSHIP: project_attention_source, Projects router, My Work.
-CERTIFICATION / UPDATE DATE: 2026-11-18
-CHANGELOG: v1.2.1-COMPLETED-PREDECESSOR-CERT verifies that a
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.3.0-CURRENT-DEPARTMENT-SOURCE-CERT tests active, inactive and changed source department without inferring purpose.
+HISTORICAL CHANGELOG: v1.2.1-COMPLETED-PREDECESSOR-CERT verifies that a
          completed predecessor exits My Work but unlocks its dependent.
 CHANGELOG: v1.2.0-DEPENDENCY-READINESS-SOURCE-CERT tests independent predecessor
          status resolution and fail-closed missing records in the project snapshot.
@@ -90,7 +91,7 @@ def _context(role="PROJECTS_PARTICIPANT_CONTRIBUTOR"):
     )
 
 
-def _wire(monkeypatch, rows, *, active=True, role="CONTRIBUTOR"):
+def _wire(monkeypatch, rows, *, active=True, role="CONTRIBUTOR", department_id=None, department_active=True):
     class _AbsentPurpose:
         def find(self, query, *, session):
             assert session is not None
@@ -115,8 +116,15 @@ def _wire(monkeypatch, rows, *, active=True, role="CONTRIBUTOR"):
         calls.append(project_id)
         if not active:
             raise source.projects.ProjectParticipantNotFound("NOT_FOUND")
-        return object(), Assignments()
+        return SimpleNamespace(department_id=department_id), Assignments()
     monkeypatch.setattr(source.projects, "_require_current_project_participation", participation)
+    def department(database_arg, tenant_id, requested_id, session):
+        assert database_arg is database and tenant_id == TENANT
+        assert requested_id == department_id and session is not None
+        if not department_active:
+            raise HTTPException(status_code=409, detail="PROJECT_DEPARTMENT_NOT_ELIGIBLE")
+        return {"department_id": requested_id, "name": "Engineering", "revision": 2, "status": "ACTIVE"}
+    monkeypatch.setattr(source.projects, "_current_department", department)
     return calls
 
 
@@ -137,6 +145,23 @@ def test_projects_source_includes_delegated_and_blocked_work(monkeypatch):
     assert all(row["revision"] == 1 and row["audience_evidence"] is None
                for row in result["items"])
     assert calls == [PROJECT]  # one authorization per distinct project
+
+
+@pytest.mark.parametrize("active", [True, False])
+def test_department_assignment_is_current_and_separate_from_purpose(monkeypatch, active):
+    task = _task("ptk-" + "b" * 48, "TODO")
+    department = "dept-" + "d" * 32
+    _wire(monkeypatch, [task.to_dict()], department_id=department, department_active=active)
+    result = source.read_project_attention(context=_context(), tenant_id=TENANT, principal_id=PRINCIPAL)
+    row = result["items"][0]
+    assert row["audience_evidence"] is None
+    assert row["project_department"] == (
+        {"department_id": department, "name": "Engineering", "revision": 2, "status": "ACTIVE"}
+        if active else None
+    )
+    _wire(monkeypatch, [task.to_dict()], department_id="dept-" + "e" * 32)
+    changed = source.read_project_attention(context=_context(), tenant_id=TENANT, principal_id=PRINCIPAL)
+    assert changed["items"][0]["project_department"]["department_id"] == "dept-" + "e" * 32
 
 
 def test_verified_predecessor_controls_readiness_without_exposing_identity(monkeypatch):
@@ -229,7 +254,7 @@ def test_corrupt_task_source_denies_complete_queue(monkeypatch):
 
 
 # ARTIFACT: test_project_attention_source.py
-# VERSION: v1.2.1-COMPLETED-PREDECESSOR-CERT
+# VERSION: v1.3.0-CURRENT-DEPARTMENT-SOURCE-CERT
 # AUTHORITY BOUNDARY: synthetic source admission, no live tenant IAM
 # TENANT POSTURE: exact principal and active-project record mandatory
 # FAIL-CLOSED POSTURE: stale, forged, revoked and inherited authority denied
