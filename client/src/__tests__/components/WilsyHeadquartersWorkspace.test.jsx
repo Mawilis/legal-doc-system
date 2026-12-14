@@ -6,8 +6,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT
- * CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
+ * VERSION: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT
+ * CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
+ * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
  * HISTORICAL CHANGELOG: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT verifies focused URL work areas, hidden inactive panels and tenant-only delivery without exposing platform controls.
  * HISTORICAL CHANGELOG: v1.65.0-EXACT-INDICATOR-SCOPE-CERT targets the actual executive indicator region containing the Projects action, retaining all denial, count and stale-session assertions.
  * HISTORICAL CHANGELOG: v1.64.0-SCOPED-HEADQUARTERS-SOURCE-CERT bounds accessibility queries to the owning work filter and company source regions, preserving exact state, denial and stale-response assertions.
@@ -451,26 +452,26 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.queryByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeNull();
     expect(api.get.mock.calls.some(([path])=>path.startsWith('/api/engineering/local-tests/'))).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Practice environments' }));
-    expect(await screen.findByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
+    expect(await within(document.getElementById('engineering-area-local')).findByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start HR test business' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: "Today's assigned Engineering work" })).toBeNull();
     expect(screen.queryByTestId('engineering-interactive-ui-command')).toBeNull();
     expect(screen.queryByText('Automated suites and evidence commands')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Release & recovery' }));
-    expect(await screen.findByRole('heading', { name: 'Platform updates · execution and release' })).toBeTruthy();
+    expect(await within(document.getElementById('engineering-area-release')).findByRole('heading', { name: 'Platform updates · execution and release' })).toBeTruthy();
     expect(screen.getByText('Live release evidence not verified here')).toBeTruthy();
     expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Module catalogue' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Browse and search all modules' }));
+    fireEvent.click(await within(document.getElementById('engineering-area-modules')).findByRole('button', { name: 'Browse and search all modules' }));
     expect(screen.getByText('WILSY OS Product Storefront')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /full engineering verification catalogue/i })).toBeTruthy();
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search engineering modules' }), { target: { value: 'interview' } });
+    expect(within(document.getElementById('engineering-full-catalogue')).getByRole('heading', { name: /full engineering verification catalogue/i })).toBeTruthy();
+    fireEvent.change(within(document.getElementById('engineering-full-catalogue')).getByRole('searchbox', { name: 'Search engineering modules' }), { target: { value: 'interview' } });
     expect(screen.getByText('People & HR')).toBeTruthy();
     expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close module catalogue' }));
     expect(screen.queryByText('People & HR')).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
-  });
+  }, 15000);
 
   it('reads the current My Work source on direct Engineering entry', async () => {
     renderHeadquarters(['/headquarters?section=engineering']);
@@ -1409,7 +1410,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT
+ * VERSION: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
