@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.12.0-COMPACT-PRACTICE-CONTROLS
+ * VERSION: v1.12.1-EXACT-SOURCE-RECOVERY-GUIDANCE
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.12.0-COMPACT-PRACTICE-CONTROLS uses sentence-case runtime labels, consistent controls and collapses secondary custody and source detail without altering EOS commands.
+ * CHANGELOG: v1.12.1-EXACT-SOURCE-RECOVERY-GUIDANCE distinguishes an uncommitted-source startup denial from an already active practice session; business data and readiness remain source-owned.
+ * HISTORICAL CHANGELOG: v1.12.0-COMPACT-PRACTICE-CONTROLS uses sentence-case runtime labels, consistent controls and collapses secondary custody and source detail without altering EOS commands.
  * HISTORICAL CHANGELOG: v1.11.0-FOCUSED-SOURCE-READS reads only the selected verification or practice area on entry, while active job and session reconciliation continues independently of visible area.
  * HISTORICAL CHANGELOG: v1.10.0-PUBLIC-GIT-OBSERVATION adds explicit authenticated Git checkout and public exact-head CI observation, with independent local and remote states.
  * HISTORICAL CHANGELOG: v1.9.0-FOCUSED-PRACTICE-AREAS separates visible verification and practice surfaces without unmounting an active test session or losing its role state.
@@ -273,7 +274,9 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
       setPractice(data);
       setPracticeError(practiceFailure(data));
     } catch(failure){
-      setPracticeError(failure?.response?.status===409
+      setPracticeError(failure?.response?.data?.detail==='ENGINEERING_SOURCE_TRACKED_CHANGES'
+        ?'Source changes are not committed. Finish source verification before restarting; existing HR business data is preserved.'
+        :failure?.response?.status===409
         ?'An HR practice session already exists. Refresh its status.'
         :'EOS did not confirm an isolated HR practice company start.');
     } finally {setPracticeBusy(false);}
@@ -482,7 +485,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.12.0-COMPACT-PRACTICE-CONTROLS
+ * VERSION: v1.12.1-EXACT-SOURCE-RECOVERY-GUIDANCE
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

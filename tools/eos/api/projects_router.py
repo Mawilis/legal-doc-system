@@ -3,7 +3,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 Authenticated tenant Projects lifecycle HTTP authority.
 
 TITLE: WILSY OS Projects HTTP Router
-VERSION: v1.57.0-EXECUTION-APPROVAL-PREPARATION
+VERSION: v1.58.0-AUDITED-ENGINEERING-DEPARTMENT-DESIGNATION
 AUTHORITY: Python EOS canonical tenant IAM, entitlement and Projects registry.
 EPITOME: Exposes one tenant-scoped Projects lifecycle through the existing
          validated domain and caller-transaction-owned registry. Role/entitlement activation is limited to the explicitly authorized Founder
@@ -29,7 +29,8 @@ TRANSACTION BOUNDARY: Router owns each Mongo transaction and passes its exact
                       response follows commit. The registry never opens one.
 FINANCIAL AUTHORITY BOUNDARY: Projects cannot authorize spend, approval,
                               payment, execution or settlement; Kennel EOS only.
-CHANGELOG: v1.57.0-EXECUTION-APPROVAL-PREPARATION exposes exact approval rationale preparation and durable scoped execution history.
+CHANGELOG: v1.58.0-AUDITED-ENGINEERING-DEPARTMENT-DESIGNATION adds explicit active department workspace designation with conjunctive current IAM, revision CAS, durable SHA3-512 audit and read-only command reconciliation.
+HISTORICAL CHANGELOG: v1.57.0-EXECUTION-APPROVAL-PREPARATION exposes exact approval rationale preparation and durable scoped execution history.
 HISTORICAL CHANGELOG: v1.56.0-GOVERNED-WORKFLOW-EXECUTION adds exact approved hosted workflow dispatch, one durable claim per independent review and read-only provider reconciliation outside Mongo transactions.
 HISTORICAL CHANGELOG: v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE adds exact-project incident reports, revisioned remediation and independent evidence-backed resolution through existing project authority.
 HISTORICAL CHANGELOG: v1.54.0-GITHUB-PROVIDER-READ adds current owner and participant read of independently bound GitHub repository observations outside the Mongo transaction, with current source recheck.
@@ -238,6 +239,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 from datetime import date, datetime, timezone
 import hashlib
+import json
 import logging
 import re
 from time import perf_counter
@@ -390,7 +392,7 @@ from tools.eos.saas.projects.project_registry import (
 )
 
 
-VERSION: Final[str] = "v1.57.0-EXECUTION-APPROVAL-PREPARATION"
+VERSION: Final[str] = "v1.58.0-AUDITED-ENGINEERING-DEPARTMENT-DESIGNATION"
 logger = logging.getLogger("WilsyOS.API.Projects")
 
 def _safe_projects_read_trace() -> str:
@@ -1784,7 +1786,7 @@ def _current_department(database: Any, tenant_id: str, department_id: str, sessi
     name = row.get("name")
     if (
         not isinstance(name, str) or not 2 <= len(name) <= 100
-        or name != name.strip() or not isinstance(row.get("revision"), int)
+        or name != name.strip() or type(row.get("revision")) is not int
         or row["revision"] < 1
         or row.get("tenant_id") != tenant_id
         or row.get("department_id") != department_id
@@ -1910,6 +1912,229 @@ def project_assignment_options(
             "source": "EOS_CURRENT_IAM_AND_TENANT_DEPARTMENTS",
         }
     return _transaction(context, read)
+
+
+class EngineeringDepartmentDesignationRequest(BaseModel):
+    """Exact department revision and explicit intent; EOS supplies tenant and actor.
+
+    Profile-write and Projects-create IAM remain conjunctive. This command
+    changes organizational routing only, with no work-purpose or task grants.
+    """
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    expected_revision: int = Field(ge=1)
+    enabled: bool
+
+
+def _department_designation_fingerprint(value: Mapping[str, Any]) -> str:
+    """SHA3-512 of complete canonical designation semantics, excluding Mongo ID."""
+    return hashlib.sha3_512(json.dumps(
+        dict(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    ).encode("utf-8")).hexdigest()
+
+
+def _validated_department_designation_event(
+    event: object, tenant_id: str, *, department_id: str | None = None,
+    principal_id: str | None = None, command_key: str | None = None,
+) -> dict[str, Any]:
+    """Verify complete immutable receipt identity before any source projection.
+
+    Hash equality alone cannot bind tenant, principal or replay intent. Every
+    caller checks the canonical snapshot, outer event and derived command ID;
+    no foreign receipt metadata is returned on contradictory source evidence.
+    """
+    snapshot = event.get("result_snapshot") if isinstance(event, dict) else None
+    if (not isinstance(event, dict) or not isinstance(snapshot, dict)
+        or set(snapshot) != {"schema", "tenant_id", "department_id", "department_revision",
+                             "workspace", "enabled", "actor_principal_id", "recorded_at", "command_id"}
+        or snapshot.get("schema") != "WILSY-DEPARTMENT-WORKSPACE-DESIGNATION/V1"
+        or event.get("event_type") != "OPERATING_WORKSPACE_DESIGNATED"
+        or event.get("tenant_id") != tenant_id or snapshot.get("tenant_id") != tenant_id
+        or not isinstance(snapshot.get("department_id"), str)
+        or not re.fullmatch(r"dept-[0-9a-f]{32}", snapshot["department_id"])
+        or event.get("department_id") != snapshot["department_id"]
+        or (department_id is not None and snapshot["department_id"] != department_id)
+        or snapshot.get("workspace") != "ENGINEERING"
+        or type(snapshot.get("department_revision")) is not int or snapshot["department_revision"] < 1
+        or type(snapshot.get("enabled")) is not bool
+        or not isinstance(snapshot.get("actor_principal_id"), str) or not snapshot["actor_principal_id"]
+        or event.get("actor_principal_id") != snapshot["actor_principal_id"]
+        or (principal_id is not None and snapshot["actor_principal_id"] != principal_id)
+        or not isinstance(snapshot.get("recorded_at"), str)
+        or not isinstance(snapshot.get("command_id"), str) or not snapshot["command_id"]
+        or (command_key is not None and snapshot["command_id"] != command_key)
+        or event.get("result_fingerprint") != _department_designation_fingerprint(snapshot)):
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_EVIDENCE_INVALID")
+    try:
+        recorded_at = datetime.fromisoformat(snapshot["recorded_at"])
+        if (recorded_at.tzinfo is None or event.get("_id") != _department_designation_key(
+                tenant_id, snapshot["actor_principal_id"], snapshot["command_id"])):
+            raise ValueError
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_EVIDENCE_INVALID") from error
+    return snapshot
+
+
+def _verified_department_designation(
+    database: Any, tenant_id: str, department: Mapping[str, Any], session: Any,
+) -> dict[str, Any] | None:
+    """Read current exact-tenant department routing and its immutable evidence.
+
+    The caller first authorizes the project or department configuration read.
+    Every lookup shares its snapshot session. A later department revision makes
+    an old designation ineligible; contradictory/tampered evidence is an outage.
+    No absent designation is inferred from names, purpose or principal status.
+    """
+    if session is None:
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_SESSION_REQUIRED")
+    row = database[_DEPARTMENT_COLLECTION].find_one({
+        "tenant_id": tenant_id, "department_id": department["department_id"],
+    }, session=session)
+    if (row is None or row.get("tenant_id") != tenant_id
+        or row.get("department_id") != department["department_id"]
+        or row.get("status") != "ACTIVE" or row.get("revision") != department["revision"]):
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_SOURCE_CHANGED")
+    event_id = row.get("engineering_designation_event_id")
+    if event_id is None:
+        return None
+    if not isinstance(event_id, str):
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_EVIDENCE_INVALID")
+    event = database[_DEPARTMENT_EVENTS_COLLECTION].find_one({
+        "_id": event_id, "tenant_id": tenant_id, "department_id": department["department_id"],
+        "event_type": "OPERATING_WORKSPACE_DESIGNATED",
+    }, session=session)
+    snapshot = _validated_department_designation_event(event, tenant_id, department_id=department["department_id"])
+    if snapshot["department_revision"] != department["revision"]:
+        return None
+    return {"enabled": snapshot["enabled"], "department_revision": department["revision"],
+            "evidence_ref": event["result_fingerprint"]}
+
+
+def _department_designation_key(tenant_id: str, principal_id: str, key: object) -> str:
+    """Bind an opaque immutable command identity to exact actor and tenant."""
+    if not isinstance(key, str) or not 1 <= len(key) <= 200 or key != key.strip():
+        raise HTTPException(status_code=422, detail="PROJECT_IDEMPOTENCY_KEY_INVALID")
+    return "workspace:" + hashlib.sha3_512(
+        (tenant_id + "\0" + principal_id + "\0" + key).encode("utf-8")
+    ).hexdigest()
+
+
+@router.get("/operating-workspaces/engineering/departments")
+def engineering_department_configuration(
+    response: Response,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    context: TenantAuthorizationContext = Depends(_DEPARTMENT_PROVISION),
+    project_context: TenantAuthorizationContext = Depends(_CREATE),
+) -> dict[str, object]:
+    """Read active canonical choices and optionally reconcile one owned command.
+
+    Both current IAM contexts must identify the same tenant/principal. Paging
+    bounds source work to 100 departments. A command receipt is historical
+    immutable evidence and never overrides current department state. No writes,
+    transaction nesting, IAM grants or financial execution are performed.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    if (context.tenant_id, context.identity.identity_id) != (project_context.tenant_id, project_context.identity.identity_id):
+        raise HTTPException(status_code=403, detail="PROJECT_DEPARTMENT_AUTHORITY_MISMATCH")
+    event_id = _department_designation_key(context.tenant_id, context.identity.identity_id, idempotency_key) if idempotency_key is not None else None
+    def read(_registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        database = kernel_db.get_database()
+        if database is None:
+            raise HTTPException(status_code=503, detail="PROJECT_DEPARTMENT_SOURCE_UNAVAILABLE")
+        rows = list(database[_DEPARTMENT_COLLECTION].find(
+            {"tenant_id": context.tenant_id, "status": "ACTIVE"}, session=session,
+        ).sort("department_id", 1).limit(101))
+        if len(rows) > 100:
+            raise HTTPException(status_code=503, detail="PROJECT_ASSIGNMENT_DIRECTORY_PAGE_REQUIRED")
+        items = []
+        for row in rows:
+            department = _current_department(database, context.tenant_id, row.get("department_id"), session)
+            designation = _verified_department_designation(database, context.tenant_id, department, session)
+            items.append({**department, "designation": designation})
+        receipt = None
+        if event_id:
+            event = database[_DEPARTMENT_EVENTS_COLLECTION].find_one({
+                "_id": event_id, "tenant_id": context.tenant_id,
+                "actor_principal_id": context.identity.identity_id,
+                "event_type": "OPERATING_WORKSPACE_DESIGNATED",
+            }, session=session)
+            if event is not None:
+                snapshot = _validated_department_designation_event(event, context.tenant_id,
+                    principal_id=context.identity.identity_id, command_key=idempotency_key)
+                receipt = {key: snapshot[key] for key in ("department_id", "department_revision", "enabled", "command_id")}
+                receipt["evidence_ref"] = event["result_fingerprint"]
+        return {"schema": "WILSY-ENGINEERING-DEPARTMENT-CONFIGURATION/V1", "tenant_id": context.tenant_id,
+                "principal_id": context.identity.identity_id, "items": items, "receipt": receipt}
+    return _transaction(project_context, read)
+
+
+@router.post("/departments/{department_id}/operating-workspaces/engineering")
+def designate_engineering_department(
+    department_id: str, payload: EngineeringDepartmentDesignationRequest, response: Response,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    context: TenantAuthorizationContext = Depends(_DEPARTMENT_PROVISION),
+    project_context: TenantAuthorizationContext = Depends(_CREATE),
+) -> dict[str, object]:
+    """CAS one active canonical department and immutable audit in one transaction.
+
+    Exact keyed replay returns the original receipt; divergent intent fails.
+    Current profile-write and Projects-create IAM are both required. No Owner
+    label, task filter or designation grants command, employee or fund authority.
+    Commit precedes response; a failed audit write aborts the entire transaction.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    if (context.tenant_id, context.identity.identity_id) != (project_context.tenant_id, project_context.identity.identity_id):
+        raise HTTPException(status_code=403, detail="PROJECT_DEPARTMENT_AUTHORITY_MISMATCH")
+    if not re.fullmatch(r"dept-[0-9a-f]{32}", department_id):
+        raise HTTPException(status_code=422, detail="PROJECT_DEPARTMENT_ID_INVALID")
+    event_id = _department_designation_key(context.tenant_id, context.identity.identity_id, idempotency_key)
+    command = {"tenant_id": context.tenant_id, "department_id": department_id,
+               "actor_principal_id": context.identity.identity_id, **payload.model_dump()}
+    digest = _department_designation_fingerprint(command)
+    def write(_registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        database = kernel_db.get_database()
+        if database is None:
+            raise HTTPException(status_code=503, detail="PROJECT_DEPARTMENT_SOURCE_UNAVAILABLE")
+        events = database[_DEPARTMENT_EVENTS_COLLECTION]
+        previous = events.find_one({"_id": event_id, "tenant_id": context.tenant_id}, session=session)
+        if previous is not None:
+            if previous.get("request_fingerprint") != digest:
+                raise HTTPException(status_code=409, detail="DEPARTMENT_DESIGNATION_DIVERGENT_REPLAY")
+            snapshot = _validated_department_designation_event(previous, context.tenant_id,
+                department_id=department_id, principal_id=context.identity.identity_id, command_key=idempotency_key)
+            return {"schema": "WILSY-DEPARTMENT-WORKSPACE-RESULT/V1", "tenant_id": context.tenant_id,
+                    "principal_id": context.identity.identity_id, "replayed": True,
+                    "department_id": snapshot["department_id"], "department_revision": snapshot["department_revision"],
+                    "enabled": snapshot["enabled"], "command_id": snapshot["command_id"],
+                    "evidence_ref": previous["result_fingerprint"]}
+        department = _current_department(database, context.tenant_id, department_id, session)
+        if department["revision"] != payload.expected_revision:
+            raise HTTPException(status_code=409, detail="DEPARTMENT_DESIGNATION_REVISION_CONFLICT")
+        snapshot = {"schema": "WILSY-DEPARTMENT-WORKSPACE-DESIGNATION/V1",
+                    "tenant_id": context.tenant_id, "department_id": department_id,
+                    "department_revision": payload.expected_revision + 1, "workspace": "ENGINEERING",
+                    "enabled": payload.enabled, "actor_principal_id": context.identity.identity_id,
+                    "command_id": idempotency_key, "recorded_at": datetime.now(timezone.utc).isoformat()}
+        fingerprint = _department_designation_fingerprint(snapshot)
+        result = database[_DEPARTMENT_COLLECTION].update_one({
+            "tenant_id": context.tenant_id, "department_id": department_id,
+            "revision": payload.expected_revision, "status": "ACTIVE",
+        }, {"$set": {"revision": payload.expected_revision + 1, "engineering_designation_event_id": event_id}}, session=session)
+        if result.modified_count != 1:
+            raise HTTPException(status_code=409, detail="DEPARTMENT_DESIGNATION_REVISION_CONFLICT")
+        events.insert_one({"_id": event_id, "tenant_id": context.tenant_id, "department_id": department_id,
+                           "actor_principal_id": context.identity.identity_id,
+                           "event_type": "OPERATING_WORKSPACE_DESIGNATED", "request_fingerprint": digest,
+                           "result_snapshot": snapshot, "result_fingerprint": fingerprint}, session=session)
+        current = _current_department(database, context.tenant_id, department_id, session)
+        evidence = _verified_department_designation(database, context.tenant_id, current, session)
+        if evidence is None or evidence["evidence_ref"] != fingerprint:
+            raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_READBACK_UNVERIFIED")
+        return {"schema": "WILSY-DEPARTMENT-WORKSPACE-RESULT/V1", "tenant_id": context.tenant_id,
+                "principal_id": context.identity.identity_id, "replayed": False,
+                "department_id": department_id, "department_revision": snapshot["department_revision"],
+                "enabled": payload.enabled, "command_id": idempotency_key, "evidence_ref": fingerprint}
+    return _transaction(project_context, write, write=True)
 
 
 @router.post("/departments", status_code=status.HTTP_201_CREATED)
@@ -4960,7 +5185,7 @@ __all__ = [
 ]
 
 # ARTIFACT: projects_router.py
-# VERSION: v1.57.0-EXECUTION-APPROVAL-PREPARATION
+# VERSION: v1.58.0-AUDITED-ENGINEERING-DEPARTMENT-DESIGNATION
 # AUTHORITY BOUNDARY: existing canonical tenant IAM and active product entitlement plus source-owned project persistence
 # TENANT POSTURE: request tenant must equal authenticated session tenant; persistence and entitlement queries are exact-tenant scoped
 # FAIL-CLOSED POSTURE: unverified owner/department, missing entitlement, malformed source, stale revision, replay conflict or transaction failure rejects without IAM expansion

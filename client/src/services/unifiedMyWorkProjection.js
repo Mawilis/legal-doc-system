@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.15.0-PROJECT-DEPARTMENT-VALIDATION
+ * VERSION: v1.16.0-AUDITED-WORKSPACE-DESIGNATION-VALIDATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.15.0-PROJECT-DEPARTMENT-VALIDATION rejects malformed or non-Projects department metadata; absent evidence remains unknown.
+ * CHANGELOG: v1.16.0-AUDITED-WORKSPACE-DESIGNATION-VALIDATION validates exact department workspace provenance independently of source work purpose; absent legacy provenance grants no Engineering designation.
+ * HISTORICAL CHANGELOG: v1.15.0-PROJECT-DEPARTMENT-VALIDATION rejects malformed or non-Projects department metadata; absent evidence remains unknown.
  * HISTORICAL CHANGELOG: v1.14.0-CUSTOMER-SUCCESS-SOURCE-VALIDATION validates exact-owner Customer Success task identity, revision, nonterminal state and governed source destination without granting case authority.
  * HISTORICAL CHANGELOG: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR restored Founder funding and Legal template source identity validation.
  * HISTORICAL CHANGELOG: v1.12.0-P0-TENANT-AGREEMENT-WORK-ROUTE validates owned tenant HR agreement work identity and resolves canonical People offer navigation from a source-backed task.
@@ -236,6 +237,21 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
         || item.project_department.revision < 1
         || item.project_department.status !== 'ACTIVE'
       ))
+      || (item.project_department_evidence != null && (
+        item.source !== 'PROJECTS' || item.project_department == null
+        || typeof item.project_department_evidence !== 'object' || Array.isArray(item.project_department_evidence)
+        || Object.keys(item.project_department_evidence).length !== 7
+        || item.project_department_evidence.tenant_id !== payload.tenant_id
+        || item.project_department_evidence.project_id !== item.project_id
+        || !Number.isSafeInteger(item.project_department_evidence.project_revision)
+        || item.project_department_evidence.project_revision < 1
+        || item.project_department_evidence.department_id !== item.project_department.department_id
+        || item.project_department_evidence.department_revision !== item.project_department.revision
+        || !['ENGINEERING', 'UNCLASSIFIED'].includes(item.project_department_evidence.workspace)
+        || (item.project_department_evidence.workspace === 'ENGINEERING'
+          ? !/^[0-9a-f]{128}$/.test(item.project_department_evidence.evidence_ref || '')
+          : item.project_department_evidence.evidence_ref !== null)
+      ))
       || (item.source === 'PROJECTS' && (
         typeof item.project_id !== 'string'
         || !/^prj-[0-9a-f]{48}$/.test(item.project_id)
@@ -397,7 +413,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.15.0-PROJECT-DEPARTMENT-VALIDATION
+ * VERSION: v1.16.0-AUDITED-WORKSPACE-DESIGNATION-VALIDATION
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.

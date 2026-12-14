@@ -1,6 +1,7 @@
 """TITLE: WILSY OS Engineering Isolated Runner Boundary Certificate.
-VERSION: v1.5.0-EXECUTION-UI-SUITE-CONTRACT
-CHANGELOG: v1.5.0-EXECUTION-UI-SUITE-CONTRACT pins the exact expanded execution desk suite.
+VERSION: v1.6.0-DEPARTMENT-PROJECTION-SUITE-CONTRACT
+CHANGELOG: v1.6.0-DEPARTMENT-PROJECTION-SUITE-CONTRACT requires the shared department projection validator in the exact Engineering client allowlist; preserves all isolation and production-denial assertions.
+HISTORICAL CHANGELOG: v1.5.0-EXECUTION-UI-SUITE-CONTRACT pins the exact expanded execution desk suite.
 HISTORICAL CHANGELOG: v1.4.0-INCIDENT-UI-SUITE-CONTRACT pins the exact expanded incident frontend suite without weakening isolation.
 HISTORICAL CHANGELOG: v1.3.0-TENANT-ENGINEERING-SUITE-CONTRACT pins the expanded exact client allowlist and verifies the new catalogue source suite is registered.
 HISTORICAL CHANGELOG: v1.0.2-EXACT-REPLICA-CONNECTION-CERT additionally denies Projects port 27018 and incorrect replica-set or arbitrary query options while permitting only Engineering's exact 27019 replica set.
@@ -10,7 +11,7 @@ EPITOME: Prove only approved synthetic suites, isolated loopback Mongo,
     explicit opt-in and source-derived test outcomes can be reported.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_isolated_verification_runner.py
 COLLABORATION / OWNERSHIP: Engineering lab runner, read-only existing source suites.
-CERTIFICATION / UPDATE DATE: 2026-12-08.
+CERTIFICATION / UPDATE DATE: 2026-12-14.
 CHANGELOG: v1.5.0-EXECUTION-UI-SUITE-CONTRACT adds independently bounded Engineering HQ frontend regression suite to the synthetic runner allowlist.
 CHANGELOG: v1.1.0-HIRING-CLIENT-ISOLATION-CERT verifies explicit frontend suite allowlist, disallows production and Mongo access, and preserves source-owned test evidence and absence of test-data creation.
 CHANGELOG: v1.0.2-EXACT-REPLICA-CONNECTION-CERT covers allowlists,
@@ -90,6 +91,10 @@ def test_hiring_client_suite_is_source_allowlisted_and_cannot_reach_live_mongo(m
         "client/src/__tests__/components/EngineeringCatalogue.test.jsx",
         "client/src/__tests__/components/EngineeringIncidents.test.jsx",
         "client/src/__tests__/components/EngineeringWorkflowExecution.test.jsx",
+        "client/src/__tests__/services/unifiedMyWorkProjection.test.js",
+        "client/src/__tests__/components/EngineeringDepartmentSettings.test.jsx",
+        "client/src/__tests__/services/unifiedMyWorkSync.test.js",
+        "client/src/__tests__/components/FounderHrEngineeringTests.test.jsx",
     )
     assert "tests/unit/test_project_engineering_catalogue.py" in lab.SUITES["projects-delivery"]
     paths = lab.CLIENT_SUITES["hiring-client"]
@@ -122,7 +127,8 @@ def test_hiring_client_executes_only_local_installed_vitest(monkeypatch):
     assert result["result"] == "PASSED" and result["production_certified"] is False
     assert str(observed["command"][0]).endswith("client/node_modules/.bin/vitest")
     assert observed["command"][1] == "run"
-    assert len(observed["command"]) == 5
+    assert len(observed["command"]) == 7
+    assert observed["command"][2:4] == ["--maxWorkers=1", "--testTimeout=15000"]
     assert observed["cwd"] == lab.REPO / "client"
     assert "MONGODB_URI" not in observed["env"]
 
@@ -138,6 +144,7 @@ def test_runner_reports_actual_process_failure_and_never_certifies_production(mo
     assert report["exit_code"] == 1
     assert report["scope"] == "LOCAL_ISOLATED_TEST_ONLY"
     assert report["production_certified"] is False
+    assert isinstance(report["evidence_sha3_512"], str)
     assert len(report["evidence_sha3_512"]) == 128
 
 
@@ -153,7 +160,7 @@ def test_skipped_suite_is_not_passed(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_engineering_isolated_verification_runner.py
-# VERSION: v1.5.0-EXECUTION-UI-SUITE-CONTRACT
+# VERSION: v1.6.0-DEPARTMENT-PROJECTION-SUITE-CONTRACT
 # AUTHORITY BOUNDARY: Synthetic mock source assertions only
 # TENANT POSTURE: Never admits a real tenant or user
 # FAIL-CLOSED POSTURE: Unknown, unsafe and skipped tests do not pass

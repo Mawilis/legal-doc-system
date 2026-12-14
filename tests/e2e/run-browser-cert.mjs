@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.21.0-RESTORED-HR-ATTACHMENT
+ * VERSION: v1.22.0-AUTHENTICATED-ENGINEERING-DEPARTMENT-CERT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -13,8 +13,9 @@
  *   /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
- * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v1.21.0-RESTORED-HR-ATTACHMENT uses a separate private state directory for restored practice and exact restored-actor admission instead of a new seed.
+ * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CHANGELOG: v1.22.0-AUTHENTICATED-ENGINEERING-DEPARTMENT-CERT provisions explicitly authorized synthetic department scenarios before read-only Engineering browser execution; verifies source fingerprints after the journey and never seeds durable HR.
+ * HISTORICAL CHANGELOG: v1.21.0-RESTORED-HR-ATTACHMENT uses a separate private state directory for restored practice and exact restored-actor admission instead of a new seed.
  * CHANGELOG: v1.20.0-DURABLE-MANAGED-HR-RESUME retains private fixture state and keys, reissues sessions on resume and never deletes managed HR data; separate ephemeral certification unchanged.
  * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
  * CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET makes the isolated iframe repeatedly request the existing Founder HQ handoff (bounded to 30 attempts) rather than losing a one-shot readiness message; direct navigation never becomes a second login workspace. Checks message source and exact origin; no IAM or tenant authority is introduced.
@@ -110,6 +111,9 @@ if (durableHr && process.env.WILSY_ENGINEERING_DURABLE_HR !== '1') {
 }
 const runDirectory = await mkdtemp(join(tmpdir(), 'wilsy-l8-8m-r3-'));
 const restoredHr = durableHr && process.env.WILSY_ENGINEERING_RESTORED_HR === '1';
+const engineeringDepartmentSuite = !durableHr && process.argv.slice(2).length === 1
+  && process.argv[2] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js';
+const engineeringDepartmentFixture = join(repo, 'tests/e2e/engineering_department_cert_fixture.py');
 const durableDirectory = join(homedir(), restoredHr ? '.wilsy-restored-hr-practice' : '.wilsy-durable-hr-practice');
 const statePath = join(durableHr ? durableDirectory : runDirectory, 'state.json');
 const viteConfigPath = join(clientDirectory, '.wilsy-browser-cert-vite-' + process.pid + '.config.js');
@@ -717,6 +721,10 @@ try {
       { stdio: ['ignore', 'pipe', 'pipe'] }, 'DOCK_FIXTURE_SEED');
   }
 
+  if (engineeringDepartmentSuite) await runAndWait(python,
+    [engineeringDepartmentFixture, 'prepare', '--state', statePath],
+    { stdio: ['ignore', 'pipe', 'pipe'] }, 'FIXTURE_ENGINEERING_DEPARTMENT_AUTHORITY');
+
   setPhase('startup', 'eos_startup');
   console.info('[BROWSER-CERT-STARTUP] service=EOS action=starting port=' + eosPort);
   const eosProcess = spawnOwned(
@@ -728,6 +736,10 @@ try {
   const eosReady = await waitFor(eosBaseUrl + '/api/kernel', 'EOS');
   if (eosProcess.closed) throw new Error('BROWSER_CERT_EOS_EXITED_DURING_STARTUP');
   if (!eosReady.ok) throw new Error('BROWSER_CERT_EOS_KERNEL_HEALTH_FAILED:' + eosReady.status);
+
+  if (engineeringDepartmentSuite) await runAndWait(python,
+    [engineeringDepartmentFixture, 'seed', '--state', statePath, '--base-url', eosBaseUrl],
+    { stdio: ['ignore', 'pipe', 'pipe'] }, 'FIXTURE_ENGINEERING_DEPARTMENT_SOURCE_COMMANDS');
 
   setPhase('authenticated_preflights', 'partner_practice_and_owner_commercial_authority');
   const preflightResults = restoredHr ? [] : await preflightAuthenticatedEos(eosBaseUrl);
@@ -907,6 +919,9 @@ if(window.parent===window){
     { env: playwrightEnvironment, stdio: ['ignore', 'pipe', 'pipe'] },
     'FIXTURE_VERIFY',
   );
+  if (engineeringDepartmentSuite) await runAndWait(python,
+    [engineeringDepartmentFixture, 'verify', '--state', statePath],
+    { stdio: ['ignore', 'pipe', 'pipe'] }, 'FIXTURE_ENGINEERING_DEPARTMENT_READ_ONLY_VERIFY');
   if (!resumeDurable && !restoredHr) console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
   else console.info('[ENGINEERING-HR-PRACTICE] existing fixture resumed; browser certificate not rerun');
   if (durableHr) {
@@ -1025,7 +1040,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.21.0-RESTORED-HR-ATTACHMENT
+// VERSION: v1.22.0-AUTHENTICATED-ENGINEERING-DEPARTMENT-CERT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

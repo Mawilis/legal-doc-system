@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.9.0-COMPACT-PRACTICE-UI-CERT
+ * VERSION: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -11,7 +11,8 @@
  * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.9.0-COMPACT-PRACTICE-UI-CERT verifies sentence-case runtime labels, equal minimum control heights, restored default and collapsed secondary evidence while retaining independent EOS denial and lifecycle assertions.
+ * CHANGELOG: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT verifies exact source-integrity recovery guidance and no false active-session claim.
+ * HISTORICAL CHANGELOG: v1.9.0-COMPACT-PRACTICE-UI-CERT verifies sentence-case runtime labels, equal minimum control heights, restored default and collapsed secondary evidence while retaining independent EOS denial and lifecycle assertions.
  * HISTORICAL CHANGELOG: v1.8.0-PLATFORM-GIT-UI-CERT verifies exact local/public Git observation and focused practice surface without claiming execution authority.
  * HISTORICAL CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE proves non-HR selection through the platform endpoint.
  * HISTORICAL CHANGELOG: v1.6.1-RESULT-SCOPE-CERT scopes the original failure assertion to the actual evidence results rather than the now-visible scenario catalogue option.
@@ -231,6 +232,16 @@ describe('Founder HQ HR practice company',()=>{
     expect(screen.getByRole('button',{name:'Start HR test business'})).toBeEnabled();
   });
 
+  it('reports uncommitted source as the actual startup blocker while preserving business continuity',async()=>{
+    api.post.mockRejectedValue({response:{status:409,data:{detail:'ENGINEERING_SOURCE_TRACKED_CHANGES'}}});
+    render(<FounderHrEngineeringTests/>);
+    const start=await screen.findByRole('button',{name:'Start HR test business'});
+    await waitFor(()=>expect(start).toBeEnabled());fireEvent.click(start);
+    expect(await screen.findByText(/Source changes are not committed/)).toBeInTheDocument();
+    expect(screen.queryByText(/session already exists/)).toBeNull();
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
   it('accepts an idempotent stopping response to start instead of reporting a false error',async()=>{
     api.post.mockResolvedValue({data:{status:'STOPPING',production_certified:false}});
     render(<FounderHrEngineeringTests/>);
@@ -277,7 +288,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.9.0-COMPACT-PRACTICE-UI-CERT
+ * VERSION: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.

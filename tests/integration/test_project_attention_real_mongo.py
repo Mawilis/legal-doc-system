@@ -1,13 +1,14 @@
 """TITLE: WILSY OS Project Daily Attention Real Mongo Scalability Certificate
-VERSION: v1.1.0-AUDITED-WORK-PURPOSE-REPLICA-ATTENTION-CERT
+VERSION: v1.2.0-AUDITED-DEPARTMENT-REPLICA-CERT
 AUTHORITY: Synthetic disposable replica-set source read/authorization proof.
 EPITOME: Read all 511 delegated active tasks without silent pagination loss,
          suppress completed and cancelled rows and verify revoked project denial.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_project_attention_real_mongo.py
 COLLABORATION / OWNERSHIP: project_attention_source, ProjectTaskRegistry,
          existing Projects accountability disposable MongoDB CI.
-CERTIFICATION / UPDATE DATE: 2026-11-18
-CHANGELOG: v1.1.0-AUDITED-WORK-PURPOSE-REPLICA-ATTENTION-CERT
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.2.0-AUDITED-DEPARTMENT-REPLICA-CERT certifies canonical department provisioning, audited designation, reassignment, inactive and stale handling across 511 tasks in real snapshot transactions.
+HISTORICAL CHANGELOG: v1.1.0-AUDITED-WORK-PURPOSE-REPLICA-ATTENTION-CERT
          adds real replica-set classification CAS/event persistence and current
          My Work readback over 511 assigned tasks, with exact task/provenance
          binding and no cross-tenant or participant privilege creation.
@@ -24,6 +25,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from fastapi import Response
 import os
 from types import SimpleNamespace
 from typing import Any
@@ -93,7 +95,7 @@ def test_complete_511_assigned_project_tasks_and_revocation(monkeypatch: Any) ->
         ])
         source.insert_many(records)
         monkeypatch.setattr(attention.kernel_db, "get_database", lambda: db)
-        def with_transaction(_context: Any, work: Any) -> Any:
+        def with_transaction(_context: Any, work: Any, **_kwargs: Any) -> Any:
             with client.start_session() as session:
                 return session.with_transaction(
                     lambda active: work(object(), active),
@@ -103,6 +105,7 @@ def test_complete_511_assigned_project_tasks_and_revocation(monkeypatch: Any) ->
                 )
         monkeypatch.setattr(attention.projects, "_transaction", with_transaction)
         current = {"active": True}
+        project = SimpleNamespace(department_id=None, revision=1)
         examined: list[str] = []
         class ParticipantStore:
             """Verify the requested source principal and current assignment."""
@@ -115,7 +118,7 @@ def test_complete_511_assigned_project_tasks_and_revocation(monkeypatch: Any) ->
             examined.append(project_id)
             if not current["active"]:
                 raise attention.projects.ProjectParticipantNotFound("NOT_FOUND")
-            return object(), ParticipantStore()
+            return project, ParticipantStore()
         monkeypatch.setattr(attention.projects, "_require_current_project_participation", verify)
         context = SimpleNamespace(
             tenant_id=TENANT,
@@ -163,6 +166,47 @@ def test_complete_511_assigned_project_tasks_and_revocation(monkeypatch: Any) ->
         assert sum(row["audience_evidence"] is None
                    for row in classified["items"]) == 510
 
+        # Provision and explicitly designate synthetic departments using existing
+        # canonical source commands; no department name confers designation.
+        owner = SimpleNamespace(tenant_id=TENANT, identity=SimpleNamespace(identity_id="source-owner"))
+        def provision(name: str, key: str) -> str:
+            result = attention.projects.provision_project_department(
+                attention.projects.DepartmentCreateRequest(name=name), Response(), key, owner, owner)
+            return result["department"]["department_id"]
+        department_id = provision("Systems engineering", "department-a")
+        other_id = provision("Operations", "department-b")
+        project.department_id = department_id
+        project.revision = 2
+        unconfigured = attention.read_project_attention(context=context, tenant_id=TENANT, principal_id=PRINCIPAL)
+        assert all(row["project_department_evidence"]["workspace"] == "UNCLASSIFIED" for row in unconfigured["items"])
+        receipt = attention.projects.designate_engineering_department(department_id,
+            attention.projects.EngineeringDepartmentDesignationRequest(expected_revision=1, enabled=True),
+            Response(), "designate-a", owner, owner)
+        designated = attention.read_project_attention(context=context, tenant_id=TENANT, principal_id=PRINCIPAL)
+        assert len(designated["items"]) == 511
+        assert all(row["project_department_evidence"]["workspace"] == "ENGINEERING"
+                   and row["project_department_evidence"]["evidence_ref"] == receipt["evidence_ref"]
+                   and row["project_department_evidence"]["project_revision"] == 2 for row in designated["items"])
+        assert designated["items"][0]["audience_evidence"] == selected[0]["audience_evidence"]
+        before_events = db["wilsy_tenant_department_events"].count_documents({"tenant_id": TENANT})
+        replay = attention.projects.designate_engineering_department(department_id,
+            attention.projects.EngineeringDepartmentDesignationRequest(expected_revision=1, enabled=True),
+            Response(), "designate-a", owner, owner)
+        assert replay == {**receipt, "replayed": True}
+        assert db["wilsy_tenant_department_events"].count_documents({"tenant_id": TENANT}) == before_events
+        project.department_id = other_id
+        project.revision = 3
+        reassigned = attention.read_project_attention(context=context, tenant_id=TENANT, principal_id=PRINCIPAL)
+        assert all(row["project_department"]["department_id"] == other_id
+                   and row["project_department_evidence"]["workspace"] == "UNCLASSIFIED" for row in reassigned["items"])
+        project.department_id = department_id
+        db["wilsy_tenant_departments"].update_one({"tenant_id": TENANT,"department_id": department_id},{"$set":{"revision":3}})
+        stale = attention.read_project_attention(context=context, tenant_id=TENANT, principal_id=PRINCIPAL)
+        assert all(row["project_department_evidence"]["workspace"] == "UNCLASSIFIED" for row in stale["items"])
+        db["wilsy_tenant_departments"].update_one({"tenant_id": TENANT,"department_id": department_id},{"$set":{"status":"INACTIVE"}})
+        inactive = attention.read_project_attention(context=context, tenant_id=TENANT, principal_id=PRINCIPAL)
+        assert all(row["project_department"] is None and row["project_department_evidence"] is None for row in inactive["items"])
+
         current["active"] = False
         denied = attention.read_project_attention(
             context=context, tenant_id=TENANT, principal_id=PRINCIPAL,
@@ -174,7 +218,7 @@ def test_complete_511_assigned_project_tasks_and_revocation(monkeypatch: Any) ->
 
 
 # ARTIFACT: test_project_attention_real_mongo.py
-# VERSION: v1.1.0-AUDITED-WORK-PURPOSE-REPLICA-ATTENTION-CERT
+# VERSION: v1.2.0-AUDITED-DEPARTMENT-REPLICA-CERT
 # AUTHORITY BOUNDARY: disposable registry proof, no real IAM/grant
 # TENANT POSTURE: exact tenant, principal, project and current participant
 # FAIL-CLOSED POSTURE: terminal, foreign, cross-principal and revoked work absent

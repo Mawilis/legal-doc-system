@@ -1,7 +1,8 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.14.0-DEPARTMENT-END-TO-END-SUITE
-CHANGELOG: v1.14.0-DEPARTMENT-END-TO-END-SUITE includes the Projects attention, unified projection and shared client contract tests in mandatory isolated evidence.
+VERSION: v1.15.0-AUDITED-DEPARTMENT-CAPABILITY-SUITES
+CHANGELOG: v1.15.0-AUDITED-DEPARTMENT-CAPABILITY-SUITES requires designation HTTP/source tests and compact settings, sync and restored HR UI tests in existing suites.
+HISTORICAL CHANGELOG: v1.14.0-DEPARTMENT-END-TO-END-SUITE includes the Projects attention, unified projection and shared client contract tests in mandatory isolated evidence.
 HISTORICAL CHANGELOG: v1.13.0-WORKFLOW-EXECUTION-UI-CERT registers exact approval, durable claim and provider UI readback tests.
 HISTORICAL CHANGELOG: v1.12.0-WORKFLOW-EXECUTION-CERT registers governed hosted workflow execution source tests in Projects delivery.
 HISTORICAL CHANGELOG: v1.11.0-ENGINEERING-INCIDENT-UI-CERT registers the incident UI source acceptance alongside the existing Engineering tests.
@@ -60,7 +61,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.14.0-DEPARTMENT-END-TO-END-SUITE"
+VERSION: Final[str] = "v1.15.0-AUDITED-DEPARTMENT-CAPABILITY-SUITES"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -104,6 +105,8 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     ),
     "projects-delivery": (
         "tests/unit/test_project_task_registry.py",
+        "tests/unit/test_engineering_department_designation.py",
+        "tests/unit/test_projects_router_contract.py",
         "tests/unit/test_project_participant_registry.py",
         "tests/unit/test_project_attention_source.py",
         "tests/unit/test_unified_my_work_projection.py",
@@ -149,6 +152,9 @@ CLIENT_SUITES: Final[dict[str, tuple[str, ...]]] = {
         "client/src/__tests__/components/EngineeringIncidents.test.jsx",
         "client/src/__tests__/components/EngineeringWorkflowExecution.test.jsx",
         "client/src/__tests__/services/unifiedMyWorkProjection.test.js",
+        "client/src/__tests__/components/EngineeringDepartmentSettings.test.jsx",
+        "client/src/__tests__/services/unifiedMyWorkSync.test.js",
+        "client/src/__tests__/components/FounderHrEngineeringTests.test.jsx",
     ),
 }
 ISOLATED_MONGO_PORT: Final[int] = 27019
@@ -242,7 +248,7 @@ def execute(suite: str, *, mongo_uri: str | None = None) -> dict[str, object]:
         binary = REPO / "client/node_modules/.bin/vitest"
         if not binary.is_file() or not binary.resolve().is_relative_to((REPO / "client").resolve()):
             raise EngineeringLabDenied("ENGINEERING_CLIENT_DEPENDENCIES_MISSING")
-        command = [str(binary), "run", *[path.removeprefix("client/") for path in paths]]
+        command = [str(binary), "run", "--maxWorkers=1", "--testTimeout=15000", *[path.removeprefix("client/") for path in paths]]
     else:
         command = [sys.executable, "-m", "pytest", "-q", "-ra", *paths]
     started_at = datetime.now(timezone.utc).isoformat()
@@ -252,7 +258,7 @@ def execute(suite: str, *, mongo_uri: str | None = None) -> dict[str, object]:
             text=True, capture_output=True, timeout=240, check=False,
         )
         return_code = result.returncode
-        output = (result.stdout or "") + "\n" + (result.stderr or "")
+        output = (result.stdout or "")[-MAX_OUTPUT // 2:] + "\n" + (result.stderr or "")[-MAX_OUTPUT // 2:]
     except subprocess.TimeoutExpired:
         return_code = 124
         output = "Test suite exceeded bounded execution time."
@@ -312,7 +318,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.14.0-DEPARTMENT-END-TO-END-SUITE
+# VERSION: v1.15.0-AUDITED-DEPARTMENT-CAPABILITY-SUITES
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required

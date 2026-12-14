@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Exact-Participant Project Daily Attention Certificate
-VERSION: v1.3.0-CURRENT-DEPARTMENT-SOURCE-CERT
+VERSION: v1.4.0-AUDITED-WORKSPACE-SOURCE-CERT
 AUTHORITY: Synthetic authenticated-source isolation and projection tests.
 EPITOME: Verify exact principal/tenant queue, current project participation,
          blocked work, revoked visibility and denial of inherited founder IAM.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_project_attention_source.py
 COLLABORATION / OWNERSHIP: project_attention_source, Projects router, My Work.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.3.0-CURRENT-DEPARTMENT-SOURCE-CERT tests active, inactive and changed source department without inferring purpose.
+CHANGELOG: v1.4.0-AUDITED-WORKSPACE-SOURCE-CERT verifies independently audited workspace provenance after project authorization and bounded per-department evidence reuse.
+HISTORICAL CHANGELOG: v1.3.0-CURRENT-DEPARTMENT-SOURCE-CERT tests active, inactive and changed source department without inferring purpose.
 HISTORICAL CHANGELOG: v1.2.1-COMPLETED-PREDECESSOR-CERT verifies that a
          completed predecessor exits My Work but unlocks its dependent.
 CHANGELOG: v1.2.0-DEPENDENCY-READINESS-SOURCE-CERT tests independent predecessor
@@ -30,6 +31,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from types import SimpleNamespace
+from typing import cast
+from tools.eos.api.tenant_authorization_http import TenantAuthorizationContext
 
 import pytest
 from fastapi import HTTPException
@@ -85,13 +88,13 @@ def _task(task_id, status):
 
 
 def _context(role="PROJECTS_PARTICIPANT_CONTRIBUTOR"):
-    return SimpleNamespace(
+    return cast(TenantAuthorizationContext, SimpleNamespace(
         tenant_id=TENANT, identity=SimpleNamespace(identity_id=PRINCIPAL),
         decision=SimpleNamespace(authorization_role=role),
-    )
+    ))
 
 
-def _wire(monkeypatch, rows, *, active=True, role="CONTRIBUTOR", department_id=None, department_active=True):
+def _wire(monkeypatch, rows, *, active=True, role="CONTRIBUTOR", department_id=None, department_active=True, designated=False):
     class _AbsentPurpose:
         def find(self, query, *, session):
             assert session is not None
@@ -116,7 +119,7 @@ def _wire(monkeypatch, rows, *, active=True, role="CONTRIBUTOR", department_id=N
         calls.append(project_id)
         if not active:
             raise source.projects.ProjectParticipantNotFound("NOT_FOUND")
-        return SimpleNamespace(department_id=department_id), Assignments()
+        return SimpleNamespace(department_id=department_id, revision=3), Assignments()
     monkeypatch.setattr(source.projects, "_require_current_project_participation", participation)
     def department(database_arg, tenant_id, requested_id, session):
         assert database_arg is database and tenant_id == TENANT
@@ -125,6 +128,8 @@ def _wire(monkeypatch, rows, *, active=True, role="CONTRIBUTOR", department_id=N
             raise HTTPException(status_code=409, detail="PROJECT_DEPARTMENT_NOT_ELIGIBLE")
         return {"department_id": requested_id, "name": "Engineering", "revision": 2, "status": "ACTIVE"}
     monkeypatch.setattr(source.projects, "_current_department", department)
+    monkeypatch.setattr(source.projects, "_verified_department_designation",
+        lambda *_args: {"enabled": True, "evidence_ref": "a" * 128} if designated else None)
     return calls
 
 
@@ -162,6 +167,30 @@ def test_department_assignment_is_current_and_separate_from_purpose(monkeypatch,
     _wire(monkeypatch, [task.to_dict()], department_id="dept-" + "e" * 32)
     changed = source.read_project_attention(context=_context(), tenant_id=TENANT, principal_id=PRINCIPAL)
     assert changed["items"][0]["project_department"]["department_id"] == "dept-" + "e" * 32
+
+
+def test_only_audited_designation_enters_engineering_and_department_reads_are_cached(monkeypatch):
+    """Name and work purpose cannot designate; 20 same-department tasks share lookup."""
+    rows = [_task("ptk-" + format(index, "048x"), "TODO").to_dict() for index in range(1, 21)]
+    department_id = "dept-" + "d" * 32
+    for designated in (False, True):
+        _wire(monkeypatch, rows, department_id=department_id, designated=designated)
+        original = source.projects._current_department
+        reads = []
+        def observed(*args):
+            reads.append(args)
+            return original(*args)
+        monkeypatch.setattr(source.projects, "_current_department", observed)
+        result = source.read_project_attention(context=_context(), tenant_id=TENANT, principal_id=PRINCIPAL)
+        assert len(reads) == 1
+        for row in result["items"]:
+            evidence = row["project_department_evidence"]
+            assert evidence["tenant_id"] == TENANT and evidence["project_id"] == PROJECT
+            assert evidence["project_revision"] == 3
+            assert evidence["department_id"] == department_id and evidence["department_revision"] == 2
+            assert evidence["workspace"] == ("ENGINEERING" if designated else "UNCLASSIFIED")
+            assert evidence["evidence_ref"] == ("a" * 128 if designated else None)
+            assert row["audience_evidence"] is None
 
 
 def test_verified_predecessor_controls_readiness_without_exposing_identity(monkeypatch):
@@ -254,7 +283,7 @@ def test_corrupt_task_source_denies_complete_queue(monkeypatch):
 
 
 # ARTIFACT: test_project_attention_source.py
-# VERSION: v1.3.0-CURRENT-DEPARTMENT-SOURCE-CERT
+# VERSION: v1.4.0-AUDITED-WORKSPACE-SOURCE-CERT
 # AUTHORITY BOUNDARY: synthetic source admission, no live tenant IAM
 # TENANT POSTURE: exact principal and active-project record mandatory
 # FAIL-CLOSED POSTURE: stale, forged, revoked and inherited authority denied

@@ -6,8 +6,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT
- * CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
+ * VERSION: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT
+ * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
+ * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
  * HISTORICAL CHANGELOG: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT verifies focused URL work areas, hidden inactive panels and tenant-only delivery without exposing platform controls.
  * HISTORICAL CHANGELOG: v1.65.0-EXACT-INDICATOR-SCOPE-CERT targets the actual executive indicator region containing the Projects action, retaining all denial, count and stale-session assertions.
@@ -473,6 +474,50 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(api.post).not.toHaveBeenCalled();
   }, 15000);
 
+  it('shows only explicitly designated Engineering work, independently of purpose, and preserves canonical task navigation', async()=>{
+    const originalGet=api.get.getMockImplementation();
+    const projectId='prj-'+'a'.repeat(48),departmentId='dept-'+'a'.repeat(32);
+    const make=(index,designated,department=departmentId,audience='UNCLASSIFIED')=>{
+      const taskId='ptk-'+String(index).repeat(48);
+      return {source:'PROJECTS',source_key:'PROJECTS:'+taskId,work_item_id:taskId,
+        project_id:projectId,owner_principal_id:exactPrincipal,title:'Department task '+index,
+        status:index===2?'BLOCKED':'OPEN',priority:'NORMAL',due_at:null,is_overdue:false,
+        action_authority:'SOURCE_SERVICE_ONLY',completion_route:null,audience,critical_gate:false,
+        audience_evidence_ref:audience==='UNCLASSIFIED'?null:'source-purpose-'+index,
+        audience_source_revision:audience==='UNCLASSIFIED'?null:1,
+        project_department:{department_id:department,name:'Systems',revision:2,status:'ACTIVE'},
+        project_department_evidence:{tenant_id:exactTenant,project_id:projectId,project_revision:3,
+          department_id:department,department_revision:2,workspace:designated?'ENGINEERING':'UNCLASSIFIED',evidence_ref:designated?'a'.repeat(128):null}};
+    };
+    let items=[make(1,true,departmentId,'OPERATING'),make(2,true,'dept-'+'b'.repeat(32),'PLATFORM_BUILD'),
+      make(3,false,'dept-'+'c'.repeat(32),'PLATFORM_BUILD')];
+    api.get.mockImplementation((path,config)=>path==='/my-work'?Promise.resolve({data:{...workProjection(),items,
+      sources_included:['PROJECTS'],summary:{active_count:items.length,overdue_count:0,source_counts:{PROJECTS:items.length}}}}):originalGet(path,config));
+    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,exactTenant));
+    try {
+      renderHeadquarters(['/headquarters?section=engineering']);
+      const work=await screen.findByLabelText('Engineering assigned execution');
+      const first=await within(work).findByRole('button',{name:'Open assigned project task Department task 1'});
+      expect(within(work).getByRole('button',{name:'Open assigned project task Department task 2'})).toBeTruthy();
+      expect(within(work).queryByRole('button',{name:'Open assigned project task Department task 3'})).toBeNull();
+      expect(within(work).getByRole('option',{name:'Systems · aaaaaaaa'})).toBeTruthy();
+      expect(within(work).getByRole('option',{name:'Systems · bbbbbbbb'})).toBeTruthy();
+      fireEvent.change(within(work).getByRole('combobox'),{target:{value:departmentId}});
+      expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('engineeringDepartment='+departmentId);
+      expect(within(work).queryByRole('button',{name:'Open assigned project task Department task 2'})).toBeNull();
+      items=items.map(item=>item.work_item_id.endsWith('1'.repeat(48))?{...item,
+        project_department:{...item.project_department,department_id:'dept-'+'c'.repeat(32)},
+        project_department_evidence:{...item.project_department_evidence,department_id:'dept-'+'c'.repeat(32),workspace:'UNCLASSIFIED',evidence_ref:null}}:item);
+      await act(async()=>invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,exactTenant)));
+      await waitFor(()=>expect(within(work).queryByRole('button',{name:'Open assigned project task Department task 1'})).toBeNull());
+      fireEvent.change(within(work).getByRole('combobox'),{target:{value:''}});
+      fireEvent.click(within(work).getByRole('button',{name:'Open assigned project task Department task 2'}));
+      await waitFor(()=>expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('section=projects&project='+projectId+'&task=ptk-'+'2'.repeat(48)));
+      expect(api.post).not.toHaveBeenCalled();
+      expect(first).toBeTruthy();
+    } finally {api.get.mockImplementation(originalGet);invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,exactTenant));}
+  },15000);
+
   it('reads the current My Work source on direct Engineering entry', async () => {
     renderHeadquarters(['/headquarters?section=engineering']);
     expect(await screen.findByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
@@ -759,15 +804,14 @@ describe('WILSY Headquarters authenticated shell', () => {
     }
   });
 
-  it('reads the no-PII authenticated workforce aggregate on Headquarters, with full records only in Organisation', async () => {
+  it('keeps Owner Headquarters free of speculative HR aggregate requests, with directory read only on Organisation entry', async () => {
     renderHeadquarters();
     expect((await screen.findAllByText('3')).length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toBeTruthy();
     expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
-    await waitFor(() => expect(api.get.mock.calls.some(([path, config]) =>
-      path === '/hr/workforce/overview' && config?.headers?.['X-Tenant-ID'] === exactTenant)).toBe(true));
+    expect(api.get.mock.calls.some(([path])=>path==='/hr/workforce/overview')).toBe(false);
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
-    expect(screen.getByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
+    expect(screen.getAllByText('Open an authorized HR capacity').length).toBeGreaterThan(0);
     expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
@@ -785,6 +829,13 @@ describe('WILSY Headquarters authenticated shell', () => {
 
 
 
+  it('reads the exact no-PII workforce aggregate only in an HR operating capacity',async()=>{
+    renderHeadquarters(['/headquarters'],hrOperatingAuth);
+    await waitFor(()=>expect(api.get.mock.calls.some(([path,config])=>path==='/hr/workforce/overview'&&config.headers['X-Tenant-ID']===exactTenant)).toBe(true));
+    expect(await screen.findByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
+    expect(api.get.mock.calls.some(([path])=>path==='/hr/workforce')).toBe(false);
+  });
+
   it('never promotes malformed workforce overview metrics to employee counts', async () => {
     const originalGet = api.get.getMockImplementation();
     api.get.mockImplementation((path, config = {}) => path === '/hr/workforce/overview'
@@ -795,7 +846,7 @@ describe('WILSY Headquarters authenticated shell', () => {
         metrics: { active_employees: -1, departments: 0 },
       } }) : originalGet(path, config));
     try {
-      renderHeadquarters();
+      renderHeadquarters(['/headquarters'],hrOperatingAuth);
       const glance = screen.getByRole('region', { name: 'Company at a glance' });
       await waitFor(() => expect(within(glance).getByText('Invalid source response')).toBeTruthy());
       expect(within(glance).queryByText('-1')).toBeNull();
@@ -1166,7 +1217,9 @@ describe('WILSY Headquarters authenticated shell', () => {
     fireEvent.click(within(navigation).getByRole('button', { name: /Engineering/ }));
     expect(screen.getByRole('heading', { name: 'Engineering delivery', exact: true })).toBeTruthy();
     expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
-    expect(screen.getByText(/Task completion is source-owned/)).toBeTruthy();
+    expect(document.querySelector('[data-hq-engineering-desk] header p')).toBeNull();
+    expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('section=engineering');
+    expect(api.post).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Open My Work' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Git & verification' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Practice environments' })).toBeNull();
@@ -1410,7 +1463,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT
+ * VERSION: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.

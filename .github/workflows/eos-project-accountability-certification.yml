@@ -1,13 +1,14 @@
 # TITLE: WILSY OS Governed Tenant Projects Assignment Certification
-# VERSION: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT
+# VERSION: v1.24.0-AUDITED-DEPARTMENT-EXACT-HEAD-CERT
 # AUTHORITY: WILSY OS Python EOS and authenticated client certification.
 # EPITOME: Verify exact-tenant assignment directory, department provisioning
 #          source currentness, revision CAS, immutable audit and client build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/eos-project-accountability-certification.yml
 # COLLABORATION / OWNERSHIP: Projects router, ProjectRegistry, ProjectsWorkspace,
 #                           sovereign repository integrity and certification.
-# CERTIFICATION / UPDATE DATE: 2026-12-07
-# CHANGELOG: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT runs exact-head milestone acceptance source tests beside real Mongo child-parent lifecycle, source-workspace tests and production client build. No tenant data or provider secrets used.
+# CERTIFICATION / UPDATE DATE: 2026-12-14
+# CHANGELOG: v1.24.0-AUDITED-DEPARTMENT-EXACT-HEAD-CERT certifies the Engineering delivery branch and audited department designation source contract on the same immutable revision.
+# HISTORICAL CHANGELOG: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT runs exact-head milestone acceptance source tests beside real Mongo child-parent lifecycle, source-workspace tests and production client build. No tenant data or provider secrets used.
 # HISTORICAL CHANGELOG: v1.22.0-EXECUTION-FIRST-SOURCE-UX-CERT certifies the shared compact EOS task-readiness surface, next authorized action and accessibility alongside existing Projects real Mongo and browser-like tests.
 # HISTORICAL CHANGELOG: v1.21.0-MW-T11-DOCK-ROUTE-CERT runs the exact
 #            Dock task source/revision and SPA Projects handoff tests
@@ -90,6 +91,7 @@ on:
   push:
     branches:
       - eos/p1-my-work-session-sync-20261109
+      - eos/engineering-local-hr-route-launcher-20261209
   pull_request:
     paths:
       - tools/eos/api/projects_router.py
@@ -198,7 +200,7 @@ jobs:
           python -m py_compile tools/eos/saas/projects/project_attachment_registry.py tools/eos/saas/projects/project_attachment_storage.py tests/unit/test_project_attachment_registry.py tests/unit/test_project_attachment_storage.py tests/unit/test_project_approval_inbox_http.py tools/eos/saas/projects/project_approval_registry.py tests/unit/test_project_approval_registry.py tests/unit/test_project_attachment_registry.py tests/unit/test_project_attachment_storage.py tests/unit/test_project_approval_inbox_http.py tools/eos/api/project_attention_source.py tools/eos/api/unified_my_work_router.py tools/eos/workspaces/service/unified_my_work_projection.py tests/unit/test_project_attention_source.py tests/unit/test_unified_my_work_projection.py tools/eos/api/projects_router.py tests/unit/test_mw_t09_governed_commands_contract.py tools/eos/saas/domain/project.py tools/eos/saas/projects/project_registry.py tests/unit/test_projects_router_contract.py tools/eos/saas/domain/project_note.py tools/eos/saas/projects/project_note_registry.py tests/unit/test_project_note_domain.py tools/eos/saas/projects/project_participant_registry.py tests/unit/test_project_participant_registry.py tools/eos/saas/projects/project_task_registry.py tests/unit/test_project_task_registry.py tests/unit/test_project_comment_registry.py tests/unit/test_project_notification_registry.py tools/eos/saas/projects/project_comment_registry.py tests/unit/test_project_comment_registry.py tools/eos/saas/projects/project_notification_registry.py tests/unit/test_project_notification_registry.py
       - name: Certify project IAM, schema, registry, replay and assignment
         run: |
-          python -m pytest -q tests/unit/test_project_approval_registry.py tests/unit/test_project_attention_source.py tests/unit/test_unified_my_work_projection.py tests/unit/test_projects_router_contract.py tests/unit/test_mw_t09_governed_commands_contract.py tests/unit/test_project_domain.py tests/unit/test_project_registry.py tests/unit/test_project_note_domain.py tests/unit/test_project_participant_registry.py tests/unit/test_roles.py tests/unit/test_permission_namespace.py tests/unit/test_tenant_authorization.py tests/unit/test_tenant_authority_policy.py tests/unit/test_project_task_registry.py
+          python -m pytest -q tests/unit/test_engineering_department_designation.py tests/unit/test_project_approval_registry.py tests/unit/test_project_attention_source.py tests/unit/test_unified_my_work_projection.py tests/unit/test_projects_router_contract.py tests/unit/test_mw_t09_governed_commands_contract.py tests/unit/test_project_domain.py tests/unit/test_project_registry.py tests/unit/test_project_note_domain.py tests/unit/test_project_participant_registry.py tests/unit/test_roles.py tests/unit/test_permission_namespace.py tests/unit/test_tenant_authorization.py tests/unit/test_tenant_authority_policy.py tests/unit/test_project_task_registry.py
       - name: Start disposable MongoDB replica set
         run: |
           docker run -d --name wilsy-projects-accountability-mongo -p 27017:27017 mongo:7.0.37 mongod --replSet wilsyProjectAccountabilityCertRS --bind_ip_all
@@ -259,7 +261,7 @@ jobs:
 
 
 # ARTIFACT: eos-project-accountability-certification.yml
-# VERSION: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT
+# VERSION: v1.24.0-AUDITED-DEPARTMENT-EXACT-HEAD-CERT
 # AUTHORITY BOUNDARY: Exact-head CI only; no IAM grant or business mutation.
 # TENANT POSTURE: Synthetic tenant-scoped verification only.
 # FAIL-CLOSED POSTURE: Python, client and build failures block success.

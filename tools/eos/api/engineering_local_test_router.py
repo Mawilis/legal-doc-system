@@ -1,12 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION
+VERSION: v1.11.0-CLEAN-SOURCE-PRACTICE-REATTACHMENT
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION adds an exact canonical local checkout and public GitHub source read under existing local Owner admission; no credentials or provider write authority.
+CHANGELOG: v1.11.0-CLEAN-SOURCE-PRACTICE-REATTACHMENT refuses dirty practice startup and withdraws session readiness on tracked source edits; safe restart reuses the existing fixed business storage without reseeding.
+HISTORICAL CHANGELOG: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION adds an exact canonical local checkout and public GitHub source read under existing local Owner admission; no credentials or provider write authority.
 HISTORICAL CHANGELOG: v1.9.0-LOCAL-VERIFICATION-RECEIPTS records private revision-bound terminal verification receipts, bounded failure reasons and elapsed time; exposes historical evidence separately from live readiness.
 HISTORICAL CHANGELOG: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE exposes the canonical cross-product suite registry through independent local platform admission and a shared single-flight job controller.
 HISTORICAL CHANGELOG: v1.7.0-VERIFIED-PRACTICE-PROFILES selects two fixed synthetic storage profiles; refuses switching a running session and exposes profile-specific recovery codes.
@@ -44,6 +45,7 @@ import sys
 import threading
 import time
 from urllib.parse import urlsplit
+from typing import Any
 from uuid import uuid4
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -95,7 +97,7 @@ def _select_platform_suites(suite: str | None) -> list[str]:
 
 
 _lock = threading.Lock()
-_job: dict[str, object] | None = None
+_job: dict[str, Any] | None = None
 _practice_lock = threading.RLock()
 _practice_process: subprocess.Popen | None = None
 _practice_descriptor: Path | None = None
@@ -225,7 +227,7 @@ def _read_verification_history() -> tuple[str, list[dict[str, object]]]:
         return "UNAVAILABLE", []
 
 
-def _public(job: dict[str, object] | None) -> dict[str, object]:
+def _public(job: dict[str, Any] | None) -> dict[str, object]:
     if job is None:
         return {"status": "IDLE", "production_certified": False, "results": []}
     return {
@@ -429,7 +431,7 @@ def _local_git_observation() -> dict[str, object]:
         raise HTTPException(503, "ENGINEERING_GIT_LOCAL_SOURCE_UNAVAILABLE") from error
 
 
-def _public_github_json(client: httpx.Client, suffix: str, params: dict[str, object] | None = None) -> object:
+def _public_github_json(client: httpx.Client, suffix: str, params: dict[str, str | int] | None = None) -> object:
     """Bounded unauthenticated public API read; fixed host and repository only."""
     url = "https://api.github.com/repos/" + _GIT_REPOSITORY + suffix
     with client.stream("GET", url, params=params, headers={
@@ -449,12 +451,16 @@ def _public_github_json(client: httpx.Client, suffix: str, params: dict[str, obj
 def _public_github_observation(local: dict[str, object]) -> dict[str, object]:
     """Observe public WILSY GitHub source; never substitute for tenant App enrollment."""
     try:
+        head_sha = local.get("head_sha")
+        branch = local.get("branch")
+        if (not isinstance(head_sha, str) or not _GIT_SHA.fullmatch(head_sha)
+            or (branch is not None and (not isinstance(branch, str) or not branch or len(branch) > 240))):
+            raise ValueError("ENGINEERING_GIT_LOCAL_IDENTITY_UNVERIFIED")
         with httpx.Client(timeout=5.0, trust_env=False, follow_redirects=False) as client:
             repo = _public_github_json(client, "")
             if (not isinstance(repo, dict) or repo.get("id")!=_GIT_REPOSITORY_ID
                 or repo.get("full_name")!=_GIT_REPOSITORY or repo.get("private") is not False):
                 raise ValueError("ENGINEERING_GIT_PUBLIC_IDENTITY_UNVERIFIED")
-            branch = local["branch"]
             remote_head = None
             if branch is not None:
                 commits = _public_github_json(client, "/commits", {"sha":branch,"per_page":1})
@@ -462,7 +468,7 @@ def _public_github_observation(local: dict[str, object]) -> dict[str, object]:
                     or not _GIT_SHA.fullmatch(str(commits[0].get("sha","")))):
                     raise ValueError("ENGINEERING_GIT_REMOTE_HEAD_UNVERIFIED")
                 remote_head = commits[0]["sha"]
-            data = _public_github_json(client, "/actions/runs", {"head_sha":local["head_sha"],"per_page":10})
+            data = _public_github_json(client, "/actions/runs", {"head_sha":head_sha,"per_page":10})
             if not isinstance(data,dict) or not isinstance(data.get("workflow_runs"),list) or len(data["workflow_runs"])>10:
                 raise ValueError("ENGINEERING_GIT_RUNS_INVALID")
             runs = []
@@ -694,7 +700,7 @@ def _practice_diagnostics(logfile: Path | None) -> dict[str, str]:
     return result
 
 
-def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
+def _practice_details() -> tuple[dict[str, object], dict[str, Any] | None]:
     with _practice_lock:
         process = _practice_process
         descriptor_path = _practice_descriptor
@@ -718,16 +724,12 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
             threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
             return {"status": "FAILED", "failure_code": "HR_RUNTIME_START_TIMEOUT", "production_certified": False}, None
         return {"status": "STARTING", **{key: value for key, value in _practice_diagnostics(logfile).items() if key == "phase"}, "production_certified": False}, None
-    try:
-        checked = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=_ROOT,
-            capture_output=True, text=True, timeout=3, check=False,
-        )
-        if checked.returncode != 0 or checked.stdout.strip() != revision:
-            threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
-            return {"status": "SOURCE_CHANGED", "production_certified": False}, None
-    except (OSError, subprocess.TimeoutExpired):
+    current_revision, clean = _source_revision()
+    if current_revision == "UNVERIFIED":
         return {"status": "SOURCE_UNVERIFIED", "can_stop": True, "production_certified": False}, None
+    if current_revision != revision or not clean:
+        threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
+        return {"status": "SOURCE_CHANGED", "production_certified": False}, None
     try:
         data = json.loads(descriptor_path.read_text(encoding="utf-8"))
         origin = urlsplit(str(data.get("origin", "")))
@@ -771,6 +773,11 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
 def get_hr_practice_company(
     request: Request, context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
+    """Read owned practice status after current local Founder IAM; no business writes.
+
+    Source changes revoke readiness and stop only owned application services.
+    Canonical business records and durable storage are preserved for reattachment.
+    """
     _admit(request, context)
     with _practice_lock:
         status, _ = _practice_details()
@@ -801,13 +808,11 @@ def start_hr_practice_company(
             return {**status, "profile": _practice_profile}
         if _practice_descriptor is not None:
             _practice_descriptor.unlink(missing_ok=True)
-        source = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=_ROOT,
-            capture_output=True, text=True, check=False, timeout=3,
-        )
-        revision = source.stdout.strip() if source.returncode == 0 else ""
-        if len(revision) != 40 or any(letter not in "0123456789abcdef" for letter in revision):
+        revision, clean = _source_revision()
+        if revision == "UNVERIFIED":
             raise HTTPException(status_code=503, detail="ENGINEERING_SOURCE_REVISION_UNVERIFIED")
+        if not clean:
+            raise HTTPException(status_code=409, detail="ENGINEERING_SOURCE_TRACKED_CHANGES")
         descriptor_fd, descriptor_name = tempfile.mkstemp(
             prefix="wilsy-hr-practice-", suffix=".json"
         )
@@ -877,6 +882,11 @@ def read_hr_practice_session(
 def stop_hr_practice_company(
     request: Request, context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
+    """Idempotently stop owned practice services under current local Founder IAM.
+
+    The process controller never deletes durable business storage, grants HR
+    authority, performs a business command or authorizes financial execution.
+    """
     _admit(request, context)
     with _practice_lock:
         process = _practice_process
@@ -887,7 +897,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION
+# VERSION: v1.11.0-CLEAN-SOURCE-PRACTICE-REATTACHMENT
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.

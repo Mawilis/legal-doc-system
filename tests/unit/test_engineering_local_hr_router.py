@@ -1,6 +1,6 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.12.0-PLATFORM-GIT-CERT
+VERSION: v1.13.0-CLEAN-PRACTICE-SOURCE-CERT
 AUTHORITY: Local unit tests only.
 EPITOME: Verify the fixed runner allowlist, diagnostic projection and local admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
@@ -11,7 +11,8 @@ TENANT BOUNDARY: No real tenant or cross-tenant operation.
 AUTHORITY BOUNDARY: Tests grant no execution authority.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.12.0-PLATFORM-GIT-CERT verifies canonical origin, local-only admission, public repository identity and exact-head run evidence.
+CHANGELOG: v1.13.0-CLEAN-PRACTICE-SOURCE-CERT rejects dirty practice startup and revokes existing descriptor readiness on same-HEAD tracked edits without deleting business data.
+HISTORICAL CHANGELOG: v1.12.0-PLATFORM-GIT-CERT verifies canonical origin, local-only admission, public repository identity and exact-head run evidence.
 HISTORICAL CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS tests independent local history readback and non-overwrite custody.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-VERIFICATION-CATALOGUE verifies canonical suite discovery, infrastructure opt-in, and denial of nonplatform callers.
 HISTORICAL CHANGELOG: v1.9.0-VERIFIED-PRACTICE-PROFILES rejects arbitrary profiles and active-profile switching before subprocess invocation.
@@ -273,6 +274,7 @@ def test_practice_descriptor_requires_synthetic_roles_and_current_head(monkeypat
     monkeypatch.setattr(api, "_practice_descriptor", descriptor)
     monkeypatch.setattr(api, "_practice_revision", revision)
     monkeypatch.setattr(api, "_practice_started_at", api.time.monotonic())
+    monkeypatch.setattr(api, "_source_revision", lambda: (revision, True))
     monkeypatch.setattr(
         api.subprocess, "run",
         lambda command, **kwargs: SimpleNamespace(returncode=0, stdout=revision+"\n"),
@@ -292,6 +294,40 @@ def test_practice_descriptor_requires_synthetic_roles_and_current_head(monkeypat
     finally:
         monkeypatch.setattr(api, "_practice_process", None)
         monkeypatch.setattr(api, "_practice_descriptor", None)
+
+
+def test_practice_start_denies_dirty_source_before_launch(monkeypatch):
+    """Same HEAD with uncommitted source is not a verified practice revision."""
+    monkeypatch.setenv("WILSY_ENGINEERING_LOCAL_TESTS_ENABLED", "1")
+    monkeypatch.setenv("ENV", "development")
+    monkeypatch.setenv("WILSY_ENV", "development")
+    monkeypatch.setattr(api, "_practice_process", None)
+    monkeypatch.setattr(api, "_practice_descriptor", None)
+    monkeypatch.setattr(api, "_practice_stopping", False)
+    monkeypatch.setattr(api, "_source_revision", lambda: ("a" * 40, False))
+    monkeypatch.setattr(api.subprocess, "Popen", lambda *_a, **_k: pytest.fail("dirty source must not launch"))
+    with pytest.raises(HTTPException) as caught:
+        api.start_hr_practice_company(_request(), _context())
+    assert caught.value.status_code == 409
+    assert caught.value.detail == "ENGINEERING_SOURCE_TRACKED_CHANGES"
+
+
+def test_practice_same_head_edit_withdraws_descriptor_without_exposing_tokens(monkeypatch, tmp_path):
+    """A retained descriptor cannot override current source integrity."""
+    descriptor=tmp_path / "practice.json"
+    descriptor.write_text("{}")
+    process=SimpleNamespace(poll=lambda:None)
+    monkeypatch.setattr(api, "_practice_process", process)
+    monkeypatch.setattr(api, "_practice_descriptor", descriptor)
+    monkeypatch.setattr(api, "_practice_revision", "a" * 40)
+    monkeypatch.setattr(api, "_practice_started_at", api.time.monotonic())
+    monkeypatch.setattr(api, "_source_revision", lambda: ("a" * 40, False))
+    scheduled=[]
+    monkeypatch.setattr(api.threading, "Thread",lambda **kwargs:SimpleNamespace(start=lambda:scheduled.append(kwargs)))
+    status, data=api._practice_details()
+    assert status == {"status":"SOURCE_CHANGED", "production_certified":False}
+    assert data is None and scheduled[0]["args"] == (process,)
+    assert descriptor.is_file()
 
 
 def test_practice_diagnostics_allowlist_and_preserves_primary_phase(tmp_path):
@@ -332,7 +368,7 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.12.0-PLATFORM-GIT-CERT
+# VERSION: v1.13.0-CLEAN-PRACTICE-SOURCE-CERT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # TENANT POSTURE: Mocked synthetic identities only.
 # FAIL-CLOSED POSTURE: Unknown suites cannot execute.

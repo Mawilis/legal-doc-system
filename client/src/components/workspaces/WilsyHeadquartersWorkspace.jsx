@@ -5,8 +5,15 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.66.0-EXACT-DEPARTMENT-WORK-FILTER
- * CHANGELOG: v4.66.0-EXACT-DEPARTMENT-WORK-FILTER filters current admitted assigned work by selected canonical department ID independently of work purpose, retaining unverified and other department work separately.
+ * AUTHORITY: WILSY EOS client projection; Python EOS remains the business authority
+ * EPITOME: Presents a responsive founder Headquarters with verified work,
+ *          tenant-scoped workforce truth, and operational destinations.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
+ * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
+ * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * VERSION: v4.67.0-AUDITED-ENGINEERING-DEPARTMENT-WORKSPACE
+ * CHANGELOG: v4.67.0-AUDITED-ENGINEERING-DEPARTMENT-WORKSPACE admits only independently designated Engineering department work and mounts compact explicit source-authorized named department settings; filters persist as URL locators.
+ * HISTORICAL CHANGELOG: v4.66.0-EXACT-DEPARTMENT-WORK-FILTER filters current admitted assigned work by selected canonical department ID independently of work purpose, retaining unverified and other department work separately.
  * HISTORICAL CHANGELOG: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS removes nested Engineering framing, simplifies navigation and separates source-attested platform-build assignments from other project work without inferring department ownership.
  * HISTORICAL CHANGELOG: v4.64.0-LAZY-ENGINEERING-WORK-AREAS mounts project and local engineering sources only after explicit navigation, preserves mounted tools within the current authenticated scope and removes eager startup requests from the work landing.
  * HISTORICAL CHANGELOG: v4.63.0-PLATFORM-GIT-ENTRY supplies exact authenticated Git observation context and stable local-tool navigation controls.
@@ -89,12 +96,6 @@
  * CHANGELOG: v4.19.2-HQ-HOME-ROUTE-RESET restores Headquarters Home and releases stale Projects/task focus when the canonical logo navigates to /headquarters. No EOS/IAM change.
  * CHANGELOG: v4.19.1-HQ-EXACT-TASK-NAVIGATION prevents a verified Headquarters task from switching to My assigned projects, clearing inherited assigned-view routing while retaining canonical project/task identifiers.
  * CHANGELOG: v4.19.0-STRATEGY-CONTEXT-IN-PROJECTS Delegates the Strategy-origin return into the canonical Projects context rather than leaving a detached Headquarters link; no changes to EOS authority.
- * AUTHORITY: WILSY EOS client projection; Python EOS remains the business authority
- * EPITOME: Presents a responsive founder Headquarters with verified work,
- *          tenant-scoped workforce truth, and operational destinations.
- * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
- * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
  * CHANGELOG: v4.18.1-STRATEGY-RETURN-URL-PRIORITY mounts the Strategy return from exact URL provenance independently of asynchronous workspace section loading; no authority changes.
  * CHANGELOG: v4.18.0-STRATEGY-RETURN-ROUTE retains exact Strategy origin for handoffs and returns directly to the existing governed M04 workspace without a new project workflow or IAM grant.
  * CHANGELOG: v4.17.0-ASSIGNED-WORK-URL-FOCUS preserves independently authorized assigned-task navigation from the Dock.
@@ -274,6 +275,7 @@ import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
  import TenantEngineeringWork from '../engineering/TenantEngineeringWork.jsx';
+import EngineeringDepartmentSettings from '../engineering/EngineeringDepartmentSettings.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
 import WilsySystemFooter from '../chrome/WilsySystemFooter.jsx';
 import { unifiedMyWorkSourceLabel } from '../../services/unifiedMyWorkProjection.js';
@@ -1209,6 +1211,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   ]);
   useEffect(() => {
     if (section !== 'overview' || showMyWork) return undefined;
+    if (!['tenant_hr_manager','tenant_hr_director'].includes(operatingCapacity)) {
+      setWorkforceOverview(null);setWorkforceOverviewScope(workScope);
+      setWorkforceOverviewError('HR_CAPACITY_REQUIRED');setWorkforceOverviewLoading(false);
+      return undefined;
+    }
     if (!workScope || !workTenantId || !authUser.id) {
       setWorkforceOverview(null);
       setWorkforceOverviewScope(null);
@@ -1253,7 +1260,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             ? 'SOURCE_RESPONSE_INVALID' : 'SOURCE_UNAVAILABLE');
     }).finally(() => { if (current) setWorkforceOverviewLoading(false); });
     return () => { current = false; controller.abort(); };
-  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration]);
+  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration, operatingCapacity]);
 
   useEffect(() => {
     if (section !== 'overview' || showMyWork || !platformOwnerWorkspace || !workScope || !workTenantId) return undefined;
@@ -1479,13 +1486,21 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;
   const assignedProjectWork = (currentVerifiedWork?.items || []).filter(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser?.id);
   const platformBuildWork = assignedProjectWork.filter(item=>item.audience==='PLATFORM_BUILD'&&typeof item.audience_evidence_ref==='string'&&item.audience_evidence_ref.trim().length>0&&Number.isInteger(item.audience_source_revision)&&item.audience_source_revision>0);
-  // Department selection uses exact EOS department IDs, not task titles or purpose.
-  const projectWorkDepartments = [...new Map(assignedProjectWork.filter(item=>item.project_department).map(item=>[item.project_department.department_id,item.project_department])).values()].sort((a,b)=>a.name.localeCompare(b.name)||a.department_id.localeCompare(b.department_id));
-  const [engineeringDepartmentId,setEngineeringDepartmentId] = useState('');
+  // Only current EOS-audited designation establishes Engineering ownership.
+  // The URL selects a presentation subset and cannot designate a department.
+  const designatedEngineeringWork = assignedProjectWork.filter(item=>item.project_department_evidence?.workspace==='ENGINEERING');
+  const projectWorkDepartments = [...new Map(designatedEngineeringWork.map(item=>[item.project_department.department_id,item.project_department])).values()].sort((a,b)=>a.name.localeCompare(b.name)||a.department_id.localeCompare(b.department_id));
+  const engineeringDepartmentId = new URLSearchParams(location.search).get('engineeringDepartment') || '';
   const currentEngineeringDepartment = projectWorkDepartments.find(item=>item.department_id===engineeringDepartmentId);
-  const engineeringDepartmentWork = currentEngineeringDepartment ? assignedProjectWork.filter(item=>item.project_department?.department_id===currentEngineeringDepartment.department_id) : [];
-  const otherProjectWork = assignedProjectWork.filter(item=>!engineeringDepartmentWork.includes(item));
-  useEffect(()=>{setEngineeringDepartmentId('');},[workScope]);
+  const engineeringDepartmentWork = currentEngineeringDepartment ? designatedEngineeringWork.filter(item=>item.project_department.department_id===currentEngineeringDepartment.department_id) : designatedEngineeringWork;
+  const otherProjectWork = assignedProjectWork.filter(item=>!designatedEngineeringWork.includes(item));
+  const [engineeringSettingsOpened,setEngineeringSettingsOpened] = useState(false);
+  const setEngineeringDepartmentId = (departmentId) => {
+    const params = new URLSearchParams(location.search);
+    if (projectWorkDepartments.some(item=>item.department_id===departmentId)) params.set('engineeringDepartment',departmentId);
+    else params.delete('engineeringDepartment');
+    navigate({pathname:'/headquarters',search:'?'+params.toString()});
+  };
   const currentFounderHeadcountSummary = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
     ? founderHeadcountSummary : null;
   const currentFounderHeadcountState = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
@@ -2093,6 +2108,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     aria-controls={['verification','practice'].includes(key)?'engineering-area-local':'engineering-area-'+key} onClick={()=>openEngineeringView(key)}>{label}</button>)}
                 </nav>
                 <div id="engineering-area-work" hidden={engineeringView!=='work'}>
+                <details onToggle={event=>{if(event.currentTarget.open)setEngineeringSettingsOpened(true);}}>
+                  <summary style={{fontSize:13,cursor:'pointer'}}>Configure Engineering departments</summary>
+                  {engineeringSettingsOpened&&workScope&&<EngineeringDepartmentSettings key={workScope} tenantId={workTenantId} principalId={authUser.id}
+                    onVerified={()=>invalidateUnifiedMyWork(workScope)}/>}
+                </details>
                 <section aria-label="Engineering assigned execution" style={{display:'grid',gap:8,background:'#fff'}}>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
                     <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Today's assigned Engineering work</h2>
@@ -2103,10 +2123,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   </div>
                   {currentVerifiedWork?.sources_included.includes('PROJECTS') ? (
                     <div style={{display:'grid',gap:0}}>
-                      <p style={{fontSize:12,margin:'0 0 5px'}}>Select a source-verified department to view its assigned work. Platform-build purpose remains independent.</p>
+                      <p style={{fontSize:12,margin:'0 0 5px'}}>Your assigned work in source-designated Engineering departments.</p>
                       <label style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',fontSize:13}}>Department
                         <select aria-label="Engineering work department" value={currentEngineeringDepartment?.department_id||''} onChange={event=>setEngineeringDepartmentId(event.target.value)} style={{minHeight:36,border:'1px solid #94a3b8',borderRadius:6,padding:'6px 10px',color:'#142b49',background:'#fff'}}>
-                          <option value="">Select department</option>
+                          <option value="">All Engineering departments</option>
                           {projectWorkDepartments.map(dept=><option key={dept.department_id} value={dept.department_id}>{dept.name}{projectWorkDepartments.filter(other=>other.name===dept.name).length>1?' · '+dept.department_id.slice(-8):''}</option>)}
                         </select>
                       </label>
@@ -2123,7 +2143,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                             {item.status?item.status.replaceAll('_',' ').toLowerCase().replace(/^./,value=>value.toUpperCase()):'Open source'}
                           </span>
                         </button>)}
-                      {projectWorkDepartments.length===0 && <p style={{fontSize:13,margin:0}}>No verified department assignments in this source. Review unclassified Projects work below.</p>}
+                      {projectWorkDepartments.length===0 && <p data-engineering-semantic="attention" style={{fontSize:13,margin:0}}>Engineering assignment evidence required. Configure departments or review other assignments in My Work.</p>}
                       {engineeringDepartmentWork.length>8&&<button type="button" onClick={()=>openMyWork()}>View remaining assigned work</button>}
                       {otherProjectWork.length>0&&<details style={{marginTop:8}}><summary style={{fontSize:13,cursor:'pointer'}}>Other Projects assignments ({otherProjectWork.length})</summary>
                         <p style={{fontSize:12,margin:'4px 0'}}>Other departments and tasks without verified department evidence.</p>
@@ -2608,6 +2628,7 @@ function workforceStateLabel(workforce, loading, error) {
   if (loading) return 'Verifying source';
   if (Number.isSafeInteger(workforce?.total)) return 'Verified';
   if (error === 'AUTHENTICATION_REQUIRED') return 'Authentication required';
+  if (error === 'HR_CAPACITY_REQUIRED') return 'Open an authorized HR capacity';
   if (error === 'ACCESS_DENIED') return 'Access denied';
   if (error === 'SOURCE_RESPONSE_INVALID') return 'Invalid source response';
   if (error === 'SOURCE_UNAVAILABLE') return 'Unavailable';
@@ -2858,7 +2879,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.66.0-EXACT-DEPARTMENT-WORK-FILTER
+ * VERSION: v4.67.0-AUDITED-ENGINEERING-DEPARTMENT-WORKSPACE
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
