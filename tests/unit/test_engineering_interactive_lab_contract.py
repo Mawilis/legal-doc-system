@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.13.0-FOCUSED-BROWSER-SOURCE-CONTRACT
+VERSION: v1.13.1-FOCUSED-BROWSER-SOVEREIGN-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.13.0-FOCUSED-BROWSER-SOURCE-CONTRACT pins the revised truthful release wording, focused browser navigation and paying-tenant local source denial while preserving prior HR write and kernel gates.
+CHANGELOG: v1.13.1-FOCUSED-BROWSER-SOVEREIGN-CONTRACT restores all required sovereign boundary metadata without modifying any assertion.
+HISTORICAL CHANGELOG: v1.13.0-FOCUSED-BROWSER-SOURCE-CONTRACT pins the revised truthful release wording, focused browser navigation and paying-tenant local source denial while preserving prior HR write and kernel gates.
 HISTORICAL CHANGELOG: v1.12.1-KERNEL-EVIDENCE-CONTRACT validates the existing exact kernel_proxy_status receipt key without whitespace-sensitive formatting expectations.
 CHANGELOG: v1.12.0-HR-BROWSER-ROUTE-COVERAGE requires disposable authenticated UI smoke checks for Hiring, Offers, Onboarding, no business writes and consistent daily Engineering task links.
 CHANGELOG: v1.11.0-HR-DRAWER-NAVIGATION-CONTRACT checks the single-window HR drawer mounts after DOM content exists on every route navigation and that visual test controls do not alter production release privileges.
@@ -23,9 +24,10 @@ CHANGELOG: v1.1.0-KERNEL-TRANSPORT-ACCEPTANCE checks preflight of exact isolated
 CHANGELOG: v1.0.0-INTERACTIVE-DISPOSABLE-UI-CERT asserts opt-in, authentic
   disposable EOS/Vite, manual consent, bounded local requests and teardown.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
-SECURITY / PRIVACY: Source-text contract contains no token, user record or live data.
-TENANT: Disposable synthetic fixture only; no production writes.
-AUTHORITY: Human visual review cannot certify production admission or release.
+SECURITY / PRIVACY POSTURE: Source-text contract contains no token, user record or live data.
+TENANT BOUNDARY: Disposable synthetic fixture only; no production writes.
+AUTHORITY BOUNDARY: Human visual review cannot certify production admission or release.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively; no financial execution.
 """
 from pathlib import Path
 
@@ -197,7 +199,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.13.0-FOCUSED-BROWSER-SOURCE-CONTRACT
+# VERSION: v1.13.1-FOCUSED-BROWSER-SOVEREIGN-CONTRACT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
