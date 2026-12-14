@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.2.1-HR-BROWSER-REGEX-CORRECTION
+ * VERSION: v1.3.0-FOCUSED-ENGINEERING-BROWSER-CERT
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
  *   tenant, while source-owned delivery stays accessible and readable.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering-tenant-isolation.browser.spec.js
  * COLLABORATION / OWNERSHIP: Canonical L8-8M EOS/Playwright browser fixture,
  *   Headquarters Engineering view and tenant authorization.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.2.1-HR-BROWSER-REGEX-CORRECTION tests the real People app in separate authenticated HR Manager and HR Director sessions from the disposable company, retaining a no-business-writes boundary. Screen availability alone does not certify the hire-to-exit lifecycle.
+ * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CHANGELOG: v1.3.0-FOCUSED-ENGINEERING-BROWSER-CERT checks actual focused workspace navigation, refresh persistence, platform-only deep-link denial and absence of local runner requests in paying tenants on desktop and mobile.
+ * HISTORICAL CHANGELOG: v1.2.1-HR-BROWSER-REGEX-CORRECTION tests the real People app in separate authenticated HR Manager and HR Director sessions from the disposable company, retaining a no-business-writes boundary. Screen availability alone does not certify the hire-to-exit lifecycle.
  * CHANGELOG: v1.1.1-HR-BUSINESS-WRITE-BOUNDARY excludes unrelated telemetry transport from the no-HR-business-write assertion while still rejecting HR/employee and workforce command writes during read-only route inspection.
  * CHANGELOG: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE certifies today's source-backed Engineering task-first labels and reads actual synthetic Hiring, Offers and Onboarding browser routes without business writes; module page presence is not a hire-to-exit lifecycle pass.
  * CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-TENANT-BROWSER independently gates
@@ -41,8 +42,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const page = await context.newPage();
     const writes = [];
     const errors = [];
+    const internalReads = [];
     try {
       page.on('request', request => {
+        if(new URL(request.url()).pathname.startsWith('/api/engineering/local-tests/'))internalReads.push(request.method());
         if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
           writes.push(new URL(request.url()).pathname);
         }
@@ -59,7 +62,23 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(desk.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeVisible();
       await expect(desk.getByRole('button', { name: 'Open Projects task execution' })).toBeVisible();
       await expect(desk.getByRole('button', { name: 'Open My Work' })).toBeVisible();
-      await expect(desk.getByText('Release evidence not connected')).toBeVisible();
+      await expect(desk.getByRole('navigation',{name:'Engineering work areas'})).toBeVisible();
+      await expect(desk.getByRole('button',{name:'Assigned work'})).toHaveAttribute('aria-pressed','true');
+      await expect(desk.getByRole('button',{name:'Git & verification'})).toHaveCount(0);
+      await expect(desk.getByRole('button',{name:'Practice environments'})).toHaveCount(0);
+      await expect(desk.getByText('Live release evidence not verified here')).toBeHidden();
+      await desk.getByRole('button',{name:'Projects, Git & incidents'}).click();
+      await expect(desk.getByRole('heading',{name:'Engineering delivery & knowledge'})).toBeVisible();
+      await expect(desk.getByRole('heading',{name:"Today's assigned Engineering work"})).toHaveCount(0);
+      await desk.getByRole('button',{name:'Release & recovery'}).click();
+      await expect(desk.getByText('Live release evidence not verified here')).toBeVisible();
+      await expect(page).toHaveURL(/engineeringView=release/);
+      await page.reload();
+      await expect(desk.getByRole('button',{name:'Release & recovery'})).toHaveAttribute('aria-pressed','true');
+      await expect(desk.getByText('Live release evidence not verified here')).toBeVisible();
+      await page.goto('/headquarters?section=engineering&engineeringView=practice');
+      await expect(desk.getByRole('button',{name:'Assigned work'})).toHaveAttribute('aria-pressed','true');
+      await expect(desk.getByRole('heading',{name:"Today's assigned Engineering work"})).toBeVisible();
       await expect(desk.getByRole('button', { name: 'Browse and search all modules' })).toHaveCount(0);
       await expect(desk.getByText('WILSY OS Product Storefront', { exact: true })).toHaveCount(0);
       await expect(desk.getByRole('heading', { name: 'Local isolated verification runner' })).toHaveCount(0);
@@ -91,6 +110,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       expect(contrast).toHaveLength(2);
       expect(contrast.every(value => value >= 4.5)).toBe(true);
       expect(writes.filter(value => value.startsWith('/api/engineering/'))).toEqual([]);
+      expect(internalReads).toEqual([]);
       expect(errors).toEqual([]);
       await page.screenshot({ path: path.join(evidence, `engineering-paying-tenant-${viewport.width}.png`) });
     } finally {
@@ -192,7 +212,7 @@ for (const [actorKey, roleLabel] of [
 }
 
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.2.1-HR-BROWSER-REGEX-CORRECTION
+// VERSION: v1.3.0-FOCUSED-ENGINEERING-BROWSER-CERT
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails

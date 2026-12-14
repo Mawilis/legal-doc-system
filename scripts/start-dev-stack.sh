@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION
+# VERSION: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
 # EPITOME: Renews and verifies the dedicated AWS session before KMS-verified Python EOS and a fresh loopback Vite client; validates real Engineering source routes.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-14.
-# CHANGELOG: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION renews the dedicated AWS login every invocation, independently verifies the administrator account and exact local MFA role, and preserves all existing KMS and live source gates.
+# CHANGELOG: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION requires the new local Git observation route at startup while preserving AWS, MFA and exact frontend source verification.
+# HISTORICAL CHANGELOG: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION renews the dedicated AWS login every invocation, independently verifies the administrator account and exact local MFA role, and preserves all existing KMS and live source gates.
 # HISTORICAL CHANGELOG: v1.4.0-CANONICAL-MFA-STACK-ADMISSION delegates every root development startup to the existing KMS-verified launcher, refuses occupied listeners and independently checks Engineering routes and served UI before accepting the stack.
 # HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
 # HISTORICAL CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
@@ -187,7 +188,7 @@ if [[ "$ready" != 1 ]]; then
   exit 1
 fi
 if ! curl -fsS --max-time 15 "$EOS_URL/openapi.json" |
-  "$PYTHON" -c 'import json,sys; paths=json.load(sys.stdin).get("paths",{}); required={"/api/hr/hiring/founder-interview-plans/pending-decisions","/api/engineering/local-tests/verification","/api/engineering/local-tests/hr-company"}; sys.exit(0 if required <= paths.keys() else 1)'; then
+  "$PYTHON" -c 'import json,sys; paths=json.load(sys.stdin).get("paths",{}); required={"/api/hr/hiring/founder-interview-plans/pending-decisions","/api/engineering/local-tests/verification","/api/engineering/local-tests/hr-company","/api/engineering/local-tests/git"}; sys.exit(0 if required <= paths.keys() else 1)'; then
   echo "WILSY_LOCAL_STACK_DENIED=ENGINEERING_OR_FOUNDER_ROUTE_MISSING" >&2
   exit 1
 fi
@@ -234,7 +235,7 @@ echo "WILSY_LOCAL_STACK_STOPPED=OWNED_RUNTIME_EXITED" >&2
 exit 1
 
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION
+# VERSION: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION
 # AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
 # FAIL-CLOSED POSTURE: AWS login, exact account/role, canonical MFA startup, free ports, required routes and served Engineering source mandatory; no cryptographic fallback.

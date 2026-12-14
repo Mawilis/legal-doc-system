@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.10.0-PUBLIC-GIT-OBSERVATION
+ * VERSION: v1.11.0-FOCUSED-SOURCE-READS
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.10.0-PUBLIC-GIT-OBSERVATION adds explicit authenticated Git checkout and public exact-head CI observation, with independent local and remote states.
+ * CHANGELOG: v1.11.0-FOCUSED-SOURCE-READS reads only the selected verification or practice area on entry, while active job and session reconciliation continues independently of visible area.
+ * HISTORICAL CHANGELOG: v1.10.0-PUBLIC-GIT-OBSERVATION adds explicit authenticated Git checkout and public exact-head CI observation, with independent local and remote states.
  * HISTORICAL CHANGELOG: v1.9.0-FOCUSED-PRACTICE-AREAS separates visible verification and practice surfaces without unmounting an active test session or losing its role state.
  * HISTORICAL CHANGELOG: v1.8.0-LOCAL-VERIFICATION-RECEIPTS displays bounded per-check failure reasons and private historical verification summaries independently of the current run.
  * HISTORICAL CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE separates cross-product source verification from the HR practice environment and consumes the canonical EOS suite catalogue.
@@ -218,7 +219,10 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
 
     }
   }, []);
-  useEffect(() => { refresh(); refreshPractice(); }, [refresh, refreshPractice]);
+  useEffect(() => {
+    if(area==='all'||area==='verification')refresh();
+    if(area==='all'||area==='practice')refreshPractice();
+  }, [area, refresh, refreshPractice]);
   useEffect(() => {
     if (job.status !== 'RUNNING' || !available) return undefined;
     const handle = setInterval(refresh, 1800);
@@ -483,7 +487,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.10.0-PUBLIC-GIT-OBSERVATION
+ * VERSION: v1.11.0-FOCUSED-SOURCE-READS
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

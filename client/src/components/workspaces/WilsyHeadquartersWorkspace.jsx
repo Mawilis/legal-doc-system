@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.63.0-PLATFORM-GIT-ENTRY
- * CHANGELOG: v4.63.0-PLATFORM-GIT-ENTRY supplies exact authenticated Git observation context and stable local-tool navigation controls.
+ * VERSION: v4.64.0-LAZY-ENGINEERING-WORK-AREAS
+ * CHANGELOG: v4.64.0-LAZY-ENGINEERING-WORK-AREAS mounts project and local engineering sources only after explicit navigation, preserves mounted tools within the current authenticated scope and removes eager startup requests from the work landing.
+ * HISTORICAL CHANGELOG: v4.63.0-PLATFORM-GIT-ENTRY supplies exact authenticated Git observation context and stable local-tool navigation controls.
  * HISTORICAL CHANGELOG: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE adds URL-restorable focused work areas, compact source-owned assigned rows, semantic statuses and accurate source handoffs; mounted practice and project editors survive area switches.
  * HISTORICAL CHANGELOG: v4.61.0-ENGINEERING-COLD-WORK-READ independently loads and refreshes the current My Work projection when entering Engineering directly, without requiring prior Headquarters overview navigation.
  * HISTORICAL CHANGELOG: v4.60.0-TENANT-ENGINEERING-WORK mounts real tenant-scoped Engineering task intake and runbook notes on the canonical Projects source.
@@ -938,6 +939,21 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
   const [section, setSection] = useState(() =>
     linkedSections.has(sectionFromUrl) ? sectionFromUrl : 'overview');
   const [showMyWork, setShowMyWork] = useState(initialNavigation.get('section') === 'my-work');
+  const [engineeringMounts,setEngineeringMounts] = useState({scope:null,views:[]});
+  const engineeringMountGroup = ['verification','practice'].includes(engineeringView)?'local':engineeringView;
+  const engineeringMounted = key => engineeringMountGroup===key ||
+    (engineeringMounts.scope===workScope && engineeringMounts.views.includes(key));
+  useEffect(()=>{
+    if(section!=='engineering'||!workScope){
+      setEngineeringMounts(previous=>previous.scope===null?previous:{scope:null,views:[]});
+      return;
+    }
+    setEngineeringMounts(previous=>{
+      const views=previous.scope===workScope?previous.views:[];
+      return previous.scope===workScope&&views.includes(engineeringMountGroup)?previous:
+        {scope:workScope,views:[...views.filter(key=>key!==engineeringMountGroup),engineeringMountGroup]};
+    });
+  },[section,workScope,engineeringMountGroup]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 const [desktopNavigationOpen, setDesktopNavigationOpen] = useState(true);
 const [expandedNavigation, setExpandedNavigation] = useState({});
@@ -2096,7 +2112,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </section>
                 </div>
                 <div id="engineering-area-delivery" hidden={engineeringView!=='delivery'}>
-                {workScope && <TenantEngineeringWork key={workScope} tenantId={workTenantId} principalId={authUser.id}
+                {workScope && engineeringMounted('delivery') && <TenantEngineeringWork key={workScope} tenantId={workTenantId} principalId={authUser.id}
                   owner={operatingCapacity==='tenant_owner'}
                   onOpenProject={projectId=>navigate({pathname:'/headquarters',search:'?section=projects&project='+encodeURIComponent(projectId)+(operatingCapacity==='tenant_owner'?'':'&view=assigned')})}
                   onOpenTask={(projectId,taskId)=>navigate({pathname:'/headquarters',search:'?section=projects&project='+encodeURIComponent(projectId)+'&task='+encodeURIComponent(taskId)+(operatingCapacity==='tenant_owner'?'':'&view=assigned')})}/>}
@@ -2109,7 +2125,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </section>
                 </div>
                 {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
-                  <FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={engineeringView==='practice'?'practice':'verification'} />
+                  {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
                 </div>}
                 <div id="engineering-area-release" hidden={engineeringView!=='release'} style={{gap:8}}>
                 <section aria-label="Engineering platform update handoff" style={{display:'grid',gap:7,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
@@ -2816,7 +2832,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.63.0-PLATFORM-GIT-ENTRY
+ * VERSION: v4.64.0-LAZY-ENGINEERING-WORK-AREAS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

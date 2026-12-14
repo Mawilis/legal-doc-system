@@ -6,8 +6,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT
- * CHANGELOG: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT verifies focused URL work areas, hidden inactive panels and tenant-only delivery without exposing platform controls.
+ * VERSION: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT
+ * CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
+ * HISTORICAL CHANGELOG: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT verifies focused URL work areas, hidden inactive panels and tenant-only delivery without exposing platform controls.
  * HISTORICAL CHANGELOG: v1.65.0-EXACT-INDICATOR-SCOPE-CERT targets the actual executive indicator region containing the Projects action, retaining all denial, count and stale-session assertions.
  * HISTORICAL CHANGELOG: v1.64.0-SCOPED-HEADQUARTERS-SOURCE-CERT bounds accessibility queries to the owning work filter and company source regions, preserving exact state, denial and stale-response assertions.
  * HISTORICAL CHANGELOG: v1.63.0-ENGINEERING-COLD-WORK-CERT verifies direct Engineering entry reads My Work, and scopes focus/return accessibility queries to the actual authorized work queue without weakening assertions.
@@ -448,6 +449,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeNull();
+    expect(api.get.mock.calls.some(([path])=>path.startsWith('/api/engineering/local-tests/'))).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Practice environments' }));
     expect(await screen.findByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start HR test business' })).toBeTruthy();
@@ -1407,7 +1409,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT
+ * VERSION: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
