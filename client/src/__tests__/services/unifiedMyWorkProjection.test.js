@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Unified My Work Projection Contract Tests
- * VERSION: v1.10.0-P0-TENANT-AGREEMENT-WORK-GATE
+ * VERSION: v1.11.0-DEPARTMENT-CLIENT-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies one shared fail-closed client contract for EOS aggregate
  *          scope, source coverage, row identity and summary reconciliation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/unifiedMyWorkProjection.test.js
  * COLLABORATION / OWNERSHIP: unifiedMyWorkProjection.js and EOS /api/my-work.
- * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.10.0-P0-TENANT-AGREEMENT-WORK-GATE checks exact role-neutral offer task routing to People and denies foreign, completed or forged agreement work.
+ * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CHANGELOG: v1.11.0-DEPARTMENT-CLIENT-CERT covers valid active department metadata and malformed, inactive and non-Projects evidence denial.
+ * HISTORICAL CHANGELOG: v1.10.0-P0-TENANT-AGREEMENT-WORK-GATE checks exact role-neutral offer task routing to People and denies foreign, completed or forged agreement work.
  * HISTORICAL CHANGELOG: v1.9.0-HR23-LEGAL-TEMPLATE-REVIEW-CLIENT-GATE blocks forged or foreign-counsel Legal review tasks and keeps only exact approved source revision.\n * HISTORICAL CHANGELOG: v1.8.0-HR23-FUNDING-ACTION-GATE-CERT blocks forged reserve/release tasks, unversioned source results and unauthorized completion routes.\n * HISTORICAL CHANGELOG: v1.7.0-HR23-FINANCE-DOSSIER-CLIENT-GATE-CERT verifies exact Finance Controller agreement-review task identity and principal with unsupported completion-route rejection.\n * HISTORICAL CHANGELOG: v1.6.0-HR23-FOUNDER-AGREEMENT-PROJECTION-CERT verifies exact Founder FEI My Work task ID, principal and revision, with foreign-source denial.\n * HISTORICAL CHANGELOG: v1.5.0-SOURCE-TASK-DESTINATION-CERT proves identical source-local IDs in CRM and Projects never cross-route: CRM opens the current source-owned My Work task shell, Projects returns its existing separately authorized task locator; malformed source keys fail closed.
  * CHANGELOG: v1.4.1-MIXED-EOS-READINESS-CERT confirms
  *            absent legacy readiness keeps the queue available with unknown
@@ -198,6 +199,19 @@ describe('unified My Work projection contract', () => {
     const invalidCount = structuredClone(payload);
     invalidCount.items[0].dependency_remaining = 2;
     expect(() => assertUnifiedMyWorkProjection(invalidCount)).toThrow('ATTENTION_ITEM_INVALID');
+
+    const department = {department_id:'dept-'+'d'.repeat(32),name:'Engineering',revision:2,status:'ACTIVE'};
+    const classified = structuredClone(payload);
+    classified.items[0].project_department = department;
+    expect(assertUnifiedMyWorkProjection(classified)).toBe(classified);
+    for (const change of [{status:'INACTIVE'},{revision:0},{department_id:'foreign'},{name:' '},{tenant_id:'foreign'}]) {
+      const invalid = structuredClone(classified);
+      invalid.items[0].project_department = {...department,...change};
+      expect(()=>assertUnifiedMyWorkProjection(invalid)).toThrow('ATTENTION_ITEM_INVALID');
+    }
+    const foreign = valid();
+    foreign.items[0].project_department = department;
+    expect(()=>assertUnifiedMyWorkProjection(foreign)).toThrow('ATTENTION_ITEM_INVALID');
 
     const forged = structuredClone(payload);
     forged.items[0].owner_principal_id = 'other-principal';
@@ -410,7 +424,7 @@ describe('unified My Work projection contract', () => {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.test.js
- * VERSION: v1.10.0-P0-TENANT-AGREEMENT-WORK-GATE
+ * VERSION: v1.11.0-DEPARTMENT-CLIENT-CERT
  * AUTHORITY BOUNDARY: Deterministic projection contract evidence only.
  * TENANT POSTURE: Synthetic exact-scope and mismatch tests.
  * FAIL-CLOSED POSTURE: Unknown or divergent source metadata is rejected.
