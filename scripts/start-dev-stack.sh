@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.3.1-NONRELOADING-PYTHON-RESTART
+# VERSION: v1.4.0-CANONICAL-MFA-STACK-ADMISSION
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
-# EPITOME: Starts the Python EOS API and Vite presentation client while loading local non-committed environment configuration through python-dotenv.
+# EPITOME: Starts KMS-verified Python EOS through the canonical local MFA launcher and a fresh loopback Vite client; validates real Engineering source routes.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
-# CERTIFICATION / UPDATE DATE: 2026-11-24.
-# CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
+# CERTIFICATION / UPDATE DATE: 2026-12-14.
+# CHANGELOG: v1.4.0-CANONICAL-MFA-STACK-ADMISSION delegates every root development startup to the existing KMS-verified launcher, refuses occupied listeners and independently checks Engineering routes and served UI before accepting the stack.
+# HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
 # HISTORICAL CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
-# CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART allows up to 90 seconds
+# HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART allows up to 90 seconds
 # for the Python EOS startup's independently governed index and service readiness,
 # reports the 30-second mark as a slow-start observation, and still rejects an
 # exited process or unhealthy listener; no HTTP client deadline is changed.
@@ -22,25 +23,12 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
-
-LOOPBACK="127.0.0.1"
-EOS_URL="http://${LOOPBACK}:9095/kernel"
-VITE_URL="http://${LOOPBACK}:5173/"
-READY_TIMEOUT_SECONDS=90
-SLOW_START_OBSERVATION_SECONDS=30
+LOOPBACK=127.0.0.1
+EOS_URL="http://${LOOPBACK}:9095"
+VITE_URL="http://${LOOPBACK}:5173"
 EOS_PID=""
 VITE_PID=""
-# An authenticated route missing from OpenAPI is a stale backend binary, not a
-# reason to change IAM or to retry a Founder approval blindly.
-REQUIRED_EOS_ROUTE="/api/hr/hiring/founder-interview-plans/pending-decisions"
-
-listener_pid() {
-  lsof -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null | head -n 1 || true
-}
-
-listener_cwd() {
-  lsof -a -p "$1" -d cwd -Fn 2>/dev/null | awk 'substr($0, 1, 1) == "n" { print substr($0, 2); exit }'
-}
+READY_TIMEOUT_SECONDS=180
 
 if [[ -x "$ROOT_DIR/.venv/bin/python" ]]; then
   PYTHON="$ROOT_DIR/.venv/bin/python"
@@ -48,16 +36,45 @@ else
   PYTHON="$(command -v python3 || true)"
 fi
 if [[ -z "$PYTHON" ]]; then
-  echo "[WILSY] Python runtime not found; install the project virtual environment first." >&2
-  exit 1
+  echo "WILSY_LOCAL_STACK_DENIED=PYTHON_REQUIRED" >&2
+  exit 2
 fi
-if ! command -v npm >/dev/null 2>&1; then
-  echo "[WILSY] npm is required only to run the React/Vite frontend." >&2
-  exit 1
+for command in node lsof curl git bash; do
+  command -v "$command" >/dev/null 2>&1 || {
+    echo "WILSY_LOCAL_STACK_DENIED=MISSING_TOOL ($command)" >&2
+    exit 2
+  }
+done
+if [[ ! -f "$ROOT_DIR/scripts/start-eos-local-mfa.sh" ]]; then
+  echo "WILSY_LOCAL_STACK_DENIED=CANONICAL_MFA_LAUNCHER_MISSING" >&2
+  exit 2
 fi
+
+# No reuse or termination of a listener whose runtime credentials and source
+# revision cannot be established. In particular, a healthy kernel endpoint
+# does not establish MFA/KMS readiness or prove the correct checkout.
+for port in 9095 5173; do
+  if lsof -nP -iTCP:"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
+    echo "WILSY_LOCAL_STACK_DENIED=PORT_ALREADY_OCCUPIED ($port). Stop that server in its own terminal." >&2
+    exit 2
+  fi
+done
+
+REVISION="$(git rev-parse HEAD)"
+if [[ -n "${WILSY_EXPECTED_SOURCE_REVISION:-}" ]]; then
+  if [[ ! "$WILSY_EXPECTED_SOURCE_REVISION" =~ ^[a-f0-9]{40}$ ||
+        "$REVISION" != "$WILSY_EXPECTED_SOURCE_REVISION" ]] ||
+        [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
+    echo "WILSY_LOCAL_STACK_DENIED=EXPECTED_CLEAN_REVISION_MISMATCH" >&2
+    exit 2
+  fi
+fi
+echo "WILSY_LOCAL_SOURCE_REVISION=$REVISION"
 
 cleanup() {
   local pid
+  # Terminate only processes this invocation launched; never kill existing
+  # listeners, Docker, MongoDB, AWS resources or another checkout.
   for pid in "$VITE_PID" "$EOS_PID"; do
     if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
       kill -TERM "$pid" 2>/dev/null || true
@@ -67,111 +84,81 @@ cleanup() {
     if [[ -n "$pid" ]]; then wait "$pid" 2>/dev/null || true; fi
   done
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-is_ready() {
-  curl --silent --show-error --fail --max-time 2 "$1" >/dev/null 2>&1
-}
-
-founder_route_registered() {
-  curl --silent --show-error --fail --max-time 8 "http://${LOOPBACK}:9095/openapi.json" |
-    "$PYTHON" -c 'import json,sys; routes=json.load(sys.stdin).get("paths",{}); sys.exit(0 if sys.argv[1] in routes else 1)' "$REQUIRED_EOS_ROUTE" 2>/dev/null
-}
-
-start_eos() {
-  echo "[WILSY] Starting Python EOS from $ROOT_DIR with live source reload."
-  "$PYTHON" -m dotenv run -- "$PYTHON" -m uvicorn tools.eos.api.server:app \
-    --host "$LOOPBACK" --port 9095 --reload --reload-dir tools/eos &
-  EOS_PID=$!
-  ready=0
-  for ((second=0; second<READY_TIMEOUT_SECONDS*3; second++)); do
-    if is_ready "$EOS_URL"; then ready=1; break; fi
-    if ! kill -0 "$EOS_PID" 2>/dev/null; then
-      echo "[WILSY] EOS exited before readiness. Inspect Python startup output above." >&2
-      exit 1
-    fi
-    if (( second == SLOW_START_OBSERVATION_SECONDS * 3 )); then
-      echo "[WILSY] EOS startup exceeded 30s; continuing bounded checks." >&2
-    fi
-    sleep 0.333
-  done
-  if [[ "$ready" -ne 1 ]]; then
-    echo "[WILSY] EOS did not become ready within ${READY_TIMEOUT_SECONDS}s." >&2
+echo "[WILSY] Starting EOS through the canonical MFA/KMS launcher."
+EOS_HOST="$LOOPBACK" EOS_PORT=9095 bash "$ROOT_DIR/scripts/start-eos-local-mfa.sh" &
+EOS_PID=$!
+ready=0
+deadline=$((SECONDS+READY_TIMEOUT_SECONDS))
+while (( SECONDS < deadline )); do
+  if ! kill -0 "$EOS_PID" 2>/dev/null; then
+    echo "WILSY_LOCAL_STACK_DENIED=EOS_MFA_STARTUP_FAILED" >&2
     exit 1
   fi
-  if ! founder_route_registered; then
-    echo "[WILSY] EOS is healthy but the Founder review endpoint is not mounted. Refusing a false green runtime." >&2
-    exit 1
+  if curl -fsS --max-time 3 "$EOS_URL/api/kernel" >/dev/null 2>&1; then
+    ready=1
+    break
   fi
-  echo "[WILSY] Python EOS ready with verified Founder interview review route."
-}
-
-EOS_LISTENER="$(listener_pid 9095)"
-if [[ -n "$EOS_LISTENER" ]]; then
-  EOS_CWD="$(listener_cwd "$EOS_LISTENER")"
-  if [[ "$EOS_CWD" != "$ROOT_DIR" ]]; then
-    echo "[WILSY] Port 9095 belongs to a different checkout ($EOS_CWD); refusing to reuse or terminate it." >&2
-    exit 1
-  fi
-  if ! is_ready "$EOS_URL"; then
-    echo "[WILSY] Existing EOS is unhealthy. Stop the old server before starting the stack." >&2
-    exit 1
-  fi
-  EOS_COMMAND="$(ps -p "$EOS_LISTENER" -o command= 2>/dev/null || true)"
-  if founder_route_registered && [[ "$EOS_COMMAND" == *"--reload"* ]]; then
-    echo "[WILSY] Existing Python EOS has the current Founder route and live source reload."
-  else
-    # An old non-reloading server can expose yesterday's routes while silently
-    # serving yesterday's Python policy. Always replace it, even if healthy.
-    # This is why Git pull + Vite hot reload alone was insufficient.
-    if [[ "$EOS_COMMAND" != *"uvicorn tools.eos.api.server:app"* ]]; then
-      echo "[WILSY] EOS API route missing, but listener is not a verified local Uvicorn command; refusing to kill PID $EOS_LISTENER." >&2
-      echo "[WILSY] Stop the old backend manually and run npm run dev again." >&2
-      exit 1
-    fi
-    echo "[WILSY] Existing local EOS is stale (missing route or no source reload); stopping only this checkout's verified Uvicorn listener."
-    kill -TERM "$EOS_LISTENER"
-    for ((attempt=0; attempt<50; attempt++)); do
-      if [[ -z "$(listener_pid 9095)" ]]; then break; fi
-      sleep 0.2
-    done
-    if [[ -n "$(listener_pid 9095)" ]]; then
-      echo "[WILSY] Old EOS did not release port 9095; stop it manually. No force-kill performed." >&2
-      exit 1
-    fi
-    start_eos
-  fi
-else
-  start_eos
+  sleep 1
+done
+if [[ "$ready" != 1 ]]; then
+  echo "WILSY_LOCAL_STACK_DENIED=EOS_READINESS_TIMEOUT" >&2
+  exit 1
 fi
-
-VITE_LISTENER="$(listener_pid 5173)"
-if [[ -n "$VITE_LISTENER" ]]; then
-  VITE_CWD="$(listener_cwd "$VITE_LISTENER")"
-  if [[ "$VITE_CWD" != "$ROOT_DIR/client" ]]; then
-    echo "[WILSY] Port 5173 belongs to a different frontend checkout ($VITE_CWD); stop that process before starting this checkout." >&2
-    exit 1
-  fi
-  if ! is_ready "$VITE_URL"; then
-    echo "[WILSY] Vite listener from this checkout is not healthy; refusing to start a duplicate." >&2
-    exit 1
-  fi
-  echo "[WILSY] Reusing this checkout's existing Vite frontend at $VITE_URL"
-  if [[ -n "$EOS_PID" ]]; then
-    wait "$EOS_PID"
-  else
-    while true; do sleep 3600; done
-  fi
-else
-  echo "[WILSY] Starting React/Vite presentation client."
-  npm --prefix client run dev -- --host "$LOOPBACK" &
-  VITE_PID=$!
-  wait "$VITE_PID"
+if ! curl -fsS --max-time 15 "$EOS_URL/openapi.json" |
+  "$PYTHON" -c 'import json,sys; paths=json.load(sys.stdin).get("paths",{}); required={"/api/hr/hiring/founder-interview-plans/pending-decisions","/api/engineering/local-tests/verification","/api/engineering/local-tests/hr-company"}; sys.exit(0 if required <= paths.keys() else 1)'; then
+  echo "WILSY_LOCAL_STACK_DENIED=ENGINEERING_OR_FOUNDER_ROUTE_MISSING" >&2
+  exit 1
 fi
+echo "WILSY_LOCAL_EOS_ROUTES=VERIFIED"
+
+# Start a fresh Vite instance from the same checkout. Keep the shell's parent
+# as the Vite process so cleanup does not leave an unrelated npm child behind.
+(
+  cd "$ROOT_DIR/client"
+  exec node node_modules/vite/bin/vite.js --force --host "$LOOPBACK" --port 5173 --strictPort
+) &
+VITE_PID=$!
+ready=0
+deadline=$((SECONDS+READY_TIMEOUT_SECONDS))
+while (( SECONDS < deadline )); do
+  if ! kill -0 "$EOS_PID" 2>/dev/null || ! kill -0 "$VITE_PID" 2>/dev/null; then
+    echo "WILSY_LOCAL_STACK_DENIED=OWNED_RUNTIME_EXITED" >&2
+    exit 1
+  fi
+  if curl -fsS --max-time 3 "$VITE_URL/" >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [[ "$ready" != 1 ]]; then
+  echo "WILSY_LOCAL_STACK_DENIED=VITE_READINESS_TIMEOUT" >&2
+  exit 1
+fi
+if ! curl -fsS --max-time 30 "$VITE_URL/src/components/workspaces/WilsyHeadquartersWorkspace.jsx" |
+  "$PYTHON" -c 'import sys; source=sys.stdin.read(); sys.exit(0 if "TenantEngineeringWork" in source and "allComponents" in source else 1)'; then
+  echo "WILSY_LOCAL_STACK_DENIED=ENGINEERING_FRONTEND_SOURCE_UNVERIFIED" >&2
+  exit 1
+fi
+echo "WILSY_LOCAL_ENGINEERING_FRONTEND=VERIFIED"
+echo "WILSY_LOCAL_STACK=READY_FOR_AUTHENTICATED_BROWSER_TEST"
+echo "[WILSY] Open http://localhost:5173/headquarters?section=engineering"
+# A failed child must terminate the other owned child; no background restart
+# loop masks a crash or bypasses the canonical MFA admission.
+while kill -0 "$EOS_PID" 2>/dev/null && kill -0 "$VITE_PID" 2>/dev/null; do
+  sleep 1
+done
+echo "WILSY_LOCAL_STACK_STOPPED=OWNED_RUNTIME_EXITED" >&2
+exit 1
+
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.3.1-NONRELOADING-PYTHON-RESTART
+# VERSION: v1.4.0-CANONICAL-MFA-STACK-ADMISSION
 # AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
-# FAIL-CLOSED POSTURE: No cryptographic fallback is created.
+# FAIL-CLOSED POSTURE: Canonical MFA startup, free ports, required routes and served Engineering source mandatory; no cryptographic fallback.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
