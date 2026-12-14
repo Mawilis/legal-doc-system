@@ -1,7 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT aligns scheduler route assertions with the current source-owned requisition and standards locator while preserving exact authenticated evidence boundaries.
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.19.0-EVIDENCE-FAILURE-HEADING-CONTRAST
+ * CHANGELOG: v1.19.1-SCREENING-REPORT-TYPOGRAPHY certifies scoped text paint, sentence case, neutral tracking and AA contrast on screening report surfaces.
+ * VERSION: v1.19.1-SCREENING-REPORT-TYPOGRAPHY
  * CHANGELOG: v1.19.0-EVIDENCE-FAILURE-HEADING-CONTRAST asserts the duplicated evidence heading uses the same semantic red failure token as its alert status.
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
@@ -258,6 +259,20 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('notes.length<60');
     expect(source).toContain("new jsPDF({unit:'pt',format:'a4'})");
     expect(source).toContain('Reviewer-authored record only.');
+    expect(source).toContain('className="screeningReportTitle"');
+    expect(source).toContain('className="screeningReportNotice"');
+    for (const [name, ink] of [['screeningReportTitle','#183451'],['screeningReportNotice','#405a73']]) {
+      const selector = '.wilsyScreeningDecision .screeningReportPanel > .' + name + '{';
+      const start = source.indexOf(selector);
+      expect(start).toBeGreaterThan(-1);
+      const rule = source.slice(start, source.indexOf('}', start));
+      expect(rule).toContain('color:'+ink+'!important');
+      expect(rule).toContain('-webkit-text-fill-color:'+ink+'!important');
+      expect(rule).toContain('text-transform:none!important');
+      expect(rule).toContain('letter-spacing:normal!important');
+      expect(rule).toContain('opacity:1!important');
+      expect(contrast(ink,'#f7fbff')).toBeGreaterThanOrEqual(4.5);
+    }
     expect(source).toContain("selectCandidateEvidenceFile({target:{files:[file],value:''}})");
     expect(source).toContain('screening_report_reason:notes');
     expect(source).toContain('evidence_reference:hiringForm.screening_report_reason?');
@@ -400,7 +415,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.19.0-EVIDENCE-FAILURE-HEADING-CONTRAST
+ * VERSION: v1.19.1-SCREENING-REPORT-TYPOGRAPHY
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.
