@@ -1,6 +1,7 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE
-# CHANGELOG: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE includes all tenant Engineering source changes in exact-head CI triggers, including hosted workflow provider and Projects source.
+# VERSION: v2.10.0-ENGINEERING-INFRASTRUCTURE-GATE
+# CHANGELOG: v2.10.0-ENGINEERING-INFRASTRUCTURE-GATE also watches Engineering infrastructure and hosted workflow source on push and pull request.
+# HISTORICAL CHANGELOG: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE includes all tenant Engineering source changes in exact-head CI triggers, including hosted workflow provider and Projects source.
 # HISTORICAL CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Execute allowlisted synthetic unit and dedicated local Mongo tests
@@ -8,7 +9,7 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/engineering-isolated-verification.yml
 # COLLABORATION / OWNERSHIP: Engineering verification runner and existing source test owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-14
-# CHANGELOG: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
+# HISTORICAL CHANGELOG: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE aligns push and pull-request Engineering source path triggers and checks operator console JS syntax, ensuring changed acceptance evidence, UI or browser-lab files launch the exact-head gate instead of silently avoiding CI.
 # CHANGELOG: v2.5.0-ENGINEERING-UI-ACCEPTANCE gates the exact Owner Engineering panel React tests as a separate allowlisted suite and requires its success in the combined nonproduction evidence manifest.
 # CHANGELOG: v2.4.0-INTERACTIVE-UI-SAFETY-GATE requires isolated interactive browser source-safety contract and watches the new human-test lab source while retaining all existing synthetic suites and production-denial boundaries.
 # CHANGELOG: v2.3.0-HIRING-CLIENT-ISOLATION-GATE installs pinned client packages and runs fixed synthetic Hiring React tests through the Engineering allowlist, requiring a fresh independent passing evidence report without real user, provider or production database access.
@@ -48,6 +49,9 @@ on:
   pull_request:
     paths:
       - 'tools/eos/engineering/**'
+      - 'infra/aws/mw-t12-nonproduction-service.yaml'
+      - 'tools/eos/ops/mw_t12_ecs*'
+      - '.github/workflows/engineering-hosted-scenario.yml'
       - 'tools/eos/saas/projects/project_engineering_*.py'
       - 'tools/eos/api/projects_router.py'
       - 'client/src/components/engineering/**'
@@ -118,6 +122,9 @@ on:
   push:
     paths:
       - 'tools/eos/engineering/**'
+      - 'infra/aws/mw-t12-nonproduction-service.yaml'
+      - 'tools/eos/ops/mw_t12_ecs*'
+      - '.github/workflows/engineering-hosted-scenario.yml'
       - 'tools/eos/saas/projects/project_engineering_*.py'
       - 'tools/eos/api/projects_router.py'
       - 'client/src/components/engineering/**'
@@ -377,7 +384,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE
+# VERSION: v2.10.0-ENGINEERING-INFRASTRUCTURE-GATE
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
