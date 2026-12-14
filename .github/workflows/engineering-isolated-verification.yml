@@ -1,6 +1,7 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.10.0-ENGINEERING-INFRASTRUCTURE-GATE
-# CHANGELOG: v2.10.0-ENGINEERING-INFRASTRUCTURE-GATE also watches Engineering infrastructure and hosted workflow source on push and pull request.
+# VERSION: v2.11.0-DEPARTMENT-CHANGE-GATE
+# CHANGELOG: v2.11.0-DEPARTMENT-CHANGE-GATE triggers exact-head verification for department attention, aggregate and client contracts and their tests.
+# HISTORICAL CHANGELOG: v2.10.0-ENGINEERING-INFRASTRUCTURE-GATE also watches Engineering infrastructure and hosted workflow source on push and pull request.
 # HISTORICAL CHANGELOG: v2.9.0-EXACT-ENGINEERING-CHANGE-GATE includes all tenant Engineering source changes in exact-head CI triggers, including hosted workflow provider and Projects source.
 # HISTORICAL CHANGELOG: v2.2.0-ENGINEERING-SCOPED-DURABLE-GATE reserves dedicated Engineering loopback port 27019 to avoid conflicting with existing Projects verification on port 27018, without permitting production Mongo connections.
 # AUTHORITY: Wilsy OS Core Governance
@@ -54,6 +55,12 @@ on:
       - '.github/workflows/engineering-hosted-scenario.yml'
       - 'tools/eos/saas/projects/project_engineering_*.py'
       - 'tools/eos/api/projects_router.py'
+      - 'tools/eos/api/project_attention_source.py'
+      - 'tools/eos/workspaces/service/unified_my_work_projection.py'
+      - 'client/src/services/unifiedMyWorkProjection.js'
+      - 'tests/unit/test_project_attention_source.py'
+      - 'tests/unit/test_unified_my_work_projection.py'
+      - 'client/src/__tests__/services/unifiedMyWorkProjection.test.js'
       - 'client/src/components/engineering/**'
       - 'client/src/__tests__/components/Engineering*.test.jsx'
       - 'client/src/__tests__/components/TenantEngineeringWork.test.jsx'
@@ -127,6 +134,12 @@ on:
       - '.github/workflows/engineering-hosted-scenario.yml'
       - 'tools/eos/saas/projects/project_engineering_*.py'
       - 'tools/eos/api/projects_router.py'
+      - 'tools/eos/api/project_attention_source.py'
+      - 'tools/eos/workspaces/service/unified_my_work_projection.py'
+      - 'client/src/services/unifiedMyWorkProjection.js'
+      - 'tests/unit/test_project_attention_source.py'
+      - 'tests/unit/test_unified_my_work_projection.py'
+      - 'client/src/__tests__/services/unifiedMyWorkProjection.test.js'
       - 'client/src/components/engineering/**'
       - 'client/src/__tests__/components/Engineering*.test.jsx'
       - 'client/src/__tests__/components/TenantEngineeringWork.test.jsx'
@@ -384,7 +397,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.10.0-ENGINEERING-INFRASTRUCTURE-GATE
+# VERSION: v2.11.0-DEPARTMENT-CHANGE-GATE
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
