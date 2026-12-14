@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.11.0-FOCUSED-SOURCE-READS
+ * VERSION: v1.12.0-COMPACT-PRACTICE-CONTROLS
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.11.0-FOCUSED-SOURCE-READS reads only the selected verification or practice area on entry, while active job and session reconciliation continues independently of visible area.
+ * CHANGELOG: v1.12.0-COMPACT-PRACTICE-CONTROLS uses sentence-case runtime labels, consistent controls and collapses secondary custody and source detail without altering EOS commands.
+ * HISTORICAL CHANGELOG: v1.11.0-FOCUSED-SOURCE-READS reads only the selected verification or practice area on entry, while active job and session reconciliation continues independently of visible area.
  * HISTORICAL CHANGELOG: v1.10.0-PUBLIC-GIT-OBSERVATION adds explicit authenticated Git checkout and public exact-head CI observation, with independent local and remote states.
  * HISTORICAL CHANGELOG: v1.9.0-FOCUSED-PRACTICE-AREAS separates visible verification and practice surfaces without unmounting an active test session or losing its role state.
  * HISTORICAL CHANGELOG: v1.8.0-LOCAL-VERIFICATION-RECEIPTS displays bounded per-check failure reasons and private historical verification summaries independently of the current run.
@@ -36,7 +37,7 @@ const HR_ROOT = '/api/engineering/local-tests/hr';
 const PLATFORM_ROOT = '/api/engineering/local-tests/verification';
 const COMPANY = '/api/engineering/local-tests/hr-company';
 const neutral = { fontSize:12, color:'#344563', margin:0 };
-const button = { fontSize:13, minHeight:34, padding:'6px 11px', borderRadius:7,
+const button = { fontSize:13, minHeight:36, padding:'6px 11px', borderRadius:7,
   border:'1px solid #8295af', background:'#fff', color:'#173c70', fontWeight:700 };
 const initial = { status:'IDLE', results:[], production_certified:false };
 const HR_JOURNEY = Object.freeze([
@@ -82,6 +83,7 @@ const PRACTICE_FAILURES = Object.freeze({
   HR_RUNTIME_START_TIMEOUT:'The isolated runtime did not become ready before its startup deadline. Refresh until shutdown completes, then retry.',
   HR_RUNTIME_EXITED:'The isolated runtime exited. Refresh or retry after checking its local runner diagnostics.',
 });
+const PRACTICE_LABELS = {STOPPED:'Stopped',STARTING:'Starting',READY:'Ready',STOPPING:'Stopping',EXPIRING:'Session expiring',FAILED:'Failed',SOURCE_CHANGED:'Source changed',SOURCE_UNVERIFIED:'Source unverified',CHECKING:'Checking source',UNAVAILABLE:'Unavailable'};
 const PRACTICE_STATES = new Set(['STOPPED','STARTING','READY','STOPPING','EXPIRING','FAILED','SOURCE_CHANGED','SOURCE_UNVERIFIED']);
 function practiceFailure(data) {
   if (data.status !== 'FAILED') return '';
@@ -372,7 +374,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="PASSED"],[data-engineering-result-state="READY"]) {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="FAILED"],[data-engineering-result-state="UNAVAILABLE"],[data-engineering-result-state="SOURCE_UNVERIFIED"]) {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="STARTING"],[data-engineering-result-state="RUNNING"],[data-engineering-result-state="STOPPING"]) {color:#173f75 !important;-webkit-text-fill-color:#173f75 !important;}
-        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="EXPIRING"],[data-engineering-result-state="SOURCE_CHANGED"]) {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="STOPPED"],[data-engineering-result-state="EXPIRING"],[data-engineering-result-state="SOURCE_CHANGED"]) {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
       `}</style>
       {allComponents&&<div hidden={area==='practice'} style={{display:area==='practice'?'none':'grid',gap:10}}>
@@ -407,7 +409,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
         <div>
           <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR test business · Hire to Exit</h2>
-          <p style={neutral}>Operate the real People application as an isolated HR Manager or Director. No real employees, tenants or providers.</p>
+          <p style={neutral}>Isolated People workspace · synthetic HR identities</p>
         </div>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
           <button type="button" data-engineering-hr-action="true" style={button}
@@ -427,15 +429,14 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
         <label style={{fontSize:12,display:'flex',alignItems:'center',gap:6}}>Practice environment
           <select value={['STOPPED','FAILED'].includes(practice.status)&&!practice.can_stop ? practiceProfile : (practice.profile||practiceProfile)}
             disabled={practiceBusy||!['STOPPED','FAILED'].includes(practice.status)||practice.can_stop}
-            onChange={event=>setPracticeProfile(event.target.value)} style={{...button,minHeight:34}}>
+            onChange={event=>setPracticeProfile(event.target.value)} style={button}>
             <option value="restored">Restored HR company</option>
             <option value="durable">Persistent HR practice company</option>
           </select>
         </label>
-        <p style={neutral}>Stop the active runtime before switching. Existing company data is retained.</p>
+        {(!['STOPPED','FAILED'].includes(practice.status)||practice.can_stop)&&<p style={neutral}>End the runtime before switching environments.</p>}
       </div>
-      <p style={neutral}><strong data-engineering-result-state={practice.status}>Test company: {practice.status}</strong>
-        {practice.source_revision?' · Source '+practice.source_revision.slice(0,12):''}
+      <p role="status" style={neutral}><strong data-engineering-result-state={practice.status}>Test company: {PRACTICE_LABELS[practice.status] || 'Unverified'}</strong>
         {Object.hasOwn(PRACTICE_PHASES,practice.phase)?' · '+PRACTICE_PHASES[practice.phase]:''}
         {Number.isInteger(practice.exit_code)?' · Exit '+practice.exit_code:''}</p>
       {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
@@ -444,8 +445,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
           <label style={{fontSize:12,fontWeight:700,color:'#172b46'}}>
             Work capacity
             <select value={practiceRole} onChange={e=>setPracticeRole(e.target.value)}
-              style={{marginLeft:8,padding:'7px 9px',border:'1px solid #94a3b8',
-                borderRadius:6,fontSize:13,color:'#172b46',background:'#fff'}}>
+              style={{...button,marginLeft:8}}>
               <option value="hr_manager">HR Manager</option>
               <option value="hr_director">HR Director</option>
             </select>
@@ -458,16 +458,14 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
                 background:'#fff'}}
               referrerPolicy="no-referrer"/>:
             <p role="status" style={neutral}>Verifying the selected test worker's EOS authority…</p>}
-          <p style={{...neutral,fontSize:11}}>
-            The framed application uses separate test authentication and isolated storage.
-            HR work here does not affect the real Founder tenant. Ending the test company stops its runtime;
-            the managed database is retained.
-          </p>
+
         </div>}
       <details>
         <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
           Hire-to-exit journey · evidence requirements
         </summary>
+        <p style={{...neutral,marginTop:6}}>Ending the runtime retains the existing company database. This environment does not affect the Founder tenant or certify production.</p>
+        {practice.source_revision&&<p style={neutral}>Source revision: {practice.source_revision}</p>}
         <ol style={{margin:'7px 0 0',paddingLeft:20,display:'grid',gap:4,fontSize:12,color:'#344563'}}>
           {HR_JOURNEY.map(stage=><li key={stage}>
             <span>{stage}</span>
@@ -477,9 +475,6 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
       </details>
       {!allComponents&&verificationPanel}
       <p style={{...neutral,fontSize:11}}>
-        The HR practice browser verifies the real People screens under separate disposable
-        HR Manager and HR Director identities. Full hire-to-exit commands and EOS readbacks
-        are still required. A passed screen check never admits an employee.
         Production certified: No.
       </p>
       </div>
@@ -487,7 +482,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.11.0-FOCUSED-SOURCE-READS
+ * VERSION: v1.12.0-COMPACT-PRACTICE-CONTROLS
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.
