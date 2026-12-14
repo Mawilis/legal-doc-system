@@ -6,8 +6,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.63.0-ENGINEERING-COLD-WORK-CERT
- * CHANGELOG: v1.63.0-ENGINEERING-COLD-WORK-CERT verifies direct Engineering entry reads My Work, and scopes focus/return accessibility queries to the actual authorized work queue without weakening assertions.
+ * VERSION: v1.64.0-SCOPED-HEADQUARTERS-SOURCE-CERT
+ * CHANGELOG: v1.64.0-SCOPED-HEADQUARTERS-SOURCE-CERT bounds accessibility queries to the owning work filter and company source regions, preserving exact state, denial and stale-response assertions.
+ * HISTORICAL CHANGELOG: v1.63.0-ENGINEERING-COLD-WORK-CERT verifies direct Engineering entry reads My Work, and scopes focus/return accessibility queries to the actual authorized work queue without weakening assertions.
  * HISTORICAL CHANGELOG: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
  * CHANGELOG: v1.59.1-COLLAPSED-LAB-DOM-CONTRACT verifies test lab remains accessible as collapsed details but does not demand a hidden heading be in the accessible tree.
  * CHANGELOG: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT ensures task-first My Work and Projects for engineers, truthful release source-unavailable text and Owner-only collapsed test instructions.
@@ -22,7 +23,7 @@
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
- * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CERTIFICATION / UPDATE DATE: 2026-12-14
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
  * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
@@ -797,8 +798,9 @@ describe('WILSY Headquarters authenticated shell', () => {
       : previous(path, config));
     try {
       renderHeadquarters();
-      expect(await screen.findByRole('button', { name: 'Saved drafts count unavailable' })).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'Saved drafts (0)' })).toBeNull();
+      const filters = await screen.findByLabelText('Filter Headquarters work by source');
+      expect(await within(filters).findByRole('button', { name: 'Saved drafts count unavailable' })).toBeTruthy();
+      expect(within(filters).queryByRole('button', { name: 'Saved drafts (0)' })).toBeNull();
     } finally { api.get.mockImplementation(previous); }
   });
 
@@ -809,7 +811,8 @@ describe('WILSY Headquarters authenticated shell', () => {
       : previous(path, config));
     try {
       renderHeadquarters();
-      const projects = await screen.findByRole('button', { name: 'Projects: PROJECTS_ENTITLEMENT_REQUIRED' });
+      const glance = screen.getByRole('region', { name: 'Company at a glance' });
+      const projects = await within(glance).findByRole('button', { name: 'Projects: PROJECTS_ENTITLEMENT_REQUIRED' });
       expect(projects).toHaveAttribute('data-source-state', 'DENIED');
       expect(within(projects).getByText('Entitlement required')).toBeTruthy();
       expect(within(projects).queryByText('0')).toBeNull();
@@ -827,7 +830,8 @@ describe('WILSY Headquarters authenticated shell', () => {
       : previous(path, config));
     try {
       renderHeadquarters();
-      const projects = await screen.findByRole('button', { name: `Projects: ${code}` });
+      const glance = screen.getByRole('region', { name: 'Company at a glance' });
+      const projects = await within(glance).findByRole('button', { name: `Projects: ${code}` });
       expect(within(projects).getByText(label)).toBeTruthy();
       expect(within(projects).queryByText('0')).toBeNull();
       expect(projects).toHaveAttribute('data-source-state', status === 401 ? 'DENIED' : 'UNAVAILABLE');
@@ -852,9 +856,10 @@ describe('WILSY Headquarters authenticated shell', () => {
       const changedAuth = { ...auth, sessionGeneration: auth.sessionGeneration + 1,
         user: { ...auth.user, businessRole: 'tenant_admin', businessRoleRevision: auth.user.businessRoleRevision + 1 } };
       rerender(<AuthContext.Provider value={changedAuth}><MemoryRouter><WilsyHeadquartersWorkspace tenantId={exactTenant}/></MemoryRouter></AuthContext.Provider>);
-      expect(await screen.findByRole('button', { name: 'Projects: 4 verified' })).toBeTruthy();
+      const glance = screen.getByRole('region', { name: 'Company at a glance' });
+      expect(await within(glance).findByRole('button', { name: 'Projects: 4 verified' })).toBeTruthy();
       await act(async () => { resolvePrior({ data: projectSummary({ total: 1, active: 1, planned: 0, on_hold: 0, done: 0, cancelled: 0 }) }); });
-      expect(screen.getByRole('button', { name: 'Projects: 4 verified' })).toBeTruthy();
+      expect(within(glance).getByRole('button', { name: 'Projects: 4 verified' })).toBeTruthy();
     } finally { api.get.mockImplementation(previous); }
   });
 
@@ -1391,7 +1396,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.63.0-ENGINEERING-COLD-WORK-CERT
+ * VERSION: v1.64.0-SCOPED-HEADQUARTERS-SOURCE-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
