@@ -14,9 +14,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.72.17-UNCONDITIONAL-INTERVIEW-HOOKS
+ * CHANGELOG: v4.72.18-COMPACT-DECISION-DENSITY enforces horizontal 54px screening decision choices and native radio geometry against inherited form styles.
+ * VERSION: v4.72.18-COMPACT-DECISION-DENSITY
  * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v4.72.17-UNCONDITIONAL-INTERVIEW-HOOKS executes readiness hooks before authentication and loading returns.
+ * CHANGELOG: v4.72.18-COMPACT-DECISION-DENSITY executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
  * HISTORICAL CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
@@ -7855,13 +7856,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningContext span{font-size:12px;color:#405a76!important;-webkit-text-fill-color:#405a76!important}
           .wilsyScreeningDecision .screeningOutcomes{border:0;padding:0;margin:0;min-width:0}
           .wilsyScreeningDecision .screeningChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:7px 0}
-          .wilsyScreeningDecision .screeningChoices label{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px;min-height:46px;text-align:center;border:1px solid #9eb3ca;border-radius:8px;background:#eff7ff;cursor:pointer}
-          .wilsyScreeningDecision .screeningChoices input{width:15px;height:15px;flex:none;accent-color:#1d4ed8}
+          .wilsyScreeningDecision .screeningChoices > label[data-choice]{box-sizing:border-box!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:8px!important;padding:6px 10px!important;margin:0!important;height:54px!important;min-height:54px!important;max-height:54px!important;text-align:left!important;border:1px solid #9eb3ca;border-radius:8px;background:#eff7ff;cursor:pointer}
+          .wilsyScreeningDecision .screeningChoices input[type=radio]{width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;max-width:16px!important;max-height:16px!important;flex:0 0 16px!important;padding:0!important;margin:0!important;appearance:auto!important;accent-color:#1d4ed8}
           .wilsyScreeningDecision .screeningChoices label[data-choice=SCREENING],.wilsyScreeningDecision .screeningChoices label[data-choice=INTERVIEW],.wilsyScreeningDecision .screeningChoices label[data-choice=REFERENCE_CHECK],.wilsyScreeningDecision .screeningChoices label[data-choice=SELECTED]{background:#eaf8ef;border-color:#9fcfaf}
           .wilsyScreeningDecision .screeningChoices label[data-choice=DECLINED]{background:#fff0f1;border-color:#eeb6bd}
           .wilsyScreeningDecision .screeningChoices label[data-choice=WITHDRAWN]{background:#fff6e5;border-color:#e7c583}
           .wilsyScreeningDecision .screeningChoices label[data-selected=true]{outline:2px solid #1d4ed8}
-          .wilsyScreeningDecision .screeningChoices span{color:#173451!important;-webkit-text-fill-color:#173451!important;font-size:12px!important}
+          .wilsyScreeningDecision .screeningChoices span{display:block!important;flex:0 1 auto!important;min-width:0!important;color:#173451!important;-webkit-text-fill-color:#173451!important;font-size:12px!important;line-height:1.3!important;text-align:left!important}.wilsyScreeningDecision .screeningChoices label:focus-within{outline:2px solid #2563eb;outline-offset:2px}
           .wilsyScreeningDecision .screeningOutcomes>p,.wilsyScreeningDecision .screeningEvidence p{font-size:12px;color:#526781!important;-webkit-text-fill-color:#526781!important;line-height:1.45}
           .wilsyScreeningDecision .screeningEvidence{display:grid;gap:7px;padding:10px 12px;border:1px solid #d7e3ef;border-radius:8px;background:#f8fafc}
           .wilsyScreeningDecision .screeningEvidenceHeading{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -8323,7 +8324,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.17-UNCONDITIONAL-INTERVIEW-HOOKS
+ * VERSION: v4.72.18-COMPACT-DECISION-DENSITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
