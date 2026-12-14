@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Project Work Daily Attention Source Adapter
-VERSION: v1.3.0-VERIFIED-PREDECESSOR-READINESS
+VERSION: v1.4.0-CURRENT-PROJECT-DEPARTMENT
 AUTHORITY: Python EOS Projects IAM, record-scoped participation and task registry.
 EPITOME: Project tasks enter My Work only with current participant authorization,
          exact tenant and current project participation, inside source transaction.
@@ -7,8 +7,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pr
 COLLABORATION / OWNERSHIP: unified_my_work_router admits independent participant
          read IAM; Projects router owns entitlement, project/participant reads
          and caller-owned majority MongoDB transactions; task registry owns work.
-CERTIFICATION / UPDATE DATE: 2026-11-18
-CHANGELOG: v1.3.0-VERIFIED-PREDECESSOR-READINESS
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.4.0-CURRENT-PROJECT-DEPARTMENT resolves active department from the admitted project in the same source snapshot; absent or inactive departments remain unclassified.
+HISTORICAL CHANGELOG: v1.3.0-VERIFIED-PREDECESSOR-READINESS
          verifies same-project predecessor states inside source snapshot; only
          readiness and counts leave Projects, not predecessor identities.
 CHANGELOG: v1.2.0-BATCH-VERIFIED-SOURCE-WORK-PURPOSE
@@ -56,7 +57,7 @@ from tools.eos.saas.projects.project_task_registry import (
     COLLECTION as TASK_COLLECTION, ProjectTask, ProjectTaskError,
 )
 
-VERSION = "v1.3.0-VERIFIED-PREDECESSOR-READINESS"
+VERSION = "v1.4.0-CURRENT-PROJECT-DEPARTMENT"
 _ACTIVE = frozenset({"TODO", "IN_PROGRESS", "BLOCKED"})
 _STATUS = {"TODO": "OPEN", "IN_PROGRESS": "IN_PROGRESS", "BLOCKED": "BLOCKED"}
 # Source read is bounded to prevent a single principal's queue from starving EOS.
@@ -102,6 +103,7 @@ def read_project_attention(
         rows: list[dict[str, Any]] = []
         verified_tasks: list[ProjectTask] = []
         validated_projects: set[str] = set()
+        department_by_project: dict[str, dict[str, object] | None] = {}
         rejected_projects: set[str] = set()
         try:
             cursor = collection.find(query, session=session).batch_size(100)
@@ -137,6 +139,15 @@ def read_project_attention(
                     if assignment.role != "CONTRIBUTOR":
                         rejected_projects.add(task.project_id)
                         continue
+                    department_id = _project.department_id
+                    department = None
+                    if department_id is not None:
+                        try:
+                            department = projects._current_department(database, tenant_id, department_id, session)
+                        except HTTPException as error:
+                            if error.status_code != 409 or error.detail != "PROJECT_DEPARTMENT_NOT_ELIGIBLE":
+                                raise
+                    department_by_project[task.project_id] = department
                     validated_projects.add(task.project_id)
                 # A date-only deadline has no source timezone or exact instant.
                 # Never fabricate UTC 'overdue' truth from a calendar date.
@@ -154,6 +165,7 @@ def read_project_attention(
                     "due_at": None,
                     "due_date": task.due_date,
                     "project_id": task.project_id,
+                    "project_department": department_by_project[task.project_id],
                     "owner_principal_id": task.assignee_principal_id,
                     "created_by_principal_id": task.created_by_principal_id,
                     "updated_at": task.updated_at.isoformat(),
@@ -222,7 +234,7 @@ def read_project_attention(
 __all__ = ["VERSION", "read_project_attention"]
 
 # ARTIFACT: project_attention_source.py
-# VERSION: v1.3.0-VERIFIED-PREDECESSOR-READINESS
+# VERSION: v1.4.0-CURRENT-PROJECT-DEPARTMENT
 # AUTHORITY BOUNDARY: read-only current participant source, no mutations
 # TENANT POSTURE: exact assignee, same tenant and active project participation
 # FAIL-CLOSED POSTURE: corrupt, stale, oversized or unavailable source denies
