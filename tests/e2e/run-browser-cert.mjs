@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.23.0-CANONICAL-RESTORED-HR-PREFLIGHT
+ * VERSION: v1.23.1-EXACT-LOOPBACK-HANDOFF
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +14,8 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.23.0-CANONICAL-RESTORED-HR-PREFLIGHT verifies canonical headcount and candidate reads for both restored actors, exact tenant rows and bounded non-PII diagnostics.
+ * CHANGELOG: v1.23.1-EXACT-LOOPBACK-HANDOFF binds handoff to the exact allowlisted parent referrer origin and preserves parent-window validation and CSP.
+ * HISTORICAL CHANGELOG: v1.23.0-CANONICAL-RESTORED-HR-PREFLIGHT verifies canonical headcount and candidate reads for both restored actors, exact tenant rows and bounded non-PII diagnostics.
  * HISTORICAL CHANGELOG: v1.22.0-AUTHENTICATED-ENGINEERING-DEPARTMENT-CERT provisions explicitly authorized synthetic department scenarios before read-only Engineering browser execution; verifies source fingerprints after the journey and never seeds durable HR.
  * HISTORICAL CHANGELOG: v1.21.0-RESTORED-HR-ATTACHMENT uses a separate private state directory for restored practice and exact restored-actor admission instead of a new seed.
  * CHANGELOG: v1.20.0-DURABLE-MANAGED-HR-RESUME retains private fixture state and keys, reissues sessions on resume and never deletes managed HR data; separate ephemeral certification unchanged.
@@ -813,6 +814,11 @@ try {
 if(window.parent===window){
   document.body.textContent='This isolated test company opens inside WILSY Headquarters > Engineering. Return to the existing Headquarters tab; do not sign in here.';
 }else{
+  var parentOrigin;
+  try { parentOrigin=new URL(document.referrer).origin; } catch { parentOrigin=null; }
+  if(!['http://localhost:5173','http://127.0.0.1:5173'].includes(parentOrigin)){
+    document.body.textContent='Unapproved Headquarters origin. Open the local Founder workspace.';
+  }else{
   var readyAttempts=0;
   var readyTimer=null;
   function requestFounderHandoff(){
@@ -821,10 +827,10 @@ if(window.parent===window){
       document.body.textContent='HR test session handoff not received. Return to Headquarters > Engineering and refresh the test company.';
       return;
     }
-    window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},'http://localhost:5173');
+    window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},parentOrigin);
   }
   window.addEventListener('message',function(event){
-    if(event.source!==window.parent||event.origin!=='http://localhost:5173')return;
+    if(event.source!==window.parent||event.origin!==parentOrigin)return;
     var data=event.data;
     if(!data||data.type!=='WILSY_HR_PRACTICE_SESSION'
       ||typeof data.token!=='string'||data.token.length<50)return;
@@ -847,6 +853,7 @@ if(window.parent===window){
   });
   readyTimer=setInterval(requestFounderHandoff,750);
   requestFounderHandoff();
+  }
 }
 </script></body></html>`;
     const plugin = `const isolatedHrPracticeBootstrap = {
@@ -857,7 +864,7 @@ if(window.parent===window){
           res.setHeader('Content-Type','text/html; charset=utf-8');
           res.setHeader('Cache-Control','no-store');
           res.setHeader('Content-Security-Policy',
-            "default-src 'none'; script-src 'unsafe-inline'; frame-ancestors http://localhost:5173");
+            "default-src 'none'; script-src 'unsafe-inline'; frame-ancestors http://localhost:5173 http://127.0.0.1:5173");
           res.end(${JSON.stringify(html)});
         });
       },
@@ -1063,7 +1070,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.23.0-CANONICAL-RESTORED-HR-PREFLIGHT
+// VERSION: v1.23.1-EXACT-LOOPBACK-HANDOFF
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
