@@ -1,8 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT aligns scheduler route assertions with the current source-owned requisition and standards locator while preserving exact authenticated evidence boundaries.
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * CHANGELOG: v1.19.1-SCREENING-REPORT-TYPOGRAPHY certifies scoped text paint, sentence case, neutral tracking and AA contrast on screening report surfaces.
- * VERSION: v1.19.1-SCREENING-REPORT-TYPOGRAPHY
+ * CHANGELOG: v1.19.2-GOVERNED-BRANDED-SCREENING-PDF certifies protected candidate/reviewer identity, authenticated tenant branding and fail-closed PDF composition before evidence custody.
+ * VERSION: v1.19.2-GOVERNED-BRANDED-SCREENING-PDF
  * CHANGELOG: v1.19.0-EVIDENCE-FAILURE-HEADING-CONTRAST asserts the duplicated evidence heading uses the same semantic red failure token as its alert status.
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
@@ -254,7 +254,19 @@ describe('HR20 source-backed candidate work queue', () => {
 
   it('composes an honest screening assessment from reviewer findings instead of requiring the CV again', () => {
     expect(source).toContain("import { jsPDF } from 'jspdf'");
-    expect(source).toContain('const generateScreeningReport = () => {');
+    expect(source).toContain('const generateScreeningReport = async () => {');
+    expect(source).toContain('hrService.getHiringScreeningIdentity(candidate.candidate_id, tenantId)');
+    expect(source).toContain('fetchAuthenticatedTenantBrandingAsset(logoDescriptor)');
+    expect(source).toContain('identity.reviewer_display_name');
+    expect(source).toContain('identity.reviewer_capacity');
+    expect(source).toContain('identity.candidate_given_name');
+    expect(source).toContain('HR_SCREENING_REPORT_BRANDING_UNAVAILABLE');
+    expect(source).toContain('HR_SCREENING_REPORT_REVIEWER_CAPACITY_UNAVAILABLE');
+    expect(source).toContain('HR_SCREENING_REPORT_BRANDING_MEDIA_UNSUPPORTED');
+    expect(source).not.toContain('WILSY OS | Screening assessment');
+    expect(source).not.toContain('Reviewer principal:');
+    expect(source).toContain('CONFIDENTIAL · RECRUITMENT REVIEW');
+    expect(source).toContain('Page ${page} of ${pages}');
     expect(source).toContain("screening_source: ''");
     expect(source).toContain('notes.length<60');
     expect(source).toContain("new jsPDF({unit:'pt',format:'a4'})");
@@ -415,7 +427,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.19.1-SCREENING-REPORT-TYPOGRAPHY
+ * VERSION: v1.19.2-GOVERNED-BRANDED-SCREENING-PDF
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.

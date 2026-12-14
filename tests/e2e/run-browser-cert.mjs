@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.25.0-MANAGED-EVIDENCE-READINESS
+ * VERSION: v1.26.0-MANAGED-BRANDED-SCREENING-CERT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,6 +14,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CHANGELOG: v1.26.0-MANAGED-BRANDED-SCREENING-CERT permits an explicit non-interactive managed restored-HR certificate to exercise the same launch path, including branded screening PDF custody and restart readback; manual Founder handoff remains the default.
  * CHANGELOG: v1.25.0-MANAGED-EVIDENCE-READINESS waits for EOS candidate-evidence provider custody preflight, not kernel health alone, before managed HR reaches READY; durable managed sessions force provider propagation even when a parent launcher omits the generic isolated-mode flag.
  * HISTORICAL CHANGELOG: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER preserves iframe no-referrer privacy and uses credential-free readiness to two exact origins; accepts session replies only from the actual approved parent window.
  * CHANGELOG: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER enrolls private persistent synthetic evidence storage after verified fixture attachment, without inheriting cloud credentials or reseeding durable records.
@@ -111,6 +112,7 @@ const chrome = process.env.WILSY_BROWSER_EXECUTABLE
     ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
     : '');
 const durableHr = managedHrPractice && !!managedDescriptor;
+const automatedManagedHr = durableHr && process.env.WILSY_ENGINEERING_MANAGED_HR_AUTOMATED === '1';
 if (durableHr && process.env.WILSY_ENGINEERING_DURABLE_HR !== '1') {
   throw new Error('ENGINEERING_MANAGED_HR_DURABLE_STORAGE_REQUIRED');
 }
@@ -980,7 +982,7 @@ if(window.parent===window){
     // tenant or browser request.
     playwrightEnvironment.WILSY_HEADQUARTERS_EVIDENCE_DIR = join(runDirectory, 'engineering-browser-evidence');
   }
-  if (!resumeDurable && !restoredHr) await runAndWait(
+  if ((!resumeDurable && !restoredHr) || automatedManagedHr) await runAndWait(
     playwright,
     ['test', '--config', 'tests/e2e/playwright.config.js', ...process.argv.slice(2)],
     { env: playwrightEnvironment, stdio: ['ignore', 'inherit', 'inherit'] },
@@ -1069,7 +1071,7 @@ if(window.parent===window){
     await rename(pendingDescriptor, managedDescriptor);
     console.info('[ENGINEERING-HR-PRACTICE] status=ready production_certified=false');
     setPhase('engineering_managed_hr', 'founder_operated_test_company');
-    await new Promise(resolve => process.stdin.once('data', resolve));
+    if (!automatedManagedHr) await new Promise(resolve => process.stdin.once('data', resolve));
     console.info('[ENGINEERING-HR-PRACTICE] status=closing owned-disposable-services');
   }
   if (interactiveEngineering) {
@@ -1152,7 +1154,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.25.0-MANAGED-EVIDENCE-READINESS
+// VERSION: v1.26.0-MANAGED-BRANDED-SCREENING-CERT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
