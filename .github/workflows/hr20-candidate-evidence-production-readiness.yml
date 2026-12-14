@@ -1,32 +1,63 @@
-# TITLE: WILSY HR20 Production Evidence Infrastructure Readiness CI
-# VERSION: v1.0.0-HR20-PRODUCTION-CUSTODY-PREFLIGHT-CI
-# AUTHORITY: WILSY OS CI governance, non-deployment.
-# EPITOME: Certify read-only exact-account, private S3/KMS preflight guards.
+# TITLE: WILSY HR20 Evidence Storage Readiness
+# VERSION: v1.1.0-ISOLATED-CUSTODY-DEPENDENCY-CERT
+# AUTHORITY: Existing CI test scope; no deployment or provider enrollment.
+# EPITOME: Trigger custody certification for all shared dependencies and exact feature-branch commits.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr20-candidate-evidence-production-readiness.yml
-# COLLABORATION: infra/aws/hr20-candidate-evidence-production.yaml; scripts/hr20_candidate_evidence_preflight.py.
-# DATE: 2026-12-01
-# CHANGELOG: v1.0.0-HR20-PRODUCTION-CUSTODY-PREFLIGHT-CI adds offline unit checks; never applies AWS infrastructure.
+# COLLABORATION / OWNERSHIP: EOS evidence, Engineering, IAM and browser source owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-14
+# CHANGELOG: v1.1.0-ISOLATED-CUSTODY-DEPENDENCY-CERT expands source triggers and preserves existing fail-closed jobs; local storage is explicitly tested without AWS certification claims.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
-# SECURITY: No AWS credentials, OIDC, candidate bytes or secret access.
-# TENANT: No tenant state read or mutated.
-# AUTHORITY: Does not certify AWS deployment, custody or applicant lifecycle.
+# SECURITY / PRIVACY POSTURE: No production credentials or data; disposable test infrastructure only.
+# TENANT BOUNDARY: Existing synthetic tests only.
+# AUTHORITY BOUNDARY: Test results never grant IAM, custody, hiring or release authority.
+# FINANCIAL AUTHORITY BOUNDARY: CI cannot execute payment, settlement or release.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 name: WILSY HR20 Evidence Storage Readiness
 on:
+  workflow_dispatch:
   pull_request:
     paths:
-      - "infra/aws/hr20-candidate-evidence-production.yaml"
-      - "scripts/hr20_candidate_evidence_preflight.py"
-      - "tests/unit/test_hr20_candidate_evidence_preflight.py"
-      - ".github/workflows/hr20-candidate-evidence-production-readiness.yml"
+      - 'infra/aws/hr20-candidate-evidence-production.yaml'
+      - 'scripts/hr20_candidate_evidence_preflight.py'
+      - 'tests/unit/test_hr20_candidate_evidence_preflight.py'
+      - '.github/workflows/hr20-candidate-evidence-production-readiness.yml'
+      - 'tools/eos/saas/hr/candidate_evidence*.py'
+      - 'tools/eos/saas/domain/candidate_evidence.py'
+      - 'tools/eos/engineering/isolated_candidate_evidence_storage.py'
+      - 'tools/eos/api/candidate_evidence_upload_router.py'
+      - 'tools/eos/api/hiring_lifecycle_router.py'
+      - 'tools/eos/auth/**'
+      - 'client/src/components/hr/HrDashboard*'
+      - 'client/src/services/hrService.js'
+      - 'tests/unit/test_*candidate_evidence*.py'
+      - 'tests/integration/test_candidate_evidence*.py'
+      - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/e2e/engineering_department_cert_fixture.py'
+      - 'tests/e2e/engineering*.browser.spec.js'
+      - 'docs/engineering/ENGINEERING-HR-FORENSIC-ACCEPTANCE-20261214.md'
   push:
     branches:
-      - "eos/hr19-interview-operations-forensic-20261201"
+      - 'eos/hr19-interview-operations-forensic-20261201'
+      - 'eos/engineering-local-hr-route-launcher-20261209'
     paths:
-      - "infra/aws/hr20-candidate-evidence-production.yaml"
-      - "scripts/hr20_candidate_evidence_preflight.py"
-      - "tests/unit/test_hr20_candidate_evidence_preflight.py"
-      - ".github/workflows/hr20-candidate-evidence-production-readiness.yml"
+      - 'infra/aws/hr20-candidate-evidence-production.yaml'
+      - 'scripts/hr20_candidate_evidence_preflight.py'
+      - 'tests/unit/test_hr20_candidate_evidence_preflight.py'
+      - '.github/workflows/hr20-candidate-evidence-production-readiness.yml'
+      - 'tools/eos/saas/hr/candidate_evidence*.py'
+      - 'tools/eos/saas/domain/candidate_evidence.py'
+      - 'tools/eos/engineering/isolated_candidate_evidence_storage.py'
+      - 'tools/eos/api/candidate_evidence_upload_router.py'
+      - 'tools/eos/api/hiring_lifecycle_router.py'
+      - 'tools/eos/auth/**'
+      - 'client/src/components/hr/HrDashboard*'
+      - 'client/src/services/hrService.js'
+      - 'tests/unit/test_*candidate_evidence*.py'
+      - 'tests/integration/test_candidate_evidence*.py'
+      - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/e2e/engineering_department_cert_fixture.py'
+      - 'tests/e2e/engineering*.browser.spec.js'
+      - 'docs/engineering/ENGINEERING-HR-FORENSIC-ACCEPTANCE-20261214.md'
 permissions:
   contents: read
 jobs:
@@ -45,10 +76,10 @@ jobs:
       - name: Validate fail-closed AWS metadata handling
         run: python -m pytest -q tests/unit/test_hr20_candidate_evidence_preflight.py
 
-# ARTIFACT: .github/workflows/hr20-candidate-evidence-production-readiness.yml
-# VERSION: v1.0.0-HR20-PRODUCTION-CUSTODY-PREFLIGHT-CI
-# AUTHORITY BOUNDARY: Read-only unit CI; no AWS access.
-# TENANT POSTURE: No tenant data.
-# FAIL-CLOSED POSTURE: Failed source checks block readiness, not release authority.
+# ARTIFACT: hr20-candidate-evidence-production-readiness.yml
+# VERSION: v1.1.0-ISOLATED-CUSTODY-DEPENDENCY-CERT
+# AUTHORITY BOUNDARY: CI verification only; no infrastructure or business mutation authority.
+# TENANT POSTURE: Disposable synthetic evidence only.
+# FAIL-CLOSED POSTURE: Failed, missing or skipped infrastructure is never certification.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT

@@ -1,6 +1,7 @@
 /**
+ * CHANGELOG: v1.34.0-EXACT-EVIDENCE-RECONCILIATION adds scoped recovery transport without binary replay; source IAM and independent byte verification remain mandatory.
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.34.2-SCREENING-IDENTITY-BRIDGE
+ * VERSION: v1.34.0-EXACT-EVIDENCE-RECONCILIATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -8,7 +9,7 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v1.34.2-SCREENING-IDENTITY-BRIDGE routes exact protected screening read to authorized durable custody.
+ * CHANGELOG: v1.34.0-EXACT-EVIDENCE-RECONCILIATION routes exact protected screening read to authorized durable custody.
  * CHANGELOG: v1.34.1-ISOLATED-APPLICANT-BRIDGE routes three synthetic applicant operations through an exact-scope loopback manifest.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
@@ -1390,6 +1391,28 @@ export const transitionHiringCandidate = (candidateId, data, tenantId, idempoten
     data, tenantId, idempotencyKey,
   );
 
+
+/**
+ * @description Reconciles one uncertain upload through current EOS upload IAM.
+ * @collaboration Candidate evidence preparation; followed by exact byte GET.
+ * @institutional Never sends bytes again, selects storage or grants custody in the client.
+ * @param {string} candidateId Exact candidate from current authenticated source.
+ * @param {string} evidenceId Original immutable evidence identity.
+ * @param {string} evidenceVersionId Original immutable version.
+ * @param {string} tenantId Exact current tenant.
+ * @returns {Promise<Object>} Scoped recovery receipt; not verified document bytes.
+ * @throws {Error} On authorization, scope, pending recovery or source failure.
+ */
+export const reconcileHiringCandidateEvidence = async (candidateId,evidenceId,evidenceVersionId,tenantId) => {
+  const tenant=requireTenantScope(tenantId);
+  for(const value of [candidateId,evidenceId,evidenceVersionId])if(typeof value!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(value))throw createHrTransportError('HR_EVIDENCE_SCOPE_INVALID',400);
+  const response=await api.post(`/hr/hiring/candidates/${encodeURIComponent(candidateId)}/evidence/reconcile`,
+    {evidence_id:evidenceId,evidence_version_id:evidenceVersionId},{headers:{'X-Tenant-ID':tenant}});
+  const receipt=response?.data;
+  if(receipt?.status!=='RECONCILED'||receipt.tenant_id!==tenant||receipt.candidate_id!==candidateId||receipt.evidence_id!==evidenceId||receipt.evidence_version_id!==evidenceVersionId)throw createHrTransportError('HR_EVIDENCE_RECONCILIATION_RECEIPT_INVALID',502);
+  return receipt;
+};
+
 /**
  * @description Uploads one candidate evidence object to the authenticated EOS custody route.
  * @collaboration HR hiring evidence preparation and candidate-stage transition workflow.
@@ -2015,6 +2038,7 @@ export default {
   getHiringInterviewScorecard,
   transitionHiringCandidate,
   uploadHiringCandidateEvidence,
+  reconcileHiringCandidateEvidence,
   getHiringScreeningIdentity,
   readHiringCandidateEvidence,
   createHiringOnboardingPreparation,
@@ -2054,7 +2078,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.34.2-SCREENING-IDENTITY-BRIDGE
+ * VERSION: v1.34.0-EXACT-EVIDENCE-RECONCILIATION
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.

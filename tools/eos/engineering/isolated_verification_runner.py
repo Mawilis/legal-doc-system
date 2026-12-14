@@ -1,7 +1,8 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.15.0-AUDITED-DEPARTMENT-CAPABILITY-SUITES
-CHANGELOG: v1.15.0-AUDITED-DEPARTMENT-CAPABILITY-SUITES requires designation HTTP/source tests and compact settings, sync and restored HR UI tests in existing suites.
+VERSION: v1.16.0-CANDIDATE-EVIDENCE-CUSTODY-SUITES
+CHANGELOG: v1.16.0-CANDIDATE-EVIDENCE-CUSTODY-SUITES registers encrypted isolated candidate-evidence storage, provider reconciliation and authenticated Mongo custody as explicit allowlisted gates.
+HISTORICAL CHANGELOG: v1.15.0-AUDITED-DEPARTMENT-CAPABILITY-SUITES requires designation HTTP/source tests and compact settings, sync and restored HR UI tests in existing suites.
 HISTORICAL CHANGELOG: v1.14.0-DEPARTMENT-END-TO-END-SUITE includes the Projects attention, unified projection and shared client contract tests in mandatory isolated evidence.
 HISTORICAL CHANGELOG: v1.13.0-WORKFLOW-EXECUTION-UI-CERT registers exact approval, durable claim and provider UI readback tests.
 HISTORICAL CHANGELOG: v1.12.0-WORKFLOW-EXECUTION-CERT registers governed hosted workflow execution source tests in Projects delivery.
@@ -38,7 +39,8 @@ COMPLIANCE: AGENTS.md; status-colour mandate; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Whitelisted subprocess environment, sanitized output,
                              no process secrets or applicant records in reports.
 TENANT BOUNDARY: Synthetic unit fixtures only; Mongo suite requires local isolated
-                 replica-set on port 27019 and a disposable database.
+                 replica-set on port 27019, or the named disposable vendor
+                 replica-set on port 27020 for candidate-evidence custody.
 AUTHORITY BOUNDARY: Test command has no EOS production authorization and never
                     generates candidate attendance, employee IAM or valid consent.
 FINANCIAL AUTHORITY BOUNDARY: No payment, invoice or settlement execution.
@@ -61,7 +63,7 @@ from typing import Final
 from urllib.parse import parse_qs, urlsplit
 
 
-VERSION: Final[str] = "v1.15.0-AUDITED-DEPARTMENT-CAPABILITY-SUITES"
+VERSION: Final[str] = "v1.16.0-CANDIDATE-EVIDENCE-CUSTODY-SUITES"
 REPO: Final[Path] = Path(__file__).resolve().parents[3]
 SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-access": (
@@ -138,6 +140,21 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     "interview-mongo": (
         "tests/integration/test_hr19_candidate_portal_access_real_mongo.py",
     ),
+    "candidate-evidence-custody": (
+        "tests/unit/test_isolated_candidate_evidence_storage.py",
+        "tests/unit/test_candidate_evidence_domain.py",
+        "tests/unit/test_candidate_evidence_iam_policy.py",
+        "tests/unit/test_candidate_evidence_s3_storage_adapter.py",
+        "tests/unit/test_candidate_evidence_s3_reconciliation.py",
+        "tests/unit/test_candidate_evidence_upload_attempt_registry.py",
+        "tests/unit/test_candidate_evidence_upload_orchestrator.py",
+        "tests/unit/test_candidate_evidence_upload_reconciliation.py",
+    ),
+    "candidate-evidence-mongo": (
+        "tests/integration/test_candidate_evidence_registry_real_mongo.py",
+        "tests/integration/test_candidate_evidence_upload_authenticated_http.py",
+        "tests/integration/test_candidate_evidence_upload_reconciliation_real_mongo.py",
+    ),
 }
 CLIENT_SUITES: Final[dict[str, tuple[str, ...]]] = {
     "hiring-client": (
@@ -165,11 +182,13 @@ class EngineeringLabDenied(RuntimeError):
     """Fail-closed local validation error; no business or financial authority."""
 
 
-def _isolated_mongo_uri(uri: str) -> bool:
+def _isolated_mongo_uri(uri: str, *, candidate_evidence: bool = False) -> bool:
     """Admit only the dedicated loopback replica-set test Mongo endpoint.
 
     The test itself creates a distinct ephemeral database and removes it in
-    a finally block; the runner does not share production credentials.
+    a finally block; the runner does not share production credentials. The
+    candidate-evidence suite admits only the separately named disposable
+    vendor replica set on port 27020.
     """
     try:
         parsed = urlsplit(uri)
@@ -177,7 +196,14 @@ def _isolated_mongo_uri(uri: str) -> bool:
             return False
         if parsed.hostname not in {"127.0.0.1", "localhost"}:
             return False
-        if parsed.port != ISOLATED_MONGO_PORT:
+        if candidate_evidence:
+            if parsed.port != 27020:
+                return False
+            expected_replica_set = "wilsyVendorCertRS"
+        else:
+            if parsed.port != ISOLATED_MONGO_PORT:
+                return False
+            expected_replica_set = "wilsyEngineeringVerificationRS"
             return False
         if "," in parsed.netloc or "@" in parsed.netloc:
             return False
@@ -185,7 +211,7 @@ def _isolated_mongo_uri(uri: str) -> bool:
             return False
         options = parse_qs(parsed.query, strict_parsing=True)
         if options != {
-            "replicaSet": ["wilsyEngineeringVerificationRS"],
+            "replicaSet": [expected_replica_set],
             "directConnection": ["true"],
         }:
             return False
@@ -235,8 +261,10 @@ def execute(suite: str, *, mongo_uri: str | None = None) -> dict[str, object]:
         raise EngineeringLabDenied("ENGINEERING_ISOLATION_ACK_REQUIRED")
     if os.environ.get("ENV", "").lower() == "production" or os.environ.get("WILSY_ENV", "").lower() == "production":
         raise EngineeringLabDenied("ENGINEERING_PRODUCTION_ENV_DENIED")
-    if suite == "interview-mongo":
-        if not mongo_uri or not _isolated_mongo_uri(mongo_uri):
+    if suite in {"interview-mongo", "candidate-evidence-mongo"}:
+        if not mongo_uri or not _isolated_mongo_uri(
+            mongo_uri, candidate_evidence=suite == "candidate-evidence-mongo",
+        ):
             raise EngineeringLabDenied("ENGINEERING_ISOLATED_MONGO_REQUIRED")
     elif mongo_uri:
         raise EngineeringLabDenied("ENGINEERING_MONGO_NOT_ALLOWED_FOR_UNIT_SUITE")
@@ -291,7 +319,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="WILSY OS isolated engineering suite runner")
     parser.add_argument("--list", action="store_true", help="List source-owned test suites")
     parser.add_argument("--suite", choices=sorted(set(SUITES) | set(CLIENT_SUITES)))
-    parser.add_argument("--mongo-uri", default=None, help="Loopback Mongo RS at port 27019 only")
+    parser.add_argument("--mongo-uri", default=None, help="Loopback Mongo RS at port 27019, or disposable vendor RS at 27020 for candidate-evidence-mongo")
     args = parser.parse_args(argv)
     if args.list:
         print(json.dumps({"schema": "WILSY-ENGINEERING-SUITES/V1", "suites": {**SUITES, **CLIENT_SUITES}}, indent=2))
@@ -318,7 +346,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.15.0-AUDITED-DEPARTMENT-CAPABILITY-SUITES
+# VERSION: v1.16.0-CANDIDATE-EVIDENCE-CUSTODY-SUITES
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required

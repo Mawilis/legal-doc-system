@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.77.1-SCREENING-IDENTITY-ELIGIBILITY
+VERSION: v1.78.0-ENGINEERING-EMPLOYEE-PROJECT-ELIGIBILITY
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -18,7 +18,8 @@ exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.77.1-SCREENING-IDENTITY-ELIGIBILITY restores HR Manager and HR Director eligibility for the dedicated protected-name operation; current IAM remains required.
+CHANGELOG: v1.78.0-ENGINEERING-EMPLOYEE-PROJECT-ELIGIBILITY restores the explicit own-project participant read/contribute eligibility for the canonical tenant_employee capacity after late HR-role composition; separately assigned Projects IAM and exact project participation remain mandatory.
+HISTORICAL CHANGELOG: v1.77.1-SCREENING-IDENTITY-ELIGIBILITY restores HR Manager and HR Director eligibility for the dedicated protected-name operation; current IAM remains required.
 HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY defines Customer Success case business operations independently of CRM; reassignment requires Owner/Admin business capacity and separately held permission.
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-ASSIGNMENT-INDEPENDENT-ELIGIBILITY introduced independently gated CRM source reassignment eligibility for verified tenant manager/owner/admin capacity, never IAM possession, source ownership, or recipient admission.
 HISTORICAL CHANGELOG: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION restores shared Projects participant-only eligibility after the distinct Finance Controller role enters the tenant catalogue; eligibility is never IAM, membership or project access.
@@ -1597,8 +1598,30 @@ ELIGIBILITY = MappingProxyType({
     for role, operations in _hr19_selection_eligibility.items()
 })
 
+# The canonical employee capacity is introduced by the HR business-role
+# catalogue before the late HR eligibility overlays above. Reassert only its
+# explicitly assigned Projects participant capability here so the overlay
+# cannot silently turn an ordinary employee's exact project work into
+# MY_WORK_NO_AUTHORIZED_SOURCE. This is not owner/list/update/archive access:
+# role possession, active membership, exact Projects role assignment, active
+# product entitlement and exact project participant records remain independent
+# conjuncts in the authorization composer and source reader.
+_employee_project_eligibility = {
+    role: dict(operations) for role, operations in ELIGIBILITY.items()
+}
+_employee_project_eligibility.setdefault(
+    "tenant_employee",
+    {operation: DENY for operation in OPERATIONS},
+)
+_employee_project_eligibility["tenant_employee"]["project_participant_detail"] = ELIGIBLE
+_employee_project_eligibility["tenant_employee"]["project_participant_contribute"] = ELIGIBLE
+ELIGIBILITY = MappingProxyType({
+    role: MappingProxyType(operations)
+    for role, operations in _employee_project_eligibility.items()
+})
+
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.77.1-SCREENING-IDENTITY-ELIGIBILITY
+# VERSION: v1.78.0-ENGINEERING-EMPLOYEE-PROJECT-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement

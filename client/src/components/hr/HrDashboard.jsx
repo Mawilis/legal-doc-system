@@ -4,21 +4,22 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
+ * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
- * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
- * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY preserves an explicit accessible region name when the hiring header is suppressed in exact candidate interview focus.
+ * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
+ * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY preserves an explicit accessible region name when the hiring header is suppressed in exact candidate interview focus.
  * HISTORICAL CHANGELOG: v4.70.0-INTERVIEW-TASK-FIRST-COMPACT-FOCUS removed inactive header/standards slabs.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
+ * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH separates failed, pending, processing and independently verified custody in accessible foreground text; retains selected files on safe definitive retry.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * CHANGELOG: v4.72.19-SCREENING-EVIDENCE-SPACING enforces horizontal 54px screening decision choices and native radio geometry against inherited form styles.
- * CHANGELOG: v4.72.19-SCREENING-EVIDENCE-SPACING guarantees 6px label-to-file and 10px action separation within the shared screening evidence disclosure without changing custody or authorization.
- * VERSION: v4.72.19-SCREENING-EVIDENCE-SPACING
- * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v4.72.19-SCREENING-EVIDENCE-SPACING executes readiness hooks before authentication and loading returns.
+ * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH enforces horizontal 54px screening decision choices and native radio geometry against inherited form styles.
+ * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH guarantees 6px label-to-file and 10px action separation within the shared screening evidence disclosure without changing custody or authorization.
+ * VERSION: v4.73.0-EVIDENCE-STATE-TRUTH
+ * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
  * HISTORICAL CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
@@ -324,6 +325,14 @@ const createEmptyCandidateEvidenceState = () => ({
   evidenceVersionId: null, file: null, expectedDigest: null,
   contentDigestSha3_512: null, reference: null, detail: '',
 });
+
+/** Derive custody presentation from canonical transport/readback state, never HTTP success alone. */
+const evidencePresentation = status => {
+  if (status === 'VERIFIED') return {label:'Verified',color:'var(--wilsy-status-success-text, #166534)',failed:false};
+  if (['UPLOADING','VERIFYING'].includes(status)) return {label:'Verifying',color:'var(--wilsy-status-progress-text, #173f75)',failed:false};
+  if (['FAILED','DENIED','UNAVAILABLE','UNVERIFIED','UNCERTAIN','MISSING'].includes(status)) return {label:'Verification failed',color:'var(--wilsy-status-danger-text, #991b1b)',failed:true};
+  return {label:'Required',color:'var(--wilsy-status-attention-text, #92400e)',failed:false};
+};
 
 const CANDIDATE_EVIDENCE_MEDIA_TYPES = Object.freeze({
   'application/pdf': '.pdf',
@@ -3965,7 +3974,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    * @param {{upload?:boolean}} [options] - Upload once when true; otherwise re-read the existing exact object after an uncertain acknowledgement.
    * @returns {Promise<void>} Explicit verified or unavailable evidence state.
    */
-  const verifyCandidateEvidence = async ({ upload = false } = {}) => {
+  const verifyCandidateEvidence = async ({ upload = false, reconcile = false } = {}) => {
     if (
       !tenantId || !tenantScopeKey || hiringCommand.scopeKey !== tenantScopeKey
       || !['candidateTransition','candidateScorecard'].includes(hiringCommand.kind) || candidateEvidenceOperationRef.current
@@ -4018,6 +4027,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         }
       }
       if (tenantScopeKeyRef.current !== requestedScope || candidateEvidenceOperationRef.current !== operationToken) return;
+      if(reconcile) {
+        operationPhase='RECONCILIATION';
+        await hrService.reconcileHiringCandidateEvidence(selection.candidateId,selection.evidenceId,selection.evidenceVersionId,tenantId);
+        if(tenantScopeKeyRef.current!==requestedScope||candidateEvidenceOperationRef.current!==operationToken)return;
+      }
       operationPhase='READBACK';
       setCandidateEvidenceState((previous) => ({
         ...previous, expectedDigest, status: 'VERIFYING',
@@ -4061,22 +4075,22 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       const status=Number(error?.response?.status||error?.status||0);
       const code=String(error?.response?.data?.detail||error?.response?.data?.error_code||error?.code||errorCode).slice(0,120);
       const authorityDenied=status===403;
-      const uploadPending=operationPhase==='UPLOAD' && (status===202 || status===0 || code==='HR_EVIDENCE_CUSTODY_RECEIPT_INVALID');
+      const uploadPending=(operationPhase==='UPLOAD' && (status===202 || status===0 || code==='HR_EVIDENCE_CUSTODY_RECEIPT_INVALID')) || operationPhase==='RECONCILIATION';
       const missing=operationPhase==='READBACK'&&status===404&&code==='CANDIDATE_EVIDENCE_NOT_FOUND';
       const failedUpload=operationPhase==='UPLOAD';
       const message=authorityDenied
         ? 'EOS denied candidate-evidence access for this HR capacity. The candidate remains at the current stage. Verify the active tenant role and evidence permissions.'
         : uploadPending
-          ? `EOS did not register custody for this upload (${code}, HTTP ${status||'network'}). Do not recheck an unregistered document. Provider reconciliation is required before retrying.`
+          ? 'Upload outcome is uncertain. Do not recheck an unregistered document or upload it again. Provider reconciliation is required before retrying.'
         : failedUpload
-          ? `Evidence upload failed at EOS (${code}, HTTP ${status||'network'}). No registered document exists. Fix the upload service before retrying.`
+          ? 'Evidence upload failed. No registered document exists. The document is retained; restore the evidence service, then retry upload.'
         : missing
           ? 'EOS could not find the registered document version. No screening decision was saved. Re-select the document after checking storage custody.'
-          : `Document verification failed (${code}). No screening decision was saved.`;
+          : 'Document verification failed. No screening decision was saved. Check evidence custody before continuing.';
       setCandidateEvidenceState(previous=>({
         ...previous,expectedDigest,
-        status:authorityDenied?'DENIED':uploadPending?'UNCERTAIN':missing?'MISSING':failedUpload&&selection.file?'SELECTED':'UNVERIFIED',
-        detail:message,
+        status:authorityDenied?'DENIED':uploadPending?'UNCERTAIN':missing?'MISSING':failedUpload&&selection.file?'FAILED':'UNVERIFIED',
+        detail:message, diagnosticCode:code, diagnosticStatus:status,
       }));
     } finally {
       if (candidateEvidenceOperationRef.current === operationToken) candidateEvidenceOperationRef.current = null;
@@ -7862,6 +7876,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningChoices label[data-choice=SCREENING],.wilsyScreeningDecision .screeningChoices label[data-choice=INTERVIEW],.wilsyScreeningDecision .screeningChoices label[data-choice=REFERENCE_CHECK],.wilsyScreeningDecision .screeningChoices label[data-choice=SELECTED]{background:#eaf8ef;border-color:#9fcfaf}
           .wilsyScreeningDecision .screeningChoices label[data-choice=DECLINED]{background:#fff0f1;border-color:#eeb6bd}
           .wilsyScreeningDecision .screeningChoices label[data-choice=WITHDRAWN]{background:#fff6e5;border-color:#e7c583}
+          .wilsyScreeningDecision .screeningChoices label[data-choice=SCREENING] span,.wilsyScreeningDecision .screeningChoices label[data-choice=INTERVIEW] span,.wilsyScreeningDecision .screeningChoices label[data-choice=REFERENCE_CHECK] span,.wilsyScreeningDecision .screeningChoices label[data-choice=SELECTED] span{color:#166534!important;-webkit-text-fill-color:#166534!important}
+          .wilsyScreeningDecision .screeningChoices label[data-choice=DECLINED] span{color:#991b1b!important;-webkit-text-fill-color:#991b1b!important}
+          .wilsyScreeningDecision .screeningChoices label[data-choice=WITHDRAWN] span{color:#92400e!important;-webkit-text-fill-color:#92400e!important}
           .wilsyScreeningDecision .screeningChoices label[data-selected=true]{outline:2px solid #1d4ed8}
           .wilsyScreeningDecision .screeningChoices span{display:block!important;flex:0 1 auto!important;min-width:0!important;color:#173451!important;-webkit-text-fill-color:#173451!important;font-size:12px!important;line-height:1.3!important;text-align:left!important}.wilsyScreeningDecision .screeningChoices label:focus-within{outline:2px solid #2563eb;outline-offset:2px}
           .wilsyScreeningDecision .screeningOutcomes>p,.wilsyScreeningDecision .screeningEvidence p{font-size:12px;color:#526781!important;-webkit-text-fill-color:#526781!important;line-height:1.45}
@@ -8063,10 +8080,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <small style={{color:'#405a73'}}>Reviewer-authored record only. EOS still verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
                   <details data-wilsy-evidence-disclosure className="screeningEvidence md:col-span-2" open={Boolean(String(hiringForm.reason||'').trim()) || Boolean(candidateEvidenceState.file) || candidateEvidenceState.status==='VERIFIED' ? true : undefined}>
-                    <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Supporting evidence · <span style={{color:candidateEvidenceState.status==='VERIFIED'?'#166534':['DENIED','UNAVAILABLE','UNVERIFIED','UNCERTAIN'].includes(candidateEvidenceState.status)?'#991b1b':'#92400e'}}>{candidateEvidenceState.status==='VERIFIED'?'Verified':['DENIED','UNAVAILABLE','UNVERIFIED','UNCERTAIN'].includes(candidateEvidenceState.status)?'Verification failed':'Required'}</span></summary>
+                    <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Supporting evidence · <span data-evidence-status={candidateEvidenceState.status} style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>{evidencePresentation(candidateEvidenceState.status).label}</span></summary>
                     <div className="screeningEvidenceHeading"><strong>{hiringForm.target_stage==='SCREENING'?'Application evidence':hiringForm.target_stage==='INTERVIEW'?'Screening assessment':hiringForm.target_stage==='REFERENCE_CHECK'?'Interview completion evidence':hiringForm.target_stage==='SELECTED'?'Reference-check evidence':'Decision evidence'}</strong>
                       <span data-verified={candidateEvidenceState.status==='VERIFIED'}>
-                        {candidateEvidenceState.status==='VERIFIED'?'Verified':'Required'}
+                        {evidencePresentation(candidateEvidenceState.status).label}
                       </span>
                     </div>
                     {candidateEvidenceState.status!=='VERIFIED' && !candidateEvidenceState.file && <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
@@ -8087,14 +8104,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     </label>}
                     {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
                     <div className="screeningEvidenceActions">
-                      {candidateEvidenceState.status!=='VERIFIED' && <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
+                      {candidateEvidenceState.status!=='VERIFIED' && <button type="button" disabled={!candidateEvidenceState.file||!['SELECTED','FAILED'].includes(candidateEvidenceState.status)}
                         onClick={()=>void verifyCandidateEvidence({upload:true})}>
-                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}</button>}
+                        {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.status==='FAILED'?'Retry upload':'Upload and verify evidence'}</button>}
+                      {candidateEvidenceState.status==='UNCERTAIN' && <button type="button" onClick={()=>void verifyCandidateEvidence({reconcile:true})}>Reconcile upload</button>}
                       {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
                         onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
                     </div>
-                    {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
+                    {candidateEvidenceState.detail && <p role={evidencePresentation(candidateEvidenceState.status).failed?'alert':'status'} aria-live="polite" data-evidence-feedback={candidateEvidenceState.status} style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>{candidateEvidenceState.detail}</p>}
+                    {candidateEvidenceState.diagnosticCode && <details><summary>Upload diagnostics</summary><code>{candidateEvidenceState.diagnosticCode} · HTTP {candidateEvidenceState.diagnosticStatus||'network'}</code></details>}
                   </details>
                 </>}
                 {hiringCommand.kind==='candidateScorecard' && <>
@@ -8110,10 +8129,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     Selected: {candidateEvidenceState.file.name}
                   </p>}
                   <div className="md:col-span-2 flex flex-wrap items-center gap-3">
-                    <button type="button" disabled={!candidateEvidenceState.file||candidateEvidenceState.status!=='SELECTED'}
+                    <button type="button" disabled={!candidateEvidenceState.file||!['SELECTED','FAILED'].includes(candidateEvidenceState.status)}
                       onClick={()=>void verifyCandidateEvidence({upload:true})}
                       className="rounded-lg border px-3 py-2 text-xs">
-                      {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.detail?.startsWith('Document upload was rejected')?'Retry upload':'Upload and verify evidence'}
+                      {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.status==='FAILED'?'Retry upload':'Upload and verify evidence'}
                     </button>
                     {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
                       onClick={()=>void verifyCandidateEvidence()}>Recheck verification</button>}
@@ -8121,8 +8140,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <CheckCircle size={15} aria-hidden/> EOS custody verified
                     </span>}
                   </div>
-                  {candidateEvidenceState.detail && <p role={['UNVERIFIED','UNAVAILABLE'].includes(candidateEvidenceState.status)?'alert':'status'}
-                    className="md:col-span-2 text-sm text-slate-700">{candidateEvidenceState.detail}</p>}
+                  {candidateEvidenceState.detail && <p role={evidencePresentation(candidateEvidenceState.status).failed?'alert':'status'} data-evidence-feedback={candidateEvidenceState.status}
+                    className="md:col-span-2 text-sm" style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>{candidateEvidenceState.detail}</p>}
                   <HrInterviewScoreInput tenantId={tenantId} principalId={principalId}
                     scopeKey={tenantScopeKey} candidate={hiringCommand.item}
                     value={hiringForm} onChange={setHiringForm}/>
@@ -8327,7 +8346,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.72.19-SCREENING-EVIDENCE-SPACING
+ * VERSION: v4.73.0-EVIDENCE-STATE-TRUTH
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

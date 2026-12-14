@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.10.0-MANUAL-REFRESH-READBACK-CERT
+ * VERSION: v1.11.0-CANONICAL-CLIENT-ROUTES
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -11,7 +11,8 @@
  * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.10.0-MANUAL-REFRESH-READBACK-CERT verifies pending, validated readback, failure and independence from practice readiness for both refresh controls.
+ * CHANGELOG: v1.11.0-CANONICAL-CLIENT-ROUTES aligns test transport doubles with the axios `/api` base URL so Engineering local-test paths cannot regress to `/api/api`.
+ * HISTORICAL CHANGELOG: v1.10.0-MANUAL-REFRESH-READBACK-CERT verifies pending, validated readback, failure and independence from practice readiness for both refresh controls.
  * HISTORICAL CHANGELOG: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT verifies exact source-integrity recovery guidance and no false active-session claim.
  * HISTORICAL CHANGELOG: v1.9.0-COMPACT-PRACTICE-UI-CERT verifies sentence-case runtime labels, equal minimum control heights, restored default and collapsed secondary evidence while retaining independent EOS denial and lifecycle assertions.
  * HISTORICAL CHANGELOG: v1.8.0-PLATFORM-GIT-UI-CERT verifies exact local/public Git observation and focused practice surface without claiming execution authority.
@@ -32,8 +33,8 @@ vi.mock('../../services/api.js', () => ({
   default: { get:vi.fn(), post:vi.fn() },
 }));
 
-const COMPANY = '/api/engineering/local-tests/hr-company';
-const SOURCE = '/api/engineering/local-tests/hr';
+const COMPANY = '/engineering/local-tests/hr-company';
+const SOURCE = '/engineering/local-tests/hr';
 const response = (status='IDLE') => ({
   data: {
     catalog:[{id:'hiring-client',label:'Hiring · React UI and consent'}],
@@ -151,7 +152,7 @@ describe('Founder HQ HR practice company',()=>{
   });
 
   it('executes a non-HR component from the platform catalogue', async()=>{
-    const platform='/api/engineering/local-tests/verification';
+    const platform='/engineering/local-tests/verification';
     const result=response();
     result.data.catalog=[{id:'pos-operations',label:'Point of sale',kind:'SOURCE'}];
     api.get.mockImplementation(url=>Promise.resolve(url===COMPANY?stopped:result));
@@ -325,7 +326,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.10.0-MANUAL-REFRESH-READBACK-CERT
+ * VERSION: v1.11.0-CANONICAL-CLIENT-ROUTES
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.

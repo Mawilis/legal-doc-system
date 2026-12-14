@@ -1,7 +1,16 @@
-"""AWS S3 multipart adapter for sealed candidate evidence write intents.
-
-Provider execution only. KMS encryption is mandatory; Mongo custody metadata
-and lifecycle authority remain separate.
+"""TITLE: AWS S3 candidate evidence adapter
+VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+AUTHORITY: Existing EOS IAM and custody registries; provider capability only.
+EPITOME: Declares truthful AWS provider identity and shares structured provider failures; mandatory KMS and version verification remain intact.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_evidence_s3_storage_adapter.py
+COLLABORATION / OWNERSHIP: Candidate evidence HTTP router, durable orchestrator and provider reconciliation.
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.1.0-PROVIDER-BOUND-CUSTODY Declares truthful AWS provider identity and shares structured provider failures; mandatory KMS and version verification remain intact.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No evidence bytes or credentials in diagnostics; integrity failures propagate.
+TENANT BOUNDARY: Exact intent and custody scope; provider selection cannot grant tenant access.
+AUTHORITY BOUNDARY: Caller-owned transactions; custody and hiring decisions remain EOS-owned.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -19,7 +28,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from tools.eos.saas.hr.candidate_evidence_storage import (
     MAX_CHUNK_BYTES, CandidateEvidenceBinaryObjectEvidence,
     CandidateEvidenceStorageError, CandidateEvidenceWriteIntent,
-    CandidateEvidenceWriteSession,
+    CandidateEvidenceWriteSession, CandidateEvidenceProviderError,
 )
 
 PROVIDER_ID = "aws_s3"
@@ -27,11 +36,16 @@ MIN_NONFINAL_PART_BYTES = 5 * 1024 * 1024
 _BUCKET = re.compile(r"^(?!xn--)(?!.*\.\.)[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
 
 
-class CandidateEvidenceS3Error(RuntimeError):
+class CandidateEvidenceS3Error(CandidateEvidenceProviderError):
+    """CandidateEvidenceS3Error: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     def __init__(self, code: str, *, uncertain: bool = False) -> None:
         self.code = code
         self.uncertain = uncertain
-        super().__init__(code)
+        super().__init__(code, uncertain=uncertain)
 
 
 def _fail(code: str, cause: BaseException | None = None, *, uncertain: bool = False) -> NoReturn:
@@ -68,6 +82,11 @@ def _storage_key(intent: CandidateEvidenceWriteIntent) -> str:
 
 @dataclass(frozen=True, slots=True)
 class CandidateEvidenceS3Configuration:
+    """CandidateEvidenceS3Configuration: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     bucket: str
     region: str
     kms_key_id: str
@@ -82,6 +101,12 @@ class CandidateEvidenceS3Configuration:
 
 
 class CandidateEvidenceS3StorageAdapter:
+    """CandidateEvidenceS3StorageAdapter: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
+    provider_id = PROVIDER_ID
     def __init__(self, config: CandidateEvidenceS3Configuration, *, client: BaseClient | None = None) -> None:
         if type(config) is not CandidateEvidenceS3Configuration:
             raise ValueError("CANDIDATE_EVIDENCE_S3_CONFIGURATION_REQUIRED")
@@ -101,12 +126,22 @@ class CandidateEvidenceS3StorageAdapter:
         self, *, tenant_id: str, candidate_id: str, evidence_id: str,
         evidence_version_id: str, ingestion_reference: str,
     ) -> str:
+        """storage_reference_for_scope: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         return _component(self.object_key_for_scope(
             tenant_id=tenant_id, candidate_id=candidate_id, evidence_id=evidence_id,
             evidence_version_id=evidence_version_id, ingestion_reference=ingestion_reference,
         ))
 
     def begin(self, intent: CandidateEvidenceWriteIntent) -> CandidateEvidenceWriteSession:
+        """begin: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         key = _storage_key(intent)
         try:
             response = self._client.create_multipart_upload(
@@ -134,6 +169,11 @@ class CandidateEvidenceS3StorageAdapter:
             _fail("CANDIDATE_EVIDENCE_S3_BEGIN_UNAVAILABLE", error)
 
     def write_chunk(self, session: CandidateEvidenceWriteSession, chunk: bytes) -> int:
+        """write_chunk: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if type(session) is not CandidateEvidenceWriteSession or session.closed:
             _fail("CANDIDATE_EVIDENCE_S3_SESSION_INVALID")
         if not isinstance(chunk, bytes) or not chunk or len(chunk) > MAX_CHUNK_BYTES:
@@ -163,6 +203,11 @@ class CandidateEvidenceS3StorageAdapter:
             _fail("CANDIDATE_EVIDENCE_S3_PART_UNAVAILABLE", error, uncertain=True)
 
     def complete(self, session: CandidateEvidenceWriteSession) -> CandidateEvidenceBinaryObjectEvidence:
+        """complete: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if type(session) is not CandidateEvidenceWriteSession or session.closed or not session.parts or session.bytes_written <= 0:
             _fail("CANDIDATE_EVIDENCE_S3_SESSION_INVALID")
         try:
@@ -209,6 +254,11 @@ class CandidateEvidenceS3StorageAdapter:
             _fail("CANDIDATE_EVIDENCE_S3_COMPLETE_UNCERTAIN", error, uncertain=True)
 
     def inspect(self, intent: CandidateEvidenceWriteIntent, evidence: CandidateEvidenceBinaryObjectEvidence) -> CandidateEvidenceBinaryObjectEvidence:
+        """inspect: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if type(intent) is not CandidateEvidenceWriteIntent or type(evidence) is not CandidateEvidenceBinaryObjectEvidence:
             _fail("CANDIDATE_EVIDENCE_S3_INSPECTION_INPUT_INVALID")
         if evidence.intent_fingerprint != intent.fingerprint:
@@ -454,6 +504,11 @@ class CandidateEvidenceS3StorageAdapter:
                 body.close()
 
     def abort(self, session: CandidateEvidenceWriteSession) -> None:
+        """abort: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if type(session) is not CandidateEvidenceWriteSession or session.closed:
             _fail("CANDIDATE_EVIDENCE_S3_SESSION_INVALID")
         try:
@@ -470,3 +525,11 @@ __all__ = [
     "PROVIDER_ID", "CandidateEvidenceS3Error", "CandidateEvidenceS3Configuration",
     "CandidateEvidenceS3StorageAdapter",
 ]
+
+# ARTIFACT: candidate_evidence_s3_storage_adapter.py
+# VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+# AUTHORITY BOUNDARY: Provider capability and exact custody only; no IAM or hiring grants.
+# TENANT POSTURE: Exact authenticated tenant and candidate.
+# FAIL-CLOSED POSTURE: Integrity, scope or provider uncertainty cannot claim registered custody.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

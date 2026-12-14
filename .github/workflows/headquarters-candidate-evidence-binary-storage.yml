@@ -1,13 +1,63 @@
+# TITLE: WILSY Headquarters Candidate Evidence Binary Storage
+# VERSION: v1.1.0-ISOLATED-CUSTODY-DEPENDENCY-CERT
+# AUTHORITY: Existing CI test scope; no deployment or provider enrollment.
+# EPITOME: Trigger custody certification for all shared dependencies and exact feature-branch commits.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-candidate-evidence-binary-storage.yml
+# COLLABORATION / OWNERSHIP: EOS evidence, Engineering, IAM and browser source owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-14
+# CHANGELOG: v1.1.0-ISOLATED-CUSTODY-DEPENDENCY-CERT expands source triggers and preserves existing fail-closed jobs; local storage is explicitly tested without AWS certification claims.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No production credentials or data; disposable test infrastructure only.
+# TENANT BOUNDARY: Existing synthetic tests only.
+# AUTHORITY BOUNDARY: Test results never grant IAM, custody, hiring or release authority.
+# FINANCIAL AUTHORITY BOUNDARY: CI cannot execute payment, settlement or release.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 name: WILSY Headquarters Candidate Evidence Binary Storage
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
-      - "tools/eos/saas/hr/candidate_evidence_storage.py"
-      - "tools/eos/saas/hr/candidate_evidence_s3_storage_adapter.py"
-      - "tests/unit/test_candidate_evidence_s3_storage_adapter.py"
-      - ".github/workflows/headquarters-candidate-evidence-binary-storage.yml"
-
+      - 'tools/eos/saas/hr/candidate_evidence_storage.py'
+      - 'tools/eos/saas/hr/candidate_evidence_s3_storage_adapter.py'
+      - 'tests/unit/test_candidate_evidence_s3_storage_adapter.py'
+      - '.github/workflows/headquarters-candidate-evidence-binary-storage.yml'
+      - 'tools/eos/saas/hr/candidate_evidence*.py'
+      - 'tools/eos/saas/domain/candidate_evidence.py'
+      - 'tools/eos/engineering/isolated_candidate_evidence_storage.py'
+      - 'tools/eos/api/candidate_evidence_upload_router.py'
+      - 'tools/eos/api/hiring_lifecycle_router.py'
+      - 'tools/eos/auth/**'
+      - 'client/src/components/hr/HrDashboard*'
+      - 'client/src/services/hrService.js'
+      - 'tests/unit/test_*candidate_evidence*.py'
+      - 'tests/integration/test_candidate_evidence*.py'
+      - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/e2e/engineering_department_cert_fixture.py'
+      - 'tests/e2e/engineering*.browser.spec.js'
+      - 'docs/engineering/ENGINEERING-HR-FORENSIC-ACCEPTANCE-20261214.md'
+  push:
+    branches:
+      - 'eos/engineering-local-hr-route-launcher-20261209'
+    paths:
+      - 'tools/eos/saas/hr/candidate_evidence_storage.py'
+      - 'tools/eos/saas/hr/candidate_evidence_s3_storage_adapter.py'
+      - 'tests/unit/test_candidate_evidence_s3_storage_adapter.py'
+      - '.github/workflows/headquarters-candidate-evidence-binary-storage.yml'
+      - 'tools/eos/saas/hr/candidate_evidence*.py'
+      - 'tools/eos/saas/domain/candidate_evidence.py'
+      - 'tools/eos/engineering/isolated_candidate_evidence_storage.py'
+      - 'tools/eos/api/candidate_evidence_upload_router.py'
+      - 'tools/eos/api/hiring_lifecycle_router.py'
+      - 'tools/eos/auth/**'
+      - 'client/src/components/hr/HrDashboard*'
+      - 'client/src/services/hrService.js'
+      - 'tests/unit/test_*candidate_evidence*.py'
+      - 'tests/integration/test_candidate_evidence*.py'
+      - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/e2e/engineering_department_cert_fixture.py'
+      - 'tests/e2e/engineering*.browser.spec.js'
+      - 'docs/engineering/ENGINEERING-HR-FORENSIC-ACCEPTANCE-20261214.md'
 permissions:
   contents: read
 
@@ -34,4 +84,12 @@ jobs:
             tools/eos/saas/hr/candidate_evidence_s3_storage_adapter.py \
             tests/unit/test_candidate_evidence_s3_storage_adapter.py
       - name: Run candidate evidence S3 adapter tests
-        run: python -m pytest -q tests/unit/test_candidate_evidence_s3_storage_adapter.py
+        run: python -m pytest -q tests/unit/test_candidate_evidence_s3_storage_adapter.py tests/unit/test_isolated_candidate_evidence_storage.py
+
+# ARTIFACT: headquarters-candidate-evidence-binary-storage.yml
+# VERSION: v1.1.0-ISOLATED-CUSTODY-DEPENDENCY-CERT
+# AUTHORITY BOUNDARY: CI verification only; no infrastructure or business mutation authority.
+# TENANT POSTURE: Disposable synthetic evidence only.
+# FAIL-CLOSED POSTURE: Failed, missing or skipped infrastructure is never certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

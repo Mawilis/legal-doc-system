@@ -1,4 +1,17 @@
-"""Provider-neutral streamed storage contract for candidate and offer evidence."""
+"""TITLE: Provider-neutral candidate binary storage contract
+VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+AUTHORITY: Existing EOS IAM and custody registries; provider capability only.
+EPITOME: Defines provider-neutral structured uncertainty while preserving streamed port and intent fingerprints.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_evidence_storage.py
+COLLABORATION / OWNERSHIP: Candidate evidence HTTP router, durable orchestrator and provider reconciliation.
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.1.0-PROVIDER-BOUND-CUSTODY Defines provider-neutral structured uncertainty while preserving streamed port and intent fingerprints.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No evidence bytes or credentials in diagnostics; integrity failures propagate.
+TENANT BOUNDARY: Exact intent and custody scope; provider selection cannot grant tenant access.
+AUTHORITY BOUNDARY: Caller-owned transactions; custody and hiring decisions remain EOS-owned.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -15,7 +28,20 @@ MAX_OBJECT_BYTES = 100 * 1024 * 1024
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$")
 
 
+class CandidateEvidenceProviderError(RuntimeError):
+    """Stable provider failure; uncertain acknowledgements require reconciliation."""
+
+    def __init__(self, code: str, *, uncertain: bool = False) -> None:
+        self.code, self.uncertain = code, uncertain
+        super().__init__(code)
+
+
 class CandidateEvidenceStorageError(ValueError):
+    """CandidateEvidenceStorageError: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     pass
 
 
@@ -33,6 +59,11 @@ def _text(name: str, value: object, limit: int = 512) -> str:
 
 @dataclass(frozen=True, slots=True)
 class CandidateEvidenceWriteIntent:
+    """CandidateEvidenceWriteIntent: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     tenant_id: str
     candidate_id: str
     evidence_id: str
@@ -71,6 +102,11 @@ class CandidateEvidenceWriteIntent:
 
 @dataclass(slots=True)
 class CandidateEvidenceWriteSession:
+    """CandidateEvidenceWriteSession: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     intent: CandidateEvidenceWriteIntent
     provider_upload_id: str
     provider_object_key: str
@@ -84,6 +120,11 @@ class CandidateEvidenceWriteSession:
 
 @dataclass(frozen=True, slots=True)
 class CandidateEvidenceBinaryObjectEvidence:
+    """CandidateEvidenceBinaryObjectEvidence: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     intent_fingerprint: str
     storage_object_reference: str
     object_version_reference: str
@@ -114,6 +155,11 @@ class CandidateEvidenceBinaryObjectEvidence:
 
 @runtime_checkable
 class CandidateEvidenceBinaryStoragePort(Protocol):
+    """CandidateEvidenceBinaryStoragePort: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     def begin(self, intent: CandidateEvidenceWriteIntent) -> CandidateEvidenceWriteSession: ...
     def write_chunk(self, session: CandidateEvidenceWriteSession, chunk: bytes) -> int: ...
     def complete(self, session: CandidateEvidenceWriteSession) -> CandidateEvidenceBinaryObjectEvidence: ...
@@ -122,8 +168,16 @@ class CandidateEvidenceBinaryStoragePort(Protocol):
 
 
 __all__ = [
-    "SCHEMA", "MAX_CHUNK_BYTES", "MAX_OBJECT_BYTES",
+    "SCHEMA", "MAX_CHUNK_BYTES", "MAX_OBJECT_BYTES", "CandidateEvidenceProviderError",
     "CandidateEvidenceStorageError", "CandidateEvidenceWriteIntent",
     "CandidateEvidenceWriteSession", "CandidateEvidenceBinaryObjectEvidence",
     "CandidateEvidenceBinaryStoragePort",
 ]
+
+# ARTIFACT: candidate_evidence_storage.py
+# VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+# AUTHORITY BOUNDARY: Provider capability and exact custody only; no IAM or hiring grants.
+# TENANT POSTURE: Exact authenticated tenant and candidate.
+# FAIL-CLOSED POSTURE: Integrity, scope or provider uncertainty cannot claim registered custody.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

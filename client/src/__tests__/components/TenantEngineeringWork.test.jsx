@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS tenant Engineering project source acceptance
- * VERSION: v1.1.0-DIRECT-PROJECT-TOOLS-CERT
+ * VERSION: v1.2.0-OBSERVABLE-REFRESH-CERT
  * AUTHORITY: Client regression tests only.
  * EPITOME: Prove exact scope, source-backed work creation, retry and denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/TenantEngineeringWork.test.jsx
  * COLLABORATION / OWNERSHIP: Engineering and canonical Projects UI integration.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.1.0-DIRECT-PROJECT-TOOLS-CERT checks project source filtering, direct repository entry and protection of unfinished task edits.
+ * CHANGELOG: v1.2.0-OBSERVABLE-REFRESH-CERT checks project source filtering, direct repository entry and protection of unfinished task edits.
+ * CHANGELOG: v1.2.0-OBSERVABLE-REFRESH-CERT verifies immediate pending feedback, duplicate request exclusion, independent success and replacement of stale success on failure.
  * HISTORICAL CHANGELOG: v1.0.0-TENANT-ENGINEERING-SOURCE-CERT verifies owner intake, foreign-source denial and participant read-only access.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Mocked synthetic actors and transport only.
@@ -49,6 +50,29 @@ async function fill(){
 }
 describe('tenant Engineering source work',()=>{
   beforeEach(()=>{vi.resetAllMocks();saved=false;});
+  it('announces source refresh immediately, prevents duplicate reads and verifies success',async()=>{
+    mockOwner();render(<TenantEngineeringWork tenantId={tenant} principalId={principal} owner/>);
+    await screen.findByRole('option',{name:'Manufacturing systems'});
+    let release;api.get.mockImplementation(()=>new Promise(resolve=>{release=resolve;}));
+    const button=screen.getByRole('button',{name:'Refresh engineering source'});
+    fireEvent.click(button);fireEvent.click(button);
+    expect(screen.getByRole('button',{name:'Refreshing engineering source…'}).disabled).toBe(true);
+    expect(screen.getByText('Checking current engineering source…')).toBeTruthy();
+    expect(api.get.mock.calls.filter(([path])=>path.startsWith('/projects?'))).toHaveLength(2);
+    release(envelope('WILSY-PROJECT-LIST/V1',{items:[project],has_more:false}));
+    expect(await screen.findByText('Engineering source refreshed and verified.')).toBeTruthy();
+  });
+  it('clears earlier refresh success when the next source refresh fails',async()=>{
+    mockOwner();render(<TenantEngineeringWork tenantId={tenant} principalId={principal} owner/>);
+    await screen.findByRole('option',{name:'Manufacturing systems'});
+    fireEvent.click(screen.getByRole('button',{name:'Refresh engineering source'}));
+    await screen.findByText('Engineering source refreshed and verified.');
+    api.get.mockRejectedValue({response:{status:503}});
+    fireEvent.click(screen.getByRole('button',{name:'Refresh engineering source'}));
+    await screen.findByText('Engineering source refresh failed. Retry when the source is available.');
+    expect(screen.queryByText('Engineering source refreshed and verified.')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
   it('keeps unfinished task edits intact and opens the canonical repository view after cancel',async()=>{
     mockOwner();
     const original=api.get.getMockImplementation();
@@ -112,7 +136,7 @@ describe('tenant Engineering source work',()=>{
   });
 });
 /* ARTIFACT: client/src/__tests__/components/TenantEngineeringWork.test.jsx
- * VERSION: v1.1.0-DIRECT-PROJECT-TOOLS-CERT
+ * VERSION: v1.2.0-OBSERVABLE-REFRESH-CERT
  * AUTHORITY BOUNDARY: Mock API only.
  * TENANT POSTURE: Synthetic exact tenant and principal.
  * FAIL-CLOSED POSTURE: Foreign records and unverified receipts do not pass.

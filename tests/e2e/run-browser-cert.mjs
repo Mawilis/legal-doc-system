@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.23.2-REFERRER-INDEPENDENT-LOOPBACK-HANDOFF
+ * VERSION: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +14,8 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.23.2-REFERRER-INDEPENDENT-LOOPBACK-HANDOFF preserves iframe no-referrer privacy and uses credential-free readiness to two exact origins; accepts session replies only from the actual approved parent window.
+ * CHANGELOG: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER preserves iframe no-referrer privacy and uses credential-free readiness to two exact origins; accepts session replies only from the actual approved parent window.
+ * CHANGELOG: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER enrolls private persistent synthetic evidence storage after verified fixture attachment, without inheriting cloud credentials or reseeding durable records.
  * HISTORICAL CHANGELOG: v1.23.1-EXACT-LOOPBACK-HANDOFF binds handoff to the exact allowlisted parent referrer origin and preserves parent-window validation and CSP.
  * HISTORICAL CHANGELOG: v1.23.0-CANONICAL-RESTORED-HR-PREFLIGHT verifies canonical headcount and candidate reads for both restored actors, exact tenant rows and bounded non-PII diagnostics.
  * HISTORICAL CHANGELOG: v1.22.0-AUTHENTICATED-ENGINEERING-DEPARTMENT-CERT provisions explicitly authorized synthetic department scenarios before read-only Engineering browser execution; verifies source fingerprints after the journey and never seeds durable HR.
@@ -83,7 +84,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createConnection, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
-import { mkdtemp, mkdir, readFile, rename, rm, writeFile, lstat, chmod } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rename, rm, writeFile, lstat, chmod, realpath } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -112,7 +113,7 @@ const durableHr = managedHrPractice && !!managedDescriptor;
 if (durableHr && process.env.WILSY_ENGINEERING_DURABLE_HR !== '1') {
   throw new Error('ENGINEERING_MANAGED_HR_DURABLE_STORAGE_REQUIRED');
 }
-const runDirectory = await mkdtemp(join(tmpdir(), 'wilsy-l8-8m-r3-'));
+const runDirectory = await realpath(await mkdtemp(join(tmpdir(), 'wilsy-l8-8m-r3-')));
 const restoredHr = durableHr && process.env.WILSY_ENGINEERING_RESTORED_HR === '1';
 const engineeringDepartmentSuite = !durableHr && process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js';
@@ -728,12 +729,42 @@ try {
     [engineeringDepartmentFixture, 'prepare', '--state', statePath],
     { stdio: ['ignore', 'pipe', 'pipe'] }, 'FIXTURE_ENGINEERING_DEPARTMENT_AUTHORITY');
 
+  // The fixture supplies canonical synthetic scope; no caller-controlled tenant
+  // or path from an HTTP request can select provider storage. Durable custody
+  // stays alongside existing private state and never rotates its existing key.
+  if (environment.WILSY_ENGINEERING_TEST_MODE === 'isolated') {
+    const custodyState = JSON.parse(await readFile(statePath, 'utf8'));
+    if (custodyState.database_name !== mongoDatabase
+      || !/^browser-tenant-[a-f0-9]{32}$/.test(custodyState.tenant_id || '')) {
+      throw new Error('ENGINEERING_EVIDENCE_FIXTURE_SCOPE_DENIED');
+    }
+    for (const name of ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'AWS_SECURITY_TOKEN']) delete environment[name];
+    Object.assign(environment, {
+      WILSY_ENV: 'test', AWS_EC2_METADATA_DISABLED: 'true',
+      AWS_SHARED_CREDENTIALS_FILE: '/dev/null', AWS_CONFIG_FILE: '/dev/null',
+      WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER: 'isolated_local_aesgcm_v1',
+      WILSY_HR_CANDIDATE_EVIDENCE_ROOT: join(durableHr ? durableDirectory : runDirectory, 'candidate-evidence'),
+      WILSY_HR_CANDIDATE_EVIDENCE_DATABASE: mongoDatabase,
+      WILSY_HR_CANDIDATE_EVIDENCE_TENANT: custodyState.tenant_id,
+    });
+  }
+  const eosEnvironment = {...environment};
+  if (engineeringDepartmentSuite) {
+    // This new key is confined to a fresh disposable certificate. Restored
+    // profile custody is never rebound, rotated or silently replaced.
+    const profileKeyPath = join(runDirectory, mongoDatabase + '.key');
+    await writeFile(profileKeyPath, randomBytes(32), {mode:0o600,flag:'wx'});
+    Object.assign(eosEnvironment, {
+      WILSY_ENGINEERING_MANAGED_HR:'1', WILSY_HR_APPLICANT_KMS_PROVIDER:'ISOLATED_AESGCM',
+      WILSY_HR_APPLICANT_KEY_FILE:profileKeyPath,
+    });
+  }
   setPhase('startup', 'eos_startup');
   console.info('[BROWSER-CERT-STARTUP] service=EOS action=starting port=' + eosPort);
   const eosProcess = spawnOwned(
     python,
     ['-m', 'uvicorn', 'tools.eos.api.server:app', '--host', '127.0.0.1', '--port', String(eosPort)],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    { env:eosEnvironment, stdio: ['ignore', 'pipe', 'pipe'] },
     'EOS',
   );
   const eosReady = await waitFor(eosBaseUrl + '/api/kernel', 'EOS');
@@ -742,7 +773,17 @@ try {
 
   if (engineeringDepartmentSuite) await runAndWait(python,
     [engineeringDepartmentFixture, 'seed', '--state', statePath, '--base-url', eosBaseUrl],
-    { stdio: ['ignore', 'pipe', 'pipe'] }, 'FIXTURE_ENGINEERING_DEPARTMENT_SOURCE_COMMANDS');
+    // The source-command child must receive the same isolated applicant-key
+    // admission as EOS. It creates synthetic hiring records through the
+    // authenticated API; inheriting the parent shell would either omit the
+    // key or accidentally expose operator cloud configuration.
+    { env: (() => {
+      const childEnvironment = { ...eosEnvironment };
+      // The department fixture is disposable, not managed-HR resume mode;
+      // retaining this EOS-only marker would fail its independent scope gate.
+      delete childEnvironment.WILSY_ENGINEERING_MANAGED_HR;
+      return childEnvironment;
+    })(), stdio: ['ignore', 'pipe', 'pipe'] }, 'FIXTURE_ENGINEERING_DEPARTMENT_SOURCE_COMMANDS');
 
   setPhase('authenticated_preflights', 'partner_practice_and_owner_commercial_authority');
   const preflightResults = restoredHr ? [] : await preflightAuthenticatedEos(eosBaseUrl);
@@ -916,12 +957,35 @@ if(window.parent===window){
     console.info('[BROWSER-CERT-DOCK-EVIDENCE] directory='
       + playwrightEnvironment.WILSY_DOCK_EVIDENCE_DIR);
   }
+  if (engineeringDepartmentSuite) {
+    // Engineering browser assertions retain screenshots and traces inside
+    // this run-owned private directory; no evidence path is accepted from a
+    // tenant or browser request.
+    playwrightEnvironment.WILSY_HEADQUARTERS_EVIDENCE_DIR = join(runDirectory, 'engineering-browser-evidence');
+  }
   if (!resumeDurable && !restoredHr) await runAndWait(
     playwright,
     ['test', '--config', 'tests/e2e/playwright.config.js', ...process.argv.slice(2)],
     { env: playwrightEnvironment, stdio: ['ignore', 'inherit', 'inherit'] },
     'PLAYWRIGHT',
   );
+  if (engineeringDepartmentSuite) {
+    setPhase('evidence_persistence', 'owned_eos_and_vite_restart');
+    for (const record of [viteProcess,eosProcess]) {
+      if (!record.child.kill('SIGTERM')) throw new Error('ENGINEERING_OWNED_RESTART_SIGNAL_FAILED');
+      const stopped = await Promise.race([record.closedPromise.then(()=>true),delay(15000).then(()=>false)]);
+      if (!stopped) throw new Error('ENGINEERING_OWNED_RESTART_STOP_UNVERIFIED');
+    }
+    const resumedEos=spawnOwned(python,['-m','uvicorn','tools.eos.api.server:app','--host','127.0.0.1','--port',String(eosPort)],
+      {env:eosEnvironment,stdio:['ignore','pipe','pipe']},'EOS');
+    await waitFor(eosBaseUrl+'/api/kernel','EOS-RESTARTED');
+    const resumedVite=spawnOwned(process.execPath,[join(clientDirectory,'node_modules/vite/bin/vite.js'),'--config',viteConfigPath,'--host','127.0.0.1','--port',String(vitePort),'--strictPort'],
+      {cwd:clientDirectory,stdio:['ignore','pipe','pipe']},'VITE');
+    await waitFor('http://127.0.0.1:'+vitePort+'/','VITE-RESTARTED');
+    if(resumedEos.closed||resumedVite.closed)throw new Error('ENGINEERING_RESTART_SOURCE_UNAVAILABLE');
+    await runAndWait(playwright,['test','--config','tests/e2e/playwright.config.js','tests/e2e/engineering-persistence.browser.spec.js'],
+      {env:{...playwrightEnvironment,PLAYWRIGHT_JUNIT_OUTPUT_NAME:'test-results/engineering-persistence.xml',PLAYWRIGHT_HTML_OUTPUT_DIR:'playwright-persistence-report'},stdio:['ignore','inherit','inherit']},'PLAYWRIGHT-PERSISTENCE');
+  }
   setPhase('browser_suite', 'durable_fixture_verification');
   const browserTestArguments = process.argv.slice(2);
   const systemSuite = browserTestArguments.length === 2
@@ -1039,7 +1103,7 @@ if(window.parent===window){
     try {
       await runAndWait(
         python,
-        [fixture, 'cleanup'],
+        engineeringDepartmentSuite ? [engineeringDepartmentFixture,'cleanup','--state',statePath] : [fixture, 'cleanup'],
         { env: environment, stdio: ['ignore', 'pipe', 'pipe'] },
         'FIXTURE_CLEANUP',
       );
@@ -1071,7 +1135,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.23.2-REFERRER-INDEPENDENT-LOOPBACK-HANDOFF
+// VERSION: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

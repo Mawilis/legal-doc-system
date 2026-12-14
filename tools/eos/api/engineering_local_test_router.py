@@ -1,12 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.11.0-CLEAN-SOURCE-PRACTICE-REATTACHMENT
+VERSION: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.11.0-CLEAN-SOURCE-PRACTICE-REATTACHMENT refuses dirty practice startup and withdraws session readiness on tracked source edits; safe restart reuses the existing fixed business storage without reseeding.
+CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS reports bounded public HTTP, rate limit and transport categories while retaining exact repository and commit verification; no credential or provider payload exposure.
+HISTORICAL CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS refuses dirty practice startup and withdraws session readiness on tracked source edits; safe restart reuses the existing fixed business storage without reseeding.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION adds an exact canonical local checkout and public GitHub source read under existing local Owner admission; no credentials or provider write authority.
 HISTORICAL CHANGELOG: v1.9.0-LOCAL-VERIFICATION-RECEIPTS records private revision-bound terminal verification receipts, bounded failure reasons and elapsed time; exposes historical evidence separately from live readiness.
 HISTORICAL CHANGELOG: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE exposes the canonical cross-product suite registry through independent local platform admission and a shared single-flight job controller.
@@ -431,6 +432,14 @@ def _local_git_observation() -> dict[str, object]:
         raise HTTPException(503, "ENGINEERING_GIT_LOCAL_SOURCE_UNAVAILABLE") from error
 
 
+class PublicGitObservationError(ValueError):
+    """Bounded public-provider failure; never includes response text or credentials."""
+
+    def __init__(self, code: str, http_status: int | None = None, retry_after_seconds: int | None = None):
+        super().__init__(code)
+        self.http_status, self.retry_after_seconds = http_status, retry_after_seconds
+
+
 def _public_github_json(client: httpx.Client, suffix: str, params: dict[str, str | int] | None = None) -> object:
     """Bounded unauthenticated public API read; fixed host and repository only."""
     url = "https://api.github.com/repos/" + _GIT_REPOSITORY + suffix
@@ -439,7 +448,12 @@ def _public_github_json(client: httpx.Client, suffix: str, params: dict[str, str
         "User-Agent":"Wilsy-Local-Engineering-Public-Source",
     }) as response:
         if response.status_code != 200:
-            raise ValueError("ENGINEERING_GIT_PUBLIC_SOURCE_UNAVAILABLE")
+            limited=response.status_code==429 or (response.status_code==403 and response.headers.get("x-ratelimit-remaining")=="0")
+            retry_after=None
+            raw=response.headers.get("retry-after","")
+            if raw.isdigit():retry_after=min(3600,max(1,int(raw)))
+            code="GITHUB_RATE_LIMITED" if limited else "GITHUB_ACCESS_DENIED" if response.status_code in {401,403} else "GITHUB_NOT_FOUND" if response.status_code==404 else "GITHUB_HTTP_UNAVAILABLE"
+            raise PublicGitObservationError(code,response.status_code,retry_after)
         body = bytearray()
         for chunk in response.iter_bytes():
             if len(body)+len(chunk)>2*1024*1024:
@@ -483,9 +497,17 @@ def _public_github_observation(local: dict[str, object]) -> dict[str, object]:
                 runs.append({key:row[key] for key in ("id","name","status","conclusion","head_sha")})
             return {"state":"OBSERVED","remote_head_sha":remote_head,"runs":runs,
                     "observed_at":datetime.now(timezone.utc).isoformat()}
-    except (httpx.HTTPError, ValueError, TypeError, KeyError):
-        return {"state":"UNAVAILABLE","remote_head_sha":None,"runs":[],
-                "observed_at":None}
+    except (httpx.HTTPError, ValueError, TypeError, KeyError) as error:
+        if isinstance(error,PublicGitObservationError):
+            code=str(error)
+        elif isinstance(error,httpx.TimeoutException):code="GITHUB_REQUEST_TIMEOUT"
+        elif isinstance(error,httpx.ConnectError):code="GITHUB_DNS_TLS_OR_CONNECTION_FAILED"
+        elif isinstance(error,httpx.HTTPError):code="GITHUB_TRANSPORT_UNAVAILABLE"
+        elif str(error)=="ENGINEERING_GIT_PUBLIC_RESPONSE_LIMIT":code="GITHUB_RESPONSE_LIMIT"
+        else:code="GITHUB_SOURCE_SCHEMA_UNVERIFIED"
+        return {"state":"UNAVAILABLE","remote_head_sha":None,"runs":[],"observed_at":None,
+                "diagnostic":{"code":code,"http_status":getattr(error,"http_status",None),
+                              "retry_after_seconds":getattr(error,"retry_after_seconds",None)}}
 
 
 @router.get("/git")
@@ -897,7 +919,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.11.0-CLEAN-SOURCE-PRACTICE-REATTACHMENT
+# VERSION: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.

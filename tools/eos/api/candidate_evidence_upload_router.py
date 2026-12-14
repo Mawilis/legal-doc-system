@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and offer evidence transport.
-VERSION: v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY
+VERSION: v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY
 AUTHORITY: Python EOS tenant IAM, evidence custody registries, and verified S3 provider adapter.
 EPITOME: Streams tenant-scoped candidate and offer evidence, verifies provider
          bytes, and records immutable custody without making evidence itself
@@ -8,8 +8,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ca
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api; consumed by authenticated candidate and offer workflows.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
-  v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY — Resolve missing local candidate-evidence storage from the verified AWS nonproduction CloudFormation stack, without production fallback, cross-account KMS binding, partial-env substitution, or tenant-IAM bypass.
-  v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY — Corrects the release marker so the header, current changelog and end seal agree exactly; transport and authority behavior are unchanged.
+  v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY — Selects exact admitted synthetic local storage explicitly, binds attempt and custody provider identities, and preserves AWS-only production discovery.
+  v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY — Resolve missing local candidate-evidence storage from the verified AWS nonproduction CloudFormation stack, without production fallback, cross-account KMS binding, partial-env substitution, or tenant-IAM bypass.
+  v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY — Corrects the release marker so the header, current changelog and end seal agree exactly; transport and authority behavior are unchanged.
   v1.0.1-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY-TYPE-CERT — Repeats the signed-offer id guard inside the transaction closure so the exact offer scope is statically and dynamically non-null before registry lookup; tenant authorization, evidence transport, custody and failure semantics are unchanged.
   v1.0.0-PLATFORM-EMPLOYER-EVIDENCE-AUTHORITY — Adds exact-WILSY platform-employer IAM pairs for evidence upload/read while retaining customer HR entitlement gates and source-owned custody behavior.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -30,6 +31,8 @@ import boto3
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
+from pydantic import BaseModel, ConfigDict, Field
+from tools.eos.saas.hr.candidate_evidence_upload_reconciliation import CandidateEvidenceUploadReconciler, CandidateEvidenceUploadReconciliationError
 from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
@@ -57,6 +60,7 @@ from tools.eos.saas.hr.candidate_evidence_s3_storage_adapter import (
     CandidateEvidenceS3StorageAdapter,
 )
 from tools.eos.saas.hr.candidate_evidence_storage import (
+    CandidateEvidenceProviderError,
     MAX_OBJECT_BYTES,
     CandidateEvidenceWriteIntent,
 )
@@ -144,7 +148,7 @@ def ensure_candidate_evidence_upload_indexes() -> None:
     )
 
 
-def _storage() -> CandidateEvidenceS3StorageAdapter:
+def _storage() -> Any:
     """Resolve explicit provider config, or independently verified local-only AWS custody.
 
     Missing explicit configuration in production remains an availability denial.
@@ -152,6 +156,16 @@ def _storage() -> CandidateEvidenceS3StorageAdapter:
     Local development may discover the dedicated *nonproduction* CloudFormation
     output through its AWS workload principal; this does not grant EOS IAM.
     """
+    requested = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER", "").strip()
+    if requested:
+        if requested != "isolated_local_aesgcm_v1":
+            raise HTTPException(503, "CANDIDATE_EVIDENCE_PROVIDER_UNKNOWN")
+        from tools.eos.engineering.isolated_candidate_evidence_storage import IsolatedCandidateEvidenceStorage
+        _, database = _database()
+        try:
+            return IsolatedCandidateEvidenceStorage.from_environment(database_name=database.name)
+        except (CandidateEvidenceProviderError, OSError, ValueError) as error:
+            raise HTTPException(503, "CANDIDATE_EVIDENCE_ISOLATED_PROVIDER_DENIED") from error
     bucket = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_BUCKET", "").strip()
     region = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_REGION", "").strip()
     kms_key_id = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_KMS_KEY_ID", "").strip()
@@ -335,7 +349,7 @@ async def upload_candidate_evidence(
         status = (202 if error.uncertain else
                   503 if error.code == "UPLOAD_PROVIDER_INITIATION_REJECTED" else 422)
         raise HTTPException(status_code=status, detail=error.code) from error
-    except CandidateEvidenceS3Error as error:
+    except CandidateEvidenceProviderError as error:
         status = 202 if error.uncertain else 503
         raise HTTPException(status_code=status, detail=error.code) from error
 
@@ -349,7 +363,7 @@ async def upload_candidate_evidence(
         original_filename=original_filename,
         byte_length=verified.byte_length,
         content_digest_sha3_512=verified.content_digest_sha3_512,
-        storage_provider_id="aws_s3",
+        storage_provider_id=getattr(storage, "provider_id", "aws_s3"),
         storage_object_reference=verified.storage_object_reference,
         object_version_reference=verified.object_version_reference,
         provider_integrity_reference=verified.provider_integrity_reference,
@@ -390,7 +404,59 @@ async def upload_candidate_evidence(
         "byte_length": verified.byte_length,
         "content_digest_sha3_512": verified.content_digest_sha3_512,
         "custody_registered": True,
+        "storage_provider_id": metadata.storage_provider_id,
     }
+
+
+class CandidateEvidenceReconciliationRequest(BaseModel):
+    """Exact immutable evidence coordinates; no provider, path or tenant input."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    evidence_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$")
+    evidence_version_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$")
+
+
+@router.post("/candidates/{candidate_id}/evidence/reconcile")
+async def reconcile_candidate_evidence(
+    candidate_id: str, body: CandidateEvidenceReconciliationRequest,
+    context: TenantAuthorizationContext = Depends(_UPLOAD),
+):
+    """Recover one current authorized candidate/version without resubmitting bytes.
+
+    Existing upload IAM is mandatory. The source transaction verifies candidate
+    scope before provider access; bounded attempt queries include all five
+    coordinates. No unknown multipart cleanup is permitted in this HTTP scope.
+    Provider inspection occurs outside transactions; custody and attempt audit
+    commit together. A separate authenticated GET must still verify readback.
+    """
+    _, database = _database()
+    hiring, attempts, custody = _registries(database)
+    _transaction(lambda tx: hiring.get_candidate(tenant_id=context.tenant_id,candidate_id=candidate_id,session=tx))
+    storage = _storage()
+    try:
+        counters = await asyncio.to_thread(CandidateEvidenceUploadReconciler(
+            registry=attempts,custody_registry=custody,storage=storage,transaction=_transaction,
+            reconciliation_actor_principal_id=context.identity.identity_id,
+            reconciliation_scope={"tenant_id":context.tenant_id,"candidate_id":candidate_id,
+                "evidence_id":body.evidence_id,"evidence_version_id":body.evidence_version_id,
+                "provider_id":getattr(storage,"provider_id","aws_s3")},
+        ).run_once)
+        def read_custody(tx):
+            try:
+                return custody.get(tenant_id=context.tenant_id,candidate_id=candidate_id,
+                    evidence_id=body.evidence_id,evidence_version_id=body.evidence_version_id,session=tx)
+            except CandidateEvidenceRegistryNotFound:
+                return None
+        metadata = _transaction(read_custody)
+        if metadata is None:
+            raise HTTPException(409,"CANDIDATE_EVIDENCE_RECONCILIATION_PENDING")
+    except CandidateEvidenceRegistryNotFound as error:
+        raise HTTPException(409,"CANDIDATE_EVIDENCE_RECONCILIATION_PENDING") from error
+    except (CandidateEvidenceProviderError,CandidateEvidenceUploadReconciliationError) as error:
+        raise HTTPException(503,"CANDIDATE_EVIDENCE_RECONCILIATION_UNAVAILABLE") from error
+    if metadata.storage_provider_id != getattr(storage,"provider_id","aws_s3"):
+        raise HTTPException(503,"CANDIDATE_EVIDENCE_CUSTODY_PROVIDER_UNAVAILABLE")
+    return {"status":"RECONCILED","tenant_id":context.tenant_id,"candidate_id":candidate_id,
+        "evidence_id":body.evidence_id,"evidence_version_id":body.evidence_version_id,"counters":counters}
 
 
 @router.get("/candidates/{candidate_id}/evidence/{evidence_id}/{evidence_version_id}")
@@ -418,9 +484,11 @@ async def read_candidate_evidence(
 
     metadata = _transaction(load)
     storage = _storage()
+    if metadata.storage_provider_id != getattr(storage, "provider_id", "aws_s3"):
+        raise HTTPException(503, "CANDIDATE_EVIDENCE_CUSTODY_PROVIDER_UNAVAILABLE")
     try:
         verified_file = await asyncio.to_thread(storage.read_verified_object, metadata)
-    except CandidateEvidenceS3Error as error:
+    except CandidateEvidenceProviderError as error:
         raise HTTPException(status_code=503, detail=error.code) from error
 
     return StreamingResponse(
@@ -436,11 +504,11 @@ async def read_candidate_evidence(
     )
 
 
-__all__ = ["router", "upload_candidate_evidence", "read_candidate_evidence"]
+__all__ = ["router", "upload_candidate_evidence", "read_candidate_evidence", "reconcile_candidate_evidence"]
 
 
 # ARTIFACT: candidate_evidence_upload_router.py
-# VERSION: v1.0.3-HR20-NONPRODUCTION-CUSTODY-DISCOVERY
+# VERSION: v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM and evidence custody only; candidate evidence is not candidate identity proof or accepted employment.
 # TENANT POSTURE: Candidate, offer, evidence, attempt and provider scopes are exact-tenant bound; employer alternates apply only to canonical WILSY.
 # FAIL-CLOSED POSTURE: Missing authorization, provider configuration, verified bytes, transaction or custody evidence never reports successful registration.

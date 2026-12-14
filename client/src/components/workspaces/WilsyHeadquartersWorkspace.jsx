@@ -11,7 +11,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * VERSION: v4.67.0-AUDITED-ENGINEERING-DEPARTMENT-WORKSPACE
+ * VERSION: v4.68.0-EMPLOYEE-ASSIGNED-TASK-HANDOFF
+ * CHANGELOG: v4.68.0-EMPLOYEE-ASSIGNED-TASK-HANDOFF keeps non-owner Engineering task locators in the independently authorized assigned Projects view; owner task detail remains the ordinary project view.
  * CHANGELOG: v4.67.0-AUDITED-ENGINEERING-DEPARTMENT-WORKSPACE admits only independently designated Engineering department work and mounts compact explicit source-authorized named department settings; filters persist as URL locators.
  * HISTORICAL CHANGELOG: v4.66.0-EXACT-DEPARTMENT-WORK-FILTER filters current admitted assigned work by selected canonical department ID independently of work purpose, retaining unverified and other department work separately.
  * HISTORICAL CHANGELOG: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS removes nested Engineering framing, simplifies navigation and separates source-attested platform-build assignments from other project work without inferring department ownership.
@@ -1593,12 +1594,16 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
       && /^prj-[0-9a-f]{48}$/.test(item.project_id || '')
       && /^ptk-[0-9a-f]{48}$/.test(item.work_item_id || '')
       && item.source_key === 'PROJECTS:' + item.work_item_id) {
-      // A task locator MUST NOT set the assigned-projects view flag.
-      // That flag selects an entirely different workspace and hides task details.
       setAttentionProjectFocus(null);
       setProjectDeliveryFocus(item.project_id);
       setProjectTaskFocus(item.work_item_id);
-      navigateSection('projects', { projectId: item.project_id, taskId: item.work_item_id });
+      // Ordinary employees cannot read the tenant-wide project list. Their
+      // exact task locator must therefore enter the existing participant
+      // assignment view; Owners retain the ordinary project detail surface.
+      const assignedView = operatingCapacity === 'tenant_owner' ? '' : '&view=assigned';
+      navigate({pathname:'/headquarters',search:'?section=projects&project='
+        + encodeURIComponent(item.project_id) + '&task=' + encodeURIComponent(item.work_item_id)
+        + assignedView});
       return;
     }
     openMyWork(item);
@@ -2879,7 +2884,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.67.0-AUDITED-ENGINEERING-DEPARTMENT-WORKSPACE
+ * VERSION: v4.68.0-EMPLOYEE-ASSIGNED-TASK-HANDOFF
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

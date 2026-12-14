@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS tenant engineering work intake and knowledge
- * VERSION: v1.4.0-DIRECT-REPOSITORY-WORKSPACE
+ * VERSION: v1.5.0-OBSERVABLE-SOURCE-REFRESH
  * AUTHORITY: EOS Projects current IAM, product entitlement and project participation.
  * EPITOME: Tenant-owned engineering task intake and runbook notes with exact source readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/TenantEngineeringWork.jsx
  * COLLABORATION / OWNERSHIP: Engineering Headquarters and canonical Projects task and note services.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.4.0-DIRECT-REPOSITORY-WORKSPACE adds a direct repository and CI view, bounded project search and project-tool navigation protection during unfinished edits.
+ * CHANGELOG: v1.5.0-OBSERVABLE-SOURCE-REFRESH adds a direct repository and CI view, bounded project search and project-tool navigation protection during unfinished edits.
+ * CHANGELOG: v1.5.0-OBSERVABLE-SOURCE-REFRESH locks duplicate refresh requests immediately and announces independent source success or failure without stale success.
  * HISTORICAL CHANGELOG: v1.3.0-DISTINGUISHED-PROJECT-PICKER distinguishes duplicate source project names by stable source identity and labels the repository execution route directly.
  * HISTORICAL CHANGELOG: v1.2.0-INCIDENT-RESPONSE-ENTRY mounts the incident lifecycle on an explicit selected-project tab.
  * HISTORICAL CHANGELOG: v1.1.0-ENGINEERING-CATALOGUE-ENTRY mounts the typed catalogue on an explicit selected-project tab.
@@ -61,6 +62,8 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
   const [title,setTitle]=useState(''),[body,setBody]=useState('');
   const [busy,setBusy]=useState(false),[outcome,setOutcome]=useState(null);
   const [catalogueBlocked,setCatalogueBlocked]=useState(false);
+  const [refreshState,setRefreshState]=useState('IDLE');
+  const refreshing=useRef(false);
   const pending=useRef(null),live=useRef(true),inflight=useRef(false);
   const scope=JSON.stringify([tenantId,principalId,owner,selected,view]);
   const scopeRef=useRef(scope);scopeRef.current=scope;
@@ -69,6 +72,7 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
   const selectedProject=projects?.find(item=>item.project_id===selected);
   const base='/projects/'+selected+(owner?'':'/my-project');
   useEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);
+  useEffect(()=>{refreshing.current=false;setRefreshState('IDLE');},[tenantId,principalId,owner]);
   useEffect(()=>{
     const controller=new AbortController();
     setProjects(null);setSourceError('');setAllowed(false);setRows(null);
@@ -85,8 +89,9 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
         row.participation.project_id===row.project.project_id&&row.participation.principal_id===principalId&&
         ['VIEWER','CONTRIBUTOR'].includes(row.participation.role)))throw Error('PARTICIPATION_INVALID');
       setProjects(items);setProjectMore(data.has_more===true);
+      if(refreshing.current){refreshing.current=false;setRefreshState('VERIFIED');}
       setSelected(value=>items.some(item=>item.project_id===value)?value:'');
-    }).catch(error=>{if(!controller.signal.aborted){setProjects(null);setSelected('');setSourceError(message(error));}});
+    }).catch(error=>{if(!controller.signal.aborted){setProjects(null);setSelected('');setSourceError(message(error));if(refreshing.current){refreshing.current=false;setRefreshState('FAILED');}}});
     return()=>controller.abort();
   },[tenantId,principalId,owner,offset,refresh]);
   useEffect(()=>{
@@ -150,7 +155,8 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
       if(live.current&&scopeRef.current===scope)setOutcome(['danger',message(error)+' Retry the same submission to reconcile its original key.']);
     }finally{inflight.current=false;if(live.current)setBusy(false);}
   }
-  const blocked=busy||Boolean(pending.current)||catalogueBlocked;
+  const blocked=busy||Boolean(pending.current)||catalogueBlocked||refreshState==='PENDING';
+  const refreshSource=()=>{if(refreshing.current||navigationBlocked)return;refreshing.current=true;setRefreshState('PENDING');setSourceError('');setRefresh(value=>value+1);};
   const navigationBlocked=blocked||editor;
   const shownProjects=projects?.filter(item=>item.project_id===selected||item.name.toLowerCase().includes(projectSearch.trim().toLowerCase()));
   return <section aria-label="Tenant engineering delivery and knowledge" className="grid gap-2 rounded-lg border border-slate-300 bg-white p-3 text-sm">
@@ -166,11 +172,12 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
         {shownProjects.length===0&&<p role="status" className="text-xs">No matching projects on this verified page.</p>}
       </div>}
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={btn} disabled={navigationBlocked} onClick={()=>setRefresh(value=>value+1)}>Refresh engineering source</button>
+      <button type="button" className={btn} disabled={navigationBlocked} onClick={refreshSource}>{refreshState==='PENDING'?'Refreshing engineering source…':'Refresh engineering source'}</button>
       {offset>0&&<button type="button" className={btn} disabled={navigationBlocked} onClick={()=>{selectProject('');setProjectSearch('');setOffset(value=>Math.max(0,value-50));}}>Previous projects</button>}
       {projectMore&&<button type="button" className={btn} disabled={navigationBlocked} onClick={()=>{selectProject('');setProjectSearch('');setOffset(value=>value+50);}}>More projects</button>}
       {selectedProject&&<button type="button" className={btn} disabled={navigationBlocked} onClick={()=>onOpenProject?.(selected)}>Open engineering project</button>}
     </div>
+    {refreshState!=='IDLE'&&<p role="status" aria-live="polite" data-tenant-eng-state={refreshState==='VERIFIED'?'success':refreshState==='FAILED'?'danger':'progress'}>{refreshState==='PENDING'?'Checking current engineering source…':refreshState==='VERIFIED'?'Engineering source refreshed and verified.':'Engineering source refresh failed. Retry when the source is available.'}</p>}
     {selectedProject&&<>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={btn} disabled={navigationBlocked} aria-pressed={view==='tasks'} onClick={()=>selectView('tasks')}>Engineering tasks</button>
@@ -203,7 +210,7 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
   </section>;
 }
 /* ARTIFACT: client/src/components/engineering/TenantEngineeringWork.jsx
- * VERSION: v1.4.0-DIRECT-REPOSITORY-WORKSPACE
+ * VERSION: v1.5.0-OBSERVABLE-SOURCE-REFRESH
  * AUTHORITY BOUNDARY: Existing EOS Projects owns all mutations.
  * TENANT POSTURE: Exact selected tenant and current principal.
  * FAIL-CLOSED POSTURE: No records or actions on unverifiable source.

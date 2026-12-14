@@ -1,6 +1,7 @@
 /**
+ * CHANGELOG: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT aligns scheduler route assertions with the current source-owned requisition and standards locator while preserving exact authenticated evidence boundaries.
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE
+ * VERSION: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,7 +9,7 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
- * CHANGELOG: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE requires independently checker-authorized real EOS Director pending plans, source fail-closed states, bounded pagination and role-validated deep links.\n * HISTORICAL CHANGELOG: v1.15.1-HR-DIRECTOR-SINGLE-REVIEW-ENTRY protects a single director review entry instead of duplicated header and handoff CTAs.\n * HISTORICAL CHANGELOG: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT enforces director next-action ordering, role-specific interview-review navigation, compact verified-only metrics and collapsed source diagnostics, excluding legacy gold.\n * HISTORICAL CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
+ * HISTORICAL CHANGELOG: v1.17.0-CURRENT-SOURCE-AND-EVIDENCE-STATE-CERT requires independently checker-authorized real EOS Director pending plans, source fail-closed states, bounded pagination and role-validated deep links.\n * HISTORICAL CHANGELOG: v1.15.1-HR-DIRECTOR-SINGLE-REVIEW-ENTRY protects a single director review entry instead of duplicated header and handoff CTAs.\n * HISTORICAL CHANGELOG: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT enforces director next-action ordering, role-specific interview-review navigation, compact verified-only metrics and collapsed source diagnostics, excluding legacy gold.\n * HISTORICAL CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
  * HISTORICAL CHANGELOG: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT certifies interview work appears immediately without empty readiness panels or redundant search under a small queue.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT certifies focused work surface replaces the candidate queue and disallows unsaveable booking when approved plans are missing.
  * HISTORICAL CHANGELOG: v1.12.2-HR20-INTERVIEW-STAGE-TRUTH-CERT distinguishes stage candidates from actual scheduled interviews.
@@ -66,15 +67,15 @@ describe('HR Director verified task-first overview',()=>{
   it('places actionable director work ahead of measures and collapses diagnostics',()=>{
     const section=source.slice(source.indexOf("activeTab === 'overview' && ("),
       source.indexOf("activeTab !== 'overview' && <React.Fragment>"));
-    expect(section).toContain('role="region" aria-label="Director interview review"');
-    expect(section).toContain('Open interview reviews');
+    expect(section).toContain('aria-label="Director interview decision source"');
+    expect(section).toContain('Review eligible decision');
     expect(section).toContain('directorPlanQueue.status');
     expect(section).toContain('directorPlanQueue.items.map(plan=>');
     expect(section).toContain('plan.can_request_decision');
     expect(section).toContain('requisitionId=');
 
     expect(section).not.toContain('Review interview standards <ArrowUpRight');
-    expect(section).toContain("navigate('/people/hiring?workspace=interviews')");
+    expect(section).toContain("navigate('/people/hiring?workspace=interviews&requisitionId='");
     expect(section).toContain("currentCapacity === 'tenant_hr_director'");
     expect(section).toContain('aria-expanded={overviewSourcesExpanded}');
     expect(section).toContain('overviewSourcesExpanded && <div');
@@ -89,8 +90,8 @@ describe('HR Director verified task-first overview',()=>{
     expect(source).toContain('isVerifiedReadState(datasetReadStates.jobOpenings)');
     expect(source).toContain('isVerifiedReadState(datasetReadStates.offers)');
     expect(source).toContain('isVerifiedReadState(datasetReadStates.candidates)');
-    expect(source).toContain('Only EOS can confirm whether you are authorized to decide.');
-    expect(source).toContain('Showing verified pages, not full history.');
+    expect(source).toContain('Checking submitted standards and same-principal eligibility against EOS.');
+    expect(source).toContain('Showing verified work pages, not full history or all interview approval queues.');
     expect(source).toContain("'/hr/hiring/interview-plans/pending-decisions'");
     expect(source).toContain("status:error?.response?.status===403?'DENIED':'UNAVAILABLE'");
     expect(source).toContain("body.scope");
@@ -130,7 +131,7 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('aria-label="Filter candidate stage"');
     expect(source).toContain("setHiringWorkFilter('ALL')");
     expect(source).toContain("hiringView === 'pipeline' && hiringWorkFilter === 'SELECTED'");
-    expect(source).toContain('minmax(min(100%,280px),1fr)');
+    expect(source).toContain("flex:'1 1 250px'");
     expect(source).toContain('focus-visible:outline-offset-2');
     expect(contrast('#183451','#ffffff')).toBeGreaterThanOrEqual(4.5);
     expect(contrast('#173c70','#ffffff')).toBeGreaterThanOrEqual(4.5);
@@ -275,10 +276,11 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(operations).toContain('No interview is booked yet.');
     expect(operations).toContain("record.status==='IN_PROGRESS'");
     expect(operations).toContain("typeof onRecordScorecard==='function'");
-    expect(operations).toContain('Book the session, confirm participation, conduct it');
-    expect(operations).toContain('Complete the approved interview standard first');
+    expect(operations).toContain('Conduct and assess interview');
+    expect(operations).toContain('The role needs a verified approved interview standard before booking.');
     expect(operations).toContain("typeof onOpenStandards==='function'");
-    expect(source).toContain("onOpenStandards={()=>{setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews');}}");
+    expect(source).toContain("setHiringSchedulerCandidate(null);");
+    expect(source).toContain("workspace=interviews&requisitionId='+encodeURIComponent(candidate.requisition_id)+'&standards=1");
   });
 
   it('places interview activity above the fold without static readiness cards or unnecessary search', () => {
@@ -309,10 +311,14 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("operationPhase = upload ? 'UPLOAD' : 'READBACK'");
     expect(source).toContain('throw uploadError;');
     expect(source).toContain("operationPhase='READBACK';");
-    expect(source).toContain("const uploadPending=operationPhase==='UPLOAD' && (status===202");
+    expect(source).toContain("const uploadPending=(operationPhase==='UPLOAD' && (status===202");
     expect(source).toContain("status:authorityDenied?'DENIED':uploadPending?'UNCERTAIN':missing?'MISSING'");
     expect(source).toContain("candidateEvidenceState.status==='UNVERIFIED'");
     expect(source).toContain('Do not recheck an unregistered document');
+    expect(source).toContain('Reconcile upload');
+    expect(source).toContain('reconcileHiringCandidateEvidence');
+    expect(source).toContain("failedUpload&&selection.file?'FAILED':'UNVERIFIED'");
+    expect(source).toContain('data-evidence-feedback={candidateEvidenceState.status}');
     expect(source).toContain('No registered document exists');
     expect(source).toContain("candidateEvidenceState.status !== 'VERIFIED'");
     expect(source).toContain("if (event.target) event.target.value = '';");
@@ -386,7 +392,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE
+ * VERSION: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.

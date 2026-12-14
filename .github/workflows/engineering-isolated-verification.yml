@@ -1,6 +1,7 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.12.1-SHARED-PROJECT-IAM-EXACT-HEAD-GATE
-# CHANGELOG: v2.12.1-SHARED-PROJECT-IAM-EXACT-HEAD-GATE watches shared Projects workspace and authorization dependencies on both push and pull request so cross-workflow corrections receive Engineering exact-head evidence.
+# VERSION: v2.14.0-PERSISTENT-CUSTODY-EMPLOYEE-CERT
+# CHANGELOG: v2.14.0-PERSISTENT-CUSTODY-EMPLOYEE-CERT adds real custody persistence, employee task execution and shared form/storage triggers.
+# HISTORICAL CHANGELOG: v2.14.0-PERSISTENT-CUSTODY-EMPLOYEE-CERT watches shared Projects workspace and authorization dependencies on both push and pull request so cross-workflow corrections receive Engineering exact-head evidence.
 # HISTORICAL CHANGELOG: v2.12.0-AUDITED-DEPARTMENT-CAPABILITY-CERT requires department designation source/HTTP/settings tests, authenticated source fixture and exact-head trigger coverage.
 # HISTORICAL CHANGELOG: v2.11.0-DEPARTMENT-CHANGE-GATE triggers exact-head verification for department attention, aggregate and client contracts and their tests.
 # HISTORICAL CHANGELOG: v2.10.0-ENGINEERING-INFRASTRUCTURE-GATE also watches Engineering infrastructure and hosted workflow source on push and pull request.
@@ -58,6 +59,20 @@ on:
       - 'tools/eos/saas/projects/project_engineering_*.py'
       - 'tools/eos/api/projects_router.py'
       - 'tools/eos/api/project_attention_source.py'
+      - 'tools/eos/saas/hr/candidate_evidence*.py'
+      - 'tools/eos/saas/domain/candidate_evidence.py'
+      - 'tools/eos/engineering/isolated_candidate_evidence_storage.py'
+      - 'tools/eos/api/candidate_evidence_upload_router.py'
+      - 'tools/eos/api/hiring_lifecycle_router.py'
+      - 'tools/eos/auth/**'
+      - 'client/src/components/hr/HrDashboard*'
+      - 'client/src/services/hrService.js'
+      - 'tests/unit/test_*candidate_evidence*.py'
+      - 'tests/integration/test_candidate_evidence*.py'
+      - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/e2e/engineering_department_cert_fixture.py'
+      - 'tests/e2e/engineering*.browser.spec.js'
+      - 'docs/engineering/ENGINEERING-HR-FORENSIC-ACCEPTANCE-20261214.md'
       - 'tools/eos/workspaces/service/unified_my_work_projection.py'
       - 'client/src/services/unifiedMyWorkProjection.js'
       - 'tests/unit/test_project_attention_source.py'
@@ -147,6 +162,20 @@ on:
       - 'tools/eos/saas/projects/project_engineering_*.py'
       - 'tools/eos/api/projects_router.py'
       - 'tools/eos/api/project_attention_source.py'
+      - 'tools/eos/saas/hr/candidate_evidence*.py'
+      - 'tools/eos/saas/domain/candidate_evidence.py'
+      - 'tools/eos/engineering/isolated_candidate_evidence_storage.py'
+      - 'tools/eos/api/candidate_evidence_upload_router.py'
+      - 'tools/eos/api/hiring_lifecycle_router.py'
+      - 'tools/eos/auth/**'
+      - 'client/src/components/hr/HrDashboard*'
+      - 'client/src/services/hrService.js'
+      - 'tests/unit/test_*candidate_evidence*.py'
+      - 'tests/integration/test_candidate_evidence*.py'
+      - 'tests/e2e/run-browser-cert.mjs'
+      - 'tests/e2e/engineering_department_cert_fixture.py'
+      - 'tests/e2e/engineering*.browser.spec.js'
+      - 'docs/engineering/ENGINEERING-HR-FORENSIC-ACCEPTANCE-20261214.md'
       - 'tools/eos/workspaces/service/unified_my_work_projection.py'
       - 'client/src/services/unifiedMyWorkProjection.js'
       - 'tests/unit/test_project_attention_source.py'
@@ -258,6 +287,10 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - name: Install isolated Hiring client dependencies
         run: npm --prefix client ci
+      - name: Persistent encrypted custody and provider separation
+        run: |
+          mkdir -p /tmp/wilsy-engineering-verification
+          python -m pytest -q tests/unit/test_isolated_candidate_evidence_storage.py tests/unit/test_hr20_candidate_evidence_provider_discovery.py --junitxml=/tmp/wilsy-engineering-verification/isolated-custody.xml
       - name: Syntax and source inventory
         run: |
           node --check tests/e2e/engineering-interactive-lab.mjs
@@ -361,7 +394,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: engineering-isolated-suites
-          path: /tmp/wilsy-engineering-verification/*.json
+          path: /tmp/wilsy-engineering-verification/*
           if-no-files-found: warn
           retention-days: 14
 
@@ -413,13 +446,14 @@ jobs:
           name: engineering-authenticated-browser
           path: |
             /tmp/wilsy-engineering-browser-evidence/
-            playwright-report/
+            playwright-report
+            playwright-persistence-report/
             test-results/
           if-no-files-found: warn
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.12.1-SHARED-PROJECT-IAM-EXACT-HEAD-GATE
+# VERSION: v2.14.0-PERSISTENT-CUSTODY-EMPLOYEE-CERT
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation

@@ -1,8 +1,16 @@
-"""Durable orchestration for streamed candidate-evidence multipart uploads.
-
-Mongo transactions are caller-owned and never span S3 network calls. The
-INITIATING attempt is committed before provider initiation; provider progress
-is committed after each accepted part. Uncertain outcomes remain explicit.
+"""TITLE: Durable candidate evidence upload orchestration
+VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+AUTHORITY: Existing EOS IAM and custody registries; provider capability only.
+EPITOME: Binds durable attempts to the selected provider and preserves explicit abort uncertainty without spanning provider IO with Mongo transactions.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_evidence_upload_orchestrator.py
+COLLABORATION / OWNERSHIP: Candidate evidence HTTP router, durable orchestrator and provider reconciliation.
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.1.0-PROVIDER-BOUND-CUSTODY Binds durable attempts to the selected provider and preserves explicit abort uncertainty without spanning provider IO with Mongo transactions.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No evidence bytes or credentials in diagnostics; integrity failures propagate.
+TENANT BOUNDARY: Exact intent and custody scope; provider selection cannot grant tenant access.
+AUTHORITY BOUNDARY: Caller-owned transactions; custody and hiring decisions remain EOS-owned.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -12,6 +20,7 @@ from typing import Any, AsyncIterable, Callable
 import uuid
 
 from tools.eos.saas.hr.candidate_evidence_storage import (
+    CandidateEvidenceProviderError,
     MAX_CHUNK_BYTES,
     MAX_OBJECT_BYTES,
     CandidateEvidenceBinaryObjectEvidence,
@@ -24,13 +33,17 @@ from tools.eos.saas.hr.candidate_evidence_upload_attempt_registry import (
 )
 from tools.eos.saas.hr.candidate_evidence_s3_storage_adapter import (
     PROVIDER_ID,
-    CandidateEvidenceS3Error,
 )
 
 _TARGET_PART_BYTES = 8 * 1024 * 1024
 
 
 class CandidateEvidenceUploadOrchestrationError(RuntimeError):
+    """CandidateEvidenceUploadOrchestrationError: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     def __init__(self, code: str, *, uncertain: bool = False):
         self.code = code
         self.uncertain = uncertain
@@ -71,7 +84,7 @@ class CandidateEvidenceUploadOrchestrator:
             evidence_version_id=intent.evidence_version_id,
             ingestion_reference=intent.ingestion_reference,
             intent_fingerprint=intent.fingerprint,
-            provider_id=PROVIDER_ID,
+            provider_id=getattr(self._storage, "provider_id", PROVIDER_ID),
             provider_upload_id=None,
             provider_object_reference=None,
             status=UploadAttemptStatus.INITIATING,
@@ -90,6 +103,11 @@ class CandidateEvidenceUploadOrchestrator:
     def _advance(self, *, tenant_id: str, attempt_id: str, actor_id: str,
                  status: UploadAttemptStatus, **changes: Any) -> CandidateEvidenceUploadAttempt:
         def command(session: Any):
+            """command: preserve exact evidence scope and fail closed on invalid state.
+
+            Consumed by EOS custody transport and tests; no IAM, hiring or financial
+            authority is granted. Persistence uses the caller-owned transaction.
+            """
             current = self._registry.get(
                 tenant_id=tenant_id, upload_attempt_id=attempt_id, session=session,
             )
@@ -112,6 +130,11 @@ class CandidateEvidenceUploadOrchestrator:
         offer_id: str | None = None,
         evidence_kind: str | None = None,
     ) -> tuple[str, CandidateEvidenceBinaryObjectEvidence]:
+        """upload: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if not actor_principal_id or actor_principal_id != actor_principal_id.strip():
             raise CandidateEvidenceUploadOrchestrationError("UPLOAD_ACTOR_REQUIRED")
         attempt_id = self._id_factory()
@@ -121,7 +144,7 @@ class CandidateEvidenceUploadOrchestrator:
 
         try:
             session = await asyncio.to_thread(self._storage.begin, intent)
-        except CandidateEvidenceS3Error as error:
+        except CandidateEvidenceProviderError as error:
             # A provider-reported definitive rejection (e.g. S3 AccessDenied)
             # cannot have registered candidate custody. Do not manufacture an
             # ambiguous acknowledgement that causes a speculative GET 404.
@@ -174,17 +197,17 @@ class CandidateEvidenceUploadOrchestrator:
                     actor_id=actor_principal_id, status=UploadAttemptStatus.ABORTED,
                     failure_code=getattr(error, "code", "UPLOAD_STREAM_FAILED"),
                 )
-            except Exception:
-                # Preserve the original failure; durable INITIATED/PARTS state
-                # remains available for provider-side reconciliation.
-                pass
+            except Exception as abort_error:
+                raise CandidateEvidenceUploadOrchestrationError(
+                    "UPLOAD_ABORT_UNCERTAIN", uncertain=True,
+                ) from abort_error
             if isinstance(error, CandidateEvidenceUploadOrchestrationError):
                 raise
             raise CandidateEvidenceUploadOrchestrationError("UPLOAD_STREAM_FAILED") from error
 
         try:
             evidence = await asyncio.to_thread(self._storage.complete, session)
-        except CandidateEvidenceS3Error as error:
+        except CandidateEvidenceProviderError as error:
             if error.uncertain:
                 self._advance(
                     tenant_id=intent.tenant_id, attempt_id=attempt_id,
@@ -246,3 +269,11 @@ __all__ = [
     "CandidateEvidenceUploadOrchestrationError",
     "CandidateEvidenceUploadOrchestrator",
 ]
+
+# ARTIFACT: candidate_evidence_upload_orchestrator.py
+# VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+# AUTHORITY BOUNDARY: Provider capability and exact custody only; no IAM or hiring grants.
+# TENANT POSTURE: Exact authenticated tenant and candidate.
+# FAIL-CLOSED POSTURE: Integrity, scope or provider uncertainty cannot claim registered custody.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

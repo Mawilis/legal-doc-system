@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.13.0-EXPLICIT-REFRESH-FEEDBACK
+ * VERSION: v1.14.0-PUBLIC-GIT-RECOVERY-FEEDBACK
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.13.0-EXPLICIT-REFRESH-FEEDBACK gives manual refresh accessible pending, successful readback and error feedback; prevents overlapping reads.
+ * CHANGELOG: v1.14.0-PUBLIC-GIT-RECOVERY-FEEDBACK presents bounded actionable public source diagnostics in red with retry guidance; keeps private App enrollment and execution independent.
+ * HISTORICAL CHANGELOG: v1.14.0-PUBLIC-GIT-RECOVERY-FEEDBACK gives manual refresh accessible pending, successful readback and error feedback; prevents overlapping reads.
  * HISTORICAL CHANGELOG: v1.12.1-EXACT-SOURCE-RECOVERY-GUIDANCE distinguishes an uncommitted-source startup denial from an already active practice session; business data and readiness remain source-owned.
  * HISTORICAL CHANGELOG: v1.12.0-COMPACT-PRACTICE-CONTROLS uses sentence-case runtime labels, consistent controls and collapses secondary custody and source detail without altering EOS commands.
  * HISTORICAL CHANGELOG: v1.11.0-FOCUSED-SOURCE-READS reads only the selected verification or practice area on entry, while active job and session reconciliation continues independently of visible area.
@@ -35,9 +36,9 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import api from '../../services/api.js';
 
-const HR_ROOT = '/api/engineering/local-tests/hr';
-const PLATFORM_ROOT = '/api/engineering/local-tests/verification';
-const COMPANY = '/api/engineering/local-tests/hr-company';
+const HR_ROOT = '/engineering/local-tests/hr';
+const PLATFORM_ROOT = '/engineering/local-tests/verification';
+const COMPANY = '/engineering/local-tests/hr-company';
 const neutral = { fontSize:12, color:'#344563', margin:0 };
 const button = { fontSize:13, minHeight:36, padding:'6px 11px', borderRadius:7,
   border:'1px solid #8295af', background:'#fff', color:'#173c70', fontWeight:700 };
@@ -117,6 +118,13 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   const frameRef = useRef(null);
   const gitRequest = useRef(null);
   const [git,setGit] = useState(null);
+  const publicGitRecovery={GITHUB_RATE_LIMITED:'GitHub rate limit reached. Retry the source read after the provider limit resets.',
+    GITHUB_ACCESS_DENIED:'GitHub denied this public source read. Check repository access before retrying.',
+    GITHUB_NOT_FOUND:'GitHub could not verify the configured repository. Check its current identity.',
+    GITHUB_REQUEST_TIMEOUT:'GitHub source read timed out. Retry when the connection is available.',
+    GITHUB_DNS_TLS_OR_CONNECTION_FAILED:'GitHub connection could not be established. Check DNS, TLS and network access.',
+    GITHUB_RESPONSE_LIMIT:'GitHub response exceeded the admitted size. Source verification is unavailable.',
+    GITHUB_SOURCE_SCHEMA_UNVERIFIED:'GitHub source identity or workflow data could not be verified. Retry the source read.'};
   const [gitBusy,setGitBusy] = useState(false);
   const [gitError,setGitError] = useState('');
   useEffect(()=>()=>gitRequest.current?.abort(),[]);
@@ -126,7 +134,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
     const controller=new AbortController();gitRequest.current=controller;
     setGitBusy(true);setGit(null);setGitError('');
     try{
-      const {data}=await api.get('/api/engineering/local-tests/git',{
+      const {data}=await api.get('/engineering/local-tests/git',{
         headers:{'X-Tenant-ID':tenantId},forceNetworkRetry:true,signal:controller.signal,timeout:90000});
       if(controller.signal.aborted)return;
       const local=data?.local,remote=data?.public_github;
@@ -410,7 +418,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
               <strong data-engineering-result-state={git.local.tracked_clean?'PASSED':'SOURCE_CHANGED'}>{git.local.tracked_clean?'Tracked files clean':'Tracked changes present'}</strong>
               <a href="https://github.com/Mawilis/legal-doc-system" target="_blank" rel="noreferrer" style={{color:'#173f75',textDecoration:'underline'}}>Open GitHub repository</a>
             </div>
-            {git.public_github.state==='UNAVAILABLE'?<p data-engineering-semantic="attention" style={neutral}>Public GitHub source unavailable. No remote state inferred.</p>:<>
+            {git.public_github.state==='UNAVAILABLE'?<p role="status" data-engineering-semantic="danger" style={{...neutral,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>{publicGitRecovery[git.public_github.diagnostic?.code]||'Public GitHub source unavailable. Retry the source read when the connection is restored.'}</p>:<>
               <p style={neutral} data-engineering-semantic={git.public_github.remote_head_sha===git.local.head_sha?'success':'attention'}>
                 {git.public_github.remote_head_sha===null?'No branch comparison for detached HEAD':git.public_github.remote_head_sha===git.local.head_sha?'Remote branch matches observed local commit':'Remote branch differs from observed local commit'} · {git.public_github.observed_at}
               </p>
@@ -501,7 +509,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.13.0-EXPLICIT-REFRESH-FEEDBACK
+ * VERSION: v1.14.0-PUBLIC-GIT-RECOVERY-FEEDBACK
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

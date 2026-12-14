@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.5.0-AUDITED-DEPARTMENT-BROWSER-CERT
+ * VERSION: v1.6.0-EMPLOYEE-AND-ENCRYPTED-HR-BROWSER-CERT
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
  *   tenant, while source-owned delivery stays accessible and readable.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Canonical L8-8M EOS/Playwright browser fixture,
  *   Headquarters Engineering view and tenant authorization.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.5.0-AUDITED-DEPARTMENT-BROWSER-CERT verifies authenticated department ownership, independent purpose, named settings, canonical task navigation, refreshable filters, semantic foreground contrast, focus and compact control sizing without source mutations.
+ * CHANGELOG: v1.6.0-EMPLOYEE-AND-ENCRYPTED-HR-BROWSER-CERT verifies authenticated department ownership, independent purpose, named settings, canonical task navigation, refreshable filters, semantic foreground contrast, focus and compact control sizing without source mutations.
+ * CHANGELOG: v1.6.0-EMPLOYEE-AND-ENCRYPTED-HR-BROWSER-CERT executes employee tasks and real encrypted HR custody, stage readback, theme geometry, spacing, failure, progress and verified status.
  * HISTORICAL CHANGELOG: v1.4.0-COMPACT-CANVAS-CONTRAST-CERT measures both visible workspace and assigned-work headings instead of the intentionally removed static paragraph; checks absence of nested framing.
  * HISTORICAL CHANGELOG: v1.3.0-FOCUSED-ENGINEERING-BROWSER-CERT checks actual focused workspace navigation, refresh persistence, platform-only deep-link denial and absence of local runner requests in paying tenants on desktop and mobile.
  * HISTORICAL CHANGELOG: v1.2.1-HR-BROWSER-REGEX-CORRECTION tests the real People app in separate authenticated HR Manager and HR Director sessions from the disposable company, retaining a no-business-writes boundary. Screen availability alone does not certify the hire-to-exit lifecycle.
@@ -28,6 +29,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+
+/** Compute WCAG foreground/background contrast from actual browser RGB values. */
+function contrast(foreground,background){
+  const luminance=value=>value.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;}).reduce((sum,v,index)=>sum+v*[0.2126,0.7152,0.0722][index],0);
+  const a=luminance(foreground),b=luminance(background);return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+}
 
 const state = JSON.parse(fs.readFileSync(process.env.BROWSER_CERT_STATE, 'utf8'));
 if (!/^wilsy_l8_8m_r3_[a-zA-Z0-9_-]+$/.test(state.database_name || '')) {
@@ -252,8 +259,132 @@ for (const [actorKey, roleLabel] of [
   });
 }
 
+
+// These commands are confined to one independently authenticated employee and
+// two exact source transitions. The fixture verifies every other Projects row
+// against its original read-only fingerprint and checks all three task events.
+test('ordinary Engineering employee executes only personally assigned work', async ({browser,request})=>{
+  const actor=state.actors.engineering_employee, fixture=state.engineering_departments;
+  const item=fixture.employee;
+  const headers={Authorization:'Bearer '+actor.access_token,'X-Tenant-ID':state.tenant_id};
+  const context=await browser.newContext({viewport:{width:1440,height:900}});
+  const page=await context.newPage();
+  try{
+    await page.addInitScript(token=>{localStorage.setItem('wilsy_auth_token',token);localStorage.setItem('token',token);},actor.access_token);
+    await page.goto('/headquarters?section=engineering');
+    const desk=page.locator('[data-hq-engineering-desk="true"]');
+    await expect(desk.getByRole('button',{name:'Open assigned project task Synthetic employee Engineering task'})).toBeVisible();
+    await expect(desk.getByRole('button',{name:'Open assigned project task Synthetic peer Engineering task'})).toHaveCount(0);
+    await expect(desk.getByRole('button',{name:'Practice environments'})).toHaveCount(0);
+    const denial=await request.post('/api/projects/departments/'+fixture.departments[0]+'/operating-workspaces/engineering',
+      {headers:{...headers,'Idempotency-Key':'denied-employee-designation'},data:{expected_revision:2,enabled:false}});
+    expect(denial.status()).toBe(403);
+    const peer=await request.post('/api/projects/'+item.project_id+'/my-project/tasks/'+item.peer_task_id+'/transition',
+      {headers:{...headers,'Idempotency-Key':'denied-peer-execution'},data:{expected_revision:1,status:'IN_PROGRESS'}});
+    expect(peer.status()).toBe(403);
+    const unassigned=await request.get('/api/projects/'+fixture.projects[0]+'/my-project',{headers});
+    expect([403,404]).toContain(unassigned.status());
+    const foreign=await request.get('/api/projects/'+item.project_id+'/my-project',{headers:{...headers,'X-Tenant-ID':state.foreign_tenant_id}});
+    expect([403,404]).toContain(foreign.status());
+    await desk.getByRole('button',{name:'Open assigned project task Synthetic employee Engineering task'}).click();
+    await expect(page).toHaveURL(/section=projects.*task=.*view=assigned/);
+    const row=page.getByRole('row').filter({hasText:'Synthetic employee Engineering task'});
+    await expect(row).toBeVisible();
+    await row.getByRole('button',{name:'In progress',exact:true}).click();
+    await expect(row.getByRole('button',{name:'Done',exact:true})).toBeVisible();
+    const read=await request.get('/api/projects/'+item.project_id+'/my-project/tasks?limit=50&offset=0',{headers});
+    expect(read.status()).toBe(200);
+    expect((await read.json()).items.find(task=>task.task_id===item.task_id)).toMatchObject({status:'IN_PROGRESS',revision:2,assignee_principal_id:actor.principal_id});
+    await row.getByRole('button',{name:'Done',exact:true}).click();
+    await expect(row.getByRole('button',{name:'In progress',exact:true})).toHaveCount(0);
+    await expect.poll(async()=>{
+      const done=await request.get('/api/projects/'+item.project_id+'/my-project/tasks?limit=50&offset=0',{headers});
+      return (await done.json()).items.find(task=>task.task_id===item.task_id);
+    },{timeout:15000}).toMatchObject({status:'DONE',revision:3});
+    await page.reload();await expect(page.getByRole('row').filter({hasText:'Synthetic employee Engineering task'})).toContainText('Done');
+    await page.goto('/headquarters?section=engineering');
+    await expect(desk.getByRole('button',{name:'Open assigned project task Synthetic employee Engineering task'})).toHaveCount(0);
+    const mine=await request.get('/api/my-work',{headers});expect(mine.status()).toBe(200);
+    expect((await mine.json()).items.some(task=>task.source_entity_id===item.task_id)).toBe(false);
+    await page.screenshot({path:path.join(evidence,'engineering-employee-executed.png')});
+  }finally{await context.close();}
+});
+
+for (const [index,scenario] of [{width:1440,mode:'day'},{width:390,mode:'day'},{width:1440,mode:'night'},{width:390,mode:'night'}].entries()) {
+  test('real HR custody, geometry and semantic states '+scenario.width+' '+scenario.mode,async({browser,request})=>{
+    test.setTimeout(150000);
+    const actor=state.actors.hr_manager,candidate=state.engineering_departments.hiring_candidates[index];
+    const headers={Authorization:'Bearer '+actor.access_token,'X-Tenant-ID':state.tenant_id};
+    const context=await browser.newContext({viewport:{width:scenario.width,height:900}}),page=await context.newPage();
+    const bytes=Buffer.from('%PDF-1.4\nSynthetic candidate CV for disposable custody certification.\n%%EOF');
+    let receipt;
+    try{
+      await page.addInitScript(token=>{localStorage.setItem('wilsy_auth_token',token);localStorage.setItem('token',token);},actor.access_token);
+      await page.goto('/people/hiring');
+      await page.evaluate(mode=>{document.documentElement.dataset.theme='wilsy-nebula-command';document.documentElement.dataset.mode=mode;},scenario.mode);
+      await page.addStyleTag({content:'form input{width:100%;min-height:48px} form label{display:grid}'});
+      const article=page.getByRole('article',{name:'Application '+candidate,exact:true});
+      await expect(article).toBeVisible();
+      await article.getByRole('button',{name:'Begin screening',exact:true}).click();
+      const dialog=page.locator('.wilsyScreeningDecision');await expect(dialog).toBeVisible();
+      await dialog.locator('[data-wilsy-outcome-disclosure] summary').click();
+      const cards=dialog.locator('.screeningChoices > label');
+      expect(await cards.count()).toBe(3);
+      const geometry=await cards.evaluateAll(labels=>labels.map(label=>{
+        const radio=label.querySelector('input'),text=label.querySelector('span');const a=label.getBoundingClientRect(),r=radio.getBoundingClientRect(),t=text.getBoundingClientRect();
+        const style=getComputedStyle(text);return {height:a.height,radioWidth:r.width,radioHeight:r.height,verticalDelta:Math.abs(r.y+r.height/2-t.y-t.height/2),font:parseFloat(style.fontSize),color:style.color,bg:getComputedStyle(label).backgroundColor};
+      }));
+      for(const value of geometry){expect(value.height).toBeCloseTo(54,0);expect(value.radioWidth).toBeCloseTo(16,0);expect(value.radioHeight).toBeCloseTo(16,0);expect(value.verticalDelta).toBeLessThan(1.1);expect(value.font).toBe(12);expect(contrast(value.color,value.bg)).toBeGreaterThanOrEqual(4.5);}
+      await cards.first().locator('input').focus();
+      expect(await cards.first().evaluate(el=>parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThanOrEqual(2);
+      await dialog.getByLabel('Decision notes',{exact:false}).fill('Synthetic document reviewed against the approved role criteria before opening screening.');
+      const disclosure=dialog.locator('[data-wilsy-evidence-disclosure]');
+      const picker=disclosure.locator('input[type=file]'),upload=disclosure.getByRole('button',{name:'Upload and verify evidence',exact:true});
+      const pickerBox=await picker.boundingBox(),buttonBox=await upload.boundingBox();
+      expect(buttonBox.y-(pickerBox.y+pickerBox.height)).toBeGreaterThanOrEqual(10);
+      const labelGap=await picker.evaluate(el=>{const input=el.getBoundingClientRect(),label=el.closest('label').querySelector('span').getBoundingClientRect();return input.y-label.bottom;});
+      expect(labelGap).toBeGreaterThanOrEqual(6);
+      await expect(dialog.getByRole('button',{name:'Start screening',exact:true})).toBeDisabled();
+      await picker.setInputFiles({name:'Synthetic_Test_CV.pdf',mimeType:'application/pdf',buffer:bytes});
+      // One explicit provider rejection checks truthful red feedback and safe
+      // retained selection. Subsequent PUT reaches the real mounted EOS.
+      const route='**/api/hr/hiring/candidates/'+candidate+'/evidence/*/*';
+      await page.route(route,r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'CANDIDATE_EVIDENCE_PROVIDER_NOT_CONFIGURED'})}),{times:1});
+      await upload.click();await expect(disclosure.locator('[data-evidence-feedback="FAILED"]')).toBeVisible();
+      const failedColor=await disclosure.locator('[data-evidence-feedback="FAILED"]').evaluate(el=>getComputedStyle(el).color);
+      expect(contrast(failedColor,'rgb(255, 255, 255)')).toBeGreaterThanOrEqual(4.5);
+      await expect(disclosure.getByText('Selected: Synthetic_Test_CV.pdf',{exact:true})).toBeVisible();
+      await expect(dialog.getByRole('button',{name:'Start screening',exact:true})).toBeDisabled();
+      let releaseUpload;const held=new Promise(resolve=>{releaseUpload=resolve;});
+      await page.route(route,async r=>{await held;await r.continue();},{times:1});
+      const response=page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/candidates/'+candidate+'/evidence/'));
+      await disclosure.getByRole('button',{name:'Retry upload',exact:true}).click();
+      await expect(disclosure.locator('[data-evidence-feedback="UPLOADING"]')).toBeVisible();
+      await expect(disclosure.getByRole('button',{name:'Uploading…',exact:true})).toBeDisabled();
+      releaseUpload();const uploaded=await response;expect(uploaded.status()).toBe(201);receipt=await uploaded.json();
+      expect(receipt.storage_provider_id).toBe('isolated_local_aesgcm_v1');
+      await expect(disclosure.getByText('Document verified',{exact:true})).toBeVisible();
+      const read=await request.get('/api/hr/hiring/candidates/'+candidate+'/evidence/'+receipt.evidence_id+'/'+receipt.evidence_version_id,{headers});
+      expect(read.status()).toBe(200);const actual=await read.body();expect(actual.equals(bytes)).toBe(true);
+      expect(read.headers()['x-content-digest-sha3-512']).toBe(receipt.content_digest_sha3_512);expect(Number(read.headers()['content-length'])).toBe(bytes.length);
+      const verifiedColor=await disclosure.locator('[data-evidence-feedback="VERIFIED"]').evaluate(el=>getComputedStyle(el).color);
+      expect(contrast(verifiedColor,'rgb(255, 255, 255)')).toBeGreaterThanOrEqual(4.5);
+      await dialog.getByRole('button',{name:'Start screening',exact:true}).click();
+      await expect(dialog).toHaveCount(0);
+      const current=await request.get('/api/hr/hiring/candidates/'+candidate,{headers});expect(current.status()).toBe(200);expect((await current.json()).stage).toBe('SCREENING');
+      await page.reload();await expect(article).toContainText('Screening');
+      await article.getByRole('button',{name:'Record screening outcome',exact:true}).click();
+      await expect(dialog).toBeVisible();await dialog.locator('[data-wilsy-outcome-disclosure] summary').click();
+      expect(await dialog.locator('.screeningChoices > label').count()).toBe(3);
+      for(const height of await dialog.locator('.screeningChoices > label').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height)))expect(height).toBeCloseTo(54,0);
+      await page.screenshot({path:path.join(evidence,'hr-screening-'+scenario.width+'-'+scenario.mode+'.png')});
+      fs.writeFileSync(path.join(evidence,'hr-custody-'+index+'.json'),JSON.stringify({candidate_id:candidate,...receipt,geometry,picker_action_gap:buttonBox.y-pickerBox.y-pickerBox.height,label_gap:labelGap}),{mode:0o600});
+    }finally{await context.close();}
+  });
+}
+
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.5.0-AUDITED-DEPARTMENT-BROWSER-CERT
+// VERSION: v1.6.0-EMPLOYEE-AND-ENCRYPTED-HR-BROWSER-CERT
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails

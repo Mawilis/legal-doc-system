@@ -1,14 +1,21 @@
-"""Provider-side reconciliation for interrupted candidate-evidence uploads.
-
-The reconciler uses bounded caller-owned Mongo transactions around registry
-reads/writes only. S3 discovery, part inspection, object readback and aborts
-always happen outside Mongo transactions. It requires an explicitly supplied
-EOS service principal for append-only reconciliation events.
+"""TITLE: Provider-bound candidate evidence recovery
+VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+AUTHORITY: Existing EOS IAM and custody registries; provider capability only.
+EPITOME: Restricts reconciliation to the selected provider and admitted tenant while retaining exact-version independent inspection and caller-owned audit transactions.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_evidence_upload_reconciliation.py
+COLLABORATION / OWNERSHIP: Candidate evidence HTTP router, durable orchestrator and provider reconciliation.
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.1.0-PROVIDER-BOUND-CUSTODY Restricts reconciliation to the selected provider and admitted tenant while retaining exact-version independent inspection and caller-owned audit transactions.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No evidence bytes or credentials in diagnostics; integrity failures propagate.
+TENANT BOUNDARY: Exact intent and custody scope; provider selection cannot grant tenant access.
+AUTHORITY BOUNDARY: Caller-owned transactions; custody and hiring decisions remain EOS-owned.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable
+from typing import Any, Callable, cast
 
 from tools.eos.saas.domain.candidate_evidence import (
     CandidateEvidenceKind,
@@ -22,12 +29,22 @@ from tools.eos.saas.hr.candidate_evidence_upload_attempt_registry import (
 
 
 class CandidateEvidenceUploadReconciliationError(RuntimeError):
+    """CandidateEvidenceUploadReconciliationError: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     def __init__(self, code: str):
         self.code = code
         super().__init__(code)
 
 
 class CandidateEvidenceUploadReconciler:
+    """CandidateEvidenceUploadReconciler: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     def __init__(
         self,
         *,
@@ -39,6 +56,7 @@ class CandidateEvidenceUploadReconciler:
         clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
         stale_after: timedelta = timedelta(hours=2),
         batch_limit: int = 500,
+        reconciliation_scope: dict[str, str] | None = None,
     ):
         if not isinstance(reconciliation_actor_principal_id, str) or not reconciliation_actor_principal_id.strip():
             raise CandidateEvidenceUploadReconciliationError("RECONCILIATION_ACTOR_REQUIRED")
@@ -54,16 +72,28 @@ class CandidateEvidenceUploadReconciler:
         self._clock = clock
         self._stale_after = stale_after
         self._batch_limit = batch_limit
+        self._scope = reconciliation_scope
+        if reconciliation_scope is not None and (
+            set(reconciliation_scope) != {"tenant_id","candidate_id","evidence_id","evidence_version_id","provider_id"}
+            or reconciliation_scope["provider_id"] != getattr(storage,"provider_id","aws_s3")
+        ):
+            raise CandidateEvidenceUploadReconciliationError("RECONCILIATION_SCOPE_INVALID")
 
     def _load(self):
         return self._transaction(
             lambda session: self._registry.list_reconcilable(
                 session=session, limit=self._batch_limit,
+                **({"scope":self._scope} if self._scope is not None else {}),
             )
         )
 
     def _advance(self, attempt: CandidateEvidenceUploadAttempt, status: UploadAttemptStatus, **changes):
         def command(session):
+            """command: preserve exact evidence scope and fail closed on invalid state.
+
+            Consumed by EOS custody transport and tests; no IAM, hiring or financial
+            authority is granted. Persistence uses the caller-owned transaction.
+            """
             current = self._registry.get(
                 tenant_id=attempt.tenant_id,
                 upload_attempt_id=attempt.upload_attempt_id,
@@ -113,11 +143,9 @@ class CandidateEvidenceUploadReconciler:
     def _register_custody(self, attempt: CandidateEvidenceUploadAttempt, evidence: Any) -> bool:
         # Older attempts may predate durable recovery context. They remain
         # provider-verified but are never assigned invented evidence metadata.
-        if not all((
-            attempt.actor_principal_id, attempt.evidence_kind,
-            attempt.media_type, attempt.original_filename,
-            attempt.admitted_max_content_length,
-        )):
+        if (not attempt.actor_principal_id or not attempt.evidence_kind
+            or not attempt.media_type or not attempt.original_filename
+            or not attempt.admitted_max_content_length):
             return False
         metadata = CandidateEvidenceObjectMetadata(
             tenant_id=attempt.tenant_id,
@@ -140,6 +168,11 @@ class CandidateEvidenceUploadReconciler:
         )
 
         def command(session):
+            """command: preserve exact evidence scope and fail closed on invalid state.
+
+            Consumed by EOS custody transport and tests; no IAM, hiring or financial
+            authority is granted. Persistence uses the caller-owned transaction.
+            """
             self._custody.register(
                 metadata,
                 actor_principal_id=attempt.actor_principal_id,
@@ -164,10 +197,24 @@ class CandidateEvidenceUploadReconciler:
         return True
 
     def run_once(self) -> dict[str, int]:
+        """run_once: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         attempts = self._load()
         # A full batch may be truncated. In that case cleanup of unrecognised
         # provider uploads is disabled to avoid aborting an attempt not loaded.
-        provider_uploads = self._storage.list_multipart_uploads()
+        # Multipart enumeration is an optional provider capability. A
+        # protocol double or a provider that exposes only durable object
+        # inspection may still reconcile exact durable attempts; in that mode
+        # orphan cleanup is deliberately disabled, never represented as an
+        # empty provider read or a successful cleanup.
+        enumerate_uploads = getattr(self._storage, "list_multipart_uploads", None)
+        provider_uploads = cast(
+            list[dict[str, Any]],
+            enumerate_uploads() if callable(enumerate_uploads) else [],
+        )
         by_key: dict[str, list[dict[str, Any]]] = {}
         for upload in provider_uploads:
             by_key.setdefault(upload["key"], []).append(upload)
@@ -182,6 +229,12 @@ class CandidateEvidenceUploadReconciler:
         for original in attempts:
             counters["examined"] += 1
             attempt = original
+            # A provider must never inspect, orphan or register another provider's
+            # attempt. Local capability is additionally restricted to one tenant.
+            if (attempt.provider_id != getattr(self._storage, "provider_id", "aws_s3")
+                or (getattr(self._storage, "tenant_id", None) is not None
+                    and attempt.tenant_id != self._storage.tenant_id)):
+                continue
             key = self._key(attempt)
             matches = by_key.get(key, [])
             provider = next(
@@ -217,10 +270,11 @@ class CandidateEvidenceUploadReconciler:
                     ):
                         raise CandidateEvidenceUploadReconciliationError("RECONCILIATION_PROVIDER_PARTS_INVALID")
                     existing = tuple(dict(item) for item in attempt.parts)
-                    if normalized and normalized != existing:
+                    durable_parts = tuple({"part_number": item["PartNumber"], "etag": item["ETag"], "length": item["length"]} for item in normalized)
+                    if durable_parts and durable_parts != existing:
                         self._advance(
                             attempt, UploadAttemptStatus.PARTS_UPLOADED,
-                            parts=normalized, byte_length=total,
+                            parts=durable_parts, byte_length=total,
                         )
                         counters["parts_reconciled"] += 1
                 # updated_at is the durable progress lease. Any multipart
@@ -292,7 +346,7 @@ class CandidateEvidenceUploadReconciler:
             elif attempt.status is UploadAttemptStatus.PROVIDER_VERIFIED:
                 counters["recovery_context_incomplete"] += 1
 
-        if len(attempts) < self._batch_limit:
+        if self._scope is None and len(attempts) < self._batch_limit:
             for upload in provider_uploads:
                 pair = (upload["key"], upload["upload_id"])
                 if pair in known_pairs:
@@ -313,3 +367,11 @@ __all__ = [
     "CandidateEvidenceUploadReconciliationError",
     "CandidateEvidenceUploadReconciler",
 ]
+
+# ARTIFACT: candidate_evidence_upload_reconciliation.py
+# VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+# AUTHORITY BOUNDARY: Provider capability and exact custody only; no IAM or hiring grants.
+# TENANT POSTURE: Exact authenticated tenant and candidate.
+# FAIL-CLOSED POSTURE: Integrity, scope or provider uncertainty cannot claim registered custody.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS candidate evidence authenticated HTTP integration certificate.
-VERSION: v1.5.0-HR16-ENCRYPTED-PROFILE-HTTP-RECONCILIATION
+VERSION: v1.6.0-REAL-LOCAL-PROVIDER-HTTP-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies disposable tenant candidate evidence custody only after the
          existing independent headcount approval lifecycle authorizes intake.
@@ -7,8 +7,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Replica-set HTTP coverage for hiring_lifecycle_router.py and candidate_evidence_upload_router.py.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v1.5.0-HR16-ENCRYPTED-PROFILE-HTTP-RECONCILIATION — Certifies exact-WILSY hiring/evidence HTTP operations in a disposable database without any HR product entitlement and pins both customer/employer dependency pairs.
-  v1.5.0-HR16-ENCRYPTED-PROFILE-HTTP-RECONCILIATION — Exercises the required configured KMS boundary with a test-local context-bound protocol double; creates encrypted approved-requisition profile custody before candidate evidence writes, without bypassing live encryption, IAM or cloud prerequisites.
+  v1.6.0-REAL-LOCAL-PROVIDER-HTTP-CERT — Retains the employer/AWS protocol case and adds real encrypted persistent binary custody in an exact synthetic customer tenant with canonical HR entitlement.
+  v1.6.0-REAL-LOCAL-PROVIDER-HTTP-CERT — Certifies exact-WILSY hiring/evidence HTTP operations in a disposable database without any HR product entitlement and pins both customer/employer dependency pairs.
+  v1.6.0-REAL-LOCAL-PROVIDER-HTTP-CERT — Exercises the required configured KMS boundary with a test-local context-bound protocol double; creates encrypted approved-requisition profile custody before candidate evidence writes, without bypassing live encryption, IAM or cloud prerequisites.
   v1.3.0-EXPLICIT-WORKFORCE-CURRENTNESS — Seeds active synthetic HR manager/director workforce facts through the canonical immutable registry so customer headcount commands exercise, rather than bypass, currentness authorization.
   v1.2.0-CANDIDATE-TRANSITION-EVIDENCE-CUSTODY — Verifies stage changes require matching same-tenant candidate evidence custody and confirms the persisted transition by authenticated readback.
   v1.1.0-APPROVED-REQUISITION-CANDIDATE-GATE — Creates and independently approves an isolated requisition before candidate evidence custody tests.
@@ -65,6 +66,12 @@ from tools.eos.workforce.domain.workforce_relationship import (
     WorkforceScopeKind,
 )
 from tools.eos.workforce.registry import workforce_relationship_registry
+from tools.eos.engineering.isolated_candidate_evidence_storage import IsolatedCandidateEvidenceStorage
+from tools.eos.saas.entitlement.product_catalogue import TenantProductId
+from tools.eos.saas.entitlement.tenant_product_entitlement_composer import derive_tenant_product_entitlement_id
+from tools.eos.saas.domain.tenant_product_entitlement import create_tenant_product_entitlement
+from tools.eos.saas.entitlement import tenant_product_entitlement_registry as products
+
 from tools.eos.saas.hr.candidate_evidence_storage import (
     CandidateEvidenceBinaryObjectEvidence, CandidateEvidenceWriteSession,
 )
@@ -247,10 +254,11 @@ def test_candidate_evidence_authority_pairs_keep_customer_and_wilsy_employer_sep
         assert _BINDINGS[employer_operation] == employer_permission
 
 
+@pytest.mark.parametrize("provider_mode", ["aws_protocol", "isolated_local"])
 @pytest.mark.skipif(not URI, reason="HIRING_TEST_MONGODB_URI is not configured")
-def test_authenticated_stream_upload_registers_verified_custody_and_denies_director_upload(monkeypatch):
+def test_authenticated_stream_upload_registers_verified_custody_and_denies_director_upload(monkeypatch, tmp_path, provider_mode):
     client = MongoClient(URI, serverSelectionTimeoutMS=5000)
-    db_name = f"candidate_evidence_http_{uuid.uuid4().hex}"
+    db_name = f"wilsy_l8_8m_r3_evidence_http_{uuid.uuid4().hex}"
     db = client[db_name]
     try:
         hello = client.admin.command("hello")
@@ -266,13 +274,23 @@ def test_authenticated_stream_upload_registers_verified_custody_and_denies_direc
             db[workforce_relationship_registry.COLLECTION_NAME]
         )
 
-        tenant = http_subject.WILSY_COMPANY_TENANT_ID
+        tenant = http_subject.WILSY_COMPANY_TENANT_ID if provider_mode=="aws_protocol" else "browser-tenant-"+uuid.uuid4().hex
         manager, director = f"hr-manager-{uuid.uuid4().hex}", f"hr-director-{uuid.uuid4().hex}"
         monkeypatch.setattr(tenant_registry_module, "tenants_collection", db["tenants"])
         TenantRegistry.create({"name": "Disposable WILSY employer certification", "tenant_id": tenant})
         assert db[PRODUCT_ENTITLEMENT_CURRENT_COLLECTION].count_documents(
             {"tenant_id": tenant},
         ) == 0
+        if provider_mode=="isolated_local":
+            eid=derive_tenant_product_entitlement_id(tenant,TenantProductId.HR)
+            entitlement=create_tenant_product_entitlement(tenant_id=tenant,entitlement_id=eid,product_id=TenantProductId.HR,
+                source_evidence_reference="synthetic-local-evidence-http",source_evidence_fingerprint="e"*128)
+            def provision(tx):
+                products.create_or_replay(entitlement,db[products.HISTORY_COLLECTION],db[products.CURRENT_COLLECTION],session=tx)
+                products.transition(tenant_id=tenant,entitlement_id=eid,target_state="ACTIVE",expected_revision=0,
+                    evidence_reference="synthetic-local-evidence-http-active",evidence_fingerprint="f"*128,occurred_at=NOW,
+                    history_collection=db[products.HISTORY_COLLECTION],current_collection=db[products.CURRENT_COLLECTION],session=tx)
+            with client.start_session() as tx:tx.with_transaction(provision)
         _seed_user(db, manager, tenant)
         _seed_user(db, director, tenant)
         _seed_iam(db, manager, tenant, "tenant_hr_manager", "HR_MANAGER")
@@ -291,7 +309,8 @@ def test_authenticated_stream_upload_registers_verified_custody_and_denies_direc
         monkeypatch.setattr(headcount_router, "get_database", lambda: db)
         monkeypatch.setattr(upload_router, "get_client", lambda: client)
         monkeypatch.setattr(upload_router, "get_database", lambda: db)
-        monkeypatch.setattr(upload_router, "_storage", lambda: FakeStorage())
+        monkeypatch.setattr(upload_router, "_storage", lambda: FakeStorage() if provider_mode=="aws_protocol" else
+            IsolatedCandidateEvidenceStorage(root=tmp_path.resolve()/"custody",tenant_id=tenant,database_name=db_name))
         # Populate only this test's KMS configuration and intercept client
         # construction. The real router must still enforce the mandatory key
         # and region checks; only the external AWS boundary is simulated.
@@ -383,6 +402,11 @@ def test_authenticated_stream_upload_registers_verified_custody_and_denies_direc
             result = uploaded.json()
             assert result["status"] == "CUSTODY_REGISTERED"
             assert result["custody_registered"] is True
+            assert result["storage_provider_id"] == ("aws_s3" if provider_mode=="aws_protocol" else "isolated_local_aesgcm_v1")
+            recovered=http.post("/api/hr/hiring/candidates/CAN-EVIDENCE-HTTP-1/evidence/reconcile",headers=_headers(manager,tenant),
+                json={"evidence_id":"EVD-HTTP-1","evidence_version_id":"VER-HTTP-1"})
+            assert recovered.status_code==200,recovered.text
+            assert recovered.json()["status"]=="RECONCILED"
             assert result["byte_length"] == len(body)
 
             evidence_reference = "candidate-evidence://EVD-HTTP-1/VER-HTTP-1"
@@ -474,6 +498,9 @@ def test_authenticated_stream_upload_registers_verified_custody_and_denies_direc
                 content=body,
             )
             assert denied.status_code == 403
+            recovery_denied=http.post("/api/hr/hiring/candidates/CAN-EVIDENCE-HTTP-1/evidence/reconcile",headers=_headers(director,tenant),
+                json={"evidence_id":"EVD-HTTP-1","evidence_version_id":"VER-HTTP-1"})
+            assert recovery_denied.status_code==403
 
         assert db[ATTEMPT_COLLECTION].count_documents({
             "tenant_id": tenant, "status": "CUSTODY_REGISTERED",
@@ -490,7 +517,7 @@ def test_authenticated_stream_upload_registers_verified_custody_and_denies_direc
 
 
 # ARTIFACT: tests/integration/test_candidate_evidence_upload_authenticated_http.py
-# VERSION: v1.5.0-HR16-ENCRYPTED-PROFILE-HTTP-RECONCILIATION
+# VERSION: v1.6.0-REAL-LOCAL-PROVIDER-HTTP-CERT
 # AUTHORITY BOUNDARY: Synthetic authenticated test evidence only; source routes own authorization and custody. Exact-WILSY employer path has no HR entitlement; acceptance/admission remain disabled.
 # TENANT POSTURE: Canonical WILSY tenant identifier exists only in a UUID-named disposable database; cleanup is mandatory.
 # FAIL-CLOSED POSTURE: Missing approval, absent or mismatched evidence custody, denied upload, failed readback or failed cleanup fails certification.

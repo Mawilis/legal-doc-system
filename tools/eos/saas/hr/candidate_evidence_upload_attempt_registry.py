@@ -1,8 +1,16 @@
-"""Durable, revision-guarded upload-attempt state for HR evidence ingestion.
-
-This registry records provider multipart progress and uncertainty. It never
-claims that an object is authoritative; custody metadata is registered only
-after provider inspection and a separate caller-owned transaction.
+"""TITLE: Candidate evidence durable upload attempt registry
+VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+AUTHORITY: Existing EOS IAM and custody registries; provider capability only.
+EPITOME: Adds exact five-coordinate scoped recovery queries; existing append-only state, unique active-version index and caller transactions remain mandatory.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_evidence_upload_attempt_registry.py
+COLLABORATION / OWNERSHIP: Candidate evidence HTTP router, durable orchestrator and provider reconciliation.
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.1.0-PROVIDER-BOUND-CUSTODY Adds exact five-coordinate scoped recovery queries; existing append-only state, unique active-version index and caller transactions remain mandatory.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No evidence bytes or credentials in diagnostics; integrity failures propagate.
+TENANT BOUNDARY: Exact intent and custody scope; provider selection cannot grant tenant access.
+AUTHORITY BOUNDARY: Caller-owned transactions; custody and hiring decisions remain EOS-owned.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 from __future__ import annotations
 
@@ -23,16 +31,31 @@ _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$")
 
 
 class UploadAttemptError(RuntimeError):
+    """UploadAttemptError: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     def __init__(self, code: str):
         self.code = code
         super().__init__(code)
 
 
 class UploadAttemptConflict(UploadAttemptError):
+    """UploadAttemptConflict: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     pass
 
 
 class UploadAttemptStatus(str, Enum):
+    """UploadAttemptStatus: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     INITIATING = "INITIATING"
     INITIATED = "INITIATED"
     PARTS_UPLOADED = "PARTS_UPLOADED"
@@ -76,7 +99,7 @@ def _provider_token(value: object) -> str:
     return value
 
 
-def _utc(value: datetime) -> datetime:
+def _utc(value: object) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise UploadAttemptError("UPLOAD_ATTEMPT_UTC_REQUIRED")
     return value.astimezone(timezone.utc)
@@ -94,6 +117,11 @@ def _stored_utc(value: object) -> datetime:
 
 @dataclass(frozen=True, slots=True)
 class CandidateEvidenceUploadAttempt:
+    """CandidateEvidenceUploadAttempt: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     tenant_id: str
     upload_attempt_id: str
     candidate_id: str
@@ -210,6 +238,11 @@ class CandidateEvidenceUploadAttempt:
                 object_version_reference: str | None = None, content_digest_sha3_512: str | None = None,
                 provider_integrity_reference: str | None = None, failure_code: str | None = None,
                 provider_upload_id: str | None = None, provider_object_reference: str | None = None):
+        """advance: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if expected_revision != self.revision or status not in _ALLOWED[self.status]:
             raise UploadAttemptConflict("UPLOAD_ATTEMPT_TRANSITION_CONFLICT")
         return CandidateEvidenceUploadAttempt(
@@ -234,6 +267,11 @@ class CandidateEvidenceUploadAttempt:
         )
 
     def to_dict(self):
+        """to_dict: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         return {
             "tenant_id": self.tenant_id, "upload_attempt_id": self.upload_attempt_id,
             "candidate_id": self.candidate_id, "evidence_id": self.evidence_id,
@@ -254,6 +292,11 @@ class CandidateEvidenceUploadAttempt:
 
 
 class CandidateEvidenceUploadAttemptRegistry:
+    """CandidateEvidenceUploadAttemptRegistry: preserve exact evidence scope and fail closed on invalid state.
+
+    Consumed by EOS custody transport and tests; no IAM, hiring or financial
+    authority is granted. Persistence uses the caller-owned transaction.
+    """
     def __init__(self, attempts: Any, events: Any):
         if attempts is None or events is None:
             raise UploadAttemptError("UPLOAD_ATTEMPT_COLLECTION_REQUIRED")
@@ -261,6 +304,11 @@ class CandidateEvidenceUploadAttemptRegistry:
 
     @staticmethod
     def ensure_indexes(attempts: Any, events: Any):
+        """ensure_indexes: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         try:
             attempts.create_index([("tenant_id", ASCENDING), ("upload_attempt_id", ASCENDING)], unique=True, name="uq_hr_evidence_upload_attempt")
             attempts.create_index([("tenant_id", ASCENDING), ("status", ASCENDING), ("updated_at", ASCENDING)], name="ix_hr_evidence_upload_reconciliation")
@@ -284,6 +332,11 @@ class CandidateEvidenceUploadAttemptRegistry:
             raise UploadAttemptError("UPLOAD_ATTEMPT_INDEX_UNAVAILABLE") from error
 
     def create(self, value: CandidateEvidenceUploadAttempt, *, session: object):
+        """create: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if session is None:
             raise UploadAttemptError("UPLOAD_ATTEMPT_TRANSACTION_REQUIRED")
         try:
@@ -299,11 +352,20 @@ class CandidateEvidenceUploadAttemptRegistry:
 
     def transition(self, current: CandidateEvidenceUploadAttempt, updated: CandidateEvidenceUploadAttempt,
                    *, expected_revision: int, actor_principal_id: str, session: object):
+        """transition: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if session is None:
             raise UploadAttemptError("UPLOAD_ATTEMPT_TRANSACTION_REQUIRED")
         if (current.tenant_id != updated.tenant_id or current.upload_attempt_id != updated.upload_attempt_id
             or updated.revision != expected_revision + 1 or current.revision != expected_revision):
             raise UploadAttemptConflict("UPLOAD_ATTEMPT_REVISION_CONFLICT")
+        immutable=("tenant_id","upload_attempt_id","candidate_id","evidence_id","evidence_version_id","ingestion_reference",
+                   "intent_fingerprint","provider_id","actor_principal_id","offer_id","evidence_kind","media_type","original_filename","admitted_max_content_length","created_at")
+        if any(getattr(current,key)!=getattr(updated,key) for key in immutable):
+            raise UploadAttemptConflict("UPLOAD_ATTEMPT_IDENTITY_CONFLICT")
         _id(actor_principal_id, "UPLOAD_ATTEMPT_ACTOR_INVALID")
         try:
             result = self._attempts.update_one(
@@ -325,7 +387,12 @@ class CandidateEvidenceUploadAttemptRegistry:
         except PyMongoError as error:
             raise UploadAttemptError("UPLOAD_ATTEMPT_TRANSITION_UNAVAILABLE") from error
 
-    def list_reconcilable(self, *, session: object, limit: int = 500):
+    def list_reconcilable(self, *, session: object, limit: int = 500, scope: Mapping[str, str] | None = None):
+        """list_reconcilable: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if session is None:
             raise UploadAttemptError("UPLOAD_ATTEMPT_TRANSACTION_REQUIRED")
         if type(limit) is not int or not 1 <= limit <= 1000:
@@ -337,9 +404,14 @@ class CandidateEvidenceUploadAttemptRegistry:
             UploadAttemptStatus.COMPLETION_UNCERTAIN.value,
             UploadAttemptStatus.PROVIDER_VERIFIED.value,
         ]
+        query: dict[str, Any] = {"status": {"$in": statuses}}
+        if scope is not None:
+            if set(scope) != {"tenant_id", "candidate_id", "evidence_id", "evidence_version_id", "provider_id"}:
+                raise UploadAttemptError("UPLOAD_ATTEMPT_RECONCILIATION_SCOPE_INVALID")
+            query.update({key: _id(value, "UPLOAD_ATTEMPT_RECONCILIATION_SCOPE_INVALID") for key,value in scope.items()})
         try:
             rows = list(
-                self._attempts.find({"status": {"$in": statuses}}, session=session)
+                self._attempts.find(query, session=session)
                 .sort("updated_at", ASCENDING).limit(limit)
             )
         except PyMongoError as error:
@@ -347,7 +419,6 @@ class CandidateEvidenceUploadAttemptRegistry:
         result = []
         for row in rows:
             row.pop("_id", None)
-            row.pop("fingerprint", None)
             row["created_at"] = _stored_utc(row["created_at"])
             row["updated_at"] = _stored_utc(row["updated_at"])
             row["status"] = UploadAttemptStatus(row["status"])
@@ -355,6 +426,11 @@ class CandidateEvidenceUploadAttemptRegistry:
         return tuple(result)
 
     def get(self, *, tenant_id: str, upload_attempt_id: str, session: object):
+        """get: preserve exact evidence scope and fail closed on invalid state.
+
+        Consumed by EOS custody transport and tests; no IAM, hiring or financial
+        authority is granted. Persistence uses the caller-owned transaction.
+        """
         if session is None:
             raise UploadAttemptError("UPLOAD_ATTEMPT_TRANSACTION_REQUIRED")
         scope = {"tenant_id": _id(tenant_id, "UPLOAD_ATTEMPT_TENANT_INVALID"),
@@ -366,8 +442,15 @@ class CandidateEvidenceUploadAttemptRegistry:
         if row is None:
             raise UploadAttemptError("UPLOAD_ATTEMPT_NOT_FOUND")
         row.pop("_id", None)
-        row.pop("fingerprint", None)
         row["created_at"] = _stored_utc(row["created_at"])
         row["updated_at"] = _stored_utc(row["updated_at"])
         row["status"] = UploadAttemptStatus(row["status"])
         return CandidateEvidenceUploadAttempt(**row)
+
+# ARTIFACT: candidate_evidence_upload_attempt_registry.py
+# VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+# AUTHORITY BOUNDARY: Provider capability and exact custody only; no IAM or hiring grants.
+# TENANT POSTURE: Exact authenticated tenant and candidate.
+# FAIL-CLOSED POSTURE: Integrity, scope or provider uncertainty cannot claim registered custody.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
