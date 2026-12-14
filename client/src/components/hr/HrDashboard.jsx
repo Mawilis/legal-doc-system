@@ -20,7 +20,8 @@
  * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH guarantees 6px label-to-file and 10px action separation within the shared screening evidence disclosure without changing custody or authorization.
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
  * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
- * VERSION: v4.73.3-SCREENING-PDF-PREVIEW
+ * CHANGELOG: v4.73.4-VERIFIED-PDF-VIEW preserves independently digest-verified PDF readback for scoped View evidence action after upload; local preview remains separate and object URLs are revoked on scope change.
+ * VERSION: v4.73.4-VERIFIED-PDF-VIEW
  * CERTIFICATION / UPDATE DATE: 2026-12-14
  * CHANGELOG: v4.73.1-EVIDENCE-FAILURE-RED-HEADING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
@@ -325,7 +326,7 @@ const DATASET_DEFAULTS = Object.freeze({
 
 const createEmptyCandidateEvidenceState = () => ({
   status: 'NONE', scopeKey: null, candidateId: null, evidenceId: null,
-  evidenceVersionId: null, file: null, expectedDigest: null,
+  evidenceVersionId: null, file: null, verifiedPdf: null, expectedDigest: null,
   contentDigestSha3_512: null, reference: null, detail: '',
 });
 
@@ -2746,7 +2747,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const candidateEvidenceOperationRef = useRef(null);
   const [screeningPreview, setScreeningPreview] = useState(null);
   useEffect(() => {
-    const file = candidateEvidenceState.file;
+    const file = candidateEvidenceState.status === 'VERIFIED' ? candidateEvidenceState.verifiedPdf : candidateEvidenceState.file;
     if (!showHiringCommand || hiringCommand.scopeKey !== tenantScopeKey
       || candidateEvidenceState.scopeKey !== tenantScopeKey
       || candidateEvidenceState.candidateId !== hiringCommand.item?.candidate_id
@@ -2759,7 +2760,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     return () => URL.revokeObjectURL(url);
   }, [showHiringCommand, hiringCommand.scopeKey, hiringCommand.item?.candidate_id,
     tenantScopeKey, candidateEvidenceState.scopeKey, candidateEvidenceState.candidateId,
-    candidateEvidenceState.file]);
+    candidateEvidenceState.file, candidateEvidenceState.verifiedPdf, candidateEvidenceState.status]);
   const hiringCommandKeysRef = useRef(new Map());
   const hiringCommandInFlightRef = useRef(null);
   const [editingItem, setEditingItem] = useState(null);
@@ -4076,7 +4077,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       if (tenantScopeKeyRef.current !== requestedScope || candidateEvidenceOperationRef.current !== operationToken) return;
       const reference = `candidate-evidence://${selection.evidenceId}/${selection.evidenceVersionId}`;
       setCandidateEvidenceState((previous) => ({
-        ...previous, status: 'VERIFIED', file: null, expectedDigest: readbackDigest,
+        ...previous, status: 'VERIFIED', file: null,
+        verifiedPdf: readback.blob.type === 'application/pdf' ? readback.blob : null, expectedDigest: readbackDigest,
         contentDigestSha3_512: readbackDigest, reference,
         detail: `EOS custody and exact-version readback verified · ${readback.contentLength.toLocaleString('en-ZA')} bytes · SHA3-512 matched.`,
       }));
@@ -7913,6 +7915,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningEvidence > .screeningEvidenceActions{display:flex!important;align-items:center;gap:8px;flex-wrap:wrap;margin-block-start:10px!important;margin-block-end:2px!important}
           .wilsyScreeningDecision .screeningEvidenceActions button{min-height:36px;padding:6px 10px}
           .wilsyScreeningDecision .screeningEvidenceActions .screeningPreviewLink{display:inline-flex!important;align-items:center;min-height:36px;box-sizing:border-box;padding:6px 10px;border:1px solid #9eb3ca;border-radius:6px;background:#fff!important;color:#173c70!important;-webkit-text-fill-color:#173c70!important;font-size:13px!important;font-weight:700!important;text-transform:none!important;letter-spacing:normal!important;text-decoration:none}
+          .wilsyScreeningDecision .screeningEvidenceActions .screeningVerified{display:inline-flex!important;align-items:center!important;gap:6px!important;font-size:13px!important;line-height:1.4!important;text-transform:none!important;letter-spacing:normal!important}
           .wilsyScreeningDecision .screeningPreviewLink:focus-visible{outline:3px solid #2563eb!important;outline-offset:2px!important}
           .wilsyScreeningDecision .screeningEvidenceHeading span[data-evidence-heading-status]{color:var(--screening-evidence-ink)!important;-webkit-text-fill-color:var(--screening-evidence-ink)!important}
           .wilsyScreeningDecision .screeningEvidence p[data-evidence-feedback]{color:var(--screening-evidence-ink)!important;-webkit-text-fill-color:var(--screening-evidence-ink)!important}
@@ -8130,11 +8133,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     </label>}
                     {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
                     <div className="screeningEvidenceActions">
-                      {screeningPreview && screeningPreview.file===candidateEvidenceState.file
+                      {screeningPreview && screeningPreview.file===(candidateEvidenceState.status==='VERIFIED' ? candidateEvidenceState.verifiedPdf : candidateEvidenceState.file)
                         && screeningPreview.scopeKey===tenantScopeKey
                         && hiringCommand.scopeKey===tenantScopeKey
                         && candidateEvidenceState.candidateId===hiringCommand.item?.candidate_id
-                        && <a className="screeningPreviewLink" href={screeningPreview.url} target="_blank" rel="noopener noreferrer">Preview PDF</a>}
+                        && <a className="screeningPreviewLink" href={screeningPreview.url} target="_blank" rel="noopener noreferrer">{candidateEvidenceState.status==='VERIFIED'?'View evidence':'Preview PDF'}</a>}
                       {candidateEvidenceState.status!=='VERIFIED' && <button type="button" disabled={!candidateEvidenceState.file||!['SELECTED','FAILED'].includes(candidateEvidenceState.status)}
                         onClick={()=>void verifyCandidateEvidence({upload:true})}>
                         {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.status==='FAILED'?'Retry upload':'Upload and verify evidence'}</button>}
@@ -8377,7 +8380,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.73.3-SCREENING-PDF-PREVIEW
+ * VERSION: v4.73.4-VERIFIED-PDF-VIEW
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
