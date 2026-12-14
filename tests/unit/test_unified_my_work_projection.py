@@ -1,13 +1,14 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT
+VERSION: v1.13.0-PROJECT-DEPARTMENT-PROJECTION-CERT
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_projection.py
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
-CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT rejects foreign module creator without valid positive source assignment revision, verifies legitimate reassignment and rejects invalid revision types.
+CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.13.0-PROJECT-DEPARTMENT-PROJECTION-CERT verifies current department, reassignment, absence and malformed evidence independently of purpose.
+HISTORICAL CHANGELOG: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT rejects foreign module creator without valid positive source assignment revision, verifies legitimate reassignment and rejects invalid revision types.
 HISTORICAL CHANGELOG: v1.11.0-P0-CRM-OWNER-ISOLATION-CERT rejects foreign CRM task owner from the same tenant at the final My Work read-projection boundary, preserving source-specific command and IAM ownership.
 HISTORICAL CHANGELOG: v1.10.0-P0-AGREEMENT-WORK-IDENTITY-CERT adds exact tenant HR agreement-work owner, revision, pending status and malformed source rejection, and locates the sovereign end seal after all executable tests.
 HISTORICAL CHANGELOG: v1.9.0-P0-WORKER-OWNERSHIP-CERT denies foreign-worker
@@ -304,6 +305,32 @@ def test_project_dependency_readiness_rejects_forged_evidence(bad):
         )
 
 
+def test_project_department_projection_preserves_current_source_without_purpose():
+    department = {"department_id": "dept-" + "d" * 32, "name": "Engineering",
+                  "revision": 2, "status": "ACTIVE"}
+    row = {
+        **item("ptk-" + "b" * 48, status="OPEN"),
+        "tenant_id": TENANT, "project_id": "prj-" + "a" * 48,
+        "owner_principal_id": PRINCIPAL, "dependency_total": 0,
+        "dependency_remaining": 0, "dependency_readiness": "READY",
+        "project_department": department,
+    }
+    def project(value):
+        return build_unified_my_work(
+            tenant_id=TENANT, principal_id=PRINCIPAL, now=NOW,
+            projects={"tenant_id": TENANT, "items": [{**row, "project_department": value}]},
+        )["items"][0]
+    assert project(department)["project_department"] == department
+    assert project(department)["audience"] == "UNCLASSIFIED"
+    assert project(None)["project_department"] is None
+    changed = {**department, "department_id": "dept-" + "e" * 32}
+    assert project(changed)["project_department"] == changed
+    for change in ({"status": "INACTIVE"}, {"revision": True},
+                   {"department_id": "foreign"}, {"tenant_id": "foreign"}):
+        with pytest.raises(UnifiedMyWorkProjectionError, match="PROJECT_DEPARTMENT_EVIDENCE_INVALID"):
+            project({**department, **change})
+
+
 def test_rejects_malformed_source_item_instead_of_silently_dropping_it():
     with pytest.raises(UnifiedMyWorkProjectionError, match="SOURCE_ITEM_IDENTITY_INVALID"):
         build_unified_my_work(
@@ -573,7 +600,7 @@ def test_crm_work_owner_cannot_be_replaced_by_tenant_read_permission():
             )
 
 # ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT
+# VERSION: v1.13.0-PROJECT-DEPARTMENT-PROJECTION-CERT
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
 # TENANT POSTURE: exact source envelope and row validation
 # FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies
