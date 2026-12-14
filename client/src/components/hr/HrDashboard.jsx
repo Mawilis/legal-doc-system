@@ -19,7 +19,8 @@
  * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH enforces horizontal 54px screening decision choices and native radio geometry against inherited form styles.
  * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH guarantees 6px label-to-file and 10px action separation within the shared screening evidence disclosure without changing custody or authorization.
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
- * VERSION: v4.73.2-SCREENING-REPORT-TYPOGRAPHY
+ * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
+ * VERSION: v4.73.3-SCREENING-PDF-PREVIEW
  * CERTIFICATION / UPDATE DATE: 2026-12-14
  * CHANGELOG: v4.73.1-EVIDENCE-FAILURE-RED-HEADING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
@@ -2743,6 +2744,22 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   },[showHiringCommand,hiringCommand.kind,tenantId,tenantScopeKey,applicantReadinessRefresh]);
   const [candidateEvidenceState, setCandidateEvidenceState] = useState(createEmptyCandidateEvidenceState);
   const candidateEvidenceOperationRef = useRef(null);
+  const [screeningPreview, setScreeningPreview] = useState(null);
+  useEffect(() => {
+    const file = candidateEvidenceState.file;
+    if (!showHiringCommand || hiringCommand.scopeKey !== tenantScopeKey
+      || candidateEvidenceState.scopeKey !== tenantScopeKey
+      || candidateEvidenceState.candidateId !== hiringCommand.item?.candidate_id
+      || file?.type !== 'application/pdf') {
+      setScreeningPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setScreeningPreview({file, scopeKey:tenantScopeKey, url});
+    return () => URL.revokeObjectURL(url);
+  }, [showHiringCommand, hiringCommand.scopeKey, hiringCommand.item?.candidate_id,
+    tenantScopeKey, candidateEvidenceState.scopeKey, candidateEvidenceState.candidateId,
+    candidateEvidenceState.file]);
   const hiringCommandKeysRef = useRef(new Map());
   const hiringCommandInFlightRef = useRef(null);
   const [editingItem, setEditingItem] = useState(null);
@@ -7895,6 +7912,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningEvidence > label > input[type=file]{display:block!important;box-sizing:border-box!important;width:100%!important;margin:0!important}
           .wilsyScreeningDecision .screeningEvidence > .screeningEvidenceActions{display:flex!important;align-items:center;gap:8px;flex-wrap:wrap;margin-block-start:10px!important;margin-block-end:2px!important}
           .wilsyScreeningDecision .screeningEvidenceActions button{min-height:36px;padding:6px 10px}
+          .wilsyScreeningDecision .screeningEvidenceActions .screeningPreviewLink{display:inline-flex!important;align-items:center;min-height:36px;box-sizing:border-box;padding:6px 10px;border:1px solid #9eb3ca;border-radius:6px;background:#fff!important;color:#173c70!important;-webkit-text-fill-color:#173c70!important;font-size:13px!important;font-weight:700!important;text-transform:none!important;letter-spacing:normal!important;text-decoration:none}
+          .wilsyScreeningDecision .screeningPreviewLink:focus-visible{outline:3px solid #2563eb!important;outline-offset:2px!important}
+          .wilsyScreeningDecision .screeningEvidenceHeading span[data-evidence-heading-status]{color:var(--screening-evidence-ink)!important;-webkit-text-fill-color:var(--screening-evidence-ink)!important}
+          .wilsyScreeningDecision .screeningEvidence p[data-evidence-feedback]{color:var(--screening-evidence-ink)!important;-webkit-text-fill-color:var(--screening-evidence-ink)!important}
           .wilsyScreeningDecision .screeningReason{display:grid;gap:5px}
           .wilsyScreeningDecision .screeningReason textarea{padding:9px 11px;border-radius:8px;min-height:80px;resize:vertical}
           .wilsyScreeningDecision>form>footer{position:sticky;bottom:0;background:#fff!important;margin:0 -17px!important;padding:10px 17px!important;border-top:1px solid #d8e3ef;z-index:2}
@@ -8087,7 +8108,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Supporting evidence · <span data-evidence-status={candidateEvidenceState.status} style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>{evidencePresentation(candidateEvidenceState.status).label}</span></summary>
                     <div className="screeningEvidenceHeading"><strong>{hiringForm.target_stage==='SCREENING'?'Application evidence':hiringForm.target_stage==='INTERVIEW'?'Screening assessment':hiringForm.target_stage==='REFERENCE_CHECK'?'Interview completion evidence':hiringForm.target_stage==='SELECTED'?'Reference-check evidence':'Decision evidence'}</strong>
                       <span data-verified={candidateEvidenceState.status==='VERIFIED'} data-evidence-heading-status={candidateEvidenceState.status}
-                        style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>
+                        style={{'--screening-evidence-ink':evidencePresentation(candidateEvidenceState.status).color}}>
                         {evidencePresentation(candidateEvidenceState.status).label}
                       </span>
                     </div>
@@ -8109,6 +8130,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     </label>}
                     {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
                     <div className="screeningEvidenceActions">
+                      {screeningPreview && screeningPreview.file===candidateEvidenceState.file
+                        && screeningPreview.scopeKey===tenantScopeKey
+                        && hiringCommand.scopeKey===tenantScopeKey
+                        && candidateEvidenceState.candidateId===hiringCommand.item?.candidate_id
+                        && <a className="screeningPreviewLink" href={screeningPreview.url} target="_blank" rel="noopener noreferrer">Preview PDF</a>}
                       {candidateEvidenceState.status!=='VERIFIED' && <button type="button" disabled={!candidateEvidenceState.file||!['SELECTED','FAILED'].includes(candidateEvidenceState.status)}
                         onClick={()=>void verifyCandidateEvidence({upload:true})}>
                         {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.status==='FAILED'?'Retry upload':'Upload and verify evidence'}</button>}
@@ -8117,7 +8143,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         onClick={()=>void verifyCandidateEvidence()}>Recheck custody</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Document verified</span>}
                     </div>
-                    {candidateEvidenceState.detail && <p role={evidencePresentation(candidateEvidenceState.status).failed?'alert':'status'} aria-live="polite" data-evidence-feedback={candidateEvidenceState.status} style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>{candidateEvidenceState.detail}</p>}
+                    {candidateEvidenceState.detail && <p role={evidencePresentation(candidateEvidenceState.status).failed?'alert':'status'} aria-live="polite" data-evidence-feedback={candidateEvidenceState.status} style={{'--screening-evidence-ink':evidencePresentation(candidateEvidenceState.status).color}}>{candidateEvidenceState.detail}</p>}
                     {candidateEvidenceState.diagnosticCode && <details><summary>Upload diagnostics</summary><code>{candidateEvidenceState.diagnosticCode} · HTTP {candidateEvidenceState.diagnosticStatus||'network'}</code></details>}
                   </details>
                 </>}
@@ -8351,7 +8377,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.73.2-SCREENING-REPORT-TYPOGRAPHY
+ * VERSION: v4.73.3-SCREENING-PDF-PREVIEW
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
