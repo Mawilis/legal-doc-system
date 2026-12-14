@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.8.0-PLATFORM-GIT-UI-CERT
+ * VERSION: v1.9.0-COMPACT-PRACTICE-UI-CERT
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -11,11 +11,12 @@
  * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.8.0-PLATFORM-GIT-UI-CERT verifies exact local/public Git observation and focused practice surface without claiming execution authority.
+ * CHANGELOG: v1.9.0-COMPACT-PRACTICE-UI-CERT verifies sentence-case runtime labels, equal minimum control heights, restored default and collapsed secondary evidence while retaining independent EOS denial and lifecycle assertions.
+ * HISTORICAL CHANGELOG: v1.8.0-PLATFORM-GIT-UI-CERT verifies exact local/public Git observation and focused practice surface without claiming execution authority.
  * HISTORICAL CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE proves non-HR selection through the platform endpoint.
  * HISTORICAL CHANGELOG: v1.6.1-RESULT-SCOPE-CERT scopes the original failure assertion to the actual evidence results rather than the now-visible scenario catalogue option.
  * HISTORICAL CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES verifies selection of the fixed persistent profile and the exact selected-suite request.
- * CHANGELOG: v1.8.0-PLATFORM-GIT-UI-CERT covers safe diagnostic text and idempotent status reconciliation.
+ * CHANGELOG: v1.9.0-COMPACT-PRACTICE-UI-CERT covers safe diagnostic text and idempotent status reconciliation.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19.
  * SECURITY: Test tokens are synthetic; no actual browser/evidence service invoked.
  */
@@ -177,6 +178,25 @@ describe('Founder HQ HR practice company',()=>{
     expect(await screen.findByText(/State: RUNNING/)).toBeInTheDocument();
   });
 
+  it('keeps the restored environment action-first and secondary evidence collapsed',async()=>{
+    render(<FounderHrEngineeringTests allComponents area="practice"/>);
+    const status=await screen.findByText('Test company: Stopped');
+    expect(status).toHaveAttribute('data-engineering-result-state','STOPPED');
+    expect(status.closest('[role="status"]')).toBeTruthy();
+    const profile=screen.getByRole('combobox',{name:'Practice environment'});
+    expect(profile).toHaveValue('restored');
+    expect(profile).toBeEnabled();
+    const start=screen.getByRole('button',{name:'Start HR test business'});
+    const refresh=screen.getByRole('button',{name:'Refresh company'});
+    expect(start).toBeEnabled();
+    expect(start.style.minHeight).toBe(profile.style.minHeight);
+    expect(refresh.style.minHeight).toBe(profile.style.minHeight);
+    expect(screen.queryByText('End the runtime before switching environments.')).toBeNull();
+    const evidence=screen.getByText('Hire-to-exit journey · evidence requirements').closest('details');
+    expect(evidence).not.toHaveAttribute('open');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('starts the disposable HR business and never sends an arbitrary command', async()=>{
     api.post.mockResolvedValue({data:{status:'STARTING',production_certified:false}});
     render(<FounderHrEngineeringTests/>);
@@ -184,7 +204,7 @@ describe('Founder HQ HR practice company',()=>{
     await waitFor(()=>expect(start).toBeEnabled());
     fireEvent.click(start);
     await waitFor(()=>expect(api.post).toHaveBeenCalledWith(COMPANY,{}));
-    expect(await screen.findByText(/Test company: STARTING/)).toBeInTheDocument();
+    expect(await screen.findByText(/Test company: Starting/)).toBeInTheDocument();
     expect(screen.queryByTitle('Isolated HR practice company - real WILSY People application')).toBeNull();
   });
 
@@ -196,7 +216,7 @@ describe('Founder HQ HR practice company',()=>{
     fireEvent.change(select,{target:{value:'durable'}});
     fireEvent.click(screen.getByRole('button',{name:'Start HR test business'}));
     await waitFor(()=>expect(api.post).toHaveBeenCalledWith(COMPANY+'?profile=durable',{}));
-    expect(await screen.findByText(/Test company: STARTING/)).toBeInTheDocument();
+    expect(await screen.findByText(/Test company: Starting/)).toBeInTheDocument();
     expect(select).toBeDisabled();
   });
 
@@ -217,7 +237,7 @@ describe('Founder HQ HR practice company',()=>{
     const start=await screen.findByRole('button',{name:'Start HR test business'});
     await waitFor(()=>expect(start).toBeEnabled());
     fireEvent.click(start);
-    expect(await screen.findByText(/Test company: STOPPING/)).toBeInTheDocument();
+    expect(await screen.findByText(/Test company: Stopping/)).toBeInTheDocument();
     expect(screen.queryByText(/EOS did not confirm an isolated/)).toBeNull();
   });
 
@@ -257,7 +277,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.8.0-PLATFORM-GIT-UI-CERT
+ * VERSION: v1.9.0-COMPACT-PRACTICE-UI-CERT
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
