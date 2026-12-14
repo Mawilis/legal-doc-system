@@ -21,7 +21,8 @@
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
  * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
  * CHANGELOG: v4.73.4-VERIFIED-PDF-VIEW preserves independently digest-verified PDF readback for scoped View evidence action after upload; local preview remains separate and object URLs are revoked on scope change.
- * VERSION: v4.73.4-VERIFIED-PDF-VIEW
+ * CHANGELOG: v4.73.5-SOURCE-BOUND-SCREENING-REPORT uses protected EOS candidate/reviewer identity and authenticated tenant branding to compose structured paginated draft evidence; stale scope and pending custody deny generation.
+ * VERSION: v4.73.5-SOURCE-BOUND-SCREENING-REPORT
  * CERTIFICATION / UPDATE DATE: 2026-12-14
  * CHANGELOG: v4.73.1-EVIDENCE-FAILURE-RED-HEADING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
@@ -230,6 +231,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sha3_512 } from 'js-sha3';
 import { jsPDF } from 'jspdf';
+import { fetchAuthenticatedTenantBrandingAsset } from '../../services/tenantBrandingAssetClient';
 import {
   Activity,
   Briefcase,
@@ -2720,6 +2722,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const [hiringCommand, setHiringCommand] = useState({ kind: '', item: null, scopeKey: null });
   const [hiringForm, setHiringForm] = useState({});
   const [hiringCommandState, setHiringCommandState] = useState({ status: 'IDLE', detail: '' });
+  const screeningDraftRef = useRef(null);
+  const screeningGenerationRef = useRef(null);
+  screeningDraftRef.current = {showHiringCommand, hiringCommand, hiringForm, tenantScopeKey,
+    branding:activeTenant?.branding, tenantName:activeTenant?.name || activeTenant?.companyName || activeTenant?.legalName};
   const [applicantReadiness, setApplicantReadiness] = useState({state:'IDLE'});
   const [applicantReadinessRefresh, setApplicantReadinessRefresh] = useState(0);
   useEffect(()=>{
@@ -3943,49 +3949,131 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    * @description Prepare a reviewer-authored, role-scoped screening record, never
    * an independent verification or automatically completed interview.
    */
-  const generateScreeningReport = () => {
+  const generateScreeningReport = async () => {
     const candidate=hiringCommand.item;
     const role=hiringApprovedRoles.find(row=>row.id===candidate?.requisition_id);
     const notes=String(hiringForm.reason||'').trim();
     const source=String(hiringForm.screening_source||'').trim();
+    const scope=tenantScopeKey;
+    const branding=activeTenant?.branding;
+    const tenantName=activeTenant?.name || activeTenant?.companyName || activeTenant?.legalName;
     if(hiringCommand.kind!=='candidateTransition' || candidate?.stage!=='SCREENING'
-       || hiringForm.target_stage!=='INTERVIEW' || hiringCommand.scopeKey!==tenantScopeKey
-       || !role || !principalId || !source || notes.length<60
-       || ['UPLOADING','VERIFYING','VERIFIED'].includes(candidateEvidenceState.status)){
-      setHiringCommandState({status:'INPUT_INVALID',detail:'An approved role, reviewed source and at least 60 characters of screening findings are required.'});
+       || hiringForm.target_stage!=='INTERVIEW' || hiringCommand.scopeKey!==scope
+       || !scope || !tenantId || !role || !principalId || !source || notes.length<60
+       || ['UPLOADING','VERIFYING','VERIFIED','UNCERTAIN'].includes(candidateEvidenceState.status)
+       || candidateEvidenceOperationRef.current || screeningGenerationRef.current){
+      setHiringCommandState({status:'INPUT_INVALID',detail:'An approved role, reviewed source and at least 60 characters of screening findings are required. Resolve any pending evidence operation first.'});
       return;
     }
+    const operation=Symbol('screening-report');
+    screeningGenerationRef.current=operation;
+    const stillCurrent=()=>{
+      const draft=screeningDraftRef.current;
+      return screeningGenerationRef.current===operation && tenantScopeKeyRef.current===scope
+        && draft?.showHiringCommand && draft.tenantScopeKey===scope
+        && draft.hiringCommand===hiringCommand && draft.hiringForm===hiringForm
+        && draft.branding===branding && draft.tenantName===tenantName
+        && !candidateEvidenceOperationRef.current;
+    };
+    setHiringCommandState({status:'REPORT_PREPARING',detail:'Retrieving authorized candidate, reviewer and tenant document identity.'});
     try{
+      if(typeof tenantName!=='string' || !tenantName.trim() || (branding && branding.tenantId!==tenantId))
+        throw new Error('HR_SCREENING_TENANT_BRANDING_INVALID');
+      const identity=await hrService.getHiringScreeningIdentity(candidate.candidate_id,tenantId);
+      if(!stillCurrent())return;
+      if(identity.requisition_id!==candidate.requisition_id || identity.reviewer_principal_id!==principalId
+        || identity.reviewer_capacity!==currentCapacity)throw new Error('HR_SCREENING_IDENTITY_SCOPE_MISMATCH');
+      let logo=null;
+      if(branding?.logo){
+        const blob=await fetchAuthenticatedTenantBrandingAsset(branding.logo);
+        if(!stillCurrent())return;
+        const bytes=new Uint8Array(await blob.arrayBuffer());
+        if(sha3_512(bytes)!==branding.logo.contentFingerprint)throw new Error('HR_SCREENING_LOGO_DIGEST_MISMATCH');
+        logo={bytes,format:({'image/png':'PNG','image/jpeg':'JPEG','image/webp':'WEBP'})[blob.type]};
+        if(!logo.format)throw new Error('HR_SCREENING_LOGO_FORMAT_UNSUPPORTED');
+      }
+      if(!stillCurrent())return;
       const pdf=new jsPDF({unit:'pt',format:'a4'});
-      pdf.setFont('helvetica','bold');pdf.setFontSize(15);
-      pdf.text('WILSY OS | Screening assessment',40,50);
-      pdf.setFont('helvetica','normal');pdf.setFontSize(10);
-      const fields=[
-        'Record: reviewer-authored screening assessment',
-        'Candidate: '+candidate.candidate_id,
-        'Requisition: '+candidate.requisition_id,
-        'Role: '+(role.title||'Approved role'),
-        'Reviewer principal: '+principalId,
-        'Recorded at: '+new Date().toISOString(),
-        'Materials reviewed: '+source,
-        'Screening findings:',
-        ...pdf.splitTextToSize(notes,510),
-        '',
-        'These are reviewer observations, not independently verified candidate facts.',
-      ];
-      let y=78;
-      for(const field of fields){
-        for(const line of pdf.splitTextToSize(field,510)){
-          if(y>775){pdf.addPage();y=40;}
-          pdf.text(line,40,y);y+=15;
+      const width=pdf.internal.pageSize.getWidth(), height=pdf.internal.pageSize.getHeight();
+      const margin=42, contentWidth=width-2*margin;
+      const primary=/^#[0-9a-f]{6}$/i.test(branding?.primaryColor||'')?branding.primaryColor:'#173451';
+      const ink='#173451', muted='#405a73';
+      const reportId='SCR-'+globalThis.crypto.randomUUID();
+      const recordedAt=new Date().toISOString();
+      const displayDate=new Intl.DateTimeFormat('en-GB',{dateStyle:'long',timeStyle:'short',timeZone:'UTC'}).format(new Date(recordedAt))+' UTC';
+      const candidateName=identity.candidate_given_name+' '+identity.candidate_family_name;
+      const reviewerCapacity=({'tenant_hr_manager':'HR Manager','tenant_hr_director':'HR Director'})[identity.reviewer_capacity]||identity.reviewer_capacity;
+      pdf.setProperties({title:'Screening assessment',subject:'Confidential recruitment record',author:tenantName});
+      const paintHeader=()=>{
+        pdf.setFillColor(primary);pdf.rect(0,0,width,6,'F');
+        let titleX=margin;
+        if(logo){
+          const dimensions=pdf.getImageProperties(logo.bytes);
+          const scale=Math.min(86/dimensions.width,42/dimensions.height);
+          pdf.addImage(logo.bytes,logo.format,margin,23,dimensions.width*scale,dimensions.height*scale);
+          titleX=margin+100;
         }
+        pdf.setTextColor(ink);pdf.setFont('helvetica','bold');pdf.setFontSize(13);
+        pdf.text(pdf.splitTextToSize(tenantName,width-titleX-margin),titleX,32);
+        pdf.setFont('helvetica','normal');pdf.setFontSize(9);pdf.setTextColor(muted);
+        pdf.text('People & recruitment  |  Confidential',titleX,68);
+        pdf.setDrawColor('#c9d7e5');pdf.line(margin,79,width-margin,79);
+      };
+      let y=104;
+      paintHeader();
+      const ensureSpace=(needed)=>{
+        if(y+needed>height-70){pdf.addPage();paintHeader();y=104;}
+      };
+      const lines=(value,size=10.5,color=ink,bold=false)=>{
+        pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);
+        const wrapped=pdf.splitTextToSize(String(value),contentWidth);
+        for(const line of wrapped){
+          ensureSpace(16);
+          pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(size);pdf.setTextColor(color);
+          pdf.text(line,margin,y);y+=16;
+        }
+      };
+      const section=(title)=>{
+        ensureSpace(48);y+=8;
+        pdf.setFillColor('#edf3fa');pdf.rect(margin,y-12,contentWidth,22,'F');
+        pdf.setFont('helvetica','bold');pdf.setFontSize(11);pdf.setTextColor(ink);
+        pdf.text(title,margin+8,y+2);y+=26;
+      };
+      lines('Screening assessment',21,ink,true);y+=9;
+      lines('Reviewer-authored record • Recommendation pending EOS stage decision',9,muted);y+=5;
+      section('01  Candidate and assessment details');
+      lines('Candidate: '+candidateName);
+      lines('Position: '+role.title);
+      lines('Reviewer: '+identity.reviewer_display_name+' | '+reviewerCapacity);
+      lines('Assessment date: '+displayDate);
+      lines('Materials reviewed: '+source);
+      section('02  Screening findings');
+      for(const paragraph of notes.split(/\n\s*\n/)){lines(paragraph);y+=7;}
+      section('03  Recommendation and governance');
+      lines('Proposed next step: structured interview. This is not final selection, an offer or employment admission.');
+      lines('Reviewer observations are not independently verified candidate facts. EOS verifies document custody, authorization and the stage decision separately.',10,muted);
+      section('04  Source references');
+      lines('Application: '+candidate.candidate_id,9,muted);
+      lines('Requisition: '+candidate.requisition_id,9,muted);
+      lines('Reviewer principal: '+identity.reviewer_principal_id,9,muted);
+      lines('Document: '+reportId+' | Format version 1',9,muted);
+      const pages=pdf.getNumberOfPages();
+      for(let page=1;page<=pages;page++){
+        pdf.setPage(page);pdf.setDrawColor('#c9d7e5');pdf.line(margin,height-50,width-margin,height-50);
+        pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(muted);
+        pdf.text('Confidential | '+reportId,margin,height-34);
+        pdf.text('WILSY OS | '+page+' / '+pages,width-margin,height-20,{align:'right'});
       }
       const file=new File([pdf.output('blob')],'wilsy-screening-assessment.pdf',{type:'application/pdf'});
+      if(!stillCurrent())return;
       selectCandidateEvidenceFile({target:{files:[file],value:''}});
       setHiringForm(previous=>({...previous,screening_report_reason:notes,screening_report_source:source}));
-      setHiringCommandState({status:'IDLE',detail:'Assessment prepared. Upload and verify the generated PDF with EOS before moving the candidate.'});
-    }catch{
-      setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Screening report creation failed; no evidence or stage was recorded.'});
+      setHiringCommandState({status:'IDLE',detail:'Named assessment prepared. Preview the PDF, then upload and verify with EOS before moving the candidate.'});
+    }catch(error){
+      if(stillCurrent())setHiringCommandState({status:'SOURCE_UNAVAILABLE',detail:'Assessment could not be prepared from authorized identity or branding sources. Verify source availability and retry; no document or stage was recorded.'});
+    }finally{
+      if(screeningGenerationRef.current===operation)screeningGenerationRef.current=null;
+      if(tenantScopeKeyRef.current===scope)setHiringCommandState(previous=>previous.status==='REPORT_PREPARING'?{status:'IDLE',detail:''}:previous);
     }
   };
 
@@ -8103,7 +8191,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         </select>
                       </label>
                       <button type="button" onClick={generateScreeningReport}
-                        disabled={!hiringForm.screening_source || String(hiringForm.reason||'').trim().length<60 || candidateEvidenceState.status==='VERIFIED'}
+                        disabled={hiringCommandState.status==='REPORT_PREPARING' || !hiringForm.screening_source || String(hiringForm.reason||'').trim().length<60 || ['UPLOADING','VERIFYING','VERIFIED','UNCERTAIN'].includes(candidateEvidenceState.status)}
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
                       <small className="screeningReportNotice">Reviewer-authored record only. EOS still verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
@@ -8380,7 +8468,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.73.4-VERIFIED-PDF-VIEW
+ * VERSION: v4.73.5-SOURCE-BOUND-SCREENING-REPORT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
