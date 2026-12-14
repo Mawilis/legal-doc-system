@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT
+ * VERSION: v1.10.0-MANUAL-REFRESH-READBACK-CERT
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -11,7 +11,8 @@
  * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT verifies exact source-integrity recovery guidance and no false active-session claim.
+ * CHANGELOG: v1.10.0-MANUAL-REFRESH-READBACK-CERT verifies pending, validated readback, failure and independence from practice readiness for both refresh controls.
+ * HISTORICAL CHANGELOG: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT verifies exact source-integrity recovery guidance and no false active-session claim.
  * HISTORICAL CHANGELOG: v1.9.0-COMPACT-PRACTICE-UI-CERT verifies sentence-case runtime labels, equal minimum control heights, restored default and collapsed secondary evidence while retaining independent EOS denial and lifecycle assertions.
  * HISTORICAL CHANGELOG: v1.8.0-PLATFORM-GIT-UI-CERT verifies exact local/public Git observation and focused practice surface without claiming execution authority.
  * HISTORICAL CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE proves non-HR selection through the platform endpoint.
@@ -179,6 +180,42 @@ describe('Founder HQ HR practice company',()=>{
     expect(await screen.findByText(/State: RUNNING/)).toBeInTheDocument();
   });
 
+  it('shows manual company refresh pending, verified readback and failure independently of runtime status',async()=>{
+    render(<FounderHrEngineeringTests allComponents area="practice"/>);
+    await screen.findByText('Test company: Stopped');
+    let resolveRead;
+    api.get.mockImplementationOnce(()=>new Promise(resolve=>{resolveRead=resolve;}));
+    fireEvent.click(screen.getByRole('button',{name:'Refresh company'}));
+    expect(screen.getByRole('button',{name:'Refreshing company…'})).toBeDisabled();
+    expect(screen.getByText('Reading company state…')).toBeVisible();
+    resolveRead({data:{status:'FAILED',failure_code:'HR_STORAGE_STOPPED',production_certified:false}});
+    expect(await screen.findByText('Company state refreshed')).toBeVisible();
+    expect(screen.getByText('Test company: Failed')).toBeVisible();
+    api.get.mockRejectedValueOnce({response:{status:503}});
+    fireEvent.click(screen.getByRole('button',{name:'Refresh company'}));
+    expect(await screen.findByText('Refresh failed')).toBeVisible();
+    expect(screen.queryByText('Company state refreshed')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('shows source refresh pending and only confirms a verified evidence response',async()=>{
+    render(<FounderHrEngineeringTests/>);
+    fireEvent.click(screen.getByText('Automated HR source and browser checks'));
+    await waitFor(()=>expect(screen.getByRole('button',{name:'Run HR practice checks'})).toBeEnabled());
+    let resolveRead;
+    api.get.mockImplementationOnce(()=>new Promise(resolve=>{resolveRead=resolve;}));
+    fireEvent.click(screen.getByRole('button',{name:'Refresh tests'}));
+    expect(screen.getByRole('button',{name:'Refreshing tests…'})).toBeDisabled();
+    expect(screen.getByText('Reading test evidence…')).toBeVisible();
+    resolveRead(response());
+    expect(await screen.findByText('Test evidence refreshed')).toBeVisible();
+    api.get.mockResolvedValueOnce({data:{production_certified:true}});
+    fireEvent.click(screen.getByRole('button',{name:'Refresh tests'}));
+    expect(await screen.findByText('Refresh failed')).toBeVisible();
+    expect(screen.queryByText('Test evidence refreshed')).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('keeps the restored environment action-first and secondary evidence collapsed',async()=>{
     render(<FounderHrEngineeringTests allComponents area="practice"/>);
     const status=await screen.findByText('Test company: Stopped');
@@ -288,7 +325,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT
+ * VERSION: v1.10.0-MANUAL-REFRESH-READBACK-CERT
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
