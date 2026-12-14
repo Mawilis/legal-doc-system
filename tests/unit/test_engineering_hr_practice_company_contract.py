@@ -1,13 +1,14 @@
 """WILSY HR test business — Founder-in-HQ isolated application contract.
 
 TITLE: WILSY Engineering HR Practice Company Source Acceptance
-VERSION: v1.2.0-EXACT-LOOPBACK-RESTORED-PREFLIGHT-CERT
+VERSION: v1.2.1-NO-REFERRER-HANDOFF-CERT
 AUTHORITY: Static cross-surface contract, not business lifecycle certification.
 EPITOME: Verify actual People UI stays in Founder HQ but executes only against
     an independently authenticated and disposable HR-entitled test company.
 ABSOLUTE CANONICAL PATH: tests/unit/test_engineering_hr_practice_company_contract.py
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.2.0-EXACT-LOOPBACK-RESTORED-PREFLIGHT-CERT verifies both exact loopback parents, CSP, canonical authenticated hiring reads and tenant-bound restored evidence.
+CHANGELOG: v1.2.1-NO-REFERRER-HANDOFF-CERT checks the exact-origin readiness protocol against the actual no-referrer iframe contract.
+HISTORICAL CHANGELOG: v1.2.0-EXACT-LOOPBACK-RESTORED-PREFLIGHT-CERT verifies both exact loopback parents, CSP, canonical authenticated hiring reads and tenant-bound restored evidence.
 HISTORICAL CHANGELOG: v1.1.0-HQ-DISTINCT-DESTINATION-AND-TRANSPORT
 COMPLIANCE: POPIA section 19, WCAG 2.2 AA.
 SECURITY: No app execution or production credentials; source paths only.
@@ -61,12 +62,14 @@ def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert "const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'" in RUNNER
     assert "const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE" in RUNNER
     assert "const isolatedHrPracticeBootstrap" in RUNNER
-    assert "event.origin!==parentOrigin" in RUNNER
+    assert "!allowedParentOrigins.includes(event.origin)" in RUNNER
     assert "event.source!==window.parent" in RUNNER
-    assert "new URL(document.referrer).origin" in RUNNER
-    assert "['http://localhost:5173','http://127.0.0.1:5173'].includes(parentOrigin)" in RUNNER
+    assert "document.referrer" not in RUNNER
+    assert "var allowedParentOrigins=['http://localhost:5173','http://127.0.0.1:5173']" in RUNNER
+    assert "allowedParentOrigins.forEach" in RUNNER
+    assert 'referrerPolicy="no-referrer"' in HQ
     assert "frame-ancestors http://localhost:5173 http://127.0.0.1:5173" in RUNNER
-    assert "postMessage({type:'WILSY_HR_PRACTICE_READY'},parentOrigin)" in RUNNER
+    assert "postMessage({type:'WILSY_HR_PRACTICE_READY'},origin)" in RUNNER
     assert "/api/hr/hiring/requisitions" not in RUNNER
     assert "['REQUISITIONS', '/api/hr/headcount-requisitions']" in RUNNER
     assert "['CANDIDATES', '/api/hr/hiring/candidates?limit=50&offset=0']" in RUNNER
@@ -105,7 +108,7 @@ def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
 
 
 # ARTIFACT: tests/unit/test_engineering_hr_practice_company_contract.py
-# VERSION: v1.2.0-EXACT-LOOPBACK-RESTORED-PREFLIGHT-CERT
+# VERSION: v1.2.1-NO-REFERRER-HANDOFF-CERT
 # AUTHORITY BOUNDARY: No business admission or release status.
 # TENANT POSTURE: Synthetic UUID-scoped HR company.
 # FAIL-CLOSED POSTURE: Missing source control fails the test.
