@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS
- * CHANGELOG: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS removes nested Engineering framing, simplifies navigation and separates source-attested platform-build assignments from other project work without inferring department ownership.
+ * VERSION: v4.66.0-EXACT-DEPARTMENT-WORK-FILTER
+ * CHANGELOG: v4.66.0-EXACT-DEPARTMENT-WORK-FILTER filters current admitted assigned work by selected canonical department ID independently of work purpose, retaining unverified and other department work separately.
+ * HISTORICAL CHANGELOG: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS removes nested Engineering framing, simplifies navigation and separates source-attested platform-build assignments from other project work without inferring department ownership.
  * HISTORICAL CHANGELOG: v4.64.0-LAZY-ENGINEERING-WORK-AREAS mounts project and local engineering sources only after explicit navigation, preserves mounted tools within the current authenticated scope and removes eager startup requests from the work landing.
  * HISTORICAL CHANGELOG: v4.63.0-PLATFORM-GIT-ENTRY supplies exact authenticated Git observation context and stable local-tool navigation controls.
  * HISTORICAL CHANGELOG: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE adds URL-restorable focused work areas, compact source-owned assigned rows, semantic statuses and accurate source handoffs; mounted practice and project editors survive area switches.
@@ -1478,7 +1479,13 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;
   const assignedProjectWork = (currentVerifiedWork?.items || []).filter(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser?.id);
   const platformBuildWork = assignedProjectWork.filter(item=>item.audience==='PLATFORM_BUILD'&&typeof item.audience_evidence_ref==='string'&&item.audience_evidence_ref.trim().length>0&&Number.isInteger(item.audience_source_revision)&&item.audience_source_revision>0);
-  const otherProjectWork = assignedProjectWork.filter(item=>!platformBuildWork.includes(item));
+  // Department selection uses exact EOS department IDs, not task titles or purpose.
+  const projectWorkDepartments = [...new Map(assignedProjectWork.filter(item=>item.project_department).map(item=>[item.project_department.department_id,item.project_department])).values()].sort((a,b)=>a.name.localeCompare(b.name)||a.department_id.localeCompare(b.department_id));
+  const [engineeringDepartmentId,setEngineeringDepartmentId] = useState('');
+  const currentEngineeringDepartment = projectWorkDepartments.find(item=>item.department_id===engineeringDepartmentId);
+  const engineeringDepartmentWork = currentEngineeringDepartment ? assignedProjectWork.filter(item=>item.project_department?.department_id===currentEngineeringDepartment.department_id) : [];
+  const otherProjectWork = assignedProjectWork.filter(item=>!engineeringDepartmentWork.includes(item));
+  useEffect(()=>{setEngineeringDepartmentId('');},[workScope]);
   const currentFounderHeadcountSummary = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
     ? founderHeadcountSummary : null;
   const currentFounderHeadcountState = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
@@ -2096,8 +2103,15 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   </div>
                   {currentVerifiedWork?.sources_included.includes('PROJECTS') ? (
                     <div style={{display:'grid',gap:0}}>
-                      <p style={{fontSize:12,margin:'0 0 5px'}}>Verified platform-build assignments ({platformBuildWork.length}). Department ownership is not established by this classification.</p>
-                      {platformBuildWork.slice(0,8).map(item=>
+                      <p style={{fontSize:12,margin:'0 0 5px'}}>Select a source-verified department to view its assigned work. Platform-build purpose remains independent.</p>
+                      <label style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',fontSize:13}}>Department
+                        <select aria-label="Engineering work department" value={currentEngineeringDepartment?.department_id||''} onChange={event=>setEngineeringDepartmentId(event.target.value)} style={{minHeight:36,border:'1px solid #94a3b8',borderRadius:6,padding:'6px 10px',color:'#142b49',background:'#fff'}}>
+                          <option value="">Select department</option>
+                          {projectWorkDepartments.map(dept=><option key={dept.department_id} value={dept.department_id}>{dept.name}{projectWorkDepartments.filter(other=>other.name===dept.name).length>1?' · '+dept.department_id.slice(-8):''}</option>)}
+                        </select>
+                      </label>
+                      {currentEngineeringDepartment&&<p style={{fontSize:12,margin:0}}>{currentEngineeringDepartment.name} · {engineeringDepartmentWork.length} assigned · {engineeringDepartmentWork.filter(item=>platformBuildWork.includes(item)).length} platform-build</p>}
+                      {engineeringDepartmentWork.slice(0,8).map(item=>
                         <button type="button" key={item.source_key} onClick={()=>openGovernedWork(item)} data-engineering-work-row="true"
                           aria-label={'Open assigned project task '+item.title}
                           style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,textAlign:'left'}}>
@@ -2109,11 +2123,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                             {item.status?item.status.replaceAll('_',' ').toLowerCase().replace(/^./,value=>value.toUpperCase()):'Open source'}
                           </span>
                         </button>)}
-                      {platformBuildWork.length===0 && <p style={{fontSize:13,margin:0}}>No verified platform-build assignments in this source.</p>}
-                      {platformBuildWork.length>8&&<button type="button" onClick={()=>openMyWork()}>View remaining assigned work</button>}
+                      {projectWorkDepartments.length===0 && <p style={{fontSize:13,margin:0}}>No verified department assignments in this source. Review unclassified Projects work below.</p>}
+                      {engineeringDepartmentWork.length>8&&<button type="button" onClick={()=>openMyWork()}>View remaining assigned work</button>}
                       {otherProjectWork.length>0&&<details style={{marginTop:8}}><summary style={{fontSize:13,cursor:'pointer'}}>Other Projects assignments ({otherProjectWork.length})</summary>
-                        <p style={{fontSize:12,margin:'4px 0'}}>Operating or unclassified work is not counted as platform-build work.</p>
-                        {otherProjectWork.slice(0,8).map(item=><button type="button" key={item.source_key} data-engineering-work-row="true" onClick={()=>openGovernedWork(item)} style={{display:'flex',justifyContent:'space-between',gap:8,textAlign:'left'}}><strong>{item.title}</strong><span>{item.audience==='OPERATING'?'Operating':'Classification unverified'}</span></button>)}
+                        <p style={{fontSize:12,margin:'4px 0'}}>Other departments and tasks without verified department evidence.</p>
+                        {otherProjectWork.slice(0,8).map(item=><button type="button" key={item.source_key} data-engineering-work-row="true" onClick={()=>openGovernedWork(item)} style={{display:'flex',justifyContent:'space-between',gap:8,textAlign:'left'}}><strong>{item.title}</strong><span>{item.project_department?.name||'Department unverified'} · {platformBuildWork.includes(item)?'Platform build':item.audience==='OPERATING'?'Operating':'Purpose unclassified'}</span></button>)}
                         <button type="button" onClick={()=>openMyWork()}>Open full work queue</button>
                       </details>}
                     </div>
@@ -2844,7 +2858,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS
+ * VERSION: v4.66.0-EXACT-DEPARTMENT-WORK-FILTER
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
