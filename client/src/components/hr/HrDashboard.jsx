@@ -18,7 +18,8 @@
  * TITLE: WILSY OS Authenticated HR Workspace Projection
  * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH enforces horizontal 54px screening decision choices and native radio geometry against inherited form styles.
  * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH guarantees 6px label-to-file and 10px action separation within the shared screening evidence disclosure without changing custody or authorization.
- * VERSION: v4.73.1-EVIDENCE-FAILURE-RED-HEADING
+ * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
+ * VERSION: v4.73.2-SCREENING-REPORT-TYPOGRAPHY
  * CERTIFICATION / UPDATE DATE: 2026-12-14
  * CHANGELOG: v4.73.1-EVIDENCE-FAILURE-RED-HEADING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
@@ -7883,6 +7884,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           .wilsyScreeningDecision .screeningChoices label[data-selected=true]{outline:2px solid #1d4ed8}
           .wilsyScreeningDecision .screeningChoices span{display:block!important;flex:0 1 auto!important;min-width:0!important;color:#173451!important;-webkit-text-fill-color:#173451!important;font-size:12px!important;line-height:1.3!important;text-align:left!important}.wilsyScreeningDecision .screeningChoices label:focus-within{outline:2px solid #2563eb;outline-offset:2px}
           .wilsyScreeningDecision .screeningOutcomes>p,.wilsyScreeningDecision .screeningEvidence p{font-size:12px;color:#526781!important;-webkit-text-fill-color:#526781!important;line-height:1.45}
+          .wilsyScreeningDecision .screeningReportPanel > .screeningReportTitle{color:#183451!important;-webkit-text-fill-color:#183451!important;font-size:14px!important;font-weight:700!important;line-height:1.4!important;text-transform:none!important;letter-spacing:normal!important;opacity:1!important}
+          .wilsyScreeningDecision .screeningReportPanel > .screeningReportNotice{color:#405a73!important;-webkit-text-fill-color:#405a73!important;font-size:12px!important;font-weight:400!important;line-height:1.5!important;text-transform:none!important;letter-spacing:normal!important;opacity:1!important}
           .wilsyScreeningDecision .screeningEvidence{display:grid;gap:7px;padding:10px 12px;border:1px solid #d7e3ef;border-radius:8px;background:#f8fafc}
           .wilsyScreeningDecision .screeningEvidenceHeading{display:flex;justify-content:space-between;gap:8px;align-items:center}
           .wilsyScreeningDecision .screeningEvidenceHeading strong{color:#173451!important;-webkit-text-fill-color:#173451!important}
@@ -8054,8 +8057,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       }}/>
                   </label>}
                   {hiringCommand.item?.stage==='SCREENING' && hiringForm.target_stage==='INTERVIEW' &&
-                    <div className="md:col-span-2" style={{display:'grid',gap:8,padding:'11px 13px',border:'1px solid #bfd1e5',borderRadius:8,background:'#f7fbff'}}>
-                      <strong style={{color:'#183451'}}>Create screening report in WILSY</strong>
+                    <div className="screeningReportPanel md:col-span-2" style={{display:'grid',gap:8,padding:'11px 13px',border:'1px solid #bfd1e5',borderRadius:8,background:'#f7fbff'}}>
+                      <strong className="screeningReportTitle">Create screening report in WILSY</strong>
                       <p style={{fontSize:13,color:'#405a73'}}>No need to upload the CV again. Select the source you reviewed and write the role-related findings above; WILSY can prepare the screening assessment PDF for verified custody.</p>
                       <label style={{fontSize:13,color:'#183451',display:'grid',gap:5}}>Material reviewed
                         <select value={hiringForm.screening_source||''}
@@ -8078,7 +8081,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <button type="button" onClick={generateScreeningReport}
                         disabled={!hiringForm.screening_source || String(hiringForm.reason||'').trim().length<60 || candidateEvidenceState.status==='VERIFIED'}
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
-                      <small style={{color:'#405a73'}}>Reviewer-authored record only. EOS still verifies document custody, authorization and the stage decision separately.</small>
+                      <small className="screeningReportNotice">Reviewer-authored record only. EOS still verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
                   <details data-wilsy-evidence-disclosure className="screeningEvidence md:col-span-2" open={Boolean(String(hiringForm.reason||'').trim()) || Boolean(candidateEvidenceState.file) || candidateEvidenceState.status==='VERIFIED' ? true : undefined}>
                     <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Supporting evidence · <span data-evidence-status={candidateEvidenceState.status} style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>{evidencePresentation(candidateEvidenceState.status).label}</span></summary>
@@ -8348,7 +8351,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.73.1-EVIDENCE-FAILURE-RED-HEADING
+ * VERSION: v4.73.2-SCREENING-REPORT-TYPOGRAPHY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
