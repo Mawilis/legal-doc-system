@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.3.0-FOCUSED-ENGINEERING-BROWSER-CERT
+ * VERSION: v1.4.0-COMPACT-CANVAS-CONTRAST-CERT
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
  *   tenant, while source-owned delivery stays accessible and readable.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Canonical L8-8M EOS/Playwright browser fixture,
  *   Headquarters Engineering view and tenant authorization.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.3.0-FOCUSED-ENGINEERING-BROWSER-CERT checks actual focused workspace navigation, refresh persistence, platform-only deep-link denial and absence of local runner requests in paying tenants on desktop and mobile.
+ * CHANGELOG: v1.4.0-COMPACT-CANVAS-CONTRAST-CERT measures both visible workspace and assigned-work headings instead of the intentionally removed static paragraph; checks absence of nested framing.
+ * HISTORICAL CHANGELOG: v1.3.0-FOCUSED-ENGINEERING-BROWSER-CERT checks actual focused workspace navigation, refresh persistence, platform-only deep-link denial and absence of local runner requests in paying tenants on desktop and mobile.
  * HISTORICAL CHANGELOG: v1.2.1-HR-BROWSER-REGEX-CORRECTION tests the real People app in separate authenticated HR Manager and HR Director sessions from the disposable company, retaining a no-business-writes boundary. Screen availability alone does not certify the hire-to-exit lifecycle.
  * CHANGELOG: v1.1.1-HR-BUSINESS-WRITE-BOUNDARY excludes unrelated telemetry transport from the no-HR-business-write assertion while still rejecting HR/employee and workforce command writes during read-only route inspection.
  * CHANGELOG: v1.1.0-ENGINEERING-HR-ROUTE-SMOKE certifies today's source-backed Engineering task-first labels and reads actual synthetic Hiring, Offers and Onboarding browser routes without business writes; module page presence is not a hire-to-exit lifecycle pass.
@@ -87,7 +88,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
       const contrast = await desk.evaluate(root => {
         const title = root.querySelector('h1');
-        const description = root.querySelector('header p');
+        const description = root.querySelector('#engineering-area-work h2');
         if (!title || !description) throw new Error('ENGINEERING_READABLE_TEXT_REQUIRED');
         const parse = css => {
           const value = css.match(/[0-9.]+/g)?.slice(0, 3).map(Number);
@@ -108,6 +109,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         ));
       });
       expect(contrast).toHaveLength(2);
+      await expect(desk.locator('header p')).toHaveCount(0);
+      expect(await desk.evaluate(root=>Boolean(root.closest('.hq-subworkspace')))).toBe(false);
       expect(contrast.every(value => value >= 4.5)).toBe(true);
       expect(writes.filter(value => value.startsWith('/api/engineering/'))).toEqual([]);
       expect(internalReads).toEqual([]);
@@ -212,7 +215,7 @@ for (const [actorKey, roleLabel] of [
 }
 
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.3.0-FOCUSED-ENGINEERING-BROWSER-CERT
+// VERSION: v1.4.0-COMPACT-CANVAS-CONTRAST-CERT
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails
