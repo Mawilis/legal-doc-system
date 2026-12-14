@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS tenant Engineering project source acceptance
- * VERSION: v1.0.0-TENANT-ENGINEERING-SOURCE-CERT
+ * VERSION: v1.1.0-DIRECT-PROJECT-TOOLS-CERT
  * AUTHORITY: Client regression tests only.
  * EPITOME: Prove exact scope, source-backed work creation, retry and denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/TenantEngineeringWork.test.jsx
  * COLLABORATION / OWNERSHIP: Engineering and canonical Projects UI integration.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.0.0-TENANT-ENGINEERING-SOURCE-CERT verifies owner intake, foreign-source denial and participant read-only access.
+ * CHANGELOG: v1.1.0-DIRECT-PROJECT-TOOLS-CERT checks project source filtering, direct repository entry and protection of unfinished task edits.
+ * HISTORICAL CHANGELOG: v1.0.0-TENANT-ENGINEERING-SOURCE-CERT verifies owner intake, foreign-source denial and participant read-only access.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Mocked synthetic actors and transport only.
  * TENANT BOUNDARY: No real tenant data.
@@ -48,6 +49,22 @@ async function fill(){
 }
 describe('tenant Engineering source work',()=>{
   beforeEach(()=>{vi.resetAllMocks();saved=false;});
+  it('keeps unfinished task edits intact and opens the canonical repository view after cancel',async()=>{
+    mockOwner();
+    const original=api.get.getMockImplementation();
+    api.get.mockImplementation(path=>path.endsWith('/engineering-catalogue')?
+      Promise.resolve(envelope('WILSY-PROJECT-ENGINEERING-CATALOGUE/V1',{project_id:projectId,catalogue_revision:0,items:[]})):original(path));
+    render(<TenantEngineeringWork tenantId={tenant} principalId={principal} owner/>);
+    await fill();
+    expect(screen.getByRole('button',{name:'Repositories & CI'})).toBeDisabled();
+    expect(screen.getByRole('combobox',{name:'Engineering project'})).toBeDisabled();
+    fireEvent.click(screen.getByRole('button',{name:'Cancel',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:'Repositories & CI'}));
+    expect(await screen.findByRole('heading',{name:'Repositories & CI'})).toBeTruthy();
+    expect(await screen.findByRole('button',{name:'Add repository'})).toBeTruthy();
+    expect(api.get.mock.calls.some(([path])=>path==='/projects/'+projectId+'/engineering-catalogue')).toBe(true);
+    expect(api.post).not.toHaveBeenCalled();
+  });
   it('creates a project-native engineering task and requires independent readback',async()=>{
     mockOwner();
     api.post.mockImplementation(()=>{saved=true;return Promise.resolve(envelope('WILSY-PROJECT-TASK-RESULT/V1',{project_id:projectId,task}));});
@@ -95,7 +112,7 @@ describe('tenant Engineering source work',()=>{
   });
 });
 /* ARTIFACT: client/src/__tests__/components/TenantEngineeringWork.test.jsx
- * VERSION: v1.0.0-TENANT-ENGINEERING-SOURCE-CERT
+ * VERSION: v1.1.0-DIRECT-PROJECT-TOOLS-CERT
  * AUTHORITY BOUNDARY: Mock API only.
  * TENANT POSTURE: Synthetic exact tenant and principal.
  * FAIL-CLOSED POSTURE: Foreign records and unverified receipts do not pass.

@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering catalogue UI certificate
- * VERSION: v1.1.0-GITHUB-OBSERVATION-UI-CERT
+ * VERSION: v1.2.0-REPOSITORY-VIEW-CERT
  * AUTHORITY: Mocked client transport only.
  * EPITOME: Verify immutable source readback, exact scope and denied mutation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/EngineeringCatalogue.test.jsx
  * COLLABORATION / OWNERSHIP: EOS Engineering catalogue and Projects.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.1.0-GITHUB-OBSERVATION-UI-CERT checks scoped provider observations and explicit enrollment denial without execution controls.
+ * CHANGELOG: v1.2.0-REPOSITORY-VIEW-CERT checks repository-only source projection, fixed asset category and draft navigation boundary.
+ * HISTORICAL CHANGELOG: v1.1.0-GITHUB-OBSERVATION-UI-CERT checks scoped provider observations and explicit enrollment denial without execution controls.
  * HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-CATALOGUE-UI-CERT verifies catalogue definition save and replay.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic records only.
@@ -45,6 +46,21 @@ async function fill(){
 }
 describe('Engineering catalogue',()=>{
   beforeEach(()=>{vi.resetAllMocks();saved=false;readable=true;});
+  it('uses the same catalogue source but displays only repositories in the Git view',async()=>{
+    const repo={...record,record_id:'ecr-'+'d'.repeat(48),kind:'REPOSITORY',name:'Plant repository',reference:'https://github.com/acme/plant'};
+    api.get.mockResolvedValue(catalogue([record,repo]));
+    const onBlocked=vi.fn();
+    render(<EngineeringCatalogue {...{tenantId,principalId,projectId}} owner allowed repositoryOnly onBlocked={onBlocked}/>);
+    expect(await screen.findByText(/Plant repository · Repository/)).toBeTruthy();
+    expect(screen.queryByText(/Production line/)).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Add repository'}));
+    expect(screen.getByLabelText('Asset category')).toHaveValue('REPOSITORY');
+    expect(screen.getByLabelText('Asset category')).toBeDisabled();
+    await waitFor(()=>expect(onBlocked).toHaveBeenLastCalledWith(true));
+    fireEvent.click(screen.getByRole('button',{name:'Cancel catalogue edit'}));
+    await waitFor(()=>expect(onBlocked).toHaveBeenLastCalledWith(false));
+    expect(api.post).not.toHaveBeenCalled();
+  });
   it('records and independently reads the exact immutable revision',async()=>{
     mockReads();api.post.mockImplementation(()=>{saved=true;return Promise.resolve(result);});
     render(<EngineeringCatalogue {...{tenantId,principalId,projectId}} owner allowed/>);
@@ -107,7 +123,7 @@ describe('Engineering catalogue',()=>{
   });
 });
 /* ARTIFACT: client/src/__tests__/components/EngineeringCatalogue.test.jsx
- * VERSION: v1.1.0-GITHUB-OBSERVATION-UI-CERT
+ * VERSION: v1.2.0-REPOSITORY-VIEW-CERT
  * AUTHORITY BOUNDARY: Mock source only.
  * TENANT POSTURE: Synthetic tenant/project/principal.
  * FAIL-CLOSED POSTURE: Foreign or unreadable source never passes.

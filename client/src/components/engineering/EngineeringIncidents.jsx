@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Engineering incident response workspace
- * VERSION: v1.1.0-INCIDENT-REJECTION-RECOVERY
+ * VERSION: v1.2.0-INCIDENT-EDIT-BOUNDARY
  * AUTHORITY: Current EOS Project IAM and independent source review.
  * EPITOME: Report, triage, link remediation and review incident resolution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/EngineeringIncidents.jsx
  * COLLABORATION / OWNERSHIP: Tenant Engineering and canonical Projects.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.1.0-INCIDENT-REJECTION-RECOVERY distinguishes explicit source denial from uncertain mutation and enables correcting rejected commands.
+ * CHANGELOG: v1.2.0-INCIDENT-EDIT-BOUNDARY protects in-progress incident drafts from parent project-tool navigation.
+ * HISTORICAL CHANGELOG: v1.1.0-INCIDENT-REJECTION-RECOVERY distinguishes explicit source denial from uncertain mutation and enables correcting rejected commands.
  * HISTORICAL CHANGELOG: v1.0.0-INCIDENT-RESPONSE-UI exposes governed incident commands with immutable readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No provider secrets, logs or raw credentials.
@@ -59,7 +60,7 @@ export default function EngineeringIncidents({tenantId,principalId,projectId,own
   const current=useRef(scope);current.current=scope;
   const selected=rows?.find(row=>row.incident_id===draft?.incident_id);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
-  useEffect(()=>{onBlocked?.(busy||Boolean(pending.current));return()=>onBlocked?.(false);},[busy,outcome,onBlocked]);
+  useEffect(()=>{onBlocked?.(busy||Boolean(pending.current)||Boolean(draft));return()=>onBlocked?.(false);},[busy,outcome,onBlocked,draft]);
   useEffect(()=>{
     const controller=new AbortController();setRows(null);setError('');
     api.get(root+'?limit=50&offset='+page,{headers,forceNetworkRetry:true,signal:controller.signal}).then(({data})=>{
@@ -133,7 +134,7 @@ export default function EngineeringIncidents({tenantId,principalId,projectId,own
   const blocked=busy||Boolean(pending.current);
   return <section aria-label="Engineering incident response" className="grid gap-2">
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold">Incidents</h3>
-      <div className="flex flex-wrap gap-2"><button type="button" className={btn} disabled={blocked} onClick={()=>setRefresh(value=>value+1)}>Refresh incidents</button>
+      <div className="flex flex-wrap gap-2"><button type="button" className={btn} disabled={blocked||Boolean(draft)} onClick={()=>setRefresh(value=>value+1)}>Refresh incidents</button>
         {owner&&allowed&&rows!==null&&!draft&&<button type="button" className={btn} onClick={()=>edit(null)}>Report incident</button>}</div>
     </div>
     <p className="text-xs">Report and triage observations, assign remediation in Projects, and record independent evidence-backed resolution. This does not attest live service recovery.</p>
@@ -173,7 +174,7 @@ export default function EngineeringIncidents({tenantId,principalId,projectId,own
   </section>;
 }
 /* ARTIFACT: client/src/components/engineering/EngineeringIncidents.jsx
- * VERSION: v1.1.0-INCIDENT-REJECTION-RECOVERY
+ * VERSION: v1.2.0-INCIDENT-EDIT-BOUNDARY
  * AUTHORITY BOUNDARY: Existing EOS project source independently authorizes.
  * TENANT POSTURE: Exact tenant, project, principal and current record.
  * FAIL-CLOSED POSTURE: No verified transition without immutable revision readback.

@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS project Engineering catalogue editor
- * VERSION: v1.2.0-GOVERNED-WORKFLOW-ENTRY
+ * VERSION: v1.3.0-DIRECT-REPOSITORY-VIEW
  * AUTHORITY: Existing EOS project catalogue, current IAM and immutable revision readback.
  * EPITOME: Create and revise typed Engineering definitions within the selected tenant project.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/EngineeringCatalogue.jsx
  * COLLABORATION / OWNERSHIP: Tenant Engineering and EOS Projects.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.2.0-GOVERNED-WORKFLOW-ENTRY mounts explicit exact-target execution and source approval preparation for owner capacity.
+ * CHANGELOG: v1.3.0-DIRECT-REPOSITORY-VIEW exposes a repository-only presentation of the canonical asset source and protects unfinished edits from parent tool changes.
+ * HISTORICAL CHANGELOG: v1.2.0-GOVERNED-WORKFLOW-ENTRY mounts explicit exact-target execution and source approval preparation for owner capacity.
  * HISTORICAL CHANGELOG: v1.1.0-GITHUB-PROVIDER-READ adds explicit live repository and CI observation for enrolled records without allowing execution.
  * HISTORICAL CHANGELOG: v1.0.0-ENGINEERING-CATALOGUE-EDITOR adds source-bound catalogue read, create, revision and archive.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -43,7 +44,7 @@ function reason(error){
     'Catalogue source or receipt unavailable.';
 }
 /** Mount only inside an exact authenticated project and capacity; server rechecks every command. */
-export default function EngineeringCatalogue({tenantId,principalId,projectId,owner,allowed,onBlocked,onOpenTask}){
+export default function EngineeringCatalogue({tenantId,principalId,projectId,owner,allowed,onBlocked,onOpenTask,repositoryOnly=false}){
   const [rows,setRows]=useState(null),[error,setError]=useState(''),[draft,setDraft]=useState(null);
   const [filter,setFilter]=useState(''),[showArchived,setShowArchived]=useState(false);
   const [busy,setBusy]=useState(false),[outcome,setOutcome]=useState(null),[refresh,setRefresh]=useState(0);
@@ -57,7 +58,7 @@ export default function EngineeringCatalogue({tenantId,principalId,projectId,own
   const identity=JSON.stringify([tenantId,principalId,projectId,owner]);
   const current=useRef(identity);current.current=identity;
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
-  useEffect(()=>{onBlocked?.(busy||Boolean(pending.current)||executionBusy);return()=>onBlocked?.(false);},[busy,outcome,onBlocked,executionBusy]);
+  useEffect(()=>{onBlocked?.(busy||Boolean(pending.current)||executionBusy||Boolean(draft));return()=>onBlocked?.(false);},[busy,outcome,onBlocked,executionBusy,draft]);
   useEffect(()=>{
     const controller=new AbortController();
     setRows(null);setError('');setProvider(null);setExecutionRecord(null);providerRequest.current?.abort();
@@ -92,7 +93,7 @@ export default function EngineeringCatalogue({tenantId,principalId,projectId,own
   const edit=row=>{
     setOutcome(null);
     setDraft(row?{record_id:row.record_id,expected_revision:row.revision,kind:row.kind,name:row.name,
-      description:row.description,reference:row.reference,related_task_id:row.related_task_id,state:row.state}:{...blank});
+      description:row.description,reference:row.reference,related_task_id:row.related_task_id,state:row.state}:{...blank,kind:repositoryOnly?'REPOSITORY':blank.kind});
   };
   const update=(key,value)=>setDraft(previous=>({...previous,[key]:value}));
   async function save(event){
@@ -126,22 +127,22 @@ export default function EngineeringCatalogue({tenantId,principalId,projectId,own
     }
   }
   const blocked=busy||Boolean(pending.current)||executionBusy;
-  const filtered=rows?.filter(row=>(!filter||row.kind===filter)&&(showArchived||row.state!=='ARCHIVED'));
+  const filtered=rows?.filter(row=>(repositoryOnly?row.kind==='REPOSITORY':(!filter||row.kind===filter))&&(showArchived||row.state!=='ARCHIVED'));
   return <section aria-label="Engineering service and asset catalogue" className="grid gap-2">
-    <h3 className="text-sm font-bold">Service & asset catalogue</h3>
-    <p className="text-xs">Tenant-owned definitions. Recording a service, environment, repository, pipeline or runbook does not verify its external connection or health.</p>
+    <h3 className="text-sm font-bold">{repositoryOnly?'Repositories & CI':'Service & asset catalogue'}</h3>
+    <p className="text-xs">{repositoryOnly?'Register a repository definition, inspect its independently enrolled GitHub source, or prepare a governed workflow. Registration alone does not connect a provider.':'Tenant-owned definitions. Recording a service, environment, repository, pipeline or runbook does not verify its external connection or health.'}</p>
     <div className="flex flex-wrap items-end gap-2">
-      <label className="grid gap-1">Asset type<select className={field} value={filter} onChange={event=>setFilter(event.target.value)}>
+      {!repositoryOnly&&<label className="grid gap-1">Asset type<select className={field} value={filter} disabled={blocked||Boolean(draft)} onChange={event=>setFilter(event.target.value)}>
         <option value="">All asset types</option>{Object.entries(KINDS).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-      </select></label>
+      </select></label>}
       <label className="flex items-center gap-1"><input type="checkbox" checked={showArchived} onChange={event=>setShowArchived(event.target.checked)}/> Include archived</label>
-      <button type="button" className={button} disabled={blocked} onClick={()=>setRefresh(value=>value+1)}>Refresh catalogue</button>
-      {owner&&allowed&&rows!==null&&!draft&&<button type="button" className={button} onClick={()=>edit(null)}>Add engineering asset</button>}
+      <button type="button" className={button} disabled={blocked||Boolean(draft)} onClick={()=>setRefresh(value=>value+1)}>Refresh catalogue</button>
+      {owner&&allowed&&rows!==null&&!draft&&<button type="button" className={button} onClick={()=>edit(null)}>{repositoryOnly?'Add repository':'Add engineering asset'}</button>}
     </div>
     {error&&<p role="alert" data-tenant-eng-state="danger">{error}</p>}
     {outcome&&<p role="status" data-tenant-eng-state={outcome[0]}>{outcome[1]}</p>}
     {draft&&<form className="grid gap-2" onSubmit={save}>
-      <label>Asset category<select className={field} value={draft.kind} disabled={blocked||Boolean(draft.record_id)} onChange={event=>update('kind',event.target.value)}>
+      <label>Asset category<select className={field} value={draft.kind} disabled={blocked||Boolean(draft.record_id)||repositoryOnly} onChange={event=>update('kind',event.target.value)}>
         {Object.entries(KINDS).map(([key,label])=><option key={key} value={key}>{label}</option>)}
       </select></label>
       <label>Asset name<input className={field} required maxLength={180} value={draft.name} disabled={blocked} onChange={event=>update('name',event.target.value)}/></label>
@@ -177,7 +178,7 @@ export default function EngineeringCatalogue({tenantId,principalId,projectId,own
   </section>;
 }
 /* ARTIFACT: client/src/components/engineering/EngineeringCatalogue.jsx
- * VERSION: v1.2.0-GOVERNED-WORKFLOW-ENTRY
+ * VERSION: v1.3.0-DIRECT-REPOSITORY-VIEW
  * AUTHORITY BOUNDARY: EOS catalogue and current project IAM.
  * TENANT POSTURE: Exact tenant, principal and project.
  * FAIL-CLOSED POSTURE: Save success requires immutable revision readback.

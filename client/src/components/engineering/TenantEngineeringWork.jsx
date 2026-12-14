@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS tenant engineering work intake and knowledge
- * VERSION: v1.3.0-DISTINGUISHED-PROJECT-PICKER
+ * VERSION: v1.4.0-DIRECT-REPOSITORY-WORKSPACE
  * AUTHORITY: EOS Projects current IAM, product entitlement and project participation.
  * EPITOME: Tenant-owned engineering task intake and runbook notes with exact source readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/TenantEngineeringWork.jsx
  * COLLABORATION / OWNERSHIP: Engineering Headquarters and canonical Projects task and note services.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.3.0-DISTINGUISHED-PROJECT-PICKER distinguishes duplicate source project names by stable source identity and labels the repository execution route directly.
+ * CHANGELOG: v1.4.0-DIRECT-REPOSITORY-WORKSPACE adds a direct repository and CI view, bounded project search and project-tool navigation protection during unfinished edits.
+ * HISTORICAL CHANGELOG: v1.3.0-DISTINGUISHED-PROJECT-PICKER distinguishes duplicate source project names by stable source identity and labels the repository execution route directly.
  * HISTORICAL CHANGELOG: v1.2.0-INCIDENT-RESPONSE-ENTRY mounts the incident lifecycle on an explicit selected-project tab.
  * HISTORICAL CHANGELOG: v1.1.0-ENGINEERING-CATALOGUE-ENTRY mounts the typed catalogue on an explicit selected-project tab.
  * HISTORICAL CHANGELOG: v1.0.0-PROJECT-SOURCE-ENGINEERING connects owner and participant project work, incident remediation intake and runbook notes without duplicate task storage.
@@ -51,6 +52,7 @@ function message(error) {
 /** Render source-owned engineering work for the current capacity. Parent keys the component by authenticated scope. */
 export default function TenantEngineeringWork({tenantId,principalId,owner=false,onOpenTask,onOpenProject}) {
   const [projects,setProjects]=useState(null),[selected,setSelected]=useState('');
+  const [projectSearch,setProjectSearch]=useState('');
   const [projectMore,setProjectMore]=useState(false),[offset,setOffset]=useState(0);
   const [sourceError,setSourceError]=useState(''),[detailError,setDetailError]=useState('');
   const [view,setView]=useState('tasks'),[rows,setRows]=useState(null),[more,setMore]=useState(false);
@@ -149,29 +151,37 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
     }finally{inflight.current=false;if(live.current)setBusy(false);}
   }
   const blocked=busy||Boolean(pending.current)||catalogueBlocked;
+  const navigationBlocked=blocked||editor;
+  const shownProjects=projects?.filter(item=>item.project_id===selected||item.name.toLowerCase().includes(projectSearch.trim().toLowerCase()));
   return <section aria-label="Tenant engineering delivery and knowledge" className="grid gap-2 rounded-lg border border-slate-300 bg-white p-3 text-sm">
     <style>{`[data-hq-engineering-desk] [data-tenant-eng-state="success"]{color:#166534!important;-webkit-text-fill-color:#166534!important}[data-hq-engineering-desk] [data-tenant-eng-state="progress"]{color:#173f75!important;-webkit-text-fill-color:#173f75!important}[data-hq-engineering-desk] [data-tenant-eng-state="danger"]{color:#991b1b!important;-webkit-text-fill-color:#991b1b!important}[data-hq-engineering-desk] [data-tenant-eng-state="attention"]{color:#854d0e!important;-webkit-text-fill-color:#854d0e!important}`}</style>
     <h2 className="text-sm font-bold">Engineering delivery & knowledge</h2>
     <p className="text-xs">Select an authorized project to work on tasks, services, repositories, CI workflows, incidents and runbooks.</p>
     {sourceError?<p role="alert" data-tenant-eng-state="danger">{sourceError}</p>:projects===null?<p role="status">Checking authorised projects…</p>:
-      <label className="grid gap-1">Engineering project<select className={field} value={selected} disabled={blocked} onChange={event=>selectProject(event.target.value)}>
-        <option value="">Select a project</option>{projects.map(item=><option key={item.project_id} value={item.project_id}>{item.name}{projects.filter(other=>other.name===item.name).length>1?' · '+item.project_id.slice(-10):''}</option>)}
-      </select></label>}
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="grid min-w-0 gap-1" style={{flex:'1 1 210px'}}>Filter projects on this page<input type="search" className={field} value={projectSearch} disabled={navigationBlocked} onChange={event=>setProjectSearch(event.target.value)} placeholder="Search project name"/></label>
+        <label className="grid min-w-0 gap-1" style={{flex:'2 1 280px'}}>Engineering project<select className={field} value={selected} disabled={navigationBlocked} onChange={event=>selectProject(event.target.value)}>
+          <option value="">Select a project</option>{shownProjects.map(item=><option key={item.project_id} value={item.project_id}>{item.name}{projects.filter(other=>other.name===item.name).length>1?' · '+item.project_id.slice(-10):''}</option>)}
+        </select></label>
+        {shownProjects.length===0&&<p role="status" className="text-xs">No matching projects on this verified page.</p>}
+      </div>}
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={btn} disabled={blocked} onClick={()=>setRefresh(value=>value+1)}>Refresh engineering source</button>
-      {offset>0&&<button type="button" className={btn} disabled={blocked} onClick={()=>{selectProject('');setOffset(value=>Math.max(0,value-50));}}>Previous projects</button>}
-      {projectMore&&<button type="button" className={btn} disabled={blocked} onClick={()=>{selectProject('');setOffset(value=>value+50);}}>More projects</button>}
-      {selectedProject&&<button type="button" className={btn} disabled={blocked} onClick={()=>onOpenProject?.(selected)}>Open engineering project</button>}
+      <button type="button" className={btn} disabled={navigationBlocked} onClick={()=>setRefresh(value=>value+1)}>Refresh engineering source</button>
+      {offset>0&&<button type="button" className={btn} disabled={navigationBlocked} onClick={()=>{selectProject('');setProjectSearch('');setOffset(value=>Math.max(0,value-50));}}>Previous projects</button>}
+      {projectMore&&<button type="button" className={btn} disabled={navigationBlocked} onClick={()=>{selectProject('');setProjectSearch('');setOffset(value=>value+50);}}>More projects</button>}
+      {selectedProject&&<button type="button" className={btn} disabled={navigationBlocked} onClick={()=>onOpenProject?.(selected)}>Open engineering project</button>}
     </div>
     {selectedProject&&<>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={btn} disabled={blocked} aria-pressed={view==='tasks'} onClick={()=>selectView('tasks')}>Engineering tasks</button>
-        <button type="button" className={btn} disabled={blocked} aria-pressed={view==='notes'} onClick={()=>selectView('notes')}>Runbooks & references</button>
-        <button type="button" className={btn} disabled={blocked} aria-pressed={view==='catalogue'} onClick={()=>selectView('catalogue')}>Service & asset catalogue</button>
-        <button type="button" className={btn} disabled={blocked} aria-pressed={view==='incidents'} onClick={()=>selectView('incidents')}>Incidents</button>
+        <button type="button" className={btn} disabled={navigationBlocked} aria-pressed={view==='tasks'} onClick={()=>selectView('tasks')}>Engineering tasks</button>
+        <button type="button" className={btn} disabled={navigationBlocked} aria-pressed={view==='notes'} onClick={()=>selectView('notes')}>Runbooks & references</button>
+        <button type="button" className={btn} disabled={navigationBlocked} aria-pressed={view==='repositories'} onClick={()=>selectView('repositories')}>Repositories & CI</button>
+        <button type="button" className={btn} disabled={navigationBlocked} aria-pressed={view==='catalogue'} onClick={()=>selectView('catalogue')}>Service & asset catalogue</button>
+        <button type="button" className={btn} disabled={navigationBlocked} aria-pressed={view==='incidents'} onClick={()=>selectView('incidents')}>Incidents</button>
         {['tasks','notes'].includes(view)&&allowed&&rows!==null&&!editor&&<button type="button" className={btn} onClick={()=>{setKind(view==='tasks'?TASK_TYPES[0]:NOTE_TYPES[0]);setOutcome(null);setEditor(true);}}>{view==='tasks'?'Create engineering task':'Add knowledge note'}</button>}
       </div>
-      {view==='catalogue'?<EngineeringCatalogue key={selected} tenantId={tenantId} principalId={principalId} projectId={selected} owner={owner} allowed={allowed} onBlocked={setCatalogueBlocked} onOpenTask={onOpenTask}/>:view==='incidents'?<EngineeringIncidents key={selected} tenantId={tenantId} principalId={principalId} projectId={selected} owner={owner} allowed={allowed} onBlocked={setCatalogueBlocked} onOpenTask={onOpenTask}/>:<>
+      {navigationBlocked&&<p className="text-xs" data-tenant-eng-state="attention">Finish or cancel the current edit, or reconcile its submission, before changing project tools.</p>}
+      {['catalogue','repositories'].includes(view)?<EngineeringCatalogue key={selected+':'+view} repositoryOnly={view==='repositories'} tenantId={tenantId} principalId={principalId} projectId={selected} owner={owner} allowed={allowed} onBlocked={setCatalogueBlocked} onOpenTask={onOpenTask}/>:view==='incidents'?<EngineeringIncidents key={selected} tenantId={tenantId} principalId={principalId} projectId={selected} owner={owner} allowed={allowed} onBlocked={setCatalogueBlocked} onOpenTask={onOpenTask}/>:<>
       {editor&&<form onSubmit={submit} className="grid gap-2">
         <label>Category<select className={field} value={kind} disabled={blocked} onChange={event=>setKind(event.target.value)}>{(view==='tasks'?TASK_TYPES:NOTE_TYPES).map(value=><option key={value}>{value}</option>)}</select></label>
         <label>Title<input className={field} required maxLength={140} value={title} disabled={blocked} onChange={event=>setTitle(event.target.value)}/></label>
@@ -184,16 +194,16 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
         <div className="grid gap-1">{rows.map(row=>view==='tasks'?
           <div key={row.task_id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 py-1">
             <span>{row.title}</span><span data-tenant-eng-state={STATUS[row.status][1]} style={{color:semantic[STATUS[row.status][1]]}}>{STATUS[row.status][0]}</span>
-            <button type="button" className={btn} disabled={blocked} onClick={()=>onOpenTask?.(selected,row.task_id)}>Open task</button>
+            <button type="button" className={btn} disabled={navigationBlocked} onClick={()=>onOpenTask?.(selected,row.task_id)}>Open task</button>
           </div>:<details key={row.note_id} className="border-b border-slate-200 py-1"><summary>{row.body.split('\n')[0]}</summary><p className="whitespace-pre-wrap break-words">{row.body}</p></details>)}</div>}
-      <div className="flex gap-2">{page>0&&<button className={btn} disabled={blocked} onClick={()=>setPage(value=>Math.max(0,value-50))}>Previous records</button>}{more&&<button className={btn} disabled={blocked} onClick={()=>setPage(value=>value+50)}>More records</button>}</div>
+      <div className="flex gap-2">{page>0&&<button className={btn} disabled={navigationBlocked} onClick={()=>setPage(value=>Math.max(0,value-50))}>Previous records</button>}{more&&<button className={btn} disabled={navigationBlocked} onClick={()=>setPage(value=>value+50)}>More records</button>}</div>
       {!allowed&&rows!==null&&<p className="text-xs">Creation requires current Projects update authority. Use the source project to perform your independently authorized work.</p>}
       </>}
     </>}
   </section>;
 }
 /* ARTIFACT: client/src/components/engineering/TenantEngineeringWork.jsx
- * VERSION: v1.3.0-DISTINGUISHED-PROJECT-PICKER
+ * VERSION: v1.4.0-DIRECT-REPOSITORY-WORKSPACE
  * AUTHORITY BOUNDARY: Existing EOS Projects owns all mutations.
  * TENANT POSTURE: Exact selected tenant and current principal.
  * FAIL-CLOSED POSTURE: No records or actions on unverifiable source.
