@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.4.0-CANONICAL-MFA-STACK-ADMISSION
+# VERSION: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
-# EPITOME: Starts KMS-verified Python EOS through the canonical local MFA launcher and a fresh loopback Vite client; validates real Engineering source routes.
+# EPITOME: Renews and verifies the dedicated AWS session before KMS-verified Python EOS and a fresh loopback Vite client; validates real Engineering source routes.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-14.
-# CHANGELOG: v1.4.0-CANONICAL-MFA-STACK-ADMISSION delegates every root development startup to the existing KMS-verified launcher, refuses occupied listeners and independently checks Engineering routes and served UI before accepting the stack.
+# CHANGELOG: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION renews the dedicated AWS login every invocation, independently verifies the administrator account and exact local MFA role, and preserves all existing KMS and live source gates.
+# HISTORICAL CHANGELOG: v1.4.0-CANONICAL-MFA-STACK-ADMISSION delegates every root development startup to the existing KMS-verified launcher, refuses occupied listeners and independently checks Engineering routes and served UI before accepting the stack.
 # HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
 # HISTORICAL CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
 # HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART allows up to 90 seconds
@@ -15,7 +16,7 @@
 # exited process or unhealthy listener; no HTTP client deadline is changed.
 # CHANGELOG: v1.1.0-KENNEL-EOS-LOCAL-ENVIRONMENT loads repository .env for newly started EOS; previous v1.0.0-KENNEL-EOS-LOCAL-STACK started the same checkout-safe Python API and Vite processes without loading local .env.
 # COMPLIANCE: WILSY OS AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
-# SECURITY / PRIVACY POSTURE: .env values are not printed; AWS credentials remain in the SDK credential chain.
+# SECURITY / PRIVACY POSTURE: Clears inherited static credential variables, never echoes secret material, and uses dedicated AWS CLI profiles and the canonical SDK credential chain.
 # TENANT BOUNDARY: No tenant or membership data is read or mutated by this launcher.
 # AUTHORITY BOUNDARY: Process orchestration only; no authentication or IAM decisions.
 # FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
@@ -39,7 +40,7 @@ if [[ -z "$PYTHON" ]]; then
   echo "WILSY_LOCAL_STACK_DENIED=PYTHON_REQUIRED" >&2
   exit 2
 fi
-for command in node lsof curl git bash; do
+for command in node lsof curl git bash aws; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "WILSY_LOCAL_STACK_DENIED=MISSING_TOOL ($command)" >&2
     exit 2
@@ -70,6 +71,83 @@ if [[ -n "${WILSY_EXPECTED_SOURCE_REVISION:-}" ]]; then
   fi
 fi
 echo "WILSY_LOCAL_SOURCE_REVISION=$REVISION"
+
+# The AWS login is deliberately foreground and interactive. Never start
+# EOS or Vite using a stale, unverified or unrelated AWS credential chain.
+set +x
+if ! "$PYTHON" - <<'PY'
+import os
+import sys
+sys.exit(1 if any(os.getenv(key, "").strip().lower() in {"production", "prod"}
+                  for key in ("ENV", "WILSY_ENV")) else 0)
+PY
+then
+  echo "WILSY_LOCAL_STACK_DENIED=PRODUCTION_ENVIRONMENT_NOT_ALLOWED" >&2
+  exit 2
+fi
+# These values must agree with the child MFA launcher. No implicit profile
+# substitution or alternate account/region is permitted for this local stack.
+if [[ "${WILSY_EOS_AWS_ADMIN_PROFILE:-wilsy-legal-cert}" != "wilsy-legal-cert" ||
+      "${WILSY_EOS_AWS_RUNTIME_PROFILE:-wilsy-eos-mfa-local}" != "wilsy-eos-mfa-local" ||
+      "${WILSY_GLOBAL_MFA_KMS_REGION:-af-south-1}" != "af-south-1" ]]; then
+  echo "WILSY_LOCAL_STACK_DENIED=AWS_LOCAL_PROFILE_OR_REGION_MISMATCH" >&2
+  exit 2
+fi
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
+export AWS_REGION=af-south-1
+export AWS_DEFAULT_REGION=af-south-1
+export AWS_PAGER=""
+export WILSY_EOS_AWS_ADMIN_PROFILE=wilsy-legal-cert
+export WILSY_EOS_AWS_RUNTIME_PROFILE=wilsy-eos-mfa-local
+export WILSY_GLOBAL_MFA_KMS_REGION=af-south-1
+
+echo "[WILSY] Renewing the dedicated AWS administrator login (complete browser authentication if prompted)."
+if ! aws login --profile wilsy-legal-cert --region af-south-1; then
+  echo "WILSY_LOCAL_STACK_DENIED=AWS_LOGIN_FAILED" >&2
+  exit 2
+fi
+echo "WILSY_LOCAL_AWS_LOGIN=PASSED"
+
+verify_aws_identity() {
+  local profile="$1"
+  local identity_kind="$2"
+  # Parse the very STS response used for display; no separate unverified
+  # account or ARN claim is accepted. Only identity metadata is printed.
+  if ! aws sts get-caller-identity --profile "$profile" --region af-south-1 \
+      --query '{Account:Account,Arn:Arn}' --output json |
+    "$PYTHON" -c '
+import json
+import sys
+try:
+    identity = json.load(sys.stdin)
+    account = identity.get("Account")
+    arn = identity.get("Arn", "")
+    if account != "121014832643" or not isinstance(arn, str):
+        raise ValueError
+    if sys.argv[1] == "admin":
+        allowed = (arn.startswith("arn:aws:iam::121014832643:user/") or
+                   arn.startswith("arn:aws:sts::121014832643:assumed-role/") or
+                   arn.startswith("arn:aws:sts::121014832643:federated-user/"))
+    else:
+        prefix = "arn:aws:sts::121014832643:assumed-role/wilsy-eos-global-mfa-local-development/"
+        allowed = arn.startswith(prefix) and len(arn) > len(prefix)
+    if not allowed:
+        raise ValueError
+    print("Account: " + account)
+    print("ARN: " + arn)
+except (ValueError, TypeError, AttributeError):
+    sys.exit(1)
+' "$identity_kind"; then
+    echo "WILSY_LOCAL_STACK_DENIED=AWS_IDENTITY_UNVERIFIED ($profile)" >&2
+    return 1
+  fi
+}
+echo "[WILSY] Verifying AWS administrator identity."
+verify_aws_identity wilsy-legal-cert admin || exit 2
+echo "WILSY_LOCAL_AWS_ADMIN_IDENTITY=VERIFIED"
+echo "[WILSY] Verifying the dedicated EOS development role."
+verify_aws_identity wilsy-eos-mfa-local runtime || exit 2
+echo "WILSY_LOCAL_AWS_RUNTIME_IDENTITY=VERIFIED"
 
 cleanup() {
   local pid
@@ -156,9 +234,9 @@ echo "WILSY_LOCAL_STACK_STOPPED=OWNED_RUNTIME_EXITED" >&2
 exit 1
 
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.4.0-CANONICAL-MFA-STACK-ADMISSION
+# VERSION: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION
 # AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
-# FAIL-CLOSED POSTURE: Canonical MFA startup, free ports, required routes and served Engineering source mandatory; no cryptographic fallback.
+# FAIL-CLOSED POSTURE: AWS login, exact account/role, canonical MFA startup, free ports, required routes and served Engineering source mandatory; no cryptographic fallback.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
