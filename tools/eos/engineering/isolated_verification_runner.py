@@ -204,7 +204,6 @@ def _isolated_mongo_uri(uri: str, *, candidate_evidence: bool = False) -> bool:
             if parsed.port != ISOLATED_MONGO_PORT:
                 return False
             expected_replica_set = "wilsyEngineeringVerificationRS"
-            return False
         if "," in parsed.netloc or "@" in parsed.netloc:
             return False
         if parsed.path not in {"", "/"} or parsed.fragment:
