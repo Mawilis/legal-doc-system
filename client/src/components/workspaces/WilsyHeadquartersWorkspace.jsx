@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.61.0-ENGINEERING-COLD-WORK-READ
- * CHANGELOG: v4.61.0-ENGINEERING-COLD-WORK-READ independently loads and refreshes the current My Work projection when entering Engineering directly, without requiring prior Headquarters overview navigation.
+ * VERSION: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE
+ * CHANGELOG: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE adds URL-restorable focused work areas, compact source-owned assigned rows, semantic statuses and accurate source handoffs; mounted practice and project editors survive area switches.
+ * HISTORICAL CHANGELOG: v4.61.0-ENGINEERING-COLD-WORK-READ independently loads and refreshes the current My Work projection when entering Engineering directly, without requiring prior Headquarters overview navigation.
  * HISTORICAL CHANGELOG: v4.60.0-TENANT-ENGINEERING-WORK mounts real tenant-scoped Engineering task intake and runbook notes on the canonical Projects source.
  * HISTORICAL CHANGELOG: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE mounts platform-wide verification above the HR-specific persistent practice, preserving tenant-only work and incident routing.
  * HISTORICAL CHANGELOG: v4.58.0-ENGINEERING-DAILY-WORK-FIRST places source-owned assigned work ahead of the internal HR lab, and links authorized account-security reporting without granting responder rights.
@@ -915,6 +916,21 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
 
   const workScope = currentUnifiedMyWorkScope(auth, workTenantId);
   const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && operatingCapacity === 'tenant_owner');
+  const engineeringViews = [
+    ['work','Assigned work'], ['delivery','Projects, Git & incidents'],
+    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments']] : []),
+    ['release','Release & recovery'],
+    ...(platformOwnerWorkspace ? [['modules','Module catalogue']] : []),
+  ];
+  const requestedEngineeringView = new URLSearchParams(location.search).get('engineeringView');
+  const engineeringView = engineeringViews.some(([key])=>key===requestedEngineeringView) ? requestedEngineeringView : 'work';
+  const openEngineeringView = (view) => {
+    if (!engineeringViews.some(([key])=>key===view)) return;
+    const params = new URLSearchParams(location.search);
+    params.set('section','engineering');
+    params.set('engineeringView',view);
+    navigate({pathname:'/headquarters',search:'?'+params.toString()});
+  };
   // A deep-link selects a pre-existing workspace view, not IAM or module
   // admission authority. The Operations form and API enforce their own grants.
   const sectionFromUrl = new URLSearchParams(location.search).get('section');
@@ -2010,8 +2026,20 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   [data-hq-engineering-desk="true"] button:not([data-engineering-hr-action="true"]) {
                     color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;
                     background:#fff !important;border:1px solid #94a3b8 !important;
-                    border-radius:8px !important;padding:9px 12px !important;
-                    font-weight:700 !important;
+                    border-radius:6px !important;padding:6px 10px !important;min-height:36px;
+                    font-size:12px !important;font-weight:650 !important;
+                  }
+                  [data-hq-engineering-desk="true"] [data-engineering-navigation] button[aria-pressed="true"] {
+                    background:#173c70 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border-color:#173c70 !important;
+                  }
+                  [data-hq-engineering-desk="true"] [data-engineering-work-row] {
+                    width:100%;border:0 !important;border-bottom:1px solid #e2e8f0 !important;border-radius:0 !important;
+                  }
+                  [data-hq-engineering-desk="true"] [data-engineering-semantic="success"] {
+                    color:#166534 !important;-webkit-text-fill-color:#166534 !important;
+                  }
+                  [data-hq-engineering-desk="true"] [data-engineering-semantic="progress"] {
+                    color:#173f75 !important;-webkit-text-fill-color:#173f75 !important;
                   }
                   [data-hq-engineering-desk="true"] button:focus-visible {
                     outline:3px solid #2563eb !important;outline-offset:2px !important;
@@ -2029,7 +2057,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <h1 style={{fontSize:18,fontWeight:800,margin:0,color:'#142b49'}}>{platformOwnerWorkspace?'Engineering & verification':'Engineering delivery'}</h1>
                   <p style={{margin:0,fontSize:12,lineHeight:1.4,color:'#334155'}}>{platformOwnerWorkspace?'Daily platform delivery starts with your assigned work. Verification and production release remain separate governed operations.':'Complete your assigned development, change and acceptance tasks. Your tenant role does not grant WILSY internal release authority.'}</p>
                 </header>
-                <section aria-label="Engineering assigned execution" style={{display:'grid',gap:8,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
+                <nav aria-label="Engineering work areas" data-engineering-navigation="true" style={{display:'flex',gap:5,flexWrap:'wrap',padding:'3px 0 6px',borderBottom:'1px solid #cbd5e1'}}>
+                  {engineeringViews.map(([key,label])=><button key={key} type="button" aria-pressed={engineeringView===key}
+                    aria-controls={'engineering-area-'+key} onClick={()=>openEngineeringView(key)}>{label}</button>)}
+                </nav>
+                <div id="engineering-area-work" hidden={engineeringView!=='work'}>
+                <section aria-label="Engineering assigned execution" style={{display:'grid',gap:6,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
                     <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Today's assigned Engineering work</h2>
                     <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
@@ -2038,17 +2071,18 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     </div>
                   </div>
                   {currentVerifiedWork?.sources_included.includes('PROJECTS') ? (
-                    <div style={{display:'grid',gap:6}}>
+                    <div style={{display:'grid',gap:0}}>
+                      <p style={{fontSize:12,margin:'0 0 5px'}}>Assigned Projects work in your verified queue; departmental classification is not inferred. Open My Work for the full queue.</p>
                       {currentVerifiedWork.items.filter(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser.id).slice(0,8).map(item=>
-                        <button type="button" key={item.source_key} onClick={()=>openGovernedWork(item)}
+                        <button type="button" key={item.source_key} onClick={()=>openGovernedWork(item)} data-engineering-work-row="true"
                           aria-label={'Open assigned project task '+item.title}
-                          style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,textAlign:'left'}}>
-                          <span style={{display:'grid',gap:3}}>
-                            <strong style={{fontSize:13,color:'#142b49'}}>{item.title}</strong>
-                            <small style={{fontSize:12,color:'#475569'}}>Source-owned task · independent revision and permission check on opening</small>
-                          </span>
-                          <span data-engineering-semantic={item.status==='BLOCKED'?'danger':undefined} style={{fontWeight:750,whiteSpace:'nowrap',fontSize:12,color:item.status==='BLOCKED'?'#991b1b':'#173c70',WebkitTextFillColor:item.status==='BLOCKED'?'#991b1b':'#173c70'}}>
-                            {item.status==='BLOCKED'?'Blocked':item.status?.replaceAll('_',' ')||'Open source'}
+                          style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,textAlign:'left'}}>
+                          <strong style={{fontSize:13,color:'#142b49',minWidth:0,overflowWrap:'anywhere'}}>{item.title}</strong>
+                          <span data-engineering-semantic={['BLOCKED','FAILED','REJECTED'].includes(item.status)?'danger':
+                            ['DONE','COMPLETED','APPROVED'].includes(item.status)?'success':item.status==='IN_PROGRESS'?'progress':
+                            ['OPEN','PENDING_ACTION','TODO','SUBMITTED','PENDING'].includes(item.status)?'attention':undefined}
+                            style={{fontWeight:700,fontSize:12,flexShrink:0}}>
+                            {item.status?item.status.replaceAll('_',' ').toLowerCase().replace(/^./,value=>value.toUpperCase()):'Open source'}
                           </span>
                         </button>)}
                       {!currentVerifiedWork.items.some(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser.id) &&
@@ -2059,25 +2093,32 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   </p>}
                   <p style={{fontSize:12,margin:0,color:'#475569'}}>Task completion is source-owned. Deployment is not implied by work acceptance.</p>
                 </section>
+                </div>
+                <div id="engineering-area-delivery" hidden={engineeringView!=='delivery'}>
                 {workScope && <TenantEngineeringWork key={workScope} tenantId={workTenantId} principalId={authUser.id}
                   owner={operatingCapacity==='tenant_owner'}
                   onOpenProject={projectId=>navigate({pathname:'/headquarters',search:'?section=projects&project='+encodeURIComponent(projectId)+(operatingCapacity==='tenant_owner'?'':'&view=assigned')})}
                   onOpenTask={(projectId,taskId)=>navigate({pathname:'/headquarters',search:'?section=projects&project='+encodeURIComponent(projectId)+'&task='+encodeURIComponent(taskId)+(operatingCapacity==='tenant_owner'?'':'&view=assigned')})}/>}
-                {platformOwnerWorkspace && <FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents />}
                 <section aria-label="Engineering incident handoff" style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
                   <div>
                     <h2 style={{fontSize:14,fontWeight:750,margin:0}}>Incident reporting</h2>
-                    <p style={{fontSize:12,margin:0}}>Report account-security observations through EOS. Engineering service incident assignment and remediation are not connected.</p>
+                    <p style={{fontSize:12,margin:0}}>For service incidents, select a project and open Incidents above. Account-security observations use the separate EOS security source.</p>
                   </div>
                   <button type="button" onClick={()=>navigateSection('security')}>Open account security incidents</button>
                 </section>
+                </div>
+                {platformOwnerWorkspace && <div id={engineeringView==='practice'?'engineering-area-practice':'engineering-area-verification'} hidden={!['verification','practice'].includes(engineeringView)}>
+                  <FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents area={engineeringView==='practice'?'practice':'verification'} />
+                </div>}
+                <div id="engineering-area-release" hidden={engineeringView!=='release'} style={{gap:8}}>
                 <section aria-label="Engineering platform update handoff" style={{display:'grid',gap:7,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
                     <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Platform updates · execution and release</h2>
-                    <span data-engineering-semantic="attention" style={{fontSize:12,fontWeight:700,color:'#854d0e',WebkitTextFillColor:'#854d0e'}}>Release evidence not connected</span>
+                    <span data-engineering-semantic="attention" style={{fontSize:12,fontWeight:700,color:'#854d0e',WebkitTextFillColor:'#854d0e'}}>Live release evidence not verified here</span>
                   </div>
-                  <p style={{fontSize:12,margin:0,color:'#334155'}}>Create and complete governed change work in Projects; verification must match the source revision; release approval and deployed readback must arrive from their own authoritative systems.</p>
+                  <p style={{fontSize:12,margin:0,color:'#334155'}}>Open an enrolled repository in the project catalogue to inspect CI and prepare independently approved workflow execution. Deployment health and rollback evidence remain separate.</p>
                   <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+                    <button type="button" onClick={()=>openEngineeringView('delivery')}>Open project Git & execution</button>
                     <button type="button" onClick={()=>navigateSection('projects')}>Work on change tasks</button>
                     <button type="button" onClick={()=>openMyWork()}>Review assigned decisions</button>
                   </div>
@@ -2085,11 +2126,24 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <summary style={{fontSize:12,fontWeight:700,cursor:'pointer',color:'#173c70'}}>Release gate requirements and authority</summary>
                     <div style={{display:'grid',gap:5,paddingTop:8,fontSize:12,color:'#334155'}}>
                       <p style={{margin:0}}>Change task → independent build and automated tests → isolated browser and tenant/IAM readback → authorized release decision → deployed runtime and rollback verification.</p>
-                      <p role="status" data-engineering-semantic="attention" style={{margin:0,color:'#854d0e'}}>No verified CI, deployment or release-approval source is connected here. This workspace cannot assert readiness or deploy.</p>
+                      <p role="status" data-engineering-semantic="attention" style={{margin:0,color:'#854d0e'}}>Enrolled repositories support governed workflow execution. This overview does not infer release approval, deployed health or rollback success.</p>
                     </div>
                   </details>
                 </section>
-                {platformOwnerWorkspace && <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
+                {platformOwnerWorkspace && <details aria-label="Release and isolated testing prerequisites" style={{marginTop:8,border:'1px solid #cbd5e1',background:'#fff',borderRadius:9,padding:12}}>
+                  <summary style={{fontSize:13,fontWeight:750,cursor:'pointer'}}>Release gates · evidence required</summary>
+                  <p style={{fontSize:13,lineHeight:1.5,margin:0,color:'#334155'}}>No repository CI, deployed runtime, external provider, browser execution or certification result is inferred from a project record.</p>
+                  <ul style={{margin:'4px 0 0',paddingLeft:22,fontSize:13,lineHeight:1.65,color:'#334155'}}>
+                    <li>Isolated test tenant and ephemeral database with synthetic identities and cleanup evidence</li>
+                    <li>Explicit provider sandbox or mocked adapter for calendar and invitation failure paths</li>
+                    <li>Exact-head CI, real-database integration, cross-tenant denial and IAM revocation</li>
+                    <li>Authenticated browser usability, contrast and screen-reader checks</li>
+                    <li>Independent deployment, rollback and release approval readback</li>
+                  </ul>
+                </details>}
+                </div>
+                {platformOwnerWorkspace && <div id="engineering-area-modules" hidden={engineeringView!=='modules'}>
+                <section aria-label="Engineering verification catalogue controls" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',background:'#fff',padding:12,borderRadius:9}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
                     <div style={{display:'grid',gap:3}}>
                       <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Module verification catalogue · {ENGINEERING_SURFACES.length} surfaces</h2>
@@ -2100,8 +2154,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       {engineeringCatalogueOpen?'Close module catalogue':'Browse and search all modules'}
                     </button>
                   </div>
-                </section>}
-                {platformOwnerWorkspace && engineeringCatalogueOpen && <div id="engineering-full-catalogue">
+                </section>
+                {engineeringCatalogueOpen && <div id="engineering-full-catalogue">
                 <section aria-label="Engineering verification workstreams" style={{display:'grid',gap:10}}>
                   <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>WILSY OS · full engineering verification catalogue</h2>
                   <p style={{margin:0,fontSize:12,color:'#334155'}}>Eight canonical tenant products plus separate business modules, platform services, public storefront and corporate site. This is repository-surface inventory, not a tenant-entitlement claim.</p>
@@ -2142,17 +2196,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <p style={{margin:0,fontSize:12,color:'#475569'}}>Each linked destination independently rechecks IAM and tenant. Missing source routes are not replaced by mock success pages.</p>
                 </section>
                 </div>}
-                {platformOwnerWorkspace && <section aria-label="Release and isolated testing prerequisites" style={{display:'grid',gap:6,border:'1px solid #cbd5e1',background:'#fff',borderRadius:9,padding:12}}>
-                  <h2 style={{fontSize:16,fontWeight:750,margin:0,color:'#142b49'}}>Release gates · evidence required</h2>
-                  <p style={{fontSize:13,lineHeight:1.5,margin:0,color:'#334155'}}>No repository CI, deployed runtime, external provider, browser execution or certification result is inferred from a project record.</p>
-                  <ul style={{margin:'4px 0 0',paddingLeft:22,fontSize:13,lineHeight:1.65,color:'#334155'}}>
-                    <li>Isolated test tenant and ephemeral database with synthetic identities and cleanup evidence</li>
-                    <li>Explicit provider sandbox or mocked adapter for calendar and invitation failure paths</li>
-                    <li>Exact-head CI, real-database integration, cross-tenant denial and IAM revocation</li>
-                    <li>Authenticated browser usability, contrast and screen-reader checks</li>
-                    <li>Independent deployment, rollback and release approval readback</li>
-                  </ul>
-                </section>}
+                </div>}
                 <button type="button" onClick={()=>navigateSection('projects')} style={{justifySelf:'start'}}>
                   Open Projects & Delivery separately
                 </button>
@@ -2771,7 +2815,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.61.0-ENGINEERING-COLD-WORK-READ
+ * VERSION: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

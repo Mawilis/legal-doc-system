@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.8.0-LOCAL-VERIFICATION-RECEIPTS
+ * VERSION: v1.9.0-FOCUSED-PRACTICE-AREAS
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.8.0-LOCAL-VERIFICATION-RECEIPTS displays bounded per-check failure reasons and private historical verification summaries independently of the current run.
+ * CHANGELOG: v1.9.0-FOCUSED-PRACTICE-AREAS separates visible verification and practice surfaces without unmounting an active test session or losing its role state.
+ * HISTORICAL CHANGELOG: v1.8.0-LOCAL-VERIFICATION-RECEIPTS displays bounded per-check failure reasons and private historical verification summaries independently of the current run.
  * HISTORICAL CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE separates cross-product source verification from the HR practice environment and consumes the canonical EOS suite catalogue.
  * HISTORICAL CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES provides explicit profile selection and runtime recovery guidance for fixed synthetic databases.
  * HISTORICAL CHANGELOG: v1.5.0-SELECTIVE-HR-VERIFICATION runs a selected source check without repeating the full HR verification suite and exposes explicit runtime status text.
@@ -88,7 +89,7 @@ function practiceFailure(data) {
 }
 
 /** Local, EOS-authorized synthetic practice controls; never a production execution grant. */
-export default function FounderHrEngineeringTests({allComponents=false} = {}) {
+export default function FounderHrEngineeringTests({allComponents=false,area='all'} = {}) {
   const ROOT = allComponents ? PLATFORM_ROOT : HR_ROOT;
   const [job,setJob] = useState(initial);
   const [catalog,setCatalog] = useState([]);
@@ -274,8 +275,8 @@ export default function FounderHrEngineeringTests({allComponents=false} = {}) {
           {allComponents?'Platform verification · all registered components':'Automated HR source and browser checks'}
         </summary>
         <div style={{display:'grid',gap:7,paddingTop:8}}>
-          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-            <label style={{fontSize:12,display:'grid',gap:3}}>
+          <div style={{display:'flex',gap:7,flexWrap:'wrap',alignItems:'end'}}>
+            <label style={{fontSize:12,display:'grid',gap:3,flex:'1 1 240px'}}>
               Verification scenario
               <select value={selectedSuite} onChange={event=>setSelectedSuite(event.target.value)}
                 disabled={!available||busy||job.status==='RUNNING'}
@@ -336,7 +337,8 @@ export default function FounderHrEngineeringTests({allComponents=false} = {}) {
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="EXPIRING"],[data-engineering-result-state="SOURCE_CHANGED"]) {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
       `}</style>
-      {allComponents&&verificationPanel}
+      {allComponents&&<div hidden={area==='practice'}>{verificationPanel}</div>}
+      <div hidden={area==='verification'}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
         <div>
           <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR test business · Hire to Exit</h2>
@@ -415,11 +417,12 @@ export default function FounderHrEngineeringTests({allComponents=false} = {}) {
         are still required. A passed screen check never admits an employee.
         Production certified: No.
       </p>
+      </div>
     </section>
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.8.0-LOCAL-VERIFICATION-RECEIPTS
+ * VERSION: v1.9.0-FOCUSED-PRACTICE-AREAS
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

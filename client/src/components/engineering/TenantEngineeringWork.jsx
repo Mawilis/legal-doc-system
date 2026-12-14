@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS tenant engineering work intake and knowledge
- * VERSION: v1.2.0-INCIDENT-RESPONSE-ENTRY
+ * VERSION: v1.3.0-DISTINGUISHED-PROJECT-PICKER
  * AUTHORITY: EOS Projects current IAM, product entitlement and project participation.
  * EPITOME: Tenant-owned engineering task intake and runbook notes with exact source readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/TenantEngineeringWork.jsx
  * COLLABORATION / OWNERSHIP: Engineering Headquarters and canonical Projects task and note services.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.2.0-INCIDENT-RESPONSE-ENTRY mounts the incident lifecycle on an explicit selected-project tab.
+ * CHANGELOG: v1.3.0-DISTINGUISHED-PROJECT-PICKER distinguishes duplicate source project names by stable source identity and labels the repository execution route directly.
+ * HISTORICAL CHANGELOG: v1.2.0-INCIDENT-RESPONSE-ENTRY mounts the incident lifecycle on an explicit selected-project tab.
  * HISTORICAL CHANGELOG: v1.1.0-ENGINEERING-CATALOGUE-ENTRY mounts the typed catalogue on an explicit selected-project tab.
  * HISTORICAL CHANGELOG: v1.0.0-PROJECT-SOURCE-ENGINEERING connects owner and participant project work, incident remediation intake and runbook notes without duplicate task storage.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -151,10 +152,10 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
   return <section aria-label="Tenant engineering delivery and knowledge" className="grid gap-2 rounded-lg border border-slate-300 bg-white p-3 text-sm">
     <style>{`[data-hq-engineering-desk] [data-tenant-eng-state="success"]{color:#166534!important;-webkit-text-fill-color:#166534!important}[data-hq-engineering-desk] [data-tenant-eng-state="progress"]{color:#173f75!important;-webkit-text-fill-color:#173f75!important}[data-hq-engineering-desk] [data-tenant-eng-state="danger"]{color:#991b1b!important;-webkit-text-fill-color:#991b1b!important}[data-hq-engineering-desk] [data-tenant-eng-state="attention"]{color:#854d0e!important;-webkit-text-fill-color:#854d0e!important}`}</style>
     <h2 className="text-sm font-bold">Engineering delivery & knowledge</h2>
-    <p className="text-xs">Work on your organisation's products, projects and services. Tasks and knowledge are stored in EOS Projects, not a second Engineering registry.</p>
+    <p className="text-xs">Select an authorized project to work on tasks, services, repositories, CI workflows, incidents and runbooks.</p>
     {sourceError?<p role="alert" data-tenant-eng-state="danger">{sourceError}</p>:projects===null?<p role="status">Checking authorised projects…</p>:
       <label className="grid gap-1">Engineering project<select className={field} value={selected} disabled={blocked} onChange={event=>selectProject(event.target.value)}>
-        <option value="">Select a project</option>{projects.map(item=><option key={item.project_id} value={item.project_id}>{item.name}</option>)}
+        <option value="">Select a project</option>{projects.map(item=><option key={item.project_id} value={item.project_id}>{item.name}{projects.filter(other=>other.name===item.name).length>1?' · '+item.project_id.slice(-10):''}</option>)}
       </select></label>}
     <div className="flex flex-wrap gap-2">
       <button type="button" className={btn} disabled={blocked} onClick={()=>setRefresh(value=>value+1)}>Refresh engineering source</button>
@@ -192,7 +193,7 @@ export default function TenantEngineeringWork({tenantId,principalId,owner=false,
   </section>;
 }
 /* ARTIFACT: client/src/components/engineering/TenantEngineeringWork.jsx
- * VERSION: v1.2.0-INCIDENT-RESPONSE-ENTRY
+ * VERSION: v1.3.0-DISTINGUISHED-PROJECT-PICKER
  * AUTHORITY BOUNDARY: Existing EOS Projects owns all mutations.
  * TENANT POSTURE: Exact selected tenant and current principal.
  * FAIL-CLOSED POSTURE: No records or actions on unverifiable source.

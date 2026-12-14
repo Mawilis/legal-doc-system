@@ -6,8 +6,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.65.0-EXACT-INDICATOR-SCOPE-CERT
- * CHANGELOG: v1.65.0-EXACT-INDICATOR-SCOPE-CERT targets the actual executive indicator region containing the Projects action, retaining all denial, count and stale-session assertions.
+ * VERSION: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT
+ * CHANGELOG: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT verifies focused URL work areas, hidden inactive panels and tenant-only delivery without exposing platform controls.
+ * HISTORICAL CHANGELOG: v1.65.0-EXACT-INDICATOR-SCOPE-CERT targets the actual executive indicator region containing the Projects action, retaining all denial, count and stale-session assertions.
  * HISTORICAL CHANGELOG: v1.64.0-SCOPED-HEADQUARTERS-SOURCE-CERT bounds accessibility queries to the owning work filter and company source regions, preserving exact state, denial and stale-response assertions.
  * HISTORICAL CHANGELOG: v1.63.0-ENGINEERING-COLD-WORK-CERT verifies direct Engineering entry reads My Work, and scopes focus/return accessibility queries to the actual authorized work queue without weakening assertions.
  * HISTORICAL CHANGELOG: v1.62.0-DISTINCT-ENGINEERING-VERIFICATION-DESTINATION verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
@@ -446,14 +447,19 @@ describe('WILSY Headquarters authenticated shell', () => {
     renderHeadquarters(['/headquarters?section=engineering'], platformAuth, WILSY_PLATFORM_TENANT_ID);
     expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Practice environments' }));
+    expect(await screen.findByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start HR test business' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: "Today's assigned Engineering work" })).toBeNull();
     expect(screen.queryByTestId('engineering-interactive-ui-command')).toBeNull();
     expect(screen.queryByText('Automated suites and evidence commands')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Platform updates · execution and release' })).toBeTruthy();
-    expect(screen.getByText('Release evidence not connected')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Release & recovery' }));
+    expect(await screen.findByRole('heading', { name: 'Platform updates · execution and release' })).toBeTruthy();
+    expect(screen.getByText('Live release evidence not verified here')).toBeTruthy();
     expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Browse and search all modules' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Module catalogue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Browse and search all modules' }));
     expect(screen.getByText('WILSY OS Product Storefront')).toBeTruthy();
     expect(screen.getByRole('heading', { name: /full engineering verification catalogue/i })).toBeTruthy();
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search engineering modules' }), { target: { value: 'interview' } });
@@ -501,7 +507,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(engineering).toBeTruthy();
     fireEvent.click(engineering);
     expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Practice environments' }));
+    expect(await screen.findByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Projects', exact: true })).toBeNull();
   });
 
@@ -1158,8 +1165,11 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
     expect(screen.getByText(/Task completion is source-owned/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open My Work' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Git & verification' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Practice environments' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Release & recovery' }));
     expect(screen.getByRole('button', { name: 'Work on change tasks' })).toBeTruthy();
-    expect(screen.getByText('Release evidence not connected')).toBeTruthy();
+    expect(screen.getByText('Live release evidence not verified here')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Local isolated verification runner' })).toBeNull();
   });
 
@@ -1397,7 +1407,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.65.0-EXACT-INDICATOR-SCOPE-CERT
+ * VERSION: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
