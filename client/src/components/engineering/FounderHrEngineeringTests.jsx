@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.9.0-FOCUSED-PRACTICE-AREAS
+ * VERSION: v1.10.0-PUBLIC-GIT-OBSERVATION
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -12,7 +12,8 @@
  * TENANT BOUNDARY: Local synthetic test company only.
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CHANGELOG: v1.9.0-FOCUSED-PRACTICE-AREAS separates visible verification and practice surfaces without unmounting an active test session or losing its role state.
+ * CHANGELOG: v1.10.0-PUBLIC-GIT-OBSERVATION adds explicit authenticated Git checkout and public exact-head CI observation, with independent local and remote states.
+ * HISTORICAL CHANGELOG: v1.9.0-FOCUSED-PRACTICE-AREAS separates visible verification and practice surfaces without unmounting an active test session or losing its role state.
  * HISTORICAL CHANGELOG: v1.8.0-LOCAL-VERIFICATION-RECEIPTS displays bounded per-check failure reasons and private historical verification summaries independently of the current run.
  * HISTORICAL CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE separates cross-product source verification from the HR practice environment and consumes the canonical EOS suite catalogue.
  * HISTORICAL CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES provides explicit profile selection and runtime recovery guidance for fixed synthetic databases.
@@ -89,7 +90,7 @@ function practiceFailure(data) {
 }
 
 /** Local, EOS-authorized synthetic practice controls; never a production execution grant. */
-export default function FounderHrEngineeringTests({allComponents=false,area='all'} = {}) {
+export default function FounderHrEngineeringTests({allComponents=false,area='all',tenantId,principalId} = {}) {
   const ROOT = allComponents ? PLATFORM_ROOT : HR_ROOT;
   const [job,setJob] = useState(initial);
   const [catalog,setCatalog] = useState([]);
@@ -105,6 +106,39 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   const [practiceBusy,setPracticeBusy] = useState(false);
   const [practiceError,setPracticeError] = useState('');
   const frameRef = useRef(null);
+  const gitRequest = useRef(null);
+  const [git,setGit] = useState(null);
+  const [gitBusy,setGitBusy] = useState(false);
+  const [gitError,setGitError] = useState('');
+  useEffect(()=>()=>gitRequest.current?.abort(),[]);
+  async function inspectGit(){
+    if(gitBusy||!tenantId||!principalId)return;
+    gitRequest.current?.abort();
+    const controller=new AbortController();gitRequest.current=controller;
+    setGitBusy(true);setGit(null);setGitError('');
+    try{
+      const {data}=await api.get('/api/engineering/local-tests/git',{
+        headers:{'X-Tenant-ID':tenantId},forceNetworkRetry:true,signal:controller.signal,timeout:90000});
+      if(controller.signal.aborted)return;
+      const local=data?.local,remote=data?.public_github;
+      const sha=value=>typeof value==='string'&&/^[a-f0-9]{40}$/.test(value);
+      if(data?.schema!=='WILSY-LOCAL-ENGINEERING-GIT/V1'||data.tenant_id!==tenantId||data.principal_id!==principalId||
+        data.repository!=='Mawilis/legal-doc-system'||data.execution_authorized!==false||data.production_certified!==false||
+        !sha(local?.head_sha)||typeof local.tracked_clean!=='boolean'||(local.branch!==null&&
+        (typeof local.branch!=='string'||! /^[A-Za-z0-9._/-]{1,180}$/.test(local.branch)))||
+        !['OBSERVED','UNAVAILABLE'].includes(remote?.state)||!Array.isArray(remote.runs)||remote.runs.length>10||
+        (remote.remote_head_sha!==null&&!sha(remote.remote_head_sha))||
+        (remote.state==='UNAVAILABLE'&&(remote.remote_head_sha!==null||remote.runs.length!==0))||
+        !remote.runs.every(run=>Number.isSafeInteger(run.id)&&run.id>0&&run.head_sha===local.head_sha&&typeof run.name==='string'&&
+          ['queued','in_progress','completed','requested','waiting','pending'].includes(run.status)&&
+          [null,'success','failure','cancelled','skipped','neutral','timed_out','action_required','stale','startup_failure'].includes(run.conclusion)))throw Error('GIT_OBSERVATION_INVALID');
+      setGit(data);
+    }catch(failure){
+      if(!controller.signal.aborted)setGitError(failure?.response?.data?.detail==='ENGINEERING_GIT_CANONICAL_ORIGIN_REQUIRED'
+        ?'The checkout origin is not the canonical WILSY repository.':failure?.response?.status===403
+          ?'EOS denied current local platform Owner authority.':'Git source unavailable or observation could not be verified.');
+    }finally{if(!controller.signal.aborted)setGitBusy(false);}
+  }
 
   const refresh = useCallback(async () => {
     try {
@@ -337,8 +371,35 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="EXPIRING"],[data-engineering-result-state="SOURCE_CHANGED"]) {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
       `}</style>
-      {allComponents&&<div hidden={area==='practice'}>{verificationPanel}</div>}
-      <div hidden={area==='verification'}>
+      {allComponents&&<div hidden={area==='practice'} style={{display:area==='practice'?'none':'grid',gap:10}}>
+        {tenantId&&principalId&&<section aria-label="WILSY Git source" style={{display:'grid',gap:6,paddingBottom:9,borderBottom:'1px solid #cbd5e1'}}>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
+            <h2 style={{fontSize:14,margin:0}}>Git source & exact-head CI</h2>
+            <button type="button" data-engineering-hr-action="true" style={{...button,background:'#173f75',color:'#fff'}} onClick={()=>void inspectGit()} disabled={gitBusy}>{gitBusy?'Checking Git…':'Inspect Git & CI'}</button>
+          </div>
+          <p style={neutral}>Read your canonical local checkout and public GitHub evidence. Private tenant repositories and workflow execution require independent App enrollment.</p>
+          {gitError&&<p role="alert" style={neutral}>{gitError}</p>}
+          {git&&<>
+            <div style={{display:'flex',flexWrap:'wrap',gap:12,fontSize:12}}>
+              <span>Branch: {git.local.branch||'Detached HEAD'}</span>
+              <span>Commit: {git.local.head_sha.slice(0,12)}</span>
+              <strong data-engineering-result-state={git.local.tracked_clean?'PASSED':'SOURCE_CHANGED'}>{git.local.tracked_clean?'Tracked files clean':'Tracked changes present'}</strong>
+              <a href="https://github.com/Mawilis/legal-doc-system" target="_blank" rel="noreferrer" style={{color:'#173f75',textDecoration:'underline'}}>Open GitHub repository</a>
+            </div>
+            {git.public_github.state==='UNAVAILABLE'?<p data-engineering-semantic="attention" style={neutral}>Public GitHub source unavailable. No remote state inferred.</p>:<>
+              <p style={neutral} data-engineering-semantic={git.public_github.remote_head_sha===git.local.head_sha?'success':'attention'}>
+                {git.public_github.remote_head_sha===null?'No branch comparison for detached HEAD':git.public_github.remote_head_sha===git.local.head_sha?'Remote branch matches observed local commit':'Remote branch differs from observed local commit'} · {git.public_github.observed_at}
+              </p>
+              <strong style={{fontSize:12}}>Workflow runs for the local commit (up to 10)</strong>
+              {git.public_github.runs.length===0?<p style={neutral}>No runs returned on this page.</p>:git.public_github.runs.map(run=><div key={run.id} style={{display:'flex',gap:8,justifyContent:'space-between',fontSize:12,flexWrap:'wrap'}}>
+                <a href={'https://github.com/Mawilis/legal-doc-system/actions/runs/'+run.id} target="_blank" rel="noreferrer" style={{color:'#173f75',textDecoration:'underline'}}>{run.name}</a>
+                <strong data-engineering-result-state={run.status!=='completed'?'RUNNING':run.conclusion==='success'?'PASSED':run.conclusion==='failure'?'FAILED':'SOURCE_CHANGED'}>{run.conclusion||run.status}</strong>
+              </div>)}
+            </>}
+          </>}
+        </section>}
+        {verificationPanel}</div>}
+      <div hidden={area==='verification'} style={{display:area==='verification'?'none':'grid',gap:8}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
         <div>
           <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#172b46'}}>HR test business · Hire to Exit</h2>
@@ -422,7 +483,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.9.0-FOCUSED-PRACTICE-AREAS
+ * VERSION: v1.10.0-PUBLIC-GIT-OBSERVATION
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

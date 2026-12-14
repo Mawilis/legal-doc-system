@@ -1,12 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.9.0-LOCAL-VERIFICATION-RECEIPTS
+VERSION: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.9.0-LOCAL-VERIFICATION-RECEIPTS records private revision-bound terminal verification receipts, bounded failure reasons and elapsed time; exposes historical evidence separately from live readiness.
+CHANGELOG: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION adds an exact canonical local checkout and public GitHub source read under existing local Owner admission; no credentials or provider write authority.
+HISTORICAL CHANGELOG: v1.9.0-LOCAL-VERIFICATION-RECEIPTS records private revision-bound terminal verification receipts, bounded failure reasons and elapsed time; exposes historical evidence separately from live readiness.
 HISTORICAL CHANGELOG: v1.8.0-PLATFORM-VERIFICATION-CATALOGUE exposes the canonical cross-product suite registry through independent local platform admission and a shared single-flight job controller.
 HISTORICAL CHANGELOG: v1.7.0-VERIFIED-PRACTICE-PROFILES selects two fixed synthetic storage profiles; refuses switching a running session and exposes profile-specific recovery codes.
 HISTORICAL CHANGELOG: v1.6.0-SELECTIVE-HR-VERIFICATION admits a single fixed HR verification suite or the full set; preserves source revision and local execution boundary.
@@ -44,6 +45,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 from uuid import uuid4
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
@@ -382,6 +384,124 @@ def start_local_hr_tests(
     """
     _admit(request, context)
     return _start_verification(_select_hr_suites(suite), suite or "HR", platform=False)
+
+
+_GIT_REPOSITORY = "Mawilis/legal-doc-system"
+_GIT_REPOSITORY_ID = 860057524
+_GIT_ORIGINS = frozenset({
+    "https://github.com/Mawilis/legal-doc-system",
+    "https://github.com/Mawilis/legal-doc-system.git",
+    "git@github.com:Mawilis/legal-doc-system.git",
+    "ssh://git@github.com/Mawilis/legal-doc-system.git",
+})
+_GIT_SHA = re.compile(r"[a-f0-9]{40}")
+_GIT_BRANCH = re.compile(r"[A-Za-z0-9._/-]{1,180}")
+
+
+def _git_observe(*args: str) -> str:
+    """Read a fixed caller-selected command from this checkout; never return stderr."""
+    environment = {key: os.environ[key] for key in ("PATH", "HOME") if os.environ.get(key)}
+    result = subprocess.run(
+        ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", *args],
+        cwd=_ROOT, env=environment, capture_output=True, text=True, timeout=5, check=False,
+    )
+    if result.returncode != 0:
+        raise ValueError("ENGINEERING_GIT_LOCAL_SOURCE_UNAVAILABLE")
+    return result.stdout.strip()
+
+
+def _local_git_observation() -> dict[str, object]:
+    """Verify exact origin and current tracked source without fetch, checkout or writes."""
+    try:
+        if _git_observe("remote", "get-url", "origin") not in _GIT_ORIGINS:
+            raise HTTPException(409, "ENGINEERING_GIT_CANONICAL_ORIGIN_REQUIRED")
+        head = _git_observe("rev-parse", "HEAD")
+        branch = _git_observe("rev-parse", "--abbrev-ref", "HEAD")
+        if not _GIT_SHA.fullmatch(head) or not _GIT_BRANCH.fullmatch(branch):
+            raise ValueError("ENGINEERING_GIT_SOURCE_INVALID")
+        # Tracked changes only: do not disclose filenames, contents or ignored secrets.
+        clean = not _git_observe("status", "--porcelain", "--untracked-files=no")
+        if _git_observe("rev-parse", "HEAD") != head:
+            raise HTTPException(409, "ENGINEERING_GIT_SOURCE_CHANGED")
+        return {"head_sha": head, "branch": None if branch == "HEAD" else branch,
+                "tracked_clean": clean}
+    except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError) as error:
+        raise HTTPException(503, "ENGINEERING_GIT_LOCAL_SOURCE_UNAVAILABLE") from error
+
+
+def _public_github_json(client: httpx.Client, suffix: str, params: dict[str, object] | None = None) -> object:
+    """Bounded unauthenticated public API read; fixed host and repository only."""
+    url = "https://api.github.com/repos/" + _GIT_REPOSITORY + suffix
+    with client.stream("GET", url, params=params, headers={
+        "Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",
+        "User-Agent":"Wilsy-Local-Engineering-Public-Source",
+    }) as response:
+        if response.status_code != 200:
+            raise ValueError("ENGINEERING_GIT_PUBLIC_SOURCE_UNAVAILABLE")
+        body = bytearray()
+        for chunk in response.iter_bytes():
+            if len(body)+len(chunk)>2*1024*1024:
+                raise ValueError("ENGINEERING_GIT_PUBLIC_RESPONSE_LIMIT")
+            body.extend(chunk)
+        return json.loads(body)
+
+
+def _public_github_observation(local: dict[str, object]) -> dict[str, object]:
+    """Observe public WILSY GitHub source; never substitute for tenant App enrollment."""
+    try:
+        with httpx.Client(timeout=5.0, trust_env=False, follow_redirects=False) as client:
+            repo = _public_github_json(client, "")
+            if (not isinstance(repo, dict) or repo.get("id")!=_GIT_REPOSITORY_ID
+                or repo.get("full_name")!=_GIT_REPOSITORY or repo.get("private") is not False):
+                raise ValueError("ENGINEERING_GIT_PUBLIC_IDENTITY_UNVERIFIED")
+            branch = local["branch"]
+            remote_head = None
+            if branch is not None:
+                commits = _public_github_json(client, "/commits", {"sha":branch,"per_page":1})
+                if (not isinstance(commits,list) or len(commits)!=1 or not isinstance(commits[0],dict)
+                    or not _GIT_SHA.fullmatch(str(commits[0].get("sha","")))):
+                    raise ValueError("ENGINEERING_GIT_REMOTE_HEAD_UNVERIFIED")
+                remote_head = commits[0]["sha"]
+            data = _public_github_json(client, "/actions/runs", {"head_sha":local["head_sha"],"per_page":10})
+            if not isinstance(data,dict) or not isinstance(data.get("workflow_runs"),list) or len(data["workflow_runs"])>10:
+                raise ValueError("ENGINEERING_GIT_RUNS_INVALID")
+            runs = []
+            for row in data["workflow_runs"]:
+                if (not isinstance(row,dict) or type(row.get("id")) is not int or not 0<row["id"]<=9007199254740991
+                    or row.get("head_sha")!=local["head_sha"] or not isinstance(row.get("repository"),dict)
+                    or row["repository"].get("id")!=_GIT_REPOSITORY_ID
+                    or not isinstance(row.get("name"),str) or len(row["name"])>250
+                    or row.get("status") not in {"queued","in_progress","completed","requested","waiting","pending"}
+                    or row.get("conclusion") not in {None,"success","failure","cancelled","skipped","neutral","timed_out","action_required","stale","startup_failure"}):
+                    raise ValueError("ENGINEERING_GIT_RUN_SOURCE_INVALID")
+                runs.append({key:row[key] for key in ("id","name","status","conclusion","head_sha")})
+            return {"state":"OBSERVED","remote_head_sha":remote_head,"runs":runs,
+                    "observed_at":datetime.now(timezone.utc).isoformat()}
+    except (httpx.HTTPError, ValueError, TypeError, KeyError):
+        return {"state":"UNAVAILABLE","remote_head_sha":None,"runs":[],
+                "observed_at":None}
+
+
+@router.get("/git")
+def read_platform_git(request: Request, response: Response,
+    context: TenantAuthorizationContext = Depends(_PLATFORM_READ),
+) -> dict[str, object]:
+    """Read exact local Git and explicitly public canonical GitHub observations.
+
+    Current project-read authority and local canonical platform Owner admission
+    are mandatory. No arbitrary URL, credential, command or tenant repository
+    access is accepted. No provider execution or deployment authority is granted.
+    """
+    _admit(request, context)
+    response.headers["Cache-Control"] = "no-store"
+    local = _local_git_observation()
+    public = _public_github_observation(local)
+    if _local_git_observation() != local:
+        raise HTTPException(409, "ENGINEERING_GIT_SOURCE_CHANGED")
+    return {"schema":"WILSY-LOCAL-ENGINEERING-GIT/V1","tenant_id":context.tenant_id,
+            "principal_id":context.identity.identity_id,"repository":_GIT_REPOSITORY,
+            "local":local,"public_github":public,"execution_authorized":False,
+            "production_certified":False}
 
 
 @router.get("/verification")
@@ -767,7 +887,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.9.0-LOCAL-VERIFICATION-RECEIPTS
+# VERSION: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.

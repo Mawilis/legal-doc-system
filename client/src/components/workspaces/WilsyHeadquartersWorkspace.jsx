@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE
- * CHANGELOG: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE adds URL-restorable focused work areas, compact source-owned assigned rows, semantic statuses and accurate source handoffs; mounted practice and project editors survive area switches.
+ * VERSION: v4.63.0-PLATFORM-GIT-ENTRY
+ * CHANGELOG: v4.63.0-PLATFORM-GIT-ENTRY supplies exact authenticated Git observation context and stable local-tool navigation controls.
+ * HISTORICAL CHANGELOG: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE adds URL-restorable focused work areas, compact source-owned assigned rows, semantic statuses and accurate source handoffs; mounted practice and project editors survive area switches.
  * HISTORICAL CHANGELOG: v4.61.0-ENGINEERING-COLD-WORK-READ independently loads and refreshes the current My Work projection when entering Engineering directly, without requiring prior Headquarters overview navigation.
  * HISTORICAL CHANGELOG: v4.60.0-TENANT-ENGINEERING-WORK mounts real tenant-scoped Engineering task intake and runbook notes on the canonical Projects source.
  * HISTORICAL CHANGELOG: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE mounts platform-wide verification above the HR-specific persistent practice, preserving tenant-only work and incident routing.
@@ -2059,7 +2060,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </header>
                 <nav aria-label="Engineering work areas" data-engineering-navigation="true" style={{display:'flex',gap:5,flexWrap:'wrap',padding:'3px 0 6px',borderBottom:'1px solid #cbd5e1'}}>
                   {engineeringViews.map(([key,label])=><button key={key} type="button" aria-pressed={engineeringView===key}
-                    aria-controls={'engineering-area-'+key} onClick={()=>openEngineeringView(key)}>{label}</button>)}
+                    aria-controls={['verification','practice'].includes(key)?'engineering-area-local':'engineering-area-'+key} onClick={()=>openEngineeringView(key)}>{label}</button>)}
                 </nav>
                 <div id="engineering-area-work" hidden={engineeringView!=='work'}>
                 <section aria-label="Engineering assigned execution" style={{display:'grid',gap:6,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
@@ -2107,8 +2108,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <button type="button" onClick={()=>navigateSection('security')}>Open account security incidents</button>
                 </section>
                 </div>
-                {platformOwnerWorkspace && <div id={engineeringView==='practice'?'engineering-area-practice':'engineering-area-verification'} hidden={!['verification','practice'].includes(engineeringView)}>
-                  <FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents area={engineeringView==='practice'?'practice':'verification'} />
+                {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
+                  <FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={engineeringView==='practice'?'practice':'verification'} />
                 </div>}
                 <div id="engineering-area-release" hidden={engineeringView!=='release'} style={{gap:8}}>
                 <section aria-label="Engineering platform update handoff" style={{display:'grid',gap:7,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
@@ -2815,7 +2816,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.62.0-FOCUSED-ENGINEERING-WORKSPACE
+ * VERSION: v4.63.0-PLATFORM-GIT-ENTRY
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

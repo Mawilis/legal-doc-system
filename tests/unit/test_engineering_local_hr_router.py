@@ -1,6 +1,6 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.11.0-LOCAL-VERIFICATION-RECEIPTS
+VERSION: v1.12.0-PLATFORM-GIT-CERT
 AUTHORITY: Local unit tests only.
 EPITOME: Verify the fixed runner allowlist, diagnostic projection and local admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
@@ -11,15 +11,16 @@ TENANT BOUNDARY: No real tenant or cross-tenant operation.
 AUTHORITY BOUNDARY: Tests grant no execution authority.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS tests independent local history readback and non-overwrite custody.
+CHANGELOG: v1.12.0-PLATFORM-GIT-CERT verifies canonical origin, local-only admission, public repository identity and exact-head run evidence.
+HISTORICAL CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS tests independent local history readback and non-overwrite custody.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-VERIFICATION-CATALOGUE verifies canonical suite discovery, infrastructure opt-in, and denial of nonplatform callers.
 HISTORICAL CHANGELOG: v1.9.0-VERIFIED-PRACTICE-PROFILES rejects arbitrary profiles and active-profile switching before subprocess invocation.
 HISTORICAL CHANGELOG: v1.8.0-SELECTIVE-HR-VERIFICATION tests single-suite selection and unknown-suite denial.
-CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS checks fixed diagnostic projection and primary phase preservation.
-CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
-CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
-CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
-CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
+CHANGELOG: v1.12.0-PLATFORM-GIT-CERT checks fixed diagnostic projection and primary phase preservation.
+CHANGELOG: v1.12.0-PLATFORM-GIT-CERT proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
+CHANGELOG: v1.12.0-PLATFORM-GIT-CERT verifies every Founder-triggered test company browser passes the managed isolated port marker so it cannot claim a fixed EOS server.
+CHANGELOG: v1.12.0-PLATFORM-GIT-CERT verifies governed HQ test execution calls only the canonical disposable browser launcher, passes no live tenant or user data, retains isolated environment and independent source-revision readback.
+CHANGELOG: v1.12.0-PLATFORM-GIT-CERT asserts the only browser journey test allowed is the owned Docker-disposable HR company browser certificate and that it cannot claim complete hire-to-exit or production.
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
@@ -91,6 +92,50 @@ def test_wilsy_canonical_tenant_owner_with_local_opt_in_is_admitted(monkeypatch)
     monkeypatch.setenv("ENV", "development")
     monkeypatch.setenv("WILSY_ENV", "development")
     assert api._admit(_request(), _context(roles=("tenant_owner",))) is None
+
+
+def test_git_observation_rejects_noncanonical_origin(monkeypatch):
+    monkeypatch.setattr(api, "_git_observe", lambda *args: "https://untrusted.example/repo")
+    with pytest.raises(HTTPException, match="ENGINEERING_GIT_CANONICAL_ORIGIN_REQUIRED"):
+        api._local_git_observation()
+
+
+def test_git_local_observation_is_read_only_and_reports_tracked_changes(monkeypatch):
+    calls=[]
+    def git(*args):
+        calls.append(args)
+        return {("remote","get-url","origin"):"git@github.com:Mawilis/legal-doc-system.git",
+                ("rev-parse","HEAD"):"a"*40,("rev-parse","--abbrev-ref","HEAD"):"eos/test",
+                ("status","--porcelain","--untracked-files=no"):" M private-path"}[args]
+    monkeypatch.setattr(api,"_git_observe",git)
+    result=api._local_git_observation()
+    assert result=={"head_sha":"a"*40,"branch":"eos/test","tracked_clean":False}
+    assert all(args[0] in {"remote","rev-parse","status"} for args in calls)
+
+
+def test_public_git_source_requires_exact_repository_and_head(monkeypatch):
+    local={"head_sha":"a"*40,"branch":"eos/test","tracked_clean":True}
+    repo={"id":api._GIT_REPOSITORY_ID,"full_name":api._GIT_REPOSITORY,"private":False}
+    run={"id":12,"name":"CI","head_sha":"a"*40,"repository":{"id":api._GIT_REPOSITORY_ID},
+         "status":"completed","conclusion":"success"}
+    def read(client,suffix,params=None):
+        return repo if not suffix else [{"sha":"a"*40}] if suffix=="/commits" else {"workflow_runs":[run]}
+    monkeypatch.setattr(api,"_public_github_json",read)
+    assert api._public_github_observation(local)["runs"][0]["id"]==12
+    run["head_sha"]="b"*40
+    assert api._public_github_observation(local)["state"]=="UNAVAILABLE"
+    repo["private"]=True
+    assert api._public_github_observation(local)["state"]=="UNAVAILABLE"
+
+
+def test_git_endpoint_denies_nonplatform_tenant_before_source(monkeypatch):
+    monkeypatch.setenv("WILSY_ENGINEERING_LOCAL_TESTS_ENABLED","1")
+    monkeypatch.setenv("ENV","development")
+    monkeypatch.setenv("WILSY_ENV","development")
+    monkeypatch.setattr(api,"_local_git_observation",lambda:pytest.fail("source must not be read"))
+    with pytest.raises(HTTPException) as exc:
+        api.read_platform_git(_request(),SimpleNamespace(headers={}),_context(tenant="OTHER"))
+    assert exc.value.status_code==403
 
 
 def test_practice_profiles_reject_unknown_and_active_switch(monkeypatch):
@@ -287,7 +332,7 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.11.0-LOCAL-VERIFICATION-RECEIPTS
+# VERSION: v1.12.0-PLATFORM-GIT-CERT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # TENANT POSTURE: Mocked synthetic identities only.
 # FAIL-CLOSED POSTURE: Unknown suites cannot execute.

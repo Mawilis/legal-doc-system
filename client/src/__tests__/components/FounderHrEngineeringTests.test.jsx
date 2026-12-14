@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE
+ * VERSION: v1.8.0-PLATFORM-GIT-UI-CERT
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -11,10 +11,11 @@
  * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE proves non-HR selection through the platform endpoint.
+ * CHANGELOG: v1.8.0-PLATFORM-GIT-UI-CERT verifies exact local/public Git observation and focused practice surface without claiming execution authority.
+ * HISTORICAL CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE proves non-HR selection through the platform endpoint.
  * HISTORICAL CHANGELOG: v1.6.1-RESULT-SCOPE-CERT scopes the original failure assertion to the actual evidence results rather than the now-visible scenario catalogue option.
  * HISTORICAL CHANGELOG: v1.6.0-VERIFIED-PRACTICE-PROFILES verifies selection of the fixed persistent profile and the exact selected-suite request.
- * CHANGELOG: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE covers safe diagnostic text and idempotent status reconciliation.
+ * CHANGELOG: v1.8.0-PLATFORM-GIT-UI-CERT covers safe diagnostic text and idempotent status reconciliation.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19.
  * SECURITY: Test tokens are synthetic; no actual browser/evidence service invoked.
  */
@@ -122,6 +123,28 @@ describe('Founder HQ HR practice company',()=>{
     expect(await screen.findByText(/State: RUNNING/)).toBeInTheDocument();
     expect(screen.getByRole('button',{name:/Practice checks running/})).toBeDisabled();
     expect(screen.getByText(/Production certified: No/)).toBeInTheDocument();
+  });
+
+  it('observes exact Git source and preserves practice profile when changing work areas',async()=>{
+    const props={allComponents:true,tenantId:'TENANT-A',principalId:'OWNER-A'};
+    const git={data:{schema:'WILSY-LOCAL-ENGINEERING-GIT/V1',tenant_id:props.tenantId,
+      principal_id:props.principalId,repository:'Mawilis/legal-doc-system',execution_authorized:false,
+      production_certified:false,local:{head_sha:'a'.repeat(40),branch:'eos/test',tracked_clean:true},
+      public_github:{state:'OBSERVED',remote_head_sha:'a'.repeat(40),runs:[{id:12,name:'CI',
+        head_sha:'a'.repeat(40),status:'completed',conclusion:'success'}],observed_at:'2026-12-14T00:00:00Z'}}};
+    api.get.mockImplementation(url=>Promise.resolve(url===COMPANY?stopped:url.endsWith('/git')?git:response()));
+    const view=render(<FounderHrEngineeringTests {...props} area="practice"/>);
+    const profile=await screen.findByLabelText('Practice environment');
+    await waitFor(()=>expect(profile).toBeEnabled());
+    fireEvent.change(profile,{target:{value:'durable'}});
+    view.rerender(<FounderHrEngineeringTests {...props} area="verification"/>);
+    expect(screen.queryByRole('heading',{name:'HR test business · Hire to Exit'})).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Inspect Git & CI'}));
+    expect(await screen.findByText('Tracked files clean')).toBeTruthy();
+    expect(screen.getByRole('link',{name:'CI'})).toHaveAttribute('href','https://github.com/Mawilis/legal-doc-system/actions/runs/12');
+    view.rerender(<FounderHrEngineeringTests {...props} area="practice"/>);
+    expect(screen.getByLabelText('Practice environment')).toHaveValue('durable');
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it('executes a non-HR component from the platform catalogue', async()=>{
@@ -234,7 +257,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.7.0-PLATFORM-VERIFICATION-CATALOGUE
+ * VERSION: v1.8.0-PLATFORM-GIT-UI-CERT
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
