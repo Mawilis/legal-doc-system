@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER
+ * VERSION: v1.25.0-MANAGED-EVIDENCE-READINESS
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +14,8 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER preserves iframe no-referrer privacy and uses credential-free readiness to two exact origins; accepts session replies only from the actual approved parent window.
+ * CHANGELOG: v1.25.0-MANAGED-EVIDENCE-READINESS waits for EOS candidate-evidence provider custody preflight, not kernel health alone, before managed HR reaches READY; durable managed sessions force provider propagation even when a parent launcher omits the generic isolated-mode flag.
+ * HISTORICAL CHANGELOG: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER preserves iframe no-referrer privacy and uses credential-free readiness to two exact origins; accepts session replies only from the actual approved parent window.
  * CHANGELOG: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER enrolls private persistent synthetic evidence storage after verified fixture attachment, without inheriting cloud credentials or reseeding durable records.
  * HISTORICAL CHANGELOG: v1.23.1-EXACT-LOOPBACK-HANDOFF binds handoff to the exact allowlisted parent referrer origin and preserves parent-window validation and CSP.
  * HISTORICAL CHANGELOG: v1.23.0-CANONICAL-RESTORED-HR-PREFLIGHT verifies canonical headcount and candidate reads for both restored actors, exact tenant rows and bounded non-PII diagnostics.
@@ -732,7 +733,7 @@ try {
   // The fixture supplies canonical synthetic scope; no caller-controlled tenant
   // or path from an HTTP request can select provider storage. Durable custody
   // stays alongside existing private state and never rotates its existing key.
-  if (environment.WILSY_ENGINEERING_TEST_MODE === 'isolated') {
+  if (environment.WILSY_ENGINEERING_TEST_MODE === 'isolated' || durableHr) {
     const custodyState = JSON.parse(await readFile(statePath, 'utf8'));
     if (custodyState.database_name !== mongoDatabase
       || !/^browser-tenant-[a-f0-9]{32}$/.test(custodyState.tenant_id || '')) {
@@ -770,6 +771,22 @@ try {
   const eosReady = await waitFor(eosBaseUrl + '/api/kernel', 'EOS');
   if (eosProcess.closed) throw new Error('BROWSER_CERT_EOS_EXITED_DURING_STARTUP');
   if (!eosReady.ok) throw new Error('BROWSER_CERT_EOS_KERNEL_HEALTH_FAILED:' + eosReady.status);
+  if (durableHr) {
+    const readiness = await waitFor(
+      eosBaseUrl + '/api/hr/hiring/provider-readiness',
+      'EOS-CANDIDATE-EVIDENCE-PROVIDER',
+    );
+    const readinessPayload = await readBoundedJson(readiness);
+    if (readinessPayload?.status !== 'READY'
+      || readinessPayload.provider !== 'isolated_local_aesgcm_v1'
+      || readinessPayload.database_binding !== 'verified'
+      || readinessPayload.tenant_binding !== 'verified'
+      || readinessPayload.encryption_key_custody !== 'verified'
+      || readinessPayload.storage_readback !== 'verified') {
+      throw new Error('BROWSER_CERT_CANDIDATE_EVIDENCE_PROVIDER_READINESS_INVALID');
+    }
+    console.info('[BROWSER-CERT-PROVIDER-READINESS] provider=isolated_local_aesgcm_v1 database_binding=verified tenant_binding=verified encryption_key_custody=verified storage_readback=verified');
+  }
 
   if (engineeringDepartmentSuite) await runAndWait(python,
     [engineeringDepartmentFixture, 'seed', '--state', statePath, '--base-url', eosBaseUrl],
@@ -1135,7 +1152,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER
+// VERSION: v1.25.0-MANAGED-EVIDENCE-READINESS
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

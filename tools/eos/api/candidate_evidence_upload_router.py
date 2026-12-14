@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and offer evidence transport.
-VERSION: v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY
+VERSION: v1.2.0-MANAGED-PROVIDER-READINESS
 AUTHORITY: Python EOS tenant IAM, evidence custody registries, and verified S3 provider adapter.
 EPITOME: Streams tenant-scoped candidate and offer evidence, verifies provider
          bytes, and records immutable custody without making evidence itself
@@ -8,6 +8,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ca
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api; consumed by authenticated candidate and offer workflows.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
+  v1.2.0-MANAGED-PROVIDER-READINESS — Requires managed isolated EOS to complete exact database/tenant/key/storage admission and encrypted readback before exposing the local provider as READY; adds a loopback-only readiness read.
   v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY — Selects exact admitted synthetic local storage explicitly, binds attempt and custody provider identities, and preserves AWS-only production discovery.
   v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY — Resolve missing local candidate-evidence storage from the verified AWS nonproduction CloudFormation stack, without production fallback, cross-account KMS binding, partial-env substitution, or tenant-IAM bypass.
   v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY — Corrects the release marker so the header, current changelog and end seal agree exactly; transport and authority behavior are unchanged.
@@ -85,6 +86,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
 )
 
 router = APIRouter(prefix="/hr/hiring", tags=["Candidate Evidence"])
+_isolated_provider_readiness: dict[str, str] | None = None
 _UPLOAD = RequireTenantAuthorization(
     "hr:hiring_candidate_evidence:upload",
     "hr_hiring_candidate_evidence_upload",
@@ -139,6 +141,7 @@ def _transaction(callback):
 @router.on_event("startup")
 def ensure_candidate_evidence_upload_indexes() -> None:
     """Install durable upload and custody indexes before accepting commands."""
+    global _isolated_provider_readiness
     _, database = _database()
     CandidateEvidenceUploadAttemptRegistry.ensure_indexes(
         database[ATTEMPT_COLLECTION], database[ATTEMPT_EVENT_COLLECTION],
@@ -146,6 +149,45 @@ def ensure_candidate_evidence_upload_indexes() -> None:
     CandidateEvidenceRegistry.ensure_indexes(
         database[EVIDENCE_COLLECTION], database[EVIDENCE_EVENT_COLLECTION],
     )
+    if os.getenv("WILSY_ENGINEERING_MANAGED_HR") != "1":
+        _isolated_provider_readiness = None
+        return
+    if os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER", "").strip() != "isolated_local_aesgcm_v1":
+        raise RuntimeError("CANDIDATE_EVIDENCE_PROVIDER_PREFLIGHT_REQUIRED")
+    from tools.eos.engineering.isolated_candidate_evidence_storage import (
+        IsolatedCandidateEvidenceStorage,
+    )
+    try:
+        provider = IsolatedCandidateEvidenceStorage.from_environment(database_name=database.name)
+        _isolated_provider_readiness = provider.preflight()
+    except (CandidateEvidenceProviderError, OSError, ValueError) as error:
+        _isolated_provider_readiness = None
+        raise RuntimeError("CANDIDATE_EVIDENCE_PROVIDER_PREFLIGHT_FAILED") from error
+
+
+@router.get("/provider-readiness")
+def candidate_evidence_provider_readiness(request: Request) -> dict[str, str]:
+    """Expose bounded local startup proof to the managed runner only.
+
+    The route intentionally returns no tenant ID, path, key fingerprint, or
+    database name. The authenticated upload/read routes remain the authority;
+    this loopback-only observation merely prevents a kernel-only READY claim.
+    """
+    if (
+        os.getenv("WILSY_ENGINEERING_MANAGED_HR") != "1"
+        or request.client is None
+        or request.client.host not in {"127.0.0.1", "::1"}
+        or _isolated_provider_readiness is None
+    ):
+        raise HTTPException(status_code=404, detail="CANDIDATE_EVIDENCE_PROVIDER_READINESS_UNAVAILABLE")
+    return {
+        "status": "READY",
+        "provider": _isolated_provider_readiness["provider_id"],
+        "database_binding": "verified",
+        "tenant_binding": "verified",
+        "encryption_key_custody": _isolated_provider_readiness["encryption_key_custody"],
+        "storage_readback": _isolated_provider_readiness["storage_readback"],
+    }
 
 
 def _storage() -> Any:
@@ -508,7 +550,7 @@ __all__ = ["router", "upload_candidate_evidence", "read_candidate_evidence", "re
 
 
 # ARTIFACT: candidate_evidence_upload_router.py
-# VERSION: v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY
+# VERSION: v1.2.0-MANAGED-PROVIDER-READINESS
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM and evidence custody only; candidate evidence is not candidate identity proof or accepted employment.
 # TENANT POSTURE: Candidate, offer, evidence, attempt and provider scopes are exact-tenant bound; employer alternates apply only to canonical WILSY.
 # FAIL-CLOSED POSTURE: Missing authorization, provider configuration, verified bytes, transaction or custody evidence never reports successful registration.

@@ -1,11 +1,12 @@
 """TITLE: WILSY HR20 Candidate Evidence Local Storage Discovery Regression
-VERSION: v1.0.0-HR20-CUSTODY-DISCOVERY-TEST
+VERSION: v1.1.0-HR20-MANAGED-READINESS-TEST
 AUTHORITY: WILSY OS Core Governance, nonproduction configuration only.
 EPITOME: Certify exact-account stack discovery without production or partial-env fallback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr20_candidate_evidence_provider_discovery.py
 COLLABORATION / OWNERSHIP: tools/eos/api/candidate_evidence_upload_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.0.0-HR20-CUSTODY-DISCOVERY-TEST establishes local-only S3 custody discovery cases.
+CHANGELOG: v1.1.0-HR20-MANAGED-READINESS-TEST certifies managed isolated startup calls exact provider admission and encrypted storage preflight before readiness.
+HISTORICAL CHANGELOG: v1.0.0-HR20-CUSTODY-DISCOVERY-TEST establishes local-only S3 custody discovery cases.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No AWS credentials, applicant records or provider mutations.
 TENANT BOUNDARY: Provider configuration does not confer tenant IAM.
@@ -15,6 +16,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution or real resources.
 from __future__ import annotations
 
 import pytest
+from types import SimpleNamespace
 from fastapi import HTTPException
 
 from tools.eos.api import candidate_evidence_upload_router as target
@@ -137,8 +139,79 @@ def test_unverified_stack_fails_closed(wiring, changes):
     assert result.value.detail == "CANDIDATE_EVIDENCE_PROVIDER_NOT_CONFIGURED"
 
 
+def test_managed_startup_requires_provider_preflight(monkeypatch):
+    class Database:
+        name = "wilsy_l8_8m_r3_engineering_" + "b" * 20
+
+        def __getitem__(self, name):
+            return name
+
+    calls = []
+
+    class Registry:
+        @staticmethod
+        def ensure_indexes(*args):
+            calls.append(args)
+
+    class Provider:
+        provider_id = "isolated_local_aesgcm_v1"
+
+        @classmethod
+        def from_environment(cls, *, database_name):
+            assert database_name == Database.name
+            calls.append("admitted")
+            return cls()
+
+        def preflight(self):
+            calls.append("preflight")
+            return {
+                "provider_id": self.provider_id,
+                "database_binding": Database.name,
+                "tenant_binding": "browser-tenant-" + "a" * 32,
+                "encryption_key_custody": "verified",
+                "storage_readback": "verified",
+            }
+
+    monkeypatch.setenv("WILSY_ENGINEERING_MANAGED_HR", "1")
+    monkeypatch.setenv("WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER", "isolated_local_aesgcm_v1")
+    monkeypatch.setattr(target, "_database", lambda: (object(), Database()))
+    monkeypatch.setattr(target, "CandidateEvidenceUploadAttemptRegistry", Registry)
+    monkeypatch.setattr(target, "CandidateEvidenceRegistry", Registry)
+    monkeypatch.setattr(
+        "tools.eos.engineering.isolated_candidate_evidence_storage.IsolatedCandidateEvidenceStorage",
+        Provider,
+    )
+    target.ensure_candidate_evidence_upload_indexes()
+    assert calls[-2:] == ["admitted", "preflight"]
+    assert target._isolated_provider_readiness["storage_readback"] == "verified"
+
+
+def test_managed_provider_readiness_is_loopback_bounded_and_omits_scope_values(monkeypatch):
+    monkeypatch.setenv("WILSY_ENGINEERING_MANAGED_HR", "1")
+    monkeypatch.setattr(target, "_isolated_provider_readiness", {
+        "provider_id": "isolated_local_aesgcm_v1",
+        "database_binding": "exact-database-never-returned",
+        "tenant_binding": "browser-tenant-never-returned",
+        "encryption_key_custody": "verified",
+        "storage_readback": "verified",
+    })
+    response = target.candidate_evidence_provider_readiness(
+        SimpleNamespace(client=SimpleNamespace(host="127.0.0.1"))
+    )
+    assert response == {
+        "status": "READY", "provider": "isolated_local_aesgcm_v1",
+        "database_binding": "verified", "tenant_binding": "verified",
+        "encryption_key_custody": "verified", "storage_readback": "verified",
+    }
+    with pytest.raises(HTTPException) as denied:
+        target.candidate_evidence_provider_readiness(
+            SimpleNamespace(client=SimpleNamespace(host="192.0.2.10"))
+        )
+    assert denied.value.status_code == 404
+
+
 # ARTIFACT: tests/unit/test_hr20_candidate_evidence_provider_discovery.py
-# VERSION: v1.0.0-HR20-CUSTODY-DISCOVERY-TEST
+# VERSION: v1.1.0-HR20-MANAGED-READINESS-TEST
 # AUTHORITY BOUNDARY: Production cannot discover infrastructure implicitly.
 # TENANT POSTURE: EOS IAM unchanged.
 # FAIL-CLOSED POSTURE: Partial or mismatched stack configuration denies upload.

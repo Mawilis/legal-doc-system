@@ -13,13 +13,14 @@
  * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
- * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH separates failed, pending, processing and independently verified custody in accessible foreground text; retains selected files on safe definitive retry.
+ * CHANGELOG: v4.73.1-EVIDENCE-FAILURE-RED-HEADING applies the same explicit red failure token to the duplicated evidence heading and status text; pending remains amber and verified remains green.
+ * HISTORICAL CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH separates failed, pending, processing and independently verified custody in accessible foreground text; retains selected files on safe definitive retry.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
  * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH enforces horizontal 54px screening decision choices and native radio geometry against inherited form styles.
  * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH guarantees 6px label-to-file and 10px action separation within the shared screening evidence disclosure without changing custody or authorization.
- * VERSION: v4.73.0-EVIDENCE-STATE-TRUTH
+ * VERSION: v4.73.1-EVIDENCE-FAILURE-RED-HEADING
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH executes readiness hooks before authentication and loading returns.
+ * CHANGELOG: v4.73.1-EVIDENCE-FAILURE-RED-HEADING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
  * HISTORICAL CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
@@ -8082,7 +8083,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <details data-wilsy-evidence-disclosure className="screeningEvidence md:col-span-2" open={Boolean(String(hiringForm.reason||'').trim()) || Boolean(candidateEvidenceState.file) || candidateEvidenceState.status==='VERIFIED' ? true : undefined}>
                     <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Supporting evidence · <span data-evidence-status={candidateEvidenceState.status} style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>{evidencePresentation(candidateEvidenceState.status).label}</span></summary>
                     <div className="screeningEvidenceHeading"><strong>{hiringForm.target_stage==='SCREENING'?'Application evidence':hiringForm.target_stage==='INTERVIEW'?'Screening assessment':hiringForm.target_stage==='REFERENCE_CHECK'?'Interview completion evidence':hiringForm.target_stage==='SELECTED'?'Reference-check evidence':'Decision evidence'}</strong>
-                      <span data-verified={candidateEvidenceState.status==='VERIFIED'}>
+                      <span data-verified={candidateEvidenceState.status==='VERIFIED'} data-evidence-heading-status={candidateEvidenceState.status}
+                        style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>
                         {evidencePresentation(candidateEvidenceState.status).label}
                       </span>
                     </div>
@@ -8346,7 +8348,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.73.0-EVIDENCE-STATE-TRUTH
+ * VERSION: v4.73.1-EVIDENCE-FAILURE-RED-HEADING
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

@@ -1,11 +1,12 @@
 """TITLE: Isolated candidate binary custody security certificate.
-VERSION: v1.0.0-ENCRYPTED-PRACTICE-CERT
+VERSION: v1.1.0-MANAGED-READINESS-PREFLIGHT-CERT
 AUTHORITY: Disposable private filesystem tests; no live candidate mutation.
 EPITOME: Exercise real AES-GCM bytes, restart persistence, identity, tamper, admission and reconciliation contracts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_isolated_candidate_evidence_storage.py
 COLLABORATION / OWNERSHIP: Isolated provider, canonical upload orchestration and reconciliation.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.0.0-ENCRYPTED-PRACTICE-CERT establishes independent encrypted-byte verification and fail-closed scope tests.
+CHANGELOG: v1.1.0-MANAGED-READINESS-PREFLIGHT-CERT proves the managed provider readiness probe encrypts, reads back, verifies and removes only its opaque temporary object.
+HISTORICAL CHANGELOG: v1.0.0-ENCRYPTED-PRACTICE-CERT establishes independent encrypted-byte verification and fail-closed scope tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic bytes only; keys never printed.
 TENANT BOUNDARY: UUID synthetic test tenant and private test directory.
@@ -72,6 +73,21 @@ def test_restart_preserves_encryption_key_bytes_digest_and_scope(tmp_path):
     assert (tmp_path/'custody/key').read_bytes()==key
     with pytest.raises(CandidateEvidenceProviderError): resumed.abort(session)
     with pytest.raises(CandidateEvidenceProviderError): resumed.begin(scope)
+
+
+def test_managed_readiness_preflight_proves_ciphertext_readback_without_business_object(tmp_path):
+    storage = provider(tmp_path)
+    before = sorted(path.name for path in (tmp_path / 'custody').iterdir())
+    result = storage.preflight()
+    after = sorted(path.name for path in (tmp_path / 'custody').iterdir())
+    assert result == {
+        'provider_id': PROVIDER_ID,
+        'database_binding': DATABASE,
+        'tenant_binding': TENANT,
+        'encryption_key_custody': 'verified',
+        'storage_readback': 'verified',
+    }
+    assert after == before == ['binding', 'key']
 
 
 @pytest.mark.parametrize('filename',['part-00001','manifest','intent'])
@@ -154,7 +170,7 @@ def test_orchestrator_records_actual_provider_and_reconciliation_recovers_commit
 
 
 # ARTIFACT: test_isolated_candidate_evidence_storage.py
-# VERSION: v1.0.0-ENCRYPTED-PRACTICE-CERT
+# VERSION: v1.1.0-MANAGED-READINESS-PREFLIGHT-CERT
 # AUTHORITY BOUNDARY: Disposable cryptographic and provider tests only.
 # TENANT POSTURE: Synthetic private scope; no production data.
 # FAIL-CLOSED POSTURE: Missing bytes, keys or matching custody must fail.

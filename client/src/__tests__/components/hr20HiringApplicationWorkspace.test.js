@@ -1,7 +1,8 @@
 /**
- * CHANGELOG: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT aligns scheduler route assertions with the current source-owned requisition and standards locator while preserving exact authenticated evidence boundaries.
+ * HISTORICAL CHANGELOG: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT aligns scheduler route assertions with the current source-owned requisition and standards locator while preserving exact authenticated evidence boundaries.
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT
+ * VERSION: v1.19.0-EVIDENCE-FAILURE-HEADING-CONTRAST
+ * CHANGELOG: v1.19.0-EVIDENCE-FAILURE-HEADING-CONTRAST asserts the duplicated evidence heading uses the same semantic red failure token as its alert status.
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -327,6 +328,13 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(transport).toContain("'CANDIDATE_EVIDENCE_UPLOAD_UNCERTAIN'");
   });
 
+  it('keeps both duplicated evidence failure labels red while pending stays amber', () => {
+    expect(source).toContain('data-evidence-heading-status={candidateEvidenceState.status}');
+    expect(source).toContain("var(--wilsy-status-danger-text, #991b1b)");
+    expect(source).toContain("var(--wilsy-status-attention-text, #92400e)");
+    expect(source).toContain('WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color');
+  });
+
   it('never resubmits evidence or advances a candidate under an EOS 403', () => {
     expect(source).toContain('const authorityDenied=status===403');
     expect(source).toContain("status:authorityDenied?'DENIED'");
@@ -392,7 +400,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT
+ * VERSION: v1.19.0-EVIDENCE-FAILURE-HEADING-CONTRAST
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.

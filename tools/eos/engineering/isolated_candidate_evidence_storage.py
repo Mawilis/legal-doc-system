@@ -1,11 +1,12 @@
 """TITLE: Persistent isolated candidate evidence custody adapter.
-VERSION: v1.0.0-ENCRYPTED-PRACTICE-CUSTODY
+VERSION: v1.1.0-MANAGED-READINESS-PREFLIGHT
 AUTHORITY: Explicit Engineering synthetic runtime capability; EOS owns custody and IAM.
 EPITOME: Preserve authenticated synthetic document bytes across process restarts without AWS credentials or plaintext temporary files.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/isolated_candidate_evidence_storage.py
 COLLABORATION / OWNERSHIP: Candidate evidence router, upload orchestrator and reconciler; Engineering browser runner.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.0.0-ENCRYPTED-PRACTICE-CUSTODY adds AES-256-GCM chunk and manifest custody, exclusive writes, durable keys, independent digest verification and exact synthetic admission.
+CHANGELOG: v1.1.0-MANAGED-READINESS-PREFLIGHT adds a non-business encrypted write/read custody probe so managed HR cannot report READY before key, scope and storage admission are proven.
+HISTORICAL CHANGELOG: v1.0.0-ENCRYPTED-PRACTICE-CUSTODY adds AES-256-GCM chunk and manifest custody, exclusive writes, durable keys, independent digest verification and exact synthetic admission.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Private ciphertext files only; no document bytes or identities in logs; no key rotation or missing-key replacement.
 TENANT BOUNDARY: One explicitly bound synthetic tenant and isolated database per provider instance.
@@ -157,6 +158,39 @@ class IsolatedCandidateEvidenceStorage:
         if not raw_root:
             _fail("ROOT_REQUIRED")
         return cls(root=Path(raw_root), tenant_id=env.get("WILSY_HR_CANDIDATE_EVIDENCE_TENANT", ""), database_name=database_name)
+
+    def preflight(self) -> dict[str, str]:
+        """Prove private key custody and encrypted storage readback without business mutation.
+
+        The probe is an opaque, temporary ciphertext file in the already admitted
+        provider root. It is synchronously written, decrypted and digest-checked,
+        then removed and fsynced. No candidate, evidence, Mongo, or custody
+        registry record is created. A failure is deliberately raised so the
+        managed EOS process cannot expose READY or accept an upload.
+        """
+        marker = secrets.token_bytes(32)
+        name = ".readiness-" + secrets.token_hex(16)
+        try:
+            with self._directory() as root:
+                self._write(root, name, self._encrypt(marker, b"readiness"))
+                ciphertext = self._read(root, name, 4096)
+                if not hmac.compare_digest(self._decrypt(ciphertext, b"readiness"), marker):
+                    _fail("READINESS_READBACK_MISMATCH")
+                os.unlink(name, dir_fd=root)
+                os.fsync(root)
+        except CandidateEvidenceProviderError:
+            raise
+        except (OSError, InvalidTag, ValueError) as error:
+            raise CandidateEvidenceProviderError(
+                "CANDIDATE_EVIDENCE_LOCAL_READINESS_UNAVAILABLE",
+            ) from error
+        return {
+            "provider_id": PROVIDER_ID,
+            "database_binding": self.database_name,
+            "tenant_binding": self.tenant_id,
+            "encryption_key_custody": "verified",
+            "storage_readback": "verified",
+        }
 
     @staticmethod
     def _read(fd: int, name: str, limit: int) -> bytes:
@@ -397,7 +431,7 @@ class IsolatedCandidateEvidenceStorage:
         return evidence
 
 # ARTIFACT: isolated_candidate_evidence_storage.py
-# VERSION: v1.0.0-ENCRYPTED-PRACTICE-CUSTODY
+# VERSION: v1.1.0-MANAGED-READINESS-PREFLIGHT
 # AUTHORITY BOUNDARY: Provider capability only; canonical EOS IAM and custody remain mandatory.
 # TENANT POSTURE: Exact explicitly admitted synthetic tenant and database.
 # FAIL-CLOSED POSTURE: Missing key, scope, completion, digest or ciphertext denies success; no production fallback.
