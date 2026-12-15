@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.30.0-HISTORICAL-EVIDENCE-UX-CERTIFICATE
+ * VERSION: v1.31.0-READONLY-NAVIGATION-CERTIFICATE
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +14,8 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.30.0-HISTORICAL-EVIDENCE-UX-CERTIFICATE runs the read-only historical evidence modal contrast certificate through the same disposable Engineering HR fixture, without adding persistence writes.
+ * CHANGELOG: v1.31.0-READONLY-NAVIGATION-CERTIFICATE binds the exact read-only floating-navigation retirement suite to the existing HR no-employment-mutation verifier, instead of requiring unrelated Legal write receipts.
+ * HISTORICAL CHANGELOG: v1.30.0-HISTORICAL-EVIDENCE-UX-CERTIFICATE runs the read-only historical evidence modal contrast certificate through the same disposable Engineering HR fixture, without adding persistence writes.
  * HISTORICAL CHANGELOG: v1.29.0-HISTORICAL-AWS-CREDENTIAL-SCOPE marks isolated HR evidence custody cloud-denied without masking the parent AWS authentication configuration.
  * CHANGELOG: v1.28.0-HISTORICAL-RECRUITMENT-CERT keeps historical evidence certification on the existing synthetic HR fixture while excluding unrelated Engineering department execution-audit verification.
  * CHANGELOG: v1.27.0-HISTORICAL-RECRUITMENT-CERT admits the dedicated disposable historical recruitment browser certificate and runs its exact custody readback after the owned EOS/Vite restart.
@@ -1024,6 +1025,10 @@ if(window.parent===window){
   const broadSuite = browserTestArguments.includes('--grep-invert');
   const hrDashboardSuite = browserTestArguments.length === 1
     && browserTestArguments[0] === 'tests/e2e/hr-dashboard-read-state.browser.spec.js';
+  // Navigation checks issue no business commands. Retain the existing
+  // no-employment-mutation certificate without demanding other suites' writes.
+  const navigationReadOnlySuite = browserTestArguments.length === 1
+    && browserTestArguments[0] === 'tests/e2e/legacy-floating-my-work-removal.browser.spec.js';
   // A selected HR dashboard suite is read-only and verifies only its own
   // employee-admission boundary; it must not demand unrelated Legal evidence.
   // A selected daily-only suite must be certified against its own durable
@@ -1037,7 +1042,7 @@ if(window.parent===window){
     && (browserTestArguments[0] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
       || browserTestArguments[0] === 'tests/e2e/historical-recruitment-evidence.browser.spec.js'
       || browserTestArguments[0] === 'tests/e2e/historical-recruitment-evidence-ux.browser.spec.js');
-  const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
+  const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : (hrDashboardSuite || navigationReadOnlySuite) ? 'hr'
     : dailySuite ? 'daily'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
   if (!resumeDurable && !restoredHr) await runAndWait(
@@ -1167,7 +1172,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.30.0-HISTORICAL-EVIDENCE-UX-CERTIFICATE
+// VERSION: v1.31.0-READONLY-NAVIGATION-CERTIFICATE
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
