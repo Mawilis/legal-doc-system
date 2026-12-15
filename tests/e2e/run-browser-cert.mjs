@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.28.0-HISTORICAL-RECRUITMENT-CERT
+ * VERSION: v1.29.0-HISTORICAL-AWS-CREDENTIAL-SCOPE
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,6 +14,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CHANGELOG: v1.29.0-HISTORICAL-AWS-CREDENTIAL-SCOPE marks isolated HR evidence custody cloud-denied without masking the parent AWS authentication configuration.
  * CHANGELOG: v1.28.0-HISTORICAL-RECRUITMENT-CERT keeps historical evidence certification on the existing synthetic HR fixture while excluding unrelated Engineering department execution-audit verification.
  * CHANGELOG: v1.27.0-HISTORICAL-RECRUITMENT-CERT admits the dedicated disposable historical recruitment browser certificate and runs its exact custody readback after the owned EOS/Vite restart.
  * CHANGELOG: v1.25.0-MANAGED-EVIDENCE-READINESS waits for EOS candidate-evidence provider custody preflight, not kernel health alone, before managed HR reaches READY; durable managed sessions force provider propagation even when a parent launcher omits the generic isolated-mode flag.
@@ -750,6 +751,7 @@ try {
       WILSY_ENV: 'test', AWS_EC2_METADATA_DISABLED: 'true',
       AWS_SHARED_CREDENTIALS_FILE: '/dev/null', AWS_CONFIG_FILE: '/dev/null',
       WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER: 'isolated_local_aesgcm_v1',
+      WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS: 'DENIED',
       WILSY_HR_CANDIDATE_EVIDENCE_ROOT: join(durableHr ? durableDirectory : runDirectory, 'candidate-evidence'),
       WILSY_HR_CANDIDATE_EVIDENCE_DATABASE: mongoDatabase,
       WILSY_HR_CANDIDATE_EVIDENCE_TENANT: custodyState.tenant_id,
@@ -1161,7 +1163,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.28.0-HISTORICAL-RECRUITMENT-CERT
+// VERSION: v1.29.0-HISTORICAL-AWS-CREDENTIAL-SCOPE
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

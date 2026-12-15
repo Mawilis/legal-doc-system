@@ -1,10 +1,11 @@
 """TITLE: Persistent isolated candidate evidence custody adapter.
-VERSION: v1.1.0-MANAGED-READINESS-PREFLIGHT
+VERSION: v1.2.0-MANAGED-AWS-CREDENTIAL-SCOPE
 AUTHORITY: Explicit Engineering synthetic runtime capability; EOS owns custody and IAM.
 EPITOME: Preserve authenticated synthetic document bytes across process restarts without AWS credentials or plaintext temporary files.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/isolated_candidate_evidence_storage.py
 COLLABORATION / OWNERSHIP: Candidate evidence router, upload orchestrator and reconciler; Engineering browser runner.
 CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.2.0-MANAGED-AWS-CREDENTIAL-SCOPE separates local evidence-provider admission from AWS authentication: the provider requires an explicit cloud-access-denied marker and never hides the AWS CLI configuration used by the authorized MFA/KMS/CIPC launcher.
 CHANGELOG: v1.1.0-MANAGED-READINESS-PREFLIGHT adds a non-business encrypted write/read custody probe so managed HR cannot report READY before key, scope and storage admission are proven.
 HISTORICAL CHANGELOG: v1.0.0-ENCRYPTED-PRACTICE-CUSTODY adds AES-256-GCM chunk and manifest custody, exclusive writes, durable keys, independent digest verification and exact synthetic admission.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -133,10 +134,12 @@ class IsolatedCandidateEvidenceStorage:
 
     @classmethod
     def from_environment(cls, *, database_name: str, environ: Any = None) -> IsolatedCandidateEvidenceStorage:
-        """Admit only explicit credential-free isolated EOS with matching live DB.
+        """Admit only explicit isolated EOS with matching live DB and denied cloud custody.
 
-        The launcher verifies the fixture and passes its exact scope. Generic
-        test, development and production processes cannot select this adapter.
+        The launcher verifies the fixture and passes its exact scope. AWS
+        authentication configuration remains visible to the authorized EOS
+        runtime for MFA/KMS/CIPC checks, but this provider is explicitly
+        prohibited from cloud storage and never performs an AWS call.
         """
         env = os.environ if environ is None else environ
         mongo = urlsplit(env.get("MONGODB_URI", ""))
@@ -146,8 +149,7 @@ class IsolatedCandidateEvidenceStorage:
             and env.get("WILSY_ENGINEERING_TEST_MODE") == "isolated"
             and env.get("WILSY_ENV") == "test" and env.get("ENV") == "development"
             and env.get("AWS_EC2_METADATA_DISABLED") == "true"
-            and env.get("AWS_SHARED_CREDENTIALS_FILE") == os.devnull
-            and env.get("AWS_CONFIG_FILE") == os.devnull
+            and env.get("WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS") == "DENIED"
             and not any(env.get(k) for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"))
             and mongo.scheme == "mongodb" and mongo.hostname == "127.0.0.1"
             and mongo.username is None and mongo.password is None
@@ -431,7 +433,7 @@ class IsolatedCandidateEvidenceStorage:
         return evidence
 
 # ARTIFACT: isolated_candidate_evidence_storage.py
-# VERSION: v1.1.0-MANAGED-READINESS-PREFLIGHT
+# VERSION: v1.2.0-MANAGED-AWS-CREDENTIAL-SCOPE
 # AUTHORITY BOUNDARY: Provider capability only; canonical EOS IAM and custody remain mandatory.
 # TENANT POSTURE: Exact explicitly admitted synthetic tenant and database.
 # FAIL-CLOSED POSTURE: Missing key, scope, completion, digest or ciphertext denies success; no production fallback.

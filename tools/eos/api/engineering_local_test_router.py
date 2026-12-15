@@ -1,11 +1,12 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS
+VERSION: v1.14.0-MANAGED-AWS-CREDENTIAL-SCOPE
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-14.
+CHANGELOG: v1.14.0-MANAGED-AWS-CREDENTIAL-SCOPE marks the managed isolated HR child process as cloud-custody denied without altering its parent launcher AWS authentication context.
 CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS reports bounded public HTTP, rate limit and transport categories while retaining exact repository and commit verification; no credential or provider payload exposure.
 HISTORICAL CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS refuses dirty practice startup and withdraws session readiness on tracked source edits; safe restart reuses the existing fixed business storage without reseeding.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION adds an exact canonical local checkout and public GitHub source read under existing local Owner admission; no credentials or provider write authority.
@@ -851,6 +852,7 @@ def start_hr_practice_company(
             AWS_EC2_METADATA_DISABLED="true",
             AWS_SHARED_CREDENTIALS_FILE=os.devnull,
             AWS_CONFIG_FILE=os.devnull,
+            WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS="DENIED",
             WILSY_ENGINEERING_MANAGED_HR="1",
             WILSY_ENGINEERING_PYTHON=sys.executable,
             WILSY_ENGINEERING_SOURCE_REVISION=revision,
@@ -919,7 +921,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS
+# VERSION: v1.14.0-MANAGED-AWS-CREDENTIAL-SCOPE
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.

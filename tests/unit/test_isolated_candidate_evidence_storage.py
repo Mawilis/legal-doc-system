@@ -145,7 +145,8 @@ def test_store_cannot_be_rebound_to_another_tenant_or_database(tmp_path):
 
 def test_runtime_admission_requires_exact_live_database_and_no_cloud_credentials(tmp_path):
     env={'WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER':PROVIDER_ID,'WILSY_ENGINEERING_TEST_MODE':'isolated','WILSY_ENV':'test','ENV':'development',
-        'AWS_EC2_METADATA_DISABLED':'true','AWS_SHARED_CREDENTIALS_FILE':os.devnull,'AWS_CONFIG_FILE':os.devnull,
+        'AWS_EC2_METADATA_DISABLED':'true','AWS_SHARED_CREDENTIALS_FILE':'/authorized/aws/credentials','AWS_CONFIG_FILE':'/authorized/aws/config',
+        'WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS':'DENIED',
         'MONGODB_URI':'mongodb://127.0.0.1:27021/'+DATABASE+'?replicaSet=wilsyVendorCertRS',
         'WILSY_HR_CANDIDATE_EVIDENCE_DATABASE':DATABASE,'WILSY_HR_CANDIDATE_EVIDENCE_TENANT':TENANT,
         'WILSY_HR_CANDIDATE_EVIDENCE_ROOT':str(tmp_path.resolve()/'custody')}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TITLE: WILSY EOS Local-Development Global Principal MFA Launcher
-# VERSION: v1.6.0-MANAGED-HR-DURABLE-ADMISSION
+# VERSION: v1.7.0-MANAGED-AWS-CREDENTIAL-SCOPE
 # AUTHORITY: Local-development runtime startup only; no production authority.
 # EPITOME: Resolve MONGODB_URI through the canonical EOS kernel precedence (process environment first, nonproduction repository dotenv second), validate the selected target, then verify the dedicated local-development AWS identity and KMS round trip before starting Python EOS.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-eos-local-mfa.sh
@@ -11,6 +11,9 @@
 #   test environment and admits the verified durable local replica-set name
 #   supplied by the canonical root launcher; generic local certificates retain
 #   the historical rs0 requirement.
+#   v1.7.0-MANAGED-AWS-CREDENTIAL-SCOPE preserves the authorized AWS CLI
+#   configuration for admin login, STS, MFA/KMS and CIPC checks while carrying
+#   the explicit cloud-denied boundary for isolated HR evidence custody.
 #   v1.5.0-LOCAL-ENGINEERING-ROUTE-ADMISSION explicitly marks the verified loopback MFA launcher as development and mounts the existing Owner-IAM-gated Engineering local test router. Rejects non-loopback listening before enabling process-based test execution; no production or cross-tenant execution route.
 #   v1.4.0-CIPC-STORAGE-RUNTIME-ADMISSION binds the deployed custody bucket,
 #   KMS key and dedicated assume-role profile before starting EOS, checking
@@ -176,6 +179,17 @@ else
   export WILSY_ENV=development
 fi
 export WILSY_ENGINEERING_LOCAL_TESTS_ENABLED=1
+if [[ "${WILSY_ENGINEERING_MANAGED_HR:-}" == "1" &&
+      "${WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS:-}" != "DENIED" ]]; then
+  echo "EOS_LOCAL_MFA_CONFIG_ERROR=HR_EVIDENCE_CLOUD_ACCESS_BOUNDARY_REQUIRED" >&2
+  exit 2
+fi
+if [[ "${WILSY_ENGINEERING_MANAGED_HR:-}" == "1" &&
+      ("${AWS_SHARED_CREDENTIALS_FILE:-}" == "/dev/null" ||
+       "${AWS_CONFIG_FILE:-}" == "/dev/null") ]]; then
+  echo "EOS_LOCAL_MFA_CONFIG_ERROR=AWS_CONFIGURATION_HIDDEN_BEFORE_AUTHENTICATION" >&2
+  exit 2
+fi
 
 command -v aws >/dev/null 2>&1 || {
   echo "EOS_LOCAL_MFA_CONFIG_ERROR=AWS_CLI_REQUIRED" >&2
@@ -275,7 +289,7 @@ echo "EOS_LOCAL_CIPC_STORAGE_IDENTITY=VERIFIED"
 exec "$PYTHON" -m uvicorn tools.eos.api.server:app --host "$HOST" --port "$PORT"
 
 # ARTIFACT: scripts/start-eos-local-mfa.sh
-# VERSION: v1.6.0-MANAGED-HR-DURABLE-ADMISSION
+# VERSION: v1.7.0-MANAGED-AWS-CREDENTIAL-SCOPE
 # AUTHORITY BOUNDARY: Local-development KMS identity verification and Python EOS startup only; MONGODB_URI remains the sole database connection authority and is selected through the canonical kernel resolver.
 # TENANT POSTURE: No tenant, membership, factor or session state is created by the launcher.
 # FAIL-CLOSED POSTURE: Missing or unverifiable canonical database target, non-loopback listener and failed local AWS identity/KMS validation prevent API startup.

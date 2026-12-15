@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.7.0-MANAGED-HR-DURABLE-ADMISSION
+# VERSION: v1.8.0-MANAGED-AWS-CREDENTIAL-SCOPE
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
 # EPITOME: Renews and verifies the dedicated AWS session before KMS-verified Python EOS and a fresh loopback Vite client; validates real Engineering source routes.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-14.
-# CHANGELOG: v1.7.0-MANAGED-HR-DURABLE-ADMISSION discovers the explicitly restored HR practice state and exact named Mongo volume, binds the child EOS process to its verified loopback replica set, and requires candidate-evidence provider readiness before reporting the stack READY.
+# CHANGELOG: v1.8.0-MANAGED-AWS-CREDENTIAL-SCOPE preserves the legitimate AWS CLI configuration through login, STS, MFA/KMS and CIPC admission while marking the isolated HR provider cloud-denied; no global AWS config is hidden before authentication.
+# HISTORICAL CHANGELOG: v1.7.0-MANAGED-HR-DURABLE-ADMISSION discovers the explicitly restored HR practice state and exact named Mongo volume, binds the child EOS process to its verified loopback replica set, and requires candidate-evidence provider readiness before reporting the stack READY.
 # HISTORICAL CHANGELOG: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION requires the new local Git observation route at startup while preserving AWS, MFA and exact frontend source verification.
 # HISTORICAL CHANGELOG: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION renews the dedicated AWS login every invocation, independently verifies the administrator account and exact local MFA role, and preserves all existing KMS and live source gates.
 # HISTORICAL CHANGELOG: v1.4.0-CANONICAL-MFA-STACK-ADMISSION delegates every root development startup to the existing KMS-verified launcher, refuses occupied listeners and independently checks Engineering routes and served UI before accepting the stack.
@@ -161,12 +162,14 @@ PY
   export WILSY_ENGINEERING_DURABLE_HR=1
   export WILSY_ENGINEERING_RESTORED_HR=1
   export WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER=isolated_local_aesgcm_v1
+  export WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS=DENIED
   export WILSY_HR_CANDIDATE_EVIDENCE_ROOT="${USER_HOME}/.wilsy-restored-hr-practice/candidate-evidence"
   export WILSY_HR_CANDIDATE_EVIDENCE_DATABASE="${DURABLE_HR_DATABASE}"
   export WILSY_HR_CANDIDATE_EVIDENCE_TENANT="${DURABLE_HR_TENANT}"
+  # Preserve AWS configuration for the authorized login, STS, MFA/KMS and
+  # CIPC checks. The isolated HR provider is denied cloud custody by its
+  # explicit provider marker; it does not need or receive a second AWS chain.
   export AWS_EC2_METADATA_DISABLED=true
-  export AWS_SHARED_CREDENTIALS_FILE=/dev/null
-  export AWS_CONFIG_FILE=/dev/null
   unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
   MANAGED_HR_RUNTIME=1
   echo "WILSY_LOCAL_HR_DURABLE_MONGO=VERIFIED"
@@ -364,7 +367,7 @@ echo "WILSY_LOCAL_STACK_STOPPED=OWNED_RUNTIME_EXITED" >&2
 exit 1
 
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.7.0-MANAGED-HR-DURABLE-ADMISSION
+# VERSION: v1.8.0-MANAGED-AWS-CREDENTIAL-SCOPE
 # AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
 # FAIL-CLOSED POSTURE: AWS login, exact account/role, canonical MFA startup, free ports, durable restored-HR Mongo/provider readiness when present, required routes and served Engineering source mandatory; no cryptographic fallback.
