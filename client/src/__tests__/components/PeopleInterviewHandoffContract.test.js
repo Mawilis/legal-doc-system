@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Approval Handoff and Candidate Context Regression
- * VERSION: v1.0.1-SAME-PRINCIPAL-DIRECTOR-CERT
+ * VERSION: v1.1.0-INTERVIEW-QUEUE-PREPARATION-CERT
  * AUTHORITY: WILSY OS source-owned interview workflows
  * EPITOME: Guard a short authorized path from candidate work to the exact
  * requisition interview plan and distinct-principal approval message.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleInterviewHandoffContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard and HrInterviewPlanWorkbench.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.0.1-SAME-PRINCIPAL-DIRECTOR-CERT ensures no manual role reentry,
+ * CHANGELOG: v1.1.0-INTERVIEW-QUEUE-PREPARATION-CERT follows the current standards deep-link shape and row-scoped approval readback while preserving no manual role reentry,
  * amber blocked reviewer handoff, and no fabricated approval.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Static source inspection; no candidate data.
@@ -26,9 +26,11 @@ describe('interview work context and owner handoff',()=>{
   it('carries the current candidate requisition to the standards workbench',()=>{
     expect(dashboard).toContain('focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey');
     expect(dashboard).toContain('candidate.requisition_id');
-    expect(dashboard).toContain("navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(candidate.requisition_id))");
+    expect(dashboard).toContain("navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(candidate.requisition_id)+'&standards=1')");
     expect(standards).toContain('const requested=focusedRequisitionId||urlRole');
     expect(standards).toContain('approvedRoles.some(option=>option.id===requested)');
+    expect(dashboard).toContain('data-testid="interview-actionable-queue"');
+    expect(dashboard).not.toContain('{!interviewEditorActive && (!hiringSchedulerCandidate');
   });
   it('presents a pending decision as a blocked external handoff, not Manager work',()=>{
     expect(standards).toContain('Blocked · Awaiting independent approval');
@@ -39,14 +41,14 @@ describe('interview work context and owner handoff',()=>{
     expect(standards).toContain('No decision permitted for this principal.');
   });
   it('does not advance candidate or approve assessment from navigation',()=>{
-    expect(standards).toContain("plan.status==='SUBMITTED'");
+    expect(standards).toContain("row.status==='SUBMITTED'");
     expect(standards).toContain("actionName==='APPROVE'?'APPROVED':'REJECTED'");
     expect(dashboard).toContain('HrInterviewOperationsWorkspace');
   });
 });
 /*
  * ARTIFACT: People Interview Handoff Contract
- * VERSION: v1.0.1-SAME-PRINCIPAL-DIRECTOR-CERT
+ * VERSION: v1.1.0-INTERVIEW-QUEUE-PREPARATION-CERT
  * AUTHORITY BOUNDARY: Test only.
  * TENANT POSTURE: No fixture identity or capacity grants.
  * FAIL-CLOSED POSTURE: No inferred interview completion.
