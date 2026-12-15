@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR19 authenticated panel attendance React certification
- * VERSION: v1.0.0-HR19-SELF-REPLY-READBACK
+ * VERSION: v1.1.0-HR19-SELF-REPLY-SENTENCE-CASE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify source-backed own-panel confirmation, revision CAS and denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPanelAttendance.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPanelAttendance and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR19-SELF-REPLY-READBACK tests verified own attendance,
+ * CHANGELOG: v1.1.0-HR19-SELF-REPLY-SENTENCE-CASE tests sentence-case persisted participation states while preserving verified own attendance,
  *            current-revision readback, unrelated principal and denied state.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic source IDs; no applicant PII.
@@ -59,7 +59,7 @@ describe('HR19 source-backed panel self response',()=>{
       },tenant,expect.any(String),
     ));
     await screen.findByText('My panel attendance response persisted in EOS.');
-    expect(screen.getByText('CONFIRMED')).toBeInTheDocument();
+    expect(screen.getByText('Confirmed')).toBeInTheDocument();
   });
 
   it('blocks interactive controls when caller is not an assigned interviewer',()=>{
@@ -85,7 +85,7 @@ describe('HR19 source-backed panel self response',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPanelAttendance.test.jsx
- * VERSION: v1.0.0-HR19-SELF-REPLY-READBACK
+ * VERSION: v1.1.0-HR19-SELF-REPLY-SENTENCE-CASE
  * AUTHORITY BOUNDARY: Synthetic UI contract; EOS IAM remains authoritative.
  * TENANT POSTURE: Exact-tenant current interviewer and session scopes.
  * FAIL-CLOSED POSTURE: Denied, stale or unrelated principal disables commands.

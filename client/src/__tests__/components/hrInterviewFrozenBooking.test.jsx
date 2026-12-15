@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.33.0-CALENDAR-APPOINTMENT-PRESENTATION
- * CHANGELOG: v1.33.0-CALENDAR-APPOINTMENT-PRESENTATION verifies calendar tile dimensions/classes, timezone-aware time hierarchy, aligned supporting facts, compact validation and beside-summary edit access.
+ * VERSION: v1.34.0-SCHEDULED-APPOINTMENT-OPERATIONS-DESK
+ * CHANGELOG: v1.34.0-SCHEDULED-APPOINTMENT-OPERATIONS-DESK verifies calendar presentation persists after scheduling and exposes source-bound rescheduling beside the appointment.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts existing interview actions precede secondary tools and the redundant sessions header is not rendered; preserves separate create/refresh actions and authoritative source commands.
@@ -640,6 +640,22 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(screen.getByText(/Calendar provider synchronization/)).toBeInTheDocument();
   });
 
+  it('keeps the calendar appointment summary after scheduling and opens governed rescheduling',async()=>{
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[{...sourceRecord,status:'SCHEDULED',revision:2}],total:1,limit:20,offset:0,hasMore:false,
+    });
+    mount();
+    fireEvent.click(await screen.findByRole('button',{name:'Manage interview'}));
+    const summary=await screen.findByTestId('draft-appointment-summary');
+    expect(summary).toHaveTextContent('Appointment scheduled and verified');
+    expect(summary).toHaveTextContent('January');
+    expect(summary).toHaveTextContent('Sunday');
+    const reschedule=within(summary).getByRole('button',{name:'Reschedule interview'});
+    fireEvent.click(reschedule);
+    expect(await screen.findByRole('button',{name:'Save reschedule'})).toBeInTheDocument();
+    expect(screen.getByRole('region',{name:'Conduct and assess interview'})).toBeInTheDocument();
+  });
+
   it('prioritizes an existing interview and collapses unused create or refresh controls',async()=>{
     service.getHiringInterviewSessions.mockResolvedValue({
       items:[{...sourceRecord,status:'SCHEDULED',revision:2}],
@@ -757,7 +773,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.33.0-CALENDAR-APPOINTMENT-PRESENTATION
+ * VERSION: v1.34.0-SCHEDULED-APPOINTMENT-OPERATIONS-DESK
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.

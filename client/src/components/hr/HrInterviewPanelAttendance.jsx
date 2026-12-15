@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Interview Panel Attendance Workbench
- * VERSION: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS
+ * VERSION: v1.2.0-HR-ATTENDANCE-SENTENCE-CASE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Let only the authenticated assigned interviewer confirm/decline
  *          and report their own participation for a current EOS session.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPanelAttendance.jsx
  * COLLABORATION / OWNERSHIP: Candidate-bound Hiring interview workspace and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS distinguishes source-verified own participation (green), pending signed-in reviewer response (amber) and denial/decline/unavailable (red); no candidate RSVP inferred.
+ * CHANGELOG: v1.2.0-HR-ATTENDANCE-SENTENCE-CASE presents persisted participation states in sentence case while preserving source-backed semantic colors and candidate RSVP separation.
+ * HISTORICAL CHANGELOG: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS distinguishes source-verified own participation (green), pending signed-in reviewer response (amber) and denial/decline/unavailable (red); no candidate RSVP inferred.
  * CHANGELOG: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS enables exact-source
  *            personal attendance action with revision/CAS readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -23,6 +24,10 @@ import * as hrService from '../../services/hrService';
 const button = {
   minHeight:38, padding:'7px 11px',border:'1px solid #aac0d8',
   borderRadius:8,background:'#fff',color:'#173c70',fontSize:12,fontWeight:750,
+};
+const attendanceStatusLabels = {
+  CONFIRMED:'Confirmed', DECLINED:'Declined', ATTENDED:'Attended',
+  NO_SHOW:'No-show', ABSENT:'Absent',
 };
 
 /**
@@ -157,7 +162,7 @@ export default function HrInterviewPanelAttendance({
         {readState==='PENDING'?'Checking own participation…'
           :readState==='DENIED'?'Denied'
           :readState==='UNAVAILABLE'?'Source unavailable'
-          :attendance?.status||'Awaiting your reply'}
+          :attendanceStatusLabels[attendance?.status]||'Awaiting your reply'}
       </span>
     </div>
     {readState==='VERIFIED'&&options.length>0&&
@@ -187,7 +192,7 @@ export default function HrInterviewPanelAttendance({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelAttendance.jsx
- * VERSION: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS
+ * VERSION: v1.2.0-HR-ATTENDANCE-SENTENCE-CASE
  * AUTHORITY BOUNDARY: EOS independently authorizes panel self-reply.
  * TENANT POSTURE: Exact authenticated current interview/candidate scope.
  * FAIL-CLOSED POSTURE: No unverified consent, delivery or attendance.
