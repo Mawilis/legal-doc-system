@@ -1,11 +1,12 @@
 """TITLE: WILSY HR20 Candidate Evidence Local Storage Discovery Regression
-VERSION: v1.1.0-HR20-MANAGED-READINESS-TEST
+VERSION: v1.1.1-HR20-HISTORICAL-INDEX-READINESS-TEST
 AUTHORITY: WILSY OS Core Governance, nonproduction configuration only.
 EPITOME: Certify exact-account stack discovery without production or partial-env fallback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr20_candidate_evidence_provider_discovery.py
 COLLABORATION / OWNERSHIP: tools/eos/api/candidate_evidence_upload_router.py
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.1.0-HR20-MANAGED-READINESS-TEST certifies managed isolated startup calls exact provider admission and encrypted storage preflight before readiness.
+CHANGELOG: v1.1.1-HR20-HISTORICAL-INDEX-READINESS-TEST supplies collection-shaped doubles so managed startup also certifies the historical evidence index bootstrap before provider readiness.
+HISTORICAL CHANGELOG: v1.1.0-HR20-MANAGED-READINESS-TEST certifies managed isolated startup calls exact provider admission and encrypted storage preflight before readiness.
 HISTORICAL CHANGELOG: v1.0.0-HR20-CUSTODY-DISCOVERY-TEST establishes local-only S3 custody discovery cases.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No AWS credentials, applicant records or provider mutations.
@@ -140,11 +141,15 @@ def test_unverified_stack_fails_closed(wiring, changes):
 
 
 def test_managed_startup_requires_provider_preflight(monkeypatch):
+    class Collection:
+        def create_index(self, *args, **kwargs):
+            calls.append(("index", args, kwargs))
+
     class Database:
         name = "wilsy_l8_8m_r3_engineering_" + "b" * 20
 
         def __getitem__(self, name):
-            return name
+            return Collection()
 
     calls = []
 
@@ -211,7 +216,7 @@ def test_managed_provider_readiness_is_loopback_bounded_and_omits_scope_values(m
 
 
 # ARTIFACT: tests/unit/test_hr20_candidate_evidence_provider_discovery.py
-# VERSION: v1.1.0-HR20-MANAGED-READINESS-TEST
+# VERSION: v1.1.1-HR20-HISTORICAL-INDEX-READINESS-TEST
 # AUTHORITY BOUNDARY: Production cannot discover infrastructure implicitly.
 # TENANT POSTURE: EOS IAM unchanged.
 # FAIL-CLOSED POSTURE: Partial or mismatched stack configuration denies upload.
