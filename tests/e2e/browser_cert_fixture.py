@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.12.0-RESTORED-HR-ATTACHMENT
+VERSION: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -10,8 +10,9 @@ EPITOME: Seed existing EOS repositories with disposable authenticated Legal
 ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
-CERTIFICATION / UPDATE DATE: 2026-12-11
-CHANGELOG: v1.12.0-RESTORED-HR-ATTACHMENT attaches only the exact restored synthetic tenant; existing HR identities are read from canonical AuthRegistry and never created or granted.
+CERTIFICATION / UPDATE DATE: 2026-12-15
+CHANGELOG: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE adds a separate synthetic HR Manager reviewer through the existing disposable authority repositories for multi-person interview certification; restored attach/resume never seeds it.
+HISTORICAL CHANGELOG: v1.12.0-RESTORED-HR-ATTACHMENT attaches only the exact restored synthetic tenant; existing HR identities are read from canonical AuthRegistry and never created or granted.
 CHANGELOG: v1.11.0-DURABLE-HR-FIXTURE-RESUME restricts persistent seed to an empty dedicated database, retains identity and refreshes sessions through EOS on resume; durable cleanup is denied.
 CHANGELOG: v1.10.0-PROTECT-POPULATED-PRACTICE refuses seed and cleanup on populated HR practice databases containing recruitment or protected applicant records.
 CHANGELOG: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS enrolls separate HR Manager and HR Director synthetic users with canonical durable tenant business/IAM roles and independent active tenant workforce facts in the same UUID-disposable company. The real HR entitlement already exists; no applicant, employee offer or approval is faked.
@@ -919,6 +920,7 @@ def seed(state_path: Path) -> None:
             ("finance", "LEGAL_FINANCE", "tenant_legal_finance", "Finance"),
             ("pos_operator", "POS_OPERATOR", "tenant_pos_operator", "POSOperator"),
             ("hr_manager", "HR_MANAGER", "tenant_hr_manager", "HRManager"),
+            ("hr_peer", "HR_MANAGER", "tenant_hr_manager", "HRPeer"),
             ("hr_director", "HR_DIRECTOR", "tenant_hr_director", "HRDirector"),
         )
         # BSON stores datetimes at millisecond precision; freeze fixture time
@@ -2013,7 +2015,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.12.0-RESTORED-HR-ATTACHMENT
+# VERSION: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop

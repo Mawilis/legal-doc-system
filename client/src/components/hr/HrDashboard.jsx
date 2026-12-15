@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.79.0-HISTORICAL-EVIDENCE-MODAL-CONTRAST adds explicit semantic text paint, compact historical evidence preparation, deliberate date confirmation and viewport-safe custody controls without changing EOS authority or candidate lifecycle.
+ * CHANGELOG: v4.80.0-INTERVIEW-APPROVAL-NEXT-ACTION verifies scheduling permission through the exact-candidate EOS panel-options read, binds admission to current candidate revisions and displays an explicit capacity handoff beside approved assessment navigation.
  * CHANGELOG: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY keeps the authorized applicant queue visible while standards preparation is expanded and passes verified department names to the standards workbench without changing source-gated queue actions.
  * CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING prepares or reuses the server amendment before a historical PDF upload, preventing random unregistered evidence coordinates from reaching custody.
  * CHANGELOG: v4.74.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION adds compact, source-bound historical recruitment evidence preparation, branded preview and encrypted custody submission without reopening candidate lifecycle state.
@@ -27,9 +27,9 @@
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
  * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
  * CHANGELOG: v4.73.5-GOVERNED-BRANDED-SCREENING-PDF loads protected candidate/reviewer identity and authenticated tenant branding before composing the reviewer-authored assessment; removes hardcoded platform identity and principal-ID presentation while preserving local preview and EOS custody.
- * VERSION: v4.79.0-HISTORICAL-EVIDENCE-MODAL-CONTRAST
+ * VERSION: v4.80.0-INTERVIEW-APPROVAL-NEXT-ACTION
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v4.79.0-HISTORICAL-EVIDENCE-MODAL-CONTRAST adds explicit semantic text paint, compact historical evidence preparation, deliberate date confirmation and viewport-safe custody controls without changing EOS authority or candidate lifecycle.
+ * CHANGELOG: v4.80.0-INTERVIEW-APPROVAL-NEXT-ACTION verifies scheduling permission through the exact-candidate EOS panel-options read, binds admission to current candidate revisions and displays an explicit capacity handoff beside approved assessment navigation.
  * HISTORICAL CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
@@ -5476,18 +5476,30 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
   const [interviewReadiness,setInterviewReadiness]=useState({key:'',rows:{}});
   const [interviewReadEpoch,setInterviewReadEpoch]=useState(0);
+  const [interviewSchedulingAdmission,setInterviewSchedulingAdmission]=useState({key:'',rows:{}});
   const [interviewEditorActive,setInterviewEditorActive]=useState(false);
   const interviewRoleKeys=JSON.stringify([...new Set(hiringLoadedCandidates.filter(row=>row.stage==='INTERVIEW'&&hiringApprovedRoles.some(role=>role.id===row.requisition_id)).map(row=>row.requisition_id))].sort());
-  const interviewReadKey=JSON.stringify([tenantScopeKey,principalId,currentCapacity,interviewRoleKeys,interviewReadEpoch,location.search,hiringView]);
+  const interviewCandidateKeys=JSON.stringify(hiringLoadedCandidates.filter(row=>row.stage==='INTERVIEW').map(row=>[row.candidate_id,row.revision,row.requisition_id]));
+  const interviewReadKey=JSON.stringify([tenantScopeKey,principalId,currentCapacity,interviewRoleKeys,interviewCandidateKeys,interviewReadEpoch,location.search,hiringView]);
   useEffect(()=>{
     let live=true;
     if(activeTab!=='candidates'||!tenantId||!tenantScopeKey||dataScopeKey!==tenantScopeKey||loading)return;
     const ids=JSON.parse(interviewRoleKeys);
     setInterviewReadiness({key:interviewReadKey,rows:{}});
+    setInterviewSchedulingAdmission({key:interviewReadKey,rows:{}});
     for(const id of ids){
       hrService.getHiringInterviewPlans(id,tenantId).then(plans=>{
         if(!Array.isArray(plans)||plans.some(p=>p.requisition_id!==id))throw Error('INTERVIEW_PLAN_SCOPE_MISMATCH');
         if(live)setInterviewReadiness(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[id]:{status:'VERIFIED',plans}}}:previous);
+        // This read uses the scheduling command's EOS authorization dependency;
+        // a role label or an approved plan alone never proves permission.
+        if(plans.some(plan=>plan.status==='APPROVED')){
+          for(const candidate of hiringLoadedCandidates.filter(row=>row.stage==='INTERVIEW'&&row.requisition_id===id)){
+            hrService.listHiringInterviewPanelOptions(candidate.candidate_id,tenantId,principalId,{limit:50,offset:0})
+              .then(()=>{if(live)setInterviewSchedulingAdmission(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[candidate.candidate_id]:'VERIFIED'}}:previous);})
+              .catch(error=>{if(live)setInterviewSchedulingAdmission(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[candidate.candidate_id]:error?.response?.status===403?'DENIED':'UNAVAILABLE'}}:previous);});
+          }
+        }
       }).catch(()=>{
         if(live)setInterviewReadiness(previous=>previous.key===interviewReadKey?{...previous,rows:{...previous.rows,[id]:{status:'UNAVAILABLE'}}}:previous);
       });
@@ -5510,8 +5522,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     if(draft)return currentCapacity==='tenant_hr_manager'&&draft.created_by_principal_id===principalId
       ?{label:'Continue preparation',kind:'standards',plan:draft.plan_id}
       :{label:'Await HR Manager preparation',kind:'standards'};
-    if(approved)return currentCapacity==='tenant_hr_manager'
-      ?{label:'Schedule interview',kind:'schedule'}:{label:'View approved assessment',kind:'standards'};
+    if(approved){
+      const admission=interviewSchedulingAdmission.key===interviewReadKey
+        ?interviewSchedulingAdmission.rows[item.candidate_id]:null;
+      if(admission==='VERIFIED')return {label:'Schedule interview',kind:'schedule',approvedPlan:approved.plan_id};
+      if(admission==='DENIED')return {label:'View approved assessment',kind:'standards',plan:approved.plan_id,
+        notice:'HR Manager: schedule the interview. This capacity can review the approved assessment but cannot schedule.',tone:'attention'};
+      if(admission==='UNAVAILABLE')return {label:'Retry verification',kind:'retry',approvedPlan:approved.plan_id,
+        notice:'Scheduling authority could not be verified. Retry verification before booking.',tone:'danger'};
+      return {label:'Checking scheduling authority…',kind:'pending',approvedPlan:approved.plan_id};
+    }
     if(plans.some(p=>!['REJECTED','SUPERSEDED'].includes(p.status)))return {label:'Retry verification',kind:'retry'};
     return currentCapacity==='tenant_hr_manager'
       ?{label:plans.some(p=>p.status==='REJECTED')?'Revise assessment plan':'Prepare assessment plan',kind:'standards',prepare:true}
@@ -5731,6 +5751,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
 
   return (
     <React.Fragment>
+      <style>{`
+        .wilsyInterviewCapacityHandoff {
+          color:#854d0e !important;
+          -webkit-text-fill-color:#854d0e !important;
+          opacity:1 !important;
+          text-transform:none !important;
+          letter-spacing:normal !important;
+        }
+      `}</style>
       <div className={styles.peopleSurface} data-testid="people-os-workspace" data-source="PYTHON_EOS">
         <header className={styles.peopleAppHeader}>
           <div className={styles.peopleToolbar}>
@@ -7055,11 +7084,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           setHiringFocusedCandidate(null);setHiringSchedulerCandidate(null);
                           navigate('/people/hiring?workspace=interviews&standards=1&requisitionId='+encodeURIComponent(item.requisition_id)+(interviewAction.plan?'&planId='+encodeURIComponent(interviewAction.plan):'')+(interviewAction.prepare?'&prepare=1':''));
                         }}
-                        style={{minHeight:36,minWidth:174,border:'1px solid #173c70',background:'#173c70',
+                        style={{minHeight:42,minWidth:174,border:'1px solid #173c70',background:'#173c70',
                           padding:'6px 10px',borderRadius:6,color:'#fff',
                           WebkitTextFillColor:'#fff',fontSize:12,fontWeight:750}}>
                         {interviewAction?.label||stagePresentation.next}
                       </button>}
+                    {interviewAction?.approvedPlan&&<button type="button"
+                      onClick={()=>{setHiringFocusedCandidate(null);setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews&standards=1&requisitionId='+encodeURIComponent(item.requisition_id)+'&planId='+encodeURIComponent(interviewAction.approvedPlan));}}
+                      style={{minHeight:42,padding:'8px 11px',border:'1px solid #a9bed5',borderRadius:7,background:'#fff',color:'#173c70',WebkitTextFillColor:'#173c70',fontSize:12,fontWeight:650}}>
+                      View approved assessment
+                    </button>}
                     {item.stage==='SELECTED' && <button type="button"
                       disabled={hiringCommandState.status==='PENDING'}
                       onClick={()=>beginHiringCommand('offerCreate',item)}
@@ -7069,6 +7103,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     {['DECLINED','WITHDRAWN'].includes(item.stage) &&
                       <span style={{color:'#526982',fontSize:12}}>No further stage action</span>}
                   </div>
+                  {interviewAction?.notice&&<div className="wilsyInterviewCapacityHandoff" data-testid="interview-capacity-handoff" role={interviewAction.tone==='danger'?'alert':'status'}
+                    style={{flex:'1 0 100%',margin:0,fontSize:13,lineHeight:1.45,fontWeight:600,
+                      color:interviewAction.tone==='danger'?'#991b1b':'#854d0e',WebkitTextFillColor:interviewAction.tone==='danger'?'#991b1b':'#854d0e'}}>
+                    {interviewAction.notice}
+                  </div>}
                   {dossierOpen && <section id={'hiring-dossier-'+item.candidate_id}
                     aria-label={'Application details for '+item.candidate_id}
                     style={{flex:'1 0 100%',minWidth:0,display:'grid',gap:5,
@@ -7097,6 +7136,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       <div><dt>Source revision</dt><dd>{item.revision??'Unavailable'}</dd></div>
                     </dl>}
                     <HrCandidateActivityTimeline tenantId={tenantId} scopeKey={tenantScopeKey} candidate={item}/>
+                    {interviewAction?.approvedPlan&&<button type="button"
+                      onClick={()=>{setHiringFocusedCandidate(null);setHiringSchedulerCandidate(null);navigate('/people/hiring?workspace=interviews&standards=1&requisitionId='+encodeURIComponent(item.requisition_id)+'&planId='+encodeURIComponent(interviewAction.approvedPlan));}}
+                      style={{minHeight:42,padding:'8px 11px',border:'1px solid #a9bed5',borderRadius:7,background:'#fff',color:'#173c70',WebkitTextFillColor:'#173c70',fontSize:12,fontWeight:650}}>
+                      View approved assessment
+                    </button>}
                     {item.stage==='SELECTED' && <button type="button" onClick={()=>changeTab('offers')}
                       style={{justifySelf:'start',minHeight:36,padding:'6px 10px',borderRadius:7,
                         color:'#173c70',background:'#fff',border:'1px solid #a9bed5',fontSize:12,fontWeight:700}}>View offer workflow</button>}
@@ -8628,7 +8672,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.79.0-HISTORICAL-EVIDENCE-MODAL-CONTRAST
+ * VERSION: v4.80.0-INTERVIEW-APPROVAL-NEXT-ACTION
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
