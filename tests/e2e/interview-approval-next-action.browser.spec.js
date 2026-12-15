@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS approved interview next-action and execution certificate
- * VERSION: v1.1.0-APPROVAL-TO-INDEPENDENT-DECISION-CERT
+ * VERSION: v1.2.0-APPROVAL-TO-SCHEDULING-CONTEXT-CERT
  * AUTHORITY: Disposable authenticated EOS source commands and rendered browser evidence.
  * EPITOME: Certify compact approval truth, capacity-specific scheduling, named
  * panel assignment, simulated interview execution, immutable scorecards and a
@@ -9,7 +9,9 @@
  * COLLABORATION / OWNERSHIP: Existing browser fixture, HR plan/workspace,
  * interview session, panel, scorecard and outcome source registries.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.1.0-APPROVAL-TO-INDEPENDENT-DECISION-CERT adds authenticated rendered
+ * CHANGELOG: v1.2.0-APPROVAL-TO-SCHEDULING-CONTEXT-CERT adds authenticated rendered
+ * scheduler role/candidate context and explicit internal-versus-external availability evidence.
+ * HISTORICAL CHANGELOG: v1.1.0-APPROVAL-TO-INDEPENDENT-DECISION-CERT adds authenticated rendered
  * contrast, density, keyboard, navigation, cloud-independent custody and full
  * synthetic interview lifecycle readbacks with stale and tenant denial, plus
  * bounded progress diagnostics for scheduler field-level certification.
@@ -258,6 +260,12 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     await application.getByRole('button', { name: 'Schedule interview', exact: true }).click();
     const scheduler = page.getByTestId('focused-interview-scheduler');
     await expect(scheduler).toBeVisible();
+    await expect(page.getByTestId('interview-scheduling-context')).toContainText(candidate);
+    await expect(page.getByTestId('interview-availability-boundary')).toContainText('missing provider data is never treated as available');
+    const availabilityPaint = await paint(page.getByTestId('interview-availability-boundary').locator('strong'));
+    expect(availabilityPaint.color).toBe('rgb(113, 63, 18)');
+    expect(availabilityPaint.fill).toBe(availabilityPaint.color);
+    expect(contrast(availabilityPaint.fill, availabilityPaint.background)).toBeGreaterThanOrEqual(4.5);
     console.info('[INTERVIEW-CERT] scheduler-open');
     await expect(page).toHaveURL(/workspace=interviews&requisitionId=/);
     await expect(page.getByTestId('my-work-global-entry')).toHaveCount(0);
@@ -342,7 +350,7 @@ test('approved assessment routes to authorized scheduling and governed panel dec
 });
 
 /* ARTIFACT: interview-approval-next-action.browser.spec.js
- * VERSION: v1.1.0-APPROVAL-TO-INDEPENDENT-DECISION-CERT
+ * VERSION: v1.2.0-APPROVAL-TO-SCHEDULING-CONTEXT-CERT
  * AUTHORITY BOUNDARY: Authenticated disposable test commands; no live attendance claims.
  * TENANT POSTURE: One disposable UUID tenant; foreign and canonical scopes denied.
  * FAIL-CLOSED POSTURE: Source denial, incomplete panels and stale revisions fail.

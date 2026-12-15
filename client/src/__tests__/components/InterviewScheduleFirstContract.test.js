@@ -6,8 +6,8 @@
  * COMPLIANCE: AGENTS.md; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Source-only synthetic checks; no live candidate information.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * VERSION: v1.12.0-FOCUSED-INTERVIEW-COMPACTNESS-CERT
- * CHANGELOG: v1.12.0-FOCUSED-INTERVIEW-COMPACTNESS-CERT certifies task-first focused candidate view, accessible compact header and existing sessions before secondary create/refresh controls.
+ * VERSION: v1.13.0-ROLE-CONTEXT-AVAILABILITY-BOUNDARY-CERT
+ * CHANGELOG: v1.13.0-ROLE-CONTEXT-AVAILABILITY-BOUNDARY-CERT guards candidate/role context, source-backed interviewer job-title labels and explicit internal versus external availability semantics.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
  * CHANGELOG: v1.12.0-FOCUSED-INTERVIEW-COMPACTNESS-CERT updates obsolete banner/badge assertions to verify the actual mandated semantic foreground and separate onboarding, consent and dispatch authority; no production gate weakened.\n * HISTORICAL CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT checks a restrained status stripe, accessible compact source label and 36px primary action instead of the former oversized amber presentation card.
  * CHANGELOG: v1.12.0-FOCUSED-INTERVIEW-COMPACTNESS-CERT prohibits duplicate static invitation warning and requires consent-gated invitation child state, amber until queued, purple pending, independently verified green delivery.
@@ -134,6 +134,10 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain('wilsyInterviewApprovedPlan');
     expect(operations).toContain('<h4>Approved assessment</h4>');
     expect(operations).toContain('Set an available future slot.');
+    expect(operations).toContain('data-testid="interview-scheduling-context"');
+    expect(operations).toContain('data-testid="interview-availability-boundary"');
+    expect(operations).toContain('missing provider data is never treated as available');
+    expect(operations).toContain("option.job_title || 'Authorized interviewer'");
   });
   it('preserves source-owned draft command and exact EOS readback', () => {
     expect(operations).toContain('hrService.createHiringInterviewSession(');
@@ -199,7 +203,7 @@ describe('HR interview scheduling is task-first and readable', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * VERSION: v1.12.0-FOCUSED-INTERVIEW-COMPACTNESS-CERT
+ * VERSION: v1.13.0-ROLE-CONTEXT-AVAILABILITY-BOUNDARY-CERT
  * AUTHORITY BOUNDARY: No scripted UI source check implies candidate authentication.
  * TENANT POSTURE: Candidate isolation preserved by EOS.
  * FAIL-CLOSED POSTURE: No consent/delivery inferred from scheduling.

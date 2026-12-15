@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.80.0-INTERVIEW-APPROVAL-NEXT-ACTION verifies scheduling permission through the exact-candidate EOS panel-options read, binds admission to current candidate revisions and displays an explicit capacity handoff beside approved assessment navigation.
+ * CHANGELOG: v4.81.0-INTERVIEW-SCHEDULING-CONTEXT passes source-verified role and department labels into the focused scheduler so candidate, role and workforce context remain visible without exposing raw panel identities.
  * CHANGELOG: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY keeps the authorized applicant queue visible while standards preparation is expanded and passes verified department names to the standards workbench without changing source-gated queue actions.
  * CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING prepares or reuses the server amendment before a historical PDF upload, preventing random unregistered evidence coordinates from reaching custody.
  * CHANGELOG: v4.74.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION adds compact, source-bound historical recruitment evidence preparation, branded preview and encrypted custody submission without reopening candidate lifecycle state.
@@ -27,9 +27,9 @@
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
  * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
  * CHANGELOG: v4.73.5-GOVERNED-BRANDED-SCREENING-PDF loads protected candidate/reviewer identity and authenticated tenant branding before composing the reviewer-authored assessment; removes hardcoded platform identity and principal-ID presentation while preserving local preview and EOS custody.
- * VERSION: v4.80.0-INTERVIEW-APPROVAL-NEXT-ACTION
+ * VERSION: v4.81.0-INTERVIEW-SCHEDULING-CONTEXT
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v4.80.0-INTERVIEW-APPROVAL-NEXT-ACTION verifies scheduling permission through the exact-candidate EOS panel-options read, binds admission to current candidate revisions and displays an explicit capacity handoff beside approved assessment navigation.
+ * CHANGELOG: v4.81.0-INTERVIEW-SCHEDULING-CONTEXT passes source-verified role and department labels into the focused scheduler so candidate, role and workforce context remain visible without exposing raw panel identities.
  * HISTORICAL CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
@@ -6914,6 +6914,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     key={'focus:'+tenantScopeKey+':'+candidate.candidate_id}
                     tenantId={tenantId} principalId={principalId}
                     scopeKey={tenantScopeKey} candidate={candidate}
+                    roleTitle={approvedRole?.title}
+                    departmentName={approvedRole?.department
+                      ? approvedRole.department.replace(/^DEP-/,'').replaceAll('-',' ').toLowerCase().replace(/\b\w/g,character=>character.toUpperCase())
+                      : ''}
                     reviewerName={resolveOperatorName(authUser)}
                     onOpenWorkforce={()=>navigate('/people/workforce')}
                     onRecordScorecard={()=>beginHiringCommand('candidateScorecard',candidate)}
@@ -8672,7 +8676,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.80.0-INTERVIEW-APPROVAL-NEXT-ACTION
+ * VERSION: v4.81.0-INTERVIEW-SCHEDULING-CONTEXT
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

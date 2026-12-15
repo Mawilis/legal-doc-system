@@ -1,12 +1,13 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST
+VERSION: v1.20.0-INTERVIEWER-ROLE-CONTEXT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/interview_session_router.py
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
-CERTIFICATION / UPDATE DATE: 2026-12-08.
+CERTIFICATION / UPDATE DATE: 2026-12-15.
+CHANGELOG: v1.20.0-INTERVIEWER-ROLE-CONTEXT adds optional source-backed workforce job-title context to named panel options, without exposing principal IDs or changing panel authorization.
 CHANGELOG: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST adds source-backed HR candidate portal access request and readback with current interview/requisition authority, audit/idempotency, separate independent enrollment and no fabricated activation email.\nHISTORICAL CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
 CHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES requires exact candidate INTERVIEW stage and approved source requisition even for named reviewer discovery; no loose HR directory enumeration.\nCHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES permits genuinely unscheduled EOS drafts without a fabricated provider reference, preserving durable state gate at scheduling.
 CHANGELOG: v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER exposes bounded exact-tenant named reviewer choices through current panel authority and user-profile readback without inferring employment, invitation or grant.
@@ -801,7 +802,7 @@ async def list_interview_panel_options(
                 profiles = list(db["users"].find({
                     "tenantId": context.tenant_id, "$or": clauses,
                 }, {"_id": 1, "user_id": 1, "tenantId": 1,
-                    "firstName": 1, "lastName": 1}, session=tx).limit(3))
+                    "firstName": 1, "lastName": 1, "employment.jobTitle": 1}, session=tx).limit(3))
             except PyMongoError as error:
                 raise HTTPException(status_code=503, detail="INTERVIEW_PANEL_NAMES_UNAVAILABLE") from error
             if len(profiles) > 1:
@@ -820,8 +821,13 @@ async def list_interview_panel_options(
                 or len(first) > 100 or not isinstance(last, str)
                 or not last.strip() or last != last.strip() or len(last) > 100):
                 continue
+            employment = row.get("employment")
+            job_title = employment.get("jobTitle") if isinstance(employment, dict) else None
+            if not isinstance(job_title, str) or not job_title.strip() or job_title != job_title.strip() or len(job_title) > 180:
+                job_title = None
             results.append({
                 "principal_id": principal, "first_name": first, "last_name": last,
+                "job_title": job_title,
             })
         return {
             "schema": "WILSY-HR-INTERVIEW-PANEL-OPTIONS/V1",
@@ -1560,7 +1566,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST
+# VERSION: v1.20.0-INTERVIEWER-ROLE-CONTEXT
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.

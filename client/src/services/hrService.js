@@ -1,7 +1,7 @@
 /**
- * CHANGELOG: v1.35.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION transports reason-bound historical recruitment evidence preparation, custody submission and protected draft identity reads without changing candidate stage.
+ * CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.35.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
+ * VERSION: v1.36.0-INTERVIEWER-ROLE-CONTEXT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,7 +9,7 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v1.35.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION transports reason-bound historical recruitment evidence preparation, custody submission and protected draft identity reads without changing candidate stage.
+ * CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
  * CHANGELOG: v1.34.1-ISOLATED-APPLICANT-BRIDGE routes three synthetic applicant operations through an exact-scope loopback manifest.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
@@ -1132,6 +1132,8 @@ export const listHiringInterviewPanelOptions = async (
         typeof row.principal_id !== 'string' || !row.principal_id.trim()
         || typeof row.first_name !== 'string' || !row.first_name.trim()
         || typeof row.last_name !== 'string' || !row.last_name.trim()
+      || (row.job_title !== null && row.job_title !== undefined
+        && (typeof row.job_title !== 'string' || !row.job_title.trim() || row.job_title.length > 180))
         || row.first_name.length > 100 || row.last_name.length > 100)
       || new Set(page.items.map(row=>row.principal_id)).size !== page.items.length) {
     throw createHrTransportError('HR_INTERVIEW_PANEL_OPTIONS_UNVERIFIED', 502);
@@ -2163,7 +2165,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.35.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
+ * VERSION: v1.36.0-INTERVIEWER-ROLE-CONTEXT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.

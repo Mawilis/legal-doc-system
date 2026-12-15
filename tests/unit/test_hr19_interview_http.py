@@ -1,10 +1,11 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT
+VERSION: v1.6.0-INTERVIEWER-ROLE-CONTEXT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
-CERTIFICATION / UPDATE DATE: 2026-12-08.\nCHANGELOG: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT guarantees meeting references are a registered strict Pydantic field, accepts existing values and omitted draft values, and rejects unknown inputs.
+CERTIFICATION / UPDATE DATE: 2026-12-15.
+CHANGELOG: v1.6.0-INTERVIEWER-ROLE-CONTEXT verifies optional source-backed workforce job-title context on named panel options without weakening exact-tenant panel authorization.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT verifies exact-candidate authorized named reviewer choices, filtered denied principals, and same-tenant profile readback.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT certifies successful authenticated completion releases the exact tenant's panel reservation within the same source transaction; rejects premature slot claim.\nHISTORICAL CHANGELOG: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT verifies that source-authorized completion cannot bypass missing panel recommendations or scorecard digest checks.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
     and current reviewer scorecard conditions without pretending to test IAM.
@@ -319,6 +320,7 @@ def test_named_panel_options_only_disclose_current_authorized_same_tenant_review
                 "tenantId": "tenant-A", "user_id": principal,
                 "firstName": "Alex" if principal == "reviewer-B" else "Robin",
                 "lastName": "Taylor",
+                "employment": {"jobTitle": "Engineering reviewer"} if principal == "reviewer-B" else {},
             }])
 
     db = {"tenant_memberships": Members(), "users": Users()}
@@ -350,11 +352,12 @@ def test_named_panel_options_only_disclose_current_authorized_same_tenant_review
     assert [(row["first_name"], row["last_name"]) for row in page["items"]] == [
         ("Robin", "Taylor"), ("Alex", "Taylor"),
     ]
+    assert [row["job_title"] for row in page["items"]] == [None, "Engineering reviewer"]
     assert "reviewer-C" not in [row["principal_id"] for row in page["items"]]
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT
+# VERSION: v1.6.0-INTERVIEWER-ROLE-CONTEXT
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
