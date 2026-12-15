@@ -4,7 +4,7 @@ AUTHORITY: WILSY OS Core Governance, nonproduction configuration only.
 EPITOME: Certify exact-account stack discovery without production or partial-env fallback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr20_candidate_evidence_provider_discovery.py
 COLLABORATION / OWNERSHIP: tools/eos/api/candidate_evidence_upload_router.py
-CERTIFICATION / UPDATE DATE: 2026-12-01
+CERTIFICATION / UPDATE DATE: 2026-12-15
 CHANGELOG: v1.1.1-HR20-HISTORICAL-INDEX-READINESS-TEST supplies collection-shaped doubles so managed startup also certifies the historical evidence index bootstrap before provider readiness.
 HISTORICAL CHANGELOG: v1.1.0-HR20-MANAGED-READINESS-TEST certifies managed isolated startup calls exact provider admission and encrypted storage preflight before readiness.
 HISTORICAL CHANGELOG: v1.0.0-HR20-CUSTODY-DISCOVERY-TEST establishes local-only S3 custody discovery cases.
