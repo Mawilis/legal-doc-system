@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.45.0-SCHEDULED-APPOINTMENT-OPERATIONS-DESK
+ * VERSION: v1.46.0-LIFECYCLE-APPOINTMENT-STATUS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.45.0-SCHEDULED-APPOINTMENT-OPERATIONS-DESK reuses the calendar appointment summary across every persisted interview lifecycle, adds source-bound rescheduling beside scheduled appointments, and retains independent candidate, provider and attendance evidence.
+ * CHANGELOG: v1.46.0-LIFECYCLE-APPOINTMENT-STATUS keeps the calendar summary across every persisted interview lifecycle while describing completed, cancelled and no-show records as historical records rather than active schedules.
+ * HISTORICAL CHANGELOG: v1.45.0-SCHEDULED-APPOINTMENT-OPERATIONS-DESK reuses the calendar appointment summary across every persisted interview lifecycle, adds source-bound rescheduling beside scheduled appointments, and retains independent candidate, provider and attendance evidence.
  * HISTORICAL CHANGELOG: v1.44.0-CALENDAR-APPOINTMENT-PRESENTATION presents the exact saved appointment as a compact calendar tile with aligned time, timezone, panel and assessment rows; removes oversized status panels without changing EOS lifecycle authority.
  * HISTORICAL CHANGELOG: v1.43.1-DRAFT-CONFIRMATION-READBACK-DENSITY standardizes draft confirmation controls at approximately 42px while retaining compact source-backed appointment facts and lifecycle-safe scheduling semantics.
  * HISTORICAL CHANGELOG: v1.43.0-DRAFT-CONFIRMATION-READBACK derives the draft confirmation workspace from the exact persisted booking, presents human-readable appointment details, and uses one source-consistent prerequisite summary without implying calendar or invitation success.
@@ -1218,7 +1219,7 @@ export default function HrInterviewOperationsWorkspace({
         const appointmentStatusFamily = ['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED'].includes(record.status)
           ? 'success' : ['CANCELLED','NO_SHOW'].includes(record.status) ? 'danger' : 'attention';
         const appointmentVerb = record.status==='DRAFT' ? 'saved'
-          : ['CANCELLED','NO_SHOW'].includes(record.status) ? 'record' : 'scheduled';
+          : ['COMPLETED','CANCELLED','NO_SHOW'].includes(record.status) ? 'record' : 'scheduled';
         const savedPlan = plans.find(plan => plan.plan_id === savedBooking.assessment_plan_id);
         const savedPanelNames = Array.isArray(savedBooking.panel_principal_ids)
           ? savedBooking.panel_principal_ids.map(id => {
@@ -1484,7 +1485,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.45.0-SCHEDULED-APPOINTMENT-OPERATIONS-DESK
+ * VERSION: v1.46.0-LIFECYCLE-APPOINTMENT-STATUS
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
