@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS approved interview next-action and execution certificate
- * VERSION: v1.4.0-CALENDAR-APPOINTMENT-PRESENTATION-CERT
+ * VERSION: v1.5.0-PERSISTED-INTERVIEW-JOURNEY
  * AUTHORITY: Disposable authenticated EOS source commands and rendered browser evidence.
  * EPITOME: Certify compact approval truth, capacity-specific scheduling, named
  * panel assignment, simulated interview execution, immutable scorecards and a
@@ -9,7 +9,7 @@
  * COLLABORATION / OWNERSHIP: Existing browser fixture, HR plan/workspace,
  * interview session, panel, scorecard and outcome source registries.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.4.0-CALENDAR-APPOINTMENT-PRESENTATION-CERT verifies the rendered
+ * CHANGELOG: v1.5.0-PERSISTED-INTERVIEW-JOURNEY checks collapsed appointments, access requests, panel attendance and draft offers. Verifies the rendered
  * calendar tile size, dynamic weekday/month, timezone-aware time hierarchy,
  * midnight date-boundary presentation, mobile containment and beside-summary edit action.
  * HISTORICAL CHANGELOG: v1.3.0-DRAFT-CONFIRMATION-READBACK-CERT verifies the compact persisted
@@ -29,10 +29,13 @@
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively; no financial commands.
  */
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
+// Authentication challenges, passwords and issuer files must never enter traces.
+test.use({trace:'off',screenshot:'off',video:'off'});
 const state = JSON.parse(fs.readFileSync(process.env.BROWSER_CERT_STATE, 'utf8'));
 const tenant = state.tenant_id;
 const manager = state.actors?.hr_manager;
@@ -42,7 +45,7 @@ const candidate = state.engineering_departments?.hiring_candidates?.[0];
 if (!tenant?.startsWith('browser-tenant-') || !manager || !director || !peer || !candidate) {
   throw new Error('INTERVIEW_CERT_DISPOSABLE_AUTHORITY_REQUIRED');
 }
-const headersFor = actor => ({ Authorization: 'Bearer ' + actor.access_token, 'X-Tenant-ID': tenant });
+const headersFor = actor => actor.access_token ? { Authorization: 'Bearer ' + actor.access_token, 'X-Tenant-ID': tenant } : {};
 const managerHeaders = headersFor(manager);
 const directorHeaders = headersFor(director);
 const bytes = Buffer.from('%PDF-1.4\nSynthetic interview certification profile and assessment evidence.\n%%EOF');
@@ -70,8 +73,10 @@ async function read(request, actor, route) {
   let response;
   try { response = await request.get(route, { headers: headersFor(actor) }); }
   catch { throw new Error('INTERVIEW_CERT_READ_TRANSPORT_UNVERIFIED'); }
-  expect(response.status(), route).toBe(200);
-  return response.json();
+  const body=await response.json();
+  const code=typeof body.detail==='string'&&/^[A-Z0-9_]+$/.test(body.detail)?body.detail:'NO_CODE';
+  expect(response.status(),route+' '+code).toBe(200);
+  return body;
 }
 
 /** @description Open an isolated browser actor; existing sessions are never replaced. */
@@ -174,6 +179,28 @@ async function advanceToInterview(page, request) {
 
 test('approved assessment routes to authorized scheduling and governed panel decisions', async ({ browser, request }) => {
   test.setTimeout(240000);
+  if(process.env.WILSY_CERT_INTERVIEW_RESTART==='1'){
+    const content=fs.readFileSync(path.join(evidenceDirectory,'interview-approval-execution.json'),'utf8');
+    expect(createHash('sha3-512').update(content).digest('hex')).toBe(
+      fs.readFileSync(path.join(evidenceDirectory,'interview-approval-execution.sha3-512'),'utf8'));
+    const saved=JSON.parse(content).readback;
+    const interviewPath='/api/hr/hiring/candidates/'+candidate+'/interviews/'+saved.interview_id;
+    const restored=await actorPage(browser,manager);
+    try{
+      await restored.page.goto('/people/hiring');
+      await expect(restored.page.getByTestId('my-work-global-entry')).toHaveCount(0);
+      const candidateSource=await read(restored.page.request,manager,'/api/hr/hiring/candidates/'+candidate);
+      expect(candidateSource.stage).toBe('SELECTED');
+      expect(await read(request,manager,'/api/hr/candidate-enrollments/candidates/'+candidate+'/workflow'))
+        .toMatchObject({step:'ACTIVATED',authorized:false,receipt:{action:'APPROVE',fingerprint:saved.approval}});
+      expect(await read(request,manager,interviewPath)).toMatchObject({status:'COMPLETED',revision:saved.interview_revision});
+      expect(await read(request,director,interviewPath+'/selection')).toMatchObject({decision:'APPROVE'});
+      expect(await read(request,manager,'/api/hr/hiring/offers/'+saved.offer_id))
+        .toMatchObject({candidate_id:candidate,status:'DRAFT',delivery_state:'NOT_QUEUED'});
+      console.info('[INTERVIEW-CERT] restart-readback-verified');
+    }finally{await restored.context.close();}
+    return;
+  }
   const managerBrowser = await actorPage(browser, manager);
   const directorBrowser = await actorPage(browser, director);
   const page = managerBrowser.page;
@@ -292,6 +319,11 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     const save = page.getByRole('button', { name: 'Save interview draft', exact: true });
     await expect(save).toBeEnabled();
     await unobscured(save);
+    const calendarExpectation = await page.locator('#wilsy-interview-start').evaluate(input => {
+      const date = new Date(input.value);
+      const parts = new Intl.DateTimeFormat(undefined, { month: 'long', weekday: 'long', day: 'numeric' }).formatToParts(date);
+      return Object.fromEntries(parts.filter(part => ['month', 'weekday', 'day'].includes(part.type)).map(part => [part.type, part.value]));
+    });
     await save.focus();
     await page.keyboard.press('Enter');
     const draftSummary = page.getByTestId('draft-appointment-summary');
@@ -307,11 +339,6 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     expect(tileBox.width).toBeLessThanOrEqual(84);
     expect(tileBox.height).toBeGreaterThanOrEqual(76);
     expect(tileBox.height).toBeLessThanOrEqual(92);
-    const calendarExpectation = await page.locator('#wilsy-interview-start').evaluate(input => {
-      const date = new Date(input.value);
-      const parts = new Intl.DateTimeFormat(undefined, { month: 'long', weekday: 'long', day: 'numeric' }).formatToParts(date);
-      return Object.fromEntries(parts.filter(part => ['month', 'weekday', 'day'].includes(part.type)).map(part => [part.type, part.value]));
-    });
     await expect(tile).toHaveAttribute('aria-label', new RegExp(calendarExpectation.weekday + '.*' + calendarExpectation.month + '.*' + calendarExpectation.day));
     const hierarchy = await page.evaluate(() => ({
       time: Number.parseFloat(getComputedStyle(document.querySelector('[data-testid="appointment-time"]')).fontSize),
@@ -334,6 +361,8 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     await expect(page.getByRole('button', { name: 'Schedule interview', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Schedule interview', exact: true }).click();
     await expect(page.getByTestId('draft-appointment-summary')).toContainText('Synthetic certification room; no external meeting');
+    await expect(tile).toBeVisible();
+    await scheduler.getByRole('button',{name:'Schedule interview',exact:true}).click();
     const recoveredConfirm = page.getByRole('button', { name: 'Confirm interview schedule', exact: true });
     await expect(recoveredConfirm).toBeDisabled();
     await page.getByLabel('Action reason', { exact: true }).fill('Synthetic panel, approved rubric and room independently verified.');
@@ -341,7 +370,16 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     await unobscured(recoveredConfirm);
     await recoveredConfirm.click();
     console.info('[INTERVIEW-CERT] schedule-confirmed');
-    await expect(page.getByText('Scheduled in EOS', { exact: true })).toBeVisible();
+    await expect(draftSummary).toContainText('Scheduled in EOS');
+    await expect(draftSummary.getByTestId('appointment-time')).toContainText('23:30 – 01:00');
+    const endDay=await page.evaluate(start=>{
+      const end=new Date(new Date(start).getTime()+90*60000);
+      const part=options=>new Intl.DateTimeFormat(undefined,options).format(end);
+      return part({weekday:'long'})+', '+part({day:'numeric'})+' '+part({month:'long'});
+    },localBoundaryStart);
+    await expect(draftSummary.getByTestId('appointment-time')).toContainText(endDay);
+    await expect(tile).toBeVisible();
+    await expect(tile).toHaveCount(1);
     await expect(page.getByTestId('my-work-global-entry')).toHaveCount(0);
     const sessions = await read(request, manager, '/api/hr/hiring/candidates/' + candidate + '/interviews');
     expect(sessions.items).toHaveLength(1);
@@ -351,11 +389,172 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     expect(interview.booking.panel_principal_ids).toHaveLength(2);
     expect(interview.booking.assessment_plan_fingerprint).toBe(approved.rubric_fingerprint);
     await page.reload();
+    await application.getByRole('button', {name:'Schedule interview', exact:true}).click();
+    const manage = scheduler.getByRole('button', {name:'Manage interview', exact:true});
+    await expect(manage).toHaveAttribute('aria-expanded','false');
+    await expect(tile).toBeVisible();
+    await expect(draftSummary).toContainText('Synthetic certification room; no external meeting');
+    await manage.click();
+    await expect(tile).toBeVisible();
+    await scheduler.getByRole('button', {name:'Close interview actions'}).click();
+    await expect(tile).toBeVisible();
+    await expect(tile).toHaveCount(1);
+    await expect(scheduler.getByTestId('interview-inline-actions')).toHaveCount(0);
     // Exact source re-read proves the persisted schedule survives browser refresh.
     expect((await read(request, manager, '/api/hr/hiring/candidates/' + candidate + '/interviews/' + interview.interview_id)).status).toBe('SCHEDULED');
-    await page.screenshot({ path: path.join(evidenceDirectory, 'interview-scheduled-panel.png') });
+    await scheduler.getByTestId('draft-appointment-summary').screenshot({path:path.join(evidenceDirectory,'interview-scheduled-panel.png')});
     console.info('[INTERVIEW-CERT] schedule-readback');
     const interviewRoute = '/api/hr/hiring/candidates/' + candidate + '/interviews/' + interview.interview_id;
+    const portal = interviewRoute + '/portal-access';
+    await scheduler.getByRole('button',{name:'Request portal access setup'}).click();
+    await expect(page.getByTestId('candidate-enrollment-workflow')).toBeVisible();
+    const enrollmentPanel = page.getByTestId('candidate-enrollment-workflow');
+    await enrollmentPanel.getByText('Open enrollment workflow').click();
+    await expect(enrollmentPanel.getByLabel('Signed identity proof')).toBeVisible();
+    await expect(enrollmentPanel.getByRole('button',{name:'Submit enrollment'})).toBeEnabled();
+    for(const target of [enrollmentPanel.locator('summary.enrollmentPrimary'),enrollmentPanel.getByRole('button',{name:'Submit enrollment'})]){
+      const style=await paint(target);
+      expect(contrast(style.fill,style.background)).toBeGreaterThanOrEqual(4.5);
+      expect(style.height).toBeGreaterThanOrEqual(42);
+      evidence.styles.push(style);
+    }
+    await enrollmentPanel.screenshot({path:path.join(evidenceDirectory,'enrollment-proposal.png')});
+    const requested = await read(request,manager,portal);
+    expect(requested).toMatchObject({request_status:'REQUESTED',activation_delivery_verified:false,
+      interview_revision:interview.revision,candidate_id:candidate});
+    const myWork = await read(request,manager,'/api/my-work');
+    expect(myWork.items.some(item=>item.work_item_id==='CANDIDATE_ENROLLMENT:PROPOSAL:'+candidate)).toBe(true);
+    const foreignRequest = await request.get(portal,{headers:{...managerHeaders,'X-Tenant-ID':state.foreign_tenant_id}});
+    expect([403,404]).toContain(foreignRequest.status());
+    const consentPath = '/api/hr/hiring/candidate-portal/interviews/candidates/'+candidate+'/contact-consent';
+    expect((await request.get(consentPath,{headers:managerHeaders})).status()).toBe(403);
+    await page.reload();
+    await application.getByRole('button',{name:'Schedule interview',exact:true}).click();
+    await expect(tile).toBeVisible();
+    await expect(page.getByTestId('candidate-enrollment-workflow')).toBeVisible();
+    expect((await read(request,manager,portal)).request_id).toBe(requested.request_id);
+    const scope='/api/hr/candidate-enrollments';
+    const workflow=scope+'/candidates/'+candidate;
+    const proof=state.engineering_departments.issuer_proof;
+    expect(proof.attestation.candidate_id).toBe(candidate);
+    const reason='Disposable candidate identity review for the scheduled interview.';
+    for(const [path,policy] of [[scope+'/policy',{max_validity_days:5,
+      valid_from:new Date(Date.now()-60000).toISOString(),valid_until:new Date(Date.now()+864000000).toISOString()}],
+      ['/api/hr/candidate-capacity',{max_active_candidates:1}]]){
+      const proposal=await command(request,manager,path+'/proposals',{...policy,reason});
+      await command(request,director,path+'/decision',{expected_revision:proposal.revision,decision:'APPROVE',reason},200);
+    }
+    const file={name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(proof))};
+    await enrollmentPanel.getByText('Open enrollment workflow').click();
+    await enrollmentPanel.getByLabel('Signed identity proof').setInputFiles(file);
+    const submittedProof=page.waitForResponse(r=>r.url().endsWith(workflow+'/proposals'));
+    await enrollmentPanel.getByRole('button',{name:'Submit enrollment'}).click();
+    expect((await submittedProof).status()).toBe(201);
+    await expect(enrollmentPanel.getByText(/Proposal recorded/)).toBeVisible();
+    expect(await read(request,manager,workflow+'/workflow')).toMatchObject({step:'REVIEW',authorized:false});
+    expect((await read(request,director,'/api/my-work')).items.some(item=>
+      item.work_item_id==='CANDIDATE_ENROLLMENT:REVIEW:'+candidate)).toBe(true);
+    const review={expected_revision:1,decision:'APPROVE',valid_until:new Date(Date.now()+86400000).toISOString(),proof,reason};
+    await command(request,manager,workflow+'/decision',review,403);
+    await check.goto('/my-work');
+    await check.getByRole('button',{name:/^Review candidate identity enrollment,/}).click();
+    const assignment=check.getByTestId('candidate-enrollment-workflow');
+    await assignment.getByLabel('Independent decision').selectOption('APPROVE');
+    await expect(assignment.getByLabel('Valid until')).toBeVisible();
+    await assignment.getByLabel('Decision reason').fill(reason);
+    const date=await check.evaluate(()=>{const day=new Date(Date.now()+86400000);
+      return new Date(day.getTime()-day.getTimezoneOffset()*60000).toISOString().slice(0,16);});
+    await assignment.getByLabel('Valid until').fill(date);
+    await assignment.getByLabel('Signed identity proof').setInputFiles(file);
+    const reviewed=check.waitForResponse(r=>r.url().endsWith(workflow+'/decision'));
+    await assignment.getByRole('button',{name:'Record decision'}).click();
+    expect((await reviewed).status()).toBe(200);
+    await expect(check.getByRole('button',{name:/^Review candidate identity enrollment,/})).toHaveCount(0);
+    expect(await read(request,manager,workflow+'/workflow')).toMatchObject({step:'PROVISION',authorized:true,
+      receipt:{action:'APPROVE',revision:2}});
+    console.info('[INTERVIEW-CERT] independent-enrollment-approved');
+    const approval=(await read(request,manager,workflow+'/workflow')).receipt.fingerprint;
+    const activationPath='/api/hr/candidate-principal-activation/candidates/'+candidate;
+    const intent=await command(request,manager,activationPath+'/provision',{proof});
+    expect(intent.activation_delivery).toBe('PENDING_ENCRYPTED_OUTBOX');
+    expect(await read(request,manager,workflow+'/workflow')).toMatchObject({step:'ACTIVATION',outbox_id:intent.activation_outbox_id});
+    const challenge=execFileSync(process.env.BROWSER_CERT_PYTHON,['tests/e2e/candidate_activation_cert.py'],
+      {input:intent.activation_outbox_id,encoding:'utf8',stdio:['pipe','pipe','pipe']});
+    const applicant=await browser.newContext();
+    try {
+      const portalPage=await applicant.newPage();
+      await portalPage.goto('/candidate-activation/'+candidate+'#token='+challenge);
+      const password=randomUUID();
+      await portalPage.getByLabel('Choose a password').fill(password);
+      expect(new URL(portalPage.url()).hash.length).toBe(0);
+      const post=async (name,action)=>{
+        const response=portalPage.waitForResponse(r=>r.url().endsWith(activationPath+'/'+name));
+        await portalPage.getByRole('button',{name:action}).click();
+        const result=await response;
+        const body=await result.json();
+        expect(result.status(),name+' '+(typeof body.detail==='string'?body.detail:'')).toBe(200);
+        return body;
+      };
+      const factor=await post('mfa-setup','Set up authenticator');
+      const otp=offset=>execFileSync(process.env.BROWSER_CERT_PYTHON,['-c',
+        "import sys,pyotp,time;print(pyotp.TOTP(sys.stdin.read()).at(int(time.time())+int(sys.argv[1])))",String(offset)],
+        {input:factor.secret,encoding:'utf8'}).trim();
+      const badCode=['000000','111111','222222','333333'].find(value=>![otp(-30),otp(0),otp(30)].includes(value));
+      const bad=await request.post(activationPath+'/mfa-confirm',{data:{activation_token:challenge,
+        mfa_challenge_token:factor.mfa_challenge_token,code:badCode}});
+      expect(bad.status()).toBe(403);
+      expect((await read(request,manager,workflow+'/workflow')).step).toBe('ACTIVATION');
+      await portalPage.getByLabel('Authenticator code').fill(otp(0));
+      await post('mfa-confirm','Activate account');
+      await expect(portalPage.getByText(/Account activated/)).toBeVisible();
+      expect((await request.post(activationPath+'/mfa-setup',{data:{activation_token:challenge,password}})).status()).toBe(404);
+      await portalPage.getByRole('link',{name:/Sign in to manage/}).click();
+      await portalPage.getByLabel('Application email').fill('synthetic-0@example.invalid');
+      await portalPage.locator('input[type=password]').fill(password);
+      await portalPage.getByRole('button',{name:'Continue securely'}).click();
+      await portalPage.getByLabel('Operating capacity').selectOption('CANDIDATE');
+      await portalPage.getByRole('button',{name:'Continue to MFA'}).click();
+      await portalPage.locator('#mfa-code').fill(otp(30));
+      const authResult=portalPage.waitForResponse(r=>r.url().endsWith('/auth/global/verify-mfa'));
+      await portalPage.locator('button[type=submit]').click();
+      const session=await authResult;
+      expect(session.status()).toBe(200);
+      const person=await session.json();
+      expect((await read(request,person,'/api/auth/workspace-bootstrap')).workspace).toMatchObject({
+        businessRole:'CANDIDATE',workspaceId:'CANDIDATE_PORTAL',legalPermissions:[]});
+      await expect.poll(()=>portalPage.evaluate(()=>Boolean(localStorage.getItem('wilsy_auth_token')))).toBe(true);
+      expect((await read(request,person,consentPath)).status).toBe('NOT_GRANTED');
+      expect((await request.get(portal,{headers:headersFor(person)})).status()).toBe(403);
+      expect((await request.get(consentPath,{headers:{...headersFor(person),'X-Tenant-ID':state.foreign_tenant_id}})).status()).toBe(403);
+      const plan=await read(request,person,'/api/legal-acceptance/status');
+      for(const doc of plan.documents.filter(d=>!d.accepted)){
+        await command(request,person,'/api/legal-acceptance/accept',{document_id:doc.documentId,
+          document_version:doc.version,document_sha3_512:doc.sha3_512,locale:doc.locale||'en-ZA',
+          acceptance_method:doc.agreementType==='INSTITUTIONAL_CHARTER'?'ACKNOWLEDGEMENT':'ACCEPTANCE'});
+      }
+      expect((await read(request,person,'/api/legal-acceptance/status')).status).toBe('COMPLETE');
+      await portalPage.goto('/candidate-portal/interviews');
+      const consent=portalPage.getByRole('button',{name:'Save my interview contact consent'});
+      await expect(consent).toBeDisabled();
+      await portalPage.getByLabel('I agree to interview scheduling contact').check();
+      await consent.click();
+      await expect(portalPage.getByText('Interview notice consent active')).toBeVisible();
+      expect((await read(request,person,consentPath)).status).toBe('OPTED_IN');
+      expect(await read(request,manager,interviewRoute+'/invitation-readiness')).toMatchObject({status:'READY',can_queue:true});
+      expect((await read(request,manager,interviewRoute+'/invitations')).status).toBe('NOT_QUEUED');
+      await portalPage.getByLabel('Interview contact consent').screenshot({path:path.join(evidenceDirectory,'candidate-consent.png')});
+      console.info('[INTERVIEW-CERT] candidate-mfa-consent');
+    }finally{await applicant.close();}
+    // Move the midnight layout fixture to an in-session controlled window via EOS.
+    const clock = Date.now();
+    interview = await command(request,manager,interviewRoute+'/transition',{
+      expected_revision:interview.revision,target_status:'SCHEDULED',
+      reason_code:'Reschedule the disposable simulation into the current panel window.',
+      replacement_booking:{...interview.booking, starts_at:new Date(clock-60000).toISOString(),
+        ends_at:new Date(clock+89*60000).toISOString()},
+    },200);
+    expect(Date.parse(interview.booking.starts_at)).toBeLessThanOrEqual(Date.now());
+    expect(Date.parse(interview.booking.ends_at)).toBeGreaterThan(Date.now());
     for (const status of ['CONFIRMED', 'IN_PROGRESS']) {
       interview = await command(request, manager, interviewRoute + '/transition', { expected_revision: interview.revision, target_status: status, reason_code: 'Synthetic execution certificate; no candidate attendance claim.' }, 200);
       expect((await read(request, manager, interviewRoute)).status).toBe(status);
@@ -363,6 +562,17 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     await command(request, manager, interviewRoute + '/transition', { expected_revision: interview.revision, target_status: 'COMPLETED', reason_code: 'Missing panel scorecards must deny completion.' }, 409);
     const document = custody[0];
     expect(document?.content_digest_sha3_512).toMatch(/^[a-f0-9]{128}$/);
+    const attendancePath = interviewRoute + '/panel-attendance';
+    for (const reviewer of [manager,peer]) {
+      const confirmed = await command(request,reviewer,attendancePath,{
+        expected_interview_revision:interview.revision,status:'CONFIRMED',
+        reason_code:'Authenticated disposable panel participant joins the simulation.'},200);
+      const attended = await command(request,reviewer,attendancePath,{
+        expected_interview_revision:interview.revision,expected_attendance_revision:confirmed.revision,
+        status:'ATTENDED',reason_code:'Self-acknowledged participation in this disposable panel exercise.'},200);
+      expect(attended.principal_id).toBe(reviewer.principal_id);
+      expect((await read(request,reviewer,attendancePath)).items).toContainEqual(attended);
+    }
     const scorecards = [];
     for (const reviewer of [manager, peer]) {
       const scorecard = await command(request, reviewer, interviewRoute + '/round-scorecards', {
@@ -388,9 +598,23 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     const after = await read(request, director, '/api/hr/hiring/candidates/' + candidate);
     expect(after.stage).toBe('REFERENCE_CHECK');
     expect(await read(request, director, planRoute)).toEqual(approved);
-    evidence.readback = { plan_revision: approved.revision, interview_revision: completed.revision,
+    const selected = await command(request,manager,'/api/hr/hiring/candidates/'+candidate+'/transition',{
+      expected_revision:after.revision,target_stage:'SELECTED',reason:'Independent decision and synthetic reference review complete.',
+      evidence_reference:'candidate-evidence://'+document.evidence_id+'/'+document.evidence_version_id,
+      evidence_fingerprint:document.content_digest_sha3_512},200);
+    expect(selected.stage).toBe('SELECTED');
+    const role = (await read(request,manager,'/api/hr/headcount-requisitions')).items.find(item=>item.requisition_id===rid);
+    expect(role.status).toBe('APPROVED');
+    const offer = await command(request,manager,'/api/hr/hiring/offers',{
+      offer_id:'OFF-'+randomUUID().replaceAll('-','').toUpperCase(),candidate_id:candidate,requisition_id:rid,
+      position_title:role.position_title,employment_type:role.employment_type,work_location:role.work_location,
+      currency:'ZAR',gross_compensation_minor:3500000,pay_frequency:'MONTHLY',
+      start_date:new Date(clock+30*86400000).toISOString().slice(0,10),expires_at:new Date(clock+7*86400000).toISOString()});
+    expect(offer.status).toBe('DRAFT');
+    expect(await read(request,manager,'/api/hr/hiring/offers/'+offer.offer_id)).toMatchObject({...offer,delivery_state:'NOT_QUEUED'});
+    evidence.readback = { approval,interview_id:completed.interview_id,offer_id:offer.offer_id,panel_attendance:2, offer_status:offer.status, plan_revision: approved.revision, interview_revision: completed.revision,
       interview_status: completed.status, scorecard_count: scorecards.length, decision: selection.decision,
-      candidate_stage: after.stage, independent_selector: selection.selector_principal_id === director.principal_id };
+      candidate_stage: selected.stage, independent_selector: selection.selector_principal_id === director.principal_id };
     const serialized = JSON.stringify(evidence, null, 2);
     fs.writeFileSync(path.join(evidenceDirectory, 'interview-approval-execution.json'), serialized, { mode: 0o600 });
     fs.writeFileSync(path.join(evidenceDirectory, 'interview-approval-execution.sha3-512'), createHash('sha3-512').update(serialized).digest('hex'), { mode: 0o600 });
@@ -401,7 +625,7 @@ test('approved assessment routes to authorized scheduling and governed panel dec
 });
 
 /* ARTIFACT: interview-approval-next-action.browser.spec.js
- * VERSION: v1.4.0-CALENDAR-APPOINTMENT-PRESENTATION-CERT
+ * VERSION: v1.5.0-PERSISTED-INTERVIEW-JOURNEY
  * AUTHORITY BOUNDARY: Authenticated disposable test commands; no live attendance claims.
  * TENANT POSTURE: One disposable UUID tenant; foreign and canonical scopes denied.
  * FAIL-CLOSED POSTURE: Source denial, incomplete panels and stale revisions fail.

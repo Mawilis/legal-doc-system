@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.16.0-AUDITED-WORKSPACE-DESIGNATION-VALIDATION
+ * VERSION: v1.17.0-CANDIDATE-TASK-VALIDATION
+ * CHANGELOG: v1.17.0-CANDIDATE-TASK-VALIDATION Rejects misbound enrollment tasks and generic completion paths.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/unifiedMyWorkProjection.js
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
- * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.16.0-AUDITED-WORKSPACE-DESIGNATION-VALIDATION validates exact department workspace provenance independently of source work purpose; absent legacy provenance grants no Engineering designation.
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * HISTORICAL CHANGELOG: v1.16.0-AUDITED-WORKSPACE-DESIGNATION-VALIDATION validates exact department workspace provenance independently of source work purpose; absent legacy provenance grants no Engineering designation.
  * HISTORICAL CHANGELOG: v1.15.0-PROJECT-DEPARTMENT-VALIDATION rejects malformed or non-Projects department metadata; absent evidence remains unknown.
  * HISTORICAL CHANGELOG: v1.14.0-CUSTOMER-SUCCESS-SOURCE-VALIDATION validates exact-owner Customer Success task identity, revision, nonterminal state and governed source destination without granting case authority.
  * HISTORICAL CHANGELOG: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR restored Founder funding and Legal template source identity validation.
@@ -172,6 +173,12 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
           item.kind === 'HR_FINANCE_BUDGET_DECISION'
             ? 'FINANCE:BUDGET:' : 'FINANCE:OFFER:'
         )
+      ))
+      || (item.source === 'HR' && item.kind === 'HR_CANDIDATE_ENROLLMENT' && (
+        !/^CANDIDATE_ENROLLMENT:(PROPOSAL|REVIEW|PROVISION):[A-Za-z0-9][A-Za-z0-9._:-]{0,179}$/.test(item.work_item_id)
+        || !Number.isSafeInteger(item.revision) || item.revision < 1
+        || item.owner_principal_id !== payload.principal_id || item.completion_route != null
+        || item.action_authority !== 'SOURCE_SERVICE_ONLY'
       ))
       || (item.source === 'HR' && item.kind === 'HR_TENANT_AGREEMENT_PREPARE' && (
         !/^AGREEMENT_PREPARE:[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$/.test(item.work_item_id)
@@ -413,7 +420,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.16.0-AUDITED-WORKSPACE-DESIGNATION-VALIDATION
+ * VERSION: v1.17.0-CANDIDATE-TASK-VALIDATION
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.

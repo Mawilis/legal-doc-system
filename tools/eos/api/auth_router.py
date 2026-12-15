@@ -5,7 +5,8 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Wilsy OS Authentication Router.
-VERSION: v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL
+VERSION: v1.22.0-CANDIDATE-WORKSPACE-PROJECTION
+CHANGELOG: v1.22.0-CANDIDATE-WORKSPACE-PROJECTION Uses verified global credentials for portal subjects without reading a workforce profile.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Canonical authentication HTTP endpoints, including bounded token verification,
 MFA setup and verification, password-recovery request and reset completion, login,
@@ -13,7 +14,7 @@ discovery, and logout.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/auth_router.py
 COLLABORATION / OWNERSHIP: Authentication service and FastAPI server consume this router;
 credential and identity authorities remain in tools.eos.auth.
-CERTIFICATION / UPDATE DATE: 2026-11-27.
+CERTIFICATION / UPDATE DATE: 2026-12-15.
 CHANGELOG:
   v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Tenant-bound workspace bootstrap rereads the exact active AuthRegistry principal and tenant before returning durable account email; missing or divergent evidence fails closed and sign-in/JWT metadata never masquerades as account proof. No role, IAM, MFA, tenant or recovery-contact mutation.
   v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Workspace bootstrap reads authenticated Global Principal account email from the exact durable PrincipalCredentialRepository rather than optional JWT display metadata. Missing credential email fails closed without inventing contact verification.
@@ -118,7 +119,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
 
 from __future__ import annotations
 
-VERSION = "v1.20.1-FOUNDER-DESIGNATION-BOOTSTRAP-CURRENTNESS"
+VERSION = "v1.22.0-CANDIDATE-WORKSPACE-PROJECTION"
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from datetime import datetime, timezone
@@ -900,7 +901,17 @@ def workspace_bootstrap(
 
     started = time.perf_counter()
     try:
-        first_name, last_name = _workspace_principal_profile(projection)
+        if projection.business_role == "CANDIDATE":
+            # Candidates have a global credential and no workforce AuthRegistry user.
+            # Their protected applicant profile must not be copied into the shell.
+            if (getattr(identity, "principal_scope", None) != "GLOBAL"
+                    or projection.workspace_id != "CANDIDATE_PORTAL"
+                    or projection.membership_revision < 1 or projection.business_role_revision < 1
+                    or legal_permissions):
+                raise WorkspaceBootstrapProjectionError("WORKSPACE_BOOTSTRAP_SELECTED_CAPACITY_INVALID")
+            first_name, last_name = None, None
+        else:
+            first_name, last_name = _workspace_principal_profile(projection)
     except WorkspaceBootstrapProjectionError as error:
         record_phase("principal_profile", started, "failed")
         raise _workspace_bootstrap_http_error(error) from error
@@ -2122,7 +2133,7 @@ async def logout():
 
 
 # ARTIFACT: auth_router.py
-# VERSION: v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL
+# VERSION: v1.22.0-CANDIDATE-WORKSPACE-PROJECTION
 # AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, D19 practice fields remain descriptive, and the module manifest exposes only tenant product availability; none creates credential, membership, role, permission, route admission, Legal Practice, G68, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
 # TENANT POSTURE: workspace branding and D21B11 asset bytes are resolved only for the exact server-revalidated tenant under tenant-scoped D21B2B/D21B4B/D21B5B reads; recovery tenant remains lookup scope only and no caller tenant authority is created.
 # FAIL-CLOSED POSTURE: auth fails closed; D21B11 invalid/missing asset returns bounded absence while current-branding outage/corruption fails closed; workspace permission, durable-principal-profile, or configured-branding authority outage/inconsistency fails closed; lawful no-branding is explicit null, never legacy/browser fallback; D24A never infers person names from email/browser state; D19 never infers missing tenant profile values or operating-model authority; recovery initiation is enumeration-safe generic acceptance.

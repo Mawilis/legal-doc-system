@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work router authorization certification.
-VERSION: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE
+VERSION: v1.14.0-CANDIDATE-ENROLLMENT-WORK-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies independently admitted, source-owned My Work aggregation,
          including privacy-minimal HR action projection handoff.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_unified_my_work_router.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and existing source routers.
-CERTIFICATION / UPDATE DATE: 2026-12-03.
-CHANGELOG: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE isolate newly introduced optional case IAM dependency in existing HTTP tests; tests preserve deny-by-default semantics and require exact current source contracts.
+CERTIFICATION / UPDATE DATE: 2026-12-15.
+CHANGELOG: v1.14.0-CANDIDATE-ENROLLMENT-WORK-CERT verifies exact-tenant candidate enrollment proposal projection for the authorized identity administrator while preserving independent source admission and fail-closed errors.
+HISTORICAL CHANGELOG: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE isolate newly introduced optional case IAM dependency in existing HTTP tests; tests preserve deny-by-default semantics and require exact current source contracts.
 HISTORICAL CHANGELOG: v1.12.0-P0-SOURCE-ASSIGNEE-PROJECTION-CERT established the previous certified static/transport baseline.
 HISTORICAL CHANGELOG: v1.11.0-P0-INDEXED-MODULE-PRINCIPAL-QUEUE-CERT confirms source-indexed personal reads, separate authorized inventory, exact owner/tenant and corrupt-source denial.
 HISTORICAL CHANGELOG: v1.10.0-P0-CRM-PRINCIPAL-REQUIRED-CERT requires authenticated CRM principal in optional entitlement-denial sources without converting absent work into empty success.
@@ -118,6 +119,7 @@ def _omit_hr_dependencies(app):
         route._OFFER_SEND,
         route._OFFER_PREPARE,
         route._CANDIDATE_SOURCE_READ,
+        route.enrollment_source.MAY_PROPOSE, route.enrollment_source.MAY_READ_PROFILE,
         route._LEGAL_TEMPLATE_WRITE,
         route._FINANCE_REVIEW,
         route._ORGANIZATION_READ,
@@ -222,6 +224,26 @@ def test_route_registers_independent_optional_iam_dependencies_for_hr_and_existi
     assert "offer_decide_context" in names
     assert "offer_send_context" in names
 
+
+def test_hr_my_work_projects_candidate_enrollment_to_authorized_actors(monkeypatch):
+    """Candidate enrollment work is source-read and actor-scoped, never invented by UI."""
+    calls = []
+    def source(tenant, actor, **grants):
+        calls.append((tenant, actor, grants))
+        return {"tenant_id":tenant, "items":[]}
+    monkeypatch.setattr(route.enrollment_source,"project_enrollment_work",source)
+    kwargs = dict(tenant_id="tenant-a",principal_id="principal-a",headcount_read=None,
+        headcount_submit=_context(),headcount_decide=None,offer_read=None,offer_submit=None,
+        offer_decide=None,offer_send=None,candidate_source_read=_context())
+    assert route._read_hr(**kwargs) is None
+    assert not calls
+    route._read_hr(**kwargs,enrollment_maker=_context())
+    route._read_hr(**kwargs,organization_decide=_context())
+    assert calls == [("tenant-a","principal-a",dict(maker=True,checker=False,profile=False)),
+                     ("tenant-a","principal-a",dict(maker=False,checker=True,profile=False))]
+    with pytest.raises(HTTPException):
+        route._read_hr(**kwargs,enrollment_maker=_context("foreign"))
+    assert len(calls)==2
 
 
 def test_route_rejects_whitespace_tenant_scope_before_source_reads():
@@ -578,13 +600,6 @@ def test_customer_legal_partner_does_not_join_platform_employer_template_source(
 
 
 
-# ARTIFACT: test_unified_my_work_router.py
-# VERSION: v1.9.0-HR23-LEGAL-TENANT-BOUNDARY-CERT
-# AUTHORITY BOUNDARY: Source read admission and metadata projection only.
-# TENANT POSTURE: Exact tenant and principal contexts are mandatory in each case.
-# FAIL-CLOSED POSTURE: Denial and source errors never become an empty success.
-# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
-# END OF WILSY OS SOVEREIGN ARTIFACT
 
 
 def test_my_work_module_reader_uses_indexed_source_owner_query(monkeypatch):
@@ -689,7 +704,7 @@ def test_tenant_agreement_emission_requires_independent_exact_principal_sources(
 
 
 # ARTIFACT: tests/unit/test_unified_my_work_router.py
-# VERSION: v1.13.0-CUSTOMER-SUCCESS-OPTIONAL-IAM-FIXTURE
+# VERSION: v1.14.0-CANDIDATE-ENROLLMENT-WORK-CERT
 # AUTHORITY BOUNDARY: Synthetic independent IAM source admissions only.
 # TENANT POSTURE: Exact principal and tenant source guard.
 # FAIL-CLOSED POSTURE: Foreign worker and corrupt scope denied.

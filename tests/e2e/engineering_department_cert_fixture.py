@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Disposable Engineering Department Browser Fixture
-VERSION: v1.1.0-EMPLOYEE-AND-HIRING-EXECUTION-FIXTURE
+VERSION: v1.2.0-DISPOSABLE-CANDIDATE-ISSUER
+CHANGELOG: v1.2.0-DISPOSABLE-CANDIDATE-ISSUER Signs an exact synthetic subject in an admitted disposable database.
 AUTHORITY: Explicit synthetic fixture IAM; authenticated EOS owns all department/project commands.
 EPITOME: Prepare a paying tenant with explicitly designated departments before read-only browser acceptance.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/engineering_department_cert_fixture.py
 COLLABORATION / OWNERSHIP: Existing browser fixture, canonical Projects HTTP, department audit and Engineering browser tests.
-CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.1.0-EMPLOYEE-AND-HIRING-EXECUTION-FIXTURE adds independently authenticated employee contributor/workforce facts, exact authorized task mutation boundaries and real synthetic hiring commands.
+CERTIFICATION / UPDATE DATE: 2026-12-15
+HISTORICAL CHANGELOG: v1.1.0-EMPLOYEE-AND-HIRING-EXECUTION-FIXTURE adds independently authenticated employee contributor/workforce facts, exact authorized task mutation boundaries and real synthetic hiring commands.
 HISTORICAL CHANGELOG: v1.0.0-EMPLOYEE-AND-HIRING-EXECUTION-FIXTURE adds bounded synthetic IAM/product preparation, actual HTTP setup commands, and no-write source fingerprints.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No response bodies, bearer tokens or credentials printed.
@@ -16,7 +17,8 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import base64
 import hashlib
 import json
 import os
@@ -141,6 +143,36 @@ def prepare(state_path: Path) -> None:
     print("ENGINEERING_SYNTHETIC_PROJECTS_AUTHORITY_PREPARED")
 
 
+def _signed_subject(database, tenant, candidate, profile):
+    """Simulate the external issuer only. Discard its signing key before browser use."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    from tools.eos.saas.hr.candidate_enrollment_identity_attestation import candidate_subject_binding
+    from tools.eos.workforce.service.identity_issuer_accreditation_currentness import ACCREDITATIONS
+    key = Ed25519PrivateKey.generate()
+    public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+    now = datetime.now(timezone.utc)
+    issuer = {"tenant_id":tenant,"issuer_id":"synthetic-issuer","trust_key_id":"cert-"+uuid4().hex}
+    accreditation = {"tenant_id":tenant,"issuer_id":issuer["issuer_id"],
+        "public_key_sha3_512":hashlib.sha3_512(public).hexdigest(),
+        "accreditation_reference":"synthetic-"+uuid4().hex,"expires_at":now+timedelta(days=20)}
+    database[ACCREDITATIONS].insert_one({**accreditation,"verified_by":"synthetic-accreditor","status":"VERIFIED"})
+    database["hr_employee_identity_issuer_trust"].insert_one({**accreditation,**issuer,
+        "public_key_base64":base64.b64encode(public).decode(),"status":"APPROVED",
+        "created_by":"synthetic-trust-maker","approved_by":"synthetic-trust-checker",
+        "external_verified_by":"synthetic-accreditor","approved_at":now-timedelta(hours=1),
+        "effective_from":now-timedelta(days=1)})
+    claim = {**issuer,"schema":"wilsy.hr.candidate_enrollment_identity_proof.v1",
+        "candidate_id":candidate,"candidate_profile_reference":profile,
+        "candidate_principal_id":"cert-"+tenant,"identity_proof_method":"GOVERNMENT_DOCUMENT_AND_LIVENESS",
+        "identity_proof_reference":"synthetic-proof-"+uuid4().hex,
+        "verified_at":(now-timedelta(minutes=1)).isoformat(),"expires_at":(now+timedelta(days=2)).isoformat(),
+        "subject_binding_sha3_512":candidate_subject_binding(tenant_id=tenant,candidate_id=candidate,
+            candidate_profile_reference=profile)}
+    signature = key.sign(json.dumps(claim,sort_keys=True,separators=(",",":")).encode())
+    return {"attestation":claim,"signature_base64":base64.b64encode(signature).decode()}
+
+
 def seed(state_path: Path, base_url: str) -> None:
     """Run independently authorized department/designation/project commands.
 
@@ -218,6 +250,10 @@ def seed(state_path: Path, base_url: str) -> None:
             candidate=hire("hr_manager","POST","hiring/candidates",{"candidate_id":"CND-BROWSER-"+uuid4().hex,"requisition_id":rid,
                 "candidate_profile_reference":profile["profile_reference"],"source":"CAREERS_PORTAL"})
             evidence["hiring_candidates"].append(candidate["candidate_id"])
+            if index == 0 and os.getenv("WILSY_CERT_INTERVIEW_ISSUER") == "1":
+                with MongoClient(_uri(),serverSelectionTimeoutMS=5000,tz_aware=True) as client:
+                    evidence["issuer_proof"] = _signed_subject(_owned_database(client), state["tenant_id"],
+                        candidate["candidate_id"], profile["profile_reference"])
     with MongoClient(_uri(),serverSelectionTimeoutMS=5000,tz_aware=True) as client:
         evidence["read_only_sha3_512"]=_fingerprint(_owned_database(client),state["tenant_id"],evidence["employee"]["task_id"])
     state["engineering_departments"]=evidence
@@ -278,7 +314,7 @@ if __name__=="__main__":
     main()
 
 # ARTIFACT: engineering_department_cert_fixture.py
-# VERSION: v1.1.0-EMPLOYEE-AND-HIRING-EXECUTION-FIXTURE
+# VERSION: v1.2.0-DISPOSABLE-CANDIDATE-ISSUER
 # AUTHORITY BOUNDARY: Disposable synthetic setup only; actual commands authorize through EOS.
 # TENANT POSTURE: Exact UUID fixture; durable and Founder targets denied.
 # FAIL-CLOSED POSTURE: No command replay, wrong source or unexpected browser mutation.

@@ -5,14 +5,15 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.64.0-MY-WORK-CONTRAST-AND-CURRENTNESS
+ * VERSION: v1.65.0-CANDIDATE-ENROLLMENT
+ * CHANGELOG: v1.65.0-CANDIDATE-ENROLLMENT opens only current EOS-authorized candidate assignments.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/MyWorkWorkspace.jsx
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
- * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
  * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK requires independent, current-authenticated EOS immutable Legal completion readback matching exact event, actor, tenant, evidence fingerprint and receipt before My Work can remove the work item.
  * HISTORICAL CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
  * HISTORICAL CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF routed exact Customer Success source cases and preserved source-owned command authority.
@@ -210,6 +211,7 @@ import CrmWorkReassignment from './CrmWorkReassignment.jsx';
 import EmploymentLegalTemplateReview from './EmploymentLegalTemplateReview.jsx';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx';
+import HrCandidateEnrollment from '../hr/HrCandidateEnrollment.jsx';
 import HrAgreementMyWorkAction from './HrAgreementMyWorkAction.jsx';
 import {
   AlertTriangle, CheckCircle2, Circle, Clock3, Loader2, RefreshCw,
@@ -1451,6 +1453,19 @@ export default function MyWorkWorkspace(props = {}) {
                 </section>
               )}
 
+              {selectedItem.source === 'HR' && selectedItem.kind === 'HR_CANDIDATE_ENROLLMENT'
+                && /^CANDIDATE_ENROLLMENT:(PROPOSAL|REVIEW|PROVISION):[A-Za-z0-9][A-Za-z0-9._:-]{0,179}$/.test(selectedItem.work_item_id)
+                && selectedItem.owner_principal_id===authUser?.id && authUser?.tenantId
+                && Number.isSafeInteger(selectedItem.revision) && selectedItem.revision>=1
+                && <HrCandidateEnrollment key={scopeKey+':'+selectedItem.source_key}
+                  tenantId={authUser.tenantId} expectedStep={selectedItem.work_item_id.split(':')[1]}
+                  candidateId={selectedItem.work_item_id.split(':').slice(2).join(':')}
+                  onChanged={async()=>{
+                    if(scopeRef.current!==scopeKey)return;
+                    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth,authUser.tenantId));
+                    await load({quiet:true});
+                  }}/>}
+
               {selectedItem.source === 'HR'
                 && selectedItem.kind === 'HR_TENANT_AGREEMENT_PREPARE'
                 && /^AGREEMENT_PREPARE:[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$/.test(selectedItem.work_item_id)
@@ -2175,7 +2190,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.64.0-MY-WORK-CONTRAST-AND-CURRENTNESS
+ * VERSION: v1.65.0-CANDIDATE-ENROLLMENT
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.

@@ -1,14 +1,15 @@
 /**
- * CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
+ * CHANGELOG: v1.37.0-CANDIDATE-ENROLLMENT-READBACK reads the governed maker-checker enrollment projection for HR onboarding without granting identity, activation or consent authority.
+ * HISTORICAL CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.36.0-INTERVIEWER-ROLE-CONTEXT
+ * VERSION: v1.37.0-CANDIDATE-ENROLLMENT-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/hrService.js
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
- * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
  * CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
  * CHANGELOG: v1.34.1-ISOLATED-APPLICANT-BRIDGE routes three synthetic applicant operations through an exact-scope loopback manifest.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
@@ -1316,6 +1317,42 @@ export const getHiringCandidatePortalAccess = async (
 };
 
 /**
+ * @description Read the governed maker-checker candidate enrollment projection.
+ * @param {string} candidateId - Exact source candidate ID.
+ * @param {string} tenantId - Authenticated exact tenant.
+ * @returns {Promise<object>} Bounded enrollment state and responsible actors.
+ */
+export const getHiringCandidateEnrollment = async (candidateId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const {data:row} = await api.get(
+    '/hr/candidate-enrollments/candidates/'+encodeURIComponent(candidateId)+'/workflow',
+    {headers:{'X-Tenant-ID':tenant}},
+  );
+  if (row?.tenant_id !== tenant || row.candidate_id !== candidateId
+      || !['PROPOSAL','REVIEW','PROVISION','ACTIVATION','ACTIVATED','EXPIRED','REJECTED','REVOKED'].includes(row.step)
+      || typeof row.authorized !== 'boolean' || !Number.isSafeInteger(row.revision)
+      || (row.step==='PROPOSAL' ? row.revision!==0 : row.revision<1
+        || row.receipt?.revision!==row.revision || !/^[a-f0-9]{128}$/.test(row.receipt?.fingerprint))) {
+    throw createHrTransportError('HR_CANDIDATE_ENROLLMENT_READBACK_INVALID',502);
+  }
+  return row;
+};
+
+/** @description Submit one explicit issuer-backed command. HR and My Work reconcile with a fresh workflow GET.
+ * @institutional No principal assignment, activation secret or candidate consent is accepted from HR. */
+export const submitCandidateEnrollment = async (candidateId,tenantId,step,body) => {
+  const id=encodeURIComponent(candidateId);
+  const route={PROPOSAL:'/hr/candidate-enrollments/candidates/'+id+'/proposals',
+    REVIEW:'/hr/candidate-enrollments/candidates/'+id+'/decision',
+    PROVISION:'/hr/candidate-principal-activation/candidates/'+id+'/provision'}[step];
+  if(!route)throw createHrTransportError('HR_ENROLLMENT_ACTION_DENIED',403);
+  const {data}=await api.post(route,body,{headers:{'X-Tenant-ID':requireTenantScope(tenantId)}});
+  if(data?.candidate_id!==candidateId || (step!=='PROVISION' && data.tenant_id!==tenantId))
+    throw createHrTransportError('HR_ENROLLMENT_RECEIPT_INVALID',502);
+  return data;
+};
+
+/**
  * @description Record a governed HR onboarding work request; no activation link
  *   or email is generated and no consent/identity grant is inferred.
  */
@@ -2121,6 +2158,10 @@ export default {
   getHiringInterviewPanelAttendance,
   queueHiringInterviewInvitation,
   getHiringInterviewInvitation,
+  getHiringCandidatePortalAccess,
+  requestHiringCandidatePortalAccess,
+  getHiringCandidateEnrollment,
+  submitCandidateEnrollment,
   getHiringInterviewScorecards,
   getHiringInterviewScorecard,
   transitionHiringCandidate,
@@ -2165,7 +2206,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.36.0-INTERVIEWER-ROLE-CONTEXT
+ * VERSION: v1.37.0-CANDIDATE-ENROLLMENT-READBACK
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.

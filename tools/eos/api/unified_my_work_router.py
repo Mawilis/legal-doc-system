@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Authenticated Unified My Work Source Aggregation
-VERSION: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION
+VERSION: v1.24.0-CANDIDATE-ENROLLMENT-WORK-PROJECTION
 AUTHORITY: WILSY OS Python EOS; canonical source registries own business truth.
 EPITOME: Compose only independently authenticated and entitled module work in
          exact tenant scope, fan out independent source-owned reads without
@@ -15,8 +15,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/un
 COLLABORATION / OWNERSHIP: TenantAuthorizationHTTP owns current IAM;
          Legal Operations, CRM, tenant module and HR source services own reads,
          index assurance, transactions and durable state; projection owns shape.
-CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION omits only explicit CRM-parent product-not-entitled Customer Success source from unified work, preserving other authorized sources; unknown outages still fail the aggregate.
+CERTIFICATION / UPDATE DATE: 2026-12-15
+CHANGELOG: v1.24.0-CANDIDATE-ENROLLMENT-WORK-PROJECTION v1.24.0-CANDIDATE-ENROLLMENT-WORK-PROJECTION reads exact-request tasks after independent candidate IAM checks.
+HISTORICAL CHANGELOG: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION omits only explicit CRM-parent product-not-entitled Customer Success source from unified work, preserving other authorized sources; unknown outages still fail the aggregate.
 HISTORICAL CHANGELOG: v1.23.1-OPTIONAL-CUSTOMER-SOURCE-COMPAT preserved old aggregate call compatibility with an optional new source.
 HISTORICAL CHANGELOG: v1.23.0-CUSTOMER-SUCCESS-MY-WORK-SOURCE independently admitted exact-owner Customer Success source through separate IAM and product checks.
 HISTORICAL CHANGELOG: v1.22.0-SOURCE-VERIFIED-MODULE-ASSIGNEE-READ required actual indexed source owner on personal work, allowing authenticated recipient ownership without fabricating it in projection.
@@ -120,6 +121,7 @@ from tools.eos.api import founder_employment_agreement_router as founder_agreeme
 from tools.eos.api import founder_agreement_reservation_router as founder_agreement_funding_source
 from tools.eos.api import founder_employment_legal_template_router as employment_legal_source
 from tools.eos.saas.hr.interview_my_work_projection import project_interview_my_work, InterviewMyWorkError
+from tools.eos.api import candidate_enrollment_router as enrollment_source
 from tools.eos.api import hr_approval_work_graph as approval_graph_source
 from tools.eos.api import tenant_employment_agreement_router as tenant_agreement_source
 from tools.eos.kernel.db import get_database, get_client
@@ -461,6 +463,8 @@ def _read_hr(
     interview_selection: TenantAuthorizationContext | None = None,
     legal_template_review: TenantAuthorizationContext | None = None,
     offer_prepare: TenantAuthorizationContext | None = None,
+    enrollment_maker: TenantAuthorizationContext | None = None,
+    enrollment_profile: TenantAuthorizationContext | None = None,
     candidate_source_read: TenantAuthorizationContext | None = None,
 ) -> dict[str, Any] | None:
     """Read only safe HR action projections after independent IAM admission.
@@ -473,6 +477,15 @@ def _read_hr(
     """
     items: list[dict[str, Any]] = []
     admitted = False
+    if candidate_source_read is not None and (enrollment_maker or organization_decide):
+        for grant in (candidate_source_read, enrollment_maker, enrollment_profile, organization_decide):
+            _assert_context(grant, tenant_id=tenant_id, principal_id=principal_id)
+        admitted = True
+        work = enrollment_source.project_enrollment_work(
+            tenant_id, principal_id, maker=bool(enrollment_maker),
+            checker=bool(organization_decide), profile=bool(enrollment_profile),
+        )
+        items.extend(_safe_hr_items(work, tenant_id=tenant_id))
     if headcount_read is not None:
         admitted = True
         headcount = headcount_source._project_my_work(
@@ -777,6 +790,8 @@ async def read_my_work(
     offer_decide_context: TenantAuthorizationContext | None = Depends(_OFFER_DECIDE),
     offer_send_context: TenantAuthorizationContext | None = Depends(_OFFER_SEND),
     offer_prepare_context: TenantAuthorizationContext | None = Depends(_OFFER_PREPARE),
+    enrollment_maker_context: TenantAuthorizationContext | None = Depends(enrollment_source.MAY_PROPOSE),
+    enrollment_profile_context: TenantAuthorizationContext | None = Depends(enrollment_source.MAY_READ_PROFILE),
     candidate_source_read_context: TenantAuthorizationContext | None = Depends(_CANDIDATE_SOURCE_READ),
     finance_review_context: TenantAuthorizationContext | None = Depends(_FINANCE_REVIEW),
     legal_template_review_context: TenantAuthorizationContext | None = Depends(_LEGAL_TEMPLATE_WRITE),
@@ -809,6 +824,10 @@ async def read_my_work(
         offer_prepare_context = None
     if isinstance(candidate_source_read_context, DependsParameter):
         candidate_source_read_context = None
+    if isinstance(enrollment_maker_context, DependsParameter):
+        enrollment_maker_context = None
+    if isinstance(enrollment_profile_context, DependsParameter):
+        enrollment_profile_context = None
     request_started_ns = time.perf_counter_ns()
     if not isinstance(tenant_id, str) or not tenant_id or tenant_id != tenant_id.strip():
         raise HTTPException(status_code=403, detail="TENANT_SCOPE_REQUIRED")
@@ -829,7 +848,7 @@ async def read_my_work(
         offer_decide_context,
         offer_send_context,
         offer_prepare_context,
-        candidate_source_read_context,
+        candidate_source_read_context, enrollment_maker_context, enrollment_profile_context,
         finance_review_context,
         legal_template_review_context,
         organization_read_context,
@@ -895,6 +914,7 @@ async def read_my_work(
             or finance_review_context is not None
             or legal_template_review_context is not None
             or (organization_read_context is not None and organization_decide_context is not None)
+            or (candidate_source_read_context is not None and (enrollment_maker_context or organization_decide_context))
             or interview_read_context is not None):
         source_reads.append((
             "HR",
@@ -910,6 +930,8 @@ async def read_my_work(
                 offer_send=offer_send_context,
                 offer_prepare=offer_prepare_context,
                 candidate_source_read=candidate_source_read_context,
+                enrollment_maker=enrollment_maker_context,
+                enrollment_profile=enrollment_profile_context,
                 organization_read=organization_read_context,
                 organization_decide=organization_decide_context,
                 finance_review=finance_review_context,
@@ -979,7 +1001,7 @@ __all__ = ["router", "read_my_work"]
 
 
 # ARTIFACT: tools/eos/api/unified_my_work_router.py
-# VERSION: v1.23.2-CUSTOMER-CASE-ENTITLEMENT-OMISSION
+# VERSION: v1.24.0-CANDIDATE-ENROLLMENT-WORK-PROJECTION
 # AUTHORITY BOUNDARY: Authenticated source reads only; no commands.
 # TENANT POSTURE: Exact IAM source admission required.
 # FAIL-CLOSED POSTURE: Any admitted source failure rejects the aggregate.

@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.36.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT
- * CHANGELOG: v1.36.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives both appointment time and timezone assertions from the runtime formatter rather than assuming the developer machine's local zone.
+ * VERSION: v1.37.0-PERSISTENT-APPOINTMENT-CERT
+ * CHANGELOG: v1.37.0-PERSISTENT-APPOINTMENT-CERT Checks a single source-backed summary and exact creator controls.
+ * HISTORICAL CHANGELOG: v1.36.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives both appointment time and timezone assertions from the runtime formatter rather than assuming the developer machine's local zone.
  * HISTORICAL CHANGELOG: v1.35.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives the appointment assertion from the runtime timezone rather than assuming the developer machine's local offset.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
@@ -11,7 +12,7 @@
  * EPITOME: Verify only approved role standard can create a candidate interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and HR transport.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts a required reason, stage-aware concise copy, hidden audit prose and unchanged disabled scheduling gate, replacing obsolete verbose-copy expectations.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE tests governed candidate portal access readback and correct semantic text states, without weakening consent and provider delivery boundaries.\n * HISTORICAL CHANGELOG: v1.27.1-ASYNC-CONSENT-READINESS-ASSERTIONS waits for both independent EOS invitation status and consent-readiness responses before testing enabled queue, without skipping either authority.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE provides exact tenant/readiness mock for queue and verifies missing candidate opt-in suppresses the HR queue command before HTTP 409 while preserving other interview lifecycle tests.
@@ -66,6 +67,7 @@ vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewInvitation:vi.fn(),
   getHiringInterviewInvitationReadiness:vi.fn(),
   getHiringCandidatePortalAccess:vi.fn(),
+  getHiringCandidateEnrollment:vi.fn(),
   requestHiringCandidatePortalAccess:vi.fn(),
   queueHiringInterviewInvitation:vi.fn(),
   getHiringInterviewPanelAttendance:vi.fn(),
@@ -87,7 +89,7 @@ const plan={tenant_id:tenant,requisition_id:'REQ-A',status:'APPROVED',
   ].map(code=>({code})),
 };
 const id='IVS-'+'A'.repeat(32);
-const sourceRecord={tenant_id:tenant,candidate_id:'CND-A',
+const sourceRecord={tenant_id:tenant,candidate_id:'CND-A',created_by_principal_id:'manager-A',
   interview_id:id,revision:1,status:'DRAFT',booking:{
     interview_type:'STRUCTURED',channel:'VIDEO',
     location_reference:'',starts_at:'2027-01-10T09:00:00+00:00',
@@ -119,6 +121,7 @@ describe('HR21 source-owned invitation warning resolution',()=>{
       enrollment_status:'ENROLLED',activation_delivery_status:'NOT_VERIFIED',
       activation_delivery_verified:false,can_request:false,request_id:null,
     });
+    service.getHiringCandidateEnrollment.mockResolvedValue({step:'PROPOSAL',revision:0,authorized:true});
   });
   it('shows amber unqueued action and purple pending only from exact independent invitation readback',async()=>{
     service.getHiringInterviewInvitation.mockResolvedValue({
@@ -507,7 +510,7 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(screen.getByTestId('appointment-calendar-tile')).toHaveClass('wilsyInterviewCalendarTile');
     expect(screen.getByTestId('appointment-calendar-tile')).toHaveTextContent('January');
     expect(screen.getByTestId('appointment-calendar-tile')).toHaveTextContent('Sunday');
-    const expectedStartTime=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'})
+    const expectedStartTime=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
       .format(new Date(sourceRecord.booking.starts_at));
     expect(screen.getByTestId('appointment-time')).toHaveTextContent(expectedStartTime);
     const expectedTimeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -633,7 +636,7 @@ describe('HR19 frozen source-assessment booking',()=>{
       items:[{...sourceRecord,status:'SCHEDULED'}],total:1,limit:20,offset:0,hasMore:false,
     });
     mount();
-    expect(await screen.findByText('Scheduled in EOS')).toBeInTheDocument();
+    expect(await screen.findByText('Scheduled in EOS')).toBeVisible();
     expect(screen.queryByText('Invitation · see live source status')).not.toBeInTheDocument();
     expect(screen.queryByRole('status',{name:'Interview next action'})).not.toBeInTheDocument();
     expect(await screen.findByRole('region',{name:'Candidate interview invitation status'}))
@@ -649,9 +652,10 @@ describe('HR19 frozen source-assessment booking',()=>{
       items:[{...sourceRecord,status:'SCHEDULED',revision:2}],total:1,limit:20,offset:0,hasMore:false,
     });
     mount();
+    expect(await screen.findByTestId('draft-appointment-summary')).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button',{name:'Manage interview'}));
     const summary=await screen.findByTestId('draft-appointment-summary');
-    expect(summary).toHaveTextContent('Appointment scheduled and verified');
+    expect(summary).toHaveTextContent('Scheduled in EOS');
     expect(summary).toHaveTextContent('January');
     expect(summary).toHaveTextContent('Sunday');
     const reschedule=within(summary).getByRole('button',{name:'Reschedule interview'});
@@ -715,6 +719,7 @@ describe('HR19 frozen source-assessment booking',()=>{
       .not.toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Manage interview'}))
       .toHaveAttribute('aria-expanded','false');
+    expect(screen.getByTestId('draft-appointment-summary')).toBeInTheDocument();
   });
 
   it('shows provider status only from verified EOS calendar event jobs',async()=>{
@@ -777,7 +782,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.36.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT
+ * VERSION: v1.37.0-PERSISTENT-APPOINTMENT-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.

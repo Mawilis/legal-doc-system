@@ -1,16 +1,20 @@
 """WILSY OS server-owned workspace bootstrap projection.
 
 TITLE: Workspace Bootstrap Projection
-VERSION: v1.2.0-WILSY-CANONICAL-HEADQUARTERS-WORKSPACE-RESOLUTION
+VERSION: v1.3.0-CANDIDATE-PORTAL-WORKSPACE
 AUTHORITY: Read-only composition of current workspace authority facts.
-CHANGELOG:
+CHANGELOG: v1.3.0-CANDIDATE-PORTAL-WORKSPACE resolves the independently activated candidate-only capacity.
     2026-11-08 v1.2.0-WILSY-CANONICAL-HEADQUARTERS-WORKSPACE-RESOLUTION scopes tenant_owner presentation to
     WILSY_HEADQUARTERS only for the exact canonical WILSY company tenant.
     Customer tenant owners retain EXECUTIVE_COMMAND_CENTRE. No IAM permission,
     tenant membership, legal practice capacity, or domain authority is granted.
     v1.0.0-WILSY-WORKSPACE-BOOTSTRAP-PROJECTION established the original
     server-owned projection contract.
-PURPOSE: Compose one bounded browser-safe workspace projection from existing
+COLLABORATION / OWNERSHIP: EOS authentication, tenant membership and workspace HTTP.
+CERTIFICATION / UPDATE DATE: 2026-12-15
+COMPLIANCE: POPIA section 19, GDPR Article 32.
+SECURITY / PRIVACY POSTURE: No token disclosure or browser-supplied authorities.
+EPITOME: Compose one bounded browser-safe workspace projection from existing
          sovereign authorities without treating JWT/browser projections as truth.
 ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/workspace_bootstrap_projection.py
@@ -58,7 +62,7 @@ from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 from tools.eos.saas.tenancy.tenant_registry import TenantRegistry
 
 
-VERSION = "v1.2.0-WILSY-CANONICAL-HEADQUARTERS-WORKSPACE-RESOLUTION"
+VERSION = "v1.3.0-CANDIDATE-PORTAL-WORKSPACE"
 WILSY_COMPANY_TENANT_ID = "WILSYTENANT-4CD2FZ4O"
 WORKSPACE_CONTRACT_VERSION = "v1.0.0-WILSY-EOS-WORKSPACE-RESOLUTION"
 
@@ -66,6 +70,7 @@ WORKSPACE_CONTRACT_VERSION = "v1.0.0-WILSY-EOS-WORKSPACE-RESOLUTION"
 # durable tenant business role. This mapping selects presentation scope only;
 # every workspace API independently enforces its own IAM and resource policy.
 _WORKSPACE_BY_BUSINESS_ROLE = MappingProxyType({
+    "CANDIDATE": "CANDIDATE_PORTAL",
     "tenant_owner": "EXECUTIVE_COMMAND_CENTRE",
     "tenant_admin": "TENANT_ADMINISTRATION",
     "tenant_manager": "TENANT_ADMINISTRATION",
@@ -377,7 +382,7 @@ __all__ = [
 
 
 # ARTIFACT: workspace_bootstrap_projection.py
-# VERSION: v1.2.0-WILSY-CANONICAL-HEADQUARTERS-WORKSPACE-RESOLUTION
+# VERSION: v1.3.0-CANDIDATE-PORTAL-WORKSPACE
 # AUTHORITY BOUNDARY: read-only composition; underlying authorities remain sovereign
 # TENANT POSTURE: JWT tenant is candidate scope until durable workspace revalidation
 # FAIL-CLOSED POSTURE: absent, inactive, malformed, mismatched, or unavailable truth denies

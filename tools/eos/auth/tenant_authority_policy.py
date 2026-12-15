@@ -5,7 +5,8 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.78.0-ENGINEERING-EMPLOYEE-PROJECT-ELIGIBILITY
+VERSION: v1.79.0-CANDIDATE-PORTAL-ISOLATION
+CHANGELOG: v1.79.0-CANDIDATE-PORTAL-ISOLATION admits the candidate session capacity with no tenant business permissions.
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -17,8 +18,8 @@ tenant_legal_client-only client-matter projection read eligibility, plus the
 exact Partner/Attorney-only firm-decision operation eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.78.0-ENGINEERING-EMPLOYEE-PROJECT-ELIGIBILITY restores the explicit own-project participant read/contribute eligibility for the canonical tenant_employee capacity after late HR-role composition; separately assigned Projects IAM and exact project participation remain mandatory.
+CERTIFICATION / UPDATE DATE: 2026-12-15
+HISTORICAL CHANGELOG: v1.78.0-ENGINEERING-EMPLOYEE-PROJECT-ELIGIBILITY restores the explicit own-project participant read/contribute eligibility for the canonical tenant_employee capacity after late HR-role composition; separately assigned Projects IAM and exact project participation remain mandatory.
 HISTORICAL CHANGELOG: v1.77.1-SCREENING-IDENTITY-ELIGIBILITY restores HR Manager and HR Director eligibility for the dedicated protected-name operation; current IAM remains required.
 HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY defines Customer Success case business operations independently of CRM; reassignment requires Owner/Admin business capacity and separately held permission.
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-ASSIGNMENT-INDEPENDENT-ELIGIBILITY introduced independently gated CRM source reassignment eligibility for verified tenant manager/owner/admin capacity, never IAM possession, source ownership, or recipient admission.
@@ -260,7 +261,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY"
+VERSION = "v1.79.0-CANDIDATE-PORTAL-ISOLATION"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -1620,8 +1621,16 @@ ELIGIBILITY = MappingProxyType({
     for role, operations in _employee_project_eligibility.items()
 })
 
+# Candidate admission belongs solely to CandidatePortalSessionAdmission.
+# Apply after all tenant-wide overlays so even general workforce reads deny.
+TENANT_ROLES = TENANT_ROLES | frozenset({"CANDIDATE"})
+ELIGIBILITY = MappingProxyType({
+    **ELIGIBILITY,
+    "CANDIDATE": MappingProxyType({operation: DENY for operation in OPERATIONS}),
+})
+
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.78.0-ENGINEERING-EMPLOYEE-PROJECT-ELIGIBILITY
+# VERSION: v1.79.0-CANDIDATE-PORTAL-ISOLATION
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement

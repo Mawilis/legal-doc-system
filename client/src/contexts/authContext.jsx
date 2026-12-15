@@ -5,15 +5,16 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authoritative Browser Authentication Context
- * VERSION: v58.8.0-TRANSIENT-SESSION-RELIABILITY
+ * VERSION: v58.9.0-CANDIDATE-ONLY-SIGNIN
+ * CHANGELOG: v58.9.0-CANDIDATE-ONLY-SIGNIN Requires exact candidate workspace and server-listed capacity.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Represents server-issued authentication and MFA challenge state
  *          without fabricating tenant, role, permission, or enrollment truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/contexts/authContext.jsx
  * COLLABORATION / OWNERSHIP: Python EOS auth_router owns credential/MFA truth;
  *                            this context owns browser projection and navigation state.
- * CERTIFICATION / UPDATE DATE: 2026-12-09
- * CHANGELOG: 2026-12-09 v58.8.0-TRANSIENT-SESSION-RELIABILITY gives authenticated global login and EOS refresh an explicit 45-second transport budget; retryable 502/503/504, timeout or network errors no longer falsely declare a previously authenticated session revoked. Protected requests still fail, prior bearers cannot become new authority, and definitive denial/scope mismatch still invalidates. No IAM or credential changes.
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * HISTORICAL CHANGELOG: 2026-12-09 v58.8.0-TRANSIENT-SESSION-RELIABILITY gives authenticated global login and EOS refresh an explicit 45-second transport budget; retryable 502/503/504, timeout or network errors no longer falsely declare a previously authenticated session revoked. Protected requests still fail, prior bearers cannot become new authority, and definitive denial/scope mismatch still invalidates. No IAM or credential changes.
  * HISTORICAL CHANGELOG: 2026-11-27 v58.7.0-GOVERNED-OWNER-CAPACITY-SELECTION admits only EOS-listed Owner capacity in the explicit Owner sign-in group, reusing selected-membership MFA, exact workspace readback, refresh and revocation. HR choices remain independently filtered; no IAM grant is created.
  * CHANGELOG: 2026-11-27 v58.6.3-EXACT-GLOBAL-TENANT-MFA-BINDING binds Global Principal MFA session promotion to both exact EOS-selected business role and tenant ID before any bearer persistence.
  * CHANGELOG: 2026-11-27 v58.6.2-GLOBAL-TENANT-REFRESH-CONTINUITY retains a non-authoritative global tenant logout-origin marker after same-identity/capacity bootstrap refresh and credential rotation; fresh authority is still EOS verified.
@@ -81,6 +82,7 @@ import api, { setActiveTenantTransportId } from '@/services/api';
 
 const WORKSPACE_CONTRACT_VERSION = 'v1.0.0-WILSY-EOS-WORKSPACE-RESOLUTION';
 const WORKSPACE_ID_SET = new Set([
+  'CANDIDATE_PORTAL',
   'EXECUTIVE_COMMAND_CENTRE',
   'WILSY_HEADQUARTERS',
   'TENANT_ADMINISTRATION',
@@ -625,6 +627,8 @@ const boundedWorkspaceProjection = (data, fallbackEmail = '') => {
     || !businessRole
     || workspaceContractVersion !== WORKSPACE_CONTRACT_VERSION
     || !WORKSPACE_ID_SET.has(workspaceId)
+    || ((workspaceId === 'CANDIDATE_PORTAL') !== (businessRole === 'CANDIDATE'))
+    || (businessRole === 'CANDIDATE' && (membershipRevision < 1 || businessRoleRevision < 1))
     || !Number.isInteger(membershipRevision)
     || membershipRevision < 0
     || !Number.isInteger(businessRoleRevision)
@@ -1314,17 +1318,17 @@ export const AuthProvider = ({ children }) => {
    * @param {string} email Primary credential input, never logged.
    * @param {string} password Primary credential input, never persisted here.
    * @param {string} requiredTenantId Exact server-discovered tenant scope.
-   * @param {'hr'|'owner'} capacityGroup Independently filtered capacity family.
+   * @param {'hr'|'owner'|'candidate'} capacityGroup Independently filtered capacity family.
    * @returns {Promise<Object>} EOS-listed choices and a pending selection state.
    * @throws {Error} On absent, malformed, foreign or superseded source evidence.
    */
   const beginGlobalCapacityLogin = useCallback(async (email, password, requiredTenantId, capacityGroup = 'hr') => {
     const expectedTenant = String(requiredTenantId || '').trim();
     if (!expectedTenant) throw new Error('CAPACITY_SELECTION_TENANT_REQUIRED');
-    if (!['hr', 'owner'].includes(capacityGroup)) throw new Error('CAPACITY_SELECTION_GROUP_INVALID');
+    if (!['hr', 'owner', 'candidate'].includes(capacityGroup)) throw new Error('CAPACITY_SELECTION_GROUP_INVALID');
     // This group filters server-advertised choices only. EOS must independently
     // consume its challenge, verify current membership/capacity and require MFA.
-    const expectedWorkspaces = capacityGroup === 'owner'
+    const expectedWorkspaces = capacityGroup === 'candidate' ? { CANDIDATE: 'CANDIDATE_PORTAL' } : capacityGroup === 'owner'
       ? { tenant_owner: expectedTenant === 'WILSYTENANT-4CD2FZ4O' ? 'WILSY_HEADQUARTERS' : 'EXECUTIVE_COMMAND_CENTRE' }
       : { tenant_hr_manager: 'PEOPLE_OPERATIONS', tenant_hr_director: 'PEOPLE_OPERATIONS' };
     const epoch = invalidateSession();
@@ -1358,7 +1362,7 @@ export const AuthProvider = ({ children }) => {
             if (Object.hasOwn(expectedWorkspaces, capacity?.business_role)
                 && capacity.workspace_id === expectedWorkspaces[capacity.business_role]
                 && Number.isSafeInteger(capacity.capacity_revision)
-                && capacity.capacity_revision >= 0
+                && capacity.capacity_revision >= (capacityGroup === 'candidate' ? 1 : 0)
                 && !options.some(option => option.role === capacity.business_role)) {
               options.push({ tenantId: expectedTenant, role: capacity.business_role });
             }
@@ -1381,7 +1385,7 @@ export const AuthProvider = ({ children }) => {
         memberships = page.data.memberships;
         nextCursor = page.data.next_cursor;
       }
-      if (!options.length) throw new Error(capacityGroup === 'owner'
+      if (!options.length) throw new Error(capacityGroup === 'candidate' ? 'No active candidate access for this workspace.' : capacityGroup === 'owner'
         ? 'NO_ACTIVE_OWNER_CAPACITY_IN_EOS' : 'NO_ACTIVE_HR_CAPACITY_IN_EOS');
       setGlobalTenantSelector({
         challenge: data.selection_challenge,
@@ -1673,7 +1677,7 @@ export default AuthContext;
 
 /**
  * ARTIFACT: client/src/contexts/authContext.jsx
- * VERSION: v58.8.0-TRANSIENT-SESSION-RELIABILITY
+ * VERSION: v58.9.0-CANDIDATE-ONLY-SIGNIN
  * AUTHORITY BOUNDARY: browser projection only; workspace branding is exact D21B7 presentation provenance, workspace firstName/lastName are descriptive authenticated-person projection, and workspace legalPermissions are presentation provenance from Python EOS; none is browser authorization authority and Python EOS owns authentication/authorization/branding truth
  * TENANT POSTURE: authenticated tenant must match the discovered server-issued tenant and any non-null D21B7 branding tenant must match that exact workspace tenant
  * FAIL-CLOSED POSTURE: unrecognized/incomplete workspace responses, absent/malformed/foreign branding, malformed principal names, and malformed/duplicate/unknown legalPermissions fail closed; explicit branding null is authoritative no-branding, legacy branding aliases are removed, optional names are never inferred, and absent legalPermissions retains legacy role-baseline presentation only

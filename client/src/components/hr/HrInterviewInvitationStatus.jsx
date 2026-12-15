@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.10.0-CANDIDATE-ACCESS-FIRST
+ * VERSION: v1.11.0-GOVERNED-ENROLLMENT-WORKFLOW
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewInvitationStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, hrService and EOS outbox.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.10.0-CANDIDATE-ACCESS-FIRST prioritizes unverified candidate portal admission ahead of contact consent and replaces premature disabled queue actions with a source-owned onboarding next step; preserves the current invitation consent and enrollment gates.
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * CHANGELOG: v1.11.0-GOVERNED-ENROLLMENT-WORKFLOW reads the canonical maker-checker enrollment projection and exposes responsible internal workflow without fabricating identity proof, activation or consent.
+ * HISTORICAL CHANGELOG: v1.10.0-CANDIDATE-ACCESS-FIRST prioritizes unverified candidate portal admission ahead of contact consent and replaces premature disabled queue actions with a source-owned onboarding next step; preserves the current invitation consent and enrollment gates.
  * CHANGELOG: v1.9.1-ACCESS-ACTION-SEMANTIC-CONTRAST restores scoped high-contrast enabled/disabled task buttons and invalidates optimistic consent readiness on an authoritative EOS 409 queue refusal.\n * HISTORICAL CHANGELOG: v1.9.0-CANDIDATE-ACCESS-WORKFLOW surfaces real source-owned candidate access request, independent enrollment and absent activation email proof; lets authorized HR request onboarding work without representing the request as a sent email, and retains all consent/queue gates.\n * HISTORICAL CHANGELOG: v1.8.0-SEMANTIC-DETAIL-COLOURS applies independently computed semantic foreground colour to the actionable candidate instruction and each distinct consent/dispatch/delivery evidence statement; avoids neutralizing pending state inside details.
  * HISTORICAL CHANGELOG: v1.7.0-STATUS-TEXT-FIRST replaces routine status banners with high-contrast inline semantic text, exposes blocked queue reason and retains authorized actions and EOS evidence boundaries.
  * HISTORICAL CHANGELOG: v1.6.0-CONSENT-READY-QUEUE-GATE independently reads current EOS candidate opt-in and approved enrollment before offering Queue; errors fail closed and the UI tells HR which candidate-owned step is outstanding without creating consent or delivery.
@@ -26,6 +27,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No offer funding or monetary execution.
  */
 import React,{useEffect,useRef,useState} from 'react';
+import HrCandidateEnrollment from './HrCandidateEnrollment.jsx';
 import * as hrService from '../../services/hrService';
 
 const action={
@@ -57,6 +59,7 @@ export default function HrInterviewInvitationStatus({
   const [source,setSource]=useState(null);
   const [readiness,setReadiness]=useState(null);
   const [access,setAccess]=useState(null);
+  const [enrollment,setEnrollment]=useState(null);
   const [state,setState]=useState('PENDING');
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
@@ -74,7 +77,7 @@ export default function HrInterviewInvitationStatus({
     const row=await hrService.getHiringInterviewInvitation(
       candidateId,interview.interview_id,tenantId,
     );
-    const [gate,portalAccess]=await Promise.all([
+    const [gate,portalAccess,canonicalEnrollment]=await Promise.all([
       row.status==='NOT_QUEUED'
         ? hrService.getHiringInterviewInvitationReadiness(
             candidateId,interview.interview_id,tenantId,
@@ -82,6 +85,7 @@ export default function HrInterviewInvitationStatus({
       hrService.getHiringCandidatePortalAccess(
         candidateId,interview.interview_id,tenantId,
       ),
+      row.status==='NOT_QUEUED' ? hrService.getHiringCandidateEnrollment(candidateId,tenantId) : null,
     ]);
     if(generation!==fence.current)return;
     if(row.interview_revision!==interview.revision
@@ -94,12 +98,13 @@ export default function HrInterviewInvitationStatus({
     setSource(row);
     setReadiness(gate);
     setAccess(portalAccess);
+    setEnrollment(canonicalEnrollment);
     setState('VERIFIED');
   };
 
   useEffect(()=>{
     const generation=++fence.current;
-    setSource(null);setReadiness(null);setAccess(null);setState('PENDING');setMessage('');
+    setSource(null);setReadiness(null);setAccess(null);setEnrollment(null);setState('PENDING');setMessage('');
     commandKey.current=null;
     if(allowed){
       void load().catch(error=>{
@@ -188,7 +193,6 @@ export default function HrInterviewInvitationStatus({
         throw new Error('Candidate access request source readback was not verified.');
       }
       setAccess(stored);
-      setMessage('Portal access setup requested in EOS; candidate activation email has not been sent.');
     }catch(error){
       if(generation!==fence.current)return;
       setMessage(error?.response?.status===403
@@ -234,7 +238,7 @@ export default function HrInterviewInvitationStatus({
     :stateText[source?.status]?.[0]||'Invitation status unavailable';
   const reason=portalMissing
     ? accessRequested
-      ? 'Access requested — identity enrollment and activation are still required.'
+      ? ''
       : 'Request portal access setup to begin candidate enrollment.'
     :consentMissing
       ? 'Candidate must opt in through their verified portal access.'
@@ -251,8 +255,7 @@ export default function HrInterviewInvitationStatus({
   const blockedConsent=message.includes('Candidate contact consent has not been independently verified');
   const blockedEnrollment=message.includes('Current candidate portal enrollment is not independently approved');
   const messageTone=message.startsWith('Invitation queued and independently verified')
-    ?'progress':message.startsWith('Portal access setup requested')
-      ||blockedConsent||blockedEnrollment?'attention':'danger';
+    ?'progress':blockedConsent||blockedEnrollment?'attention':'danger';
   const visibleMessage=blockedConsent?'Candidate contact consent missing; candidate must opt in independently.'
     :blockedEnrollment?'Candidate enrollment approval required.':message;
   const showQueue=notQueued;
@@ -298,10 +301,10 @@ export default function HrInterviewInvitationStatus({
     </p>}
     {notQueued&&access&&<div aria-label="Candidate portal onboarding status"
       style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-      <span data-wilsy-status-family={access.enrollment_status==='ENROLLED'?'success':'attention'}
+      <span data-wilsy-status-family={accessRequested||!portalMissing?'success':'attention'}
         style={{fontSize:12,fontWeight:700,
-          color:access.enrollment_status==='ENROLLED'?colors.success:colors.attention,
-          WebkitTextFillColor:access.enrollment_status==='ENROLLED'?colors.success:colors.attention}}>
+          color:accessRequested||!portalMissing?colors.success:colors.attention,
+          WebkitTextFillColor:accessRequested||!portalMissing?colors.success:colors.attention}}>
         {access.enrollment_status==='ENROLLED'?'Candidate enrollment verified'
           :access.request_status==='REQUESTED'?'Portal access setup requested'
           :'Candidate portal access not established'}
@@ -310,7 +313,7 @@ export default function HrInterviewInvitationStatus({
         style={{fontSize:12,color:colors.attention,WebkitTextFillColor:colors.attention}}>
         Activation email not verified
       </span>
-      {access.can_request&&<button type="button"
+      {portalMissing&&access.can_request&&<button type="button"
         className="wilsyInterviewQueueAction"
         style={{...action,minHeight:36}}
         disabled={busy||principalId!==interview.created_by_principal_id}
@@ -318,6 +321,10 @@ export default function HrInterviewInvitationStatus({
         {busy?'Requesting…':'Request portal access setup'}
       </button>}
     </div>}
+    {notQueued&&enrollment&&(accessRequested||enrollment.revision>0)&&
+      <HrCandidateEnrollment key={JSON.stringify([scopeKey,candidateId,interview.revision,enrollment.step,enrollment.revision])}
+        initial={enrollment} tenantId={tenantId} candidateId={candidateId} onChanged={load}/>}
+
     <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:8}}>
       {showQueue&&!portalMissing&&<button type="button" className="wilsyInterviewQueueAction"
         style={{...action,minHeight:36,fontSize:12}}
@@ -334,8 +341,7 @@ export default function HrInterviewInvitationStatus({
         })}>
         Refresh status
       </button>
-      {ready&&<span style={{fontSize:12,fontWeight:650,color:colors.success,
-        WebkitTextFillColor:colors.success}}>EOS consent and enrollment verified</span>}
+
     </div>
     {visibleMessage&&<p data-wilsy-status-family={messageTone} role={state==='DENIED'||state==='UNAVAILABLE'?'alert':'status'}
       style={{fontSize:12,lineHeight:1.5,fontWeight:650,margin:0,
@@ -365,7 +371,7 @@ export default function HrInterviewInvitationStatus({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.10.0-CANDIDATE-ACCESS-FIRST
+ * VERSION: v1.11.0-GOVERNED-ENROLLMENT-WORKFLOW
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.

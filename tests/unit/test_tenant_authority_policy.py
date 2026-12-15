@@ -5,15 +5,16 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authority Policy Certification.
-VERSION: v1.23.0-PROTECTED-SCREENING-ELIGIBILITY-CERT
+VERSION: v1.24.0-CANDIDATE-DENIAL-CERT
+CHANGELOG: v1.24.0-CANDIDATE-DENIAL-CERT Requires explicit denial across all workforce and project operations.
 AUTHORITY: Pure policy-canon certification only.
 EPITOME: Proves immutable tenant eligibility, WILSY AI usage-capacity and
 billing-intelligence evidence-read eligibility, WILSY platform-employer
 role separation, and non-authority boundaries.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_tenant_authority_policy.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
-CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.23.0-PROTECTED-SCREENING-ELIGIBILITY-CERT certifies the already canonical protected screening-name read capability and preserves exact HR Manager/Director eligibility and Owner denial; no production permission is changed.
+CERTIFICATION / UPDATE DATE: 2026-12-15.
+HISTORICAL CHANGELOG: v1.23.0-PROTECTED-SCREENING-ELIGIBILITY-CERT certifies the already canonical protected screening-name read capability and preserves exact HR Manager/Director eligibility and Owner denial; no production permission is changed.
 HISTORICAL CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-ELIGIBILITY-CONTRACT pin current source-role operation policy version; tests preserve deny-by-default semantics and require exact current source contracts.
 HISTORICAL CHANGELOG: v1.21.0-P0-CANONICAL-MODULE-ELIGIBILITY-VERSION established the previous certified static/transport baseline.
 HISTORICAL CHANGELOG: v1.22.0-CUSTOMER-SUCCESS-ELIGIBILITY-CONTRACT certifies separate CRM reassignment operation eligibility only for owner/admin/manager capacities, with auditor and unrelated workforce roles denied; this does not confer role assignment or actual permission.
@@ -153,7 +154,7 @@ from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 import pytest
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert VERSION == "v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY"
+    assert VERSION == "v1.79.0-CANDIDATE-PORTAL-ISOLATION"
 
 
 def test_crm_reassignment_has_separate_nonpossessory_manager_eligibility() -> None:
@@ -206,7 +207,7 @@ def test_projects_participant_operation_eligibility_is_not_owner_authority() -> 
         )
         assert all(
             tenant_role_operation_eligibility(role, operation) == ELIGIBLE
-            for role in TENANT_ROLES if role in ELIGIBILITY
+            for role in TENANT_ROLES if role in ELIGIBILITY and role != "CANDIDATE"
         )
         assert all(
             tenant_role_operation_eligibility(role, operation) == DENY
@@ -273,9 +274,10 @@ def test_organization_business_eligibility_uses_independent_checker() -> None:
 LEGACY = ("AUDITOR", "SOVEREIGN_ARCHITECT", "ENTERPRISE_ADMIN", "FOUNDER", "SUPER_ADMIN", "ADMIN", "admin", "GLOBAL_ROOT", "WILSY_ROOT", "MASTER", "unknown")
 
 def test_matrix_boundaries() -> None:
-    assert TENANT_ROLES == {"tenant_owner", "tenant_admin", "tenant_manager", "tenant_auditor", "tenant_platform_billing_provider_policy_admin", "tenant_inbound_collection_authorization_admin", "tenant_inbound_merchant_configuration_admin", "tenant_inbound_provider_security_admin", "tenant_inbound_provider_policy_admin", "tenant_inbound_provider_policy_activation_admin", "tenant_legal_partner", "tenant_legal_attorney", "tenant_legal_paralegal", "tenant_legal_secretary", "tenant_legal_finance", "tenant_sheriff", "tenant_deputy", "tenant_legal_client"} | ALL_HR_BUSINESS_ROLES | {"tenant_pos_operator"}
+    assert TENANT_ROLES == {"tenant_owner", "tenant_admin", "tenant_manager", "tenant_auditor", "tenant_platform_billing_provider_policy_admin", "tenant_inbound_collection_authorization_admin", "tenant_inbound_merchant_configuration_admin", "tenant_inbound_provider_security_admin", "tenant_inbound_provider_policy_admin", "tenant_inbound_provider_policy_activation_admin", "tenant_legal_partner", "tenant_legal_attorney", "tenant_legal_paralegal", "tenant_legal_secretary", "tenant_legal_finance", "tenant_sheriff", "tenant_deputy", "tenant_legal_client"} | ALL_HR_BUSINESS_ROLES | {"tenant_pos_operator", "CANDIDATE"}
     assert len(ALL_HR_BUSINESS_ROLES) == 102
-    assert len(TENANT_ROLES) == 121
+    assert len(TENANT_ROLES) == 122
+    assert all(tenant_role_operation_eligibility("CANDIDATE", op) == DENY for op in OPERATIONS)
     assert all(tenant_role_operation_eligibility(role, "financial_execution") == DENY for role in TENANT_ROLES)
     assert all(tenant_role_operation_eligibility(role, "cross_tenant") == DENY for role in TENANT_ROLES)
     assert tenant_role_operation_eligibility("tenant_manager", "profile_update") == DENY
@@ -1178,7 +1180,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
 
 
 # ARTIFACT: tests/unit/test_tenant_authority_policy.py
-# VERSION: v1.23.0-PROTECTED-SCREENING-ELIGIBILITY-CERT
+# VERSION: v1.24.0-CANDIDATE-DENIAL-CERT
 # AUTHORITY BOUNDARY: certification of policy facts only; no role or permission assignment
 # TENANT POSTURE: Projects business eligibility is owner-capacity only and remains conjunctive with tenant-scoped assignment, membership and entitlement
 # FAIL-CLOSED POSTURE: every non-owner business capacity remains denied; eligibility alone creates no IAM assignment or entitlement

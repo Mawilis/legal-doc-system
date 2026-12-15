@@ -7,7 +7,8 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.77.0-ENGINEERING-CATALOGUE-INDEX
+VERSION: v1.77.1-CANDIDATE-ENROLLMENT-AUTHORITY
+CHANGELOG: v1.77.1-CANDIDATE-ENROLLMENT-AUTHORITY mounts the existing governed maker-checker candidate enrollment and identity-proof HTTP authority without granting activation or consent by implication.
 CHANGELOG: v1.77.0-ENGINEERING-CATALOGUE-INDEX adds the project-bound engineering catalogue source index to existing Projects startup readiness without granting permissions.
 HISTORICAL CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
@@ -26,7 +27,7 @@ EPITOME: Mount sovereign Python API authorities, including the authenticated
          authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/server.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy OS Core Engineering
-CERTIFICATION / UPDATE DATE: 2026-12-07
+CERTIFICATION / UPDATE DATE: 2026-12-15
 CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS mounts HR protected accredited external identity issuer key proposal, approval, revocation and audit without creating external accreditation.
 HISTORICAL CHANGELOG: v1.70.0-HR-IDENTITY-BINDING-INDEPENDENT-ISSUER-MOUNT mounts governed employee-principal binding proposal, independent checker and readback endpoints without admitting any employee.
 HISTORICAL CHANGELOG: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT mounts tenant HR agreement preparation under independent hiring permissions without granting Founder authority to customers.
@@ -193,6 +194,9 @@ from .legal_operations_router import router as legal_operations_router
 from .owner_commercial_workspace_router import router as owner_commercial_workspace_router
 from .headcount_requisition_router import router as headcount_requisition_router
 from .hiring_lifecycle_router import router as hiring_lifecycle_router
+from .candidate_enrollment_router import router as candidate_enrollment_router
+from .candidate_capacity_router import router as candidate_capacity_router
+from .candidate_principal_activation_router import router as candidate_principal_activation_router
 from .candidate_evidence_upload_router import router as candidate_evidence_upload_router
 from .tenant_module_workspace_router import router as tenant_module_workspace_router
 from .customer_success_case_router import router as customer_success_case_router
@@ -425,7 +429,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.77.0-ENGINEERING-CATALOGUE-INDEX"
+VERSION = "v1.77.1-CANDIDATE-ENROLLMENT-AUTHORITY"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -1367,6 +1371,9 @@ class WilsyAPIServer:
         app.include_router(owner_commercial_workspace_router, prefix="/api")
         app.include_router(headcount_requisition_router, prefix="/api")
         app.include_router(hiring_lifecycle_router, prefix="/api")
+        app.include_router(candidate_enrollment_router, prefix="/api")
+        app.include_router(candidate_capacity_router, prefix="/api")
+        app.include_router(candidate_principal_activation_router, prefix="/api")
         app.include_router(candidate_evidence_upload_router, prefix="/api")
         app.include_router(tenant_module_workspace_router, prefix="/api")
         app.include_router(customer_success_case_router, prefix="/api")
@@ -1470,7 +1477,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.77.0-ENGINEERING-CATALOGUE-INDEX
+# VERSION: v1.77.1-CANDIDATE-ENROLLMENT-AUTHORITY
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.

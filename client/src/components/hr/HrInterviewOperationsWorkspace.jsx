@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.46.0-LIFECYCLE-APPOINTMENT-STATUS
+ * VERSION: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY
+ * CHANGELOG: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY keeps one readback visible across action toggles and isolates draft edits per record.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
@@ -253,7 +254,7 @@ const formatAppointmentTime = (value, timeZone = browserTimeZone) => {
 const formatAppointmentClock = (value, timeZone = browserTimeZone) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'Unavailable' : new Intl.DateTimeFormat(undefined, {
-    timeStyle: 'short', timeZone,
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23', timeZone,
   }).format(date);
 };
 
@@ -1056,12 +1057,12 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewContext span{padding:4px 8px;border:1px solid #cbd8e8;border-radius:999px;
           background:#fff;color:#405975 !important;-webkit-text-fill-color:#405975 !important;}
         .wilsyInterviewContext strong{color:#173451 !important;-webkit-text-fill-color:#173451 !important;}
-        .wilsyInterviewDraftSummary{display:grid;gap:16px;padding:8px 0 0;
+        .wilsyInterviewDraftSummary{display:grid;gap:9px;padding:8px 0 0;
           border-top:1px solid #d7dee8;border-bottom:1px solid #d7dee8;
           color:#173451 !important;-webkit-text-fill-color:#173451 !important;
           font-size:13px;line-height:1.45;}
         .wilsyInterviewDraftSummaryHead{display:flex;align-items:center;justify-content:space-between;
-          gap:8px;flex-wrap:wrap;color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
+          gap:8px;flex-wrap:wrap;color:#173451 !important;-webkit-text-fill-color:#173451 !important;}
         .wilsyInterviewDraftSummaryHead [data-wilsy-status-family="verified"]{
           color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
         .wilsyInterviewDraftSummaryHead span{font-weight:750;color:#166534 !important;
@@ -1074,11 +1075,11 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewDraftSummaryHead [data-wilsy-status-family="danger"],
         .wilsyInterviewDraftFacts strong[data-wilsy-status-family="danger"]{
           color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
-        .wilsyInterviewDraftEdit{min-height:42px !important;padding:9px 14px;border:1px solid #b0c5dc;
+        .wilsyInterviewDraftSummaryHead button.wilsyInterviewDraftEdit{min-height:42px !important;padding:9px 14px;border:1px solid #b0c5dc;
           border-radius:8px;background:#fff;color:#173c70 !important;
           -webkit-text-fill-color:#173c70 !important;font-size:13px;font-weight:750;cursor:pointer;}
         .wilsyInterviewAppointmentHero{display:grid;grid-template-columns:84px minmax(0,1fr);
-          align-items:center;gap:18px;padding:10px 0 16px;}
+          align-items:center;gap:18px;padding:3px 0 7px;}
         .wilsyInterviewCalendarTile{width:84px;min-height:84px;box-sizing:border-box;
           overflow:hidden;border:1px solid #b8c9dc;border-radius:12px;background:#f1f5f9;
           color:#173451 !important;-webkit-text-fill-color:#173451 !important;
@@ -1097,7 +1098,7 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewAppointmentLocation{color:#173451 !important;-webkit-text-fill-color:#173451 !important;
           font-size:15px;font-weight:650;overflow-wrap:anywhere;}
         .wilsyInterviewDraftFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-          gap:0 28px;padding:14px 0;color:#36566f !important;
+          gap:0 28px;padding:0 0 4px;color:#36566f !important;
           -webkit-text-fill-color:#36566f !important;}
         .wilsyInterviewDraftFacts div{display:grid;gap:3px;padding:9px 0;border-bottom:1px solid #e2e8f0;min-width:0;}
         .wilsyInterviewDraftFacts div:nth-last-child(-n+2){border-bottom:0;}
@@ -1215,11 +1216,13 @@ export default function HrInterviewOperationsWorkspace({
         const savedDuration = appointmentDuration(savedBooking);
         const savedTimeZone = appointmentTimeZone(savedBooking);
         const savedCalendar = formatAppointmentCalendar(savedBooking.starts_at, savedTimeZone);
+        const endCalendar = formatAppointmentCalendar(savedBooking.ends_at, savedTimeZone);
         const savedTimeZoneLabel = timeZoneDisplay(new Date(savedBooking.starts_at), savedTimeZone);
         const appointmentStatusFamily = ['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED'].includes(record.status)
           ? 'success' : ['CANCELLED','NO_SHOW'].includes(record.status) ? 'danger' : 'attention';
+        const editingThisDraft = activeId === record.interview_id && editingDraft;
         const appointmentVerb = record.status==='DRAFT' ? 'saved'
-          : ['COMPLETED','CANCELLED','NO_SHOW'].includes(record.status) ? 'record' : 'scheduled';
+          : '';
         const savedPlan = plans.find(plan => plan.plan_id === savedBooking.assessment_plan_id);
         const savedPanelNames = Array.isArray(savedBooking.panel_principal_ids)
           ? savedBooking.panel_principal_ids.map(id => {
@@ -1247,18 +1250,16 @@ export default function HrInterviewOperationsWorkspace({
           style={{border:'1px solid #cedbe9',padding:'9px 11px',borderRadius:8,background:'#fff'}}>
           <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
             <div style={{display:'grid',gap:4}}>
-              <strong style={{fontSize:13,color:ink}}>
+              {!hasAppointment && <strong style={{fontSize:13,color:ink}}>
                 {interviewTypeLabels[savedBooking.interview_type] || 'Interview'}
-              </strong>
-              <span style={{fontSize:12,color:'#526780'}}>
-                {formatAppointmentTime(savedBooking.starts_at)} · {channelLabels[savedBooking.channel] || 'Format unavailable'}
-              </span>
+              </strong>}
+
               <details style={{fontSize:12,color:'var(--wilsy-status-neutral-text, #334155)',WebkitTextFillColor:'var(--wilsy-status-neutral-text, #334155)'}}>
                  <summary style={{cursor:'pointer',fontWeight:650}}>EOS source reference and revision</summary>
                  <small data-wilsy-status-family="neutral" style={{fontSize:12,color:'var(--wilsy-status-neutral-text, #334155)',WebkitTextFillColor:'var(--wilsy-status-neutral-text, #334155)'}}>Ref {record.interview_id} · Revision {record.revision}</small>
                </details>
             </div>
-            <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap'}}>
+            {!hasAppointment && <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap'}}>
               <span data-wilsy-status-family={record.status==='DRAFT' ? 'attention' : 'neutral'}
                 style={{background:pair[0],color:pair[1],WebkitTextFillColor:pair[1],
                 border:'1px solid '+pair[1],padding:'5px 9px',borderRadius:7,
@@ -1266,7 +1267,7 @@ export default function HrInterviewOperationsWorkspace({
                 {statusLabels[record.status] || 'Status unavailable'}
               </span>
               
-            </div>
+            </div>}
           </div>
           {choices.length > 0 && <div style={{marginTop:10,display:'flex',gap:8,flexWrap:'wrap'}}>
             <button type="button" style={button} disabled={busy}
@@ -1277,6 +1278,43 @@ export default function HrInterviewOperationsWorkspace({
               } else openRecord(record);}}>
               {activeId===record.interview_id?'Close interview actions':record.status==='DRAFT'?'Schedule interview':'Manage interview'}
             </button>
+          </div>}
+          {hasAppointment && <div className="wilsyInterviewDraftSummary"
+            data-testid="draft-appointment-summary" aria-label="Saved appointment summary">
+            <div className="wilsyInterviewDraftSummaryHead">
+              <strong>{interviewTypeLabels[savedBooking.interview_type] || 'Interview'}</strong>
+              {appointmentVerb && <strong data-wilsy-status-family="verified">✓ Appointment {appointmentVerb} and verified</strong>}
+              <span data-wilsy-status-family={appointmentStatusFamily}>{statusLabels[record.status]}</span>
+              {record.status==='DRAFT' && !editingThisDraft && principalId===record.created_by_principal_id && <button type="button" className="wilsyInterviewDraftEdit" aria-label="Edit draft"
+                disabled={busy} onClick={()=>{openRecord(record);setEditingDraft(true);setEditMode(true);commandKey.current=null;startTimeRef.current?.focus?.();}}>Edit draft</button>}
+              {['SCHEDULED','CONFIRMED'].includes(record.status) && principalId===record.created_by_principal_id && <button disabled={busy} type="button" className="wilsyInterviewDraftEdit" aria-label="Reschedule interview"
+                onClick={()=>openRecord(record,true)}>Reschedule</button>}
+            </div>
+            <div className="wilsyInterviewAppointmentHero">
+              <div className="wilsyInterviewCalendarTile" data-testid="appointment-calendar-tile"
+                aria-label={`${savedCalendar.weekday}, ${savedCalendar.month} ${savedCalendar.day}`}>
+                <span className="wilsyInterviewCalendarMonth">{savedCalendar.month}</span>
+                <strong className="wilsyInterviewCalendarDay">{savedCalendar.day}</strong>
+                <span className="wilsyInterviewCalendarWeekday">{savedCalendar.weekday}</span>
+              </div>
+              <div className="wilsyInterviewAppointmentMain">
+                <strong className="wilsyInterviewAppointmentTime" data-testid="appointment-time">
+                  {formatAppointmentClock(savedBooking.starts_at, savedTimeZone)} – {formatAppointmentClock(savedBooking.ends_at, savedTimeZone)}
+                  {savedCalendar.day!==endCalendar.day&&<small style={{fontSize:13}}> · {endCalendar.weekday}, {endCalendar.day} {endCalendar.month}</small>}
+                </strong>
+                <span className="wilsyInterviewAppointmentMeta" data-testid="appointment-timezone">
+                  {savedDuration ? `${savedDuration} minutes` : 'Duration unavailable'} · {savedTimeZoneLabel}
+                </span>
+                <span className="wilsyInterviewAppointmentLocation" data-testid="appointment-location">
+                  {savedBooking.location_reference || 'Meeting reference not provided'} · {channelLabels[savedBooking.channel] || 'Format unavailable'}
+                </span>
+              </div>
+            </div>
+            <div className="wilsyInterviewDraftFacts">
+              <div><span>Interviewers</span><strong>{savedPanelNames.length ? savedPanelNames.join(', ') : 'Unavailable'}</strong></div>
+              <div><span>Assessment standard</span><strong data-wilsy-status-family={savedPlan?'success':'attention'}>{savedPlan ? `Approved · Version ${savedPlan.plan_version}` : 'Source readback required'}</strong></div>
+            </div>
+            {editingThisDraft && <span data-wilsy-status-family="attention">Unsaved draft changes remain local until confirmation.</span>}
           </div>}
           {activeId === record.interview_id && <section id={'interview-actions-'+record.interview_id}
             role="region" aria-label={record.status==='DRAFT' ? 'Confirm interview schedule' : 'Conduct and assess interview'}
@@ -1299,44 +1337,6 @@ export default function HrInterviewOperationsWorkspace({
                   : 'Choose an interview action.'}
               </p>
             </div>
-            {hasAppointment && <div className="wilsyInterviewDraftSummary"
-              data-testid="draft-appointment-summary" aria-label="Saved appointment summary">
-              <div className="wilsyInterviewDraftSummaryHead">
-                <strong data-wilsy-status-family="verified">✓ Appointment {appointmentVerb} and verified</strong>
-                <span data-wilsy-status-family={appointmentStatusFamily}>{statusLabels[record.status]}</span>
-                {record.status==='DRAFT' && !editingDraft && <button type="button" className="wilsyInterviewDraftEdit" aria-label="Edit draft"
-                  onClick={()=>{setEditingDraft(true);setEditMode(true);commandKey.current=null;startTimeRef.current?.focus?.();}}>Edit draft</button>}
-                {['SCHEDULED','CONFIRMED'].includes(record.status) && <button type="button" className="wilsyInterviewDraftEdit" aria-label="Reschedule interview"
-                  onClick={()=>openRecord(record,true)}>Reschedule</button>}
-              </div>
-              <div className="wilsyInterviewAppointmentHero">
-                <div className="wilsyInterviewCalendarTile" data-testid="appointment-calendar-tile"
-                  aria-label={`${savedCalendar.weekday}, ${savedCalendar.month} ${savedCalendar.day}`}>
-                  <span className="wilsyInterviewCalendarMonth">{savedCalendar.month}</span>
-                  <strong className="wilsyInterviewCalendarDay">{savedCalendar.day}</strong>
-                  <span className="wilsyInterviewCalendarWeekday">{savedCalendar.weekday}</span>
-                </div>
-                <div className="wilsyInterviewAppointmentMain">
-                  <strong className="wilsyInterviewAppointmentTime" data-testid="appointment-time">
-                    {formatAppointmentClock(savedBooking.starts_at, savedTimeZone)} – {formatAppointmentClock(savedBooking.ends_at, savedTimeZone)}
-                  </strong>
-                  <span className="wilsyInterviewAppointmentMeta" data-testid="appointment-timezone">
-                    {savedDuration ? `${savedDuration} minutes` : 'Duration unavailable'} · {savedTimeZoneLabel}
-                  </span>
-                  <span className="wilsyInterviewAppointmentLocation" data-testid="appointment-location">
-                    {savedBooking.location_reference || 'Meeting reference not provided'} · {channelLabels[savedBooking.channel] || 'Format unavailable'}
-                  </span>
-                </div>
-              </div>
-              <div className="wilsyInterviewDraftFacts">
-                <div><span>Interview type</span><strong>{interviewTypeLabels[savedBooking.interview_type] || 'Unavailable'}</strong></div>
-                <div><span>Interviewers</span><strong>{savedPanelNames.length ? savedPanelNames.join(', ') : 'Unavailable'}</strong></div>
-                <div><span>Assessment standard</span><strong>{savedPlan ? `Approved · Version ${savedPlan.plan_version}` : 'Source readback required'}</strong></div>
-                <div><span>Meeting location or reference</span><strong>{savedBooking.location_reference || 'Not provided'}</strong></div>
-                <div><span>Appointment status</span><strong data-wilsy-status-family={appointmentStatusFamily}>{statusLabels[record.status]}</strong></div>
-              </div>
-              {editingDraft && <span data-wilsy-status-family="attention">Unsaved draft changes remain local until confirmation.</span>}
-            </div>}
             {record.status==='DRAFT' && editingDraft && form.interview_type==='PANEL' && panelPicker}
             {record.status==='DRAFT' && (!savedBooking.location_reference || editingDraft) &&
               <label className="wilsyInterviewField" id="wilsy-interview-location-help">Add meeting location or provider reference to schedule
@@ -1485,7 +1485,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.46.0-LIFECYCLE-APPOINTMENT-STATUS
+ * VERSION: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.

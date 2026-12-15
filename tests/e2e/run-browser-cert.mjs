@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.32.0-INTERVIEW-APPROVAL-EXECUTION-CERTIFICATE
+ * VERSION: v1.33.0-INTERVIEW-ENROLLMENT-CERT
+ * CHANGELOG: v1.33.0-INTERVIEW-ENROLLMENT-CERT Limits synthetic identity provider fixtures to the disposable interview suite.
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +15,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.32.0-INTERVIEW-APPROVAL-EXECUTION-CERTIFICATE runs exact interview approval/scheduling certification with the existing disposable encrypted-custody fixture and no-employment-admission verification.
+ * HISTORICAL CHANGELOG: v1.32.0-INTERVIEW-APPROVAL-EXECUTION-CERTIFICATE runs exact interview approval/scheduling certification with the existing disposable encrypted-custody fixture and no-employment-admission verification.
  * HISTORICAL CHANGELOG: v1.31.0-READONLY-NAVIGATION-CERTIFICATE binds the exact read-only floating-navigation retirement suite to the existing HR no-employment-mutation verifier, instead of requiring unrelated Legal write receipts.
  * HISTORICAL CHANGELOG: v1.30.0-HISTORICAL-EVIDENCE-UX-CERTIFICATE runs the read-only historical evidence modal contrast certificate through the same disposable Engineering HR fixture, without adding persistence writes.
  * HISTORICAL CHANGELOG: v1.29.0-HISTORICAL-AWS-CREDENTIAL-SCOPE marks isolated HR evidence custody cloud-denied without masking the parent AWS authentication configuration.
@@ -764,7 +765,14 @@ try {
       WILSY_HR_CANDIDATE_EVIDENCE_TENANT: custodyState.tenant_id,
     });
   }
+  if (interviewApprovalSuite) {
+    environment.WILSY_CERT_INTERVIEW_ISSUER = '1';
+    environment.BROWSER_CERT_PYTHON = python;
+    await writeFile(join(runDirectory,'interview-cert.key'),randomBytes(32),{mode:0o600,flag:'wx'});
+  }
   const eosEnvironment = {...environment};
+  const eosApp = interviewApprovalSuite ? 'candidate_activation_cert:app' : 'tools.eos.api.server:app';
+  if (interviewApprovalSuite) eosEnvironment.PYTHONPATH += ':'+join(repo,'tests/e2e');
   if (managedEvidenceSuite) {
     // This new key is confined to a fresh disposable certificate. Restored
     // profile custody is never rebound, rotated or silently replaced.
@@ -779,7 +787,7 @@ try {
   console.info('[BROWSER-CERT-STARTUP] service=EOS action=starting port=' + eosPort);
   const eosProcess = spawnOwned(
     python,
-    ['-m', 'uvicorn', 'tools.eos.api.server:app', '--host', '127.0.0.1', '--port', String(eosPort)],
+    ['-m', 'uvicorn', eosApp, '--host', '127.0.0.1', '--port', String(eosPort)],
     { env:eosEnvironment, stdio: ['ignore', 'pipe', 'pipe'] },
     'EOS',
   );
@@ -993,7 +1001,10 @@ if(window.parent===window){
     // Engineering browser assertions retain screenshots and traces inside
     // this run-owned private directory; no evidence path is accepted from a
     // tenant or browser request.
-    playwrightEnvironment.WILSY_HEADQUARTERS_EVIDENCE_DIR = join(runDirectory, 'engineering-browser-evidence');
+    playwrightEnvironment.WILSY_HEADQUARTERS_EVIDENCE_DIR = interviewApprovalSuite
+      ? await mkdtemp(join(tmpdir(),'wilsy-interview-evidence-'))
+      : join(runDirectory, 'engineering-browser-evidence');
+    if (interviewApprovalSuite) console.info('[INTERVIEW-CERT] evidence='+playwrightEnvironment.WILSY_HEADQUARTERS_EVIDENCE_DIR);
   }
   if ((!resumeDurable && !restoredHr) || automatedManagedHr) await runAndWait(
     playwright,
@@ -1001,24 +1012,24 @@ if(window.parent===window){
     { env: playwrightEnvironment, stdio: ['ignore', 'inherit', 'inherit'] },
     'PLAYWRIGHT',
   );
-  if (managedEvidenceSuite && !historicalRecruitmentUxSuite && !interviewApprovalSuite) {
+  if (managedEvidenceSuite && !historicalRecruitmentUxSuite) {
     setPhase('evidence_persistence', 'owned_eos_and_vite_restart');
     for (const record of [viteProcess,eosProcess]) {
       if (!record.child.kill('SIGTERM')) throw new Error('ENGINEERING_OWNED_RESTART_SIGNAL_FAILED');
       const stopped = await Promise.race([record.closedPromise.then(()=>true),delay(15000).then(()=>false)]);
       if (!stopped) throw new Error('ENGINEERING_OWNED_RESTART_STOP_UNVERIFIED');
     }
-    const resumedEos=spawnOwned(python,['-m','uvicorn','tools.eos.api.server:app','--host','127.0.0.1','--port',String(eosPort)],
+    const resumedEos=spawnOwned(python,['-m','uvicorn',eosApp,'--host','127.0.0.1','--port',String(eosPort)],
       {env:eosEnvironment,stdio:['ignore','pipe','pipe']},'EOS');
     await waitFor(eosBaseUrl+'/api/kernel','EOS-RESTARTED');
     const resumedVite=spawnOwned(process.execPath,[join(clientDirectory,'node_modules/vite/bin/vite.js'),'--config',viteConfigPath,'--host','127.0.0.1','--port',String(vitePort),'--strictPort'],
       {cwd:clientDirectory,stdio:['ignore','pipe','pipe']},'VITE');
     await waitFor('http://127.0.0.1:'+vitePort+'/','VITE-RESTARTED');
     if(resumedEos.closed||resumedVite.closed)throw new Error('ENGINEERING_RESTART_SOURCE_UNAVAILABLE');
-    await runAndWait(playwright,['test','--config','tests/e2e/playwright.config.js', historicalRecruitmentSuite
+    await runAndWait(playwright,['test','--config','tests/e2e/playwright.config.js', interviewApprovalSuite ? process.argv[2] : historicalRecruitmentSuite
       ? 'tests/e2e/historical-recruitment-evidence-persistence.browser.spec.js'
       : 'tests/e2e/engineering-persistence.browser.spec.js'],
-      {env:{...playwrightEnvironment,PLAYWRIGHT_JUNIT_OUTPUT_NAME:'test-results/engineering-persistence.xml',PLAYWRIGHT_HTML_OUTPUT_DIR:'playwright-persistence-report'},stdio:['ignore','inherit','inherit']},'PLAYWRIGHT-PERSISTENCE');
+      {env:{...playwrightEnvironment,WILSY_CERT_INTERVIEW_RESTART:interviewApprovalSuite?'1':'0',PLAYWRIGHT_JUNIT_OUTPUT_NAME:'test-results/engineering-persistence.xml',PLAYWRIGHT_HTML_OUTPUT_DIR:'playwright-persistence-report'},stdio:['ignore','inherit','inherit']},'PLAYWRIGHT-PERSISTENCE');
   }
   setPhase('browser_suite', 'durable_fixture_verification');
   const browserTestArguments = process.argv.slice(2);
@@ -1175,7 +1186,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.32.0-INTERVIEW-APPROVAL-EXECUTION-CERTIFICATE
+// VERSION: v1.33.0-INTERVIEW-ENROLLMENT-CERT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

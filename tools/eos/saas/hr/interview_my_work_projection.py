@@ -1,13 +1,13 @@
 """TITLE: WILSY EOS source-owned interview My Work task projection.
-VERSION: v1.1.0-HR19-EXACT-ROUND-SCORE-TASKS
+VERSION: v1.1.1-HR19-EXACT-WORK-AUDIENCE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Derive actual tenant-authorized reviewer and independent selection
     tasks from canonical interview/session/attendance/outcome truth.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_my_work_projection.py
 COLLABORATION / OWNERSHIP: Unified My Work read router; interview, candidate,
     panel attendance, consent and immutable outcome registries remain authorities.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-EXACT-ROUND-SCORE-TASKS produces bounded exact-tenant
+CERTIFICATION / UPDATE DATE: 2026-12-15.
+CHANGELOG: v1.1.1-HR19-EXACT-WORK-AUDIENCE binds the audience to each exact panel task and produces bounded exact-tenant
     reviewer attendance, assessment, recommendation and HR Director checker
     tasks with verifiable principal ownership and no fake candidate rows.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -95,7 +95,7 @@ def project_interview_my_work(
             "due_at":due,
             "audience_evidence":{
                 "tenant_id":tenant_id,"source":"HR",
-                "record_id":interview_id,"source_revision":revision,
+                "record_id":task_id,"source_revision":revision,
                 "audience":"OPERATING",
                 "evidence_ref":task_id+":"+str(revision),
                 "source_verified":True,
@@ -164,7 +164,7 @@ def project_interview_my_work(
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_my_work_projection.py
-# VERSION: v1.1.0-HR19-EXACT-ROUND-SCORE-TASKS
+# VERSION: v1.1.1-HR19-EXACT-WORK-AUDIENCE
 # AUTHORITY BOUNDARY: Independently IAM-admitted reviewer/checker read only.
 # TENANT POSTURE: Exact source tenant, principal and session.
 # FAIL-CLOSED POSTURE: Missing, stale, excessive or corrupt sources reject.
