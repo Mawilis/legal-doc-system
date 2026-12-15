@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.32.0-DRAFT-CONFIRMATION-READBACK
- * CHANGELOG: v1.32.0-DRAFT-CONFIRMATION-READBACK verifies source-backed saved appointment facts, lifecycle-specific draft confirmation, edit-draft recovery and one concise prerequisite surface.
+ * VERSION: v1.33.0-CALENDAR-APPOINTMENT-PRESENTATION
+ * CHANGELOG: v1.33.0-CALENDAR-APPOINTMENT-PRESENTATION verifies calendar tile dimensions/classes, timezone-aware time hierarchy, aligned supporting facts, compact validation and beside-summary edit access.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts existing interview actions precede secondary tools and the redundant sessions header is not rendered; preserves separate create/refresh actions and authoritative source commands.
@@ -435,9 +435,9 @@ describe('HR19 frozen source-assessment booking',()=>{
     const open=await screen.findByRole('button',{name:'Schedule interview'});
     fireEvent.click(open);
     const blocked=await screen.findByRole('status',{name:'Scheduling prerequisites'});
-    expect(blocked).toHaveTextContent('Not ready to schedule');
-    expect(blocked).toHaveTextContent('enter an approved physical location');
-    expect(blocked).toHaveTextContent('explain why the interview is ready');
+    expect(blocked).toHaveTextContent('Outstanding scheduling confirmation');
+    expect(blocked).toHaveTextContent('Enter an approved physical location');
+    expect(blocked).toHaveTextContent('Enter a truthful reason');
     const confirm=screen.getByRole('button',{name:'Confirm interview schedule'});
     expect(confirm).toBeDisabled();
     expect(confirm).toHaveAttribute('aria-describedby','wilsy-interview-schedule-disabled-help');
@@ -479,11 +479,10 @@ describe('HR19 frozen source-assessment booking',()=>{
     fireEvent.change(screen.getByLabelText(/^End ·/),{target:{value:'2027-01-10T10:00'}});
     fireEvent.click(screen.getByRole('button',{name:'Save interview draft'}));
     const success=await screen.findByRole('status',{name:'Interview draft saved successfully'});
-    expect(success).toHaveTextContent('Draft saved and verified in EOS');
+    expect(success).toHaveTextContent('Appointment saved and verified');
     expect(success).toHaveTextContent('Not yet scheduled');
-    expect(success).toHaveTextContent('No calendar invitation sent');
-    expect(success).toHaveTextContent('Appointment details are persisted');
-    expect(success).toHaveStyle({border:'1px solid #86b894',background:'#ecfdf3'});
+    expect(success).toHaveTextContent('calendar invitation and candidate attendance remain separate');
+    expect(success).not.toHaveStyle({border:'1px solid #86b894',background:'#ecfdf3'});
     expect(screen.getAllByText('Draft').length).toBeGreaterThanOrEqual(1);
     expect(service.transitionHiringInterviewSession).not.toHaveBeenCalled();
   });
@@ -499,11 +498,17 @@ describe('HR19 frozen source-assessment booking',()=>{
     fireEvent.click(await screen.findByRole('button',{name:'Schedule interview'}));
     expect(screen.getByRole('region',{name:'Confirm interview schedule'})).toBeInTheDocument();
     const summary=screen.getByTestId('draft-appointment-summary');
-    expect(summary).toHaveTextContent('Saved appointment · source verified');
+    expect(summary).toHaveTextContent('Appointment saved and verified');
     expect(summary).toHaveTextContent('Technical assessment');
     expect(summary).toHaveTextContent('On-site');
     expect(summary).toHaveTextContent('Boardroom 2');
     expect(summary).toHaveTextContent('60 minutes');
+    expect(screen.getByTestId('appointment-calendar-tile')).toHaveClass('wilsyInterviewCalendarTile');
+    expect(screen.getByTestId('appointment-calendar-tile')).toHaveTextContent('January');
+    expect(screen.getByTestId('appointment-calendar-tile')).toHaveTextContent('Sunday');
+    expect(screen.getByTestId('appointment-time')).toHaveTextContent('11:00 AM');
+    expect(screen.getByTestId('appointment-timezone')).toHaveTextContent('Africa/Johannesburg');
+    expect(screen.getByRole('button',{name:'Edit draft'})).toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Enter meeting details'})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Edit draft'}));
     expect(screen.getByLabelText(/^Start ·/)).toBeVisible();
@@ -752,7 +757,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.32.0-DRAFT-CONFIRMATION-READBACK
+ * VERSION: v1.33.0-CALENDAR-APPOINTMENT-PRESENTATION
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.

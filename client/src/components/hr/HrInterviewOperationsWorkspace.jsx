@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.43.1-DRAFT-CONFIRMATION-READBACK-DENSITY
+ * VERSION: v1.44.0-CALENDAR-APPOINTMENT-PRESENTATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.43.1-DRAFT-CONFIRMATION-READBACK-DENSITY standardizes draft confirmation controls at approximately 42px while retaining compact source-backed appointment facts and lifecycle-safe scheduling semantics.
+ * CHANGELOG: v1.44.0-CALENDAR-APPOINTMENT-PRESENTATION presents the exact saved appointment as a compact calendar tile with aligned time, timezone, panel and assessment rows; removes oversized status panels without changing EOS lifecycle authority.
+ * HISTORICAL CHANGELOG: v1.43.1-DRAFT-CONFIRMATION-READBACK-DENSITY standardizes draft confirmation controls at approximately 42px while retaining compact source-backed appointment facts and lifecycle-safe scheduling semantics.
  * HISTORICAL CHANGELOG: v1.43.0-DRAFT-CONFIRMATION-READBACK derives the draft confirmation workspace from the exact persisted booking, presents human-readable appointment details, and uses one source-consistent prerequisite summary without implying calendar or invitation success.
  * CHANGELOG: v1.41.0-COMPACT-INTERVIEW-CHOICES replaces oversized 48px/16px controls with matching 38px/13px scoped native selects and accessible but visually hidden type guidance; preserves EOS state transitions and visible focus.
  * CHANGELOG: v1.40.0-MATCHED-INTERVIEW-SELECTS applies one accessible typeface, weight, height, border and padding to adjacent interview type and format controls while preserving native keyboard focus and EOS payloads.
@@ -201,6 +202,22 @@ const localDateTime = value => {
 const scheduleDurations = [30, 45, 60, 90];
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Browser local time';
 
+const appointmentTimeZone = booking => {
+  const candidate = booking?.timezone || booking?.time_zone;
+  return typeof candidate === 'string' && candidate.trim() ? candidate.trim() : browserTimeZone;
+};
+
+const timeZoneDisplay = (date, timeZone) => {
+  try {
+    const parts = new Intl.DateTimeFormat(undefined, {timeZone, timeZoneName:'short'}).formatToParts(date);
+    const zone = parts.find(part => part.type === 'timeZoneName')?.value;
+    if (zone && /^GMT[+-]/.test(zone)) return `${timeZone} (${zone.replace('GMT', 'UTC')})`;
+    return zone ? `${zone} (${timeZone})` : timeZone;
+  } catch {
+    return browserTimeZone;
+  }
+};
+
 const interviewTypeLabels = {
   STRUCTURED: 'Structured interview', TECHNICAL: 'Technical assessment', PANEL: 'Panel interview',
 };
@@ -224,18 +241,31 @@ const sourceWindowReady = booking => {
     && !Number.isNaN(start.getTime()) && start > new Date());
 };
 
-const formatAppointmentTime = value => {
+const formatAppointmentTime = (value, timeZone = browserTimeZone) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'Unavailable' : new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: browserTimeZone,
+    dateStyle: 'medium', timeStyle: 'short', timeZone,
   }).format(date);
 };
 
-const formatAppointmentClock = value => {
+const formatAppointmentClock = (value, timeZone = browserTimeZone) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'Unavailable' : new Intl.DateTimeFormat(undefined, {
-    timeStyle: 'short', timeZone: browserTimeZone,
+    timeStyle: 'short', timeZone,
   }).format(date);
+};
+
+const formatAppointmentCalendar = (value, timeZone) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return {month:'Unavailable', day:'—', weekday:'Unavailable'};
+  try {
+    const month = new Intl.DateTimeFormat(undefined, {month:'long', timeZone}).format(date);
+    const weekday = new Intl.DateTimeFormat(undefined, {weekday:'long', timeZone}).format(date);
+    const day = new Intl.DateTimeFormat(undefined, {day:'numeric', timeZone}).format(date);
+    return {month, day, weekday};
+  } catch {
+    return {month:'Unavailable', day:'—', weekday:'Unavailable'};
+  }
 };
 
 /**
@@ -945,8 +975,8 @@ export default function HrInterviewOperationsWorkspace({
           border-radius:9px;background:#ede9fe !important;color:#5b21b6 !important;
           -webkit-text-fill-color:#5b21b6 !important;font-weight:800;font-size:14px;}
         [data-wilsy-interview-scheduler] select.wilsyInterviewCompactChoice {
-          box-sizing:border-box !important;height:38px !important;min-height:38px !important;
-          max-height:38px !important;padding:6px 10px !important;font-size:13px !important;
+          box-sizing:border-box !important;height:42px !important;min-height:42px !important;
+          max-height:42px !important;padding:6px 10px !important;font-size:13px !important;
           font-weight:600 !important;line-height:1.25 !important;font-family:inherit !important;
           width:100% !important;border-radius:8px !important;letter-spacing:normal !important;
           vertical-align:middle !important;
@@ -962,7 +992,7 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewDuration{display:grid;gap:8px;}
         .wilsyInterviewDuration>strong{font-size:13px !important;}
         .wilsyInterviewDuration>div{display:flex;gap:8px;flex-wrap:wrap;}
-        .wilsyInterviewDuration button{min-height:38px;padding:6px 12px;border:1px solid #a7bad4;
+        .wilsyInterviewDuration button{min-height:42px;padding:6px 12px;border:1px solid #a7bad4;
           background:#fff;color:#173c70;font-size:13px;border-radius:8px;font-weight:750;}
         .wilsyInterviewDuration button[aria-pressed=true]{background:#ede9fe !important;
           color:#5b21b6 !important;-webkit-text-fill-color:#5b21b6 !important;border-color:#8b5cf6 !important;}
@@ -1004,19 +1034,50 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewContext span{padding:4px 8px;border:1px solid #cbd8e8;border-radius:999px;
           background:#fff;color:#405975 !important;-webkit-text-fill-color:#405975 !important;}
         .wilsyInterviewContext strong{color:#173451 !important;-webkit-text-fill-color:#173451 !important;}
-        .wilsyInterviewDraftSummary{display:grid;gap:8px;padding:10px 12px;border:1px solid #b8d8c2;
-          border-radius:9px;background:#f0fdf4;color:#14532d !important;
-          -webkit-text-fill-color:#14532d !important;font-size:12px;line-height:1.45;}
+        .wilsyInterviewDraftSummary{display:grid;gap:16px;padding:8px 0 0;
+          border-top:1px solid #d7dee8;border-bottom:1px solid #d7dee8;
+          color:#173451 !important;-webkit-text-fill-color:#173451 !important;
+          font-size:13px;line-height:1.45;}
         .wilsyInterviewDraftSummaryHead{display:flex;align-items:center;justify-content:space-between;
-          gap:8px;flex-wrap:wrap;color:#14532d !important;-webkit-text-fill-color:#14532d !important;}
+          gap:8px;flex-wrap:wrap;color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
+        .wilsyInterviewDraftSummaryHead [data-wilsy-status-family="verified"]{
+          color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
         .wilsyInterviewDraftSummaryHead span{font-weight:750;color:#166534 !important;
           -webkit-text-fill-color:#166534 !important;}
         .wilsyInterviewDraftSummaryHead [data-wilsy-status-family="attention"]{
           color:#92400e !important;-webkit-text-fill-color:#92400e !important;}
-        .wilsyInterviewDraftFacts{display:flex;gap:6px 12px;flex-wrap:wrap;color:#36566f !important;
+        .wilsyInterviewDraftEdit{min-height:42px !important;padding:9px 14px;border:1px solid #b0c5dc;
+          border-radius:8px;background:#fff;color:#173c70 !important;
+          -webkit-text-fill-color:#173c70 !important;font-size:13px;font-weight:750;cursor:pointer;}
+        .wilsyInterviewAppointmentHero{display:grid;grid-template-columns:84px minmax(0,1fr);
+          align-items:center;gap:18px;padding:10px 0 16px;}
+        .wilsyInterviewCalendarTile{width:84px;min-height:84px;box-sizing:border-box;
+          overflow:hidden;border:1px solid #b8c9dc;border-radius:12px;background:#f1f5f9;
+          color:#173451 !important;-webkit-text-fill-color:#173451 !important;
+          display:grid;grid-template-rows:28px 1fr 25px;text-align:center;}
+        .wilsyInterviewCalendarMonth{display:grid;place-items:center;background:#1f477e;
+          color:#fff !important;-webkit-text-fill-color:#fff !important;font-size:13px;font-weight:750;}
+        .wilsyInterviewCalendarDay{display:grid;place-items:center;color:#173451 !important;
+          -webkit-text-fill-color:#173451 !important;font-size:30px;line-height:1;font-weight:800;}
+        .wilsyInterviewCalendarWeekday{display:grid;place-items:center;color:#405975 !important;
+          -webkit-text-fill-color:#405975 !important;font-size:12px;font-weight:650;}
+        .wilsyInterviewAppointmentMain{display:grid;gap:4px;min-width:0;}
+        .wilsyInterviewAppointmentTime{color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;
+          font-size:28px;line-height:1.15;font-weight:800;letter-spacing:.01em;}
+        .wilsyInterviewAppointmentMeta{color:#52657d !important;-webkit-text-fill-color:#52657d !important;
+          font-size:15px;font-weight:650;}
+        .wilsyInterviewAppointmentLocation{color:#173451 !important;-webkit-text-fill-color:#173451 !important;
+          font-size:15px;font-weight:650;overflow-wrap:anywhere;}
+        .wilsyInterviewDraftFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+          gap:0 28px;padding:14px 0;color:#36566f !important;
           -webkit-text-fill-color:#36566f !important;}
-        .wilsyInterviewDraftFacts span{padding:3px 0;}
-        .wilsyInterviewDraftFacts strong{color:#173451 !important;-webkit-text-fill-color:#173451 !important;}
+        .wilsyInterviewDraftFacts div{display:grid;gap:3px;padding:9px 0;border-bottom:1px solid #e2e8f0;min-width:0;}
+        .wilsyInterviewDraftFacts div:nth-last-child(-n+2){border-bottom:0;}
+        .wilsyInterviewDraftFacts span{color:#64748b !important;-webkit-text-fill-color:#64748b !important;font-size:12px;}
+        .wilsyInterviewDraftFacts strong{color:#173451 !important;-webkit-text-fill-color:#173451 !important;font-size:14px;overflow-wrap:anywhere;}
+        .wilsyInterviewDraftFacts strong[data-wilsy-status-family="attention"]{color:#92400e !important;-webkit-text-fill-color:#92400e !important;}
+        [data-wilsy-interview-scheduler] [data-testid="interview-schedule-prerequisites"]{
+          padding:0 !important;border:0 !important;background:transparent !important;}
         .wilsyInterviewSubmit{max-width:none;width:100%;margin:0;
           display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;
           position:sticky;bottom:61px;z-index:6;background:#fff;border:1px solid #bacce0;
@@ -1028,7 +1089,14 @@ export default function HrInterviewOperationsWorkspace({
           .wilsyInterviewStep:nth-child(3){grid-column:1;grid-row:auto;}
         }
         @media(max-width:680px){.wilsyInterviewTwoColumns{grid-template-columns:minmax(0,1fr);}
-          .wilsyInterviewStep{padding:12px;}.wilsyInterviewSubmit{align-items:stretch;}}
+          .wilsyInterviewStep{padding:12px;}.wilsyInterviewSubmit{align-items:stretch;}
+          .wilsyInterviewAppointmentHero{grid-template-columns:76px minmax(0,1fr);gap:12px;}
+          .wilsyInterviewCalendarTile{width:76px;min-height:80px;grid-template-rows:26px 1fr 23px;}
+          .wilsyInterviewAppointmentTime{font-size:22px;}
+          .wilsyInterviewAppointmentMeta,.wilsyInterviewAppointmentLocation{font-size:13px;}
+          .wilsyInterviewDraftFacts{grid-template-columns:minmax(0,1fr);gap:0;}
+          .wilsyInterviewDraftFacts div:nth-last-child(-n+2){border-bottom:1px solid #e2e8f0;}
+          .wilsyInterviewDraftFacts div:last-child{border-bottom:0;}}
       `}</style>
       {(expanded || records.length === 0 || status !== 'VERIFIED') &&
       <div ref={schedulerHeaderRef} className="wilsyInterviewHeader" style={{scrollMarginTop:132,display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
@@ -1066,12 +1134,11 @@ export default function HrInterviewOperationsWorkspace({
           || message==='Interview draft created and verified in EOS.') && !commandError
           ? <div role="status" aria-label="Interview draft saved successfully"
               data-testid="interview-draft-saved"
-              style={{padding:'14px 16px',borderRadius:9,display:'grid',gap:8,
-                background:'#ecfdf3',border:'1px solid #86b894',
-                color:'#14532d',WebkitTextFillColor:'#14532d'}}>
-              <strong style={{fontSize:14,lineHeight:1.35}}>✓ Draft saved and verified in EOS</strong>
-              <span style={{fontSize:12,fontWeight:650,lineHeight:1.45}}>
-                Not yet scheduled · No calendar invitation sent. Appointment details are persisted; calendar synchronization, invitation delivery and candidate attendance remain separate.
+              style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',
+                color:'#166534',WebkitTextFillColor:'#166534',fontSize:13,lineHeight:1.45}}>
+              <strong style={{fontSize:14,lineHeight:1.35}}>✓ Appointment saved and verified</strong>
+              <span data-wilsy-status-family="attention" style={{color:'#92400e',WebkitTextFillColor:'#92400e',fontWeight:650}}>
+                Not yet scheduled · calendar invitation and candidate attendance remain separate.
               </span>
             </div>
           : <p role={commandError?'alert':'status'}
@@ -1117,6 +1184,9 @@ export default function HrInterviewOperationsWorkspace({
         const pair = tones[record.status] || ['#e2e8f0','#334155'];
         const savedBooking = record.booking || {};
         const savedDuration = appointmentDuration(savedBooking);
+        const savedTimeZone = appointmentTimeZone(savedBooking);
+        const savedCalendar = formatAppointmentCalendar(savedBooking.starts_at, savedTimeZone);
+        const savedTimeZoneLabel = timeZoneDisplay(new Date(savedBooking.starts_at), savedTimeZone);
         const savedPlan = plans.find(plan => plan.plan_id === savedBooking.assessment_plan_id);
         const savedPanelNames = Array.isArray(savedBooking.panel_principal_ids)
           ? savedBooking.panel_principal_ids.map(id => {
@@ -1210,18 +1280,38 @@ export default function HrInterviewOperationsWorkspace({
             {record.status==='DRAFT' && <div className="wilsyInterviewDraftSummary"
               data-testid="draft-appointment-summary" aria-label="Saved appointment summary">
               <div className="wilsyInterviewDraftSummaryHead">
-                <strong>Saved appointment · source verified</strong>
+                <strong data-wilsy-status-family="verified">✓ Appointment saved and verified</strong>
                 <span data-wilsy-status-family="attention">{statusLabels[record.status]}</span>
+                {!editingDraft && <button type="button" className="wilsyInterviewDraftEdit" aria-label="Edit draft"
+                  onClick={()=>{setEditingDraft(true);setEditMode(true);commandKey.current=null;startTimeRef.current?.focus?.();}}>
+                  Edit draft
+                </button>}
+              </div>
+              <div className="wilsyInterviewAppointmentHero">
+                <div className="wilsyInterviewCalendarTile" data-testid="appointment-calendar-tile"
+                  aria-label={`${savedCalendar.weekday}, ${savedCalendar.month} ${savedCalendar.day}`}>
+                  <span className="wilsyInterviewCalendarMonth">{savedCalendar.month}</span>
+                  <strong className="wilsyInterviewCalendarDay">{savedCalendar.day}</strong>
+                  <span className="wilsyInterviewCalendarWeekday">{savedCalendar.weekday}</span>
+                </div>
+                <div className="wilsyInterviewAppointmentMain">
+                  <strong className="wilsyInterviewAppointmentTime" data-testid="appointment-time">
+                    {formatAppointmentClock(savedBooking.starts_at, savedTimeZone)} – {formatAppointmentClock(savedBooking.ends_at, savedTimeZone)}
+                  </strong>
+                  <span className="wilsyInterviewAppointmentMeta" data-testid="appointment-timezone">
+                    {savedDuration ? `${savedDuration} minutes` : 'Duration unavailable'} · {savedTimeZoneLabel}
+                  </span>
+                  <span className="wilsyInterviewAppointmentLocation" data-testid="appointment-location">
+                    {savedBooking.location_reference || 'Meeting reference not provided'} · {channelLabels[savedBooking.channel] || 'Format unavailable'}
+                  </span>
+                </div>
               </div>
               <div className="wilsyInterviewDraftFacts">
-                <span><strong>Interview</strong> {interviewTypeLabels[savedBooking.interview_type] || 'Unavailable'}</span>
-                <span><strong>Date</strong> {formatAppointmentTime(savedBooking.starts_at).split(',')[0]}</span>
-                <span><strong>Time</strong> {formatAppointmentClock(savedBooking.starts_at)}–{formatAppointmentClock(savedBooking.ends_at)} ({browserTimeZone})</span>
-                <span><strong>Duration</strong> {savedDuration ? `${savedDuration} minutes` : 'Unavailable'}</span>
-                <span><strong>Format</strong> {channelLabels[savedBooking.channel] || 'Unavailable'}</span>
-                <span><strong>Meeting reference</strong> {savedBooking.location_reference || 'Not provided'}</span>
-                <span><strong>Interviewers</strong> {savedPanelNames.length ? savedPanelNames.join(', ') : 'Unavailable'}</span>
-                <span><strong>Assessment</strong> {savedPlan ? `Approved standard · Version ${savedPlan.plan_version}` : 'Approved standard · source readback required'}</span>
+                <div><span>Interview type</span><strong>{interviewTypeLabels[savedBooking.interview_type] || 'Unavailable'}</strong></div>
+                <div><span>Interviewers</span><strong>{savedPanelNames.length ? savedPanelNames.join(', ') : 'Unavailable'}</strong></div>
+                <div><span>Assessment standard</span><strong>{savedPlan ? `Approved · Version ${savedPlan.plan_version}` : 'Source readback required'}</strong></div>
+                <div><span>Meeting location or reference</span><strong>{savedBooking.location_reference || 'Not provided'}</strong></div>
+                <div><span>Appointment status</span><strong data-wilsy-status-family="attention">{statusLabels[record.status]}</strong></div>
               </div>
               {editingDraft && <span data-wilsy-status-family="attention">Unsaved draft changes remain local until confirmation.</span>}
             </div>}
@@ -1258,21 +1348,19 @@ export default function HrInterviewOperationsWorkspace({
             {editingDraft && formFields}
             {editMode && !editingDraft && formFields}
             {record.status==='DRAFT' && !scheduleReady &&
-              <div role="status" aria-label="Scheduling prerequisites" data-testid="interview-schedule-prerequisites"
-                style={{border:'2px solid #a16207',background:'#fffbeb',color:'#713f12',
-                  WebkitTextFillColor:'#713f12',borderRadius:9,padding:'12px 14px',
-                  display:'grid',gap:7,fontSize:13,lineHeight:1.5}}>
-                <strong style={{fontSize:15}}>Not ready to schedule — complete the missing details</strong>
-                {needsLocation && <span>Required: enter an approved physical location or genuine provider meeting reference above.</span>}
-                {needsReason && <span>Required: explain why the interview is ready to schedule in the action reason field.</span>}
-                {needsPanel && <span>Required: verify at least two authorized named interviewers for this panel.</span>}
-                {needsTime && <span>Required: review the future date, time and permitted duration.</span>}
+              <div id="wilsy-interview-schedule-disabled-help" role="status" aria-label="Scheduling prerequisites" data-testid="interview-schedule-prerequisites"
+                style={{display:'grid',gap:4,fontSize:13,lineHeight:1.45,
+                  color:'#92400e',WebkitTextFillColor:'#92400e'}}>
+                <strong style={{fontSize:13}}>Outstanding scheduling confirmation</strong>
+                {needsLocation && <span>Enter an approved physical location or genuine provider meeting reference.</span>}
+                {needsReason && <span>Enter a truthful reason for confirming this appointment.</span>}
+                {needsPanel && <span>Verify at least two authorized named interviewers for this panel.</span>}
+                {needsTime && <span>Review the future date, time and permitted duration.</span>}
                 {needsLocation && <button type="button" style={{...button,justifySelf:'start',
                   borderColor:'#a16207',color:'#713f12'}}
                   onClick={()=>scheduleLocationRef.current?.focus()}>
                   Enter meeting details
                 </button>}
-                <span>Your EOS draft is saved. No schedule or invitations have been created.</span>
               </div>}
             {record.status==='DRAFT' && scheduleReady &&
               <p role="status" style={{margin:0,fontSize:13,fontWeight:700,color:'#166534'}}>
@@ -1300,15 +1388,6 @@ export default function HrInterviewOperationsWorkspace({
                     : next.replaceAll('_',' ')}
                 </button>)}
             </div>
-            {record.status==='DRAFT' && !scheduleReady &&
-              <span id="wilsy-interview-schedule-disabled-help" style={{fontSize:12,color:'#713f12'}}>
-                Confirm interview schedule is disabled until all required scheduling details above are provided.
-              </span>}
-            {record.status==='DRAFT' && !editingDraft &&
-              <button type="button" style={{...button,justifySelf:'start',background:'#fff',color:'#173c70'}}
-                onClick={()=>{setEditingDraft(true);setEditMode(true);commandKey.current=null;startTimeRef.current?.focus?.();}}>
-                Edit draft
-              </button>}
           </section>}
           {record.status === 'SCHEDULED'&&
             <HrInterviewInvitationStatus key={'invitation:'+record.interview_id+':'+record.revision}
@@ -1384,7 +1463,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.43.1-DRAFT-CONFIRMATION-READBACK-DENSITY
+ * VERSION: v1.44.0-CALENDAR-APPOINTMENT-PRESENTATION
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.

@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS approved interview next-action and execution certificate
- * VERSION: v1.3.0-DRAFT-CONFIRMATION-READBACK-CERT
+ * VERSION: v1.4.0-CALENDAR-APPOINTMENT-PRESENTATION-CERT
  * AUTHORITY: Disposable authenticated EOS source commands and rendered browser evidence.
  * EPITOME: Certify compact approval truth, capacity-specific scheduling, named
  * panel assignment, simulated interview execution, immutable scorecards and a
@@ -9,7 +9,10 @@
  * COLLABORATION / OWNERSHIP: Existing browser fixture, HR plan/workspace,
  * interview session, panel, scorecard and outcome source registries.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.3.0-DRAFT-CONFIRMATION-READBACK-CERT verifies the compact persisted
+ * CHANGELOG: v1.4.0-CALENDAR-APPOINTMENT-PRESENTATION-CERT verifies the rendered
+ * calendar tile size, dynamic weekday/month, timezone-aware time hierarchy,
+ * midnight date-boundary presentation, mobile containment and beside-summary edit action.
+ * HISTORICAL CHANGELOG: v1.3.0-DRAFT-CONFIRMATION-READBACK-CERT verifies the compact persisted
  * draft confirmation workspace, sentence-case appointment facts, refresh recovery,
  * source-consistent prerequisite guidance and unobscured primary confirmation action.
  * HISTORICAL CHANGELOG: v1.2.0-APPROVAL-TO-SCHEDULING-CONTEXT-CERT adds authenticated rendered
@@ -273,7 +276,12 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     await expect(page).toHaveURL(/workspace=interviews&requisitionId=/);
     await expect(page.getByTestId('my-work-global-entry')).toHaveCount(0);
     console.info('[INTERVIEW-CERT] scheduler-route');
-    await page.locator('#wilsy-interview-start').fill(new Date(Date.now() + 86400000).toISOString().slice(0, 16));
+    const boundaryStart = new Date(Date.now() + 86400000);
+    boundaryStart.setHours(23, 30, 0, 0);
+    const localBoundaryStart = [boundaryStart.getFullYear(), String(boundaryStart.getMonth() + 1).padStart(2, '0'), String(boundaryStart.getDate()).padStart(2, '0')].join('-')
+      + 'T' + [String(boundaryStart.getHours()).padStart(2, '0'), String(boundaryStart.getMinutes()).padStart(2, '0')].join(':');
+    await page.locator('#wilsy-interview-start').fill(localBoundaryStart);
+    await page.getByRole('button', { name: '90 min', exact: true }).click();
     console.info('[INTERVIEW-CERT] start-filled');
     await page.getByLabel('Interview type', { exact: true }).selectOption('PANEL');
     console.info('[INTERVIEW-CERT] type-selected');
@@ -288,10 +296,37 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     await page.keyboard.press('Enter');
     const draftSummary = page.getByTestId('draft-appointment-summary');
     await expect(draftSummary).toBeVisible();
-    await expect(draftSummary).toContainText('Saved appointment · source verified');
+    await expect(draftSummary).toContainText('Appointment saved and verified');
     await expect(draftSummary).toContainText('Panel interview');
     await expect(draftSummary).toContainText('Synthetic certification room; no external meeting');
     await expect(draftSummary).toContainText('minutes');
+    const tile = page.getByTestId('appointment-calendar-tile');
+    await expect(tile).toBeVisible();
+    const tileBox = await tile.boundingBox();
+    expect(tileBox.width).toBeGreaterThanOrEqual(76);
+    expect(tileBox.width).toBeLessThanOrEqual(84);
+    expect(tileBox.height).toBeGreaterThanOrEqual(76);
+    expect(tileBox.height).toBeLessThanOrEqual(92);
+    const calendarExpectation = await page.locator('#wilsy-interview-start').evaluate(input => {
+      const date = new Date(input.value);
+      const parts = new Intl.DateTimeFormat(undefined, { month: 'long', weekday: 'long', day: 'numeric' }).formatToParts(date);
+      return Object.fromEntries(parts.filter(part => ['month', 'weekday', 'day'].includes(part.type)).map(part => [part.type, part.value]));
+    });
+    await expect(tile).toHaveAttribute('aria-label', new RegExp(calendarExpectation.weekday + '.*' + calendarExpectation.month + '.*' + calendarExpectation.day));
+    const hierarchy = await page.evaluate(() => ({
+      time: Number.parseFloat(getComputedStyle(document.querySelector('[data-testid="appointment-time"]')).fontSize),
+      meta: Number.parseFloat(getComputedStyle(document.querySelector('[data-testid="appointment-timezone"]')).fontSize),
+    }));
+    expect(hierarchy.time).toBeGreaterThan(hierarchy.meta);
+    await expect(page.getByRole('button', { name: 'Edit draft', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit draft', exact: true })).toHaveCSS('min-height', '42px');
+    const tilePaint = await paint(tile.locator('.wilsyInterviewCalendarMonth'));
+    expect(tilePaint.color).toBe('rgb(255, 255, 255)');
+    expect(contrast(tilePaint.fill, tilePaint.background)).toBeGreaterThanOrEqual(4.5);
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(tile).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
     const confirm = page.getByRole('button', { name: 'Confirm interview schedule', exact: true });
     await expect(confirm).toBeDisabled();
     await expect(confirm).toHaveCSS('min-height', '42px');
@@ -366,7 +401,7 @@ test('approved assessment routes to authorized scheduling and governed panel dec
 });
 
 /* ARTIFACT: interview-approval-next-action.browser.spec.js
- * VERSION: v1.3.0-DRAFT-CONFIRMATION-READBACK-CERT
+ * VERSION: v1.4.0-CALENDAR-APPOINTMENT-PRESENTATION-CERT
  * AUTHORITY BOUNDARY: Authenticated disposable test commands; no live attendance claims.
  * TENANT POSTURE: One disposable UUID tenant; foreign and canonical scopes denied.
  * FAIL-CLOSED POSTURE: Source denial, incomplete panels and stale revisions fail.

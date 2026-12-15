@@ -6,8 +6,8 @@
  * COMPLIANCE: AGENTS.md; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Source-only synthetic checks; no live candidate information.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * VERSION: v1.14.0-DRAFT-CONFIRMATION-READBACK-CERT
- * CHANGELOG: v1.14.0-DRAFT-CONFIRMATION-READBACK-CERT guards exact saved appointment summaries, lifecycle-dependent confirmation headings and source-consistent draft readiness.
+ * VERSION: v1.15.0-CALENDAR-APPOINTMENT-PRESENTATION-CERT
+ * CHANGELOG: v1.15.0-CALENDAR-APPOINTMENT-PRESENTATION-CERT guards calendar-tile source readback, aligned appointment facts, compact validation and edit-draft placement.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
  * CHANGELOG: v1.12.0-FOCUSED-INTERVIEW-COMPACTNESS-CERT updates obsolete banner/badge assertions to verify the actual mandated semantic foreground and separate onboarding, consent and dispatch authority; no production gate weakened.\n * HISTORICAL CHANGELOG: v1.10.0-COMPACT-INVITATION-SOURCE-CONTRACT checks a restrained status stripe, accessible compact source label and 36px primary action instead of the former oversized amber presentation card.
  * CHANGELOG: v1.12.0-FOCUSED-INTERVIEW-COMPACTNESS-CERT prohibits duplicate static invitation warning and requires consent-gated invitation child state, amber until queued, purple pending, independently verified green delivery.
@@ -185,7 +185,7 @@ describe('HR interview scheduling is task-first and readable', () => {
     expect(operations).toContain("record.status==='DRAFT'?'Schedule interview':'Manage interview'");
     expect(operations).toContain("next === 'SCHEDULED' ? 'Confirm interview schedule'");
     expect(operations).toContain('ref={nextActionRef}');
-    expect(operations).toContain('No calendar invitation sent');
+    expect(operations).toContain('calendar invitation and candidate attendance remain separate');
     expect(operations).toContain("message==='Interview draft verified in EOS.'");
     expect(operations).toContain("record.status==='DRAFT' ? 'Confirm interview schedule' : 'Conduct and assess interview'");
     expect(operations).toContain('data-testid="draft-appointment-summary"');
@@ -206,7 +206,7 @@ describe('HR interview scheduling is task-first and readable', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/InterviewScheduleFirstContract.test.js
- * VERSION: v1.14.0-DRAFT-CONFIRMATION-READBACK-CERT
+ * VERSION: v1.15.0-CALENDAR-APPOINTMENT-PRESENTATION-CERT
  * AUTHORITY BOUNDARY: No scripted UI source check implies candidate authentication.
  * TENANT POSTURE: Candidate isolation preserved by EOS.
  * FAIL-CLOSED POSTURE: No consent/delivery inferred from scheduling.
