@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Sovereign Dashboard Controller
- * VERSION: v19.5.1-FOUNDER-FLOATING-NAV-DEDUPLICATION
+ * VERSION: v19.6.0-REMOVE-LEGACY-FLOATING-MY-WORK
  * AUTHORITY: Authenticated client dashboard routing and presentation composition.
  * EPITOME: Resolves authenticated WILSY company owners into the EOS-selected
  *          Headquarters workspace while preserving customer tenant routing.
@@ -18,7 +18,8 @@
  *                            TenantContext owns selected tenant projection;
  *                            Python EOS owns authorization and Legal Operations
  *                            truth; dashboard components own presentation only.
- * CERTIFICATION / UPDATE DATE: 2026-11-24
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * CHANGELOG: v19.6.0-REMOVE-LEGACY-FLOATING-MY-WORK removes the duplicate fixed My Work shortcut globally; authorized account, search and Headquarters routes remain the navigation surfaces, and EOS/IAM are untouched.
  * CHANGELOG: v19.5.1-FOUNDER-FLOATING-NAV-DEDUPLICATION suppresses the duplicate fixed My Work navigation control only for canonical Founder employer workspaces now served by the profile switcher; other tenant navigation remains unchanged, and EOS/IAM are untouched.
  * CHANGELOG: v19.5.0-SINGLE-LIVE-MODULE-MANIFEST-READ defers the
  *            initial independently authorized module-manifest GET by one
@@ -100,7 +101,7 @@
 
 /* eslint-disable */
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { ArrowLeft, Crown, Loader2, ShieldAlert } from 'lucide-react';
 import { useTenants } from '../../contexts/tenantContext.jsx';
 import { BusinessProvider } from '../../contexts/BusinessContext.jsx';
@@ -852,7 +853,6 @@ const FounderReturnFrame = ({ dashboardLabel, onReturn, children }) => {
  */
 const SovereignDashboardController = ({ user: propUser, onLogout, initialWorkspace = null }) => {
   const { activeTenant } = useTenants();
-  const navigate = useNavigate();
   // An explicit authenticated route selects presentation only; the manifest
   // and each source continue to authorize their own records and commands.
   const [manualDashboardKey, setManualDashboardKey] = useState(
@@ -1463,28 +1463,6 @@ const SovereignDashboardController = ({ user: propUser, onLogout, initialWorkspa
         </div>
       )}
 
-      {!systemServicesWorkspace && dashboardKey !== DASHBOARD_KEYS.HEADQUARTERS
-        && !isWilsyPlatformTenant(user?.tenantId) && (
-      <button
-        type="button"
-        onClick={() => navigate('/my-work')}
-        aria-label="Open My Work"
-        data-testid="my-work-global-entry"
-        style={{
-          position: 'fixed', right: 22, bottom: 22, zIndex: 2400,
-          display: 'inline-flex', alignItems: 'center', gap: 9,
-          minHeight: 46, padding: '0 17px', borderRadius: 999,
-          border: '1px solid rgba(212,175,55,0.55)',
-          background: 'rgba(15,18,24,0.96)', color: '#F4D77A',
-          boxShadow: '0 12px 34px rgba(0,0,0,0.4)',
-          fontSize: 12, fontWeight: 700, letterSpacing: '0.08em',
-          textTransform: 'uppercase', cursor: 'pointer',
-        }}
-      >
-        <Crown size={16} /> My Work
-      </button>
-      )}
-
       <WilsyGlobalCommandSearch
         isOpen={isGlobalCommandSearchOpen}
         onClose={() => setIsGlobalCommandSearchOpen(false)}
@@ -1510,7 +1488,7 @@ export default SovereignDashboardController;
 
 /**
  * ARTIFACT: SovereignDashboardController.jsx
- * VERSION: v19.5.1-FOUNDER-FLOATING-NAV-DEDUPLICATION
+ * VERSION: v19.6.0-REMOVE-LEGACY-FLOATING-MY-WORK
  * AUTHORITY BOUNDARY: authenticated client dashboard routing and presentation composition only
  * TENANT POSTURE: EOS workspace projection selects Headquarters only for the canonical WILSY company tenant; APIs independently enforce tenant IAM
  * FAIL-CLOSED POSTURE: unknown workspaces do not manufacture access or cross-role fallback
