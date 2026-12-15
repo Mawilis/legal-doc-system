@@ -1,18 +1,23 @@
-"""
-===============================================================================
-WILSY ENGINEERING KERNEL
-===============================================================================
-Epitome:
-    Release Engine - Orchestrates artifact building, manifest generation, validation, and release pipelines.
+"""WILSY OS legacy release adapter.
 
-Biblical Scale & Architecture:
-    Production-ready release orchestration pipeline. Zero child's place.
-    Guarantees cryptographically secure and fully validated distribution packages.
-
-Collaboration & Maintenance:
-    - [Architecture]: Master coordinator for automated repository releases.
-    - Maintained by Wilson Khanyezi & Core Engineering.
-===============================================================================
+TITLE: Fail-closed legacy release pipeline adapter
+VERSION: v2.0.0-FAIL-CLOSED-CANONICAL-WORKFLOW
+AUTHORITY: Wilsy OS Core Governance; hosted workflow adapters own execution.
+EPITOME: Preserve the import surface while refusing to manufacture build,
+         validation or publication truth outside the canonical EOS workflow.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/release/release_engine.py
+COLLABORATION / OWNERSHIP: Existing imports only; Headquarters uses the
+                           project engineering workflow adapter instead.
+CERTIFICATION / UPDATE DATE: 2026-12-15
+CHANGELOG: v2.0.0-FAIL-CLOSED-CANONICAL-WORKFLOW removes fabricated PUBLISHED
+           results from the unmounted legacy release path.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No credentials, provider tokens or deployment
+                            side effects are accepted by this adapter.
+TENANT BOUNDARY: No tenant mutation; canonical workflow admission remains
+                 exact-tenant and exact-principal scoped.
+AUTHORITY BOUNDARY: This compatibility adapter cannot approve or execute a release.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 
 from __future__ import annotations
@@ -43,28 +48,20 @@ class ReleaseEngine:
         Returns:
             Dict[str, Any]: Comprehensive release report and status.
         """
-        manifest = ReleaseManifest.create_manifest(release_spec)
-        build_result = ArtifactBuilder.build_artifacts(manifest, self.workspace_root)
-        
-        if not build_result.get("success", False):
-            return {
-                "status": "FAILED",
-                "reason": "Artifact compilation failed.",
-                "build_details": build_result,
-            }
+        # These helpers only construct in-memory placeholders and have no
+        # authenticated provider, immutable receipt, deployment observation or
+        # rollback readback. Returning PUBLISHED would invent execution truth.
+        del release_spec
+        raise RuntimeError(
+            "RELEASE_PROVIDER_UNAVAILABLE: use the canonical project engineering "
+            "workflow adapter with an authenticated, reconciled provider"
+        )
 
-        validation_result = ReleaseValidator.validate_release(manifest, self.workspace_root)
-        if not validation_result.get("valid", False):
-            return {
-                "status": "REJECTED",
-                "reason": validation_result.get("error", "Release validation failed"),
-                "manifest": manifest,
-            }
 
-        return {
-            "status": "PUBLISHED",
-            "manifest": manifest,
-            "build_details": build_result,
-            "validation_details": validation_result,
-            "comments": "Release pipeline executed with pristine institutional integrity.",
-        }
+# ARTIFACT: release_engine.py
+# VERSION: v2.0.0-FAIL-CLOSED-CANONICAL-WORKFLOW
+# AUTHORITY BOUNDARY: Compatibility import only; no release execution authority.
+# TENANT POSTURE: No tenant mutation; canonical workflow reauthorizes scope.
+# FAIL-CLOSED POSTURE: Missing provider/readback raises instead of publishing.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

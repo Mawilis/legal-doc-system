@@ -11,8 +11,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * VERSION: v4.68.0-EMPLOYEE-ASSIGNED-TASK-HANDOFF
- * CHANGELOG: v4.68.0-EMPLOYEE-ASSIGNED-TASK-HANDOFF keeps non-owner Engineering task locators in the independently authorized assigned Projects view; owner task detail remains the ordinary project view.
+ * VERSION: v4.69.0-SOURCE-BACKED-RELEASE-DESK
+ * CHANGELOG: v4.69.0-SOURCE-BACKED-RELEASE-DESK replaces the release handoff with the existing tenant-scoped Projects source and governed workflow entry, removes duplicate release claims, and keeps unadmitted approval/deployment/rollback state unavailable.
+ * HISTORICAL CHANGELOG: v4.68.0-EMPLOYEE-ASSIGNED-TASK-HANDOFF keeps non-owner Engineering task locators in the independently authorized assigned Projects view; owner task detail remains the ordinary project view.
  * CHANGELOG: v4.67.0-AUDITED-ENGINEERING-DEPARTMENT-WORKSPACE admits only independently designated Engineering department work and mounts compact explicit source-authorized named department settings; filters persist as URL locators.
  * HISTORICAL CHANGELOG: v4.66.0-EXACT-DEPARTMENT-WORK-FILTER filters current admitted assigned work by selected canonical department ID independently of work purpose, retaining unverified and other department work separately.
  * HISTORICAL CHANGELOG: v4.65.0-SOURCE-PURPOSE-ENGINEERING-CANVAS removes nested Engineering framing, simplifies navigation and separates source-attested platform-build assignments from other project work without inferring department ownership.
@@ -2178,26 +2179,24 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
                   {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
                 </div>}
-                <div id="engineering-area-release" hidden={engineeringView!=='release'} style={{gap:8}}>
-                <section aria-label="Engineering platform update handoff" style={{display:'grid',gap:7,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
+                <div id="engineering-area-release" hidden={engineeringView!=='release'} style={{display:'grid',gap:8}}>
+                <section aria-label="Engineering release desk" data-engineering-release-desk="true" style={{display:'grid',gap:8,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
                     <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Platform updates · execution and release</h2>
-                    <span data-engineering-semantic="attention" style={{fontSize:12,fontWeight:700,color:'#854d0e',WebkitTextFillColor:'#854d0e'}}>Live release evidence not verified here</span>
+                    <span data-engineering-semantic="attention" style={{fontSize:12,fontWeight:700,color:'#854d0e',WebkitTextFillColor:'#854d0e'}}>Release evidence requires source readback</span>
                   </div>
-                  <p style={{fontSize:12,margin:0,color:'#334155'}}>Open an enrolled repository in the project catalogue to inspect CI and prepare independently approved workflow execution. Deployment health and rollback evidence remain separate.</p>
+                  <p style={{fontSize:12,margin:0,color:'#334155'}}>This desk shows project-owned release preparation tasks and the existing governed workflow adapter. No approval, deployment, health or rollback state is inferred from a loaded page.</p>
                   <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-                    <button type="button" onClick={()=>openEngineeringView('delivery')}>Open project Git & execution</button>
-                    <button type="button" onClick={()=>navigateSection('projects')}>Work on change tasks</button>
-                    <button type="button" onClick={()=>openMyWork()}>Review assigned decisions</button>
+                    <button type="button" onClick={()=>openEngineeringView('delivery')}>Open project Git and execution</button>
+                    <button type="button" onClick={()=>navigateSection('projects')}>Review release preparation tasks</button>
                   </div>
-                  <details>
-                    <summary style={{fontSize:12,fontWeight:700,cursor:'pointer',color:'#173c70'}}>Release gate requirements and authority</summary>
-                    <div style={{display:'grid',gap:5,paddingTop:8,fontSize:12,color:'#334155'}}>
-                      <p style={{margin:0}}>Change task → independent build and automated tests → isolated browser and tenant/IAM readback → authorized release decision → deployed runtime and rollback verification.</p>
-                      <p role="status" data-engineering-semantic="attention" style={{margin:0,color:'#854d0e'}}>Enrolled repositories support governed workflow execution. This overview does not infer release approval, deployed health or rollback success.</p>
-                    </div>
-                  </details>
                 </section>
+                {workScope && engineeringMounted('release')
+                  ? <TenantEngineeringWork key={'release:'+workScope} tenantId={workTenantId} principalId={authUser.id}
+                    owner={operatingCapacity==='tenant_owner'}
+                    onOpenProject={projectId=>navigate({pathname:'/headquarters',search:'?section=projects&project='+encodeURIComponent(projectId)+(operatingCapacity==='tenant_owner'?'':'&view=assigned')})}
+                    onOpenTask={(projectId,taskId)=>navigate({pathname:'/headquarters',search:'?section=projects&project='+encodeURIComponent(projectId)+'&task='+encodeURIComponent(taskId)+(operatingCapacity==='tenant_owner'?'':'&view=assigned')})}/>
+                  : <p role="status" data-engineering-semantic="attention" style={{margin:0,padding:10,color:'#854d0e'}}>Release preparation source is not admitted for this authenticated workspace. No release queue is fabricated.</p>}
                 {platformOwnerWorkspace && <details aria-label="Release and isolated testing prerequisites" style={{marginTop:8,border:'1px solid #cbd5e1',background:'#fff',borderRadius:9,padding:12}}>
                   <summary style={{fontSize:13,fontWeight:750,cursor:'pointer'}}>Release gates · evidence required</summary>
                   <p style={{fontSize:13,lineHeight:1.5,margin:0,color:'#334155'}}>No repository CI, deployed runtime, external provider, browser execution or certification result is inferred from a project record.</p>
@@ -2884,7 +2883,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.68.0-EMPLOYEE-ASSIGNED-TASK-HANDOFF
+ * VERSION: v4.69.0-SOURCE-BACKED-RELEASE-DESK
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

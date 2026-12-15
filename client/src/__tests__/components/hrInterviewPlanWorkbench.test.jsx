@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.6.0-INTERVIEW-PREPARATION-UX-CERT
- * CHANGELOG: v1.6.0-INTERVIEW-PREPARATION-UX-CERT verifies compact competency rows, sticky draft save visibility, human role/department labels, amber outstanding state and exact weight preservation.
+ * VERSION: v1.7.0-COMPACT-APPROVAL-CERT
+ * CHANGELOG: v1.7.0-COMPACT-APPROVAL-CERT verifies one sentence-case approved state, read-only collapsed assessment, independent amber decision and unchanged exact-revision commands.
  * HISTORICAL CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT updates stale exact-status assertions for the verified amber blocked handoff without relaxing distinct-principal decision checks.
  * CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-PENDING-APPROVAL-ACTION-CERT checks submitted maker handoff, checker-specific review action, pending status and no implicit approval; displayed completion state is never mistaken for permission.
@@ -12,7 +12,7 @@
  * EPITOME: Verify maker draft and independent checker source-readback tasks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPlanWorkbench and exact tenant HR service.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
  * CHANGELOG: v1.3.0-HR20-ROLE-REASON-CHOICE-CERT certifies role-basis references originate only from EOS, not manual client values.
  * HISTORICAL CHANGELOG: v1.0.0-HR19-ROLE-STANDARDS-RENDERED-CERT certifies operational
  *   role plan preparation, questions, weights, submission and decision boundaries.
@@ -80,7 +80,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     }
     expect(standardsSource).not.toContain(bannedCopy);
     // The accessible amber pending-review token is deliberate, not the legacy pale gold helper theme.
-    expect(standardsSource).toContain('Blocked · Awaiting independent approval');
+    expect(standardsSource).toContain('Waiting for an independent HR Director decision');
     expect(standardsSource).toContain('color:#854d0e');
     expect(standardsSource).toContain('/* Scoped text contract:');
     expect(standardsSource).toContain('text-transform:none !important;letter-spacing:normal !important;');
@@ -119,9 +119,9 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     ));
     const actual=service.createHiringInterviewPlan.mock.calls[0][1];
     expect(actual).not.toHaveProperty('job_analysis_reference');
-    expect(await screen.findByText(/saved as a draft and verified in EOS/)).toBeInTheDocument();
+    expect(await screen.findByText('Draft',{exact:true})).toBeInTheDocument();
     expect(screen.getByText('Role assessment plans · 1')).toBeInTheDocument();
-    expect(screen.getByText('DRAFT')).toBeInTheDocument();
+    expect(screen.getByText('Draft')).toBeInTheDocument();
     expect(screen.getByRole('region',{name:'Assessment plan next action'})).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Submit for approval'})).toBeDisabled();
     expect(screen.getByText(/Review role questions, scoring anchors and source evidence/)).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
       target:{value:'REQ-A'},
     });
-    await screen.findByText('DRAFT');
+    await screen.findByText('Draft');
     fireEvent.click(screen.getByRole('button',{name:'Open plan actions'}));
     const suggestions=screen.getByRole('group',{name:'Suggested submission reasons'});
     const buttons=Array.from(suggestions.querySelectorAll('button'));
@@ -191,11 +191,11 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
       target:{value:'REQ-A'},
     });
-    await screen.findByText('Submitted · Awaiting reviewer');
+    await screen.findByText('Submitted');
     const handoff=screen.getByRole('region',{name:'Interview standard approval handoff'});
     expect(handoff).toHaveTextContent('Waiting for an independent HR Director decision');
     expect(handoff).toHaveTextContent('Scheduling is blocked until a distinct authorized reviewer approves or rejects the plan');
-    expect(screen.getByText('Blocked · Awaiting independent approval · 1')).toBeInTheDocument();
+    expect(screen.queryByText(/Blocked · Awaiting independent approval/)).not.toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Check approval status'})).toBeEnabled();
     expect(screen.queryByRole('button',{name:'Review and decide'})).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
@@ -208,7 +208,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
       target:{value:'REQ-A'},
     });
-    await screen.findByText('Submitted · Awaiting reviewer');
+    await screen.findByText('Submitted');
     expect(screen.getByRole('region',{name:'Interview standard approval handoff'}))
       .toHaveTextContent('Your next action · Review submitted interview standard');
     fireEvent.click(screen.getByRole('button',{name:'Review and decide'}));
@@ -225,7 +225,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
       target:{value:'REQ-A'},
     });
-    await screen.findByText('Submitted · Awaiting reviewer');
+    await screen.findByText('Submitted');
     expect(screen.queryByRole('button',{name:'Prepare assessment plan'})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Open plan actions'}));
     expect(screen.getByRole('region',{name:'Assessment plan next action'})).toBeInTheDocument();
@@ -243,7 +243,34 @@ describe('HR19 role-specific assessment standards workbench',()=>{
         reason_code:'calibrated job requirements confirmed',
       },tenant,expect.any(String),
     ));
-    expect(await screen.findByText(/Assessment approved and verified in EOS. Interview booking may now proceed./)).toBeInTheDocument();
+    expect(await screen.findByText('Approved',{exact:true})).toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'View approved assessment'})).toHaveAttribute('aria-expanded','false');
+  });
+
+  it('presents one approved status and read-only details without redundant readiness banners',async()=>{
+    service.getHiringInterviewPlans.mockResolvedValue([approved]);
+    mount('tenant_hr_director','director-B');
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{target:{value:'REQ-A'}});
+    await screen.findByText('Approved',{exact:true});
+    expect(screen.queryByText('APPROVED',{exact:true})).not.toBeInTheDocument();
+    expect(screen.queryByText(/Approved assessment ready|Assessment approved · Interview/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'View approved assessment'}));
+    expect(screen.getByRole('button',{name:'Close assessment'})).toHaveAttribute('aria-expanded','true');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
+    expect(service.transitionHiringInterviewPlan).not.toHaveBeenCalled();
+  });
+
+  it('retains same-principal maker-checker denial',async()=>{
+    service.getHiringInterviewPlans.mockResolvedValue([submitted]);
+    mount('tenant_hr_director','manager-A');
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{target:{value:'REQ-A'}});
+    await screen.findByText('Submitted');
+    fireEvent.click(screen.getByRole('button',{name:'Open plan actions'}));
+    expect(screen.getByText(/No decision permitted for this principal/)).toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
+    expect(service.transitionHiringInterviewPlan).not.toHaveBeenCalled();
   });
 
   it('does not infer approval from denied plan source',async()=>{
@@ -259,7 +286,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.6.0-INTERVIEW-PREPARATION-UX-CERT
+ * VERSION: v1.7.0-COMPACT-APPROVAL-CERT
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.

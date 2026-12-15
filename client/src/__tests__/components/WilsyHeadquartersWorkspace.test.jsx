@@ -460,7 +460,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.queryByText('Automated suites and evidence commands')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Release & recovery' }));
     expect(await within(document.getElementById('engineering-area-release')).findByRole('heading', { name: 'Platform updates · execution and release' })).toBeTruthy();
-    expect(screen.getByText('Live release evidence not verified here')).toBeTruthy();
+    expect(screen.getByText('Release evidence requires source readback')).toBeTruthy();
     expect(screen.queryByText('WILSY OS Product Storefront')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Module catalogue' }));
     fireEvent.click(await within(document.getElementById('engineering-area-modules')).findByRole('button', { name: 'Browse and search all modules' }));
@@ -1224,8 +1224,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.queryByRole('button', { name: 'Git & verification' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Practice environments' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Release & recovery' }));
-    expect(screen.getByRole('button', { name: 'Work on change tasks' })).toBeTruthy();
-    expect(screen.getByText('Live release evidence not verified here')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Review release preparation tasks' })).toBeTruthy();
+    expect(screen.getByText('Release evidence requires source readback')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Local isolated verification runner' })).toBeNull();
   });
 

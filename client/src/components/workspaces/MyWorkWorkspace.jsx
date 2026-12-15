@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
+ * VERSION: v1.64.0-MY-WORK-CONTRAST-AND-CURRENTNESS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -16,7 +16,8 @@
  * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK requires independent, current-authenticated EOS immutable Legal completion readback matching exact event, actor, tenant, evidence fingerprint and receipt before My Work can remove the work item.
  * HISTORICAL CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
  * HISTORICAL CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF routed exact Customer Success source cases and preserved source-owned command authority.
- * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
+ * CHANGELOG: v1.64.0-MY-WORK-CONTRAST-AND-CURRENTNESS makes verification, empty, priority and next-action text explicit against inherited theme conflicts, uses sentence-case controls, and clears stale Engineering URL state on source-owned destinations without changing EOS authority.
+ * HISTORICAL CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
  * HISTORICAL CHANGELOG: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION retained legacy actor-scoped tasks in next-ready entry.
  * HISTORICAL CHANGELOG: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION introduced next available work from admitted EOS sources.
  * HISTORICAL CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION retained bounded verification and pending-action human-readable status.
@@ -587,7 +588,7 @@ export default function MyWorkWorkspace(props = {}) {
     }
     if (destination.kind === 'PROJECTS_TASK') {
       const params = new URLSearchParams(location.search);
-      ['section', 'work', 'project', 'task', 'document', 'returnTo', 'resumeM04'].forEach(key => params.delete(key));
+      ['section', 'work', 'project', 'task', 'document', 'returnTo', 'resumeM04', 'engineeringView', 'engineeringDepartment'].forEach(key => params.delete(key));
       params.set('section', 'projects');
       params.set('project', destination.locator.project_id);
       params.set('task', destination.locator.task_id);
@@ -981,14 +982,14 @@ export default function MyWorkWorkspace(props = {}) {
   if (loading && !projection) {
     return (
       <main className="min-h-[24rem] bg-[#f5f7fc] px-4 py-8 text-[#182f51] sm:px-8" aria-busy="true">
-        <section aria-labelledby="my-work-verification-title" className="mx-auto max-w-3xl rounded-xl border border-[#cbd6e6] bg-white p-5 shadow-sm sm:p-7">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#466080]">WILSY OS · My Work</p>
-          <h1 id="my-work-verification-title" className="mt-2 text-xl font-bold">Opening your authorized work</h1>
-          <div role="status" aria-live="polite" className="mt-5 flex items-center gap-3 text-sm font-medium text-[#24466c]">
+        <section aria-labelledby="my-work-verification-title" data-my-work-verification="true" className="mx-auto max-w-3xl rounded-xl border border-[#cbd6e6] bg-white p-5 shadow-sm sm:p-7">
+          <p className="text-xs font-bold text-[#466080]" style={{ color: '#466080', WebkitTextFillColor: '#466080', opacity: 1 }}>WILSY OS · My Work</p>
+          <h1 id="my-work-verification-title" className="mt-2 text-xl font-bold" style={{ color: '#182f51', WebkitTextFillColor: '#182f51', opacity: 1 }}>Opening your authorized work</h1>
+          <div role="status" aria-live="polite" className="mt-5 flex items-center gap-3 text-sm font-medium" style={{ color: '#24466c', WebkitTextFillColor: '#24466c', opacity: 1 }}>
             <Loader2 className="shrink-0 animate-spin" size={20} aria-hidden="true" />
             Verifying your authorized work…
           </div>
-          <p className="mt-3 text-sm leading-6 text-[#48617e]">
+          <p className="mt-3 text-sm leading-6" style={{ color: '#48617e', WebkitTextFillColor: '#48617e', opacity: 1 }}>
             EOS is checking your current tenant, identity and source-owned tasks. No unverified work or completion is shown.
           </p>
           <button type="button" onClick={() => navigate('/headquarters')}
@@ -1163,7 +1164,7 @@ export default function MyWorkWorkspace(props = {}) {
             aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
             className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-200 bg-blue-50 px-4 py-3 text-slate-900">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-blue-800">Next available work · current EOS session</p>
+              <p className="text-[11px] font-bold text-blue-800">Next available work · current EOS session</p>
               <p className="mt-1 text-sm font-semibold">Work: {nextAvailableWork.title}</p>
               <p className="mt-0.5 text-xs text-slate-700">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {nextAvailableWork.priority.toLowerCase()} priority · {statusLabel(nextAvailableWork)}</p>
             </div>
@@ -1193,7 +1194,7 @@ export default function MyWorkWorkspace(props = {}) {
                         <span className="min-w-0">
                           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="truncate text-sm font-semibold text-slate-950">{item.title}</span>
-                            {item.is_overdue && <span className="rounded border border-rose-400/30 bg-rose-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-rose-200">Overdue</span>}
+                            {item.is_overdue && <span className="rounded border border-rose-400/30 bg-rose-500/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-rose-200">Overdue</span>}
                           </span>
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                             <span className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-slate-700">{SOURCE_LABELS[item.source] || item.source}</span>
@@ -1209,7 +1210,7 @@ export default function MyWorkWorkspace(props = {}) {
                         </span>
                         <span className="flex items-center gap-2 text-xs sm:block">
                           <span className="text-slate-500 sm:hidden">Priority</span>
-                          <span className={`inline-flex rounded border px-2 py-1 text-[10px] font-semibold uppercase ${PRIORITY_STYLE[item.priority] || PRIORITY_STYLE.NORMAL}`}>{item.priority}</span>
+                          <span className={`inline-flex rounded border px-2 py-1 text-[10px] font-semibold ${PRIORITY_STYLE[item.priority] || PRIORITY_STYLE.NORMAL}`}>{item.priority.toLowerCase().replace(/^./, value => value.toUpperCase())}</span>
                         </span>
                         <span className="flex items-center gap-1.5 text-xs text-slate-700">
                           <Clock3 size={13} className="shrink-0 text-slate-500" /> {formatWorkDue(item)}
@@ -1682,7 +1683,10 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
 .wilsy-project-work-surface main>div>section :is(.text-slate-400,.text-slate-500){color:#526787!important}
 .wilsy-project-work-surface main>div>section :is(input,select){background:#fff!important;color:#172e52!important;border-color:#c3d2e8!important}
-.wilsy-project-work-surface main>div>section .text-rose-200{color:#9f1239!important}
+.wilsy-project-work-surface main>div>section .text-rose-200{color:#9f1239!important;-webkit-text-fill-color:#9f1239!important;opacity:1!important}
+.wilsy-project-work-surface main>div>section .text-white{color:#172e52!important;-webkit-text-fill-color:#172e52!important;opacity:1!important}
+.wilsy-project-work-surface main>div>section [data-workday-action="EOS_SOURCE_VERIFIED"] button{min-height:40px;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.wilsy-project-work-surface [data-my-work-verification="true"] :is(h1,p,div){opacity:1!important;text-shadow:none!important}
 .wilsy-project-work-surface main>div>section .text-amber-100{color:#133b75!important}
 .wilsy-project-work-surface main>div>section .border-rose-200.bg-rose-50{border-color:#be123c!important;background:#fff1f2!important;color:#881337!important}
 .wilsy-project-work-surface main>div>section .border-orange-200.bg-orange-50{border-color:#c2410c!important;background:#fff7ed!important;color:#9a3412!important}
@@ -2171,7 +2175,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
+ * VERSION: v1.64.0-MY-WORK-CONTRAST-AND-CURRENTNESS
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.

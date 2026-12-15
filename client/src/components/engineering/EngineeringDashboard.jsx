@@ -1,15 +1,27 @@
 /* eslint-disable */
 /**
+ * TITLE: WILSY OS Engineering Dashboard source-observation surface
+ * AUTHORITY: Wilsy OS Core Governance; EOS and hosted workflow adapters own execution truth.
+ * EPITOME: Presents legacy engineering records without fabricating CI, deployment or coverage metrics.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/EngineeringDashboard.jsx
+ * COLLABORATION / OWNERSHIP: FounderDashboard lazy route, engineeringService and canonical Headquarters release desk.
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * CHANGELOG: 1.4.0-SOURCE-OBSERVATION-ONLY removes fabricated release metrics; source observations are required.
+ * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Tenant context remains source-scoped; no credentials or provider secrets are rendered.
+ * TENANT BOUNDARY: Existing authenticated tenant context is preserved; no cross-tenant reads are introduced.
+ * AUTHORITY BOUNDARY: This legacy client cannot authorize release, deployment, rollback or CI claims.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ WILSY OS - SOVEREIGN ENGINEERING SUITE [V1.3.0-FINAL]                                                                                  ║
  * ║ [CI/CD | REPOSITORIES | TESTING | ARTIFACTS | DEPLOYMENTS | DOCUMENTATION | LIVE TELEMETRY | PAGINATION]                               ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ VERSION: 1.3.0-FINAL | PRODUCTION READY | TRILLION-DOLLAR VISION                                                                       ║
+ * ║ VERSION: 1.4.0-SOURCE-OBSERVATION-ONLY | SOURCE-OWNED RELEASE TRUTH                                                                     ║
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/EngineeringDashboard.jsx                       ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ 👥 COLLABORATION & SOVEREIGN SIGN-OFF:                                                                                                 ║
  * ║ • Wilson Khanyezi (Founder/CEO) – Mandated unified engineering dashboard with cryptographic audit and pagination.                        ║
- * ║ • AI Engineering (Gemini) – RECTIFIED: Patched malformed pipeline name table cells to lock down deterministic compilation profiles.   ║
+ * ║ • AI Engineering – Removed fabricated release metrics; values now require an admitted source observation.                              ║
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
@@ -80,7 +92,7 @@ const EngineeringDashboard = () => {
   const [artifacts, setArtifacts] = useState({ items: [], total: 0, hasMore: false });
   const [deployments, setDeployments] = useState({ items: [], total: 0, hasMore: false });
   const [documentation, setDocumentation] = useState({ items: [], total: 0, hasMore: false });
-  const [metrics, setMetrics] = useState({ pipelineSuccessRate: 94, avgDeployTime: 12, testCoverage: 87 });
+  const [metrics, setMetrics] = useState(null);
 
   // Modal state
   const [showModal, setShowModal] = useState(false);
@@ -100,7 +112,10 @@ const EngineeringDashboard = () => {
    * @returns {Promise<void>}
    */
   const fetchMetrics = useCallback(async () => {
-    setMetrics({ pipelineSuccessRate: 94, avgDeployTime: 12, testCoverage: 87 });
+    // This legacy surface has no canonical EOS metrics adapter. Never show
+    // constants as deployment, CI or test evidence; the release desk owns
+    // source-backed observations when an admitted provider is available.
+    setMetrics(null);
   }, []);
 
   /**
@@ -549,15 +564,15 @@ const renderContent = () => {
       <div className="grid grid-cols-3 gap-4 mb-6 font-mono border-b border-gray-900 pb-6">
         <div className="bg-black border border-gray-900 p-4">
           <div className="text-[10px] text-gray-500 uppercase tracking-widest">PIPELINE SUCCESS RATE</div>
-          <div className="text-lg font-black text-green-400 mt-1">{metrics.pipelineSuccessRate}%</div>
+          <div className="text-sm font-semibold text-amber-300 mt-1" role="status">Unavailable — source observation required</div>
         </div>
         <div className="bg-black border border-gray-900 p-4">
           <div className="text-[10px] text-gray-500 uppercase tracking-widest">AVG DEPLOY TIME (MIN)</div>
-          <div className="text-lg font-black text-[#D4AF37] mt-1">{metrics.avgDeployTime}</div>
+          <div className="text-sm font-semibold text-amber-300 mt-1" role="status">Unavailable — source observation required</div>
         </div>
         <div className="bg-black border border-gray-900 p-4">
           <div className="text-[10px] text-gray-500 uppercase tracking-widest">TEST COVERAGE</div>
-          <div className="text-lg font-black text-white mt-1">{metrics.testCoverage}%</div>
+          <div className="text-sm font-semibold text-amber-300 mt-1" role="status">Unavailable — source observation required</div>
         </div>
       </div>
 
@@ -638,3 +653,13 @@ const renderContent = () => {
 };
 
 export default EngineeringDashboard;
+
+/*
+ * ARTIFACT: EngineeringDashboard.jsx
+ * VERSION: 1.4.0-SOURCE-OBSERVATION-ONLY
+ * AUTHORITY BOUNDARY: Legacy UI cannot authorize release, deployment or CI truth.
+ * TENANT POSTURE: Existing tenant context and service calls remain unchanged.
+ * FAIL-CLOSED POSTURE: Metrics without a canonical observation are unavailable.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
