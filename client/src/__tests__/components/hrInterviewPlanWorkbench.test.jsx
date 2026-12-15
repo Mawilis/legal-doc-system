@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 interview assessment standards task-first React acceptance
- * VERSION: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT
- * CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT updates stale exact-status assertions for the verified amber blocked handoff without relaxing distinct-principal decision checks.
+ * VERSION: v1.6.0-INTERVIEW-PREPARATION-UX-CERT
+ * CHANGELOG: v1.6.0-INTERVIEW-PREPARATION-UX-CERT verifies compact competency rows, sticky draft save visibility, human role/department labels, amber outstanding state and exact weight preservation.
+ * HISTORICAL CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT updates stale exact-status assertions for the verified amber blocked handoff without relaxing distinct-principal decision checks.
  * CHANGELOG: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT certifies the successful EOS-approved decision produces explicit green booking-ready guidance instead of legacy generic status copy.
  * HISTORICAL CHANGELOG: v1.5.0-HR20-PENDING-APPROVAL-ACTION-CERT checks submitted maker handoff, checker-specific review action, pending status and no implicit approval; displayed completion state is never mistaken for permission.
  * HISTORICAL CHANGELOG: v1.4.0-HR20-NO-GOLD-TYPOGRAPHY-CERT blocks regression of gold/amber palette, giant uppercase helper-copy, and repetitive training text in governed interview standards; enforced in the HR19 client CI suite.
@@ -26,7 +27,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {render,screen,fireEvent,waitFor} from '@testing-library/react';
-import HrInterviewPlanWorkbench from '../../components/hr/HrInterviewPlanWorkbench.jsx';
+import HrInterviewPlanWorkbench,{formatInterviewRoleLabel} from '../../components/hr/HrInterviewPlanWorkbench.jsx';
 import * as service from '../../services/hrService.js';
 
 vi.mock('../../services/hrService.js',()=>({
@@ -125,6 +126,34 @@ describe('HR19 role-specific assessment standards workbench',()=>{
     expect(screen.getByRole('button',{name:'Submit for approval'})).toBeDisabled();
     expect(screen.getByText(/Review role questions, scoring anchors and source evidence/)).toBeInTheDocument();
     expect(screen.getByText(/Review role questions, scoring anchors and source evidence/).closest('details')).not.toHaveAttribute('open');
+  });
+
+  it('keeps preparation compact, source-readable and actionable above the rubric',async()=>{
+    mount();
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{
+      target:{value:'REQ-A'},
+    });
+    await screen.findByText('Role assessment plans · 0');
+    fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
+    expect(screen.getByRole('button',{name:'Save interview plan draft'})).toBeVisible();
+    expect(screen.getByLabelText('Interview plan draft action')).toHaveTextContent('Unsaved draft · Total weight: 100%');
+    expect(screen.getAllByText('Question ready')).toHaveLength(4);
+    expect(screen.getAllByText(/Role competence|Problem solving|Communication|Professional conduct/).length).toBeGreaterThanOrEqual(4);
+    expect(screen.queryByText('Action required · Interview assessment plan missing')).not.toBeInTheDocument();
+  });
+
+  it('uses the verified department name while keeping the requisition reference secondary',async()=>{
+    expect(formatInterviewRoleLabel({title:'Senior Architect',department:'DEPT-1'}, {'DEPT-1':'Engineering'}))
+      .toBe('Senior Architect · Engineering');
+    render(<HrInterviewPlanWorkbench tenantId={tenant} scopeKey="tenant:manager-A"
+      principalId="manager-A" capacity="tenant_hr_manager"
+      approvedRoles={[{...role,department:'DEPT-1'}]} departmentNames={{'DEPT-1':'Engineering'}}/>);
+    fireEvent.change(screen.getByLabelText('Approved role for interview standards'),{target:{value:'REQ-A'}});
+    await screen.findByText('Role assessment plans · 0');
+    fireEvent.click(screen.getByRole('button',{name:'Prepare assessment plan'}));
+    expect(screen.getByRole('option',{name:'Senior Architect · Engineering'})).toBeInTheDocument();
+    expect(screen.getByLabelText('Approved role source')).toHaveTextContent('Senior Architect · Engineering');
+    expect(screen.getByText('Source requisition reference')).toBeInTheDocument();
   });
 
   it('offers three job-specific editable reasons plus Other without preselecting justification',async()=>{
@@ -230,7 +259,7 @@ describe('HR19 role-specific assessment standards workbench',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPlanWorkbench.test.jsx
- * VERSION: v1.5.2-PENDING-INDEPENDENT-APPROVAL-UX-CERT
+ * VERSION: v1.6.0-INTERVIEW-PREPARATION-UX-CERT
  * AUTHORITY BOUNDARY: Maker/checker tasks remain distinct, source verified.
  * TENANT POSTURE: Exact role/tenant and no synthetic applicant state.
  * FAIL-CLOSED POSTURE: Denied plan source does not render successful command.

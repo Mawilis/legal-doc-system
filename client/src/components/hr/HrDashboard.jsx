@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY keeps the authorized applicant queue visible while standards preparation is expanded and passes verified department names to the standards workbench without changing source-gated queue actions.
  * CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING prepares or reuses the server amendment before a historical PDF upload, preventing random unregistered evidence coordinates from reaching custody.
  * CHANGELOG: v4.74.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION adds compact, source-bound historical recruitment evidence preparation, branded preview and encrypted custody submission without reopening candidate lifecycle state.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -25,9 +26,10 @@
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
  * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
  * CHANGELOG: v4.73.5-GOVERNED-BRANDED-SCREENING-PDF loads protected candidate/reviewer identity and authenticated tenant branding before composing the reviewer-authored assessment; removes hardcoded platform identity and principal-ID presentation while preserving local preview and EOS custody.
- * VERSION: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING
+ * VERSION: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING executes readiness hooks before authentication and loading returns.
+ * CHANGELOG: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY keeps the authorized applicant queue visible while standards preparation is expanded and passes verified department names to the standards workbench without changing source-gated queue actions.
+ * HISTORICAL CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
  * HISTORICAL CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
@@ -3447,7 +3449,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   // Independent emerging-canonical organization registry. The verified
   // employee distribution above never substitutes for approved departments.
   useEffect(() => {
-    if (!tenantScopeKey || (activeTab !== 'jobOpenings' && (activeTab !== 'employees' || workforceView !== 'organization'))) return undefined;
+    // Interview standards render approved requisition departments by name. The
+    // same exact-tenant registry read is therefore required in Hiring; it is a
+    // label projection only and never grants organization or interview authority.
+    if (!tenantScopeKey || (!['jobOpenings','candidates'].includes(activeTab)
+      && (activeTab !== 'employees' || workforceView !== 'organization'))) return undefined;
     const scope = tenantScopeKey;
     const seq = ++workforceStructureSequenceRef.current;
     setWorkforceStructure(null);
@@ -5447,6 +5453,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   const hiringApprovedRoles = hiringHasApprovedRequisition
     ? datasets.jobOpenings.items.filter(item=>item.status==='APPROVED'
       && typeof item.id==='string' && item.id.length>0) : [];
+  const hiringDepartmentNames = workforceStructureStatus==='VERIFIED'
+    && workforceStructure?.tenant_id===tenantId
+    ? Object.fromEntries(workforceStructure.items
+      .filter(item=>item.kind==='DEPARTMENT'&&item.record_id&&item.name)
+      .map(item=>[item.record_id,item.name])) : {};
   const hiringLoadedCandidates = hiringCandidatesVerified ? datasets.candidates.items : [];
   const [interviewReadiness,setInterviewReadiness]=useState({key:'',rows:{}});
   const [interviewReadEpoch,setInterviewReadEpoch]=useState(0);
@@ -6797,6 +6808,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <HrInterviewPlanWorkbench tenantId={tenantId} scopeKey={tenantScopeKey}
                   principalId={principalId} capacity={currentCapacity}
                   approvedRoles={hiringApprovedRoles}
+                  departmentNames={hiringDepartmentNames}
                   onEditorActiveChange={setInterviewEditorActive} onPlansChanged={()=>setInterviewReadEpoch(v=>v+1)}
                   focusedRequisitionId={hiringSchedulerCandidate?.scopeKey===tenantScopeKey
                     ? hiringLoadedCandidates.find(row=>row.candidate_id===hiringSchedulerCandidate.candidateId
@@ -6868,8 +6880,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   />
                 </section>;
               })()}
-            {!interviewEditorActive && (!hiringSchedulerCandidate || hiringSchedulerCandidate.scopeKey!==tenantScopeKey) &&
-              isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div style={{padding:'9px 13px',display:'grid',gap:7}}>
+            {(!hiringSchedulerCandidate || hiringSchedulerCandidate.scopeKey!==tenantScopeKey) &&
+              isVerifiedReadState(shownState) && !shownState?.revalidating && shownDataset.total > 0 && <div data-testid="interview-actionable-queue" style={{padding:'9px 13px',display:'grid',gap:7}}>
               <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
                 <strong style={{fontSize:13,color:'#173451',WebkitTextFillColor:'#173451'}}>Applicant queue</strong>
                 <span role="status" style={{fontSize:12,color:'#405a76',WebkitTextFillColor:'#405a76'}}>{hiringVisibleCandidates.length} shown{shownDataset.hasMore?' · More applicants available':''}</span>
@@ -8599,7 +8611,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING
+ * VERSION: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
