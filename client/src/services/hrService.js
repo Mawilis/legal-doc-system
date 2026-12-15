@@ -1042,6 +1042,35 @@ export const revokeHiringCalendarConnection = async (
   return row;
 };
 
+// Queue an organizer-only event; a receipt is not provider verification.
+export const queueHiringInterviewCalendarEvent = async (candidateId, interview, connection, tenantId, principalId) => {
+  const tenant = requireTenantScope(tenantId);
+  const id = interview?.interview_id;
+  const rev = interview?.revision;
+  if (!candidateId || !/^IVS-[A-F0-9]{32}$/.test(id || '') ||
+      interview.status !== 'SCHEDULED' || !Number.isSafeInteger(rev) || rev < 1 ||
+      !interview.booking?.panel_principal_ids?.includes(principalId) ||
+      connection?.tenant_id !== tenant || connection?.principal_id !== principalId ||
+      connection.status !== 'ACTIVE' || !/^CCN-[A-F0-9]{32}$/.test(connection.connection_id || '') ||
+      !Number.isSafeInteger(connection.revision) || connection.revision < 1) {
+    throw createHrTransportError('HR_CALENDAR_QUEUE_SOURCE_INVALID', 422);
+  }
+  const key = ['calendar-create', id, rev, connection.connection_id, connection.revision].join(':');
+  const response = await api.post(
+    '/hr/hiring/candidates/'+encodeURIComponent(candidateId)+'/interviews/'+encodeURIComponent(id)+'/calendar-events',
+    {expected_interview_revision:rev, connection_id:connection.connection_id, connection_revision:connection.revision},
+    {headers:{'X-Tenant-ID':tenant,'Idempotency-Key':key}},
+  );
+  const row = response?.data;
+  if (!row || row.tenant_id !== tenant || row.interview_id !== id || row.interview_revision !== rev ||
+      row.connection_id !== connection.connection_id || row.connection_revision !== connection.revision ||
+      row.provider !== connection.provider || !/^CJ-[A-F0-9]{32}$/.test(row.job_id || '') ||
+      !['QUEUED','IN_FLIGHT','PROVIDER_VERIFIED','UNCERTAIN'].includes(row.status)) {
+    throw createHrTransportError('HR_CALENDAR_QUEUE_RECEIPT_INVALID',502);
+  }
+  return row;
+};
+
 export const getHiringInterviewCalendarEvents = async (candidateId, interviewId, tenantId) => {
   const tenant = requireTenantScope(tenantId);
   if (!/^IVS-[A-F0-9]{32}$/.test(interviewId || '') || !candidateId) {

@@ -1,14 +1,15 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
+ * VERSION: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY
  * AUTHORITY: Wilsy OS Core Governance
+ * CHANGELOG: Restore assigned-interviewer connection discovery and governed event queue action; retain independent readback.
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
  * CERTIFICATION OR UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY prevents an earlier verified event from hiding a newer or coexisting reconciliation/error state: red exception has precedence over green verified.
- * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY differentiates verified calendar events (green), missing/pending provider evidence (amber) and source errors/uncertain events (red) without equating any event with candidate invitation or RSVP.
- * CHANGELOG: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
+ * CHANGELOG: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY prevents an earlier verified event from hiding a newer or coexisting reconciliation/error state: red exception has precedence over green verified.
+ * CHANGELOG: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY differentiates verified calendar events (green), missing/pending provider evidence (amber) and source errors/uncertain events (red) without equating any event with candidate invitation or RSVP.
+ * CHANGELOG: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
  * HISTORICAL CHANGELOG: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST creates bounded, accessible exact-source calendar event readback and retry.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No credentials, event URLs, emails, candidate PII or invitation claims.
@@ -17,7 +18,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial authority.
  */
 import React, {useCallback,useEffect,useRef,useState} from 'react';
-import {getHiringInterviewCalendarEvents} from '../../services/hrService';
+import {getHiringInterviewCalendarEvents,listHiringCalendarConnections,queueHiringInterviewCalendarEvent} from '../../services/hrService';
+import HrCalendarConnectionEnrollment from './HrCalendarConnectionEnrollment.jsx';
 
 const palette = {
   QUEUED:{bg:'#ede9fe',ink:'#5b21b6',label:'Awaiting provider sync'},
@@ -25,9 +27,26 @@ const palette = {
   PROVIDER_VERIFIED:{bg:'#dcfce7',ink:'#166534',label:'Calendar event verified'},
   UNCERTAIN:{bg:'#fee2e2',ink:'#991b1b',label:'Provider reconciliation required'},
 };
-export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey,interview}) {
+export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey,interview,principalId}) {
   const [state,setState]=useState({status:'PENDING',items:[],hasMore:false});
   const fence=useRef(0);
+  const [connections,setConnections]=useState({status:'PENDING',items:[]});
+  const [command,setCommand]=useState({busy:false,message:''});
+  const [showEnrollment,setShowEnrollment]=useState(false);
+  const commandLock=useRef(false);
+  const assigned=Boolean(principalId && interview?.booking?.panel_principal_ids?.includes(principalId));
+  const canQueue=assigned && interview?.status==='SCHEDULED';
+  const readConnections=useCallback(async()=>{
+    const generation=fence.current;
+    setConnections({status:'PENDING',items:[]});
+    try {
+      const page=await listHiringCalendarConnections(tenantId,principalId);
+      if(generation===fence.current) setConnections({status:'VERIFIED',items:page.items.filter(x=>x.status==='ACTIVE')});
+    } catch(error) {
+      if(generation===fence.current) setConnections({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[]});
+    }
+  },[tenantId,principalId]);
+
   const interviewId=interview?.interview_id;
   const revision=interview?.revision;
   const read=useCallback(async () => {
@@ -49,11 +68,30 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   useEffect(()=>{
     if(tenantId&&candidateId&&scopeKey&&/^IVS-[A-F0-9]{32}$/.test(interviewId||'')) {
       read();
+      if(canQueue) readConnections();
     }
     return ()=>{fence.current+=1;};
-  },[read,tenantId,candidateId,scopeKey,interviewId]);
+  },[read,tenantId,candidateId,scopeKey,interviewId,canQueue,readConnections]);
+  const queue=async connection=>{
+    if(commandLock.current||!canQueue||state.status!=='VERIFIED'||state.items.length||state.hasMore||connections.status!=='VERIFIED')return;
+    commandLock.current=true;
+    const generation=fence.current;
+    setCommand({busy:true,message:''});
+    try{
+      await queueHiringInterviewCalendarEvent(candidateId,interview,connection,tenantId,principalId);
+      if(generation===fence.current){
+        setCommand({busy:false,message:'EOS acknowledged the event request. Provider execution and readback remain separate.'});
+        await read();
+      }
+    }catch(error){
+      if(generation===fence.current){
+        setCommand({busy:false,message:'Calendar request not confirmed. Refresh custody before retrying; the same request key is retained.'});
+        await read();
+      }
+    }finally{commandLock.current=false;}
+  };
   const providerVerified=state.status==='VERIFIED'
-    && state.items.some(item=>item.status==='PROVIDER_VERIFIED');
+    && state.items.some(item=>item.status==='PROVIDER_VERIFIED' && item.interview_revision===revision);
   const calendarException=['DENIED','UNAVAILABLE','STALE'].includes(state.status)
     || state.items.some(item=>item.status==='UNCERTAIN');
   const calendarTone=calendarException
@@ -102,13 +140,25 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     })}
     {state.status==='VERIFIED' && state.hasMore &&
       <p style={{fontSize:12,color:'#475569'}}>More historical calendar jobs exist; this view shows the latest 20.</p>}
+
+    {canQueue && <div style={{display:'grid',gap:8}}>
+      {connections.status==='VERIFIED' && connections.items.length===0 && <p role="status">No active calendar connection for the assigned interviewer.</p>}
+      {['DENIED','UNAVAILABLE'].includes(connections.status) && <p role="alert">Calendar connection source unavailable or denied. No event can be queued.</p>}
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        <button type="button" onClick={()=>setShowEnrollment(x=>!x)}>{showEnrollment?'Close calendar connections':'Manage calendar connections'}</button>
+        <button type="button" onClick={readConnections} disabled={connections.status==='PENDING'||command.busy}>Refresh connections</button>
+        {state.status==='VERIFIED' && !state.items.length && !state.hasMore && connections.status==='VERIFIED' && connections.items.map(connection=><button type="button" key={connection.connection_id} disabled={command.busy} onClick={()=>queue(connection)}>Synchronize with {connection.provider==='GOOGLE'?'Google Calendar':'Microsoft Outlook'}</button>)}
+      </div>
+      {showEnrollment && <HrCalendarConnectionEnrollment tenantId={tenantId} principalId={principalId}/>}
+      {command.message && <p role="status">{command.message}</p>}
+    </div>}
     <small style={{fontSize:12,color:'#51647d'}}>
       Provider event verification does not establish candidate invitation delivery, RSVP or attendance.
     </small>
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
+ * VERSION: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.

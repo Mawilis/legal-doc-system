@@ -1431,7 +1431,7 @@ export default function HrInterviewOperationsWorkspace({
               </summary>
               <HrInterviewCalendarStatus key={'calendar:'+record.interview_id+':'+record.revision}
                 tenantId={tenantId} candidateId={candidateId} scopeKey={scopeKey}
-                interview={record}/>
+                principalId={principalId} interview={record}/>
             </details>}
           {record.booking?.panel_principal_ids?.includes(principalId)
             && ['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(record.status) &&
