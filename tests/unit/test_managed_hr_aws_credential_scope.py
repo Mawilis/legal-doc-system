@@ -1,5 +1,5 @@
 """TITLE: WILSY managed-HR AWS credential scope regression certificate.
-VERSION: v1.0.0-MANAGED-AWS-CREDENTIAL-SCOPE
+VERSION: v1.1.0-AUTHORITY-SOURCE-SEPARATION
 AUTHORITY: WILSY OS Core Governance; launcher and isolated provider boundaries.
 EPITOME: Proves the restored-HR launcher preserves legitimate AWS discovery for
          login, STS, MFA/KMS and CIPC while the local evidence provider remains
@@ -7,7 +7,9 @@ EPITOME: Proves the restored-HR launcher preserves legitimate AWS discovery for
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_managed_hr_aws_credential_scope.py
 COLLABORATION / OWNERSHIP: scripts/start-dev-stack.sh, scripts/start-eos-local-mfa.sh, isolated evidence provider.
 CERTIFICATION / UPDATE DATE: 2026-12-15
-CHANGELOG: v1.0.0-MANAGED-AWS-CREDENTIAL-SCOPE certifies no pre-authentication
+CHANGELOG: v1.1.0-AUTHORITY-SOURCE-SEPARATION proves the restored practice
+    database is provider-only and cannot replace the governed EOS authentication
+    source; v1.0.0-MANAGED-AWS-CREDENTIAL-SCOPE certifies no pre-authentication
     AWS config masking, consistent profiles, isolated local custody admission,
     exact Mongo binding and fail-closed identity boundaries.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -50,7 +52,8 @@ def _provider_env(root: Path) -> dict[str, str]:
         "AWS_PROFILE": "wilsy-eos-mfa-local",
         "AWS_SHARED_CREDENTIALS_FILE": "/authorized/aws/credentials",
         "AWS_CONFIG_FILE": "/authorized/aws/config",
-        "MONGODB_URI": f"mongodb://127.0.0.1:27021/{DATABASE}?replicaSet=wilsyVendorCertRS",
+        "MONGODB_URI": "mongodb+srv://authorized.example/wilsy",
+        "WILSY_HR_CANDIDATE_EVIDENCE_MONGODB_URI": f"mongodb://127.0.0.1:27021/{DATABASE}?replicaSet=wilsyVendorCertRS",
         "WILSY_HR_CANDIDATE_EVIDENCE_DATABASE": DATABASE,
         "WILSY_HR_CANDIDATE_EVIDENCE_TENANT": TENANT,
         "WILSY_HR_CANDIDATE_EVIDENCE_ROOT": str(root),
@@ -64,7 +67,8 @@ def test_root_launcher_does_not_hide_aws_configuration_before_login():
     assert "export AWS_CONFIG_FILE=/dev/null" not in START
     assert "WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS=DENIED" in START
     assert "&directConnection=true&authSource=admin" in START
-    assert "WILSY_LOCAL_MONGO_TRUSTED_DURABLE=1" in START
+    assert "WILSY_HR_CANDIDATE_EVIDENCE_MONGODB_URI" in START
+    assert "export MONGODB_URI=\"mongodb://127.0.0.1:27021" not in START
     assert START.index("aws login --profile") < START.index("Starting EOS through")
 
 
@@ -77,7 +81,7 @@ def test_mfa_launcher_preserves_aws_context_and_rejects_hidden_managed_config():
     assert 'aws sts get-caller-identity --query Arn' in MFA
     assert 'global_principal_mfa_kms_probe' in MFA
     assert 'CIPC_EVIDENCE_ROLE_MISMATCH' in MFA
-    assert 'WILSY_LOCAL_MONGO_TRUSTED_DURABLE' in MFA
+    assert 'MONGODB_URI remains the sole database connection authority' in MFA
 
 
 def test_isolated_provider_accepts_legitimate_aws_config_without_using_cloud_storage(tmp_path: Path):
@@ -88,6 +92,15 @@ def test_isolated_provider_accepts_legitimate_aws_config_without_using_cloud_sto
     assert provider.provider_id == PROVIDER_ID
 
 
+def test_isolated_provider_uses_practice_uri_without_replacing_eos_auth_source(tmp_path: Path):
+    environment = _provider_env(tmp_path / "custody")
+    provider = IsolatedCandidateEvidenceStorage.from_environment(
+        database_name=DATABASE, environ=environment,
+    )
+    assert provider.database_name == DATABASE
+    assert environment["MONGODB_URI"].endswith("/wilsy")
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -95,7 +108,7 @@ def test_isolated_provider_accepts_legitimate_aws_config_without_using_cloud_sto
         {"WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS": "AWS_S3"},
         {"AWS_ACCESS_KEY_ID": "must-not-be-used"},
         {"WILSY_ENV": "production"},
-        {"MONGODB_URI": "mongodb://127.0.0.1:27021/other?replicaSet=wilsyVendorCertRS"},
+        {"WILSY_HR_CANDIDATE_EVIDENCE_MONGODB_URI": "mongodb://127.0.0.1:27021/other?replicaSet=wilsyVendorCertRS"},
     ],
 )
 def test_isolated_provider_denies_cloud_fallback_or_scope_drift(tmp_path: Path, change: dict[str, str]):
@@ -115,9 +128,9 @@ def test_canonical_dual_startup_remains_one_launcher_path():
 
 
 # ARTIFACT: test_managed_hr_aws_credential_scope.py
-# VERSION: v1.0.0-MANAGED-AWS-CREDENTIAL-SCOPE
+# VERSION: v1.1.0-AUTHORITY-SOURCE-SEPARATION
 # AUTHORITY BOUNDARY: Static launcher and synthetic provider contract only.
 # TENANT POSTURE: Exact synthetic database and tenant; no external data.
-# FAIL-CLOSED POSTURE: Hidden AWS configuration, cloud fallback and scope drift fail tests.
+# FAIL-CLOSED POSTURE: Hidden AWS configuration, authority-source replacement, cloud fallback and scope drift fail tests.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no financial action.
 # END OF WILSY OS SOVEREIGN ARTIFACT

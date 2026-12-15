@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and historical recruitment evidence transport.
-VERSION: v1.3.2-HISTORICAL-EVIDENCE-FAIL-CLOSED-INSPECTION
+VERSION: v1.3.3-AUTHORITY-SOURCE-SEPARATION
 AUTHORITY: Python EOS tenant IAM, evidence custody registries, and verified S3 provider adapter.
 EPITOME: Streams tenant-scoped candidate and offer evidence, verifies provider
          bytes, and records immutable custody without making evidence itself
@@ -8,6 +8,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ca
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api; consumed by authenticated candidate and offer workflows.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
+  v1.3.3-AUTHORITY-SOURCE-SEPARATION — Resolves the isolated provider against
+    its explicitly admitted practice database while candidate authentication,
+    tenant membership and lifecycle records remain on the canonical EOS source.
   v1.3.2-HISTORICAL-EVIDENCE-FAIL-CLOSED-INSPECTION — Converts unexpected
     provider-inspection and metadata-construction fractures into bounded,
     structured custody errors instead of generic kernel failures.
@@ -204,7 +207,9 @@ def ensure_candidate_evidence_upload_indexes() -> None:
         IsolatedCandidateEvidenceStorage,
     )
     try:
-        provider = IsolatedCandidateEvidenceStorage.from_environment(database_name=database.name)
+        provider = IsolatedCandidateEvidenceStorage.from_environment(
+            database_name=os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_DATABASE", database.name),
+        )
         _isolated_provider_readiness = provider.preflight()
     except (CandidateEvidenceProviderError, OSError, ValueError) as error:
         _isolated_provider_readiness = None
@@ -251,7 +256,9 @@ def _storage() -> Any:
         from tools.eos.engineering.isolated_candidate_evidence_storage import IsolatedCandidateEvidenceStorage
         _, database = _database()
         try:
-            return IsolatedCandidateEvidenceStorage.from_environment(database_name=database.name)
+            return IsolatedCandidateEvidenceStorage.from_environment(
+                database_name=os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_DATABASE", database.name),
+            )
         except (CandidateEvidenceProviderError, OSError, ValueError) as error:
             raise HTTPException(503, "CANDIDATE_EVIDENCE_ISOLATED_PROVIDER_DENIED") from error
     bucket = os.getenv("WILSY_HR_CANDIDATE_EVIDENCE_S3_BUCKET", "").strip()
@@ -813,7 +820,7 @@ __all__ = ["router", "upload_candidate_evidence", "read_candidate_evidence", "re
 
 
 # ARTIFACT: candidate_evidence_upload_router.py
-# VERSION: v1.3.2-HISTORICAL-EVIDENCE-FAIL-CLOSED-INSPECTION
+# VERSION: v1.3.3-AUTHORITY-SOURCE-SEPARATION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM, custody and historical evidence workflow only; candidate evidence is not identity proof or accepted employment.
 # TENANT POSTURE: Candidate, offer, evidence, attempt and provider scopes are exact-tenant bound; employer alternates apply only to canonical WILSY.
 # FAIL-CLOSED POSTURE: Missing authorization, provider configuration, verified bytes, transaction or custody evidence never reports successful registration.

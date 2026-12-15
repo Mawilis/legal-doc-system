@@ -1,11 +1,12 @@
 """TITLE: Persistent isolated candidate evidence custody adapter.
-VERSION: v1.2.0-MANAGED-AWS-CREDENTIAL-SCOPE
+VERSION: v1.3.0-AUTHORITY-SOURCE-SEPARATION
 AUTHORITY: Explicit Engineering synthetic runtime capability; EOS owns custody and IAM.
 EPITOME: Preserve authenticated synthetic document bytes across process restarts without AWS credentials or plaintext temporary files.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/isolated_candidate_evidence_storage.py
 COLLABORATION / OWNERSHIP: Candidate evidence router, upload orchestrator and reconciler; Engineering browser runner.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.2.0-MANAGED-AWS-CREDENTIAL-SCOPE separates local evidence-provider admission from AWS authentication: the provider requires an explicit cloud-access-denied marker and never hides the AWS CLI configuration used by the authorized MFA/KMS/CIPC launcher.
+CHANGELOG: v1.3.0-AUTHORITY-SOURCE-SEPARATION keeps the restored practice Mongo binding in a dedicated provider environment variable while EOS authentication remains on its governed canonical database; the provider never selects or reads the authentication source.
+HISTORICAL CHANGELOG: v1.2.0-MANAGED-AWS-CREDENTIAL-SCOPE separates local evidence-provider admission from AWS authentication: the provider requires an explicit cloud-access-denied marker and never hides the AWS CLI configuration used by the authorized MFA/KMS/CIPC launcher.
 CHANGELOG: v1.1.0-MANAGED-READINESS-PREFLIGHT adds a non-business encrypted write/read custody probe so managed HR cannot report READY before key, scope and storage admission are proven.
 HISTORICAL CHANGELOG: v1.0.0-ENCRYPTED-PRACTICE-CUSTODY adds AES-256-GCM chunk and manifest custody, exclusive writes, durable keys, independent digest verification and exact synthetic admission.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -142,7 +143,14 @@ class IsolatedCandidateEvidenceStorage:
         prohibited from cloud storage and never performs an AWS call.
         """
         env = os.environ if environ is None else environ
-        mongo = urlsplit(env.get("MONGODB_URI", ""))
+        # Managed startup may run EOS against the governed Founder/tenant
+        # source while the isolated provider proves custody against the
+        # separately admitted restored practice Mongo instance. Never fall
+        # back from an explicit provider URI to the EOS authority source.
+        mongo_uri = env.get("WILSY_HR_CANDIDATE_EVIDENCE_MONGODB_URI", "")
+        if not mongo_uri:
+            mongo_uri = env.get("MONGODB_URI", "")
+        mongo = urlsplit(mongo_uri)
         expected = env.get("WILSY_HR_CANDIDATE_EVIDENCE_DATABASE", "")
         if not (
             env.get("WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER") == PROVIDER_ID
@@ -433,7 +441,7 @@ class IsolatedCandidateEvidenceStorage:
         return evidence
 
 # ARTIFACT: isolated_candidate_evidence_storage.py
-# VERSION: v1.2.0-MANAGED-AWS-CREDENTIAL-SCOPE
+# VERSION: v1.3.0-AUTHORITY-SOURCE-SEPARATION
 # AUTHORITY BOUNDARY: Provider capability only; canonical EOS IAM and custody remain mandatory.
 # TENANT POSTURE: Exact explicitly admitted synthetic tenant and database.
 # FAIL-CLOSED POSTURE: Missing key, scope, completion, digest or ciphertext denies success; no production fallback.
