@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.7.0-BRANDED-SCREENING-REPORT-CUSTODY
+ * VERSION: v1.8.0-SOURCE-BACKED-RELEASE-DESK
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
  *   tenant, while source-owned delivery stays accessible and readable.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Canonical L8-8M EOS/Playwright browser fixture,
  *   Headquarters Engineering view and tenant authorization.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.7.0-BRANDED-SCREENING-REPORT-CUSTODY executes authenticated branded screening-report generation, EOS custody registration, digest-verified PDF readback and retained View evidence through the managed provider.
+ * CHANGELOG: v1.8.0-SOURCE-BACKED-RELEASE-DESK updates release-state assertions to the source-readback-required wording used by the canonical Headquarters release desk.
+ * HISTORICAL CHANGELOG: v1.7.0-BRANDED-SCREENING-REPORT-CUSTODY executes authenticated branded screening-report generation, EOS custody registration, digest-verified PDF readback and retained View evidence through the managed provider.
  * CHANGELOG: v1.6.0-EMPLOYEE-AND-ENCRYPTED-HR-BROWSER-CERT verifies authenticated department ownership, independent purpose, named settings, canonical task navigation, refreshable filters, semantic foreground contrast, focus and compact control sizing without source mutations.
  * CHANGELOG: v1.6.0-EMPLOYEE-AND-ENCRYPTED-HR-BROWSER-CERT executes employee tasks and real encrypted HR custody, stage readback, theme geometry, spacing, failure, progress and verified status.
  * HISTORICAL CHANGELOG: v1.4.0-COMPACT-CANVAS-CONTRAST-CERT measures both visible workspace and assigned-work headings instead of the intentionally removed static paragraph; checks absence of nested framing.
@@ -102,16 +103,16 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(desk.getByRole('button',{name:'Assigned work'})).toHaveAttribute('aria-pressed','true');
       await expect(desk.getByRole('button',{name:'Git & verification'})).toHaveCount(0);
       await expect(desk.getByRole('button',{name:'Practice environments'})).toHaveCount(0);
-      await expect(desk.getByText('Live release evidence not verified here')).toBeHidden();
+      await expect(desk.getByText('Release evidence requires source readback')).toBeHidden();
       await desk.getByRole('button',{name:'Projects, Git & incidents'}).click();
       await expect(desk.getByRole('heading',{name:'Engineering delivery & knowledge'})).toBeVisible();
       await expect(desk.getByRole('heading',{name:"Today's assigned Engineering work"})).toHaveCount(0);
       await desk.getByRole('button',{name:'Release & recovery'}).click();
-      await expect(desk.getByText('Live release evidence not verified here')).toBeVisible();
+      await expect(desk.getByText('Release evidence requires source readback')).toBeVisible();
       await expect(page).toHaveURL(/engineeringView=release/);
       await page.reload();
       await expect(desk.getByRole('button',{name:'Release & recovery'})).toHaveAttribute('aria-pressed','true');
-      await expect(desk.getByText('Live release evidence not verified here')).toBeVisible();
+      await expect(desk.getByText('Release evidence requires source readback')).toBeVisible();
       await page.goto('/headquarters?section=engineering&engineeringView=practice');
       await expect(desk.getByRole('button',{name:'Assigned work'})).toHaveAttribute('aria-pressed','true');
       await expect(desk.getByRole('heading',{name:"Today's assigned Engineering work"})).toBeVisible();
@@ -459,7 +460,7 @@ for (const [index,scenario] of [{width:1440,mode:'day'},{width:390,mode:'day'},{
 }
 
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.7.0-BRANDED-SCREENING-REPORT-CUSTODY
+// VERSION: v1.8.0-SOURCE-BACKED-RELEASE-DESK
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails
