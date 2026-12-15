@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.14.0-SOURCE-BACKED-RELEASE-DESK
+VERSION: v1.15.0-DYNAMIC-INTERVIEW-APP-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
-CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.14.0-SOURCE-BACKED-RELEASE-DESK tracks the canonical release desk readback wording in the disposable browser source contract.
+CERTIFICATION / UPDATE DATE: 2026-12-16.
+CHANGELOG: v1.15.0-DYNAMIC-INTERVIEW-APP-CONTRACT verifies the browser runner's allowlisted dynamic EOS app selection, including the disposable candidate activation fixture used by interview certification.
+HISTORICAL CHANGELOG: v1.14.0-SOURCE-BACKED-RELEASE-DESK tracked the canonical release desk readback wording in the disposable browser source contract.
 HISTORICAL CHANGELOG: v1.13.1-FOCUSED-BROWSER-SOVEREIGN-CONTRACT restores all required sovereign boundary metadata without modifying any assertion.
 HISTORICAL CHANGELOG: v1.13.0-FOCUSED-BROWSER-SOURCE-CONTRACT pins the revised truthful release wording, focused browser navigation and paying-tenant local source denial while preserving prior HR write and kernel gates.
 HISTORICAL CHANGELOG: v1.12.1-KERNEL-EVIDENCE-CONTRACT validates the existing exact kernel_proxy_status receipt key without whitespace-sensitive formatting expectations.
@@ -79,7 +80,8 @@ def test_browser_cert_uses_dynamic_eos_port_for_interactive_engineering_only():
     assert "await assertPortAvailable(eosPort, 'EOS')" in RUNNER
     assert "const eosBaseUrl = 'http://127.0.0.1:' + eosPort" in RUNNER
     assert "console.info('[BROWSER-CERT-ISOLATED-EOS] port=' + eosPort)" in RUNNER
-    assert "['-m', 'uvicorn', 'tools.eos.api.server:app', '--host', '127.0.0.1', '--port', String(eosPort)]" in RUNNER
+    assert "const eosApp = interviewApprovalSuite ? 'candidate_activation_cert:app' : 'tools.eos.api.server:app';" in RUNNER
+    assert "['-m', 'uvicorn', eosApp, '--host', '127.0.0.1', '--port', String(eosPort)]" in RUNNER
     assert ".replaceAll('http://127.0.0.1:9095', eosBaseUrl)" in RUNNER
     assert "setPhase('owned_process_shutdown'" in RUNNER
 
@@ -200,7 +202,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.14.0-SOURCE-BACKED-RELEASE-DESK
+# VERSION: v1.15.0-DYNAMIC-INTERVIEW-APP-CONTRACT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
