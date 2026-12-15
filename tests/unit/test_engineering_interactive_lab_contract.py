@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.13.1-FOCUSED-BROWSER-SOVEREIGN-CONTRACT
+VERSION: v1.14.0-SOURCE-BACKED-RELEASE-DESK
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
 CERTIFICATION / UPDATE DATE: 2026-12-14.
-CHANGELOG: v1.13.1-FOCUSED-BROWSER-SOVEREIGN-CONTRACT restores all required sovereign boundary metadata without modifying any assertion.
+CHANGELOG: v1.14.0-SOURCE-BACKED-RELEASE-DESK tracks the canonical release desk readback wording in the disposable browser source contract.
+HISTORICAL CHANGELOG: v1.13.1-FOCUSED-BROWSER-SOVEREIGN-CONTRACT restores all required sovereign boundary metadata without modifying any assertion.
 HISTORICAL CHANGELOG: v1.13.0-FOCUSED-BROWSER-SOURCE-CONTRACT pins the revised truthful release wording, focused browser navigation and paying-tenant local source denial while preserving prior HR write and kernel gates.
 HISTORICAL CHANGELOG: v1.12.1-KERNEL-EVIDENCE-CONTRACT validates the existing exact kernel_proxy_status receipt key without whitespace-sensitive formatting expectations.
 CHANGELOG: v1.12.0-HR-BROWSER-ROUTE-COVERAGE requires disposable authenticated UI smoke checks for Hiring, Offers, Onboarding, no business writes and consistent daily Engineering task links.
@@ -142,7 +143,7 @@ def test_engineering_browser_cert_exercises_real_hr_entry_routes_without_mutatin
     assert "expect(writes).toEqual([])" in HR_BROWSER
     assert "expect(browserErrors).toEqual([])" in HR_BROWSER
     assert "Today's assigned Engineering work" in HR_BROWSER
-    assert "Live release evidence not verified here" in HR_BROWSER
+    assert "Release evidence requires source readback" in HR_BROWSER
     assert "Engineering work areas" in HR_BROWSER
     assert "engineeringView=practice" in HR_BROWSER
     assert "expect(internalReads).toEqual([])" in HR_BROWSER
@@ -199,7 +200,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.13.1-FOCUSED-BROWSER-SOVEREIGN-CONTRACT
+# VERSION: v1.14.0-SOURCE-BACKED-RELEASE-DESK
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
