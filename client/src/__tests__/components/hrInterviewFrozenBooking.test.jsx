@@ -1,8 +1,8 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.35.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT
- * CHANGELOG: v1.35.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives the appointment assertion from the runtime timezone rather than assuming the developer machine's local offset.
- * HISTORICAL CHANGELOG: v1.34.0-SCHEDULED-APPOINTMENT-OPERATIONS-DESK verifies calendar presentation persists after scheduling and exposes source-bound rescheduling beside the appointment.
+ * VERSION: v1.36.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT
+ * CHANGELOG: v1.36.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives both appointment time and timezone assertions from the runtime formatter rather than assuming the developer machine's local zone.
+ * HISTORICAL CHANGELOG: v1.35.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives the appointment assertion from the runtime timezone rather than assuming the developer machine's local offset.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
  * HISTORICAL CHANGELOG: v1.28.0-CANDIDATE-ACCESS-SEMANTIC-CERT tests candidate portal source state.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE asserts existing interview actions precede secondary tools and the redundant sessions header is not rendered; preserves separate create/refresh actions and authoritative source commands.
@@ -510,7 +510,8 @@ describe('HR19 frozen source-assessment booking',()=>{
     const expectedStartTime=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'})
       .format(new Date(sourceRecord.booking.starts_at));
     expect(screen.getByTestId('appointment-time')).toHaveTextContent(expectedStartTime);
-    expect(screen.getByTestId('appointment-timezone')).toHaveTextContent('Africa/Johannesburg');
+    const expectedTimeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(screen.getByTestId('appointment-timezone')).toHaveTextContent(expectedTimeZone);
     expect(screen.getByRole('button',{name:'Edit draft'})).toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Enter meeting details'})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Edit draft'}));
@@ -776,7 +777,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.35.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT
+ * VERSION: v1.36.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
