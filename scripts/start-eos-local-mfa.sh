@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY EOS Local-Development Global Principal MFA Launcher
-# VERSION: v1.9.0-CALENDAR-SSM-PREFLIGHT
+# VERSION: v1.10.0-CALENDAR-WORKER-ADMISSION
 # AUTHORITY: Local-development runtime startup only; no production authority.
 # EPITOME: Resolve MONGODB_URI through the canonical EOS kernel precedence (process environment first, nonproduction repository dotenv second), validate the selected target, then verify the dedicated local-development AWS identity and KMS round trip before starting Python EOS.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-eos-local-mfa.sh
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS owns authentication, database connection and application runtime.
 # CERTIFICATION OR UPDATE DATE: 2026-12-09
-# CHANGELOG: v1.9.0-CALENDAR-SSM-PREFLIGHT verifies existing Google configuration using the actual EOS runtime role, without logging values or blocking unrelated HR when unavailable.
+# CHANGELOG: v1.10.0-CALENDAR-WORKER-ADMISSION permits the existing worker only after protected configuration preflight and explicit tenant opt-in.
+# HISTORICAL CHANGELOG: v1.9.0-CALENDAR-SSM-PREFLIGHT verifies existing Google configuration using the actual EOS runtime role, without logging values or blocking unrelated HR when unavailable.
 # HISTORICAL CHANGELOG:
 #   v1.6.0-MANAGED-HR-DURABLE-ADMISSION preserves the explicit managed-HR
 #   test environment and admits the verified durable local replica-set name
@@ -295,6 +296,8 @@ fi
 echo "EOS_LOCAL_CIPC_STORAGE_IDENTITY=VERIFIED"
 
 # Canonical local role only; disposable launchers do not enter this path.
+CALENDAR_WORKER_REQUESTED="${WILSY_HR21_CALENDAR_WORKER_ENABLED:-0}"
+export WILSY_HR21_CALENDAR_WORKER_ENABLED=0
 export WILSY_HR21_CALENDAR_CONFIG_SOURCE="${WILSY_HR21_CALENDAR_CONFIG_SOURCE:-SSM}"
 if [[ "$WILSY_HR21_CALENDAR_CONFIG_SOURCE" == "SSM" ]]; then
   if "$PYTHON" - <<'PY'
@@ -312,6 +315,9 @@ except Exception:
 PY
   then
     echo "EOS_LOCAL_CALENDAR_SSM_CONFIG=VERIFIED"
+    if [[ "$CALENDAR_WORKER_REQUESTED" == "1" && "${WILSY_HR21_CALENDAR_WORKER_TENANT:-}" == "WILSYTENANT-4CD2FZ4O" ]]; then
+      export WILSY_HR21_CALENDAR_WORKER_ENABLED=1
+    fi
   else
     echo "EOS_LOCAL_CALENDAR_SSM_CONFIG=UNAVAILABLE (calendar operations remain fail-closed)" >&2
   fi
@@ -321,7 +327,7 @@ fi
 exec "$PYTHON" -m uvicorn tools.eos.api.server:app --host "$HOST" --port "$PORT"
 
 # ARTIFACT: scripts/start-eos-local-mfa.sh
-# VERSION: v1.9.0-CALENDAR-SSM-PREFLIGHT
+# VERSION: v1.10.0-CALENDAR-WORKER-ADMISSION
 # AUTHORITY BOUNDARY: Local-development KMS identity verification and Python EOS startup only; MONGODB_URI remains the sole database connection authority and is selected through the canonical kernel resolver.
 # TENANT POSTURE: No tenant, membership, factor or session state is created by the launcher.
 # FAIL-CLOSED POSTURE: Missing or unverifiable canonical database target, non-loopback listener and failed local AWS identity/KMS validation prevent API startup.

@@ -1,12 +1,13 @@
 # TITLE: WILSY Repository Integrity Certification
-# VERSION: v1.0.0-CHANGED-GIT-BLOB-ARTIFACT-GUARD
+# VERSION: v1.1.0-CALENDAR-RECOVERY-GATE
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Validates the exact Git snapshot, changed-file sovereign contracts,
 #          repository paths, production surfaces, and public status consistency.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/repository-integrity.yml
 # COLLABORATION / OWNERSHIP: Python EOS governance and repository integrity owners.
 # CERTIFICATION / UPDATE DATE: 2026-11-10
-# CHANGELOG: v1.0.0-CHANGED-GIT-BLOB-ARTIFACT-GUARD validates changed Git blobs
+# CHANGELOG: v1.1.0-CALENDAR-RECOVERY-GATE preserves recovered calendar wiring on every integrity run.
+# HISTORICAL CHANGELOG: v1.0.0-CHANGED-GIT-BLOB-ARTIFACT-GUARD validates changed Git blobs
 #            for complete sovereign metadata in the existing integrity gate.
 # COMPLIANCE: AGENTS.md v1.2.0; repository production-surface policy.
 # SECURITY / PRIVACY POSTURE: Read-only repository snapshot checks; no secrets or tenant records.
@@ -47,12 +48,30 @@ jobs:
           python tools/eos/governance/repository_integrity_guard.py \
             --commit "$GITHUB_SHA"
 
+      - name: Protect recovered calendar integration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          required = {
+              "tools/eos/api/interview_calendar_oauth_router.py": ["_SSM_FIELDS", "WithDecryption=True", "CALENDAR_PROTECTED_CONFIG_UNAVAILABLE"],
+              "scripts/start-eos-local-mfa.sh": ["EOS_LOCAL_CALENDAR_SSM_CONFIG=VERIFIED", "WILSY_HR21_CALENDAR_WORKER_ENABLED"],
+              "tools/eos/api/server.py": ["start_hr_calendar_worker", "InterviewCalendarEventWorker", "hr_calendar_worker_stop"],
+              "client/src/services/hrService.js": ["queueHiringInterviewCalendarEvent"],
+              "client/src/components/hr/HrInterviewCalendarStatus.jsx": ["queueHiringInterviewCalendarEvent", "HrCalendarConnectionEnrollment"],
+          }
+          for path, markers in required.items():
+              source = Path(path).read_text()
+              for marker in markers:
+                  if marker not in source:
+                      raise SystemExit(f"Recovered calendar capability missing: {path}: {marker}")
+          PY
+
       - name: Enforce public status consistency
         run: |
           python tools/eos/governance/public_status.py --check
 
 # ARTIFACT: WILSY Repository Integrity Certification
-# VERSION: v1.0.0-CHANGED-GIT-BLOB-ARTIFACT-GUARD
+# VERSION: v1.1.0-CALENDAR-RECOVERY-GATE
 # AUTHORITY BOUNDARY: CI repository-integrity evidence only.
 # TENANT POSTURE: No tenant records or authority are accessed.
 # FAIL-CLOSED POSTURE: Any changed applicable artifact contract failure blocks CI.
