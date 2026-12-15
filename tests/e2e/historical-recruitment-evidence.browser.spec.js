@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Historical Recruitment Evidence Browser Certificate
- * VERSION: v1.0.0-HISTORICAL-RECRUITMENT-EVIDENCE-CUSTODY
+ * VERSION: v1.1.0-HISTORICAL-EVIDENCE-DATE-CONFIRMATION
  * AUTHORITY: Authenticated synthetic HR browser evidence; EOS owns lifecycle and custody authority.
  * EPITOME: Certify post-screening historical evidence custody, independent approval,
  *   correction, supersession, denial and exact source readback without lifecycle mutation.
@@ -8,7 +8,9 @@
  * COLLABORATION / OWNERSHIP: Playwright runner, disposable Engineering HR fixture,
  *   candidate evidence router, historical recruitment registry and People UI.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.0.0-HISTORICAL-RECRUITMENT-EVIDENCE-CUSTODY certifies SUPPLEMENT,
+ * CHANGELOG: v1.1.0-HISTORICAL-EVIDENCE-DATE-CONFIRMATION certifies deliberate
+ *   historical assessment date confirmation in the rendered SUPPLEMENT flow;
+ *   v1.0.0-HISTORICAL-RECRUITMENT-EVIDENCE-CUSTODY certifies SUPPLEMENT,
  *   CORRECT and SUPERSEDE operations, maker-checker authorization, stale and
  *   cross-tenant denial, immutable SHA3-512 readback and lifecycle preservation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -184,6 +186,7 @@ test('authenticated historical evidence remains immutable, independently authori
     await expect(dialog.getByRole('heading', { name: 'Historical recruitment evidence', exact: true })).toBeVisible();
     await dialog.locator('select').first().selectOption('SUPPLEMENT');
     await dialog.locator('input[type=date]').fill('2025-06-15');
+    await dialog.getByRole('checkbox', { name: /original assessment date/i }).check();
     await dialog.locator('textarea').fill(
       'The original recruitment assessment was retained outside the source ledger and is being added with an exact historical date and reviewable source basis.',
     );
@@ -290,7 +293,7 @@ test('authenticated historical evidence remains immutable, independently authori
 });
 
 // ARTIFACT: historical-recruitment-evidence.browser.spec.js
-// VERSION: v1.0.0-HISTORICAL-RECRUITMENT-EVIDENCE-CUSTODY
+// VERSION: v1.1.0-HISTORICAL-EVIDENCE-DATE-CONFIRMATION
 // AUTHORITY BOUNDARY: Authenticated synthetic evidence only; EOS remains authority.
 // TENANT POSTURE: Exact disposable UUID tenant and candidate scope.
 // FAIL-CLOSED POSTURE: Missing custody, independent decision, digest readback,

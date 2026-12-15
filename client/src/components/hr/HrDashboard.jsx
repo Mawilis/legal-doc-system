@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.79.0-HISTORICAL-EVIDENCE-MODAL-CONTRAST adds explicit semantic text paint, compact historical evidence preparation, deliberate date confirmation and viewport-safe custody controls without changing EOS authority or candidate lifecycle.
  * CHANGELOG: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY keeps the authorized applicant queue visible while standards preparation is expanded and passes verified department names to the standards workbench without changing source-gated queue actions.
  * CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING prepares or reuses the server amendment before a historical PDF upload, preventing random unregistered evidence coordinates from reaching custody.
  * CHANGELOG: v4.74.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION adds compact, source-bound historical recruitment evidence preparation, branded preview and encrypted custody submission without reopening candidate lifecycle state.
@@ -26,9 +27,9 @@
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
  * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
  * CHANGELOG: v4.73.5-GOVERNED-BRANDED-SCREENING-PDF loads protected candidate/reviewer identity and authenticated tenant branding before composing the reviewer-authored assessment; removes hardcoded platform identity and principal-ID presentation while preserving local preview and EOS custody.
- * VERSION: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY
- * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY keeps the authorized applicant queue visible while standards preparation is expanded and passes verified department names to the standards workbench without changing source-gated queue actions.
+ * VERSION: v4.79.0-HISTORICAL-EVIDENCE-MODAL-CONTRAST
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * CHANGELOG: v4.79.0-HISTORICAL-EVIDENCE-MODAL-CONTRAST adds explicit semantic text paint, compact historical evidence preparation, deliberate date confirmation and viewport-safe custody controls without changing EOS authority or candidate lifecycle.
  * HISTORICAL CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
@@ -3911,6 +3912,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       },
       historicalEvidence: {
         operation: 'SUPPLEMENT', historical_assessment_date: new Date().toISOString().slice(0, 10),
+        historical_assessment_date_confirmed: false,
         reason: '', screening_source: '', evidence_reference: '', evidence_fingerprint: '',
       },
       offerCreate: {
@@ -3994,6 +3996,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
        || hiringForm.target_stage!=='INTERVIEW')) || (historical && !['INTERVIEW','REFERENCE_CHECK','SELECTED','DECLINED','WITHDRAWN'].includes(candidate?.stage))
        || hiringCommand.scopeKey!==tenantScopeKey
        || !role || !principalId || !source || notes.length<60
+       || (historical && (!hiringForm.historical_assessment_date || hiringForm.historical_assessment_date_confirmed !== true))
        || ['UPLOADING','VERIFYING','VERIFIED'].includes(candidateEvidenceState.status)){
       setHiringCommandState({status:'INPUT_INVALID',detail:'An approved role, reviewed source and at least 60 characters of screening findings are required.'});
       return;
@@ -4138,6 +4141,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       !tenantId || !tenantScopeKey || hiringCommand.scopeKey !== tenantScopeKey
       || !['candidateTransition','candidateScorecard','historicalEvidence'].includes(hiringCommand.kind) || candidateEvidenceOperationRef.current
     ) return;
+    if (upload && hiringCommand.kind === 'historicalEvidence'
+      && hiringForm.historical_assessment_date_confirmed !== true) {
+      setCandidateEvidenceState(previous => ({
+        ...previous,
+        status: 'UNAVAILABLE',
+        detail: 'Confirm the historical assessment date before sending this document to EOS custody.',
+      }));
+      return;
+    }
     let selection = candidateEvidenceState;
     const requestedScope = tenantScopeKey;
     if (
@@ -4353,6 +4365,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         aggregateId = item?.candidate_id;
         action = 'advance candidate';
       } else if (kind === 'historicalEvidence') {
+        if (form.historical_assessment_date_confirmed !== true) {
+          throw Object.assign(new Error('HR_HISTORICAL_ASSESSMENT_DATE_CONFIRMATION_REQUIRED'), { code: 'HR_HISTORICAL_ASSESSMENT_DATE_CONFIRMATION_REQUIRED' });
+        }
         if (!item?.candidate_id || !/^HRE-[A-F0-9]{32}$/.test(String(form.historical_amendment_id || ''))) {
           throw Object.assign(new Error('HR_HISTORICAL_EVIDENCE_PREPARE_REQUIRED'), { code: 'HR_HISTORICAL_EVIDENCE_PREPARE_REQUIRED' });
         }
@@ -8135,8 +8150,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           @media(max-width:640px){.wilsyScreeningDecision .screeningChoices{grid-template-columns:1fr}.wilsyScreeningDecision>form{padding:10px 12px 0!important}.wilsyScreeningDecision>form>footer{margin:0 -12px!important;padding:10px 12px!important}}
         `}</style>}
         {showHiringCommand && hiringCommand.scopeKey === tenantScopeKey && (
-          <div className={styles.hrModal} role="dialog" aria-modal="true" aria-label={hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : 'Python EOS hiring command'}>
-            <section className={hiringCommand.kind === 'candidateCreate' ? 'wilsyCandidateIntake' : hiringCommand.kind === 'candidateTransition' ? 'wilsyScreeningDecision' : undefined}>
+          <div className={styles.hrModal} role="dialog" aria-modal="true" data-testid={hiringCommand.kind === 'historicalEvidence' ? 'historical-evidence-modal' : undefined} aria-label={hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'historicalEvidence' ? 'Historical recruitment evidence' : 'Python EOS hiring command'}>
+            <section className={hiringCommand.kind === 'candidateCreate' ? 'wilsyCandidateIntake' : hiringCommand.kind === 'candidateTransition' ? 'wilsyScreeningDecision' : hiringCommand.kind === 'historicalEvidence' ? 'wilsyHistoricalEvidence' : undefined}>
               <header>
                 <div>
                   <span><ShieldCheck size={16} /> People · Hiring</span>
@@ -8359,22 +8374,24 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </details>
                 </>}
                 {hiringCommand.kind==='historicalEvidence' && <>
-                  <div className="md:col-span-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-                    <strong>Historical evidence supplementation</strong>
-                    <p className="mt-1">This adds or corrects a recruitment document without reopening the candidate decision or changing the current Interview workflow. The assessment date is historical context; document preparation and authorization dates are recorded separately by EOS.</p>
+                  <div className="historicalEvidenceIntro">
+                    <p className="historicalEvidenceHeading"><strong>Historical evidence supplementation</strong></p>
+                    <p>This adds or corrects a recruitment document without reopening the candidate decision. EOS records the historical assessment date separately from preparation and authorization dates.</p>
                   </div>
-                  <label><span>Action *</span><select required value={hiringForm.operation||'SUPPLEMENT'} onChange={event=>setHiringForm(previous=>({...previous,operation:event.target.value}))}><option value="SUPPLEMENT">Add missing historical document</option><option value="CORRECT">Correct an existing document</option><option value="SUPERSEDE">Supersede an existing document</option></select></label>
-                  {hiringForm.operation !== 'SUPPLEMENT' && <label className="md:col-span-2"><span>Existing screening assessment *</span><select required value={hiringForm.predecessor_evidence_id && hiringForm.predecessor_evidence_version_id ? `${hiringForm.predecessor_evidence_id}|${hiringForm.predecessor_evidence_version_id}` : ''} onChange={event=>{const [evidenceId,evidenceVersionId]=event.target.value.split('|');setHiringForm(previous=>({...previous,predecessor_evidence_id:evidenceId,predecessor_evidence_version_id:evidenceVersionId}));}}><option value="">Select an authorized existing assessment</option>{historicalEvidenceItems.filter(item=>item.source==='CUSTODY'&&item.evidence_kind==='SCREENING_ASSESSMENT').map(item=><option key={`${item.evidence_id}|${item.evidence_version_id}`} value={`${item.evidence_id}|${item.evidence_version_id}`}>{item.original_filename} · {item.created_at ? new Date(item.created_at).toLocaleDateString('en-ZA') : 'date unavailable'} · verified custody</option>)}</select>{historicalEvidenceReadState==='UNAVAILABLE' && <small role="alert" style={{color:'#991b1b'}}>Existing evidence could not be read from EOS. Correction and supersession remain unavailable.</small>}{historicalEvidenceReadState==='VERIFIED' && !historicalEvidenceItems.some(item=>item.source==='CUSTODY'&&item.evidence_kind==='SCREENING_ASSESSMENT') && <small role="status">No existing screening assessment is registered; choose “Add missing historical document”.</small>}</label>}
-                  <label><span>Historical assessment date *</span><input type="date" required value={hiringForm.historical_assessment_date||''} max={new Date().toISOString().slice(0,10)} onChange={event=>setHiringForm(previous=>({...previous,historical_assessment_date:event.target.value}))}/></label>
-                  <label className="screeningReason md:col-span-2"><span>Reason and source basis *</span><textarea required minLength={60} maxLength={2000} rows={4} value={hiringForm.reason||''} placeholder="Explain why the historical document is missing or requires correction. Do not backdate the newly prepared document." onChange={event=>setHiringForm(previous=>({...previous,reason:event.target.value}))}/></label>
+                  <label><span>Action *</span><select required value={hiringForm.operation||'SUPPLEMENT'} onChange={event=>setHiringForm(previous=>({...previous,operation:event.target.value}))}><option value="SUPPLEMENT">Add missing historical document</option><option value="CORRECT" disabled={historicalEvidenceReadState==='UNAVAILABLE'}>Correct an existing document</option><option value="SUPERSEDE" disabled={historicalEvidenceReadState==='UNAVAILABLE'}>Supersede an existing document</option></select></label>
+                  <label><span>Historical assessment date *</span><input aria-describedby="historical-assessment-date-confirmation" type="date" required value={hiringForm.historical_assessment_date||''} max={new Date().toISOString().slice(0,10)} onChange={event=>setHiringForm(previous=>({...previous,historical_assessment_date:event.target.value,historical_assessment_date_confirmed:false}))}/></label>
+                  <label className="md:col-span-2 historicalEvidenceDateConfirmation" id="historical-assessment-date-confirmation"><input type="checkbox" checked={hiringForm.historical_assessment_date_confirmed===true} onChange={event=>setHiringForm(previous=>({...previous,historical_assessment_date_confirmed:event.target.checked}))}/><span>I confirm that the selected date is the original assessment date, not the date this document is being prepared.</span></label>
+                  {historicalEvidenceReadState==='UNAVAILABLE' && <p className="md:col-span-2" role="alert">Existing evidence could not be read from EOS. Correction and supersession are unavailable until the authorized evidence source is restored; Add missing historical document remains subject to the same custody checks.</p>}
+                  {hiringForm.operation !== 'SUPPLEMENT' && <label className="md:col-span-2"><span>Existing screening assessment *</span><select required value={hiringForm.predecessor_evidence_id && hiringForm.predecessor_evidence_version_id ? `${hiringForm.predecessor_evidence_id}|${hiringForm.predecessor_evidence_version_id}` : ''} onChange={event=>{const [evidenceId,evidenceVersionId]=event.target.value.split('|');setHiringForm(previous=>({...previous,predecessor_evidence_id:evidenceId,predecessor_evidence_version_id:evidenceVersionId}));}}><option value="">Select an authorized existing assessment</option>{historicalEvidenceItems.filter(item=>item.source==='CUSTODY'&&item.evidence_kind==='SCREENING_ASSESSMENT').map(item=><option key={`${item.evidence_id}|${item.evidence_version_id}`} value={`${item.evidence_id}|${item.evidence_version_id}`}>{item.original_filename} · {item.created_at ? new Date(item.created_at).toLocaleDateString('en-ZA') : 'date unavailable'} · verified custody</option>)}</select>{historicalEvidenceReadState==='VERIFIED' && !historicalEvidenceItems.some(item=>item.source==='CUSTODY'&&item.evidence_kind==='SCREENING_ASSESSMENT') && <small role="status">No existing screening assessment is registered; choose “Add missing historical document”.</small>}</label>}
+                  <label className="screeningReason md:col-span-2"><span>Reason and source basis *</span><textarea required minLength={60} maxLength={2000} rows={3} value={hiringForm.reason||''} placeholder="Explain why the historical document is missing or requires correction." onChange={event=>setHiringForm(previous=>({...previous,reason:event.target.value}))}/></label>
                   <label className="md:col-span-2"><span>Material reviewed *</span><select required value={hiringForm.screening_source||''} onChange={event=>setHiringForm(previous=>({...previous,screening_source:event.target.value}))}><option value="">Choose material reviewed</option><option value="Candidate CV and application">Candidate CV and application</option><option value="Qualifications against approved role criteria">Qualifications against approved role criteria</option><option value="Portfolio or work samples">Portfolio or work samples</option><option value="Structured telephone screening">Structured telephone screening</option></select></label>
-                  <button type="button" onClick={generateScreeningReport} disabled={!hiringForm.screening_source || String(hiringForm.reason||'').trim().length<60 || !hiringForm.historical_assessment_date || ['PREPARING','VERIFIED'].includes(hiringCommandState.status)} className="md:col-span-2 justify-self-start rounded-lg bg-blue-900 px-3 py-2 text-sm font-semibold text-white">{hiringCommandState.status==='PREPARING'?'Preparing…':'Prepare branded assessment preview'}</button>
+                  <button type="button" onClick={generateScreeningReport} disabled={!hiringForm.screening_source || String(hiringForm.reason||'').trim().length<60 || !hiringForm.historical_assessment_date || hiringForm.historical_assessment_date_confirmed!==true || ['PREPARING','VERIFIED'].includes(hiringCommandState.status)} className="md:col-span-2 justify-self-start rounded-lg bg-blue-900 px-3 py-2 text-sm font-semibold text-white">{hiringCommandState.status==='PREPARING'?'Preparing…':'Prepare branded assessment preview'}</button>
                   <details data-wilsy-historical-evidence className="screeningEvidence md:col-span-2" open>
                     <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Historical PDF custody · <span data-evidence-heading-status={candidateEvidenceState.status} style={{'--screening-evidence-ink':evidencePresentation(candidateEvidenceState.status).color}}>{evidencePresentation(candidateEvidenceState.status).label}</span></summary>
                     {candidateEvidenceState.status!=='VERIFIED' && !candidateEvidenceState.file && <label><span>Assessment PDF *</span><input type="file" accept=".pdf,application/pdf" onChange={selectCandidateEvidenceFile}/></label>}
                     {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
                     <div className="screeningEvidenceActions">
-                      {screeningPreview && screeningPreview.file===(candidateEvidenceState.status==='VERIFIED' ? candidateEvidenceState.verifiedPdf : candidateEvidenceState.file) && screeningPreview.scopeKey===tenantScopeKey && <a className="screeningPreviewLink" href={screeningPreview.url} target="_blank" rel="noopener noreferrer">{candidateEvidenceState.status==='VERIFIED'?'View verified PDF':'Preview PDF'}</a>}
+                      {screeningPreview && screeningPreview.file===(candidateEvidenceState.status==='VERIFIED' ? candidateEvidenceState.verifiedPdf : candidateEvidenceState.file) && screeningPreview.scopeKey===tenantScopeKey && <a className="screeningPreviewLink" href={screeningPreview.url} target="_blank" rel="noopener noreferrer">{candidateEvidenceState.status==='VERIFIED'?'View evidence':'Preview PDF'}</a>}
                       {candidateEvidenceState.status!=='VERIFIED' && <button type="button" disabled={!candidateEvidenceState.file||!['SELECTED','FAILED'].includes(candidateEvidenceState.status)} onClick={()=>void verifyCandidateEvidence({upload:true})}>Upload and verify evidence</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Encrypted custody verified</span>}
                     </div>
@@ -8611,7 +8628,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.78.0-INTERVIEW-QUEUE-PREPARATION-PARITY
+ * VERSION: v4.79.0-HISTORICAL-EVIDENCE-MODAL-CONTRAST
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

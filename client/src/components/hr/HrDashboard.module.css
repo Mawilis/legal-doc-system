@@ -3,13 +3,14 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW
- * Changelog:      v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
+ * Version:        v2.19.0-HISTORICAL-EVIDENCE-SEMANTIC-CONTRAST
+ * Changelog:      v2.19.0-HISTORICAL-EVIDENCE-SEMANTIC-CONTRAST pins modal text and WebKit text fill, and adds a compact contrast-safe historical evidence task surface with sticky controls; preserves source verification.
  * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
  * Historical Changelog: v2.15.0-HR18-OFFER-CREATION-SEMANTIC-CONTRAST enforces high-contrast candidate-picker labels and red unavailable / amber pending status, overriding inherited gold on the light offer-creation surface.\n * Historical Changelog: v2.14.0-HR18-OFFERS-HIGH-CONTRAST enforces readable navy labels and heading in light Offers workbench despite inherited gold and white HR styles.
  * Authority:      Wilsy OS Core Governance
+ * Certification / Update date: 2026-12-15
  * Epitome:        Billing-parity layout — top command bar, fixed vertical module
  *                 rail, scrollable workspace. Matches real HrDashboard.jsx DOM:
  *                 .hrShell > header.hrTopbar + main.hrFrame > aside.hrRail + section.hrWorkspace
@@ -1023,6 +1024,7 @@
 .hrModal label,
 .hrModal p {
   color: #0f172a;
+  -webkit-text-fill-color: #0f172a;
 }
 .hrModal header span,
 .hrModal .artifactTemplatePanel span,
@@ -1036,6 +1038,7 @@
 .hrModal textarea {
   background: #ffffff;
   color: #0f172a;
+  -webkit-text-fill-color: #0f172a;
   border: 1px solid #cbd5e1;
 }
 .hrModal input:focus-visible,
@@ -1048,7 +1051,222 @@
 .hrModal footer button[data-primary='true'] {
   background: #1e40af;
   color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
   border-color: #1e40af;
+}
+
+/* Historical evidence is a source-backed, amber attention task. These rules
+   deliberately set both CSS paint properties so the legacy gold/transparent
+   theme cannot make ordinary text disappear, while leaving EOS status values
+   and evidence authority untouched. */
+.wilsyHistoricalEvidence {
+  width: min(820px, 100%) !important;
+  max-height: min(88dvh, 760px) !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #ffffff !important;
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+}
+.wilsyHistoricalEvidence > header {
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 12px 18px !important;
+  background: #f8fafc !important;
+  border-bottom: 1px solid #dbe5ef !important;
+}
+.wilsyHistoricalEvidence > header :is(h2, span) {
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  opacity: 1 !important;
+}
+.wilsyHistoricalEvidence > header h2 {
+  font-size: 1.08rem !important;
+  line-height: 1.25 !important;
+}
+.wilsyHistoricalEvidence > form {
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+  row-gap: 9px;
+  padding: 12px 18px 0 !important;
+  align-content: start;
+}
+.wilsyHistoricalEvidence > form > label,
+.wilsyHistoricalEvidence > form > label > span,
+.wilsyHistoricalEvidence > form > p,
+.wilsyHistoricalEvidence .historicalEvidenceHeading,
+.wilsyHistoricalEvidence .historicalEvidenceHeading strong,
+.wilsyHistoricalEvidence .historicalEvidenceHeading p {
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  opacity: 1 !important;
+}
+.wilsyHistoricalEvidence .historicalEvidenceIntro {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  padding: 9px 12px;
+  border: 1px solid #f3bf80;
+  border-radius: 8px;
+  background: #fff7ed;
+}
+.wilsyHistoricalEvidence .historicalEvidenceHeading {
+  display: block;
+  margin: 0;
+  color: #854d0e !important;
+  -webkit-text-fill-color: #854d0e !important;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.wilsyHistoricalEvidence .historicalEvidenceHeading strong {
+  color: #854d0e !important;
+  -webkit-text-fill-color: #854d0e !important;
+  font-weight: 750;
+}
+.wilsyHistoricalEvidence .historicalEvidenceHeading p {
+  margin: 0;
+  color: #713f12 !important;
+  -webkit-text-fill-color: #713f12 !important;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.wilsyHistoricalEvidence > form > label {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+  font-size: 13px;
+  font-weight: 700;
+}
+.wilsyHistoricalEvidence > form > label > input,
+.wilsyHistoricalEvidence > form > label > select,
+.wilsyHistoricalEvidence > form > label > textarea {
+  min-height: 40px;
+  box-sizing: border-box;
+  width: 100%;
+  color: #173451 !important;
+  -webkit-text-fill-color: #173451 !important;
+  background: #ffffff !important;
+  border: 1px solid #9eb3ca !important;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-weight: 500;
+}
+.wilsyHistoricalEvidence > form > label > textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+.wilsyHistoricalEvidence > form > label > input::placeholder,
+.wilsyHistoricalEvidence > form > label > textarea::placeholder {
+  color: #526781 !important;
+  -webkit-text-fill-color: #526781 !important;
+  opacity: 1 !important;
+  font-weight: 400 !important;
+}
+.wilsyHistoricalEvidence > form > label > :is(input, select, textarea):focus-visible,
+.wilsyHistoricalEvidence > form > label:focus-within {
+  outline: 3px solid #2563eb !important;
+  outline-offset: 2px;
+}
+.wilsyHistoricalEvidence .historicalEvidenceDateConfirmation {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 0 1px;
+  color: #713f12 !important;
+  -webkit-text-fill-color: #713f12 !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+.wilsyHistoricalEvidence .historicalEvidenceDateConfirmation input {
+  width: 17px !important;
+  height: 17px !important;
+  min-height: 17px !important;
+  flex: 0 0 17px;
+  margin: 1px 0 0;
+  accent-color: #b45309;
+}
+.wilsyHistoricalEvidence .screeningEvidence {
+  grid-column: 1 / -1;
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid #d7e3ef;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.wilsyHistoricalEvidence .screeningEvidence > label { display: grid; gap: 6px; }
+.wilsyHistoricalEvidence .screeningEvidence > label > input[type='file'] { margin: 0; }
+.wilsyHistoricalEvidence .screeningEvidenceActions {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px !important;
+  margin-top: 8px !important;
+}
+.wilsyHistoricalEvidence .screeningEvidenceActions button,
+.wilsyHistoricalEvidence .screeningEvidenceActions .screeningPreviewLink,
+.wilsyHistoricalEvidence > form > button,
+.wilsyHistoricalEvidence > form > footer button {
+  min-height: 42px !important;
+  box-sizing: border-box;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.wilsyHistoricalEvidence > header button {
+  min-width: 40px;
+  min-height: 40px;
+}
+.wilsyHistoricalEvidence .screeningEvidenceActions .screeningPreviewLink {
+  display: inline-flex !important;
+  align-items: center;
+  padding: 8px 11px;
+  border: 1px solid #9eb3ca;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #173c70 !important;
+  -webkit-text-fill-color: #173c70 !important;
+}
+.wilsyHistoricalEvidence > form > footer {
+  position: sticky !important;
+  bottom: 0;
+  z-index: 2;
+  grid-column: 1 / -1;
+  margin: 0 -18px !important;
+  padding: 10px 18px !important;
+  background: #ffffff !important;
+  border-top: 1px solid #dbe5ef !important;
+  box-shadow: 0 -6px 14px rgb(15 23 42 / 0.08);
+}
+.wilsyHistoricalEvidence > form > footer [data-primary='true'] {
+  background: #1e40af !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: #1e40af !important;
+}
+.wilsyHistoricalEvidence > form > footer [data-primary='true']:disabled {
+  background: #dbe5ef !important;
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+}
+@media (max-width: 640px) {
+  .wilsyHistoricalEvidence { width: calc(100vw - 16px) !important; max-height: 94dvh !important; }
+  .wilsyHistoricalEvidence > form { grid-template-columns: 1fr; padding: 10px 13px 0 !important; }
+  .wilsyHistoricalEvidence > form > footer { margin: 0 -13px !important; padding: 9px 13px !important; }
 }
 .hrModal .benefitMathPanel,
 .hrModal .artifactTemplatePanel,
@@ -2833,7 +3051,7 @@ form[aria-label="Search all authorized candidate references"] ::selection {
 }
 /*
 ARTIFACT: client/src/components/hr/HrDashboard.module.css
-VERSION: v2.17.0-HR20-CANDIDATE-LIST-INK
+ VERSION: v2.19.0-HISTORICAL-EVIDENCE-SEMANTIC-CONTRAST
 AUTHORITY BOUNDARY: Client-only styling; EOS remains authoritative.
 TENANT POSTURE: No tenant/permission fallback or new source access.
 FAIL-CLOSED POSTURE: Styling does not imply verified data or authorization.
