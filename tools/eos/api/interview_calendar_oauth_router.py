@@ -1,13 +1,14 @@
 """TITLE: WILSY EOS authenticated HR interview-calendar OAuth enrollment.
-VERSION: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY
+VERSION: v1.2.0-HR21-PROTECTED-SSM-CONFIGURATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Start and finish principal-bound Google/Microsoft calendar consent,
     KMS-seal verified tokens, inspect own connections, and revoke by revision.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/interview_calendar_oauth_router.py
 COLLABORATION / OWNERSHIP: Canonical hiring router, tenant authorization,
     pinned OAuth provider, protected Mongo registry and KMS.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY exposes bounded exact authenticated principal calendar connections so UX can recover enrollment across browser sessions.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
+CERTIFICATION / UPDATE DATE: 2026-12-10.
+CHANGELOG: v1.2.0-HR21-PROTECTED-SSM-CONFIGURATION loads explicitly enabled, exact-name AWS SecureString calendar configuration without exposing provider credentials; environment-only mode remains supported.
+HISTORICAL CHANGELOG: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY exposes bounded exact authenticated principal calendar connections so UX can recover enrollment across browser sessions.\nHISTORICAL CHANGELOG: v1.0.0-HR21-OAUTH-TENANT-ENROLLMENT-ROUTER mounts authenticated
     principal-scoped consent start/complete/read/revoke with one-use state, PKCE,
     configured exact HTTPS redirect, pinned exchange and KMS encrypted custody.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import os
 import boto3
+from botocore.exceptions import BotoCoreError, ClientError
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -79,15 +81,56 @@ class OAuthRevoke(StrictBody):
     expected_revision: int = Field(strict=True,ge=1)
 
 
+_SSM_FIELDS = {
+    "WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID": "/wilsy/calendar/google/client-id",
+    "WILSY_HR21_CALENDAR_GOOGLE_CLIENT_SECRET": "/wilsy/calendar/google/client-secret",
+    "WILSY_HR21_CALENDAR_MICROSOFT_CLIENT_ID": "/wilsy/calendar/microsoft/client-id",
+    "WILSY_HR21_CALENDAR_MICROSOFT_CLIENT_SECRET": "/wilsy/calendar/microsoft/client-secret",
+    "WILSY_HR21_CALENDAR_REDIRECT_URI": "/wilsy/calendar/redirect-uri",
+    "WILSY_HR21_CALENDAR_KMS_KEY_ID": "/wilsy/calendar/kms-key-id",
+}
+
+
+def _calendar_setting(name: str) -> str:
+    """Read an exact platform setting from explicit environment or opt-in SSM.
+
+    No request parameter chooses the AWS name, region, credentials or source.
+    SSM mode fails closed and never falls back to stale environment secrets.
+    The process's assigned AWS role independently authorizes every retrieval.
+    """
+    mode = os.environ.get("WILSY_HR21_CALENDAR_CONFIG_SOURCE", "ENV")
+    if mode == "ENV":
+        return os.environ.get(name, "")
+    if mode != "SSM" or name not in _SSM_FIELDS:
+        raise HTTPException(status_code=503, detail="CALENDAR_CONFIG_SOURCE_INVALID")
+    path = _SSM_FIELDS[name]
+    try:
+        response = boto3.client("ssm").get_parameter(
+            Name=path, WithDecryption=True,
+        )
+    except (BotoCoreError, ClientError) as error:
+        raise HTTPException(
+            status_code=503, detail="CALENDAR_PROTECTED_CONFIG_UNAVAILABLE",
+        ) from error
+    row = response.get("Parameter", {})
+    value = row.get("Value")
+    if (row.get("Name") != path or row.get("Type") != "SecureString"
+            or not isinstance(value, str) or not value.strip()):
+        raise HTTPException(
+            status_code=503, detail="CALENDAR_PROTECTED_CONFIG_INVALID",
+        )
+    return value
+
+
 def _provider_config(provider: str) -> CalendarOAuthProvider:
     """Fail closed when real provider application configuration is absent."""
     prefix="WILSY_HR21_CALENDAR_"+provider+"_"
-    redirect=os.environ.get("WILSY_HR21_CALENDAR_REDIRECT_URI","")
+    redirect=_calendar_setting("WILSY_HR21_CALENDAR_REDIRECT_URI")
     try:
         return CalendarOAuthProvider(
             provider=provider,
-            client_id=os.environ.get(prefix+"CLIENT_ID",""),
-            client_secret=os.environ.get(prefix+"CLIENT_SECRET",""),
+            client_id=_calendar_setting(prefix+"CLIENT_ID"),
+            client_secret=_calendar_setting(prefix+"CLIENT_SECRET"),
             redirect_uri=redirect,
         )
     except CalendarOAuthError as error:
@@ -97,7 +140,7 @@ def _provider_config(provider: str) -> CalendarOAuthProvider:
 def _sources(*, mutate: bool):
     """Supply exact current Mongo replica-set source and KMS key."""
     client,db=get_client(),get_database()
-    key=os.environ.get("WILSY_HR21_CALENDAR_KMS_KEY_ID","")
+    key=_calendar_setting("WILSY_HR21_CALENDAR_KMS_KEY_ID")
     if client is None or db is None or not key:
         raise HTTPException(status_code=503,detail="CALENDAR_CONNECTION_NOT_CONFIGURED")
     options={
@@ -242,7 +285,7 @@ async def revoke_calendar_connection(
 
 
 # ARTIFACT: tools/eos/api/interview_calendar_oauth_router.py
-# VERSION: v1.1.0-HR21-OWN-CONNECTION-DISCOVERY
+# VERSION: v1.2.0-HR21-PROTECTED-SSM-CONFIGURATION
 # AUTHORITY BOUNDARY: Existing EOS IAM and own-principal connection constraints.
 # TENANT POSTURE: State, token custody, read and revocation exact-tenant.
 # FAIL-CLOSED POSTURE: No state replay, unverified provider token or synthetic consent.

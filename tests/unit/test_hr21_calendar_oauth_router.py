@@ -1,11 +1,12 @@
 """TITLE: WILSY HR21 authenticated calendar enrollment source certification.
-VERSION: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY
+VERSION: v1.1.0-HR21-SSM-FAIL-CLOSED-REGRESSION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Deny tenant/principal cross-binding, source replay and unsafe receipt claims.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr21_calendar_oauth_router.py
 COLLABORATION / OWNERSHIP: interview_calendar_oauth_router, provider and KMS registry.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY proves state consumption
+CHANGELOG: v1.1.0-HR21-SSM-FAIL-CLOSED-REGRESSION verifies exact encrypted parameter retrieval, no fallback, and provider configuration without disclosing secret values.
+HISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY proves state consumption
     before provider exchange, public credential exclusion, and self-only reads.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic opaque test credentials; no live OAuth.
@@ -133,8 +134,53 @@ def test_revoke_requires_exact_authenticated_owner(monkeypatch):
             connection_id="CCN-A",body=body,context=context))
     assert error.value.status_code==404
 
+def test_ssm_exact_encrypted_parameter(monkeypatch):
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_CONFIG_SOURCE","SSM")
+    calls=[]
+    class SSM:
+        def get_parameter(self, **kwargs):
+            calls.append(kwargs)
+            return {"Parameter":{"Name":kwargs["Name"],"Type":"SecureString",
+                                 "Value":"synthetic-value"}}
+    monkeypatch.setattr(route.boto3,"client",lambda service: SSM())
+    assert route._calendar_setting("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID")=="synthetic-value"
+    assert calls==[{"Name":"/wilsy/calendar/google/client-id","WithDecryption":True}]
+
+@pytest.mark.parametrize("row",[
+    {"Name":"/wilsy/calendar/google/client-id","Type":"String","Value":"synthetic"},
+    {"Name":"/wrong","Type":"SecureString","Value":"synthetic"},
+    {"Name":"/wilsy/calendar/google/client-id","Type":"SecureString","Value":""},
+])
+def test_ssm_invalid_source_never_falls_back(monkeypatch,row):
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_CONFIG_SOURCE","SSM")
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID","stale-env")
+    class SSM:
+        def get_parameter(self, **kwargs):
+            return {"Parameter":row}
+    monkeypatch.setattr(route.boto3,"client",lambda service: SSM())
+    with pytest.raises(HTTPException) as error:
+        route._calendar_setting("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID")
+    assert error.value.status_code==503
+    assert error.value.detail=="CALENDAR_PROTECTED_CONFIG_INVALID"
+
+def test_ssm_access_denied_never_falls_back(monkeypatch):
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_CONFIG_SOURCE","SSM")
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID","stale-env")
+    class SSM:
+        def get_parameter(self, **kwargs):
+            raise route.ClientError({"Error":{"Code":"AccessDeniedException","Message":"denied"}},"GetParameter")
+    monkeypatch.setattr(route.boto3,"client",lambda service: SSM())
+    with pytest.raises(HTTPException) as error:
+        route._calendar_setting("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID")
+    assert error.value.detail=="CALENDAR_PROTECTED_CONFIG_UNAVAILABLE"
+
+def test_environment_mode_preserves_existing_configuration(monkeypatch):
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_CONFIG_SOURCE","ENV")
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID","synthetic-client")
+    assert route._calendar_setting("WILSY_HR21_CALENDAR_GOOGLE_CLIENT_ID")=="synthetic-client"
+
 # ARTIFACT: tests/unit/test_hr21_calendar_oauth_router.py
-# VERSION: v1.0.0-HR21-CALENDAR-OAUTH-HTTP-BOUNDARY
+# VERSION: v1.1.0-HR21-SSM-FAIL-CLOSED-REGRESSION
 # AUTHORITY BOUNDARY: Existing IAM remains a real router dependency.
 # TENANT POSTURE: No cross-principal connection reads or mutations.
 # FAIL-CLOSED POSTURE: No partial credentials or code replay accepted.
