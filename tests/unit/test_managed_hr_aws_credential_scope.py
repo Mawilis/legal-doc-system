@@ -64,6 +64,7 @@ def test_root_launcher_does_not_hide_aws_configuration_before_login():
     assert "export AWS_CONFIG_FILE=/dev/null" not in START
     assert "WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS=DENIED" in START
     assert "&directConnection=true&authSource=admin" in START
+    assert "WILSY_LOCAL_MONGO_TRUSTED_DURABLE=1" in START
     assert START.index("aws login --profile") < START.index("Starting EOS through")
 
 
@@ -76,6 +77,7 @@ def test_mfa_launcher_preserves_aws_context_and_rejects_hidden_managed_config():
     assert 'aws sts get-caller-identity --query Arn' in MFA
     assert 'global_principal_mfa_kms_probe' in MFA
     assert 'CIPC_EVIDENCE_ROLE_MISMATCH' in MFA
+    assert 'WILSY_LOCAL_MONGO_TRUSTED_DURABLE' in MFA
 
 
 def test_isolated_provider_accepts_legitimate_aws_config_without_using_cloud_storage(tmp_path: Path):
