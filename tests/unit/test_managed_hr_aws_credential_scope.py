@@ -63,6 +63,7 @@ def test_root_launcher_does_not_hide_aws_configuration_before_login():
     assert "export AWS_SHARED_CREDENTIALS_FILE=/dev/null" not in START
     assert "export AWS_CONFIG_FILE=/dev/null" not in START
     assert "WILSY_HR_CANDIDATE_EVIDENCE_CLOUD_ACCESS=DENIED" in START
+    assert "&directConnection=true&authSource=admin" in START
     assert START.index("aws login --profile") < START.index("Starting EOS through")
 
 

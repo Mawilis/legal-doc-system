@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.8.0-MANAGED-AWS-CREDENTIAL-SCOPE
+# VERSION: v1.8.1-MANAGED-AWS-CREDENTIAL-SCOPE
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
 # EPITOME: Renews and verifies the dedicated AWS session before KMS-verified Python EOS and a fresh loopback Vite client; validates real Engineering source routes.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-14.
 # CHANGELOG: v1.8.0-MANAGED-AWS-CREDENTIAL-SCOPE preserves the legitimate AWS CLI configuration through login, STS, MFA/KMS and CIPC admission while marking the isolated HR provider cloud-denied; no global AWS config is hidden before authentication.
+# CHANGELOG: v1.8.1-MANAGED-AWS-CREDENTIAL-SCOPE includes the required admin authentication source in the restored loopback Mongo URI consumed by the canonical MFA launcher.
 # HISTORICAL CHANGELOG: v1.7.0-MANAGED-HR-DURABLE-ADMISSION discovers the explicitly restored HR practice state and exact named Mongo volume, binds the child EOS process to its verified loopback replica set, and requires candidate-evidence provider readiness before reporting the stack READY.
 # HISTORICAL CHANGELOG: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION requires the new local Git observation route at startup while preserving AWS, MFA and exact frontend source verification.
 # HISTORICAL CHANGELOG: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION renews the dedicated AWS login every invocation, independently verifies the administrator account and exact local MFA role, and preserves all existing KMS and live source gates.
@@ -155,7 +156,7 @@ PY
     echo "WILSY_LOCAL_STACK_DENIED=CANDIDATE_EVIDENCE_DURABLE_MONGO_SCOPE_INVALID" >&2
     exit 2
   fi
-  export MONGODB_URI="mongodb://127.0.0.1:27021/${DURABLE_HR_DATABASE}?replicaSet=${DURABLE_HR_REPLICA_SET}&directConnection=true"
+  export MONGODB_URI="mongodb://127.0.0.1:27021/${DURABLE_HR_DATABASE}?replicaSet=${DURABLE_HR_REPLICA_SET}&directConnection=true&authSource=admin"
   export WILSY_LOCAL_MONGO_REPLICA_SET="${DURABLE_HR_REPLICA_SET}"
   export WILSY_ENGINEERING_TEST_MODE=isolated
   export WILSY_ENGINEERING_MANAGED_HR=1
@@ -367,7 +368,7 @@ echo "WILSY_LOCAL_STACK_STOPPED=OWNED_RUNTIME_EXITED" >&2
 exit 1
 
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.8.0-MANAGED-AWS-CREDENTIAL-SCOPE
+# VERSION: v1.8.1-MANAGED-AWS-CREDENTIAL-SCOPE
 # AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
 # FAIL-CLOSED POSTURE: AWS login, exact account/role, canonical MFA startup, free ports, durable restored-HR Mongo/provider readiness when present, required routes and served Engineering source mandatory; no cryptographic fallback.
