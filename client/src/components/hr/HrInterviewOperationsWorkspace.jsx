@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.42.0-ROLE-CONTEXT-AVAILABILITY-BOUNDARY
+ * VERSION: v1.43.1-DRAFT-CONFIRMATION-READBACK-DENSITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewOperationsWorkspace.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard candidate rows and hrService adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.42.0-ROLE-CONTEXT-AVAILABILITY-BOUNDARY presents the exact candidate reference, approved role and source-backed interviewer job titles in the scheduler, with an explicit internal-conflict/external-free-busy boundary; no availability is inferred.
+ * CHANGELOG: v1.43.1-DRAFT-CONFIRMATION-READBACK-DENSITY standardizes draft confirmation controls at approximately 42px while retaining compact source-backed appointment facts and lifecycle-safe scheduling semantics.
+ * HISTORICAL CHANGELOG: v1.43.0-DRAFT-CONFIRMATION-READBACK derives the draft confirmation workspace from the exact persisted booking, presents human-readable appointment details, and uses one source-consistent prerequisite summary without implying calendar or invitation success.
  * CHANGELOG: v1.41.0-COMPACT-INTERVIEW-CHOICES replaces oversized 48px/16px controls with matching 38px/13px scoped native selects and accessible but visually hidden type guidance; preserves EOS state transitions and visible focus.
  * CHANGELOG: v1.40.0-MATCHED-INTERVIEW-SELECTS applies one accessible typeface, weight, height, border and padding to adjacent interview type and format controls while preserving native keyboard focus and EOS payloads.
  * CHANGELOG: v1.39.0-INTERVIEW-CONTEXTUAL-COPY replaces repetitive interview instructions with concise stage-aware action copy; collapses secondary guidance while preserving reason validation and EOS gates.
@@ -76,17 +77,17 @@ import HrInterviewCalendarStatus from './HrInterviewCalendarStatus.jsx';
 
 const ink = '#153654';
 const field = {
-  minHeight: 40, padding: '8px 10px', border: '1px solid #a9bdd3',
+  minHeight: 42, padding: '8px 10px', border: '1px solid #a9bdd3',
   borderRadius: 8, background: '#fff', color: ink, width: '100%',
 };
 /** Compact native-select contract. The scoped rule below also overrides legacy !important theme CSS. */
 const interviewChoiceField = {
-  ...field, boxSizing: 'border-box', height: 38, minHeight: 38, maxHeight: 38,
+  ...field, boxSizing: 'border-box', height: 42, minHeight: 42, maxHeight: 42,
   padding: '6px 10px', fontSize: 13, fontWeight: 600,
   lineHeight: 1.25, fontFamily: 'inherit', WebkitTextFillColor: ink,
 };
 const button = {
-  minHeight: 40, padding: '9px 12px', borderRadius: 8,
+  minHeight: 42, padding: '9px 12px', borderRadius: 8,
   border: '1px solid #b0c5dc', background: '#fff', color: '#143b6a',
   fontSize: 13, fontWeight: 750, cursor: 'pointer',
 };
@@ -200,6 +201,43 @@ const localDateTime = value => {
 const scheduleDurations = [30, 45, 60, 90];
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Browser local time';
 
+const interviewTypeLabels = {
+  STRUCTURED: 'Structured interview', TECHNICAL: 'Technical assessment', PANEL: 'Panel interview',
+};
+const channelLabels = { VIDEO: 'Video', PHONE: 'Phone', ONSITE: 'On-site' };
+const statusLabels = {
+  DRAFT: 'Draft', SCHEDULED: 'Scheduled in EOS', CONFIRMED: 'Internally confirmed',
+  IN_PROGRESS: 'In progress', COMPLETED: 'Completed', CANCELLED: 'Cancelled', NO_SHOW: 'No-show',
+};
+
+const appointmentDuration = booking => {
+  const start = new Date(booking?.starts_at);
+  const end = new Date(booking?.ends_at);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return null;
+  return Math.round((end - start) / 60000);
+};
+
+const sourceWindowReady = booking => {
+  const duration = appointmentDuration(booking);
+  const start = new Date(booking?.starts_at);
+  return Boolean(duration && duration >= 1 && duration <= 480
+    && !Number.isNaN(start.getTime()) && start > new Date());
+};
+
+const formatAppointmentTime = value => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Unavailable' : new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: browserTimeZone,
+  }).format(date);
+};
+
+const formatAppointmentClock = value => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Unavailable' : new Intl.DateTimeFormat(undefined, {
+    timeStyle: 'short', timeZone: browserTimeZone,
+  }).format(date);
+};
+
 /**
  * @description Derive a local end timestamp from a selected scheduling duration.
  *   This does not assert candidate availability, invitation delivery or acceptance.
@@ -250,6 +288,7 @@ export default function HrInterviewOperationsWorkspace({
   const [activeId, setActiveId] = useState('');
   const [reason, setReason] = useState('');
   const [editMode, setEditMode] = useState(false);
+  const [editingDraft, setEditingDraft] = useState(false);
   const fence = useRef(0);
   const commandKey = useRef(null);
 
@@ -267,6 +306,7 @@ export default function HrInterviewOperationsWorkspace({
     setActiveId('');
     setExpanded(false);
     setEditMode(false);
+    setEditingDraft(false);
     setForm({...initialForm, panel_principals: principalId || ''});
     commandKey.current = null;
     if (!allowed) return undefined;
@@ -449,6 +489,7 @@ export default function HrInterviewOperationsWorkspace({
       // after independent exact-revision draft readback, never before it.
       setActiveId(saved.interview_id);
       setEditMode(false);
+      setEditingDraft(false);
       setReason('');
       commandKey.current = null;
       setMessage('Interview draft created and verified in EOS.');
@@ -477,14 +518,18 @@ export default function HrInterviewOperationsWorkspace({
     setMessage('');setCommandError(false);
     try {
       if (!commandKey.current) commandKey.current = crypto.randomUUID();
+      const shouldReplaceBooking = (target === 'SCHEDULED' && (
+        editingDraft || editMode
+        || (record.status==='DRAFT' && (
+          record.booking?.location_reference !== form.location_reference.trim()
+          || JSON.stringify(record.booking?.panel_principal_ids || []) !==
+            JSON.stringify(form.panel_principals.split(',').map(id=>id.trim()).filter(Boolean))
+        ))
+      )) || (record.status !== 'DRAFT' && editMode && target === record.status);
       const payload = {
         expected_revision: record.revision, target_status: target,
         reason_code: reason.trim(),
-        ...((editMode || (record.status==='DRAFT' && target==='SCHEDULED'
-          && (record.booking?.location_reference!==form.location_reference.trim()
-            || JSON.stringify(record.booking?.panel_principal_ids || []) !==
-              JSON.stringify(form.panel_principals.split(',').map(id=>id.trim()).filter(Boolean)))))
-          ? {replacement_booking: booking(true)} : {}),
+        ...(shouldReplaceBooking ? {replacement_booking: booking(true)} : {}),
       };
       const saved = await hrService.transitionHiringInterviewSession(
         candidateId, record.interview_id, payload, tenantId, commandKey.current,
@@ -503,6 +548,7 @@ export default function HrInterviewOperationsWorkspace({
       setReason('');
       setActiveId('');
       setEditMode(false);
+      setEditingDraft(false);
       commandKey.current = null;
       setMessage('Interview state verified by exact EOS readback. Invitation delivery remains separate.');
     } catch (error) {
@@ -958,6 +1004,19 @@ export default function HrInterviewOperationsWorkspace({
         .wilsyInterviewContext span{padding:4px 8px;border:1px solid #cbd8e8;border-radius:999px;
           background:#fff;color:#405975 !important;-webkit-text-fill-color:#405975 !important;}
         .wilsyInterviewContext strong{color:#173451 !important;-webkit-text-fill-color:#173451 !important;}
+        .wilsyInterviewDraftSummary{display:grid;gap:8px;padding:10px 12px;border:1px solid #b8d8c2;
+          border-radius:9px;background:#f0fdf4;color:#14532d !important;
+          -webkit-text-fill-color:#14532d !important;font-size:12px;line-height:1.45;}
+        .wilsyInterviewDraftSummaryHead{display:flex;align-items:center;justify-content:space-between;
+          gap:8px;flex-wrap:wrap;color:#14532d !important;-webkit-text-fill-color:#14532d !important;}
+        .wilsyInterviewDraftSummaryHead span{font-weight:750;color:#166534 !important;
+          -webkit-text-fill-color:#166534 !important;}
+        .wilsyInterviewDraftSummaryHead [data-wilsy-status-family="attention"]{
+          color:#92400e !important;-webkit-text-fill-color:#92400e !important;}
+        .wilsyInterviewDraftFacts{display:flex;gap:6px 12px;flex-wrap:wrap;color:#36566f !important;
+          -webkit-text-fill-color:#36566f !important;}
+        .wilsyInterviewDraftFacts span{padding:3px 0;}
+        .wilsyInterviewDraftFacts strong{color:#173451 !important;-webkit-text-fill-color:#173451 !important;}
         .wilsyInterviewSubmit{max-width:none;width:100%;margin:0;
           display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;
           position:sticky;bottom:61px;z-index:6;background:#fff;border:1px solid #bacce0;
@@ -1008,15 +1067,11 @@ export default function HrInterviewOperationsWorkspace({
           ? <div role="status" aria-label="Interview draft saved successfully"
               data-testid="interview-draft-saved"
               style={{padding:'14px 16px',borderRadius:9,display:'grid',gap:8,
-                background:'#ecfdf3',border:'2px solid #15803d',
+                background:'#ecfdf3',border:'1px solid #86b894',
                 color:'#14532d',WebkitTextFillColor:'#14532d'}}>
-              <strong style={{fontSize:16,lineHeight:1.35}}>✓ Draft saved and verified in EOS</strong>
-              <span style={{fontSize:13,fontWeight:650,lineHeight:1.5}}>
-                Not yet scheduled · No calendar invitation sent
-              </span>
-              <span style={{fontSize:13,lineHeight:1.5}}>
-                Next: add the approved meeting location or provider reference, enter the scheduling
-                reason, then select Confirm interview schedule.
+              <strong style={{fontSize:14,lineHeight:1.35}}>✓ Draft saved and verified in EOS</strong>
+              <span style={{fontSize:12,fontWeight:650,lineHeight:1.45}}>
+                Not yet scheduled · No calendar invitation sent. Appointment details are persisted; calendar synchronization, invitation delivery and candidate attendance remain separate.
               </span>
             </div>
           : <p role={commandError?'alert':'status'}
@@ -1060,11 +1115,22 @@ export default function HrInterviewOperationsWorkspace({
         <p role="status" style={{fontSize:13,color:'#5b21b6',fontWeight:700}}>No interview is booked yet. Save the first governed draft using the scheduler.</p>}
       {status === 'VERIFIED' && records.map(record => {
         const pair = tones[record.status] || ['#e2e8f0','#334155'];
+        const savedBooking = record.booking || {};
+        const savedDuration = appointmentDuration(savedBooking);
+        const savedPlan = plans.find(plan => plan.plan_id === savedBooking.assessment_plan_id);
+        const savedPanelNames = Array.isArray(savedBooking.panel_principal_ids)
+          ? savedBooking.panel_principal_ids.map(id => {
+            if (id === principalId) return readableReviewer;
+            const option = panelOptions.find(item => item.principal_id === id);
+            return option ? `${option.first_name} ${option.last_name}` : 'Authorized interviewer';
+          }) : [];
         const needsLocation = record.status==='DRAFT'
-          && !(form.location_reference.trim() || record.booking?.location_reference);
+          && !(form.location_reference.trim() || savedBooking.location_reference?.trim());
         const needsReason = record.status==='DRAFT' && !reason.trim();
         const needsPanel = record.status==='DRAFT' && !panelReady;
-        const scheduleReady = !needsLocation && !needsReason && !needsPanel;
+        const needsTime = record.status==='DRAFT'
+          && !(sourceWindowReady(savedBooking) || (editingDraft && interviewTimeReady));
+        const scheduleReady = !needsLocation && !needsReason && !needsPanel && !needsTime;
 
         const choices = {
           DRAFT:['SCHEDULED','CANCELLED'],
@@ -1072,13 +1138,17 @@ export default function HrInterviewOperationsWorkspace({
           CONFIRMED:['IN_PROGRESS','NO_SHOW','CANCELLED'],
           IN_PROGRESS:['COMPLETED','CANCELLED'],
         }[record.status] || [];
+        const actionChoices = editingDraft ? ['SCHEDULED','CANCELLED']
+          : editMode ? [record.status] : choices;
         return <article key={record.interview_id}
           style={{border:'1px solid #cedbe9',padding:'9px 11px',borderRadius:8,background:'#fff'}}>
           <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
             <div style={{display:'grid',gap:4}}>
-              <strong style={{fontSize:13,color:ink}}>{record.booking?.interview_type || 'Interview'}</strong>
+              <strong style={{fontSize:13,color:ink}}>
+                {interviewTypeLabels[savedBooking.interview_type] || 'Interview'}
+              </strong>
               <span style={{fontSize:12,color:'#526780'}}>
-                {new Date(record.booking.starts_at).toLocaleString()} · {record.booking.channel}
+                {formatAppointmentTime(savedBooking.starts_at)} · {channelLabels[savedBooking.channel] || 'Format unavailable'}
               </span>
               <details style={{fontSize:12,color:'var(--wilsy-status-neutral-text, #334155)',WebkitTextFillColor:'var(--wilsy-status-neutral-text, #334155)'}}>
                  <summary style={{cursor:'pointer',fontWeight:650}}>EOS source reference and revision</summary>
@@ -1086,12 +1156,11 @@ export default function HrInterviewOperationsWorkspace({
                </details>
             </div>
             <div style={{display:'flex',alignItems:'center',gap:7,flexWrap:'wrap'}}>
-              <span style={{background:pair[0],color:pair[1],WebkitTextFillColor:pair[1],
+              <span data-wilsy-status-family={record.status==='DRAFT' ? 'attention' : 'neutral'}
+                style={{background:pair[0],color:pair[1],WebkitTextFillColor:pair[1],
                 border:'1px solid '+pair[1],padding:'5px 9px',borderRadius:7,
                 fontWeight:750,fontSize:12,height:'fit-content'}}>
-                {record.status === 'SCHEDULED' ? 'Scheduled in EOS'
-                  : record.status === 'CONFIRMED' ? 'Internally confirmed'
-                  : record.status.replaceAll('_',' ')}
+                {statusLabels[record.status] || 'Status unavailable'}
               </span>
               
             </div>
@@ -1113,30 +1182,51 @@ export default function HrInterviewOperationsWorkspace({
                   competency_codes: Array.isArray(record.booking.competency_codes)
                     ? record.booking.competency_codes.join(',') : '',
                 });
-                setEditMode(false);setReason('');commandKey.current=null;}}>
+                setEditMode(false);setEditingDraft(false);setReason('');commandKey.current=null;}}>
               {activeId===record.interview_id?'Close interview actions':record.status==='DRAFT'?'Schedule interview':'Manage interview'}
             </button>
           </div>}
           {activeId === record.interview_id && <section id={'interview-actions-'+record.interview_id}
-            role="region" aria-label="Conduct and assess interview"
+            role="region" aria-label={record.status==='DRAFT' ? 'Confirm interview schedule' : 'Conduct and assess interview'}
             data-testid="interview-inline-actions"
             style={{marginTop:10,display:'grid',gap:12,padding:'14px 16px',
               border:'2px solid #8aa7cb',borderRadius:10,background:'#f8fbff'}}>
             <div style={{display:'grid',gap:4}}>
               <h4 style={{margin:0,fontSize:16,fontWeight:800,color:'#142b49',
-                WebkitTextFillColor:'#142b49'}}>Conduct and assess interview</h4>
+                WebkitTextFillColor:'#142b49'}}>
+                {record.status==='DRAFT' ? 'Confirm interview schedule' : 'Conduct and assess interview'}
+              </h4>
               <p data-testid="interview-contextual-next-action"
                 style={{margin:0,fontSize:13,lineHeight:1.4,color:'#334155',WebkitTextFillColor:'#334155'}}>
-                {editMode ? 'Reschedule — record the verified change.'
+                {editingDraft ? 'Editing the saved draft — review changes before confirming.'
+                  : editMode ? 'Reschedule — record the verified change.'
                   : record.status==='SCHEDULED' ? 'Scheduled — confirm arrangements.'
                   : record.status==='CONFIRMED' ? 'Confirmed — start when the interview begins.'
                   : record.status==='IN_PROGRESS' ? 'In progress — record the outcome.'
-                  : record.status==='DRAFT' ? 'Draft — complete scheduling.'
+                  : record.status==='DRAFT' ? 'Draft — confirm the appointment details.'
                   : 'Choose an interview action.'}
               </p>
             </div>
-            {record.status==='DRAFT' && form.interview_type==='PANEL' && panelPicker}
-            {record.status==='DRAFT' && !record.booking?.location_reference &&
+            {record.status==='DRAFT' && <div className="wilsyInterviewDraftSummary"
+              data-testid="draft-appointment-summary" aria-label="Saved appointment summary">
+              <div className="wilsyInterviewDraftSummaryHead">
+                <strong>Saved appointment · source verified</strong>
+                <span data-wilsy-status-family="attention">{statusLabels[record.status]}</span>
+              </div>
+              <div className="wilsyInterviewDraftFacts">
+                <span><strong>Interview</strong> {interviewTypeLabels[savedBooking.interview_type] || 'Unavailable'}</span>
+                <span><strong>Date</strong> {formatAppointmentTime(savedBooking.starts_at).split(',')[0]}</span>
+                <span><strong>Time</strong> {formatAppointmentClock(savedBooking.starts_at)}–{formatAppointmentClock(savedBooking.ends_at)} ({browserTimeZone})</span>
+                <span><strong>Duration</strong> {savedDuration ? `${savedDuration} minutes` : 'Unavailable'}</span>
+                <span><strong>Format</strong> {channelLabels[savedBooking.channel] || 'Unavailable'}</span>
+                <span><strong>Meeting reference</strong> {savedBooking.location_reference || 'Not provided'}</span>
+                <span><strong>Interviewers</strong> {savedPanelNames.length ? savedPanelNames.join(', ') : 'Unavailable'}</span>
+                <span><strong>Assessment</strong> {savedPlan ? `Approved standard · Version ${savedPlan.plan_version}` : 'Approved standard · source readback required'}</span>
+              </div>
+              {editingDraft && <span data-wilsy-status-family="attention">Unsaved draft changes remain local until confirmation.</span>}
+            </div>}
+            {record.status==='DRAFT' && editingDraft && form.interview_type==='PANEL' && panelPicker}
+            {record.status==='DRAFT' && (!savedBooking.location_reference || editingDraft) &&
               <label className="wilsyInterviewField" id="wilsy-interview-location-help">Add meeting location or provider reference to schedule
                 <span style={{display:'block',fontSize:12,color:'#405975'}}>
                   Your draft is safely stored. Enter a real office/room for an in-person interview,
@@ -1165,7 +1255,8 @@ export default function HrInterviewOperationsWorkspace({
                   onChange={e=>{setEditMode(e.target.checked);commandKey.current=null;}}/>
                 Reschedule this interview
               </label>}
-            {editMode && formFields}
+            {editingDraft && formFields}
+            {editMode && !editingDraft && formFields}
             {record.status==='DRAFT' && !scheduleReady &&
               <div role="status" aria-label="Scheduling prerequisites" data-testid="interview-schedule-prerequisites"
                 style={{border:'2px solid #a16207',background:'#fffbeb',color:'#713f12',
@@ -1175,6 +1266,7 @@ export default function HrInterviewOperationsWorkspace({
                 {needsLocation && <span>Required: enter an approved physical location or genuine provider meeting reference above.</span>}
                 {needsReason && <span>Required: explain why the interview is ready to schedule in the action reason field.</span>}
                 {needsPanel && <span>Required: verify at least two authorized named interviewers for this panel.</span>}
+                {needsTime && <span>Required: review the future date, time and permitted duration.</span>}
                 {needsLocation && <button type="button" style={{...button,justifySelf:'start',
                   borderColor:'#a16207',color:'#713f12'}}
                   onClick={()=>scheduleLocationRef.current?.focus()}>
@@ -1187,7 +1279,7 @@ export default function HrInterviewOperationsWorkspace({
                 Scheduling details are complete. Confirm only if the arrangements have been verified.
               </p>}
             <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-              {(editMode ? [record.status] : choices).map(next =>
+              {actionChoices.map(next =>
                 <button key={next} type="button"
                   className={next==='SCHEDULED' ? 'wilsyInterviewScheduleAction' : undefined}
                   style={next==='CANCELLED'
@@ -1200,10 +1292,11 @@ export default function HrInterviewOperationsWorkspace({
                   aria-describedby={next==='SCHEDULED' && !scheduleReady
                     ? 'wilsy-interview-schedule-disabled-help' : undefined}
                   onClick={()=>transition(record,next)}>
-                  {editMode ? 'Save reschedule'
-                    : next === 'SCHEDULED' ? 'Confirm interview schedule'
+                   {next === 'CANCELLED' ? (record.status==='DRAFT' ? 'Cancel draft' : 'Cancel interview')
+                     : editingDraft ? 'Confirm interview schedule'
+                     : editMode ? 'Save reschedule'
+                     : next === 'SCHEDULED' ? 'Confirm interview schedule'
                     : next === 'CONFIRMED' ? 'Record internal confirmation'
-                    : next === 'CANCELLED' ? (record.status==='DRAFT' ? 'Cancel draft' : 'Cancel interview')
                     : next.replaceAll('_',' ')}
                 </button>)}
             </div>
@@ -1211,6 +1304,11 @@ export default function HrInterviewOperationsWorkspace({
               <span id="wilsy-interview-schedule-disabled-help" style={{fontSize:12,color:'#713f12'}}>
                 Confirm interview schedule is disabled until all required scheduling details above are provided.
               </span>}
+            {record.status==='DRAFT' && !editingDraft &&
+              <button type="button" style={{...button,justifySelf:'start',background:'#fff',color:'#173c70'}}
+                onClick={()=>{setEditingDraft(true);setEditMode(true);commandKey.current=null;startTimeRef.current?.focus?.();}}>
+                Edit draft
+              </button>}
           </section>}
           {record.status === 'SCHEDULED'&&
             <HrInterviewInvitationStatus key={'invitation:'+record.interview_id+':'+record.revision}
@@ -1286,7 +1384,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.42.0-ROLE-CONTEXT-AVAILABILITY-BOUNDARY
+ * VERSION: v1.43.1-DRAFT-CONFIRMATION-READBACK-DENSITY
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.

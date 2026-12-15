@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS approved interview next-action and execution certificate
- * VERSION: v1.2.0-APPROVAL-TO-SCHEDULING-CONTEXT-CERT
+ * VERSION: v1.3.0-DRAFT-CONFIRMATION-READBACK-CERT
  * AUTHORITY: Disposable authenticated EOS source commands and rendered browser evidence.
  * EPITOME: Certify compact approval truth, capacity-specific scheduling, named
  * panel assignment, simulated interview execution, immutable scorecards and a
@@ -9,7 +9,10 @@
  * COLLABORATION / OWNERSHIP: Existing browser fixture, HR plan/workspace,
  * interview session, panel, scorecard and outcome source registries.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: v1.2.0-APPROVAL-TO-SCHEDULING-CONTEXT-CERT adds authenticated rendered
+ * CHANGELOG: v1.3.0-DRAFT-CONFIRMATION-READBACK-CERT verifies the compact persisted
+ * draft confirmation workspace, sentence-case appointment facts, refresh recovery,
+ * source-consistent prerequisite guidance and unobscured primary confirmation action.
+ * HISTORICAL CHANGELOG: v1.2.0-APPROVAL-TO-SCHEDULING-CONTEXT-CERT adds authenticated rendered
  * scheduler role/candidate context and explicit internal-versus-external availability evidence.
  * HISTORICAL CHANGELOG: v1.1.0-APPROVAL-TO-INDEPENDENT-DECISION-CERT adds authenticated rendered
  * contrast, density, keyboard, navigation, cloud-independent custody and full
@@ -283,12 +286,25 @@ test('approved assessment routes to authorized scheduling and governed panel dec
     await unobscured(save);
     await save.focus();
     await page.keyboard.press('Enter');
+    const draftSummary = page.getByTestId('draft-appointment-summary');
+    await expect(draftSummary).toBeVisible();
+    await expect(draftSummary).toContainText('Saved appointment · source verified');
+    await expect(draftSummary).toContainText('Panel interview');
+    await expect(draftSummary).toContainText('Synthetic certification room; no external meeting');
+    await expect(draftSummary).toContainText('minutes');
     const confirm = page.getByRole('button', { name: 'Confirm interview schedule', exact: true });
     await expect(confirm).toBeDisabled();
+    await expect(confirm).toHaveCSS('min-height', '42px');
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Schedule interview', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Schedule interview', exact: true }).click();
+    await expect(page.getByTestId('draft-appointment-summary')).toContainText('Synthetic certification room; no external meeting');
+    const recoveredConfirm = page.getByRole('button', { name: 'Confirm interview schedule', exact: true });
+    await expect(recoveredConfirm).toBeDisabled();
     await page.getByLabel('Action reason', { exact: true }).fill('Synthetic panel, approved rubric and room independently verified.');
-    await expect(confirm).toBeEnabled();
-    await unobscured(confirm);
-    await confirm.click();
+    await expect(recoveredConfirm).toBeEnabled();
+    await unobscured(recoveredConfirm);
+    await recoveredConfirm.click();
     console.info('[INTERVIEW-CERT] schedule-confirmed');
     await expect(page.getByText('Scheduled in EOS', { exact: true })).toBeVisible();
     await expect(page.getByTestId('my-work-global-entry')).toHaveCount(0);
@@ -350,7 +366,7 @@ test('approved assessment routes to authorized scheduling and governed panel dec
 });
 
 /* ARTIFACT: interview-approval-next-action.browser.spec.js
- * VERSION: v1.2.0-APPROVAL-TO-SCHEDULING-CONTEXT-CERT
+ * VERSION: v1.3.0-DRAFT-CONFIRMATION-READBACK-CERT
  * AUTHORITY BOUNDARY: Authenticated disposable test commands; no live attendance claims.
  * TENANT POSTURE: One disposable UUID tenant; foreign and canonical scopes denied.
  * FAIL-CLOSED POSTURE: Source denial, incomplete panels and stale revisions fail.
