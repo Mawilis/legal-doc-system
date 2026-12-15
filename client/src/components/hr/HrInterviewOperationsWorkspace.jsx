@@ -1,6 +1,7 @@
 /**
+ * CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY
+ * VERSION: v1.48.0-CALENDAR-PRINCIPAL-BINDING
  * CHANGELOG: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY keeps one readback visible across action toggles and isolates draft edits per record.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
@@ -1485,7 +1486,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY
+ * VERSION: v1.48.0-CALENDAR-PRINCIPAL-BINDING
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.

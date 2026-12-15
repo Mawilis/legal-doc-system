@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY EOS Local-Development Global Principal MFA Launcher
-# VERSION: v1.8.0-MANAGED-AWS-CREDENTIAL-SCOPE
+# VERSION: v1.9.0-CALENDAR-SSM-PREFLIGHT
 # AUTHORITY: Local-development runtime startup only; no production authority.
 # EPITOME: Resolve MONGODB_URI through the canonical EOS kernel precedence (process environment first, nonproduction repository dotenv second), validate the selected target, then verify the dedicated local-development AWS identity and KMS round trip before starting Python EOS.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-eos-local-mfa.sh
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS owns authentication, database connection and application runtime.
 # CERTIFICATION OR UPDATE DATE: 2026-12-09
-# CHANGELOG:
+# CHANGELOG: v1.9.0-CALENDAR-SSM-PREFLIGHT verifies existing Google configuration using the actual EOS runtime role, without logging values or blocking unrelated HR when unavailable.
+# HISTORICAL CHANGELOG:
 #   v1.6.0-MANAGED-HR-DURABLE-ADMISSION preserves the explicit managed-HR
 #   test environment and admits the verified durable local replica-set name
 #   supplied by the canonical root launcher; generic local certificates retain
@@ -293,11 +294,34 @@ then
 fi
 echo "EOS_LOCAL_CIPC_STORAGE_IDENTITY=VERIFIED"
 
+# Canonical local role only; disposable launchers do not enter this path.
+export WILSY_HR21_CALENDAR_CONFIG_SOURCE="${WILSY_HR21_CALENDAR_CONFIG_SOURCE:-SSM}"
+if [[ "$WILSY_HR21_CALENDAR_CONFIG_SOURCE" == "SSM" ]]; then
+  if "$PYTHON" - <<'PY'
+from tools.eos.api.interview_calendar_oauth_router import _provider_config, _calendar_setting
+import boto3
+try:
+    _provider_config("GOOGLE")
+    key = _calendar_setting("WILSY_HR21_CALENDAR_KMS_KEY_ID")
+    response = boto3.client("kms").encrypt(KeyId=key, Plaintext=b"wilsy-calendar-readiness")
+    decoded = boto3.client("kms").decrypt(KeyId=key, CiphertextBlob=response["CiphertextBlob"])
+    if decoded.get("Plaintext") != b"wilsy-calendar-readiness":
+        raise ValueError("roundtrip")
+except Exception:
+    raise SystemExit(1) from None
+PY
+  then
+    echo "EOS_LOCAL_CALENDAR_SSM_CONFIG=VERIFIED"
+  else
+    echo "EOS_LOCAL_CALENDAR_SSM_CONFIG=UNAVAILABLE (calendar operations remain fail-closed)" >&2
+  fi
+fi
+
 "$PYTHON" -m tools.eos.auth.global_principal_mfa_kms_probe
 exec "$PYTHON" -m uvicorn tools.eos.api.server:app --host "$HOST" --port "$PORT"
 
 # ARTIFACT: scripts/start-eos-local-mfa.sh
-# VERSION: v1.8.0-MANAGED-AWS-CREDENTIAL-SCOPE
+# VERSION: v1.9.0-CALENDAR-SSM-PREFLIGHT
 # AUTHORITY BOUNDARY: Local-development KMS identity verification and Python EOS startup only; MONGODB_URI remains the sole database connection authority and is selected through the canonical kernel resolver.
 # TENANT POSTURE: No tenant, membership, factor or session state is created by the launcher.
 # FAIL-CLOSED POSTURE: Missing or unverifiable canonical database target, non-loopback listener and failed local AWS identity/KMS validation prevent API startup.

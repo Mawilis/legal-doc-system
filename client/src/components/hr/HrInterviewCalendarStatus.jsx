@@ -1,15 +1,15 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY
+ * VERSION: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY
  * AUTHORITY: Wilsy OS Core Governance
- * CHANGELOG: Restore assigned-interviewer connection discovery and governed event queue action; retain independent readback.
+ * CHANGELOG: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY Restore assigned-interviewer connection discovery and governed event queue action; retain independent readback.
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
- * CERTIFICATION OR UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY prevents an earlier verified event from hiding a newer or coexisting reconciliation/error state: red exception has precedence over green verified.
- * CHANGELOG: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY differentiates verified calendar events (green), missing/pending provider evidence (amber) and source errors/uncertain events (red) without equating any event with candidate invitation or RSVP.
- * CHANGELOG: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
+ * CERTIFICATION OR UPDATE DATE: 2026-12-16
+ * CHANGELOG: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY prevents an earlier verified event from hiding a newer or coexisting reconciliation/error state: red exception has precedence over green verified.
+ * CHANGELOG: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY differentiates verified calendar events (green), missing/pending provider evidence (amber) and source errors/uncertain events (red) without equating any event with candidate invitation or RSVP.
+ * CHANGELOG: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY refuses a false-empty provider result if a calendar job references a newer interview revision than the displayed source.
  * HISTORICAL CHANGELOG: v1.0.0-HR21-VERIFIED-EVENT-WORKLIST creates bounded, accessible exact-source calendar event readback and retry.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: No credentials, event URLs, emails, candidate PII or invitation claims.
@@ -158,7 +158,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.2.0-HR-CALENDAR-QUEUE-RECOVERY
+ * VERSION: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.
