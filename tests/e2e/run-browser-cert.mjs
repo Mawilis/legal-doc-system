@@ -5,7 +5,7 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.26.0-MANAGED-BRANDED-SCREENING-CERT
+ * VERSION: v1.28.0-HISTORICAL-RECRUITMENT-CERT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -14,7 +14,8 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.26.0-MANAGED-BRANDED-SCREENING-CERT permits an explicit non-interactive managed restored-HR certificate to exercise the same launch path, including branded screening PDF custody and restart readback; manual Founder handoff remains the default.
+ * CHANGELOG: v1.28.0-HISTORICAL-RECRUITMENT-CERT keeps historical evidence certification on the existing synthetic HR fixture while excluding unrelated Engineering department execution-audit verification.
+ * CHANGELOG: v1.27.0-HISTORICAL-RECRUITMENT-CERT admits the dedicated disposable historical recruitment browser certificate and runs its exact custody readback after the owned EOS/Vite restart.
  * CHANGELOG: v1.25.0-MANAGED-EVIDENCE-READINESS waits for EOS candidate-evidence provider custody preflight, not kernel health alone, before managed HR reaches READY; durable managed sessions force provider propagation even when a parent launcher omits the generic isolated-mode flag.
  * HISTORICAL CHANGELOG: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER preserves iframe no-referrer privacy and uses credential-free readiness to two exact origins; accepts session replies only from the actual approved parent window.
  * CHANGELOG: v1.24.0-ISOLATED-PERSISTENT-EVIDENCE-PROVIDER enrolls private persistent synthetic evidence storage after verified fixture attachment, without inheriting cloud credentials or reseeding durable records.
@@ -120,6 +121,9 @@ const runDirectory = await realpath(await mkdtemp(join(tmpdir(), 'wilsy-l8-8m-r3
 const restoredHr = durableHr && process.env.WILSY_ENGINEERING_RESTORED_HR === '1';
 const engineeringDepartmentSuite = !durableHr && process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js';
+const historicalRecruitmentSuite = process.argv.slice(2).length === 1
+  && process.argv[2] === 'tests/e2e/historical-recruitment-evidence.browser.spec.js';
+const managedEvidenceSuite = engineeringDepartmentSuite || historicalRecruitmentSuite;
 const engineeringDepartmentFixture = join(repo, 'tests/e2e/engineering_department_cert_fixture.py');
 const durableDirectory = join(homedir(), restoredHr ? '.wilsy-restored-hr-practice' : '.wilsy-durable-hr-practice');
 const statePath = join(durableHr ? durableDirectory : runDirectory, 'state.json');
@@ -728,7 +732,7 @@ try {
       { stdio: ['ignore', 'pipe', 'pipe'] }, 'DOCK_FIXTURE_SEED');
   }
 
-  if (engineeringDepartmentSuite) await runAndWait(python,
+  if (managedEvidenceSuite) await runAndWait(python,
     [engineeringDepartmentFixture, 'prepare', '--state', statePath],
     { stdio: ['ignore', 'pipe', 'pipe'] }, 'FIXTURE_ENGINEERING_DEPARTMENT_AUTHORITY');
 
@@ -752,7 +756,7 @@ try {
     });
   }
   const eosEnvironment = {...environment};
-  if (engineeringDepartmentSuite) {
+  if (managedEvidenceSuite) {
     // This new key is confined to a fresh disposable certificate. Restored
     // profile custody is never rebound, rotated or silently replaced.
     const profileKeyPath = join(runDirectory, mongoDatabase + '.key');
@@ -790,7 +794,7 @@ try {
     console.info('[BROWSER-CERT-PROVIDER-READINESS] provider=isolated_local_aesgcm_v1 database_binding=verified tenant_binding=verified encryption_key_custody=verified storage_readback=verified');
   }
 
-  if (engineeringDepartmentSuite) await runAndWait(python,
+  if (managedEvidenceSuite) await runAndWait(python,
     [engineeringDepartmentFixture, 'seed', '--state', statePath, '--base-url', eosBaseUrl],
     // The source-command child must receive the same isolated applicant-key
     // admission as EOS. It creates synthetic hiring records through the
@@ -976,7 +980,7 @@ if(window.parent===window){
     console.info('[BROWSER-CERT-DOCK-EVIDENCE] directory='
       + playwrightEnvironment.WILSY_DOCK_EVIDENCE_DIR);
   }
-  if (engineeringDepartmentSuite) {
+  if (managedEvidenceSuite) {
     // Engineering browser assertions retain screenshots and traces inside
     // this run-owned private directory; no evidence path is accepted from a
     // tenant or browser request.
@@ -988,7 +992,7 @@ if(window.parent===window){
     { env: playwrightEnvironment, stdio: ['ignore', 'inherit', 'inherit'] },
     'PLAYWRIGHT',
   );
-  if (engineeringDepartmentSuite) {
+  if (managedEvidenceSuite) {
     setPhase('evidence_persistence', 'owned_eos_and_vite_restart');
     for (const record of [viteProcess,eosProcess]) {
       if (!record.child.kill('SIGTERM')) throw new Error('ENGINEERING_OWNED_RESTART_SIGNAL_FAILED');
@@ -1002,7 +1006,9 @@ if(window.parent===window){
       {cwd:clientDirectory,stdio:['ignore','pipe','pipe']},'VITE');
     await waitFor('http://127.0.0.1:'+vitePort+'/','VITE-RESTARTED');
     if(resumedEos.closed||resumedVite.closed)throw new Error('ENGINEERING_RESTART_SOURCE_UNAVAILABLE');
-    await runAndWait(playwright,['test','--config','tests/e2e/playwright.config.js','tests/e2e/engineering-persistence.browser.spec.js'],
+    await runAndWait(playwright,['test','--config','tests/e2e/playwright.config.js', historicalRecruitmentSuite
+      ? 'tests/e2e/historical-recruitment-evidence-persistence.browser.spec.js'
+      : 'tests/e2e/engineering-persistence.browser.spec.js'],
       {env:{...playwrightEnvironment,PLAYWRIGHT_JUNIT_OUTPUT_NAME:'test-results/engineering-persistence.xml',PLAYWRIGHT_HTML_OUTPUT_DIR:'playwright-persistence-report'},stdio:['ignore','inherit','inherit']},'PLAYWRIGHT-PERSISTENCE');
   }
   setPhase('browser_suite', 'durable_fixture_verification');
@@ -1023,7 +1029,8 @@ if(window.parent===window){
   const headquartersSuite = browserTestArguments.length === 1
     && browserTestArguments[0] === 'tests/e2e/headquarters-operating-workspace.browser.spec.js';
   const engineeringSuite = browserTestArguments.length === 1
-    && browserTestArguments[0] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js';
+    && (browserTestArguments[0] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
+      || browserTestArguments[0] === 'tests/e2e/historical-recruitment-evidence.browser.spec.js');
   const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
     : dailySuite ? 'daily'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
@@ -1122,7 +1129,7 @@ if(window.parent===window){
     try {
       await runAndWait(
         python,
-        engineeringDepartmentSuite ? [engineeringDepartmentFixture,'cleanup','--state',statePath] : [fixture, 'cleanup'],
+        managedEvidenceSuite ? [engineeringDepartmentFixture,'cleanup','--state',statePath] : [fixture, 'cleanup'],
         { env: environment, stdio: ['ignore', 'pipe', 'pipe'] },
         'FIXTURE_CLEANUP',
       );
@@ -1154,7 +1161,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.26.0-MANAGED-BRANDED-SCREENING-CERT
+// VERSION: v1.28.0-HISTORICAL-RECRUITMENT-CERT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

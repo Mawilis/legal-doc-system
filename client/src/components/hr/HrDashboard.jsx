@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING prepares or reuses the server amendment before a historical PDF upload, preventing random unregistered evidence coordinates from reaching custody.
  * CHANGELOG: v4.74.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION adds compact, source-bound historical recruitment evidence preparation, branded preview and encrypted custody submission without reopening candidate lifecycle state.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
@@ -14,7 +15,9 @@
  * EPITOME: Presents authenticated HR hiring and workforce actions without granting business authority.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
- * CHANGELOG: v4.73.1-EVIDENCE-FAILURE-RED-HEADING applies the same explicit red failure token to the duplicated evidence heading and status text; pending remains amber and verified remains green.
+ * CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING prepares or reuses the server amendment before a historical PDF upload, preventing random unregistered evidence coordinates from reaching custody.
+ * CHANGELOG: v4.76.0-HISTORICAL-EVIDENCE-FAILURE-HEADING keeps the historical custody failure red and restores a visible high-contrast command heading in the compact modal.
+ * CHANGELOG: v4.75.0-HISTORICAL-EVIDENCE-FAILURE-SEMANTICS applies the same source-derived semantic foreground to the historical custody heading and duplicated failure detail, preventing an amber failure presentation while preserving pending and verified states.
  * HISTORICAL CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH separates failed, pending, processing and independently verified custody in accessible foreground text; retains selected files on safe definitive retry.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
  * CHANGELOG: v4.73.0-EVIDENCE-STATE-TRUTH enforces horizontal 54px screening decision choices and native radio geometry against inherited form styles.
@@ -22,9 +25,9 @@
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
  * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
  * CHANGELOG: v4.73.5-GOVERNED-BRANDED-SCREENING-PDF loads protected candidate/reviewer identity and authenticated tenant branding before composing the reviewer-authored assessment; removes hardcoded platform identity and principal-ID presentation while preserving local preview and EOS custody.
- * VERSION: v4.74.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
+ * VERSION: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v4.73.1-EVIDENCE-FAILURE-RED-HEADING executes readiness hooks before authentication and loading returns.
+ * CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING executes readiness hooks before authentication and loading returns.
  * HISTORICAL CHANGELOG: v4.72.16-INTERVIEW-READINESS-ACTIONS gates interview queue actions by exact requisition plan readback.
  * HISTORICAL CHANGELOG: v4.72.15-VERIFIED-EVIDENCE-PRESENTATION removes redundant verified upload controls.
  * HISTORICAL CHANGELOG: v4.72.14-SCREENING-DISCLOSURE reveals outcome and evidence controls on demand.
@@ -4129,7 +4132,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       !tenantId || !tenantScopeKey || hiringCommand.scopeKey !== tenantScopeKey
       || !['candidateTransition','candidateScorecard','historicalEvidence'].includes(hiringCommand.kind) || candidateEvidenceOperationRef.current
     ) return;
-    const selection = candidateEvidenceState;
+    let selection = candidateEvidenceState;
     const requestedScope = tenantScopeKey;
     if (
       selection.scopeKey !== requestedScope || selection.candidateId !== hiringCommand.item?.candidate_id
@@ -4153,6 +4156,32 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
     let uploadReceipt = null;
     let operationPhase = upload ? 'UPLOAD' : 'READBACK';
     try {
+      if (upload && hiringCommand.kind === 'historicalEvidence') {
+        let amendment = null;
+        if (!hiringForm.historical_amendment_id) {
+          amendment = await hrService.prepareHistoricalRecruitmentEvidence(hiringCommand.item.candidate_id, {
+            operation: hiringForm.operation || 'SUPPLEMENT',
+            reason: String(hiringForm.reason || '').trim(),
+            historical_assessment_date: hiringForm.historical_assessment_date,
+            ...(hiringForm.predecessor_evidence_id ? {
+              predecessor_evidence_id: hiringForm.predecessor_evidence_id,
+              predecessor_evidence_version_id: hiringForm.predecessor_evidence_version_id,
+            } : {}),
+          }, tenantId, tenantId + ':historical-upload:' + hiringCommand.item.candidate_id + ':' + Date.now());
+          setHiringForm(previous => ({ ...previous,
+            historical_amendment_id: amendment.amendment_id,
+            historical_amendment_revision: amendment.revision || 1,
+            historical_evidence_id: amendment.evidence_id,
+            historical_evidence_version_id: amendment.evidence_version_id,
+            historical_candidate_revision: amendment.candidate_revision,
+          }));
+        }
+        const evidenceId = amendment?.evidence_id || hiringForm.historical_evidence_id;
+        const evidenceVersionId = amendment?.evidence_version_id || hiringForm.historical_evidence_version_id;
+        if (!evidenceId || !evidenceVersionId) throw new Error('HR_HISTORICAL_EVIDENCE_PREPARE_REQUIRED');
+        selection = { ...selection, evidenceId, evidenceVersionId };
+        setCandidateEvidenceState(previous => ({ ...previous, evidenceId, evidenceVersionId }));
+      }
       if (selection.file && !expectedDigest) {
         expectedDigest = sha3_512(new Uint8Array(await selection.file.arrayBuffer()));
       }
@@ -4382,8 +4411,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         candidateEvidenceState.status !== 'VERIFIED'
         || candidateEvidenceState.scopeKey !== requestedScope
         || candidateEvidenceState.candidateId !== item?.candidate_id
-        || candidateEvidenceState.reference !== payload.evidence_reference
-        || candidateEvidenceState.contentDigestSha3_512 !== payload.evidence_fingerprint
+        || (kind !== 'historicalEvidence' && candidateEvidenceState.reference !== payload.evidence_reference)
+        || (kind !== 'historicalEvidence' && candidateEvidenceState.contentDigestSha3_512 !== payload.evidence_fingerprint)
       )) {
         throw Object.assign(new Error('HR_CANDIDATE_EVIDENCE_NOT_VERIFIED'), { code: 'HR_CANDIDATE_EVIDENCE_NOT_VERIFIED' });
       }
@@ -8099,7 +8128,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <header>
                 <div>
                   <span><ShieldCheck size={16} /> People · Hiring</span>
-                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'historicalEvidence' ? 'Historical recruitment evidence' : hiringCommand.kind === 'candidateTransition' ? (hiringCommand.item?.stage==='APPLIED'?'Begin candidate screening':hiringCommand.item?.stage==='SCREENING'?'Review screening outcome':hiringCommand.item?.stage==='INTERVIEW'?'Review completed interview':'Review application') : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
+                  <h2 style={{color:'#173451',WebkitTextFillColor:'#173451'}}>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'historicalEvidence' ? 'Historical recruitment evidence' : hiringCommand.kind === 'candidateTransition' ? (hiringCommand.item?.stage==='APPLIED'?'Begin candidate screening':hiringCommand.item?.stage==='SCREENING'?'Review screening outcome':hiringCommand.item?.stage==='INTERVIEW'?'Review completed interview':'Review application') : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
                 </div>
                 <button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} aria-label="Close hiring command"><X size={16} /></button>
               </header>
@@ -8329,7 +8358,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <label className="md:col-span-2"><span>Material reviewed *</span><select required value={hiringForm.screening_source||''} onChange={event=>setHiringForm(previous=>({...previous,screening_source:event.target.value}))}><option value="">Choose material reviewed</option><option value="Candidate CV and application">Candidate CV and application</option><option value="Qualifications against approved role criteria">Qualifications against approved role criteria</option><option value="Portfolio or work samples">Portfolio or work samples</option><option value="Structured telephone screening">Structured telephone screening</option></select></label>
                   <button type="button" onClick={generateScreeningReport} disabled={!hiringForm.screening_source || String(hiringForm.reason||'').trim().length<60 || !hiringForm.historical_assessment_date || ['PREPARING','VERIFIED'].includes(hiringCommandState.status)} className="md:col-span-2 justify-self-start rounded-lg bg-blue-900 px-3 py-2 text-sm font-semibold text-white">{hiringCommandState.status==='PREPARING'?'Preparing…':'Prepare branded assessment preview'}</button>
                   <details data-wilsy-historical-evidence className="screeningEvidence md:col-span-2" open>
-                    <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Historical PDF custody · <span style={{color:evidencePresentation(candidateEvidenceState.status).color}}>{evidencePresentation(candidateEvidenceState.status).label}</span></summary>
+                    <summary style={{cursor:'pointer',fontSize:13,fontWeight:700,color:'#173451'}}>Historical PDF custody · <span data-evidence-heading-status={candidateEvidenceState.status} style={{'--screening-evidence-ink':evidencePresentation(candidateEvidenceState.status).color}}>{evidencePresentation(candidateEvidenceState.status).label}</span></summary>
                     {candidateEvidenceState.status!=='VERIFIED' && !candidateEvidenceState.file && <label><span>Assessment PDF *</span><input type="file" accept=".pdf,application/pdf" onChange={selectCandidateEvidenceFile}/></label>}
                     {candidateEvidenceState.file && <p>Selected: {candidateEvidenceState.file.name}</p>}
                     <div className="screeningEvidenceActions">
@@ -8337,7 +8366,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       {candidateEvidenceState.status!=='VERIFIED' && <button type="button" disabled={!candidateEvidenceState.file||!['SELECTED','FAILED'].includes(candidateEvidenceState.status)} onClick={()=>void verifyCandidateEvidence({upload:true})}>Upload and verify evidence</button>}
                       {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="screeningVerified"><CheckCircle size={15} aria-hidden/> Encrypted custody verified</span>}
                     </div>
-                    {candidateEvidenceState.detail && <p role={evidencePresentation(candidateEvidenceState.status).failed?'alert':'status'}>{candidateEvidenceState.detail}</p>}
+                    {candidateEvidenceState.detail && <p role={evidencePresentation(candidateEvidenceState.status).failed?'alert':'status'} data-evidence-feedback={candidateEvidenceState.status} style={{'--screening-evidence-ink':evidencePresentation(candidateEvidenceState.status).color}}>{candidateEvidenceState.detail}</p>}
                   </details>
                 </>}
                 {hiringCommand.kind==='candidateScorecard' && <>
@@ -8570,7 +8599,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.74.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
+ * VERSION: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

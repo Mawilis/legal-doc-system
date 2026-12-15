@@ -1,8 +1,9 @@
 /**
  * HISTORICAL CHANGELOG: v1.18.0-INTERVIEW-STANDARDS-ROUTE-CERT aligns scheduler route assertions with the current source-owned requisition and standards locator while preserving exact authenticated evidence boundaries.
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
+ * CHANGELOG: v1.20.0-HISTORICAL-EVIDENCE-FAILURE-SEMANTICS certifies the historical custody heading and duplicated failure detail use the same source-derived red status token.
  * CHANGELOG: v1.19.2-GOVERNED-BRANDED-SCREENING-PDF certifies protected candidate/reviewer identity, authenticated tenant branding and fail-closed PDF composition before evidence custody.
- * VERSION: v1.19.2-GOVERNED-BRANDED-SCREENING-PDF
+ * VERSION: v1.20.0-HISTORICAL-EVIDENCE-FAILURE-SEMANTICS
  * CHANGELOG: v1.19.0-EVIDENCE-FAILURE-HEADING-CONTRAST asserts the duplicated evidence heading uses the same semantic red failure token as its alert status.
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
@@ -360,6 +361,8 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("var(--wilsy-status-danger-text, #991b1b)");
     expect(source).toContain("var(--wilsy-status-attention-text, #92400e)");
     expect(source).toContain('WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color');
+    expect(source).toContain('data-wilsy-historical-evidence');
+    expect(source).toContain('data-evidence-feedback={candidateEvidenceState.status}');
   });
 
   it('never resubmits evidence or advances a candidate under an EOS 403', () => {
@@ -427,7 +430,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.19.2-GOVERNED-BRANDED-SCREENING-PDF
+ * VERSION: v1.20.0-HISTORICAL-EVIDENCE-FAILURE-SEMANTICS
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.

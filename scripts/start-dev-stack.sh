@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION
+# VERSION: v1.7.0-MANAGED-HR-DURABLE-ADMISSION
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
 # EPITOME: Renews and verifies the dedicated AWS session before KMS-verified Python EOS and a fresh loopback Vite client; validates real Engineering source routes.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-14.
-# CHANGELOG: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION requires the new local Git observation route at startup while preserving AWS, MFA and exact frontend source verification.
+# CHANGELOG: v1.7.0-MANAGED-HR-DURABLE-ADMISSION discovers the explicitly restored HR practice state and exact named Mongo volume, binds the child EOS process to its verified loopback replica set, and requires candidate-evidence provider readiness before reporting the stack READY.
+# HISTORICAL CHANGELOG: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION requires the new local Git observation route at startup while preserving AWS, MFA and exact frontend source verification.
 # HISTORICAL CHANGELOG: v1.5.0-AWS-LOGIN-AND-IDENTITY-ADMISSION renews the dedicated AWS login every invocation, independently verifies the administrator account and exact local MFA role, and preserves all existing KMS and live source gates.
 # HISTORICAL CHANGELOG: v1.4.0-CANONICAL-MFA-STACK-ADMISSION delegates every root development startup to the existing KMS-verified launcher, refuses occupied listeners and independently checks Engineering routes and served UI before accepting the stack.
 # HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
@@ -72,6 +73,105 @@ if [[ -n "${WILSY_EXPECTED_SOURCE_REVISION:-}" ]]; then
   fi
 fi
 echo "WILSY_LOCAL_SOURCE_REVISION=$REVISION"
+
+# A restored Founder HR practice is a durable, synthetic certification scope.
+# When its private descriptor is present, this launcher must bind the exact
+# running named-volume Mongo instance rather than silently inheriting Atlas
+# from repository dotenv. The validation is read-only and prints no URI,
+# credentials, key material, candidate data or tenant identifier.
+MANAGED_HR_RUNTIME=0
+USER_HOME="${HOME:-}"
+export USER_HOME
+RESTORED_HR_STATE="${USER_HOME}/.wilsy-restored-hr-practice/state.json"
+if [[ -f "$RESTORED_HR_STATE" ]]; then
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "WILSY_LOCAL_STACK_DENIED=CANDIDATE_EVIDENCE_DURABLE_MONGO_TOOL_REQUIRED" >&2
+    exit 2
+  fi
+  if ! durable_binding="$("$PYTHON" - "$RESTORED_HR_STATE" <<'PY'
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+state_path = Path(sys.argv[1])
+try:
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    database = state.get("database_name", "")
+    tenant = state.get("tenant_id", "")
+    if not re.fullmatch(r"wilsy_l8_8m_r3_[A-Za-z0-9_-]{12,100}", database):
+        raise ValueError("database")
+    if not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant):
+        raise ValueError("tenant")
+    if state_path.stat().st_mode & 0o077:
+        raise ValueError("state_permissions")
+    completed = subprocess.run(
+        ["docker", "inspect", "wilsy-hr-durable-mongo"],
+        check=True, capture_output=True, text=True,
+    )
+    container = json.loads(completed.stdout)[0]
+    if container.get("State", {}).get("Status") != "running":
+        raise ValueError("container")
+    host_config = container.get("HostConfig", {})
+    if host_config.get("Privileged") or host_config.get("Binds"):
+        raise ValueError("container_mounts")
+    mounts = {
+        item.get("Name")
+        for item in container.get("Mounts", [])
+        if item.get("Destination") == "/data/db"
+        and item.get("Type") == "volume"
+        and item.get("RW") is True
+    }
+    if mounts != {"wilsy_hr_durable_data"}:
+        raise ValueError("durable_volume")
+    ports = container.get("NetworkSettings", {}).get("Ports", {}).get("27017/tcp")
+    if ports != [{"HostIp": "127.0.0.1", "HostPort": "27021"}]:
+        raise ValueError("loopback_port")
+    uri = f"mongodb://127.0.0.1:27021/{database}?replicaSet=wilsyVendorCertRS&directConnection=true"
+    from pymongo import MongoClient
+    client = MongoClient(uri, serverSelectionTimeoutMS=3000, directConnection=True)
+    try:
+        hello = client.admin.command("hello")
+        if hello.get("setName") != "wilsyVendorCertRS" or not hello.get("isWritablePrimary"):
+            raise ValueError("mongo_primary")
+    finally:
+        client.close()
+    root = Path(os.environ.get("USER_HOME", "")) / ".wilsy-restored-hr-practice" / "candidate-evidence"
+    if not root.is_dir() or root.stat().st_mode & 0o077:
+        raise ValueError("custody_root")
+    print(database + "\t" + tenant + "\twilsyVendorCertRS")
+except (OSError, ValueError, KeyError, IndexError, json.JSONDecodeError, subprocess.SubprocessError):
+    sys.exit(1)
+PY
+)"; then
+    echo "WILSY_LOCAL_STACK_DENIED=CANDIDATE_EVIDENCE_DURABLE_MONGO_ADMISSION_FAILED" >&2
+    exit 2
+  fi
+  IFS=$'\t' read -r DURABLE_HR_DATABASE DURABLE_HR_TENANT DURABLE_HR_REPLICA_SET <<<"$durable_binding"
+  if [[ -z "$DURABLE_HR_DATABASE" || -z "$DURABLE_HR_TENANT" || -z "$DURABLE_HR_REPLICA_SET" ]]; then
+    echo "WILSY_LOCAL_STACK_DENIED=CANDIDATE_EVIDENCE_DURABLE_MONGO_SCOPE_INVALID" >&2
+    exit 2
+  fi
+  export MONGODB_URI="mongodb://127.0.0.1:27021/${DURABLE_HR_DATABASE}?replicaSet=${DURABLE_HR_REPLICA_SET}&directConnection=true"
+  export WILSY_LOCAL_MONGO_REPLICA_SET="${DURABLE_HR_REPLICA_SET}"
+  export WILSY_ENGINEERING_TEST_MODE=isolated
+  export WILSY_ENGINEERING_MANAGED_HR=1
+  export WILSY_ENGINEERING_DURABLE_HR=1
+  export WILSY_ENGINEERING_RESTORED_HR=1
+  export WILSY_HR_CANDIDATE_EVIDENCE_PROVIDER=isolated_local_aesgcm_v1
+  export WILSY_HR_CANDIDATE_EVIDENCE_ROOT="${USER_HOME}/.wilsy-restored-hr-practice/candidate-evidence"
+  export WILSY_HR_CANDIDATE_EVIDENCE_DATABASE="${DURABLE_HR_DATABASE}"
+  export WILSY_HR_CANDIDATE_EVIDENCE_TENANT="${DURABLE_HR_TENANT}"
+  export AWS_EC2_METADATA_DISABLED=true
+  export AWS_SHARED_CREDENTIALS_FILE=/dev/null
+  export AWS_CONFIG_FILE=/dev/null
+  unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
+  MANAGED_HR_RUNTIME=1
+  echo "WILSY_LOCAL_HR_DURABLE_MONGO=VERIFIED"
+  echo "WILSY_LOCAL_HR_CANDIDATE_EVIDENCE_SCOPE=VERIFIED"
+fi
 
 # The AWS login is deliberately foreground and interactive. Never start
 # EOS or Vite using a stale, unverified or unrelated AWS credential chain.
@@ -193,6 +293,35 @@ if ! curl -fsS --max-time 15 "$EOS_URL/openapi.json" |
   exit 1
 fi
 echo "WILSY_LOCAL_EOS_ROUTES=VERIFIED"
+if [[ "$MANAGED_HR_RUNTIME" == 1 ]]; then
+  if ! provider_readiness="$(curl -fsS --max-time 30 "$EOS_URL/api/hr/hiring/provider-readiness")"; then
+    echo "WILSY_LOCAL_STACK_DENIED=CANDIDATE_EVIDENCE_PROVIDER_READINESS_FAILED" >&2
+    exit 1
+  fi
+  if ! PROVIDER_READINESS="$provider_readiness" "$PYTHON" - <<'PY'
+import json
+import os
+import sys
+try:
+    payload = json.loads(os.environ["PROVIDER_READINESS"])
+    required = {
+        "status": "READY",
+        "provider": "isolated_local_aesgcm_v1",
+        "database_binding": "verified",
+        "tenant_binding": "verified",
+        "encryption_key_custody": "verified",
+        "storage_readback": "verified",
+    }
+    raise SystemExit(0 if all(payload.get(key) == value for key, value in required.items()) else 1)
+except (KeyError, TypeError, json.JSONDecodeError):
+    raise SystemExit(1)
+PY
+  then
+    echo "WILSY_LOCAL_STACK_DENIED=CANDIDATE_EVIDENCE_PROVIDER_READINESS_FAILED" >&2
+    exit 1
+  fi
+  echo "WILSY_LOCAL_CANDIDATE_EVIDENCE_PROVIDER=READY"
+fi
 
 # Start a fresh Vite instance from the same checkout. Keep the shell's parent
 # as the Vite process so cleanup does not leave an unrelated npm child behind.
@@ -235,9 +364,9 @@ echo "WILSY_LOCAL_STACK_STOPPED=OWNED_RUNTIME_EXITED" >&2
 exit 1
 
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION
+# VERSION: v1.7.0-MANAGED-HR-DURABLE-ADMISSION
 # AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
-# FAIL-CLOSED POSTURE: AWS login, exact account/role, canonical MFA startup, free ports, required routes and served Engineering source mandatory; no cryptographic fallback.
+# FAIL-CLOSED POSTURE: AWS login, exact account/role, canonical MFA startup, free ports, durable restored-HR Mongo/provider readiness when present, required routes and served Engineering source mandatory; no cryptographic fallback.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT

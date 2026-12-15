@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and historical recruitment evidence transport.
-VERSION: v1.3.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
+VERSION: v1.3.2-HISTORICAL-EVIDENCE-FAIL-CLOSED-INSPECTION
 AUTHORITY: Python EOS tenant IAM, evidence custody registries, and verified S3 provider adapter.
 EPITOME: Streams tenant-scoped candidate and offer evidence, verifies provider
          bytes, and records immutable custody without making evidence itself
@@ -8,6 +8,12 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ca
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api; consumed by authenticated candidate and offer workflows.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
+  v1.3.2-HISTORICAL-EVIDENCE-FAIL-CLOSED-INSPECTION — Converts unexpected
+    provider-inspection and metadata-construction fractures into bounded,
+    structured custody errors instead of generic kernel failures.
+  v1.3.1-HISTORICAL-EVIDENCE-PYRIGHT-CERT — Keeps historical evidence runtime
+    behavior unchanged while making candidate stage and immutable evidence
+    coordinates explicit to the approved static checker.
   v1.3.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION — Adds a tenant-scoped,
     revision-pinned historical recruitment evidence ledger with reason-bound
     supplementation/correction, custody gating and independent decisions;
@@ -30,7 +36,7 @@ import asyncio
 import os
 import uuid
 from datetime import datetime, timezone
-from typing import Any, AsyncIterable, Literal
+from typing import Any, AsyncIterable, Literal, cast
 
 import boto3
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
@@ -48,6 +54,7 @@ from tools.eos.api.tenant_authorization_http import (
 )
 from tools.eos.kernel.db import get_client, get_database
 from tools.eos.saas.domain.candidate_evidence import (
+    CandidateEvidenceError,
     CandidateEvidenceKind,
     CandidateEvidenceObjectMetadata,
 )
@@ -400,7 +407,7 @@ def prepare_historical_evidence(
                 raise HTTPException(status_code=409, detail="HISTORICAL_EVIDENCE_PREDECESSOR_KIND_INVALID")
         return historical.create(
             tenant_id=context.tenant_id, candidate_id=candidate_id,
-            candidate_stage=candidate.stage.value, candidate_revision=candidate.revision,
+            candidate_stage=cast(Any, candidate.stage).value, candidate_revision=candidate.revision,
             operation=body.operation, reason=body.reason,
             historical_assessment_date=body.historical_assessment_date or datetime.now(timezone.utc).date(),
             prepared_by_principal_id=context.identity.identity_id,
@@ -428,7 +435,7 @@ def read_historical_evidence_identity(
     def read(tx):
         candidate = hiring.get_candidate(tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx)
         record = historical.get(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, session=tx)
-        if record["status"] not in {"DRAFT", "SUBMITTED"} or record["candidate_revision"] != candidate.revision or record["candidate_stage"] != candidate.stage.value:
+        if record["status"] not in {"DRAFT", "SUBMITTED"} or record["candidate_revision"] != candidate.revision or record["candidate_stage"] != cast(Any, candidate.stage).value:
             raise HTTPException(status_code=409, detail="HISTORICAL_EVIDENCE_SOURCE_STALE")
         fields = _profile_registry(database, initialize_indexes=False).read_profile(
             tenant_id=context.tenant_id, profile_reference=candidate.candidate_profile_reference,
@@ -479,10 +486,10 @@ def submit_historical_evidence(
     def command(tx):
         candidate = hiring.get_candidate(tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx)
         record = historical.get(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, session=tx)
-        metadata = custody.get(tenant_id=context.tenant_id, candidate_id=candidate_id, evidence_id=record["evidence_id"], evidence_version_id=record["evidence_version_id"], session=tx)
+        metadata = custody.get(tenant_id=context.tenant_id, candidate_id=candidate_id, evidence_id=cast(str, record["evidence_id"]), evidence_version_id=cast(str, record["evidence_version_id"]), session=tx)
         if metadata.evidence_kind is not CandidateEvidenceKind.SCREENING_ASSESSMENT:
             raise HTTPException(status_code=409, detail="HISTORICAL_EVIDENCE_KIND_INVALID")
-        return historical.transition(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, action="SUBMIT", expected_revision=body.expected_revision, actor_principal_id=context.identity.identity_id, reason=body.reason, idempotency_key=idempotency_key, current_stage=candidate.stage.value, current_revision=candidate.revision, evidence_registered=True, session=tx)
+        return historical.transition(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, action="SUBMIT", expected_revision=body.expected_revision, actor_principal_id=context.identity.identity_id, reason=body.reason, idempotency_key=idempotency_key, current_stage=cast(Any, candidate.stage).value, current_revision=candidate.revision, evidence_registered=True, session=tx)
     return _transaction(command)
 
 
@@ -497,7 +504,7 @@ def _historical_decision(
     def command(tx):
         candidate = hiring.get_candidate(tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx)
         record = historical.get(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, session=tx)
-        metadata = custody.get(tenant_id=context.tenant_id, candidate_id=candidate_id, evidence_id=record["evidence_id"], evidence_version_id=record["evidence_version_id"], session=tx)
+        metadata = custody.get(tenant_id=context.tenant_id, candidate_id=candidate_id, evidence_id=cast(str, record["evidence_id"]), evidence_version_id=cast(str, record["evidence_version_id"]), session=tx)
         if metadata.evidence_kind is not CandidateEvidenceKind.SCREENING_ASSESSMENT:
             raise HTTPException(status_code=409, detail="HISTORICAL_EVIDENCE_KIND_INVALID")
         if founder:
@@ -506,7 +513,7 @@ def _historical_decision(
             raise HTTPException(status_code=422, detail="HISTORICAL_EVIDENCE_DECISION_REQUIRED")
         if founder and len(body.reason.strip()) < 20:
             raise HTTPException(status_code=422, detail="HISTORICAL_EVIDENCE_FOUNDER_REASON_REQUIRED")
-        return historical.transition(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, action=body.action, expected_revision=body.expected_revision, actor_principal_id=context.identity.identity_id, reason=body.reason, idempotency_key=idempotency_key, current_stage=candidate.stage.value, current_revision=candidate.revision, evidence_registered=True, session=tx, founder_compensating_review=founder)
+        return historical.transition(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, action=body.action, expected_revision=body.expected_revision, actor_principal_id=context.identity.identity_id, reason=body.reason, idempotency_key=idempotency_key, current_stage=cast(Any, candidate.stage).value, current_revision=candidate.revision, evidence_registered=True, session=tx, founder_compensating_review=founder)
     return _transaction(command)
 
 
@@ -645,26 +652,31 @@ async def upload_candidate_evidence(
     except CandidateEvidenceProviderError as error:
         status = 202 if error.uncertain else 503
         raise HTTPException(status_code=status, detail=error.code) from error
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="CANDIDATE_EVIDENCE_PROVIDER_INSPECTION_UNAVAILABLE") from error
 
-    metadata = CandidateEvidenceObjectMetadata(
-        tenant_id=tenant_id,
-        candidate_id=candidate_id,
-        evidence_id=evidence_id,
-        evidence_version_id=evidence_version_id,
-        evidence_kind=evidence_kind,
-        media_type=media_type,
-        original_filename=original_filename,
-        byte_length=verified.byte_length,
-        content_digest_sha3_512=verified.content_digest_sha3_512,
-        storage_provider_id=getattr(storage, "provider_id", "aws_s3"),
-        storage_object_reference=verified.storage_object_reference,
-        object_version_reference=verified.object_version_reference,
-        provider_integrity_reference=verified.provider_integrity_reference,
-        ingestion_reference=intent.ingestion_reference,
-        created_at=datetime.now(timezone.utc),
-        created_by_principal_id=actor_id,
-        offer_id=offer_id,
-    )
+    try:
+        metadata = CandidateEvidenceObjectMetadata(
+            tenant_id=tenant_id,
+            candidate_id=candidate_id,
+            evidence_id=evidence_id,
+            evidence_version_id=evidence_version_id,
+            evidence_kind=evidence_kind,
+            media_type=media_type,
+            original_filename=original_filename,
+            byte_length=verified.byte_length,
+            content_digest_sha3_512=verified.content_digest_sha3_512,
+            storage_provider_id=getattr(storage, "provider_id", "aws_s3"),
+            storage_object_reference=verified.storage_object_reference,
+            object_version_reference=verified.object_version_reference,
+            provider_integrity_reference=verified.provider_integrity_reference,
+            ingestion_reference=intent.ingestion_reference,
+            created_at=datetime.now(timezone.utc),
+            created_by_principal_id=actor_id,
+            offer_id=offer_id,
+        )
+    except CandidateEvidenceError as error:
+        raise HTTPException(status_code=422, detail="CANDIDATE_EVIDENCE_METADATA_INVALID") from error
 
     def register_custody(tx):
         custody.register(
@@ -801,7 +813,7 @@ __all__ = ["router", "upload_candidate_evidence", "read_candidate_evidence", "re
 
 
 # ARTIFACT: candidate_evidence_upload_router.py
-# VERSION: v1.3.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
+# VERSION: v1.3.2-HISTORICAL-EVIDENCE-FAIL-CLOSED-INSPECTION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM, custody and historical evidence workflow only; candidate evidence is not identity proof or accepted employment.
 # TENANT POSTURE: Candidate, offer, evidence, attempt and provider scopes are exact-tenant bound; employer alternates apply only to canonical WILSY.
 # FAIL-CLOSED POSTURE: Missing authorization, provider configuration, verified bytes, transaction or custody evidence never reports successful registration.

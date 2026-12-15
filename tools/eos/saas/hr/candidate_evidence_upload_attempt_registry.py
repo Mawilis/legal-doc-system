@@ -1,10 +1,13 @@
 """TITLE: Candidate evidence durable upload attempt registry
-VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+VERSION: v1.2.0-HISTORICAL-SCREENING-ASSESSMENT-CUSTODY
 AUTHORITY: Existing EOS IAM and custody registries; provider capability only.
 EPITOME: Adds exact five-coordinate scoped recovery queries; existing append-only state, unique active-version index and caller transactions remain mandatory.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_evidence_upload_attempt_registry.py
 COLLABORATION / OWNERSHIP: Candidate evidence HTTP router, durable orchestrator and provider reconciliation.
 CERTIFICATION / UPDATE DATE: 2026-12-14
+CHANGELOG: v1.2.0-HISTORICAL-SCREENING-ASSESSMENT-CUSTODY admits the canonical
+SCREENING_ASSESSMENT evidence kind in durable upload-attempt recovery without
+changing tenant scope, immutable transitions or provider authority.
 CHANGELOG: v1.1.0-PROVIDER-BOUND-CUSTODY Adds exact five-coordinate scoped recovery queries; existing append-only state, unique active-version index and caller transactions remain mandatory.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No evidence bytes or credentials in diagnostics; integrity failures propagate.
@@ -175,7 +178,7 @@ class CandidateEvidenceUploadAttempt:
             _id(self.offer_id, "UPLOAD_ATTEMPT_OFFER_INVALID")
         if self.actor_principal_id is not None:
             _id(self.actor_principal_id, "UPLOAD_ATTEMPT_ACTOR_INVALID")
-        if self.evidence_kind is not None and self.evidence_kind not in {"CANDIDATE_PROFILE", "SIGNED_OFFER"}:
+        if self.evidence_kind is not None and self.evidence_kind not in {"CANDIDATE_PROFILE", "SCREENING_ASSESSMENT", "SIGNED_OFFER"}:
             raise UploadAttemptError("UPLOAD_ATTEMPT_EVIDENCE_KIND_INVALID")
         for name, value, maximum in (
             ("media_type", self.media_type, 128),
@@ -448,7 +451,7 @@ class CandidateEvidenceUploadAttemptRegistry:
         return CandidateEvidenceUploadAttempt(**row)
 
 # ARTIFACT: candidate_evidence_upload_attempt_registry.py
-# VERSION: v1.1.0-PROVIDER-BOUND-CUSTODY
+# VERSION: v1.2.0-HISTORICAL-SCREENING-ASSESSMENT-CUSTODY
 # AUTHORITY BOUNDARY: Provider capability and exact custody only; no IAM or hiring grants.
 # TENANT POSTURE: Exact authenticated tenant and candidate.
 # FAIL-CLOSED POSTURE: Integrity, scope or provider uncertainty cannot claim registered custody.

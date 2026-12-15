@@ -1,5 +1,5 @@
 """TITLE: WILSY OS governed historical recruitment evidence ledger.
-VERSION: v1.0.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
+VERSION: v1.0.2-HISTORICAL-EVIDENCE-FINGERPRINT-CURRENTNESS
 AUTHORITY: WILSY OS Core Governance and tenant-scoped HR IAM.
 EPITOME: Owns immutable preparation, submission and approval evidence for a
          historical recruitment document without changing candidate lifecycle
@@ -8,6 +8,12 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Historical recruitment evidence HTTP routes consume
     this registry; candidate lifecycle and binary custody remain separate.
 CERTIFICATION / UPDATE DATE: 2026-12-15.
+CHANGELOG: v1.0.1-HISTORICAL-EVIDENCE-PYRIGHT-CERT preserves the immutable
+    historical workflow while narrowing timestamp and revision types for the
+    approved static checker.
+CHANGELOG: v1.0.2-HISTORICAL-EVIDENCE-FINGERPRINT-CURRENTNESS normalizes
+    persisted and in-memory UTC timestamp representations before semantic
+    fingerprint comparison, preserving immutable replay across Mongo readback.
 CHANGELOG: v1.0.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION adds tenant-scoped,
     reason-bound, revision-pinned historical supplementation/correction with
     immutable event receipts and maker-checker transitions.
@@ -28,12 +34,12 @@ from datetime import date, datetime, timezone
 from hashlib import sha3_512
 import json
 import re
-from typing import Any, Mapping
+from typing import Any, Mapping, cast
 
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.0.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION"
+VERSION = "v1.0.2-HISTORICAL-EVIDENCE-FINGERPRINT-CURRENTNESS"
 SCHEMA = "wilsy.hr.historical_recruitment_evidence.v1"
 COLLECTION = "wilsy_hr_historical_recruitment_evidence"
 EVENT_COLLECTION = "wilsy_hr_historical_recruitment_evidence_events"
@@ -105,7 +111,13 @@ def _fingerprint(row: Mapping[str, object]) -> str:
     )}
     for key, value in tuple(semantic.items()):
         if isinstance(value, datetime):
-            semantic[key] = value.astimezone(timezone.utc).isoformat()
+            normalized = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+            semantic[key] = normalized.isoformat()
+        elif key == "prepared_at" and isinstance(value, str):
+            try:
+                semantic[key] = datetime.fromisoformat(value).astimezone(timezone.utc).isoformat()
+            except ValueError as error:
+                raise HistoricalEvidenceError("HISTORICAL_EVIDENCE_TIMESTAMP_INVALID") from error
     return sha3_512(json.dumps(semantic, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
 
@@ -131,7 +143,7 @@ def _public(row: Mapping[str, object]) -> dict[str, object]:
         if row[key] is not None:
             if isinstance(row[key], str):
                 try:
-                    parsed = datetime.fromisoformat(row[key])
+                    parsed = datetime.fromisoformat(cast(str, row[key]))
                 except ValueError as error:
                     raise HistoricalEvidenceError("HISTORICAL_EVIDENCE_TIMESTAMP_INVALID") from error
                 if parsed.tzinfo is None:
@@ -144,6 +156,8 @@ def _public(row: Mapping[str, object]) -> dict[str, object]:
             stamp = result[key]
             if isinstance(stamp, str):
                 stamp = datetime.fromisoformat(stamp)
+            if not isinstance(stamp, datetime):
+                raise HistoricalEvidenceError("HISTORICAL_EVIDENCE_TIMESTAMP_INVALID")
             result[key] = (stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc)).isoformat()
     return result
 
@@ -281,7 +295,10 @@ class HistoricalRecruitmentEvidenceRegistry:
         replay = self._replay(tenant_id, key, digest, session)
         if replay is not None:
             return replay
-        revision = int(current.get("revision", 1)) + 1
+        stored_revision = current.get("revision", 1)
+        if not isinstance(stored_revision, int):
+            raise HistoricalEvidenceError("HISTORICAL_EVIDENCE_REVISION_INVALID")
+        revision = stored_revision + 1
         changes = {"status": status, "submitted_at": _clock() if action == "SUBMIT" else current["submitted_at"], "approved_at": _clock() if action == "APPROVE" else current["approved_at"], "authorized_by_principal_id": authorized if action in {"APPROVE", "REJECT"} else current["authorized_by_principal_id"], "decision_reason": reason if action in {"APPROVE", "REJECT"} else current["decision_reason"], "revision": revision}
         matched = self.records.update_one({"tenant_id": tenant_id, "candidate_id": candidate_id, "amendment_id": amendment_id, "status": current["status"]}, {"$set": changes}, session=session)
         if matched.matched_count != 1:
@@ -295,7 +312,7 @@ class HistoricalRecruitmentEvidenceRegistry:
 __all__ = ["VERSION", "SCHEMA", "COLLECTION", "EVENT_COLLECTION", "STATUSES", "OPERATIONS", "HistoricalEvidenceError", "HistoricalEvidenceConflict", "HistoricalEvidenceNotFound", "HistoricalRecruitmentEvidenceRegistry"]
 
 # ARTIFACT: historical_recruitment_evidence_registry.py
-# VERSION: v1.0.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
+# VERSION: v1.0.2-HISTORICAL-EVIDENCE-FINGERPRINT-CURRENTNESS
 # AUTHORITY BOUNDARY: Workflow evidence only; no candidate-stage or employment decision authority.
 # TENANT POSTURE: Exact tenant/candidate scope on every query and event.
 # FAIL-CLOSED POSTURE: Stale source, missing custody, divergent replay and maker self-approval are denied.
