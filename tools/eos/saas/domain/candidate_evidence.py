@@ -1,7 +1,22 @@
-"""Immutable metadata for tenant-scoped candidate and offer evidence objects.
-
-This domain stores no candidate PII or binary bytes. Provider execution and
-cryptographic signature verification are separate authorities.
+"""TITLE: WILSY OS tenant-scoped candidate evidence metadata domain.
+VERSION: v1.1.0-HISTORICAL-SCREENING-ASSESSMENT-KIND
+AUTHORITY: WILSY OS Core Governance.
+EPITOME: Defines immutable metadata and evidence-kind parity for candidate and
+         historical recruitment documents; bytes remain provider-owned.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/candidate_evidence.py
+COLLABORATION / OWNERSHIP: Candidate evidence registry, custody transport and
+    historical recruitment evidence workflow.
+CERTIFICATION / UPDATE DATE: 2026-12-15.
+CHANGELOG: v1.1.0-HISTORICAL-SCREENING-ASSESSMENT-KIND adds a distinct,
+    offer-independent SCREENING_ASSESSMENT kind for governed historical
+    recruitment supplementation; existing profile and signed-offer semantics
+    remain unchanged.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: No PII or binary bytes are stored in this domain;
+    fingerprints use deterministic SHA3-512 canonical serialization.
+TENANT BOUNDARY: Every metadata object carries exact tenant and candidate scope.
+AUTHORITY BOUNDARY: Metadata does not grant IAM, identity proof or hiring authority.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution or settlement authority.
 """
 from __future__ import annotations
 
@@ -25,6 +40,7 @@ class CandidateEvidenceError(ValueError):
 
 class CandidateEvidenceKind(str, Enum):
     CANDIDATE_PROFILE = "CANDIDATE_PROFILE"
+    SCREENING_ASSESSMENT = "SCREENING_ASSESSMENT"
     SIGNED_OFFER = "SIGNED_OFFER"
 
 
@@ -98,7 +114,7 @@ class CandidateEvidenceObjectMetadata:
         offer = None if self.offer_id is None else _identity("offer_id", self.offer_id)
         if self.evidence_kind is CandidateEvidenceKind.SIGNED_OFFER and offer is None:
             raise CandidateEvidenceError("CANDIDATE_EVIDENCE_SIGNED_OFFER_REQUIRES_OFFER")
-        if self.evidence_kind is CandidateEvidenceKind.CANDIDATE_PROFILE and offer is not None:
+        if self.evidence_kind in {CandidateEvidenceKind.CANDIDATE_PROFILE, CandidateEvidenceKind.SCREENING_ASSESSMENT} and offer is not None:
             raise CandidateEvidenceError("CANDIDATE_EVIDENCE_PROFILE_OFFER_SCOPE_FORBIDDEN")
         if type(self.legal_hold) is not bool:
             raise CandidateEvidenceError("CANDIDATE_EVIDENCE_LEGAL_HOLD_INVALID")
@@ -180,3 +196,12 @@ class CandidateEvidenceObjectMetadata:
             legal_hold=value["legal_hold"], signature_verification_reference=value["signature_verification_reference"],
             schema=value["schema"], fingerprint=value["fingerprint"],
         )
+
+
+# ARTIFACT: candidate_evidence.py
+# VERSION: v1.1.0-HISTORICAL-SCREENING-ASSESSMENT-KIND
+# AUTHORITY BOUNDARY: Immutable metadata only; custody and IAM remain external authorities.
+# TENANT POSTURE: Exact tenant/candidate scope is mandatory.
+# FAIL-CLOSED POSTURE: Unknown kinds, scope mismatches and fingerprint drift are rejected.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no financial action here.
+# END OF WILSY OS SOVEREIGN ARTIFACT

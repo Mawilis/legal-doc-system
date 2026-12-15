@@ -1,5 +1,5 @@
-"""TITLE: WILSY EOS authenticated candidate and offer evidence transport.
-VERSION: v1.2.0-MANAGED-PROVIDER-READINESS
+"""TITLE: WILSY EOS authenticated candidate and historical recruitment evidence transport.
+VERSION: v1.3.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
 AUTHORITY: Python EOS tenant IAM, evidence custody registries, and verified S3 provider adapter.
 EPITOME: Streams tenant-scoped candidate and offer evidence, verifies provider
          bytes, and records immutable custody without making evidence itself
@@ -8,6 +8,10 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/ca
 COLLABORATION / OWNERSHIP: Mounted once by tools/eos/api/server.py under /api; consumed by authenticated candidate and offer workflows.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
 CHANGELOG:
+  v1.3.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION — Adds a tenant-scoped,
+    revision-pinned historical recruitment evidence ledger with reason-bound
+    supplementation/correction, custody gating and independent decisions;
+    candidate lifecycle state is never changed by these routes.
   v1.2.0-MANAGED-PROVIDER-READINESS — Requires managed isolated EOS to complete exact database/tenant/key/storage admission and encrypted readback before exposing the local provider as READY; adds a loopback-only readiness read.
   v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY — Selects exact admitted synthetic local storage explicitly, binds attempt and custody provider identities, and preserves AWS-only production discovery.
   v1.1.0-EXPLICIT-ISOLATED-BINARY-CUSTODY — Resolve missing local candidate-evidence storage from the verified AWS nonproduction CloudFormation stack, without production fallback, cross-account KMS binding, partial-env substitution, or tenant-IAM bypass.
@@ -26,10 +30,10 @@ import asyncio
 import os
 import uuid
 from datetime import datetime, timezone
-from typing import Any, AsyncIterable
+from typing import Any, AsyncIterable, Literal
 
 import boto3
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
 from pydantic import BaseModel, ConfigDict, Field
@@ -84,6 +88,17 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleNotFound,
     EVENT_COLLECTION as HIRING_EVENT_COLLECTION,
 )
+from tools.eos.saas.hr.historical_recruitment_evidence_registry import (
+    COLLECTION as HISTORICAL_COLLECTION,
+    EVENT_COLLECTION as HISTORICAL_EVENT_COLLECTION,
+    HistoricalEvidenceConflict,
+    HistoricalEvidenceError,
+    HistoricalEvidenceNotFound,
+    HistoricalRecruitmentEvidenceRegistry,
+)
+from tools.eos.api.hiring_lifecycle_router import _profile_registry
+from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
+from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 
 router = APIRouter(prefix="/hr/hiring", tags=["Candidate Evidence"])
 _isolated_provider_readiness: dict[str, str] | None = None
@@ -98,6 +113,21 @@ _READ = RequireTenantAuthorization(
     "hr_hiring_candidate_evidence_read",
     platform_employer_permission_id="platform_employer:hiring_candidate_evidence:read",
     platform_employer_operation="platform_employer_hiring_candidate_evidence_read",
+)
+_HISTORICAL_PREPARE = RequireTenantAuthorization(
+    "hr:hiring_candidate:transition", "hr_hiring_candidate_transition",
+    platform_employer_permission_id="platform_employer:hiring_candidate:transition",
+    platform_employer_operation="platform_employer_hiring_candidate_transition",
+)
+_HISTORICAL_CHECKER = RequireTenantAuthorization(
+    "hr:interview_selection:decide", "hr_interview_selection_decide",
+    platform_employer_permission_id="platform_employer:interview_selection:decide",
+    platform_employer_operation="platform_employer_interview_selection_decide",
+)
+_HISTORICAL_FOUNDER = RequireTenantAuthorization(
+    "hr:headcount_requisition:decide", "hr_headcount_requisition_decide",
+    platform_employer_permission_id="platform_employer:headcount_requisition:decide",
+    platform_employer_operation="platform_employer_headcount_requisition_decide",
 )
 
 _ALLOWED_MEDIA_PREFIXES = ("application/pdf", "image/", "application/msword",
@@ -132,6 +162,12 @@ def _transaction(callback):
         raise HTTPException(status_code=409, detail=error.code) from error
     except CandidateEvidenceRegistryError as error:
         raise HTTPException(status_code=503, detail=error.code) from error
+    except HistoricalEvidenceNotFound as error:
+        raise HTTPException(status_code=404, detail=error.code) from error
+    except HistoricalEvidenceConflict as error:
+        raise HTTPException(status_code=409, detail=error.code) from error
+    except HistoricalEvidenceError as error:
+        raise HTTPException(status_code=503, detail=error.code) from error
     except HTTPException:
         raise
     except Exception as error:
@@ -148,6 +184,9 @@ def ensure_candidate_evidence_upload_indexes() -> None:
     )
     CandidateEvidenceRegistry.ensure_indexes(
         database[EVIDENCE_COLLECTION], database[EVIDENCE_EVENT_COLLECTION],
+    )
+    HistoricalRecruitmentEvidenceRegistry.ensure_indexes(
+        database[HISTORICAL_COLLECTION], database[HISTORICAL_EVENT_COLLECTION],
     )
     if os.getenv("WILSY_ENGINEERING_MANAGED_HR") != "1":
         _isolated_provider_readiness = None
@@ -283,6 +322,13 @@ def _registries(database: Any):
     return hiring, attempts, custody
 
 
+def _historical(database: Any) -> HistoricalRecruitmentEvidenceRegistry:
+    """Bind the append-only historical-evidence ledger to the current database."""
+    return HistoricalRecruitmentEvidenceRegistry(
+        database[HISTORICAL_COLLECTION], database[HISTORICAL_EVENT_COLLECTION],
+    )
+
+
 async def _request_chunks(request: Request, expected_length: int) -> AsyncIterable[bytes]:
     observed = 0
     async for chunk in request.stream():
@@ -294,6 +340,211 @@ async def _request_chunks(request: Request, expected_length: int) -> AsyncIterab
             yield chunk
     if observed != expected_length:
         raise ValueError("CANDIDATE_EVIDENCE_CONTENT_LENGTH_MISMATCH")
+
+
+class HistoricalEvidenceCreateRequest(BaseModel):
+    """Reasoned historical document request; tenant and actor are server-owned."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    operation: Literal["SUPPLEMENT", "CORRECT", "SUPERSEDE"]
+    reason: str = Field(min_length=20, max_length=2000)
+    historical_assessment_date: str | None = Field(default=None, min_length=10, max_length=10, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    predecessor_evidence_id: str | None = Field(default=None, pattern=r"^EVD-[A-F0-9]{32}$")
+    predecessor_evidence_version_id: str | None = Field(default=None, pattern=r"^VER-[A-F0-9]{32}$")
+
+
+class HistoricalEvidenceAction(BaseModel):
+    """Revision-checked submission or independent decision command."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    expected_revision: int = Field(strict=True, ge=1)
+    reason: str = Field(min_length=4, max_length=2000)
+    action: Literal["APPROVE", "REJECT"] | None = None
+
+
+@router.get("/candidates/{candidate_id}/historical-evidence")
+def list_historical_evidence(
+    candidate_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read bounded historical workflow metadata in exact candidate scope."""
+    _, database = _database()
+    rows = _transaction(lambda tx: _historical(database).list_candidate(
+        tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+    ))
+    return {"tenant_id": context.tenant_id, "candidate_id": candidate_id, "items": list(rows)}
+
+
+@router.post("/candidates/{candidate_id}/historical-evidence", status_code=201)
+def prepare_historical_evidence(
+    candidate_id: str,
+    body: HistoricalEvidenceCreateRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_HISTORICAL_PREPARE),
+) -> dict[str, object]:
+    """Prepare a historical document request without changing lifecycle state."""
+    _, database = _database()
+    hiring, _, custody = _registries(database)
+    historical = _historical(database)
+
+    def command(tx):
+        candidate = hiring.get_candidate(tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx)
+        predecessor = None
+        if body.predecessor_evidence_id and body.predecessor_evidence_version_id:
+            predecessor = custody.get(
+                tenant_id=context.tenant_id, candidate_id=candidate_id,
+                evidence_id=body.predecessor_evidence_id,
+                evidence_version_id=body.predecessor_evidence_version_id, session=tx,
+            )
+            if predecessor.evidence_kind is not CandidateEvidenceKind.SCREENING_ASSESSMENT:
+                raise HTTPException(status_code=409, detail="HISTORICAL_EVIDENCE_PREDECESSOR_KIND_INVALID")
+        return historical.create(
+            tenant_id=context.tenant_id, candidate_id=candidate_id,
+            candidate_stage=candidate.stage.value, candidate_revision=candidate.revision,
+            operation=body.operation, reason=body.reason,
+            historical_assessment_date=body.historical_assessment_date or datetime.now(timezone.utc).date(),
+            prepared_by_principal_id=context.identity.identity_id,
+            evidence_id="EVD-" + uuid.uuid4().hex.upper(),
+            evidence_version_id="VER-" + uuid.uuid4().hex.upper(),
+            predecessor_evidence_id=body.predecessor_evidence_id,
+            predecessor_evidence_version_id=body.predecessor_evidence_version_id,
+            idempotency_key=idempotency_key, session=tx,
+        )
+
+    return _transaction(command)
+
+
+@router.get("/candidates/{candidate_id}/historical-evidence/{amendment_id}/identity")
+def read_historical_evidence_identity(
+    candidate_id: str, amendment_id: str, response: Response,
+    context: TenantAuthorizationContext = Depends(_HISTORICAL_PREPARE),
+) -> dict[str, str]:
+    """Return protected names only for an existing historical evidence draft."""
+    response.headers["Cache-Control"] = "no-store, private"
+    _, database = _database()
+    hiring, _, _ = _registries(database)
+    historical = _historical(database)
+
+    def read(tx):
+        candidate = hiring.get_candidate(tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx)
+        record = historical.get(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, session=tx)
+        if record["status"] not in {"DRAFT", "SUBMITTED"} or record["candidate_revision"] != candidate.revision or record["candidate_stage"] != candidate.stage.value:
+            raise HTTPException(status_code=409, detail="HISTORICAL_EVIDENCE_SOURCE_STALE")
+        fields = _profile_registry(database, initialize_indexes=False).read_profile(
+            tenant_id=context.tenant_id, profile_reference=candidate.candidate_profile_reference,
+            expected_requisition_id=candidate.requisition_id, session=tx,
+        )
+        from tools.eos.saas.auth.auth_registry import AuthRegistry
+        reviewer = AuthRegistry().read_tenant_principal_display_name(
+            context.tenant_id, context.identity.identity_id, session=tx,
+        )
+        return {"tenant_id": context.tenant_id, "candidate_id": candidate_id,
+                "amendment_id": amendment_id,
+                "requisition_id": candidate.requisition_id,
+                "candidate_given_name": fields["legal_given_name"],
+                "candidate_family_name": fields["legal_family_name"],
+                "reviewer_display_name": reviewer,
+                "reviewer_principal_id": context.identity.identity_id,
+                "reviewer_capacity": context.decision.business_role or "CAPACITY_NOT_AVAILABLE",
+                "candidate_name_source": "EOS_PROTECTED_APPLICANT_PROFILE",
+                "reviewer_name_source": "EOS_DURABLE_PRINCIPAL_PROFILE"}
+    return _transaction(read)
+
+
+@router.get("/candidates/{candidate_id}/historical-evidence/{amendment_id}/audit")
+def read_historical_evidence_audit(
+    candidate_id: str, amendment_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read the complete non-PII amendment audit trail in exact tenant scope."""
+    _, database = _database()
+    items = _transaction(lambda tx: _historical(database).audit(
+        tenant_id=context.tenant_id, candidate_id=candidate_id,
+        amendment_id=amendment_id, session=tx,
+    ))
+    return {"tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "amendment_id": amendment_id, "items": list(items)}
+
+
+@router.post("/candidates/{candidate_id}/historical-evidence/{amendment_id}/submit")
+def submit_historical_evidence(
+    candidate_id: str, amendment_id: str, body: HistoricalEvidenceAction,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_HISTORICAL_PREPARE),
+) -> dict[str, object]:
+    """Submit custody-backed historical evidence for independent decision."""
+    _, database = _database()
+    hiring, _, custody = _registries(database)
+    historical = _historical(database)
+    def command(tx):
+        candidate = hiring.get_candidate(tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx)
+        record = historical.get(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, session=tx)
+        metadata = custody.get(tenant_id=context.tenant_id, candidate_id=candidate_id, evidence_id=record["evidence_id"], evidence_version_id=record["evidence_version_id"], session=tx)
+        if metadata.evidence_kind is not CandidateEvidenceKind.SCREENING_ASSESSMENT:
+            raise HTTPException(status_code=409, detail="HISTORICAL_EVIDENCE_KIND_INVALID")
+        return historical.transition(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, action="SUBMIT", expected_revision=body.expected_revision, actor_principal_id=context.identity.identity_id, reason=body.reason, idempotency_key=idempotency_key, current_stage=candidate.stage.value, current_revision=candidate.revision, evidence_registered=True, session=tx)
+    return _transaction(command)
+
+
+def _historical_decision(
+    candidate_id: str, amendment_id: str, body: HistoricalEvidenceAction,
+    idempotency_key: str, context: TenantAuthorizationContext,
+    *, founder: bool = False,
+) -> dict[str, object]:
+    _, database = _database()
+    hiring, _, custody = _registries(database)
+    historical = _historical(database)
+    def command(tx):
+        candidate = hiring.get_candidate(tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx)
+        record = historical.get(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, session=tx)
+        metadata = custody.get(tenant_id=context.tenant_id, candidate_id=candidate_id, evidence_id=record["evidence_id"], evidence_version_id=record["evidence_version_id"], session=tx)
+        if metadata.evidence_kind is not CandidateEvidenceKind.SCREENING_ASSESSMENT:
+            raise HTTPException(status_code=409, detail="HISTORICAL_EVIDENCE_KIND_INVALID")
+        if founder:
+            _require_canonical_founder_designation(principal_id=context.identity.identity_id, session=tx)
+        if body.action not in {"APPROVE", "REJECT"}:
+            raise HTTPException(status_code=422, detail="HISTORICAL_EVIDENCE_DECISION_REQUIRED")
+        if founder and len(body.reason.strip()) < 20:
+            raise HTTPException(status_code=422, detail="HISTORICAL_EVIDENCE_FOUNDER_REASON_REQUIRED")
+        return historical.transition(tenant_id=context.tenant_id, candidate_id=candidate_id, amendment_id=amendment_id, action=body.action, expected_revision=body.expected_revision, actor_principal_id=context.identity.identity_id, reason=body.reason, idempotency_key=idempotency_key, current_stage=candidate.stage.value, current_revision=candidate.revision, evidence_registered=True, session=tx, founder_compensating_review=founder)
+    return _transaction(command)
+
+
+@router.post("/candidates/{candidate_id}/historical-evidence/{amendment_id}/decision")
+def decide_historical_evidence(
+    candidate_id: str, amendment_id: str, body: HistoricalEvidenceAction,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_HISTORICAL_CHECKER),
+) -> dict[str, object]:
+    """Approve historical custody only through independent checker IAM."""
+    return _historical_decision(candidate_id, amendment_id, body, idempotency_key, context)
+
+
+@router.post("/candidates/{candidate_id}/historical-evidence/{amendment_id}/founder-decision")
+def decide_historical_evidence_founder(
+    candidate_id: str, amendment_id: str, body: HistoricalEvidenceAction,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_HISTORICAL_FOUNDER),
+) -> dict[str, object]:
+    """Apply only the existing canonical WILSY Founder compensating authority."""
+    if context.tenant_id != WILSY_COMPANY_TENANT_ID or context.decision.business_role != "tenant_owner":
+        raise HTTPException(status_code=403, detail="HISTORICAL_EVIDENCE_FOUNDER_DECISION_NOT_AUTHORIZED")
+    return _historical_decision(candidate_id, amendment_id, body, idempotency_key, context, founder=True)
+
+
+@router.get("/candidates/{candidate_id}/evidence")
+def list_candidate_evidence(
+    candidate_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read immutable evidence descriptors, never binary bytes or applicant PII."""
+    _, database = _database()
+    _, _, custody = _registries(database)
+    items = _transaction(lambda tx: custody.list_candidate(
+        tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+    ))
+    return {"tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "items": [item.to_dict() for item in items]}
 
 
 @router.put("/candidates/{candidate_id}/evidence/{evidence_id}/{evidence_version_id}", status_code=201)
@@ -550,8 +801,8 @@ __all__ = ["router", "upload_candidate_evidence", "read_candidate_evidence", "re
 
 
 # ARTIFACT: candidate_evidence_upload_router.py
-# VERSION: v1.2.0-MANAGED-PROVIDER-READINESS
-# AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM and evidence custody only; candidate evidence is not candidate identity proof or accepted employment.
+# VERSION: v1.3.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
+# AUTHORITY BOUNDARY: Existing exact-tenant EOS IAM, custody and historical evidence workflow only; candidate evidence is not identity proof or accepted employment.
 # TENANT POSTURE: Candidate, offer, evidence, attempt and provider scopes are exact-tenant bound; employer alternates apply only to canonical WILSY.
 # FAIL-CLOSED POSTURE: Missing authorization, provider configuration, verified bytes, transaction or custody evidence never reports successful registration.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.

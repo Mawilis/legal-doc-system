@@ -1,7 +1,7 @@
 /**
- * CHANGELOG: v1.34.0-EXACT-EVIDENCE-RECONCILIATION adds scoped recovery transport without binary replay; source IAM and independent byte verification remain mandatory.
+ * CHANGELOG: v1.35.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION transports reason-bound historical recruitment evidence preparation, custody submission and protected draft identity reads without changing candidate stage.
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.34.0-EXACT-EVIDENCE-RECONCILIATION
+ * VERSION: v1.35.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -9,7 +9,7 @@
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-12-11
- * CHANGELOG: v1.34.0-EXACT-EVIDENCE-RECONCILIATION routes exact protected screening read to authorized durable custody.
+ * CHANGELOG: v1.35.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION transports reason-bound historical recruitment evidence preparation, custody submission and protected draft identity reads without changing candidate stage.
  * CHANGELOG: v1.34.1-ISOLATED-APPLICANT-BRIDGE routes three synthetic applicant operations through an exact-scope loopback manifest.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
@@ -1448,7 +1448,7 @@ export const uploadHiringCandidateEvidence = async (
     typeof mediaType !== 'string' || !/^[A-Za-z0-9.+-]+[/][A-Za-z0-9.+-]+$/.test(mediaType)
     || typeof originalFilename !== 'string' || originalFilename.length < 1
     || originalFilename.length > 255 || !/^[ -~]+$/.test(originalFilename)
-    || !['CANDIDATE_PROFILE', 'SIGNED_OFFER'].includes(evidenceKind)
+    || !['CANDIDATE_PROFILE', 'SCREENING_ASSESSMENT', 'SIGNED_OFFER'].includes(evidenceKind)
     || (evidenceKind === 'SIGNED_OFFER' && (typeof offerId !== 'string' || !identityPattern.test(offerId)))
     || (evidenceKind === 'CANDIDATE_PROFILE' && offerId !== undefined)
   ) {
@@ -1526,6 +1526,91 @@ export const getHiringScreeningIdentity = async (candidateId, tenantId) => {
   }
   return value;
 };
+
+/**
+ * @description Prepares a reason-bound historical recruitment evidence record.
+ * @collaboration HrDashboard historical evidence supplementation workflow.
+ * @institutional EOS pins the request to the current candidate revision and
+ * returns server-issued immutable evidence coordinates; it never changes stage.
+ */
+export const prepareHistoricalRecruitmentEvidence = async (candidateId, data, tenantId, idempotencyKey) => {
+  const tenant = requireTenantScope(tenantId);
+  if (typeof candidateId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(candidateId)) {
+    throw createHrTransportError('HR_HISTORICAL_EVIDENCE_CANDIDATE_INVALID', 400);
+  }
+  if (!data || !['SUPPLEMENT', 'CORRECT', 'SUPERSEDE'].includes(data.operation)
+      || typeof data.reason !== 'string' || data.reason.trim().length < 20
+      || typeof data.historical_assessment_date !== 'string') {
+    throw createHrTransportError('HR_HISTORICAL_EVIDENCE_INPUT_INVALID', 400);
+  }
+  const response = await api.post(`/hr/hiring/candidates/${encodeURIComponent(candidateId)}/historical-evidence`, sanitizePayload(data), {
+    headers: { 'X-Tenant-ID': tenant, 'Idempotency-Key': idempotencyKey },
+  });
+  const value = response?.data;
+  if (!value || value.tenant_id !== tenant || value.candidate_id !== candidateId
+      || !/^HRE-[A-F0-9]{32}$/.test(value.amendment_id || '')
+      || !/^EVD-[A-F0-9]{32}$/.test(value.evidence_id || '')
+      || !/^VER-[A-F0-9]{32}$/.test(value.evidence_version_id || '')
+      || value.status !== 'DRAFT') {
+    throw createHrTransportError('HR_HISTORICAL_EVIDENCE_RECEIPT_INVALID', 502);
+  }
+  return value;
+};
+
+/** @description Reads exact-tenant historical recruitment evidence workflow metadata. */
+export const listHistoricalRecruitmentEvidence = async (candidateId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get(`/hr/hiring/candidates/${encodeURIComponent(candidateId)}/historical-evidence`, { headers: { 'X-Tenant-ID': tenant } });
+  const value = response?.data;
+  if (!value || value.tenant_id !== tenant || value.candidate_id !== candidateId || !Array.isArray(value.items)) {
+    throw createHrTransportError('HR_HISTORICAL_EVIDENCE_READBACK_INVALID', 502);
+  }
+  return value;
+};
+
+/** @description Reads immutable candidate evidence descriptors for historical correction selection. */
+export const listHiringCandidateEvidence = async (candidateId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get(`/hr/hiring/candidates/${encodeURIComponent(candidateId)}/evidence`, { headers: { 'X-Tenant-ID': tenant } });
+  const value = response?.data;
+  if (!value || value.tenant_id !== tenant || value.candidate_id !== candidateId || !Array.isArray(value.items)) {
+    throw createHrTransportError('HR_CANDIDATE_EVIDENCE_LIST_INVALID', 502);
+  }
+  return value;
+};
+
+/** @description Reads protected names only for an existing historical draft. */
+export const getHistoricalRecruitmentEvidenceIdentity = async (candidateId, amendmentId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get(`/hr/hiring/candidates/${encodeURIComponent(candidateId)}/historical-evidence/${encodeURIComponent(amendmentId)}/identity`, { headers: { 'X-Tenant-ID': tenant }, disableSourceBackoff: true });
+  const value = response?.data;
+  if (!value || value.tenant_id !== tenant || value.candidate_id !== candidateId || value.amendment_id !== amendmentId
+      || typeof value.candidate_given_name !== 'string' || typeof value.candidate_family_name !== 'string'
+      || typeof value.reviewer_display_name !== 'string') {
+    throw createHrTransportError('HR_HISTORICAL_EVIDENCE_IDENTITY_INVALID', 502);
+  }
+  return value;
+};
+
+const transitionHistoricalRecruitmentEvidence = async (candidateId, amendmentId, data, tenantId, idempotencyKey, action) => {
+  const tenant = requireTenantScope(tenantId);
+  if (!Number.isSafeInteger(data?.expected_revision) || data.expected_revision < 1 || typeof data.reason !== 'string' || data.reason.trim().length < 4 || (action === 'DECIDE' && !['APPROVE', 'REJECT'].includes(data.action))) {
+    throw createHrTransportError('HR_HISTORICAL_EVIDENCE_ACTION_INVALID', 400);
+  }
+  const suffix = action === 'SUBMIT' ? 'submit' : 'decision';
+  const response = await api.post(`/hr/hiring/candidates/${encodeURIComponent(candidateId)}/historical-evidence/${encodeURIComponent(amendmentId)}/${suffix}`, sanitizePayload(data), { headers: { 'X-Tenant-ID': tenant, 'Idempotency-Key': idempotencyKey } });
+  const value = response?.data;
+  if (!value || value.tenant_id !== tenant || value.candidate_id !== candidateId || value.amendment_id !== amendmentId || !['SUBMITTED', 'APPROVED', 'REJECTED'].includes(value.status)) {
+    throw createHrTransportError('HR_HISTORICAL_EVIDENCE_ACTION_RECEIPT_INVALID', 502);
+  }
+  return value;
+};
+
+/** @description Submits custody-backed historical evidence for independent review. */
+export const submitHistoricalRecruitmentEvidence = (candidateId, amendmentId, data, tenantId, idempotencyKey) => transitionHistoricalRecruitmentEvidence(candidateId, amendmentId, data, tenantId, idempotencyKey, 'SUBMIT');
+
+/** @description Requests the existing independent HR checker decision. */
+export const decideHistoricalRecruitmentEvidence = (candidateId, amendmentId, data, tenantId, idempotencyKey) => transitionHistoricalRecruitmentEvidence(candidateId, amendmentId, data, tenantId, idempotencyKey, 'DECIDE');
 
 export const readHiringCandidateEvidence = async (
   candidateId, evidenceId, evidenceVersionId, tenantId,
@@ -2078,7 +2163,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.34.0-EXACT-EVIDENCE-RECONCILIATION
+ * VERSION: v1.35.0-HISTORICAL-EVIDENCE-SUPPLEMENTATION
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
