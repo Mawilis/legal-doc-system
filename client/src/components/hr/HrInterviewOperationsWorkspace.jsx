@@ -1,7 +1,8 @@
 /**
- * CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
+ * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST
+ * VERSION: v1.54.0-RECONCILIATION-HEADER-INTEGRITY
+ * CHANGELOG: v1.54.0-RECONCILIATION-HEADER-INTEGRITY places current artifact history before the header's first historical entry so repository integrity reads the active version from the canonical changelog window.
  * CHANGELOG: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST explicitly preserves the enabled white-on-navy contrast on hover and supplies a dedicated high-visibility keyboard focus ring; disabled styling remains slate-on-pale and EOS gates are unchanged.
  * CHANGELOG: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST forces high-contrast enabled and disabled foreground/background pairs for the audited candidate-source reconciliation action, overriding legacy global button text rules without changing EOS gates.
  * CHANGELOG: v1.51.0-BLOCK-STALE-INTERVIEW-RESCHEDULE also removes reschedule while candidate and interview revisions disagree.
@@ -1621,7 +1622,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST
+ * VERSION: v1.54.0-RECONCILIATION-HEADER-INTEGRITY
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
