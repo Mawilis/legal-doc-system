@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT
+ * VERSION: v1.43.0-RECONCILIATION-ACK-READBACK-DISTINCTION
+ * CHANGELOG: v1.43.0-RECONCILIATION-ACK-READBACK-DISTINCTION guards distinct handling for a rejected EOS command versus a command receipt whose persisted readback fails, including no-retry guidance and bounded EOS code display.
  * CHANGELOG: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT asserts EOS downstream-evidence blockers render as a labelled, assertive amber callout rather than unstyled ordinary status text, with success kept distinct.
  * CHANGELOG: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT locks reconciliation action foreground/background contrast for enabled, disabled and hover states plus keyboard-visible focus without changing command eligibility.
  * CHANGELOG: v1.40.0-BLOCK-STALE-RESCHEDULE-ACCEPTANCE verifies stale source mismatch blocks ordinary rescheduling as well as lifecycle actions.
@@ -231,6 +232,11 @@ describe('HR interview reconciliation action accessibility contract',()=>{
     expect(interviewSource).toContain('role="alert" aria-live="assertive"');
     expect(interviewSource).toContain("background:'#fff7ed'");
     expect(interviewSource).toContain('data-wilsy-reconciliation-outcome="success"');
+    expect(interviewSource).toContain('let commandAccepted = false;');
+    expect(interviewSource).toContain('commandAccepted = true;');
+    expect(interviewSource).toContain('Do not retry or submit another command.');
+    expect(interviewSource).toContain('const safeCode = typeof code');
+    expect(interviewSource).toContain('INTERVIEW_RECONCILIATION_CREATOR_AUTHORITY_REQUIRED');
   });
 });
 
@@ -836,7 +842,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT
+ * VERSION: v1.43.0-RECONCILIATION-ACK-READBACK-DISTINCTION
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
