@@ -1,5 +1,6 @@
 """TITLE: WILSY EOS authenticated candidate enrollment and policy HTTP authority.
-VERSION: v1.1.0-ENROLLMENT-WORKFLOW
+VERSION: v1.2.0-CURRENT-PROFILE-ENROLLMENT-STALE
+ * CHANGELOG: v1.2.0-CURRENT-PROFILE-ENROLLMENT-STALE Marks enrollment bound to a superseded candidate profile stale and excludes it from actionable My Work projections.
 CHANGELOG: v1.1.0-ENROLLMENT-WORKFLOW Reconciles the scoped access request, immutable review receipt and durable activation event for People and My Work.
 AUTHORITY: Exact-tenant HR maker/checker plus independently trusted issuer proof.
 EPITOME: Wire candidate profile, global principal, external identity issuer,
@@ -642,7 +643,7 @@ def read_candidate_enrollment_policy(
 
 
 # ARTIFACT: tools/eos/api/candidate_enrollment_router.py
-# VERSION: v1.1.0-ENROLLMENT-WORKFLOW
+# VERSION: v1.2.0-CURRENT-PROFILE-ENROLLMENT-STALE
 # AUTHORITY BOUNDARY: HR maker/checker, current issuer proof and policy required; no account creation.
 # TENANT POSTURE: Every source, proof, policy and registry operation uses the authenticated tenant.
 # FAIL-CLOSED POSTURE: Missing profile, principal, trust, accreditation or active policy denies.

@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS candidate enrollment handoff
- * VERSION: v1.0.0-CANDIDATE-ENROLLMENT
+ * VERSION: v1.1.0-STALE-IDENTITY-ENROLLMENT-UX
+ * CHANGELOG: v1.1.0-STALE-IDENTITY-ENROLLMENT-UX Displays superseded candidate enrollment as historical stale evidence, never as current activation.
  * AUTHORITY: EOS candidate enrollment, authority and activation registries.
  * EPITOME: A single issuer-proof workflow for authorized People and My Work actors.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCandidateEnrollment.jsx
@@ -157,7 +158,7 @@ export default function HrCandidateEnrollment({tenantId,candidateId,initial,onCh
 }
 
 /* ARTIFACT: HrCandidateEnrollment.jsx
- * VERSION: v1.0.0-CANDIDATE-ENROLLMENT
+ * VERSION: v1.1.0-STALE-IDENTITY-ENROLLMENT-UX
  * AUTHORITY BOUNDARY: Source-authorized enrollment only.
  * TENANT POSTURE: Exact tenant, principal scope and candidate.
  * FAIL-CLOSED POSTURE: Unconfirmed commands require independent readback.

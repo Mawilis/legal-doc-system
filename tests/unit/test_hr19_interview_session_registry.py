@@ -1,5 +1,6 @@
 """TITLE: WILSY HR19 transactional interview session registry unit contracts.
-VERSION: v1.3.0-INCOMPLETE-PANEL-DRAFT-CERT
+VERSION: v1.4.0-CANDIDATE-SOURCE-RECONCILIATION
+ * CHANGELOG: v1.4.0-CANDIDATE-SOURCE-RECONCILIATION Covers source revision CAS, immutable recovery metadata, appointment preservation and exact idempotent replay.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exercise exact-tenant scheduling, lifecycle, CAS, replay, and bad input.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_session_registry.py
@@ -371,7 +372,7 @@ def test_candidate_source_reconciliation_rejects_non_scheduled_session():
     assert len(events.rows) == 1
 
 # ARTIFACT: tests/unit/test_hr19_interview_session_registry.py
-# VERSION: v1.3.0-INCOMPLETE-PANEL-DRAFT-CERT
+# VERSION: v1.4.0-CANDIDATE-SOURCE-RECONCILIATION
 # AUTHORITY BOUNDARY: Synthetic registry behavior only; HTTP IAM separate.
 # TENANT POSTURE: Cross-tenant absence and exact idempotency.
 # FAIL-CLOSED POSTURE: No claimed live Mongo, calendar or browser test.
