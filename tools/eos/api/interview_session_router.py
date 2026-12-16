@@ -1,5 +1,6 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.20.0-INTERVIEWER-ROLE-CONTEXT
+VERSION: v1.21.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION
+ * CHANGELOG: v1.21.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION Adds recovery-audit validation, panel reservation revision update, CAS reconciliation and stale evidence projections.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.

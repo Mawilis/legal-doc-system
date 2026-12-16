@@ -1,5 +1,6 @@
 """TITLE: WILSY EOS authenticated candidate interview consent HTTP boundary.
-VERSION: v1.2.0-HR19-SOURCE-DISCOVERABLE-CANDIDATE-PORTAL
+VERSION: v1.3.0-CURRENT-PROFILE-SUBJECT-LOCK
+ * CHANGELOG: v1.3.0-CURRENT-PROFILE-SUBJECT-LOCK Rejects candidate portal sessions bound to a superseded applicant profile.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit only current independently enrolled candidate sessions to
     opt into or withdraw interview notices, with immutable EOS consent custody.

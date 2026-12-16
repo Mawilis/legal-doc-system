@@ -1,5 +1,6 @@
 """TITLE: WILSY EOS canonical interview session registry.
-VERSION: v1.7.0-PANEL-DRAFT-NOT-SCHEDULE
+VERSION: v1.8.0-CANDIDATE-SOURCE-RECONCILIATION
+ * CHANGELOG: v1.8.0-CANDIDATE-SOURCE-RECONCILIATION Adds audited candidate revision rebind with interview CAS, exact replay and immutable recovery evidence.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Transactional interview booking state, panel references and immutable
     exact-tenant command events without representing invitation delivery or selection.
@@ -39,7 +40,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.5.0-CANDIDATE-SOURCE-RECONCILIATION"
+VERSION = "v1.8.0-CANDIDATE-SOURCE-RECONCILIATION"
 COLLECTION = "wilsy_hr_interview_sessions"
 EVENT_COLLECTION = "wilsy_hr_interview_session_events"
 SCHEMA = "wilsy.hr.interview_session.v1"
@@ -576,7 +577,7 @@ class InterviewSessionRegistry:
 # =============================================================================
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 # ARTIFACT: tools/eos/saas/hr/interview_session_registry.py
-# VERSION: v1.5.0-CANDIDATE-SOURCE-RECONCILIATION
+# VERSION: v1.8.0-CANDIDATE-SOURCE-RECONCILIATION
 # AUTHORITY BOUNDARY: Caller-owned authenticated panel and candidate currentness.
 # TENANT POSTURE: Exact-tenant transaction reads, CAS, events and replay.
 # FAIL-CLOSED POSTURE: No invented confirmation, delivery, hiring or test success.
