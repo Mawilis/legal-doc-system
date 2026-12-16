@@ -1,7 +1,18 @@
 /* eslint-disable */
 /**
- * Auth Service - Wilsy OS
- * Path: client/src/services/superadmin/auth.service.js
+ * TITLE: WILSY OS Sovereign Authentication Service
+ * VERSION: v2.67.2-BOUNDED-LOGIN-TIMEOUT
+ * AUTHORITY: Wilsy OS Core Governance and EOS authentication authority.
+ * EPITOME: Preserve the canonical browser credential and MFA transport seam.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/superadmin/auth.service.js
+ * COLLABORATION / OWNERSHIP: AuthContext, SovereignLogin and Python EOS.
+ * CERTIFICATION / UPDATE DATE: 2026-12-16
+ * CHANGELOG: v2.67.2-BOUNDED-LOGIN-TIMEOUT aligns legacy login with the bounded 45-second EOS authentication budget used by capacity login.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Credentials remain browser-to-EOS transport only; no authority is created client-side.
+ * TENANT BOUNDARY: Tenant is selected from EOS discovery and revalidated by EOS.
+ * AUTHORITY BOUNDARY: Client transport cannot grant IAM, membership or MFA authority.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
  *
  * Responsibilities:
  * - Login / logout / profile / verifyMFA
@@ -20,6 +31,7 @@
  * • Event emission for UI synchronization
  * • Refresh token capability for long sessions
  * • Safe preview logging for debugging
+ * • Legacy credential login uses the same 45-second EOS authentication budget as capacity login
  *
  * @team Collaboration:
  * • Lead Architect: Wilson Khanyezi - Final approval
@@ -143,7 +155,8 @@ export const authService = {
     if (!tenantId) throw new Error('Discover your organization before signing in.');
     const response = await api.post(
       '/api/auth/login',
-      { email: normalizedEmail, password, tenant_id: tenantId }
+      { email: normalizedEmail, password, tenant_id: tenantId },
+      { timeout: 45000, skipAuth: true, skipAuthRedirect: true }
     );
     const data = response?.data || {};
     if (data.token) writeTokenAndUser(data.token, data.user || null);
@@ -277,3 +290,12 @@ try {
 } catch (e) { }
 
 export default authService;
+
+/* ARTIFACT: auth.service.js
+ * VERSION: v2.67.2-BOUNDED-LOGIN-TIMEOUT
+ * AUTHORITY BOUNDARY: EOS owns authentication, MFA and session authority.
+ * TENANT POSTURE: Exact discovered tenant selector; no fallback tenant.
+ * FAIL-CLOSED POSTURE: Transport timeout does not grant or infer authority.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
