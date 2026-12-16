@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.18.0-OFFLINE-APPLICANT-RECOVERY
+VERSION: v1.19.0-RECOVERY-PROPOSAL-REPLAY
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -21,6 +21,10 @@ CHANGELOG: v1.18.0-OFFLINE-APPLICANT-RECOVERY admits only the independently
   when the managed practice process is failed or stopped, treats an empty JSON
   object as a proposal read, and preserves replacement keys until durable
   transaction outcome is independently known.
+CHANGELOG: v1.19.0-RECOVERY-PROPOSAL-REPLAY reuses an existing owner-private
+  custody proposal when only its observation timestamp differs, returns exact
+  source binding and custody failure metadata, and exposes database read errors
+  as bounded retryable source failures.
 CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS reports bounded public HTTP, rate limit and transport categories while retaining exact repository and commit verification; no credential or provider payload exposure.
 HISTORICAL CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS refuses dirty practice startup and withdraws session readiness on tracked source edits; safe restart reuses the existing fixed business storage without reseeding.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION adds an exact canonical local checkout and public GitHub source read under existing local Owner admission; no credentials or provider write authority.
@@ -68,6 +72,7 @@ from typing import Any
 from uuid import uuid4
 import httpx
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -894,6 +899,19 @@ def _applicant_recovery_manifest_path() -> Path:
 
 def _write_applicant_recovery_manifest(path: Path, payload: dict[str, object]) -> None:
     """Persist non-PII custody evidence without replacing an existing proposal."""
+    def matches_existing(existing_bytes: bytes) -> bool:
+        try:
+            existing = json.loads(existing_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError, TypeError):
+            return False
+        # A retry observes the same custody at a later time. Preserve the first
+        # timestamp while requiring every source and authority binding to match.
+        expected = dict(payload)
+        observed = dict(existing) if isinstance(existing, dict) else {}
+        expected.pop("recorded_at", None)
+        observed.pop("recorded_at", None)
+        return observed == expected
+
     encoded = (json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     if len(encoded) > 32768:
         raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_MANIFEST_TOO_LARGE")
@@ -910,13 +928,13 @@ def _write_applicant_recovery_manifest(path: Path, payload: dict[str, object]) -
                     or info.st_mode & 0o077 or path.is_symlink()):
                 raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_MANIFEST_UNTRUSTED")
             existing = path.read_bytes()
-            if existing != encoded:
+            if not matches_existing(existing):
                 raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_PROPOSAL_CONFLICT")
             return
         os.link(temporary, path)
         path.chmod(0o600)
     except FileExistsError:
-        if path.read_bytes() != encoded:
+        if not matches_existing(path.read_bytes()):
             raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_PROPOSAL_CONFLICT")
     except OSError as error:
         raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_MANIFEST_UNAVAILABLE") from error
@@ -1029,7 +1047,7 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
             if isinstance(completed, dict) and isinstance(completed.get("result"), dict):
                 result = dict(completed["result"])
                 result.pop("proof", None)
-                result.setdefault("original", {
+                original = {
                     "tenant_id": tenant,
                     "database_name": database_name,
                     "candidate_id": completed.get("candidate_id"),
@@ -1038,7 +1056,18 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
                     "profile_reference": completed.get("original_profile_reference"),
                     "ciphertext_sha3_512": completed.get("original_ciphertext_sha3_512"),
                     "decryption_verified": False,
-                })
+                }
+                result["original"] = original
+                result["source_binding_verified"] = bool(
+                    database_name == _RESTORED_PRACTICE_DATABASE
+                    and re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant)
+                    and isinstance(original["candidate_id"], str)
+                    and _CANDIDATE_ID_PATTERN.fullmatch(original["candidate_id"])
+                    and isinstance(original["candidate_revision"], int)
+                    and original["candidate_revision"] > 0
+                    and isinstance(original["ciphertext_sha3_512"], str)
+                    and re.fullmatch(r"[a-f0-9]{128}", original["ciphertext_sha3_512"])
+                )
                 result["proof_replaced"] = True
                 result["proof_profile_reference"] = result.get("replacement_profile_reference")
                 return result
@@ -1092,6 +1121,7 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
                         "schema": _RECOVERY_MANIFEST_SCHEMA,
                         "status": "ORIGINAL_CUSTODY_VERIFIED",
                         "production_certified": False,
+                        "source_binding_verified": True,
                         "original": {
                             "tenant_id": tenant, "database_name": database_name,
                             "candidate_id": candidate_id, "candidate_stage": candidate.get("stage"),
@@ -1132,6 +1162,8 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
                 "schema": _RECOVERY_MANIFEST_SCHEMA,
                 "status": manifest["status"],
                 "production_certified": False,
+                "source_binding_verified": True,
+                "custody_failure_code": custody_failure,
                 "original": {
                     "tenant_id": tenant,
                     "database_name": database_name,
@@ -1149,6 +1181,8 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
             }
     except HTTPException:
         raise
+    except PyMongoError as error:
+        raise HTTPException(status_code=503, detail="ENGINEERING_SYNTHETIC_RECOVERY_SOURCE_UNAVAILABLE") from error
     except (OSError, TypeError, ValueError) as error:
         raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_READ_FAILED") from error
 
@@ -1770,7 +1804,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.18.0-OFFLINE-APPLICANT-RECOVERY
+# VERSION: v1.19.0-RECOVERY-PROPOSAL-REPLAY
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope, source or applicant custody fail; recovery proposals never mutate source.

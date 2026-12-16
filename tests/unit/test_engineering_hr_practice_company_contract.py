@@ -1,7 +1,7 @@
 """WILSY HR test business — Founder-in-HQ isolated application contract.
 
 TITLE: WILSY Engineering HR Practice Company Source Acceptance
-VERSION: v1.4.0-OFFLINE-APPLICANT-RECOVERY-CONTRACT
+VERSION: v1.5.0-RECOVERY-ERROR-AND-RETRY-CONTRACT
 AUTHORITY: Static cross-surface contract, not business lifecycle certification.
 EPITOME: Verify actual People UI stays in Founder HQ but executes only against
     an independently authenticated and disposable HR-entitled test company.
@@ -11,12 +11,13 @@ SECURITY / PRIVACY POSTURE: Synthetic contexts and mocked subprocesses only; no 
 TENANT BOUNDARY: No real tenant or cross-tenant operation.
 AUTHORITY BOUNDARY: Tests grant no execution authority.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
-CERTIFICATION / UPDATE DATE: 2026-12-14
+CERTIFICATION / UPDATE DATE: 2026-12-16
 CHANGELOG: v1.2.1-NO-REFERRER-HANDOFF-CERT checks the exact-origin readiness protocol against the actual no-referrer iframe contract.
 CHANGELOG: v1.3.0-APPLICANT-CUSTODY-RECOVERY-CONTRACT protects the non-mutating
     applicant-custody recovery proposal and explicit no-rebind boundary.
 CHANGELOG: v1.4.0-OFFLINE-APPLICANT-RECOVERY-CONTRACT protects failed/stopped
     recovery admission, empty proposal reads and conservative key cleanup.
+CHANGELOG: v1.5.0-RECOVERY-ERROR-AND-RETRY-CONTRACT requires the Founder recovery surface, bounded read failures, retry action, exact source binding and verified approval prerequisites to remain independently visible.
 HISTORICAL CHANGELOG: v1.2.0-EXACT-LOOPBACK-RESTORED-PREFLIGHT-CERT verifies both exact loopback parents, CSP, canonical authenticated hiring reads and tenant-bound restored evidence.
 HISTORICAL CHANGELOG: v1.1.0-HQ-DISTINCT-DESTINATION-AND-TRANSPORT
 COMPLIANCE: POPIA section 19, WCAG 2.2 AA.
@@ -100,6 +101,18 @@ def test_applicant_recovery_has_independent_failed_runtime_and_transaction_guard
     assert 'Normal HR operations remain unavailable' in HQ
 
 
+def test_founder_recovery_surface_survives_failed_reads_and_requires_verified_binding():
+    assert "(practiceProfile==='restored'&&['READY','FAILED','STOPPED'].includes(practice.status))" in HQ
+    assert 'data-testid="applicant-recovery-error"' in HQ
+    assert 'data-testid="refresh-applicant-recovery"' in HQ
+    assert 'ENGINEERING_SYNTHETIC_RECOVERY_SOURCE_UNAVAILABLE' in HQ
+    assert 'source_binding_verified === true' in HQ
+    assert 'RESTORED_HR_DATABASE' in HQ
+    assert 'ENGINEERING_RECOVERY_SOURCE_UNVERIFIED' in HQ
+    assert "recoveryReadState!=='verified'" in HQ
+    assert 'data-testid="approve-applicant-custody-recovery"' in HQ
+
+
 def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert '"--managed"' in SHELL
     assert 'docker compose -p "$project" -f "$compose" down --remove-orphans' in SHELL
@@ -152,7 +165,7 @@ def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
 
 
 # ARTIFACT: tests/unit/test_engineering_hr_practice_company_contract.py
-# VERSION: v1.4.0-OFFLINE-APPLICANT-RECOVERY-CONTRACT
+# VERSION: v1.5.0-RECOVERY-ERROR-AND-RETRY-CONTRACT
 # AUTHORITY BOUNDARY: No business admission or release status.
 # TENANT POSTURE: Synthetic UUID-scoped HR company.
 # FAIL-CLOSED POSTURE: Missing source control fails the test.

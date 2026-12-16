@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.11.0-CANONICAL-CLIENT-ROUTES
+ * VERSION: v1.12.0-RECOVERY-FAILURE-ACCESS-CERT
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -10,8 +10,9 @@
  * TENANT BOUNDARY: No real tenant or production operations.
  * AUTHORITY BOUNDARY: Test assertions grant no EOS authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CERTIFICATION / UPDATE DATE: 2026-12-16
  * CHANGELOG: v1.11.0-CANONICAL-CLIENT-ROUTES aligns test transport doubles with the axios `/api` base URL so Engineering local-test paths cannot regress to `/api/api`.
+ * CHANGELOG: v1.12.0-RECOVERY-FAILURE-ACCESS-CERT verifies persistent recovery visibility, bounded failure and retry, exact-source approval gating and explicit Founder decision submission.
  * HISTORICAL CHANGELOG: v1.10.0-MANUAL-REFRESH-READBACK-CERT verifies pending, validated readback, failure and independence from practice readiness for both refresh controls.
  * HISTORICAL CHANGELOG: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT verifies exact source-integrity recovery guidance and no false active-session claim.
  * HISTORICAL CHANGELOG: v1.9.0-COMPACT-PRACTICE-UI-CERT verifies sentence-case runtime labels, equal minimum control heights, restored default and collapsed secondary evidence while retaining independent EOS denial and lifecycle assertions.
@@ -35,6 +36,9 @@ vi.mock('../../services/api.js', () => ({
 
 const COMPANY = '/engineering/local-tests/hr-company';
 const SOURCE = '/engineering/local-tests/hr';
+const RECOVERY_PATH = COMPANY+'/applicant-profile-recovery';
+const expectNoPracticeMutation = () => expect(api.post.mock.calls.every(([url,body]) =>
+  url===RECOVERY_PATH && Object.keys(body||{}).length===0)).toBe(true);
 const response = (status='IDLE') => ({
   data: {
     catalog:[{id:'hiring-client',label:'Hiring · React UI and consent'}],
@@ -43,6 +47,13 @@ const response = (status='IDLE') => ({
   },
 });
 const stopped = { data:{status:'STOPPED',production_certified:false} };
+const recoveryProposal = {data:{
+  schema:'WILSY-HR-APPLICANT-CUSTODY-RECOVERY/V1',status:'ORIGINAL_CUSTODY_UNAVAILABLE',
+  production_certified:false,source_binding_verified:true,custody_failure_code:'APPLICANT_ISOLATED_KEY_UNAVAILABLE',
+  original:{tenant_id:'browser-tenant-'+'a'.repeat(32),database_name:'wilsy_l8_8m_r3_engineering_ac76fab9213f0b8ac5ac',
+    candidate_id:'CND-'+'A'.repeat(32),candidate_stage:'INTERVIEW',candidate_revision:3,
+    ciphertext_sha3_512:'f'.repeat(128),decryption_verified:false},
+}};
 
 describe('Founder HQ HR practice company',()=>{
   beforeEach(()=>{
@@ -59,7 +70,56 @@ describe('Founder HQ HR practice company',()=>{
     expect(screen.queryByRole('button',{name:'Start HR test business'})).toBeDisabled();
     fireEvent.click(screen.getByText('Automated HR source and browser checks'));
     expect(screen.getByRole('button',{name:'Run HR practice checks'})).toBeDisabled();
-    expect(api.post).not.toHaveBeenCalled();
+    expectNoPracticeMutation();
+  });
+
+  it('keeps failed recovery proposal visible with bounded EOS guidance and retry',async()=>{
+    api.post.mockRejectedValueOnce({response:{status:503,data:{detail:'ENGINEERING_SYNTHETIC_RECOVERY_SOURCE_UNAVAILABLE'}}});
+    render(<FounderHrEngineeringTests/>);
+    const section=await screen.findByTestId('applicant-custody-recovery');
+    expect(section).toBeVisible();
+    expect(await screen.findByTestId('applicant-recovery-error')).toHaveTextContent('EOS code: ENGINEERING_SYNTHETIC_RECOVERY_SOURCE_UNAVAILABLE');
+    expect(screen.getByTestId('refresh-applicant-recovery')).toBeEnabled();
+    api.post.mockResolvedValueOnce(recoveryProposal);
+    fireEvent.click(screen.getByTestId('refresh-applicant-recovery'));
+    expect(await screen.findByTestId('applicant-recovery-custody-failure')).toHaveTextContent('APPLICANT_ISOLATED_KEY_UNAVAILABLE');
+    expect(screen.getByTestId('approve-applicant-custody-recovery')).toBeDisabled();
+  });
+
+  it('enables recovery only after exact source binding, required fields and reason are present',async()=>{
+    api.post.mockImplementation((url,body)=>{
+      if(url===COMPANY+'/applicant-profile-recovery'&&Object.keys(body||{}).length===0)return Promise.resolve(recoveryProposal);
+      if(url===COMPANY+'/applicant-profile-recovery'&&body?.decision==='APPROVE')return Promise.resolve({data:{
+        status:'SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED',production_certified:false,
+        replacement_created:true,candidate_rebound:true,replacement_profile_reference:'PROFILE-SYNTHETIC-1',
+        candidate_revision_after:4,interview_reconciliation_required:true,
+      }});
+      return Promise.resolve(response());
+    });
+    render(<FounderHrEngineeringTests/>);
+    const approve=await screen.findByTestId('approve-applicant-custody-recovery');
+    expect(approve).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Synthetic given name *'),{target:{value:'Synthetic'}});
+    fireEvent.change(screen.getByLabelText('Synthetic family name *'),{target:{value:'Candidate'}});
+    fireEvent.change(screen.getByLabelText('Synthetic email *'),{target:{value:'synthetic@example.invalid'}});
+    fireEvent.change(screen.getByLabelText('Founder recovery reason *'),{target:{value:'Authorized isolated practice recovery.'}});
+    expect(approve).toBeEnabled();
+    fireEvent.click(approve);
+    await waitFor(()=>expect(api.post).toHaveBeenCalledWith(COMPANY+'/applicant-profile-recovery',expect.objectContaining({
+      decision:'APPROVE',expected_candidate_revision:3,expected_custody_fingerprint:'f'.repeat(128),
+      reason:'Authorized isolated practice recovery.',
+    })));
+    expect(await screen.findByText(/New encrypted synthetic profile and candidate rebind verified/)).toBeVisible();
+  });
+
+  it('never enables approval for an unverified or cross-database proposal',async()=>{
+    api.post.mockResolvedValueOnce({data:{...recoveryProposal.data,source_binding_verified:false,
+      original:{...recoveryProposal.data.original,database_name:'unrelated-database'}}});
+    render(<FounderHrEngineeringTests/>);
+    expect(await screen.findByTestId('applicant-recovery-error')).toHaveTextContent('ENGINEERING_RECOVERY_SOURCE_UNVERIFIED');
+    expect(screen.getByTestId('applicant-custody-recovery')).toBeVisible();
+    expect(screen.queryByTestId('approve-applicant-custody-recovery')).toBeNull();
+    expect(screen.getByTestId('refresh-applicant-recovery')).toBeEnabled();
   });
 
   it('renders stylesheet rules without literal backslash-n artifacts', async()=>{
@@ -77,7 +137,7 @@ describe('Founder HQ HR practice company',()=>{
     render(<FounderHrEngineeringTests/>);
     expect(await screen.findByText(/HTTP 404 · Local HR test-business route is not mounted/)).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Start HR test business'})).toBeDisabled();
-    expect(api.post).not.toHaveBeenCalled();
+    expectNoPracticeMutation();
   });
 
   it('identifies a governed IAM outage on 503 without blaming the HR runner', async()=>{
@@ -91,7 +151,7 @@ describe('Founder HQ HR practice company',()=>{
     expect(await screen.findByText(/Current tenant IAM\/authorization source is unavailable/)).toBeInTheDocument();
     expect(screen.getByText(/EOS code: SERVICE_UNAVAILABLE/)).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Start HR test business'})).toBeDisabled();
-    expect(api.post).not.toHaveBeenCalled();
+    expectNoPracticeMutation();
   });
 
   it('reports unavailable local runner source only when EOS says so', async()=>{
@@ -110,7 +170,7 @@ describe('Founder HQ HR practice company',()=>{
     render(<FounderHrEngineeringTests/>);
     expect(await screen.findByText(/HTTP 403 · EOS denied Founder or loopback authority/)).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Start HR test business'})).toBeDisabled();
-    expect(api.post).not.toHaveBeenCalled();
+    expectNoPracticeMutation();
   });
 
   it('executes allowlisted source checks only through authenticated EOS', async()=>{
@@ -148,7 +208,7 @@ describe('Founder HQ HR practice company',()=>{
     expect(screen.getByRole('link',{name:'CI'})).toHaveAttribute('href','https://github.com/Mawilis/legal-doc-system/actions/runs/12');
     view.rerender(<FounderHrEngineeringTests {...props} area="practice"/>);
     expect(screen.getByLabelText('Practice environment')).toHaveValue('durable');
-    expect(api.post).not.toHaveBeenCalled();
+    expectNoPracticeMutation();
   });
 
   it('executes a non-HR component from the platform catalogue', async()=>{
@@ -196,7 +256,7 @@ describe('Founder HQ HR practice company',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Refresh company'}));
     expect(await screen.findByText('Refresh failed')).toBeVisible();
     expect(screen.queryByText('Company state refreshed')).toBeNull();
-    expect(api.post).not.toHaveBeenCalled();
+    expectNoPracticeMutation();
   });
 
   it('shows source refresh pending and only confirms a verified evidence response',async()=>{
@@ -214,7 +274,7 @@ describe('Founder HQ HR practice company',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Refresh tests'}));
     expect(await screen.findByText('Refresh failed')).toBeVisible();
     expect(screen.queryByText('Test evidence refreshed')).toBeNull();
-    expect(api.post).not.toHaveBeenCalled();
+    expectNoPracticeMutation();
   });
 
   it('keeps the restored environment action-first and secondary evidence collapsed',async()=>{
@@ -233,7 +293,7 @@ describe('Founder HQ HR practice company',()=>{
     expect(screen.queryByText('End the runtime before switching environments.')).toBeNull();
     const evidence=screen.getByText('Hire-to-exit journey · evidence requirements').closest('details');
     expect(evidence).not.toHaveAttribute('open');
-    expect(api.post).not.toHaveBeenCalled();
+    expectNoPracticeMutation();
   });
 
   it('starts the disposable HR business and never sends an arbitrary command', async()=>{
@@ -277,7 +337,7 @@ describe('Founder HQ HR practice company',()=>{
     await waitFor(()=>expect(start).toBeEnabled());fireEvent.click(start);
     expect(await screen.findByText(/Source changes are not committed/)).toBeInTheDocument();
     expect(screen.queryByText(/session already exists/)).toBeNull();
-    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith(COMPANY,{});
   });
 
   it('accepts an idempotent stopping response to start instead of reporting a false error',async()=>{
@@ -321,12 +381,12 @@ describe('Founder HQ HR practice company',()=>{
     expect(within(outcomes).getByText('Hiring · React UI and consent')).toBeInTheDocument();
     expect(within(outcomes).getByText('PASSED')).toBeInTheDocument();
     expect(within(outcomes).getByText('FAILED')).toBeInTheDocument();
-    expect(api.post).not.toHaveBeenCalled();
+    expectNoPracticeMutation();
   });
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.11.0-CANONICAL-CLIENT-ROUTES
+ * VERSION: v1.12.0-RECOVERY-FAILURE-ACCESS-CERT
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.

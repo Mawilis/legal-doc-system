@@ -1,6 +1,6 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.14.0-OFFLINE-RECOVERY-CONTRACT
+VERSION: v1.15.0-RECOVERY-PROPOSAL-REPLAY-CONTRACT
 AUTHORITY: Local unit tests only.
 EPITOME: Verify the fixed runner allowlist, diagnostic projection and local admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
@@ -10,9 +10,10 @@ SECURITY / PRIVACY POSTURE: Synthetic contexts and mocked subprocesses only.
 TENANT BOUNDARY: No real tenant or cross-tenant operation.
 AUTHORITY BOUNDARY: Tests grant no execution authority.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
-CERTIFICATION / UPDATE DATE: 2026-12-14
+CERTIFICATION / UPDATE DATE: 2026-12-16
 CHANGELOG: v1.13.0-CLEAN-PRACTICE-SOURCE-CERT rejects dirty practice startup and revokes existing descriptor readiness on same-HEAD tracked edits without deleting business data.
 CHANGELOG: v1.14.0-OFFLINE-RECOVERY-CONTRACT verifies failed/stopped recovery admission, empty-body proposal reads and conservative transaction-outcome key custody.
+CHANGELOG: v1.15.0-RECOVERY-PROPOSAL-REPLAY-CONTRACT verifies custody proposal replay ignores only observation time and still rejects changed source bindings.
 HISTORICAL CHANGELOG: v1.12.0-PLATFORM-GIT-CERT verifies canonical origin, local-only admission, public repository identity and exact-head run evidence.
 HISTORICAL CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS tests independent local history readback and non-overwrite custody.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-VERIFICATION-CATALOGUE verifies canonical suite discovery, infrastructure opt-in, and denial of nonplatform callers.
@@ -107,6 +108,22 @@ def test_empty_json_recovery_body_is_a_proposal_read(monkeypatch):
     monkeypatch.setattr(api, "_execute_applicant_profile_recovery",
                         lambda *_args: pytest.fail("empty JSON must not execute approval"))
     assert api.prepare_applicant_profile_recovery(_request(), {}, _context()) == proposal
+
+
+def test_recovery_manifest_replay_ignores_only_observation_timestamp(tmp_path):
+    path = tmp_path / "applicant-profile-recovery.json"
+    path.parent.chmod(0o700)
+    path.write_text(json.dumps({"tenant_id":"browser-tenant-"+"a"*32,
+        "candidate_id":"CND-"+"A"*32,"recorded_at":"2026-12-15T00:00:00+00:00"}),encoding="utf-8")
+    path.chmod(0o600)
+    retry = {"tenant_id":"browser-tenant-"+"a"*32,
+        "candidate_id":"CND-"+"A"*32,"recorded_at":"2026-12-16T00:00:00+00:00"}
+    api._write_applicant_recovery_manifest(path,retry)
+    assert json.loads(path.read_text(encoding="utf-8"))["recorded_at"] == "2026-12-15T00:00:00+00:00"
+    retry["candidate_id"] = "CND-"+"B"*32
+    with pytest.raises(HTTPException) as exc:
+        api._write_applicant_recovery_manifest(path,retry)
+    assert exc.value.detail == "ENGINEERING_HR_RECOVERY_PROPOSAL_CONFLICT"
 
 
 def test_offline_recovery_descriptor_requires_owner_private_restored_binding(monkeypatch, tmp_path):
@@ -404,7 +421,7 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.14.0-OFFLINE-RECOVERY-CONTRACT
+# VERSION: v1.15.0-RECOVERY-PROPOSAL-REPLAY-CONTRACT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # TENANT POSTURE: Mocked synthetic identities only.
 # FAIL-CLOSED POSTURE: Unknown suites cannot execute.
