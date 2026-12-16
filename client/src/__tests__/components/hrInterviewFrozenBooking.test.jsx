@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.37.0-PERSISTENT-APPOINTMENT-CERT
+ * VERSION: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE
+ * CHANGELOG: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE Supplies exact current candidate revision to interview fixtures so stale-source gates are tested accurately.
  * CHANGELOG: v1.37.0-PERSISTENT-APPOINTMENT-CERT Checks a single source-backed summary and exact creator controls.
  * HISTORICAL CHANGELOG: v1.36.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives both appointment time and timezone assertions from the runtime formatter rather than assuming the developer machine's local zone.
  * HISTORICAL CHANGELOG: v1.35.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives the appointment assertion from the runtime timezone rather than assuming the developer machine's local offset.
@@ -782,7 +783,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.37.0-PERSISTENT-APPOINTMENT-CERT
+ * VERSION: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.

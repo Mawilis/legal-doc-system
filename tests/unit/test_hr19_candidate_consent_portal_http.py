@@ -1,5 +1,6 @@
 """TITLE: WILSY HR19 Candidate Consent and Invitation Authority Tests.
-VERSION: v2.0.2-HR19-MOCK-CALL-SIGNATURE-REPAIR
+VERSION: v2.0.3-STALE-IDENTITY-BINDING-CERT
+ * CHANGELOG: v2.0.3-STALE-IDENTITY-BINDING-CERT Covers rejection of an enrollment whose subject binding no longer matches the current applicant profile.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify existing sovereign candidate interview portal routes against
     exact identity, consent, enrollment and delivered-only RSVP boundaries.
@@ -254,7 +255,7 @@ def test_candidate_portal_denies_enrollment_bound_to_superseded_profile(monkeypa
     assert captured.value.status_code == 403
 
 # ARTIFACT: tests/unit/test_hr19_candidate_consent_portal_http.py
-# VERSION: v2.0.2-HR19-MOCK-CALL-SIGNATURE-REPAIR
+# VERSION: v2.0.3-STALE-IDENTITY-BINDING-CERT
 # AUTHORITY BOUNDARY: Current candidate principal and approved enrollment only.
 # TENANT POSTURE: Exact tenant and candidate source.
 # FAIL-CLOSED POSTURE: No consent/delivery/RSVP without EOS proof.
