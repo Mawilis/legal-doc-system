@@ -1,8 +1,9 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.54.0-RECONCILIATION-HEADER-INTEGRITY
- * CHANGELOG: v1.54.0-RECONCILIATION-HEADER-INTEGRITY places current artifact history before the header's first historical entry so repository integrity reads the active version from the canonical changelog window.
+ * VERSION: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT
+ * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT renders EOS reconciliation blockers as an unmistakable amber alert callout with explicit blocked heading and accessible alert semantics; success readback receives a separate positive status treatment.
+ * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT places current artifact history before the header's first historical entry so repository integrity reads the active version from the canonical changelog window.
  * CHANGELOG: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST explicitly preserves the enabled white-on-navy contrast on hover and supplies a dedicated high-visibility keyboard focus ring; disabled styling remains slate-on-pale and EOS gates are unchanged.
  * CHANGELOG: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST forces high-contrast enabled and disabled foreground/background pairs for the audited candidate-source reconciliation action, overriding legacy global button text rules without changing EOS gates.
  * CHANGELOG: v1.51.0-BLOCK-STALE-INTERVIEW-RESCHEDULE also removes reschedule while candidate and interview revisions disagree.
@@ -1446,12 +1447,28 @@ export default function HrInterviewOperationsWorkspace({
             </> : <p role="status" style={{margin:0,fontSize:12,color:'var(--wilsy-status-danger-text)',WebkitTextFillColor:'var(--wilsy-status-danger-text)'}}>
               This source mismatch is outside the verified revision 3 → 4 recovery path. Do not reschedule or continue the interview.
             </p>}
-            {reconciliationMessage && <p role={reconciliationError?'alert':'status'}
-              style={{margin:0,fontSize:12,lineHeight:1.45,fontWeight:650,
-                color:reconciliationError?'var(--wilsy-status-danger-text)':'var(--wilsy-status-success-text)',
-                WebkitTextFillColor:reconciliationError?'var(--wilsy-status-danger-text)':'var(--wilsy-status-success-text)'}}>
-              {reconciliationMessage}
-            </p>}
+            {reconciliationMessage && (reconciliationError ?
+              <div role="alert" aria-live="assertive" data-wilsy-reconciliation-outcome="blocked"
+                style={{display:'flex',alignItems:'flex-start',gap:9,marginTop:2,padding:'11px 13px',
+                  border:'1px solid #d97706',borderLeft:'4px solid #b45309',borderRadius:8,
+                  background:'#fff7ed',color:'#7c2d12',WebkitTextFillColor:'#7c2d12',
+                  fontSize:13,lineHeight:1.5,fontWeight:650}}>
+                <span aria-hidden="true" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',
+                  flex:'0 0 20px',width:20,height:20,borderRadius:'50%',background:'#9a3412',
+                  color:'#ffffff',WebkitTextFillColor:'#ffffff',fontWeight:800,fontSize:13}}>!</span>
+                <span style={{display:'grid',gap:2,minWidth:0}}>
+                  <strong style={{fontSize:13,color:'#7c2d12',WebkitTextFillColor:'#7c2d12'}}>
+                    Automatic reconciliation blocked
+                  </strong>
+                  <span style={{fontWeight:600}}>{reconciliationMessage}</span>
+                </span>
+              </div> :
+              <p role="status" data-wilsy-reconciliation-outcome="success"
+                style={{margin:0,padding:'9px 12px',border:'1px solid #86b99a',borderLeft:'4px solid #187044',
+                  borderRadius:7,background:'#effaf3',fontSize:12,lineHeight:1.45,fontWeight:650,
+                  color:'#14532d',WebkitTextFillColor:'#14532d'}}>
+                {reconciliationMessage}
+              </p>)}
           </section>}
           {activeId === record.interview_id && !candidateSourceMismatch && <section id={'interview-actions-'+record.interview_id}
             role="region" aria-label={record.status==='DRAFT' ? 'Confirm interview schedule' : 'Conduct and assess interview'}
@@ -1622,7 +1639,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.54.0-RECONCILIATION-HEADER-INTEGRITY
+ * VERSION: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
