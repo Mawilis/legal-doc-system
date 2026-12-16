@@ -1,8 +1,9 @@
 /**
  * CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.50.0-INTERVIEW-SOURCE-RECONCILIATION-UX
- * CHANGELOG: v1.50.0-INTERVIEW-SOURCE-RECONCILIATION-UX Adds compact reason-gated reconciliation, blocks stale interview actions and verifies appointment/panel/plan readback.
+ * VERSION: v1.51.0-BLOCK-STALE-INTERVIEW-RESCHEDULE
+ * CHANGELOG: v1.51.0-BLOCK-STALE-INTERVIEW-RESCHEDULE also removes reschedule while candidate and interview revisions disagree.
+ * CHANGELOG: v1.50.0-INTERVIEW-SOURCE-RECONCILIATION-UX adds compact reason-gated reconciliation, blocks stale interview actions and verifies appointment/panel/plan readback.
  * CHANGELOG: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY keeps one readback visible across action toggles and isolates draft edits per record.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
@@ -1363,7 +1364,7 @@ export default function HrInterviewOperationsWorkspace({
               <span data-wilsy-status-family={appointmentStatusFamily}>{statusLabels[record.status]}</span>
               {record.status==='DRAFT' && !editingThisDraft && principalId===record.created_by_principal_id && <button type="button" className="wilsyInterviewDraftEdit" aria-label="Edit draft"
                 disabled={busy} onClick={()=>{openRecord(record);setEditingDraft(true);setEditMode(true);commandKey.current=null;startTimeRef.current?.focus?.();}}>Edit draft</button>}
-              {['SCHEDULED','CONFIRMED'].includes(record.status) && principalId===record.created_by_principal_id && <button disabled={busy} type="button" className="wilsyInterviewDraftEdit" aria-label="Reschedule interview"
+              {!candidateSourceMismatch && ['SCHEDULED','CONFIRMED'].includes(record.status) && principalId===record.created_by_principal_id && <button disabled={busy} type="button" className="wilsyInterviewDraftEdit" aria-label="Reschedule interview"
                 onClick={()=>openRecord(record,true)}>Reschedule</button>}
             </div>
             <div className="wilsyInterviewAppointmentHero">

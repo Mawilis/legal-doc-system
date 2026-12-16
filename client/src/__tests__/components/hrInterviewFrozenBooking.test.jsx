@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.39.0-REASON-GATED-SOURCE-RECONCILIATION-ACCEPTANCE
+ * VERSION: v1.40.0-BLOCK-STALE-RESCHEDULE-ACCEPTANCE
  * CHANGELOG: v1.39.0-REASON-GATED-SOURCE-RECONCILIATION-ACCEPTANCE verifies stale revision blocking and reason-gated reconciliation visibility.
  * CHANGELOG: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE supplies exact current candidate revision to interview fixtures so stale-source gates are tested accurately.
  * CHANGELOG: v1.37.0-PERSISTENT-APPOINTMENT-CERT Checks a single source-backed summary and exact creator controls.
@@ -810,7 +810,7 @@ describe('HR19 frozen source-assessment booking',()=>{
     });
     expect(action).toBeEnabled();
     expect(service.reconcileHiringInterviewCandidateSource).not.toHaveBeenCalled();
-    expect(within(region).queryByRole('button',{name:'Reschedule'})).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Reschedule interview'})).not.toBeInTheDocument();
   });
 });
 
