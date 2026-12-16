@@ -1,8 +1,9 @@
 /**
  * CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.52.0-RECONCILIATION-ACTION-CONTRAST
- * CHANGELOG: v1.52.0-RECONCILIATION-ACTION-CONTRAST forces high-contrast enabled and disabled foreground/background pairs for the audited candidate-source reconciliation action, overriding legacy global button text rules without changing EOS gates.
+ * VERSION: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST
+ * CHANGELOG: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST explicitly preserves the enabled white-on-navy contrast on hover and supplies a dedicated high-visibility keyboard focus ring; disabled styling remains slate-on-pale and EOS gates are unchanged.
+ * CHANGELOG: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST forces high-contrast enabled and disabled foreground/background pairs for the audited candidate-source reconciliation action, overriding legacy global button text rules without changing EOS gates.
  * CHANGELOG: v1.51.0-BLOCK-STALE-INTERVIEW-RESCHEDULE also removes reschedule while candidate and interview revisions disagree.
  * CHANGELOG: v1.50.0-INTERVIEW-SOURCE-RECONCILIATION-UX adds compact reason-gated reconciliation, blocks stale interview actions and verifies appointment/panel/plan readback.
  * CHANGELOG: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY keeps one readback visible across action toggles and isolates draft edits per record.
@@ -1060,6 +1061,13 @@ export default function HrInterviewOperationsWorkspace({
           -webkit-text-fill-color:#334155 !important;
           border:2px solid #94a3b8 !important;opacity:1 !important;cursor:not-allowed !important;
         }
+        [data-wilsy-interview-scheduler] button.wilsyInterviewReconcileAction:not(:disabled):hover {
+          background:#12345f !important;color:#ffffff !important;
+          -webkit-text-fill-color:#ffffff !important;border-color:#12345f !important;
+        }
+        [data-wilsy-interview-scheduler] button.wilsyInterviewReconcileAction:focus-visible {
+          outline:3px solid #2563eb !important;outline-offset:3px !important;
+        }
         [data-wilsy-interview-scheduler] :is(button,input,select,summary):focus-visible {
           outline:3px solid #2563eb !important;outline-offset:2px !important;
         }
@@ -1613,7 +1621,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.52.0-RECONCILIATION-ACTION-CONTRAST
+ * VERSION: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
