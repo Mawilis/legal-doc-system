@@ -206,7 +206,10 @@ export default function HrInterviewInvitationStatus({
   const verified=state==='VERIFIED';
   const notQueued=verified&&source?.status==='NOT_QUEUED';
   const consentMissing=notQueued&&readiness?.status==='CANDIDATE_CONSENT_REQUIRED';
+  const consentStale=notQueued&&readiness?.status==='CANDIDATE_CONSENT_STALE';
   const enrollmentMissing=notQueued&&readiness?.status==='CANDIDATE_ENROLLMENT_REQUIRED';
+  const previousInvitationStale=notQueued&&source?.stale_previous_invitation===true;
+  const accessStale=notQueued&&access?.request_status==='STALE';
   const ready=notQueued&&readiness?.status==='READY'&&readiness?.can_queue===true;
   const portalMissing=notQueued&&access?.enrollment_status!=='ENROLLED';
   const accessRequested=portalMissing&&access?.request_status==='REQUESTED';
@@ -226,6 +229,7 @@ export default function HrInterviewInvitationStatus({
     :state==='DENIED'?'Invitation access denied'
     :state==='UNAVAILABLE'?'Invitation source unavailable'
     :portalMissing?'Candidate portal access required'
+    :consentStale?'Candidate consent renewal required'
     :consentMissing?'Candidate consent required'
     :enrollmentMissing?'Candidate enrollment required'
     :ready?'Contact consent verified'
@@ -236,10 +240,14 @@ export default function HrInterviewInvitationStatus({
     :source?.status==='RECIPIENT_DELIVERED'?'Delivered — candidate response pending'
     :source?.status==='CANDIDATE_CONFIRMED'?'Candidate response verified'
     :stateText[source?.status]?.[0]||'Invitation status unavailable';
-  const reason=portalMissing
-    ? accessRequested
-      ? ''
-      : 'Request portal access setup to begin candidate enrollment.'
+  const reason=previousInvitationStale
+    ? 'The previous invitation belongs to interview revision '+source.stale_interview_revision+' and is not current.'
+    :portalMissing
+      ? accessRequested ? '' : accessStale
+        ? 'The previous portal-access request belongs to an older interview revision. Request a new current-revision setup.'
+        : 'Request portal access setup to begin candidate enrollment.'
+    :consentStale
+      ? 'Previous consent is bound to the superseded applicant profile. The candidate must complete current identity enrollment and opt in again.'
     :consentMissing
       ? 'Candidate must opt in through their verified portal access.'
     :enrollmentMissing?'Candidate identity needs independent enrollment approval.'
@@ -259,11 +267,13 @@ export default function HrInterviewInvitationStatus({
   const visibleMessage=blockedConsent?'Candidate contact consent missing; candidate must opt in independently.'
     :blockedEnrollment?'Candidate enrollment approval required.':message;
   const showQueue=notQueued;
-  const evidenceConsent=consentMissing||enrollmentMissing
-    ? 'Candidate consent or enrollment remains outstanding.'
-    : ready?'Candidate contact consent and enrollment verified in EOS.'
-    : 'Candidate consent is not inferred from the scheduled interview.';
-  const evidenceConsentTone=ready?'success':consentMissing||enrollmentMissing?'attention':'neutral';
+  const evidenceConsent=consentStale
+    ? 'Previous candidate consent is stale because its identity binding references the superseded applicant profile.'
+    :consentMissing||enrollmentMissing
+      ? 'Candidate consent or enrollment remains outstanding.'
+      : ready?'Candidate contact consent and enrollment verified in EOS.'
+      : 'Candidate consent is not inferred from the scheduled interview.';
+  const evidenceConsentTone=ready?'success':consentStale||consentMissing||enrollmentMissing?'attention':'neutral';
   return <section aria-label="Candidate interview invitation status"
     data-wilsy-interview-invitation-tone={tone}
     style={{gridColumn:'1 / -1',display:'grid',gap:7,padding:'9px 0',
@@ -307,6 +317,7 @@ export default function HrInterviewInvitationStatus({
           WebkitTextFillColor:accessRequested||!portalMissing?colors.success:colors.attention}}>
         {access.enrollment_status==='ENROLLED'?'Candidate enrollment verified'
           :access.request_status==='REQUESTED'?'Portal access setup requested'
+          :accessStale?'Previous portal access request is stale'
           :'Candidate portal access not established'}
       </span>
       <span data-wilsy-status-family="attention"
