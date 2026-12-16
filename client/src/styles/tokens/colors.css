@@ -1,22 +1,7 @@
-/*
- * TITLE: WILSY OS Sovereign Colour Tokens
- * VERSION: v16.1.0-SEMANTIC-STATUS-TEXT-TOKENS
- * AUTHORITY: Wilsy OS Core Governance.
- * EPITOME: Central tenant, surface, typography and semantic status colour tokens.
- * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/styles/tokens/colors.css
- * COLLABORATION / OWNERSHIP: Shared WILSY OS design system and all client surfaces.
- * CERTIFICATION / UPDATE DATE: 2026-12-16
- * CHANGELOG: v16.1.0-SEMANTIC-STATUS-TEXT-TOKENS adds named high-contrast semantic text foregrounds for success, attention, danger, progress and neutral states.
- * COMPLIANCE: AGENTS.md §16E; WCAG 2.2 AA.
- * SECURITY / PRIVACY POSTURE: Presentation tokens only; no business state or authority.
- * TENANT BOUNDARY: Tenant branding cannot override semantic status meaning.
- * AUTHORITY BOUNDARY: Colour tokens cannot grant or imply EOS authorization.
- * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
- */
 /* eslint-disable */
 /**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS - SOVEREIGN COLOR TOKENS [V16.1.0-SEMANTIC-STATUS-TEXT-TOKENS]                                                              ║
+ * ║ WILSY OS - SOVEREIGN COLOR TOKENS [V16.0.0-SOVEREIGN-AURORA-DNA]                                                                        ║
  * ║ TENANT DNA | COMMAND COCKPIT | DAY/NIGHT OPERATING MODES | MULTI-TENANT BRANDING                                                       ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/styles/tokens/colors.css                                               ║
@@ -62,13 +47,6 @@
   --forensic-warning: var(--wilsy-dna-gold);
   --forensic-danger: var(--wilsy-dna-rose);
   --forensic-info: var(--wilsy-dna-sky);
-
-  /* STATUS TEXT: high-contrast foregrounds for light People work surfaces. */
-  --wilsy-status-success-text: #166534;
-  --wilsy-status-attention-text: #854d0e;
-  --wilsy-status-danger-text: #991b1b;
-  --wilsy-status-progress-text: #1d4ed8;
-  --wilsy-status-neutral-text: #334155;
 
   /* TEXT HIERARCHY */
   --text-primary: var(--wilsy-dna-pearl);
@@ -186,13 +164,3 @@
   --tenant-accent: #ffffff;
   --tenant-authority: #ffffff;
 }
-
-/*
- * ARTIFACT: client/src/styles/tokens/colors.css
- * VERSION: v16.1.0-SEMANTIC-STATUS-TEXT-TOKENS
- * AUTHORITY BOUNDARY: Design tokens cannot grant IAM or fabricate source truth.
- * TENANT POSTURE: Tenant brand tokens remain separate from semantic status.
- * FAIL-CLOSED POSTURE: Status text foregrounds remain semantically distinct.
- * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
- * END OF WILSY OS SOVEREIGN ARTIFACT
- */

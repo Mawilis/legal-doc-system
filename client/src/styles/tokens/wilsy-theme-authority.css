@@ -1,10 +1,18 @@
 /*
- * WILSY OS — SOVEREIGN THEME AUTHORITY LAYER
- * Version: R18AD60-THEME-AUTHORITY-STAGE1
- * Purpose: Boardroom day clarity, forensic night depth, regulator-ready typography,
- * compliance glow, active module authority and telemetry pulse.
+ * TITLE: WILSY OS Sovereign Theme Authority Layer
+ * VERSION: R18AD61-SEMANTIC-STATUS-FOREGROUNDS
+ * AUTHORITY: Wilsy OS Core Governance.
+ * EPITOME: Central day/night theme authority, accessible typography and semantic status foregrounds.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/styles/tokens/wilsy-theme-authority.css
+ * COLLABORATION / OWNERSHIP: Shared global client theme and People work surfaces.
+ * CERTIFICATION / UPDATE DATE: 2026-12-16
+ * CHANGELOG: R18AD61-SEMANTIC-STATUS-FOREGROUNDS adds named, high-contrast status foregrounds for light and dark surfaces.
+ * COMPLIANCE: AGENTS.md §16E; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Theme presentation only; no business state or authority.
+ * TENANT BOUNDARY: Tenant branding cannot redefine semantic status meaning.
+ * AUTHORITY BOUNDARY: Theme tokens grant no IAM or EOS capability.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  */
-
 :root {
   --wilsy-authority-gold: #d4af37;
   --wilsy-authority-gold-soft: rgba(212, 175, 55, 0.22);
@@ -23,6 +31,19 @@
   --wilsy-label-weight: 700;
   --wilsy-heading-weight: 850;
   --wilsy-receipt-font: "SFMono-Regular", "Cascadia Mono", "Roboto Mono", "Menlo", monospace;
+
+  /* Semantic status foregrounds for explicit light and dark work surfaces.
+     The People workspace uses a light card in both application themes. */
+  --wilsy-status-success-text: #166534;
+  --wilsy-status-attention-text: #854d0e;
+  --wilsy-status-danger-text: #991b1b;
+  --wilsy-status-progress-text: #1d4ed8;
+  --wilsy-status-neutral-text: #334155;
+  --wilsy-status-success-text-inverse: #86efac;
+  --wilsy-status-attention-text-inverse: #fcd34d;
+  --wilsy-status-danger-text-inverse: #fca5a5;
+  --wilsy-status-progress-text-inverse: #93c5fd;
+  --wilsy-status-neutral-text-inverse: #e2e8f0;
 }
 
 /* Universal typography discipline */
@@ -288,3 +309,13 @@ body.night-mode,
     transition: none !important;
   }
 }
+
+/*
+ * ARTIFACT: client/src/styles/tokens/wilsy-theme-authority.css
+ * VERSION: R18AD61-SEMANTIC-STATUS-FOREGROUNDS
+ * AUTHORITY BOUNDARY: Theme presentation cannot grant IAM or fabricate source truth.
+ * TENANT POSTURE: Tenant brand cannot override semantic status colours.
+ * FAIL-CLOSED POSTURE: Status foregrounds remain distinct across day/night surfaces.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
