@@ -1,11 +1,12 @@
 /**
- * CHANGELOG: v1.39.0-AUDITED-INTERVIEW-SOURCE-RECONCILIATION adds the reasoned candidate-source rebind command and stale evidence response validation.
+ * CHANGELOG: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS adds the reasoned candidate-source rebind command and stale evidence response validation.
  * CHANGELOG: v1.38.0-CALENDAR-QUEUE-TRANSPORT restores exact-revision assigned-interviewer calendar queue transport and receipt checks.
  * CHANGELOG: v1.37.0-CANDIDATE-ENROLLMENT-READBACK reads the governed maker-checker enrollment projection for HR onboarding without granting identity, activation or consent authority.
  * HISTORICAL CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.39.0-AUDITED-INTERVIEW-SOURCE-RECONCILIATION
- * CHANGELOG: v1.39.0-AUDITED-INTERVIEW-SOURCE-RECONCILIATION Adds reasoned interview source reconciliation transport and validates stale invitation, portal and consent projections.
+ * VERSION: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS
+CHANGELOG: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS exposes a tenant-scoped read-only interview reconciliation blocker projection with response scope validation; it grants no mutation capability.
+ * CHANGELOG: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS Adds reasoned interview source reconciliation transport and validates stale invitation, portal and consent projections.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -1190,6 +1191,32 @@ export const listHiringInterviewPanelOptions = async (
   return page;
 };
 
+/**
+ * @description Read exact-tenant, read-only blockers for interview source reconciliation.
+ * @param {string} candidateId - Authorized candidate.
+ * @param {string} interviewId - Exact source interview.
+ * @param {string} tenantId - Authenticated tenant.
+ * @returns {Promise<Object>} Bounded evidence categories and source revisions only.
+ */
+export const getHiringInterviewReconciliationDiagnostics = async (
+  candidateId, interviewId, tenantId,
+) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/reconciliation-diagnostics`,
+    { headers: { 'X-Tenant-ID': tenant } },
+  );
+  const source = response?.data;
+  if (!source || source.tenant_id !== tenant || source.candidate_id !== candidateId
+      || source.interview_id !== interviewId
+      || !Array.isArray(source.blockers)
+      || typeof source.downstream_evidence_exists !== 'boolean'
+      || typeof source.automatic_reconciliation_allowed !== 'boolean') {
+    throw createHrTransportError('HR_INTERVIEW_RECONCILIATION_DIAGNOSTICS_INVALID', 502);
+  }
+  return source;
+};
+
 export const getHiringInterviewSessions = async (candidateId, tenantId, params = {}) => {
   const tenant = requireTenantScope(tenantId);
   const response = await api.get(
@@ -2200,6 +2227,7 @@ export default {
   transitionHiringInterviewSession,
   reconcileHiringInterviewCandidateSource,
   getHiringInterviewSession,
+  getHiringInterviewReconciliationDiagnostics,
   getHiringInterviewSessions,
   recordHiringInterviewRecommendation,
   getHiringInterviewRecommendations,
@@ -2257,7 +2285,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.39.0-AUDITED-INTERVIEW-SOURCE-RECONCILIATION
+ * VERSION: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
