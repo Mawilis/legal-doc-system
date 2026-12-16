@@ -125,8 +125,8 @@ export default function HrCandidateEnrollment({tenantId,candidateId,initial,onCh
       {row.receipt&&<details>
         <summary style={paint(stale?'var(--wilsy-status-attention-text)':failed?'var(--wilsy-status-danger-text)':'var(--wilsy-status-success-text)')}>{stale
           ? 'Previous enrollment · stale identity'
-          : {{PROPOSE:'Proposal recorded',APPROVE:'Enrollment approved',
-              RENEW:'Enrollment renewed',REJECT:'Enrollment rejected',REVOKE:'Enrollment revoked'}[row.receipt.action]}
+          : {PROPOSE:'Proposal recorded',APPROVE:'Enrollment approved',
+              RENEW:'Enrollment renewed',REJECT:'Enrollment rejected',REVOKE:'Enrollment revoked'}[row.receipt.action]
           } · Revision {row.revision}</summary>
         <small>Audit receipt · {row.receipt.fingerprint}</small>
       </details>}
