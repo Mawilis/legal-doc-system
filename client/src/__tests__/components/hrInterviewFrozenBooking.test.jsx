@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.41.0-RECONCILIATION-ACTION-ACCESSIBILITY
- * CHANGELOG: v1.41.0-RECONCILIATION-ACTION-ACCESSIBILITY locks reconciliation action foreground/background contrast for enabled, disabled and hover states plus keyboard-visible focus without changing command eligibility.
+ * VERSION: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT
+ * CHANGELOG: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT asserts EOS downstream-evidence blockers render as a labelled, assertive amber callout rather than unstyled ordinary status text, with success kept distinct.
+ * CHANGELOG: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT locks reconciliation action foreground/background contrast for enabled, disabled and hover states plus keyboard-visible focus without changing command eligibility.
  * CHANGELOG: v1.40.0-BLOCK-STALE-RESCHEDULE-ACCEPTANCE verifies stale source mismatch blocks ordinary rescheduling as well as lifecycle actions.
  * CHANGELOG: v1.39.0-REASON-GATED-SOURCE-RECONCILIATION-ACCEPTANCE verifies stale revision blocking and reason-gated reconciliation visibility.
  * CHANGELOG: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE supplies exact current candidate revision to interview fixtures so stale-source gates are tested accurately.
@@ -225,6 +226,11 @@ describe('HR interview reconciliation action accessibility contract',()=>{
     expect(interviewSource).toMatch(/button\.wilsyInterviewReconcileAction:not\(:disabled\):hover[\s\S]*?-webkit-text-fill-color:#ffffff !important/);
     expect(interviewSource).toMatch(/button\.wilsyInterviewReconcileAction:focus-visible[\s\S]*?outline:3px solid #2563eb !important/);
     expect(interviewSource).toContain('disabled={busy||reconciliationReason.trim().length<12}');
+    expect(interviewSource).toContain('data-wilsy-reconciliation-outcome="blocked"');
+    expect(interviewSource).toContain('Automatic reconciliation blocked');
+    expect(interviewSource).toContain('role="alert" aria-live="assertive"');
+    expect(interviewSource).toContain("background:'#fff7ed'");
+    expect(interviewSource).toContain('data-wilsy-reconciliation-outcome="success"');
   });
 });
 
@@ -830,7 +836,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.41.0-RECONCILIATION-ACTION-ACCESSIBILITY
+ * VERSION: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
