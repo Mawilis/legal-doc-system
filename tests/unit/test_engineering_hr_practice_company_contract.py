@@ -1,7 +1,7 @@
 """WILSY HR test business — Founder-in-HQ isolated application contract.
 
 TITLE: WILSY Engineering HR Practice Company Source Acceptance
-VERSION: v1.3.0-APPLICANT-CUSTODY-RECOVERY-CONTRACT
+VERSION: v1.4.0-OFFLINE-APPLICANT-RECOVERY-CONTRACT
 AUTHORITY: Static cross-surface contract, not business lifecycle certification.
 EPITOME: Verify actual People UI stays in Founder HQ but executes only against
     an independently authenticated and disposable HR-entitled test company.
@@ -15,6 +15,8 @@ CERTIFICATION / UPDATE DATE: 2026-12-14
 CHANGELOG: v1.2.1-NO-REFERRER-HANDOFF-CERT checks the exact-origin readiness protocol against the actual no-referrer iframe contract.
 CHANGELOG: v1.3.0-APPLICANT-CUSTODY-RECOVERY-CONTRACT protects the non-mutating
     applicant-custody recovery proposal and explicit no-rebind boundary.
+CHANGELOG: v1.4.0-OFFLINE-APPLICANT-RECOVERY-CONTRACT protects failed/stopped
+    recovery admission, empty proposal reads and conservative key cleanup.
 HISTORICAL CHANGELOG: v1.2.0-EXACT-LOOPBACK-RESTORED-PREFLIGHT-CERT verifies both exact loopback parents, CSP, canonical authenticated hiring reads and tenant-bound restored evidence.
 HISTORICAL CHANGELOG: v1.1.0-HQ-DISTINCT-DESTINATION-AND-TRANSPORT
 COMPLIANCE: POPIA section 19, WCAG 2.2 AA.
@@ -83,6 +85,21 @@ def test_applicant_custody_recovery_is_practice_only_and_non_mutating():
     assert 'INVALIDATED_FOR_ENROLLMENT' in SERVER
 
 
+def test_applicant_recovery_has_independent_failed_runtime_and_transaction_guards():
+    assert '_read_offline_restored_recovery_descriptor' in SERVER
+    assert 'OWNER_PRIVATE_RESTORED_STATE' in SERVER
+    assert 'ENGINEERING_SYNTHETIC_RECOVERY_RESTORED_SCOPE_REQUIRED' in SERVER
+    assert 'raw_body: Any = Body(default=None)' in SERVER
+    assert 'if raw_body not in (None, {})' in SERVER
+    assert '_read_recovery_audit_outcome' in SERVER
+    assert 'ENGINEERING_SYNTHETIC_RECOVERY_OUTCOME_UNAVAILABLE' in SERVER
+    assert 'transaction_committed' in SERVER
+    assert 'if outcome[0] == "ABSENT"' in SERVER
+    assert 'SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED' in SERVER
+    assert "['READY','FAILED','STOPPED'].includes(practice.status)" in HQ
+    assert 'Normal HR operations remain unavailable' in HQ
+
+
 def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert '"--managed"' in SHELL
     assert 'docker compose -p "$project" -f "$compose" down --remove-orphans' in SHELL
@@ -135,7 +152,7 @@ def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
 
 
 # ARTIFACT: tests/unit/test_engineering_hr_practice_company_contract.py
-# VERSION: v1.3.0-APPLICANT-CUSTODY-RECOVERY-CONTRACT
+# VERSION: v1.4.0-OFFLINE-APPLICANT-RECOVERY-CONTRACT
 # AUTHORITY BOUNDARY: No business admission or release status.
 # TENANT POSTURE: Synthetic UUID-scoped HR company.
 # FAIL-CLOSED POSTURE: Missing source control fails the test.

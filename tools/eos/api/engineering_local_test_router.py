@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.17.0-GOVERNED-SYNTHETIC-APPLICANT-RECOVERY
+VERSION: v1.18.0-OFFLINE-APPLICANT-RECOVERY
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -16,6 +16,11 @@ CHANGELOG: v1.17.0-GOVERNED-SYNTHETIC-APPLICANT-RECOVERY adds explicit Founder
   approval, durable owner-only replacement-key custody, transactional profile
   rebind, immutable recovery audit, fresh issuer proof and post-transaction
   verification; production and paying-tenant execution remain denied.
+CHANGELOG: v1.18.0-OFFLINE-APPLICANT-RECOVERY admits only the independently
+  authorized recovery proposal from the owner-private restored-state descriptor
+  when the managed practice process is failed or stopped, treats an empty JSON
+  object as a proposal read, and preserves replacement keys until durable
+  transaction outcome is independently known.
 CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS reports bounded public HTTP, rate limit and transport categories while retaining exact repository and commit verification; no credential or provider payload exposure.
 HISTORICAL CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS refuses dirty practice startup and withdraws session readiness on tracked source edits; safe restart reuses the existing fixed business storage without reseeding.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION adds an exact canonical local checkout and public GitHub source read under existing local Owner admission; no credentials or provider write authority.
@@ -63,9 +68,9 @@ from typing import Any
 from uuid import uuid4
 import httpx
 from pymongo import MongoClient
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
@@ -919,6 +924,81 @@ def _write_applicant_recovery_manifest(path: Path, payload: dict[str, object]) -
         temporary.unlink(missing_ok=True)
 
 
+def _read_offline_restored_recovery_descriptor() -> dict[str, object]:
+    """Read the owner-private restored-state binding for recovery only."""
+    if _practice_profile != "restored":
+        raise HTTPException(status_code=403, detail="ENGINEERING_SYNTHETIC_RECOVERY_RESTORED_SCOPE_REQUIRED")
+    path = Path.home() / ".wilsy-restored-hr-practice" / "state.json"
+    try:
+        directory_info = path.parent.lstat()
+        file_info = path.lstat()
+        if (
+            not stat.S_ISDIR(directory_info.st_mode)
+            or directory_info.st_uid != os.getuid()
+            or directory_info.st_mode & 0o077
+            or path.is_symlink()
+            or not stat.S_ISREG(file_info.st_mode)
+            or file_info.st_uid != os.getuid()
+            or file_info.st_mode & 0o077
+        ):
+            raise OSError("ENGINEERING_HR_RESTORED_STATE_UNTRUSTED")
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError) as error:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_RESTORED_STATE_UNTRUSTED") from error
+    tenant = state.get("tenant_id")
+    database_name = state.get("database_name")
+    actors = state.get("actors")
+    if (
+        not isinstance(tenant, str)
+        or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant)
+        or database_name != _RESTORED_PRACTICE_DATABASE
+        or not isinstance(state.get("state_version"), str)
+        or not isinstance(actors, dict)
+        or set(actors) != {"hr_manager", "hr_director"}
+        or not all(
+            isinstance(actors[role], dict)
+            and isinstance(actors[role].get("principal_id"), str)
+            and actors[role].get("business_role") == "tenant_" + role
+            for role in actors
+        )
+        or actors["hr_manager"]["principal_id"] == actors["hr_director"]["principal_id"]
+    ):
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_RESTORED_STATE_BINDING_INVALID")
+    return {
+        "scope": "DISPOSABLE_HR_BUSINESS_ONLY",
+        "tenant_id": tenant,
+        "database_name": database_name,
+        "production_certified": False,
+        "source": "OWNER_PRIVATE_RESTORED_STATE",
+    }
+
+
+def _recovery_source_descriptor(runtime_descriptor: dict[str, Any] | None) -> dict[str, object]:
+    """Resolve recovery authority without widening normal runtime admission."""
+    descriptor = _read_offline_restored_recovery_descriptor()
+    if runtime_descriptor is not None and runtime_descriptor.get("tenant_id") != descriptor["tenant_id"]:
+        raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_STATE_MISMATCH")
+    return descriptor
+
+
+def _read_recovery_audit_outcome(
+    database_name: str, tenant: str, idempotency_key: str,
+) -> tuple[str, dict[str, object] | None]:
+    """Read committed recovery evidence before deciding whether key cleanup is safe."""
+    mongo_uri = "mongodb://127.0.0.1:27021/?replicaSet=wilsyVendorCertRS&directConnection=true"
+    try:
+        with MongoClient(mongo_uri, serverSelectionTimeoutMS=5000, tz_aware=True) as client:
+            row = client[database_name][_RECOVERY_AUDIT_COLLECTION].find_one(
+                {"tenant_id": tenant, "idempotency_key": idempotency_key},
+            )
+    except Exception:
+        return "UNKNOWN", None
+    if not isinstance(row, dict):
+        return "ABSENT", None
+    result = row.get("result")
+    return "COMMITTED", dict(result) if isinstance(result, dict) else {}
+
+
 def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
     """Record original custody failure without creating replacement authority.
 
@@ -930,13 +1010,11 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
     provide synthetic replacement fields and independent rebind approval.
     """
     with _practice_lock:
-        status, descriptor = _practice_details()
-        profile = _practice_profile
-    if status.get("status") != "READY" or not isinstance(descriptor, dict):
-        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
+        status, runtime_descriptor = _practice_details()
+    descriptor = _recovery_source_descriptor(runtime_descriptor)
     if descriptor.get("production_certified") is not False or descriptor.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY":
         raise HTTPException(status_code=403, detail="ENGINEERING_SYNTHETIC_RECOVERY_SCOPE_DENIED")
-    database_name = _RESTORED_PRACTICE_DATABASE if profile == "restored" else _DURABLE_PRACTICE_DATABASE
+    database_name = str(descriptor["database_name"])
     tenant = str(descriptor.get("tenant_id", ""))
     if not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant):
         raise HTTPException(status_code=403, detail="ENGINEERING_SYNTHETIC_RECOVERY_TENANT_DENIED")
@@ -951,6 +1029,16 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
             if isinstance(completed, dict) and isinstance(completed.get("result"), dict):
                 result = dict(completed["result"])
                 result.pop("proof", None)
+                result.setdefault("original", {
+                    "tenant_id": tenant,
+                    "database_name": database_name,
+                    "candidate_id": completed.get("candidate_id"),
+                    "candidate_stage": "INTERVIEW",
+                    "candidate_revision": result.get("candidate_revision_before"),
+                    "profile_reference": completed.get("original_profile_reference"),
+                    "ciphertext_sha3_512": completed.get("original_ciphertext_sha3_512"),
+                    "decryption_verified": False,
+                })
                 result["proof_replaced"] = True
                 result["proof_profile_reference"] = result.get("replacement_profile_reference")
                 return result
@@ -965,7 +1053,8 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
             requisition_id = candidate.get("requisition_id")
             if (not isinstance(candidate_id, str) or not _CANDIDATE_ID_PATTERN.fullmatch(candidate_id)
                     or not isinstance(profile_reference, str) or not isinstance(requisition_id, str)
-                    or candidate.get("revision") != 3):
+                    or not isinstance(candidate.get("revision"), int)
+                    or candidate.get("revision") < 1):
                 raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_BINDING_INVALID")
             row = database["wilsy_hr_protected_applicant_profiles"].find_one({
                 "tenant_id": tenant, "profile_reference": profile_reference,
@@ -1011,6 +1100,7 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
                             "ciphertext_sha3_512": hashlib.sha3_512(bytes(ciphertext)).hexdigest(),
                             "decryption_verified": True,
                         },
+                        "runtime_status": status.get("status"),
                         "replacement_created": False,
                         "candidate_rebound": False,
                     }
@@ -1052,6 +1142,7 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
                     "ciphertext_sha3_512": manifest["ciphertext_sha3_512"],
                     "decryption_verified": False,
                 },
+                "runtime_status": status.get("status"),
                 "next_action": "Obtain explicit Owner and independent reviewer authorization for a synthetic replacement and separate candidate rebind.",
                 "replacement_created": False,
                 "candidate_rebound": False,
@@ -1171,13 +1262,11 @@ def _execute_applicant_profile_recovery(body: ApplicantProfileRecoveryDecision,
                                         context: TenantAuthorizationContext) -> dict[str, object]:
     """Execute one Founder-authorized synthetic replacement and explicit rebind."""
     with _practice_lock:
-        status, descriptor = _practice_details()
-        profile = _practice_profile
-    if status.get("status") != "READY" or not isinstance(descriptor, dict):
-        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
+        _status, runtime_descriptor = _practice_details()
+    descriptor = _recovery_source_descriptor(runtime_descriptor)
     if descriptor.get("production_certified") is not False or descriptor.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY":
         raise HTTPException(status_code=403, detail="ENGINEERING_SYNTHETIC_RECOVERY_SCOPE_DENIED")
-    database_name = _RESTORED_PRACTICE_DATABASE if profile == "restored" else _DURABLE_PRACTICE_DATABASE
+    database_name = str(descriptor["database_name"])
     tenant = str(descriptor.get("tenant_id", ""))
     if not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant) or context.tenant_id != WILSY_COMPANY_TENANT_ID:
         raise HTTPException(status_code=403, detail="ENGINEERING_SYNTHETIC_RECOVERY_TENANT_DENIED")
@@ -1194,6 +1283,21 @@ def _execute_applicant_profile_recovery(body: ApplicantProfileRecoveryDecision,
             or manifest.get("candidate_rebind") != "EXPLICIT_INDEPENDENT_AUTHORIZATION_REQUIRED"
             or manifest.get("ciphertext_sha3_512") != body.expected_custody_fingerprint):
         raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_PROPOSAL_STALE")
+    replay_status, replay_result = _read_recovery_audit_outcome(
+        database_name, tenant, body.idempotency_key,
+    )
+    if replay_status == "UNKNOWN":
+        raise HTTPException(status_code=503, detail="ENGINEERING_SYNTHETIC_RECOVERY_OUTCOME_UNAVAILABLE")
+    if replay_status == "COMMITTED":
+        result = replay_result or {}
+        if result.get("original_ciphertext_sha3_512", body.expected_custody_fingerprint) != body.expected_custody_fingerprint:
+            raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_DIVERGENT_REPLAY")
+        result.pop("proof", None)
+        return result | {
+            "proof_replaced": True,
+            "proof_profile_reference": result.get("replacement_profile_reference"),
+            "replayed": True,
+        }
     key_path, key = _provision_recovery_key(database_name)
     from tools.eos.saas.hr.protected_applicant_profile_registry import ProtectedApplicantProfileRegistry
     from tools.eos.saas.domain.hiring_lifecycle import CandidateApplication, CandidateStageEvidence
@@ -1202,6 +1306,8 @@ def _execute_applicant_profile_recovery(body: ApplicantProfileRecoveryDecision,
     from pymongo.read_preferences import ReadPreference
     from pymongo.write_concern import WriteConcern
     mongo_uri = "mongodb://127.0.0.1:27021/?replicaSet=wilsyVendorCertRS&directConnection=true"
+    transaction_started = False
+    transaction_committed = False
     try:
         with MongoClient(mongo_uri, serverSelectionTimeoutMS=5000, tz_aware=True) as client:
             db = client[database_name]
@@ -1211,6 +1317,7 @@ def _execute_applicant_profile_recovery(body: ApplicantProfileRecoveryDecision,
                 name="uq_hr_applicant_recovery_idempotency",
             )
             with client.start_session() as session:
+                transaction_started = True
                 def transaction(tx: Any) -> dict[str, object]:
                     audit = db[_RECOVERY_AUDIT_COLLECTION]
                     replay = audit.find_one({"tenant_id": tenant, "idempotency_key": body.idempotency_key}, session=tx)
@@ -1306,6 +1413,16 @@ def _execute_applicant_profile_recovery(body: ApplicantProfileRecoveryDecision,
                         "replacement_profile_reference": replacement_ref,
                         "replacement_evidence": "NEW_SYNTHETIC_APPLICANT_PROFILE",
                         "proof": proof,
+                        "original": {
+                            "tenant_id": tenant,
+                            "database_name": database_name,
+                            "candidate_id": current.candidate_id,
+                            "candidate_stage": current.stage,
+                            "candidate_revision": current.revision,
+                            "profile_reference": old_ref,
+                            "ciphertext_sha3_512": body.expected_custody_fingerprint,
+                            "decryption_verified": False,
+                        },
                         "interview_reconciliation_required": True,
                     }
                     audit.insert_one({
@@ -1325,6 +1442,7 @@ def _execute_applicant_profile_recovery(body: ApplicantProfileRecoveryDecision,
                     return result
                 result = session.with_transaction(transaction, read_concern=ReadConcern("snapshot"),
                     write_concern=WriteConcern("majority", j=True), read_preference=ReadPreference.PRIMARY)
+                transaction_committed = True
             replacement_registry = ProtectedApplicantProfileRegistry(
                 db["wilsy_hr_protected_applicant_profiles"],
                 db["wilsy_hr_protected_applicant_profile_events"],
@@ -1339,10 +1457,20 @@ def _execute_applicant_profile_recovery(body: ApplicantProfileRecoveryDecision,
                     session=readback_session,
                 )
     except HTTPException:
-        key_path.unlink(missing_ok=True)
+        outcome = ("COMMITTED", result) if transaction_committed else (
+            _read_recovery_audit_outcome(database_name, tenant, body.idempotency_key)
+            if transaction_started else ("ABSENT", None)
+        )
+        if outcome[0] == "ABSENT":
+            key_path.unlink(missing_ok=True)
         raise
     except Exception as error:
-        key_path.unlink(missing_ok=True)
+        outcome = ("COMMITTED", result) if transaction_committed else (
+            _read_recovery_audit_outcome(database_name, tenant, body.idempotency_key)
+            if transaction_started else ("ABSENT", None)
+        )
+        if outcome[0] == "ABSENT":
+            key_path.unlink(missing_ok=True)
         raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_TRANSACTION_FAILED") from error
     state = json.loads(state_path.read_text(encoding="utf-8"))
     if state.get("tenant_id") != tenant or state.get("database_name") != database_name:
@@ -1490,7 +1618,7 @@ def prepare_synthetic_identity_proof(
 
 @router.post("/hr-company/applicant-profile-recovery")
 def prepare_applicant_profile_recovery(
-    request: Request, body: ApplicantProfileRecoveryDecision | None = None,
+    request: Request, raw_body: Any = Body(default=None),
     context: TenantAuthorizationContext = Depends(_READ),
 ) -> dict[str, object]:
     """Prepare or execute the practice-only applicant-custody recovery operation.
@@ -1501,7 +1629,14 @@ def prepare_applicant_profile_recovery(
     candidate transactionally. Original ciphertext is never modified.
     """
     _admit(request, context)
-    if body is not None:
+    # The UI sends an empty JSON object for a proposal read. Validate only a
+    # non-empty object as a mutation command; `{}` is never an incomplete
+    # approval and can never reach the execution path.
+    if raw_body not in (None, {}):
+        try:
+            body = ApplicantProfileRecoveryDecision.model_validate(raw_body)
+        except ValidationError as error:
+            raise HTTPException(status_code=422, detail="ENGINEERING_SYNTHETIC_RECOVERY_COMMAND_INVALID") from error
         return _execute_applicant_profile_recovery(body, context)
     return _prepare_applicant_profile_recovery_proposal()
 
@@ -1635,7 +1770,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.17.0-GOVERNED-SYNTHETIC-APPLICANT-RECOVERY
+# VERSION: v1.18.0-OFFLINE-APPLICANT-RECOVERY
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope, source or applicant custody fail; recovery proposals never mutate source.

@@ -1,6 +1,6 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.13.0-CLEAN-PRACTICE-SOURCE-CERT
+VERSION: v1.14.0-OFFLINE-RECOVERY-CONTRACT
 AUTHORITY: Local unit tests only.
 EPITOME: Verify the fixed runner allowlist, diagnostic projection and local admission.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
@@ -12,6 +12,7 @@ AUTHORITY BOUNDARY: Tests grant no execution authority.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 CERTIFICATION / UPDATE DATE: 2026-12-14
 CHANGELOG: v1.13.0-CLEAN-PRACTICE-SOURCE-CERT rejects dirty practice startup and revokes existing descriptor readiness on same-HEAD tracked edits without deleting business data.
+CHANGELOG: v1.14.0-OFFLINE-RECOVERY-CONTRACT verifies failed/stopped recovery admission, empty-body proposal reads and conservative transaction-outcome key custody.
 HISTORICAL CHANGELOG: v1.12.0-PLATFORM-GIT-CERT verifies canonical origin, local-only admission, public repository identity and exact-head run evidence.
 HISTORICAL CHANGELOG: v1.11.0-LOCAL-VERIFICATION-RECEIPTS tests independent local history readback and non-overwrite custody.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-VERIFICATION-CATALOGUE verifies canonical suite discovery, infrastructure opt-in, and denial of nonplatform callers.
@@ -25,6 +26,7 @@ CHANGELOG: v1.12.0-PLATFORM-GIT-CERT asserts the only browser journey test allow
 Never executes real business or test commands in this unit certificate.
 """
 from types import SimpleNamespace
+import json
 
 import pytest
 from fastapi import HTTPException
@@ -93,6 +95,40 @@ def test_wilsy_canonical_tenant_owner_with_local_opt_in_is_admitted(monkeypatch)
     monkeypatch.setenv("ENV", "development")
     monkeypatch.setenv("WILSY_ENV", "development")
     assert api._admit(_request(), _context(roles=("tenant_owner",))) is None
+
+
+def test_empty_json_recovery_body_is_a_proposal_read(monkeypatch):
+    monkeypatch.setenv("WILSY_ENGINEERING_LOCAL_TESTS_ENABLED", "1")
+    monkeypatch.setenv("ENV", "development")
+    monkeypatch.setenv("WILSY_ENV", "development")
+    proposal = {"status": "ORIGINAL_CUSTODY_UNAVAILABLE", "production_certified": False,
+                "original": {"candidate_id": "CND-EXAMPLE"}}
+    monkeypatch.setattr(api, "_prepare_applicant_profile_recovery_proposal", lambda: proposal)
+    monkeypatch.setattr(api, "_execute_applicant_profile_recovery",
+                        lambda *_args: pytest.fail("empty JSON must not execute approval"))
+    assert api.prepare_applicant_profile_recovery(_request(), {}, _context()) == proposal
+
+
+def test_offline_recovery_descriptor_requires_owner_private_restored_binding(monkeypatch, tmp_path):
+    directory = tmp_path / ".wilsy-restored-hr-practice"
+    directory.mkdir(mode=0o700)
+    state = {
+        "state_version": "v1",
+        "tenant_id": "browser-tenant-" + "a" * 32,
+        "database_name": api._RESTORED_PRACTICE_DATABASE,
+        "actors": {
+            "hr_manager": {"business_role": "tenant_hr_manager", "principal_id": "manager"},
+            "hr_director": {"business_role": "tenant_hr_director", "principal_id": "director"},
+        },
+    }
+    (directory / "state.json").write_text(json.dumps(state), encoding="utf-8")
+    (directory / "state.json").chmod(0o600)
+    monkeypatch.setattr(api.Path, "home", staticmethod(lambda: tmp_path))
+    monkeypatch.setattr(api, "_practice_profile", "restored")
+    descriptor = api._read_offline_restored_recovery_descriptor()
+    assert descriptor["database_name"] == api._RESTORED_PRACTICE_DATABASE
+    assert descriptor["tenant_id"] == state["tenant_id"]
+    assert descriptor["source"] == "OWNER_PRIVATE_RESTORED_STATE"
 
 
 def test_git_observation_rejects_noncanonical_origin(monkeypatch):
@@ -368,7 +404,7 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.13.0-CLEAN-PRACTICE-SOURCE-CERT
+# VERSION: v1.14.0-OFFLINE-RECOVERY-CONTRACT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # TENANT POSTURE: Mocked synthetic identities only.
 # FAIL-CLOSED POSTURE: Unknown suites cannot execute.
