@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Governed Hiring Canonical Transport Certification
- * VERSION: v1.0.0-HR20-PROFILE-TIMESTAMP-422-REGRESSION
+ * VERSION: v1.1.0-ENGINEERING-RECOVERY-TRANSPORT-CERT
+ * CHANGELOG: v1.1.0-ENGINEERING-RECOVERY-TRANSPORT-CERT checks both empty recovery proposal and strict approval bodies through actual interceptor.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Assert actual shared Axios interceptor preserves applicant profile
  *   and interview command JSON while retaining forensic signed-header metadata.
@@ -31,6 +32,12 @@ const capture=async(method,url,fields)=>{
 
 describe('HR20 strict EOS hiring bodies at the real Axios interceptor',()=>{
   it.each([
+    ['post','/engineering/local-tests/hr-company/applicant-profile-recovery',{}],
+    ['post','/engineering/local-tests/hr-company/applicant-profile-recovery',{
+      decision:'APPROVE',expected_custody_fingerprint:'a'.repeat(128),expected_candidate_revision:3,
+      idempotency_key:'synthetic-recovery-test-001',reason:'Synthetic transport certification only',
+      legal_given_name:'Synthetic',legal_family_name:'Applicant',contact_email:'candidate@example.test',contact_phone:null,
+    }],
     ['post','/hr/hiring/profiles',{
       requisition_id:'REQ-SYNTHETIC-001',legal_given_name:'Example',
       legal_family_name:'Applicant',contact_email:'example.invalid@example.test',
@@ -57,7 +64,7 @@ describe('HR20 strict EOS hiring bodies at the real Axios interceptor',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrHiringStrictBodyTransport.test.js
- * VERSION: v1.0.0-HR20-PROFILE-TIMESTAMP-422-REGRESSION
+ * VERSION: v1.1.0-ENGINEERING-RECOVERY-TRANSPORT-CERT
  * AUTHORITY BOUNDARY: Real interceptor, synthetic request, local adapter only.
  * TENANT POSTURE: No live tenant or applicant PII.
  * FAIL-CLOSED POSTURE: Strict command body mutation fails tests.

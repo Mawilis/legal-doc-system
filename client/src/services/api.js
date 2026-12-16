@@ -6,7 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * WILSY OS — INSTITUTIONAL HTTP CLIENT
  * TITLE: Wilsy OS Diplomatic Bridge and Institutional HTTP Client
- * VERSION: v74.31.0-ENROLLMENT-STRICT-COMMANDS
+ * VERSION: v74.32.0-ENGINEERING-RECOVERY-STRICT-BODY
+ * CHANGELOG: v74.32.0-ENGINEERING-RECOVERY-STRICT-BODY preserves empty proposal reads and exact Founder approval JSON; forensic metadata remains in signed headers.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Provides the governed browser HTTP transport seam while preserving
  *          server-owned authentication, recovery, tenant, credential, and
@@ -559,6 +560,10 @@ api.interceptors.request.use(
         // trace and request seal stay in headers; never append body.timestamp.
         || (/^\/hr\/(?:hiring|candidate-enrollments|candidate-principal-activation|candidate-capacity)(?:\/|$)/i.test(config.url)
           && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
+        // Engineering recovery uses an empty proposal body or an exact approval
+        // command. Never turn proposal reads into mutations by adding timestamp.
+        || (/^\/engineering\/local-tests\/hr-company\/applicant-profile-recovery\/?$/i.test(config.url)
+          && (config.method || '').toUpperCase()==='POST')
         // Tenant agreement preparation is a strict revision-only Pydantic body.
         // Keep forensic clock and nonce in headers, not as JSON timestamp.
         || (/^\/hr\/employment-agreements\/offers\/[A-Za-z0-9._:-]+\/preparations\/?$/i.test(config.url)
@@ -931,7 +936,7 @@ export {
 
 /**
  * ARTIFACT: client/src/services/api.js
- * VERSION: v74.31.0-ENROLLMENT-STRICT-COMMANDS
+ * VERSION: v74.32.0-ENGINEERING-RECOVERY-STRICT-BODY
  * AUTHORITY BOUNDARY: browser HTTP transport and transport evidence only
  * TENANT POSTURE: client tenant values remain selectors/projections; server truth is sovereign
  * FAIL-CLOSED POSTURE: strict public recovery/reset bodies are never mutated by forensic metadata
