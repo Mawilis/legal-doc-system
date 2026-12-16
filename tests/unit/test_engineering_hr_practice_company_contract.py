@@ -74,6 +74,13 @@ def test_applicant_custody_recovery_is_practice_only_and_non_mutating():
     assert 'registry.verify_reference' in SERVER
     assert 'WILSY-ISOLATED-HR-APPLICANT' in SERVER
     assert 'production_certified": False' in SERVER
+    assert 'ApplicantProfileRecoveryDecision' in SERVER
+    assert '_execute_applicant_profile_recovery' in SERVER
+    assert 'CANDIDATE_PROFILE_REBOUND' in SERVER
+    assert 'SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED' in SERVER
+    assert 'registry.verify_reference' in SERVER
+    assert 'candidate_rebind' in SERVER
+    assert 'INVALIDATED_FOR_ENROLLMENT' in SERVER
 
 
 def test_runner_owns_disposable_services_with_authenticated_bootstrap():
