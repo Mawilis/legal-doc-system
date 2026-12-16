@@ -1,6 +1,7 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS
-CHANGELOG: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS adds an authenticated, exact-tenant, snapshot-consistent, read-only diagnostic identifying downstream evidence collections that block candidate-source reconciliation without exposing evidence content or reviewer identities.
+VERSION: v1.23.0-HISTORICAL-ATTENDANCE-REVIEW
+CHANGELOG: v1.23.0-HISTORICAL-ATTENDANCE-REVIEW exposes bounded, exact-tenant, read-only panel-attendance records in reconciliation diagnostics so historical evidence can be reviewed before a new interview is created; no historical interview or evidence is rebound.
+HISTORICAL CHANGELOG: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS adds an authenticated, exact-tenant, snapshot-consistent, read-only diagnostic identifying downstream evidence collections that block candidate-source reconciliation without exposing evidence content or reviewer identities.
  * CHANGELOG: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS Adds recovery-audit validation, panel reservation revision update, CAS reconciliation and stale evidence projections.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
@@ -132,7 +133,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS"
+VERSION = "v1.23.0-HISTORICAL-ATTENDANCE-REVIEW"
 _RECOVERY_AUDIT_COLLECTION = "wilsy_hr_applicant_profile_recovery_events"
 _RECOVERY_AUDIT_SCHEMA = "WILSY-ENGINEERING-APPLICANT-CUSTODY-RECOVERY/V1"
 router = APIRouter(tags=["Hiring Interviews"])
@@ -914,7 +915,8 @@ async def read_interview_reconciliation_diagnostics(
     This read-only projection verifies the candidate/interview binding in the
     caller-owned snapshot transaction and reports evidence category, count and
     bounded metadata only. It never returns scores, recommendation text, panel
-    notes, reviewer identities or evidence bodies.
+    notes or evidence bodies; panel attendance is limited to the source
+    reviewer principal reference, status, interview revision and timestamp.
     """
     db = get_database()
     if db is None:
@@ -940,6 +942,7 @@ async def read_interview_reconciliation_diagnostics(
             ("Assessment round scorecards", ROUND_SCORECARDS),
         )
         blockers: list[dict[str, object]] = []
+        attendance_records: list[dict[str, object]] = []
         for label, collection_name in evidence_sources:
             collection = db[collection_name]
             scope = {"tenant_id": context.tenant_id, "interview_id": interview_id}
@@ -968,6 +971,37 @@ async def read_interview_reconciliation_diagnostics(
                         item["created_at"] = created_at.astimezone(timezone.utc).isoformat()
                 blockers.append(item)
 
+        attendance_rows = db[ATTENDANCE_COLLECTION].find(
+            {"tenant_id": context.tenant_id, "interview_id": interview_id},
+            {"_id": 0, "principal_id": 1, "status": 1,
+             "interview_revision": 1, "updated_at": 1},
+            session=tx,
+        ).sort("updated_at", 1).limit(12)
+        for row in attendance_rows:
+            reviewer = row.get("principal_id")
+            status = row.get("status")
+            revision = row.get("interview_revision")
+            recorded_at = row.get("updated_at")
+            if (
+                not isinstance(reviewer, str) or not reviewer.strip()
+                or status not in {"CONFIRMED", "DECLINED", "ATTENDED", "NO_SHOW"}
+                or type(revision) is not int or revision < 1
+                or not isinstance(recorded_at, datetime)
+            ):
+                raise HTTPException(
+                    status_code=503,
+                    detail="INTERVIEW_RECONCILIATION_ATTENDANCE_SOURCE_CORRUPT",
+                )
+            attendance_records.append({
+                "reviewer_principal_id": reviewer,
+                "status": status,
+                "interview_revision": revision,
+                "recorded_at": (
+                    recorded_at.replace(tzinfo=timezone.utc)
+                    if recorded_at.tzinfo is None else recorded_at.astimezone(timezone.utc)
+                ).isoformat(),
+            })
+
         return {
             "tenant_id": context.tenant_id,
             "candidate_id": candidate_id,
@@ -981,6 +1015,7 @@ async def read_interview_reconciliation_diagnostics(
             "downstream_evidence_exists": bool(blockers),
             "automatic_reconciliation_allowed": not blockers,
             "blockers": blockers,
+            "attendance_records": attendance_records,
         }
 
     return _source_transaction(query, mutate=False)
@@ -1888,7 +1923,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS
+# VERSION: v1.23.0-HISTORICAL-ATTENDANCE-REVIEW
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.

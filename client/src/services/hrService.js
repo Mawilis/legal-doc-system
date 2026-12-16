@@ -1196,7 +1196,7 @@ export const listHiringInterviewPanelOptions = async (
  * @param {string} candidateId - Authorized candidate.
  * @param {string} interviewId - Exact source interview.
  * @param {string} tenantId - Authenticated tenant.
- * @returns {Promise<Object>} Bounded evidence categories and source revisions only.
+ * @returns {Promise<Object>} Bounded evidence categories, revisions and read-only attendance records.
  */
 export const getHiringInterviewReconciliationDiagnostics = async (
   candidateId, interviewId, tenantId,
@@ -1210,9 +1210,18 @@ export const getHiringInterviewReconciliationDiagnostics = async (
   if (!source || source.tenant_id !== tenant || source.candidate_id !== candidateId
       || source.interview_id !== interviewId
       || !Array.isArray(source.blockers)
+      || !Array.isArray(source.attendance_records)
       || typeof source.downstream_evidence_exists !== 'boolean'
       || typeof source.automatic_reconciliation_allowed !== 'boolean') {
     throw createHrTransportError('HR_INTERVIEW_RECONCILIATION_DIAGNOSTICS_INVALID', 502);
+  }
+  if (source.attendance_records.some(record =>
+    !record || typeof record.reviewer_principal_id !== 'string'
+      || !record.reviewer_principal_id.trim()
+      || !['CONFIRMED', 'DECLINED', 'ATTENDED', 'NO_SHOW'].includes(record.status)
+      || !Number.isSafeInteger(record.interview_revision) || record.interview_revision < 1
+      || typeof record.recorded_at !== 'string')) {
+    throw createHrTransportError('HR_INTERVIEW_ATTENDANCE_EVIDENCE_INVALID', 502);
   }
   return source;
 };

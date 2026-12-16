@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.45.0-RECONCILIATION-BLOCKER-DETAILS
+ * VERSION: v1.46.0-HISTORICAL-ATTENDANCE-REVIEW
+ * CHANGELOG: v1.46.0-HISTORICAL-ATTENDANCE-REVIEW certifies read-only historical panel-attendance review, removal of reconciliation after downstream evidence, and a separate current-candidate interview next action.
  * CHANGELOG: v1.45.0-RECONCILIATION-BLOCKER-DETAILS certifies that a downstream-evidence 409 triggers the tenant-scoped read-only diagnostic, renders the exact blocker and source revisions, and disables duplicate reconciliation.
  * CHANGELOG: v1.45.0-RECONCILIATION-BLOCKER-DETAILS guards exact post-acknowledgement readback mismatch reporting, HTTP/EOS code retention, list-refresh failure distinction and no-duplicate-command safety.
  * CHANGELOG: v1.43.0-RECONCILIATION-ACK-READBACK-DISTINCTION guards distinct handling for a rejected EOS command versus a command receipt whose persisted readback fails, including no-retry guidance and bounded EOS code display.
@@ -225,15 +226,17 @@ describe('HR21 source-owned invitation warning resolution',()=>{
 describe('HR interview reconciliation action accessibility contract',()=>{
   it('keeps enabled, disabled, hover and keyboard-focus states readable',()=>{
     expect(interviewSource).toContain('className="wilsyInterviewReconcileAction"');
+    expect(interviewSource).toContain('className="wilsyInterviewNewCurrentAction"');
+    expect(interviewSource).toMatch(/wilsyInterviewNewCurrentAction:not\(:disabled\)[\s\S]*?-webkit-text-fill-color:#ffffff !important/);
     expect(interviewSource).toMatch(/\[data-wilsy-interview-scheduler\]\s+button\.wilsyInterviewReconcileAction:not\(:disabled\)[\s\S]*?-webkit-text-fill-color:#ffffff !important/);
     expect(interviewSource).toMatch(/\[data-wilsy-interview-scheduler\]\s+button\.wilsyInterviewReconcileAction:disabled[\s\S]*?-webkit-text-fill-color:#334155 !important/);
     expect(interviewSource).toMatch(/\[data-wilsy-interview-scheduler\]\s+button\.wilsyInterviewReconcileAction:not\(:disabled\):hover[\s\S]*?-webkit-text-fill-color:#ffffff !important/);
     expect(interviewSource).toMatch(/\[data-wilsy-interview-scheduler\]\s+button\.wilsyInterviewReconcileAction:focus-visible[\s\S]*?outline:3px solid #2563eb !important/);
-    expect(interviewSource).toContain('disabled={busy||reconciliationReason.trim().length<12}');
+    expect(interviewSource).toContain('disabled={busy||reconciliationBlocked||reconciliationReason.trim().length<12}');
     expect(interviewSource).toContain('data-wilsy-reconciliation-outcome="blocked"');
     expect(interviewSource).toContain('Automatic reconciliation blocked');
     expect(interviewSource).toContain('role="alert" aria-live="assertive"');
-    expect(interviewSource).toContain("background:'#fff7ed'");
+    expect(interviewSource).toContain("background:'var(--wilsy-surface-danger-subtle, #fff1f2)'");
     expect(interviewSource).toContain('data-wilsy-reconciliation-outcome="success"');
     expect(interviewSource).toContain('let commandAccepted = false;');
     expect(interviewSource).toContain('commandAccepted = true;');
@@ -821,7 +824,7 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
   });
 
-  it('shows exact read-only EOS evidence blockers and disables repeat reconciliation after 409',async()=>{
+  it('shows exact historical attendance evidence and offers a separate current-candidate interview',async()=>{
     const staleScheduled={
       ...sourceRecord,status:'SCHEDULED',revision:2,candidate_revision:3,
       booking:{
@@ -843,28 +846,28 @@ describe('HR19 frozen source-assessment booking',()=>{
       automatic_reconciliation_allowed:false,
       blockers:[{source:'Legacy scorecards',count:1,candidate_revision:3,
         interview_revision:2,status:'SUBMITTED'}],
+      attendance_records:[{reviewer_principal_id:'manager-A',status:'CONFIRMED',interview_revision:2,recorded_at:'2026-12-16T10:00:00+00:00'}],
     });
     render(<HrInterviewOperationsWorkspace tenantId={tenant}
       principalId="manager-A" scopeKey="TENANT-A:manager-A"
       candidate={{...candidate,revision:4}}/>);
     const region=await screen.findByRole('region',{
-      name:'Reconcile interview with current candidate',
+      name:'Review historical interview evidence',
     });
-    fireEvent.change(within(region).getByLabelText('Reason for reconciling this interview *'),{
-      target:{value:'Approved profile recovery requires this scheduled interview to follow candidate revision four.'},
-    });
-    fireEvent.click(within(region).getByRole('button',{
-      name:'Reconcile interview with current candidate',
-    }));
-    expect(await within(region).findByText('Legacy scorecards',{exact:true})).toBeInTheDocument();
-    expect(region).toHaveTextContent(/1 record\\(s\\)/);
-    expect(region).toHaveTextContent(/Candidate: INTERVIEW, revision 4/);
-    expect(region).toHaveTextContent(/Interview: revision 2, bound to candidate revision 3/);
+    expect(await within(region).findByTestId('historical-panel-attendance-review')).toHaveTextContent(/Status: CONFIRMED/);
+    expect(region).toHaveTextContent(/Interview revision 2/);
+    expect(region).toHaveTextContent(/Recorded/);
+    expect(region).toHaveTextContent(/Create a separate interview to assess candidate revision 4/);
+    expect(within(region).getByTestId('new-interview-reason')).toHaveTextContent(/No historical attendance, booking, scorecard or decision evidence may be transferred/);
     expect(service.getHiringInterviewReconciliationDiagnostics).toHaveBeenCalledWith('CND-A',id,tenant);
-    expect(within(region).getByRole('button',{
+    expect(within(region).queryByRole('button',{
       name:'Reconcile interview with current candidate',
-    })).toBeDisabled();
-    expect(service.reconcileHiringInterviewCandidateSource).toHaveBeenCalledTimes(1);
+    })).toBeNull();
+    expect(service.reconcileHiringInterviewCandidateSource).not.toHaveBeenCalled();
+    fireEvent.click(within(region).getByRole('button',{
+      name:'Create new interview for current candidate',
+    }));
+    expect(await screen.findByRole('button',{name:'Close scheduler'})).toBeInTheDocument();
   });
 
   it('requires a reason before reconciling a scheduled revision-3 interview to current candidate revision 4',async()=>{
@@ -877,6 +880,13 @@ describe('HR19 frozen source-assessment booking',()=>{
     };
     service.getHiringInterviewSessions.mockResolvedValue({
       items:[staleScheduled],total:1,limit:20,offset:0,hasMore:false,
+    });
+    service.getHiringInterviewReconciliationDiagnostics.mockResolvedValue({
+      tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
+      candidate_stage:'INTERVIEW',candidate_revision:4,
+      requisition_id:'REQ-A',interview_revision:2,interview_candidate_revision:3,
+      interview_status:'SCHEDULED',downstream_evidence_exists:false,
+      automatic_reconciliation_allowed:true,blockers:[],attendance_records:[],
     });
     render(<HrInterviewOperationsWorkspace tenantId={tenant}
       principalId="manager-A" scopeKey="TENANT-A:manager-A"
@@ -899,7 +909,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.45.0-RECONCILIATION-BLOCKER-DETAILS
+ * VERSION: v1.46.0-HISTORICAL-ATTENDANCE-REVIEW
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.

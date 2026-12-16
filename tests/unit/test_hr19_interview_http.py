@@ -378,6 +378,20 @@ def test_reconciliation_diagnostics_identifies_scoped_blocking_evidence(monkeypa
             assert "score" not in projection and "notes" not in projection
             return self.row
 
+        def find(self, predicate, projection, *, session):
+            assert session is not None
+            assert "score" not in projection and "notes" not in projection
+            rows = [] if self.row is None else [self.row]
+
+            class Cursor:
+                def sort(self, *_args, **_kwargs):
+                    return self
+
+                def limit(self, _count):
+                    return rows
+
+            return Cursor()
+
     collections = {
         name: EvidenceCollection()
         for name in (
@@ -434,10 +448,11 @@ def test_reconciliation_diagnostics_identifies_scoped_blocking_evidence(monkeypa
     assert result["interview_candidate_revision"] == 3
     assert result["interview_revision"] == 2
     assert result["automatic_reconciliation_allowed"] is False
+    assert result["attendance_records"] == []
     assert result["blockers"] == [{
         "source": "Legacy scorecards", "count": 1,
         "sample_record_id": "ISC-" + "F" * 32,
-        "candidate_revision": 3, "interview_revision": 4,
+        "candidate_revision": 3, "interview_revision": 2,
         "status": "SUBMITTED",
     }]
     assert set(result["blockers"][0]) == {
