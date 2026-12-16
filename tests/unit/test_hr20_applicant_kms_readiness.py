@@ -1,12 +1,13 @@
 """TITLE: WILSY HR20 protected applicant KMS readiness regression.
-VERSION: v1.1.0-HR20-RESTORED-CUSTODY-READINESS
+VERSION: v1.2.0-REBOUND-CUSTODY-READINESS
 AUTHORITY: WILSY OS Core Governance / Python EOS.
 EPITOME: Prevent personal applicant data admission when dedicated KMS
          configuration is absent; never report encryption success on env alone.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr20_applicant_kms_readiness.py
 COLLABORATION / OWNERSHIP: hiring_lifecycle_router, client HR protected admission.
 CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.1.0-HR20-RESTORED-CUSTODY-READINESS protects restored HR with an existing-key and canonical profile-decryption preflight; no replacement key or profile write is permitted.
+CHANGELOG: v1.2.0-REBOUND-CUSTODY-READINESS protects the recovered revision-four audit boundary in both startup and proof export.
+HISTORICAL CHANGELOG: v1.1.0-HR20-RESTORED-CUSTODY-READINESS protects restored HR with an existing-key and canonical profile-decryption preflight; no replacement key or profile write is permitted.
 HISTORICAL CHANGELOG: v1.0.0-HR20-ENCRYPTION-FAIL-CLOSED verifies configuration failure and qualified preflight evidence.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No applicant PII or AWS secrets are used.
@@ -65,8 +66,23 @@ def test_managed_runner_requires_existing_restored_key_and_profile_decryption_pr
     assert "writeFile(profileKeyPath, randomBytes(32)" not in durable_branch
 
 
+def test_rebound_candidate_requires_matching_committed_recovery_evidence():
+    root = Path(__file__).parents[2]
+    runner = (root / "tests/e2e/run-browser-cert.mjs").read_text()
+    router = (root / "tools/eos/api/engineering_local_test_router.py").read_text()
+    export = router.split("def _prepare_synthetic_identity_proof()", 1)[1]
+    for source in (runner, export):
+        assert "CandidateApplication.from_dict" in source
+        assert "result.candidate_revision_before" in source
+        assert "result.candidate_revision_after" in source
+        assert "SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED" in source
+        assert "replacement_profile_reference" in source
+    assert "registry.verify_reference" in runner
+    assert "verify_candidate_enrollment_identity_attestation" in export
+
+
 # ARTIFACT: tests/unit/test_hr20_applicant_kms_readiness.py
-# VERSION: v1.1.0-HR20-RESTORED-CUSTODY-READINESS
+# VERSION: v1.2.0-REBOUND-CUSTODY-READINESS
 # AUTHORITY BOUNDARY: Configuration detection, not encryption or grant proof.
 # TENANT POSTURE: Source authorization remains FastAPI dependency.
 # FAIL-CLOSED POSTURE: Never accept plaintext on KMS configuration failure.

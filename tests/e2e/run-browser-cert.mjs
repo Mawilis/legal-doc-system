@@ -5,8 +5,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.34.0-RESTORED-APPLICANT-CUSTODY-PREFLIGHT
- * CHANGELOG: v1.34.0-RESTORED-APPLICANT-CUSTODY-PREFLIGHT binds restored HR to its owner-private database key and verifies canonical protected-profile decryption before publishing READY; missing or mismatched custody fails closed without replacement keys or profile writes.
+ * VERSION: v1.35.0-REBOUND-APPLICANT-CUSTODY-PREFLIGHT
+ * CHANGELOG: v1.35.0-REBOUND-APPLICANT-CUSTODY-PREFLIGHT admits revision four only with matching committed recovery audit and canonical candidate fingerprint, retaining existing-key decrypt verification.
+ * HISTORICAL CHANGELOG: v1.34.0-RESTORED-APPLICANT-CUSTODY-PREFLIGHT binds restored HR to its owner-private database key and verifies canonical protected-profile decryption before publishing READY; missing or mismatched custody fails closed without replacement keys or profile writes.
  * HISTORICAL CHANGELOG: v1.33.0-INTERVIEW-ENROLLMENT-CERT limits synthetic identity provider fixtures to the disposable interview suite.
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
@@ -814,8 +815,14 @@ try {
       'with MongoClient(os.environ["BROWSER_CERT_MONGO_URI"], serverSelectionTimeoutMS=5000, tz_aware=True) as client:',
       '  db = client[db_name]',
       '  candidates = list(db["wilsy_hr_candidate_applications"].find({"tenant_id": tenant, "stage": "INTERVIEW"}).limit(2))',
-      '  assert len(candidates) == 1 and candidates[0].get("revision") == 3',
+      '  assert len(candidates) == 1',
       '  candidate = candidates[0]',
+      '  from tools.eos.saas.domain.hiring_lifecycle import CandidateApplication',
+      '  canonical = CandidateApplication.from_dict({k: v for k, v in candidate.items() if k != "_id"})',
+      '  assert canonical.revision in (3, 4)',
+      '  if canonical.revision == 4:',
+      '    audit = db["wilsy_hr_applicant_profile_recovery_events"].find_one({"tenant_id": tenant, "candidate_id": canonical.candidate_id, "decision": "APPROVE", "replacement_profile_reference": canonical.candidate_profile_reference, "result.status": "SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED", "result.candidate_revision_before": 3, "result.candidate_revision_after": canonical.revision})',
+      '    assert audit is not None',
       '  ref = candidate.get("candidate_profile_reference")',
       '  assert isinstance(ref, str)',
       '  assert db["wilsy_hr_protected_applicant_profiles"].count_documents({"tenant_id": tenant, "profile_reference": ref, "requisition_id": candidate.get("requisition_id")}) == 1',
@@ -1237,7 +1244,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.34.0-RESTORED-APPLICANT-CUSTODY-PREFLIGHT
+// VERSION: v1.35.0-REBOUND-APPLICANT-CUSTODY-PREFLIGHT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

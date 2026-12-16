@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.20.0-CANONICAL-RECOVERY-CANDIDATE-TRANSITION
+VERSION: v1.21.0-REBOUND-IDENTITY-PROOF-EXPORT
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -21,7 +21,8 @@ CHANGELOG: v1.18.0-OFFLINE-APPLICANT-RECOVERY admits only the independently
   when the managed practice process is failed or stopped, treats an empty JSON
   object as a proposal read, and preserves replacement keys until durable
   transaction outcome is independently known.
-CHANGELOG: v1.20.0-CANONICAL-RECOVERY-CANDIDATE-TRANSITION excludes Mongo storage metadata from strict candidate hydration and reuses canonical revision/fingerprint transition and audit.
+CHANGELOG: v1.21.0-REBOUND-IDENTITY-PROOF-EXPORT admits a verified rebound candidate only with matching committed recovery audit; retains exact signed proof verification and READY gate.
+HISTORICAL CHANGELOG: v1.20.0-CANONICAL-RECOVERY-CANDIDATE-TRANSITION excludes Mongo storage metadata from strict candidate hydration and reuses canonical revision/fingerprint transition and audit.
 HISTORICAL CHANGELOG: v1.19.0-RECOVERY-PROPOSAL-REPLAY reuses an existing owner-private
   custody proposal when only its observation timestamp differs, returns exact
   source binding and custody failure metadata, and exposes database read errors
@@ -1570,8 +1571,21 @@ def _prepare_synthetic_identity_proof() -> dict[str, Any]:
             requisition_id = candidate.get("requisition_id")
             if (not isinstance(candidate_id, str) or not _CANDIDATE_ID_PATTERN.fullmatch(candidate_id)
                     or not isinstance(profile_reference, str) or not isinstance(requisition_id, str)
-                    or candidate.get("revision") != 3):
+                    or type(candidate.get("revision")) is not int
+                    or candidate.get("revision") not in (3, 4)):
                 raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_CANDIDATE_BINDING_INVALID")
+            from tools.eos.saas.domain.hiring_lifecycle import CandidateApplication
+            canonical = CandidateApplication.from_dict({k: v for k, v in candidate.items() if k != "_id"})
+            if canonical.revision == 4:
+                recovery_audit = database[_RECOVERY_AUDIT_COLLECTION].find_one({
+                    "tenant_id": tenant, "candidate_id": candidate_id, "decision": "APPROVE",
+                    "replacement_profile_reference": profile_reference,
+                    "result.status": "SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED",
+                    "result.candidate_revision_before": 3,
+                    "result.candidate_revision_after": canonical.revision,
+                })
+                if not isinstance(recovery_audit, dict):
+                    raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_RECOVERY_AUDIT_REQUIRED")
             profile_row = database["wilsy_hr_protected_applicant_profiles"].find_one({
                 "tenant_id": tenant, "profile_reference": profile_reference,
                 "requisition_id": requisition_id,
@@ -1808,7 +1822,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.20.0-CANONICAL-RECOVERY-CANDIDATE-TRANSITION
+# VERSION: v1.21.0-REBOUND-IDENTITY-PROOF-EXPORT
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope, source or applicant custody fail; recovery proposals never mutate source.
