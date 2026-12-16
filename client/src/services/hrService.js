@@ -916,6 +916,22 @@ export const transitionHiringInterviewSession = (candidateId, interviewId, body,
   );
 
 /**
+ * @description Reconcile one scheduled interview to its audited current candidate source.
+ * @param {string} candidateId - Exact current candidate.
+ * @param {string} interviewId - Exact scheduled interview.
+ * @param {Object} body - Expected interview/candidate revisions and human reason.
+ * @param {string} tenantId - Authenticated exact tenant.
+ * @param {string} idempotencyKey - Stable command replay identity.
+ * @returns {Promise<Object>} Immutable reconciliation receipt requiring readback.
+ */
+export const reconcileHiringInterviewCandidateSource = (
+  candidateId, interviewId, body, tenantId, idempotencyKey,
+) => postHiringCommand(
+  `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/reconcile-candidate-source`,
+  body, tenantId, idempotencyKey,
+);
+
+/**
  * @description Read one interview with exact source tenant/candidate/session scope.
  * @param {string} candidateId - Authorized candidate.
  * @param {string} interviewId - Source-issued interview.
@@ -1335,7 +1351,7 @@ export const getHiringCandidatePortalAccess = async (
   const row=response?.data;
   if (!row||row.tenant_id!==tenant||row.candidate_id!==candidateId
       ||row.interview_id!==interviewId||!Number.isSafeInteger(row.interview_revision)
-      ||row.interview_revision<1||!['REQUESTED','NOT_REQUESTED'].includes(row.request_status)
+      ||row.interview_revision<1||!['REQUESTED','STALE','NOT_REQUESTED'].includes(row.request_status)
       ||!['ENROLLED','NOT_VERIFIED'].includes(row.enrollment_status)
       ||row.activation_delivery_status!=='NOT_VERIFIED'
       ||row.activation_delivery_verified!==false
@@ -1427,8 +1443,8 @@ export const getHiringInterviewInvitationReadiness = async (
   if (!row || row.tenant_id!==tenant || row.candidate_id!==candidateId
       || row.interview_id!==interviewId || !Number.isSafeInteger(row.interview_revision)
       || row.interview_revision<1 || typeof row.can_queue!=='boolean'
-      || !['READY','CANDIDATE_CONSENT_REQUIRED','CANDIDATE_ENROLLMENT_REQUIRED',
-        'INTERVIEW_NOT_SCHEDULED'].includes(row.status)
+      || !['READY','CANDIDATE_CONSENT_REQUIRED','CANDIDATE_CONSENT_STALE',
+        'CANDIDATE_ENROLLMENT_REQUIRED','INTERVIEW_NOT_SCHEDULED'].includes(row.status)
       || row.can_queue!==(row.status==='READY')) {
     throw createHrTransportError('HR_INTERVIEW_INVITATION_READINESS_INVALID',502);
   }
@@ -1448,7 +1464,9 @@ export const getHiringInterviewInvitation = async (candidateId, interviewId, ten
       || !['NOT_QUEUED','QUEUED','IN_FLIGHT','PROVIDER_ACCEPTED','RECIPIENT_DELIVERED',
         'DELIVERY_FAILED','CANDIDATE_CONFIRMED','CANDIDATE_DECLINED',
         'RECONCILIATION_REQUIRED','CANCELLED'].includes(row.status)
-      || (row.status!=='NOT_QUEUED' && !/^IVI-[A-F0-9]{32}$/.test(row.invitation_id||''))) {
+      || (row.status!=='NOT_QUEUED' && !/^IVI-[A-F0-9]{32}$/.test(row.invitation_id||''))
+      || (row.stale_previous_invitation!==undefined
+        && typeof row.stale_previous_invitation!=='boolean')) {
     throw createHrTransportError('HR_INTERVIEW_INVITATION_READBACK_INVALID', 502);
   }
   return row;
@@ -2178,6 +2196,7 @@ export default {
   transitionHiringInterviewPlan,
   createHiringInterviewSession,
   transitionHiringInterviewSession,
+  reconcileHiringInterviewCandidateSource,
   getHiringInterviewSession,
   getHiringInterviewSessions,
   recordHiringInterviewRecommendation,
