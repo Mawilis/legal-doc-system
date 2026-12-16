@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.19.0-RECOVERY-PROPOSAL-REPLAY
+VERSION: v1.20.0-CANONICAL-RECOVERY-CANDIDATE-TRANSITION
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -21,7 +21,8 @@ CHANGELOG: v1.18.0-OFFLINE-APPLICANT-RECOVERY admits only the independently
   when the managed practice process is failed or stopped, treats an empty JSON
   object as a proposal read, and preserves replacement keys until durable
   transaction outcome is independently known.
-CHANGELOG: v1.19.0-RECOVERY-PROPOSAL-REPLAY reuses an existing owner-private
+CHANGELOG: v1.20.0-CANONICAL-RECOVERY-CANDIDATE-TRANSITION excludes Mongo storage metadata from strict candidate hydration and reuses canonical revision/fingerprint transition and audit.
+HISTORICAL CHANGELOG: v1.19.0-RECOVERY-PROPOSAL-REPLAY reuses an existing owner-private
   custody proposal when only its observation timestamp differs, returns exact
   source binding and custody failure metadata, and exposes database read errors
   as bounded retryable source failures.
@@ -1361,7 +1362,7 @@ def _execute_applicant_profile_recovery(body: ApplicantProfileRecoveryDecision,
                         return replay["result"]
                     candidates = list(db["wilsy_hr_candidate_applications"].find({
                         "tenant_id": tenant, "candidate_id": manifest.get("candidate_id"),
-                    }).limit(2))
+                    }, {"_id": 0}, session=tx).limit(2))
                     if len(candidates) != 1:
                         raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_CANDIDATE_UNAVAILABLE")
                     current_doc = candidates[0]
@@ -1416,23 +1417,26 @@ def _execute_applicant_profile_recovery(body: ApplicantProfileRecoveryDecision,
                         created_at=current.created_at, stage=current.stage,
                         history=(*current.history, evidence), revision=current.revision + 1,
                     )
-                    db["wilsy_hr_candidate_applications"].replace_one(
-                        {"tenant_id": tenant, "candidate_id": current.candidate_id,
-                         "revision": body.expected_candidate_revision,
-                         "candidate_profile_reference": old_ref},
-                        rebound.to_dict(), session=tx,
+                    from tools.eos.saas.hr.hiring_lifecycle_registry import HiringLifecycleRegistry
+                    lifecycle = HiringLifecycleRegistry(
+                        db["wilsy_hr_candidate_applications"],
+                        db["wilsy_hr_employment_offers"],
+                        db["wilsy_hr_hiring_lifecycle_events"],
                     )
-                    lifecycle_events = db["wilsy_hr_hiring_lifecycle_events"]
-                    lifecycle_events.insert_one({
-                        "tenant_id": tenant, "aggregate_type": "CANDIDATE",
-                        "aggregate_id": current.candidate_id, "revision": rebound.revision,
-                        "event_id": "CANDIDATE:" + current.candidate_id + ":" + str(rebound.revision) + ":" + body.idempotency_key,
-                        "actor_principal_id": context.identity.identity_id,
-                        "action": "CANDIDATE_PROFILE_REBOUND",
-                        "fingerprint": rebound.fingerprint, "snapshot": rebound.to_dict(),
-                        "occurred_at": now, "schema": "wilsy.hr.hiring_event.v1",
-                        "idempotency_key": body.idempotency_key,
-                    }, session=tx)
+                    # The canonical registry enforces fingerprint and revision CAS,
+                    # matched_count, immutable events and exact command replay.
+                    command_hash = hashlib.sha3_512(
+                        json.dumps(body.model_dump(mode="json"), sort_keys=True,
+                                   separators=(",", ":")).encode("utf-8")
+                    ).hexdigest()
+                    rebound = lifecycle.transition_candidate(
+                        current=current, updated=rebound,
+                        actor_principal_id=context.identity.identity_id,
+                        action="CANDIDATE_PROFILE_REBOUND", occurred_at=now,
+                        expected_revision=body.expected_candidate_revision,
+                        session=tx, idempotency_key=body.idempotency_key,
+                        command_fingerprint=command_hash,
+                    )
                     proof = _synthetic_recovery_proof(
                         db, tenant=tenant, candidate_id=current.candidate_id,
                         profile_reference=replacement_ref, session=tx,
@@ -1804,7 +1808,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.19.0-RECOVERY-PROPOSAL-REPLAY
+# VERSION: v1.20.0-CANONICAL-RECOVERY-CANDIDATE-TRANSITION
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope, source or applicant custody fail; recovery proposals never mutate source.
