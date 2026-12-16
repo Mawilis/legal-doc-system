@@ -545,6 +545,11 @@ def project_enrollment_work(tenant, actor, *, maker, checker, profile):
             if not workflow["authorized"]:
                 continue
             step=workflow["step"]
+            # The old enrollment is explicitly stale after profile recovery.
+            # Do not project a non-actionable identity into My Work as if it
+            # were a current proposal/review/provision task.
+            if step == "STALE":
+                continue
             title={"PROPOSAL":"Prepare candidate identity enrollment","REVIEW":"Review candidate identity enrollment",
                    "PROVISION":"Prepare secure candidate activation"}[step]
             work_id=f"CANDIDATE_ENROLLMENT:{step}:{candidate}"
