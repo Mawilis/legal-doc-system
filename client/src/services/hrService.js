@@ -1375,7 +1375,7 @@ export const getHiringCandidateEnrollment = async (candidateId, tenantId) => {
     {headers:{'X-Tenant-ID':tenant}},
   );
   if (row?.tenant_id !== tenant || row.candidate_id !== candidateId
-      || !['PROPOSAL','REVIEW','PROVISION','ACTIVATION','ACTIVATED','EXPIRED','REJECTED','REVOKED'].includes(row.step)
+      || !['PROPOSAL','REVIEW','PROVISION','ACTIVATION','ACTIVATED','STALE','EXPIRED','REJECTED','REVOKED'].includes(row.step)
       || typeof row.authorized !== 'boolean' || !Number.isSafeInteger(row.revision)
       || (row.step==='PROPOSAL' ? row.revision!==0 : row.revision<1
         || row.receipt?.revision!==row.revision || !/^[a-f0-9]{128}$/.test(row.receipt?.fingerprint))) {

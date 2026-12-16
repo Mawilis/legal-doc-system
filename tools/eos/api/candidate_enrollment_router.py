@@ -56,6 +56,7 @@ from tools.eos.saas.hr.candidate_enrollment_policy_registry import (
 )
 from tools.eos.saas.hr.candidate_enrollment_identity_attestation import (
     CandidateEnrollmentIdentityProofError,
+    candidate_subject_binding,
     verify_candidate_enrollment_identity_attestation,
 )
 from tools.eos.workforce.service.identity_issuer_accreditation_currentness import (
@@ -63,7 +64,7 @@ from tools.eos.workforce.service.identity_issuer_accreditation_currentness impor
     IdentityIssuerAccreditationDenied,
 )
 
-VERSION = "v1.1.0-ENROLLMENT-WORKFLOW"
+VERSION = "v1.2.0-CURRENT-PROFILE-ENROLLMENT-STALE"
 router = APIRouter(prefix="/hr/candidate-enrollments", tags=["Candidate Enrollment"])
 
 _MAKER = RequireTenantAuthorization(
@@ -439,6 +440,13 @@ def _workflow(db, tx, tenant, actor, candidate, maker, checker, profile):
     if row is None:
         return result
     revision = row["revision"]
+    candidate_source = db[CANDIDATE_COLLECTION].find_one(scope, session=tx)
+    if not isinstance(candidate_source, dict) or not isinstance(candidate_source.get("candidate_profile_reference"), str):
+        raise HTTPException(503, "CANDIDATE_ENROLLMENT_CANDIDATE_SOURCE_INVALID")
+    current_subject = candidate_subject_binding(
+        tenant_id=tenant, candidate_id=candidate,
+        candidate_profile_reference=candidate_source["candidate_profile_reference"],
+    )
     subject = {**scope, "principal_id":row["principal_id"]}
     event = db[CandidateEnrollmentRegistry.EVENTS].find_one({**subject, "revision":revision}, session=tx)
     if not event or row.get("role") != "CANDIDATE" or any(
@@ -455,6 +463,9 @@ def _workflow(db, tx, tenant, actor, candidate, maker, checker, profile):
         raise HTTPException(503,"CANDIDATE_ENROLLMENT_RECEIPT_INVALID")
     result.update(revision=revision, receipt={"action":event["action"], "revision":revision,
         "occurred_at":event["occurred_at"], "fingerprint":event["fingerprint"]}, authorized=False)
+    if row.get("subject_binding_sha3_512") != current_subject:
+        result.update(step="STALE", stale_reason="CANDIDATE_PROFILE_REBOUND")
+        return result
     if row["state"]=="PENDING" and row["approval_state"]=="PENDING":
         result.update(step="REVIEW",authorized=checker and actor not in (row["principal_id"],row["enrolled_by_principal_id"]))
     elif row["state"] in ("REJECTED","REVOKED"):

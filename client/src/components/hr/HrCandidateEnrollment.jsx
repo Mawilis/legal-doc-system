@@ -99,6 +99,7 @@ export default function HrCandidateEnrollment({tenantId,candidateId,initial,onCh
   const [actor,next,action]=steps[row?.step]||[];
   const [expanded,setExpanded]=useState(Boolean(expectedStep));
   const failed=['REJECTED','REVOKED','EXPIRED'].includes(row?.step);
+  const stale=row?.step==='STALE';
   return <section data-testid="candidate-enrollment-workflow" aria-label="Candidate enrollment"
     style={{display:'grid',gap:7,fontSize:13,background:'#fff',...paint('#173451'),overflowWrap:'anywhere'}}>
     <style>{`
@@ -117,13 +118,18 @@ export default function HrCandidateEnrollment({tenantId,candidateId,initial,onCh
       }
     `}</style>
     {row&&<>
-      <span style={paint(failed?'#991b1b':'#854d0e')}>{actor} · {next}</span>
+      {stale
+        ? <strong style={paint('#92400e')}>Previous candidate enrollment is stale</strong>
+        : <span style={paint(failed?'#991b1b':'#854d0e')}>{actor} · {next}</span>}
       {row.receipt&&<details>
         <summary style={paint(failed?'#991b1b':'#166534')}>{{PROPOSE:'Proposal recorded',APPROVE:'Enrollment approved',
           RENEW:'Enrollment renewed',REJECT:'Enrollment rejected',REVOKE:'Enrollment revoked'}[row.receipt.action]} · Revision {row.revision}</summary>
         <small>Audit receipt · {row.receipt.fingerprint}</small>
       </details>}
       {row.step==='ACTIVATED'&&<span style={paint('#166534')}>Activation verified</span>}
+      {stale&&<p role="status" style={paint('#92400e')}>
+        The applicant profile was replaced under an approved recovery. This previous candidate identity enrollment cannot be reused; fresh identity proof and a new independently approved enrollment are required.
+      </p>}
       {expectedStep&&expectedStep!==row.step&&<span>Assignment changed. Reopen My Work for the current task.</span>}
       {row.authorized&&action&&!uncertain&&(!expectedStep||expectedStep===row.step)&&
         <details key={row.step} open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)}>
