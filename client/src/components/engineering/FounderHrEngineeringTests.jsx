@@ -1,11 +1,11 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.14.0-PUBLIC-GIT-RECOVERY-FEEDBACK
+ * VERSION: v1.15.0-SYNTHETIC-IDENTITY-PROOF-EXPORT
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/FounderHrEngineeringTests.jsx
- * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CERTIFICATION / UPDATE DATE: 2026-12-16
  * COLLABORATION / OWNERSHIP: Engineering operations and EOS authorization.
  * COMPLIANCE: AGENTS.md; semantic status mandate; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Fixed public diagnostic labels only; no raw logs.
@@ -13,6 +13,7 @@
  * AUTHORITY BOUNDARY: All commands remain EOS-authorized.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CHANGELOG: v1.14.0-PUBLIC-GIT-RECOVERY-FEEDBACK presents bounded actionable public source diagnostics in red with retry guidance; keeps private App enrollment and execution independent.
+ * CHANGELOG: v1.15.0-SYNTHETIC-IDENTITY-PROOF-EXPORT adds an authenticated download control for the verified synthetic candidate identity proof; it is shown only for a ready isolated practice runtime and never exposes private keys or activation tokens.
  * HISTORICAL CHANGELOG: v1.14.0-PUBLIC-GIT-RECOVERY-FEEDBACK gives manual refresh accessible pending, successful readback and error feedback; prevents overlapping reads.
  * HISTORICAL CHANGELOG: v1.12.1-EXACT-SOURCE-RECOVERY-GUIDANCE distinguishes an uncommitted-source startup denial from an already active practice session; business data and readiness remain source-owned.
  * HISTORICAL CHANGELOG: v1.12.0-COMPACT-PRACTICE-CONTROLS uses sentence-case runtime labels, consistent controls and collapses secondary custody and source detail without altering EOS commands.
@@ -115,6 +116,8 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   const [practiceSession,setPracticeSession] = useState(null);
   const [practiceBusy,setPracticeBusy] = useState(false);
   const [practiceError,setPracticeError] = useState('');
+  const [proofBusy,setProofBusy] = useState(false);
+  const [proofMessage,setProofMessage] = useState('');
   const frameRef = useRef(null);
   const gitRequest = useRef(null);
   const [git,setGit] = useState(null);
@@ -315,6 +318,29 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
     finally{setPracticeBusy(false);}
   };
 
+  const prepareSyntheticIdentityProof = async () => {
+    if (proofBusy || practice.status !== 'READY') return;
+    setProofBusy(true); setProofMessage(''); setPracticeError('');
+    try {
+      const {data} = await api.post(COMPANY+'/synthetic-identity-proof', {});
+      if (data?.production_certified !== false || !data?.proof?.attestation || !data?.proof?.signature_base64
+          || data?.verified?.signature_verified !== true || data?.verified?.accreditation_current !== true) {
+        throw Error('ENGINEERING_SYNTHETIC_PROOF_UNVERIFIED');
+      }
+      const blob = new Blob([JSON.stringify(data.proof, null, 2)+'\n'], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'Wilsy-Candidate-Identity-Proof.json';
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+      setProofMessage('Verified synthetic identity proof downloaded. It is valid only for this isolated practice environment.');
+    } catch (failure) {
+      const detail = failure?.response?.data?.detail;
+      setProofMessage(detail === 'ENGINEERING_HR_PRACTICE_NOT_READY'
+        ? 'Start and verify the isolated HR practice company before preparing the proof.'
+        : 'The synthetic identity proof was not verified; no artifact was downloaded.');
+    } finally { setProofBusy(false); }
+  };
+
   const run = async () => {
     if (!available || busy || job.status === 'RUNNING') return;
     setBusy(true);
@@ -486,6 +512,14 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
               referrerPolicy="no-referrer"/>:
             <p role="status" style={neutral}>Verifying the selected test worker's EOS authority…</p>}
 
+          <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',paddingTop:4,borderTop:'1px solid #d7e0ec'}}>
+            <button type="button" data-engineering-hr-action="true" style={{...button,background:'#173f75',color:'#fff'}}
+              onClick={prepareSyntheticIdentityProof} disabled={proofBusy || practice.status!=='READY'}>
+              {proofBusy?'Preparing proof…':'Prepare synthetic identity proof'}
+            </button>
+            {proofMessage&&<span role="status" style={{...neutral,color:proofMessage.includes('downloaded')?'#166534':'#94321d',WebkitTextFillColor:proofMessage.includes('downloaded')?'#166534':'#94321d'}}>{proofMessage}</span>}
+          </div>
+
         </div>}
       <details>
         <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
@@ -509,7 +543,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.14.0-PUBLIC-GIT-RECOVERY-FEEDBACK
+ * VERSION: v1.15.0-SYNTHETIC-IDENTITY-PROOF-EXPORT
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

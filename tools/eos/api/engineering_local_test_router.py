@@ -1,12 +1,13 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.14.0-MANAGED-AWS-CREDENTIAL-SCOPE
+VERSION: v1.15.0-SYNTHETIC-IDENTITY-PROOF-EXPORT
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_local_test_router.py
-CERTIFICATION / UPDATE DATE: 2026-12-14.
+CERTIFICATION / UPDATE DATE: 2026-12-16.
 CHANGELOG: v1.14.0-MANAGED-AWS-CREDENTIAL-SCOPE marks the managed isolated HR child process as cloud-custody denied without altering its parent launcher AWS authentication context.
+CHANGELOG: v1.15.0-SYNTHETIC-IDENTITY-PROOF-EXPORT adds a replay-safe, isolated-practice-only synthetic candidate identity-proof preparation and download operation; no private key, activation token or production source is exposed.
 CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS reports bounded public HTTP, rate limit and transport categories while retaining exact repository and commit verification; no credential or provider payload exposure.
 HISTORICAL CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS refuses dirty practice startup and withdraws session readiness on tracked source edits; safe restart reuses the existing fixed business storage without reseeding.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION adds an exact canonical local checkout and public GitHub source read under existing local Owner admission; no credentials or provider write authority.
@@ -50,13 +51,22 @@ from urllib.parse import urlsplit
 from typing import Any
 from uuid import uuid4
 import httpx
+from pymongo import MongoClient
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
 from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 from tools.eos.engineering import isolated_verification_runner as lab
 from tools.eos.engineering.engineering_acceptance import _source_revision
+from tools.eos.saas.hr.candidate_enrollment_identity_attestation import (
+    CandidateEnrollmentIdentityProofError,
+    verify_candidate_enrollment_identity_attestation,
+)
+from tools.eos.workforce.service.identity_issuer_accreditation_currentness import (
+    require_current_identity_issuer_accreditation,
+)
 
 router = APIRouter(prefix="/engineering/local-tests", tags=["Engineering Local Tests"])
 _ROOT = Path(__file__).resolve().parents[3]
@@ -111,6 +121,9 @@ _PRACTICE_PROFILES = frozenset({"restored", "durable"})
 _PRACTICE_TTL_SECONDS = 4 * 60 * 60
 _practice_stopping = False
 _PRACTICE_START_TIMEOUT_SECONDS = 300
+_RESTORED_PRACTICE_DATABASE = "wilsy_l8_8m_r3_engineering_ac76fab9213f0b8ac5ac"
+_DURABLE_PRACTICE_DATABASE = "wilsy_l8_8m_r3_engineering_7d3b9e4a0c62f815bd29"
+_CANDIDATE_ID_PATTERN = re.compile(r"CND-[A-Z0-9]{32,64}")
 
 
 def _admit(request: Request, context: TenantAuthorizationContext) -> None:
@@ -792,6 +805,167 @@ def _practice_details() -> tuple[dict[str, object], dict[str, Any] | None]:
     }, data
 
 
+def _synthetic_proof_state_path() -> Path:
+    """Resolve the fixed owner-private state file for the active isolated profile."""
+    if _practice_profile == "restored":
+        path = Path.home() / ".wilsy-restored-hr-practice" / "state.json"
+    elif _practice_profile == "durable":
+        path = Path.home() / ".wilsy-durable-hr-practice" / "state.json"
+    else:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PROFILE_UNKNOWN")
+    try:
+        info = path.parent.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or path.is_symlink()):
+            raise OSError("ENGINEERING_HR_STATE_UNTRUSTED")
+    except OSError as error:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_STATE_UNTRUSTED") from error
+    return path
+
+
+def _write_synthetic_proof_state(path: Path, state: dict[str, Any]) -> None:
+    """Publish proof state atomically with owner-only custody and no key material."""
+    temporary = path.with_name(".state-proof-" + uuid4().hex + ".json")
+    payload = json.dumps(state, sort_keys=True, indent=2) + "\n"
+    try:
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+        path.chmod(0o600)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _prepare_synthetic_identity_proof() -> dict[str, Any]:
+    """Prepare or replay one verified proof in the active isolated HR database.
+
+    This operation is intentionally local-only and source-bound. It never creates
+    a candidate, principal, consent, activation or production trust record. A
+    valid state proof is replayed byte-for-byte; a malformed existing proof fails
+    closed instead of silently issuing a second identity.
+    """
+    with _practice_lock:
+        status, descriptor = _practice_details()
+        profile = _practice_profile
+    if status.get("status") != "READY" or not isinstance(descriptor, dict):
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
+    if descriptor.get("production_certified") is not False or descriptor.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY":
+        raise HTTPException(status_code=403, detail="ENGINEERING_SYNTHETIC_PROOF_SCOPE_DENIED")
+    database_name = _RESTORED_PRACTICE_DATABASE if profile == "restored" else _DURABLE_PRACTICE_DATABASE
+    tenant = str(descriptor.get("tenant_id", ""))
+    if not tenant.startswith("browser-tenant-"):
+        raise HTTPException(status_code=403, detail="ENGINEERING_SYNTHETIC_PROOF_TENANT_DENIED")
+    state_path = _synthetic_proof_state_path()
+    try:
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError) as error:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_STATE_UNTRUSTED") from error
+    if state.get("tenant_id") != tenant or state.get("database_name") != database_name:
+        raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_BINDING_MISMATCH")
+    mongo_uri = "mongodb://127.0.0.1:27021/?directConnection=true"
+    try:
+        with MongoClient(mongo_uri, serverSelectionTimeoutMS=5000, tz_aware=True) as client:
+            database = client[database_name]
+            candidates = list(database["wilsy_hr_candidate_applications"].find({
+                "tenant_id": tenant,
+                "candidate_id": {"$regex": _CANDIDATE_ID_PATTERN.pattern},
+                "stage": "INTERVIEW",
+            }).limit(2))
+            if len(candidates) != 1:
+                raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_CANDIDATE_UNAVAILABLE")
+            candidate = candidates[0]
+            candidate_id = candidate.get("candidate_id")
+            profile_reference = candidate.get("candidate_profile_reference")
+            requisition_id = candidate.get("requisition_id")
+            if (not isinstance(candidate_id, str) or not _CANDIDATE_ID_PATTERN.fullmatch(candidate_id)
+                    or not isinstance(profile_reference, str) or not isinstance(requisition_id, str)
+                    or candidate.get("revision") != 3):
+                raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_CANDIDATE_BINDING_INVALID")
+            profile_row = database["wilsy_hr_protected_applicant_profiles"].find_one({
+                "tenant_id": tenant, "profile_reference": profile_reference,
+                "requisition_id": requisition_id,
+            })
+            if not isinstance(profile_row, dict):
+                raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_PROFILE_UNAVAILABLE")
+            proof = (state.get("engineering_departments") or {}).get("issuer_proof")
+            if proof is None:
+                # Import the already-certified disposable fixture implementation
+                # only after isolated admission; it discards its private key.
+                fixture_path = str(_ROOT / "tests" / "e2e")
+                if fixture_path not in sys.path:
+                    sys.path.insert(0, fixture_path)
+                from engineering_department_cert_fixture import _signed_subject
+                proof = _signed_subject(database, tenant, candidate_id, profile_reference)
+                state["engineering_departments"] = dict(state.get("engineering_departments") or {})
+                state["engineering_departments"]["issuer_proof"] = proof
+                _write_synthetic_proof_state(state_path, state)
+            elif not isinstance(proof, dict):
+                raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_STATE_INVALID")
+            attestation = proof.get("attestation")
+            issuer = attestation.get("issuer_id") if isinstance(attestation, dict) else None
+            key_id = attestation.get("trust_key_id") if isinstance(attestation, dict) else None
+            trust = database["hr_employee_identity_issuer_trust"].find_one({
+                "tenant_id": tenant, "issuer_id": issuer, "trust_key_id": key_id,
+                "status": "APPROVED",
+            })
+            if not isinstance(trust, dict):
+                raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_TRUST_UNAVAILABLE")
+            now = datetime.now(timezone.utc)
+            with client.start_session() as session:
+                require_current_identity_issuer_accreditation(
+                    database=database, session=session, tenant_id=tenant, trust=trust,
+                    observed_at=now,
+                    prohibited_principals=(str(attestation.get("candidate_principal_id", "")),),
+                )
+            verified = verify_candidate_enrollment_identity_attestation(
+                attestation=attestation,
+                signature_base64=proof.get("signature_base64", ""),
+                trust=trust, tenant_id=tenant, candidate_id=candidate_id,
+                candidate_profile_reference=profile_reference,
+                candidate_principal_id=str(attestation.get("candidate_principal_id", "")),
+                now=now,
+            )
+            if verified["candidate_profile_reference"] != profile_reference:
+                raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_PROFILE_MISMATCH")
+            return {
+                "schema": "WILSY-ENGINEERING-SYNTHETIC-CANDIDATE-IDENTITY-PROOF/V1",
+                "proof": proof,
+                "verified": {
+                    "tenant_id": tenant,
+                    "candidate_id": candidate_id,
+                    "candidate_profile_reference": profile_reference,
+                    "candidate_revision": candidate["revision"],
+                    "candidate_stage": candidate["stage"],
+                    "issuer_id": verified["issuer_id"],
+                    "trust_key_id": verified["trust_key_id"],
+                    "signature_verified": True,
+                    "accreditation_current": True,
+                    "expires_at": verified["expires_at"],
+                },
+                "production_certified": False,
+            }
+    except HTTPException:
+        raise
+    except (OSError, ValueError, TypeError, KeyError, CandidateEnrollmentIdentityProofError) as error:
+        raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_PROOF_VERIFICATION_FAILED") from error
+
+
+@router.post("/hr-company/synthetic-identity-proof")
+def prepare_synthetic_identity_proof(
+    request: Request, context: TenantAuthorizationContext = Depends(_READ),
+) -> JSONResponse:
+    """Return one verified public synthetic proof for interactive local acceptance."""
+    _admit(request, context)
+    result = _prepare_synthetic_identity_proof()
+    response = JSONResponse(result)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Content-Disposition"] = 'attachment; filename="Wilsy-Candidate-Identity-Proof.json"'
+    return response
+
+
 @router.get("/hr-company")
 def get_hr_practice_company(
     request: Request, context: TenantAuthorizationContext = Depends(_READ),
@@ -921,7 +1095,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.14.0-MANAGED-AWS-CREDENTIAL-SCOPE
+# VERSION: v1.15.0-SYNTHETIC-IDENTITY-PROOF-EXPORT
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
