@@ -1,7 +1,7 @@
 /**
  * CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.48.0-CALENDAR-PRINCIPAL-BINDING
+ * VERSION: v1.49.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION
  * CHANGELOG: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY keeps one readback visible across action toggles and isolates draft edits per record.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
@@ -321,6 +321,10 @@ export default function HrInterviewOperationsWorkspace({
   const [busy, setBusy] = useState(false);
   const [activeId, setActiveId] = useState('');
   const [reason, setReason] = useState('');
+  const [reconciliationReason, setReconciliationReason] = useState('');
+  const [reconciliationMessage, setReconciliationMessage] = useState('');
+  const [reconciliationError, setReconciliationError] = useState(false);
+  const reconciliationKey = useRef(null);
   const [editMode, setEditMode] = useState(false);
   const [editingDraft, setEditingDraft] = useState(false);
   const fence = useRef(0);
@@ -336,6 +340,8 @@ export default function HrInterviewOperationsWorkspace({
     setRecords([]);
     setPlans([]);
     setMessage('');setCommandError(false);
+    setReconciliationReason('');setReconciliationMessage('');setReconciliationError(false);
+    reconciliationKey.current = null;
     setStatus(allowed ? 'PENDING' : 'BLOCKED');
     setActiveId('');
     setExpanded(false);
@@ -589,6 +595,70 @@ export default function HrInterviewOperationsWorkspace({
       if (generation === fence.current) {
         setCommandError(true);
         setMessage(describeInterviewSchedulingFailure(error));
+      }
+    } finally {
+      if (generation === fence.current) setBusy(false);
+    }
+  };
+
+
+  const reconcileCandidateSource = async record => {
+    if (busy || !allowed || candidate.revision !== 4
+        || record.candidate_revision !== 3 || record.status !== 'SCHEDULED'
+        || !reconciliationReason.trim() || reconciliationReason.trim().length < 12) {
+      setReconciliationError(true);
+      setReconciliationMessage('Reconciliation requires the current revision 4 candidate, the scheduled revision 3 interview and a reason of at least 12 characters.');
+      return;
+    }
+    const generation = fence.current;
+    setBusy(true);
+    setReconciliationError(false);
+    setReconciliationMessage('');
+    try {
+      if (!reconciliationKey.current) reconciliationKey.current = crypto.randomUUID();
+      const saved = await hrService.reconcileHiringInterviewCandidateSource(
+        candidateId, record.interview_id, {
+          expected_interview_revision: record.revision,
+          expected_candidate_revision: candidate.revision,
+          reason: reconciliationReason.trim(),
+        }, tenantId, reconciliationKey.current,
+      );
+      if (generation !== fence.current) return;
+      const proven = await hrService.getHiringInterviewSession(
+        candidateId, record.interview_id, tenantId,
+      );
+      if (generation !== fence.current) return;
+      if (!validReceipt(proven, tenantId, candidateId, record.interview_id)
+          || proven.candidate_revision !== candidate.revision
+          || proven.revision !== record.revision + 1
+          || proven.revision !== saved?.revision
+          || proven.status !== record.status
+          || proven.requisition_id !== record.requisition_id
+          || JSON.stringify(proven.booking) !== JSON.stringify(record.booking)) {
+        throw new Error('Interview reconciliation readback did not preserve the saved appointment.');
+      }
+      await reload();
+      if (generation !== fence.current) return;
+      setReconciliationReason('');
+      setReconciliationMessage('');
+      setReconciliationError(false);
+      reconciliationKey.current = null;
+      setMessage('Interview source reconciled and verified. The scheduled appointment, panel and approved assessment plan are unchanged.');
+      setCommandError(false);
+    } catch (error) {
+      if (generation === fence.current) {
+        const code = error?.response?.data?.detail;
+        const messages = {
+          INTERVIEW_RECONCILIATION_RECOVERY_AUDIT_REQUIRED: 'The approved applicant recovery audit could not be uniquely verified. No interview data was changed.',
+          INTERVIEW_RECONCILIATION_RECOVERY_AUDIT_INVALID: 'The recovery audit or protected-profile custody does not match this candidate. No interview data was changed.',
+          INTERVIEW_RECONCILIATION_PROFILE_CUSTODY_INVALID: 'The original or replacement profile custody failed verification. No interview data was changed.',
+          INTERVIEW_RECONCILIATION_DOWNSTREAM_EVIDENCE_EXISTS: 'This interview already has scoring, recommendation, selection or panel-attendance evidence. It cannot be rebound automatically.',
+          INTERVIEW_RECONCILIATION_CANDIDATE_NOT_CURRENT: 'The candidate is no longer at the expected INTERVIEW revision. Refresh the candidate source.',
+          INTERVIEW_RECONCILIATION_SOURCE_NOT_ELIGIBLE: 'The interview is not in the expected scheduled revision 3 state. Refresh the interview source.',
+          INTERVIEW_SESSION_STALE_REVISION: 'The interview changed in another session. Refresh before retrying.',
+        };
+        setReconciliationError(true);
+        setReconciliationMessage(messages[code] || 'EOS could not verify the interview reconciliation. The appointment remains unchanged; refresh the interview source before retrying.');
       }
     } finally {
       if (generation === fence.current) setBusy(false);
@@ -1237,6 +1307,10 @@ export default function HrInterviewOperationsWorkspace({
         const needsPanel = record.status==='DRAFT' && !panelReady;
         const needsTime = record.status==='DRAFT'
           && !(sourceWindowReady(savedBooking) || (editingDraft && interviewTimeReady));
+        const candidateSourceMismatch = record.candidate_revision !== candidate.revision;
+        const reconciliationEligible = candidateSourceMismatch
+          && candidate.revision === 4 && record.candidate_revision === 3
+          && record.status === 'SCHEDULED';
         const scheduleReady = !needsLocation && !needsReason && !needsPanel && !needsTime;
 
         const choices = {
@@ -1270,7 +1344,7 @@ export default function HrInterviewOperationsWorkspace({
               
             </div>}
           </div>
-          {choices.length > 0 && <div style={{marginTop:10,display:'flex',gap:8,flexWrap:'wrap'}}>
+          {choices.length > 0 && !candidateSourceMismatch && <div style={{marginTop:10,display:'flex',gap:8,flexWrap:'wrap'}}>
             <button type="button" style={button} disabled={busy}
               aria-expanded={activeId===record.interview_id}
               aria-controls={'interview-actions-'+record.interview_id}
@@ -1317,7 +1391,43 @@ export default function HrInterviewOperationsWorkspace({
             </div>
             {editingThisDraft && <span data-wilsy-status-family="attention">Unsaved draft changes remain local until confirmation.</span>}
           </div>}
-          {activeId === record.interview_id && <section id={'interview-actions-'+record.interview_id}
+
+          {candidateSourceMismatch && <section data-testid="interview-candidate-source-reconciliation"
+            role="region" aria-label="Reconcile interview with current candidate"
+            style={{marginTop:10,display:'grid',gap:9,padding:'12px 14px',
+              border:'1px solid #d6a34b',borderRadius:9,background:'#fffbeb'}}>
+            <strong style={{fontSize:14,color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+              Candidate source revision requires reconciliation
+            </strong>
+            <p style={{margin:0,fontSize:13,lineHeight:1.45,color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+              This interview references candidate revision {record.candidate_revision}; the current candidate is revision {candidate.revision}.
+              The appointment is preserved. Interview actions and invitation processing remain blocked until EOS verifies the approved recovery audit and records the new source binding.
+            </p>
+            {reconciliationEligible ? <>
+              <label style={{display:'grid',gap:5,fontSize:13,fontWeight:700,color:ink}}>
+                Reason for reconciling this interview *
+                <textarea rows={3} maxLength={1000} required value={reconciliationReason}
+                  onChange={event=>{setReconciliationReason(event.target.value);setReconciliationError(false);reconciliationKey.current=null;}}
+                  style={{...field,minHeight:82,resize:'vertical'}}
+                  placeholder="Explain why this scheduled interview must follow the approved candidate profile recovery."/>
+              </label>
+              <button type="button" style={{...button,justifySelf:'start',
+                background:'#174078',color:'#fff',WebkitTextFillColor:'#fff'}}
+                disabled={busy||reconciliationReason.trim().length<12}
+                onClick={()=>void reconcileCandidateSource(record)}>
+                {busy?'Reconciling…':'Reconcile interview with current candidate'}
+              </button>
+            </> : <p role="status" style={{margin:0,fontSize:12,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>
+              This source mismatch is outside the verified revision 3 → 4 recovery path. Do not reschedule or continue the interview.
+            </p>}
+            {reconciliationMessage && <p role={reconciliationError?'alert':'status'}
+              style={{margin:0,fontSize:12,lineHeight:1.45,fontWeight:650,
+                color:reconciliationError?'#991b1b':'#166534',
+                WebkitTextFillColor:reconciliationError?'#991b1b':'#166534'}}>
+              {reconciliationMessage}
+            </p>}
+          </section>}
+          {activeId === record.interview_id && !candidateSourceMismatch && <section id={'interview-actions-'+record.interview_id}
             role="region" aria-label={record.status==='DRAFT' ? 'Confirm interview schedule' : 'Conduct and assess interview'}
             data-testid="interview-inline-actions"
             style={{marginTop:10,display:'grid',gap:12,padding:'14px 16px',
@@ -1412,18 +1522,18 @@ export default function HrInterviewOperationsWorkspace({
                 </button>)}
             </div>
           </section>}
-          {record.status === 'SCHEDULED'&&
+          {record.status === 'SCHEDULED' && !candidateSourceMismatch &&
             <HrInterviewInvitationStatus key={'invitation:'+record.interview_id+':'+record.revision}
               tenantId={tenantId} candidateId={candidateId}
               principalId={principalId} scopeKey={scopeKey} interview={record}/>}
-          {record.status==='IN_PROGRESS' && record.booking?.panel_principal_ids?.includes(principalId)
+          {!candidateSourceMismatch && record.status==='IN_PROGRESS' && record.booking?.panel_principal_ids?.includes(principalId)
             && typeof onRecordScorecard==='function' &&
             <button type="button" onClick={onRecordScorecard}
               style={{...button,marginTop:10,background:'#174078',
                 color:'#fff',WebkitTextFillColor:'#fff'}}>
               Record interview scorecard
             </button>}
-          {['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
+          {!candidateSourceMismatch && ['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
             <details data-testid="interview-calendar-support" style={{marginTop:12,
               background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:9,
               padding:'10px 12px',color:'#334155'}}>
@@ -1434,7 +1544,7 @@ export default function HrInterviewOperationsWorkspace({
                 tenantId={tenantId} candidateId={candidateId} scopeKey={scopeKey}
                 principalId={principalId} interview={record}/>
             </details>}
-          {record.booking?.panel_principal_ids?.includes(principalId)
+          {!candidateSourceMismatch && record.booking?.panel_principal_ids?.includes(principalId)
             && ['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(record.status) &&
             <details data-testid="interview-panel-support" style={{marginTop:10,
               background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:9,
@@ -1486,7 +1596,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.48.0-CALENDAR-PRINCIPAL-BINDING
+ * VERSION: v1.49.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
