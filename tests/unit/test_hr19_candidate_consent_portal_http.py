@@ -66,10 +66,12 @@ def test_exact_candidate_identity_denies_foreign_tenant_before_source_read():
 
 def test_candidate_consent_requires_authenticated_enrollment(monkeypatch):
     """Unenrolled candidate cannot create an opt-in record."""
+    monkeypatch.setattr(route, "candidate_subject_binding", lambda **kwargs: "a" * 128)
     class Lifecycle:
         def get_candidate(self,**kwargs):
             assert kwargs["tenant_id"]==TENANT
-            return SimpleNamespace(candidate_id=CANDIDATE)
+            return SimpleNamespace(candidate_id=CANDIDATE,
+                                   candidate_profile_reference="profile://current")
 
     class Enrollments:
         def find_one(self,*args,**kwargs):
@@ -206,12 +208,50 @@ def test_hr_readiness_does_not_offer_invite_without_candidate_optin(monkeypatch)
         hr.CONTACT_CONSENTS:object(),hr.CONTACT_CONSENT_EVENTS:object(),
     })
     monkeypatch.setattr(hr,"InterviewContactConsentRegistry",ConsentRegistry)
+    monkeypatch.setattr(hr,"candidate_subject_binding",lambda **kwargs:"b"*128)
+    class Hiring:
+        def get_candidate(self, **kwargs):
+            return SimpleNamespace(candidate_profile_reference="profile://current")
+    monkeypatch.setattr(hr,"_source_transaction",
+        lambda query,*,mutate: query(Sessions(),Hiring(),object(),object()))
     response=asyncio.run(hr.read_interview_invitation_readiness(
         candidate_id=CANDIDATE,interview_id=interview,context=context,
     ))
     assert response["status"]=="CANDIDATE_CONSENT_REQUIRED"
     assert response["can_queue"] is False
 
+
+
+
+def test_candidate_portal_denies_enrollment_bound_to_superseded_profile(monkeypatch):
+    """A prior candidate principal cannot reuse an enrollment after profile rebind."""
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    monkeypatch.setattr(route, "candidate_subject_binding", lambda **kwargs: "a" * 128)
+
+    class Lifecycle:
+        def get_candidate(self, **kwargs):
+            return SimpleNamespace(candidate_id=CANDIDATE,
+                                   candidate_profile_reference="profile://replacement")
+
+    class Enrollments:
+        def find_one(self, *args, **kwargs):
+            return {
+                "tenant_id": TENANT, "candidate_id": CANDIDATE,
+                "principal_id": ACTOR.identity_id, "role": "CANDIDATE",
+                "state": "ACTIVE", "approval_state": "APPROVED",
+                "revoked_at": None, "valid_from": now - timedelta(minutes=1),
+                "valid_until": now + timedelta(minutes=10),
+                "subject_binding_sha3_512": "b" * 128,
+            }
+
+    db = {route.CandidatePortalSessionAdmission.COLLECTION: Enrollments()}
+    with pytest.raises(HTTPException) as captured:
+        route._candidate_identity(
+            db=db, lifecycle=Lifecycle(), tenant=TENANT,
+            candidate_id=CANDIDATE, identity=ACTOR, tx=object(),
+        )
+    assert captured.value.status_code == 403
 
 # ARTIFACT: tests/unit/test_hr19_candidate_consent_portal_http.py
 # VERSION: v2.0.2-HR19-MOCK-CALL-SIGNATURE-REPAIR

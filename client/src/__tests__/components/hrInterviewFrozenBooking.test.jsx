@@ -89,7 +89,7 @@ const plan={tenant_id:tenant,requisition_id:'REQ-A',status:'APPROVED',
   ].map(code=>({code})),
 };
 const id='IVS-'+'A'.repeat(32);
-const sourceRecord={tenant_id:tenant,candidate_id:'CND-A',created_by_principal_id:'manager-A',
+const sourceRecord={tenant_id:tenant,candidate_id:'CND-A',candidate_revision:3,created_by_principal_id:'manager-A',
   interview_id:id,revision:1,status:'DRAFT',booking:{
     interview_type:'STRUCTURED',channel:'VIDEO',
     location_reference:'',starts_at:'2027-01-10T09:00:00+00:00',
