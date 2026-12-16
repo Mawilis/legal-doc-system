@@ -1,7 +1,7 @@
 """Direct certificate for the authorization-role revocation server mount.
 
 TITLE: Authorization Role Revocation Server Mount Certificate
-VERSION: v1.0.6-CANDIDATE-ENROLLMENT-SERVER-MOUNT-CERT
+VERSION: v1.0.7-CALENDAR-WORKER-SERVER-MOUNT-CERT
 AUTHORITY: Wilsy OS Core Governance / sovereign API composition certification.
 EPITOME: Prove the certified revocation router is imported and mounted exactly
          once without importing unrelated privileged-security bootstraps.
@@ -9,7 +9,8 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Certifies only server composition of the already
                             certified authorization-role revocation router.
 CERTIFICATION / UPDATE DATE: 2026-12-16
-CHANGELOG: v1.0.6-CANDIDATE-ENROLLMENT-SERVER-MOUNT-CERT aligns the pinned server composition version after governed candidate enrollment and activation routes were mounted; existing revocation authority assertions remain.
+CHANGELOG: v1.0.7-CALENDAR-WORKER-SERVER-MOUNT-CERT aligns the exact server composition version after calendar worker startup integration; all revocation mount, isolation and authority assertions remain unchanged.
+HISTORICAL CHANGELOG: v1.0.6-CANDIDATE-ENROLLMENT-SERVER-MOUNT-CERT aligns the pinned server composition version after governed candidate enrollment and activation routes were mounted; existing revocation authority assertions remain.
 HISTORICAL CHANGELOG: v1.0.5-ENGINEERING-CATALOGUE-MOUNT-CERT aligned the pinned version after metadata-only Projects catalogue index registration; existing authority assertions remained.
 HISTORICAL CHANGELOG: v1.0.4-EXPLICIT-RUNNER-SERVER-ALIGNMENT aligns the exact server version to the verified explicit local runner opt-in; all revocation mount and security assertions remain.
 CHANGELOG: v1.0.5-ENGINEERING-CATALOGUE-MOUNT-CERT aligns the exact server version certificate to the now-current synchronized EOS source, preserving all router, IAM, startup-index and authority assertions.
@@ -36,7 +37,7 @@ from fastapi.routing import APIRoute, _iter_routes_with_context
 import tools.eos.api.server as server_api
 
 
-VERSION = "v1.0.6-CANDIDATE-ENROLLMENT-SERVER-MOUNT-CERT"
+VERSION = "v1.0.7-CALENDAR-WORKER-SERVER-MOUNT-CERT"
 SERVER = Path("tools/eos/api/server.py")
 ROUTE = "/api/tenants/role-assignments/revocations"
 
@@ -135,7 +136,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
     """Certify one current version across header, runtime, changelog, and seal."""
     source = SERVER.read_text(encoding="utf-8")
     current = server_api.VERSION
-    assert current == "v1.77.1-CANDIDATE-ENROLLMENT-AUTHORITY"
+    assert current == "v1.78.0-CALENDAR-WORKER-MOUNT"
     assert f"VERSION: {current}" in source
     assert f'VERSION = "{current}"' in source
     assert f"# VERSION: {current}" in source
@@ -146,7 +147,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
 
 
 # ARTIFACT: test_authorization_role_revocation_server_mount.py
-# VERSION: v1.0.6-CANDIDATE-ENROLLMENT-SERVER-MOUNT-CERT
+# VERSION: v1.0.7-CALENDAR-WORKER-SERVER-MOUNT-CERT
 # AUTHORITY BOUNDARY: server composition verification only; no IAM or mutation authority
 # TENANT POSTURE: mounted router retains authenticated tenant admission ownership
 # FAIL-CLOSED POSTURE: absent, duplicate, widened, or mixed-authority mounts fail
