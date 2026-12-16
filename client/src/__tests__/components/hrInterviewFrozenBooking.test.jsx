@@ -855,6 +855,9 @@ describe('HR19 frozen source-assessment booking',()=>{
       name:'Review historical interview evidence',
     });
     expect(await within(region).findByTestId('historical-panel-attendance-review')).toHaveTextContent(/Status: CONFIRMED/);
+    const attendanceStatus = within(region).getByText('CONFIRMED');
+    expect(attendanceStatus).toHaveAttribute('data-wilsy-status-family', 'success');
+    expect(attendanceStatus).toHaveStyle({color:'var(--wilsy-status-success-text)',WebkitTextFillColor:'var(--wilsy-status-success-text)'});
     expect(region).toHaveTextContent(/Interview revision 2/);
     expect(region).toHaveTextContent(/Recorded/);
     expect(region).toHaveTextContent(/Create a separate interview to assess candidate revision 4/);

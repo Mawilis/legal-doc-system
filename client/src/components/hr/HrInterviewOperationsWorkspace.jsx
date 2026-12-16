@@ -1,7 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.60.0-HISTORICAL-ATTENDANCE-REVIEW
+ * VERSION: v1.61.0-HISTORICAL-ATTENDANCE-STATUS-SEMANTICS
+ * CHANGELOG: v1.61.0-HISTORICAL-ATTENDANCE-STATUS-SEMANTICS renders confirmed historical panel attendance with the existing semantic success foreground while preserving the read-only evidence record.
  * CHANGELOG: v1.60.0-HISTORICAL-ATTENDANCE-REVIEW removes reconciliation from interviews with downstream evidence, renders exact read-only attendance records, and opens the independent governed scheduler for a new current-candidate interview.
  * CHANGELOG: v1.59.0-RECONCILIATION-BLOCKER-LOCK locks reconciliation immediately after EOS reports downstream evidence, even if the follow-up diagnostic read is unavailable; only a fresh source lifecycle clears the lock.
  * CHANGELOG: v1.59.0-RECONCILIATION-BLOCKER-LOCK automatically retrieves read-only EOS evidence diagnostics after a downstream-evidence conflict, displays exact blocker categories and source revisions, and disables repeat reconciliation while evidence remains.
@@ -1538,7 +1539,8 @@ export default function HrInterviewOperationsWorkspace({
                     : (typeof reviewer === 'string' ? reviewer : 'Source-bound panel reviewer');
                   return <div key={`${attendance.reviewer_principal_id}-${attendance.recorded_at}`} data-testid="historical-panel-attendance-record"
                     style={{fontSize:12,color:'var(--wilsy-status-neutral-text)',WebkitTextFillColor:'var(--wilsy-status-neutral-text)'}}>
-                    Reviewer: {reviewerLabel} · Status: {attendance.status} · Interview revision {attendance.interview_revision} · Recorded {new Date(attendance.recorded_at).toLocaleString()}
+                    Reviewer: {reviewerLabel} · Status: <span data-wilsy-status-family={attendance.status === 'CONFIRMED' ? 'success' : 'neutral'}
+                      style={{color:attendance.status === 'CONFIRMED' ? 'var(--wilsy-status-success-text)' : 'var(--wilsy-status-neutral-text)',WebkitTextFillColor:attendance.status === 'CONFIRMED' ? 'var(--wilsy-status-success-text)' : 'var(--wilsy-status-neutral-text)',fontWeight:attendance.status === 'CONFIRMED' ? 700 : 400}}>{attendance.status}</span> · Interview revision {attendance.interview_revision} · Recorded {new Date(attendance.recorded_at).toLocaleString()}
                   </div>;
                 })}
               </div>}
@@ -1773,7 +1775,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.60.0-HISTORICAL-ATTENDANCE-REVIEW
+ * VERSION: v1.61.0-HISTORICAL-ATTENDANCE-STATUS-SEMANTICS
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
