@@ -1,7 +1,8 @@
 /**
  * CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.51.0-BLOCK-STALE-INTERVIEW-RESCHEDULE
+ * VERSION: v1.52.0-RECONCILIATION-ACTION-CONTRAST
+ * CHANGELOG: v1.52.0-RECONCILIATION-ACTION-CONTRAST forces high-contrast enabled and disabled foreground/background pairs for the audited candidate-source reconciliation action, overriding legacy global button text rules without changing EOS gates.
  * CHANGELOG: v1.51.0-BLOCK-STALE-INTERVIEW-RESCHEDULE also removes reschedule while candidate and interview revisions disagree.
  * CHANGELOG: v1.50.0-INTERVIEW-SOURCE-RECONCILIATION-UX adds compact reason-gated reconciliation, blocks stale interview actions and verifies appointment/panel/plan readback.
  * CHANGELOG: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY keeps one readback visible across action toggles and isolates draft edits per record.
@@ -1048,6 +1049,17 @@ export default function HrInterviewOperationsWorkspace({
           -webkit-text-fill-color:#334155 !important;
           border:2px solid #94a3b8 !important;opacity:1 !important;
         }
+        /* The audited source-reconciliation action must remain readable under legacy shell button overrides. */
+        [data-wilsy-interview-scheduler] button.wilsyInterviewReconcileAction:not(:disabled) {
+          background:#174078 !important;color:#ffffff !important;
+          -webkit-text-fill-color:#ffffff !important;
+          border:2px solid #174078 !important;opacity:1 !important;
+        }
+        [data-wilsy-interview-scheduler] button.wilsyInterviewReconcileAction:disabled {
+          background:#e2e8f0 !important;color:#334155 !important;
+          -webkit-text-fill-color:#334155 !important;
+          border:2px solid #94a3b8 !important;opacity:1 !important;cursor:not-allowed !important;
+        }
         [data-wilsy-interview-scheduler] :is(button,input,select,summary):focus-visible {
           outline:3px solid #2563eb !important;outline-offset:2px !important;
         }
@@ -1416,8 +1428,8 @@ export default function HrInterviewOperationsWorkspace({
                   style={{...field,minHeight:82,resize:'vertical'}}
                   placeholder="Explain why this scheduled interview must follow the approved candidate profile recovery."/>
               </label>
-              <button type="button" style={{...button,justifySelf:'start',
-                background:'#174078',color:'#fff',WebkitTextFillColor:'#fff'}}
+              <button type="button" className="wilsyInterviewReconcileAction"
+                style={{...button,justifySelf:'start',background:'#174078',color:'#fff',WebkitTextFillColor:'#fff'}}
                 disabled={busy||reconciliationReason.trim().length<12}
                 onClick={()=>void reconcileCandidateSource(record)}>
                 {busy?'Reconciling…':'Reconcile interview with current candidate'}
@@ -1601,7 +1613,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.51.0-BLOCK-STALE-INTERVIEW-RESCHEDULE
+ * VERSION: v1.52.0-RECONCILIATION-ACTION-CONTRAST
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
