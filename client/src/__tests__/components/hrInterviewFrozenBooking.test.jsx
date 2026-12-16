@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE
- * CHANGELOG: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE Supplies exact current candidate revision to interview fixtures so stale-source gates are tested accurately.
+ * VERSION: v1.39.0-REASON-GATED-SOURCE-RECONCILIATION-ACCEPTANCE
+ * CHANGELOG: v1.39.0-REASON-GATED-SOURCE-RECONCILIATION-ACCEPTANCE verifies stale revision blocking and reason-gated reconciliation visibility.
+ * CHANGELOG: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE supplies exact current candidate revision to interview fixtures so stale-source gates are tested accurately.
  * CHANGELOG: v1.37.0-PERSISTENT-APPOINTMENT-CERT Checks a single source-backed summary and exact creator controls.
  * HISTORICAL CHANGELOG: v1.36.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives both appointment time and timezone assertions from the runtime formatter rather than assuming the developer machine's local zone.
  * HISTORICAL CHANGELOG: v1.35.0-SCHEDULED-APPOINTMENT-TIMEZONE-CERT derives the appointment assertion from the runtime timezone rather than assuming the developer machine's local offset.
@@ -78,6 +79,7 @@ vi.mock('../../services/hrService.js',()=>({
   createHiringInterviewSession:vi.fn(),
   getHiringInterviewSession:vi.fn(),
   transitionHiringInterviewSession:vi.fn(),
+  reconcileHiringInterviewCandidateSource:vi.fn(),
 }));
 
 const candidate={candidate_id:'CND-A',requisition_id:'REQ-A',
@@ -780,10 +782,40 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(onOpenStandards).toHaveBeenCalledTimes(1);
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
   });
+
+  it('requires a reason before reconciling a scheduled revision-3 interview to current candidate revision 4',async()=>{
+    const staleScheduled={
+      ...sourceRecord,status:'SCHEDULED',revision:2,candidate_revision:3,
+      booking:{
+        ...sourceRecord.booking,location_reference:'approved-location-ref',
+        starts_at:'2027-01-10T09:00:00Z',ends_at:'2027-01-10T10:00:00Z',
+      },
+    };
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[staleScheduled],total:1,limit:20,offset:0,hasMore:false,
+    });
+    render(<HrInterviewOperationsWorkspace tenantId={tenant}
+      principalId="manager-A" scopeKey="TENANT-A:manager-A"
+      candidate={{...candidate,revision:4}}/>);
+    const region=await screen.findByRole('region',{
+      name:'Reconcile interview with current candidate',
+    });
+    expect(within(region).getByText(/references candidate revision 3/)).toBeInTheDocument();
+    const action=within(region).getByRole('button',{
+      name:'Reconcile interview with current candidate',
+    });
+    expect(action).toBeDisabled();
+    fireEvent.change(within(region).getByLabelText('Reason for reconciling this interview *'),{
+      target:{value:'Approved profile recovery requires this scheduled interview to follow candidate revision four.'},
+    });
+    expect(action).toBeEnabled();
+    expect(service.reconcileHiringInterviewCandidateSource).not.toHaveBeenCalled();
+    expect(within(region).queryByRole('button',{name:'Reschedule'})).not.toBeInTheDocument();
+  });
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE
+ * VERSION: v1.39.0-REASON-GATED-SOURCE-RECONCILIATION-ACCEPTANCE
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
