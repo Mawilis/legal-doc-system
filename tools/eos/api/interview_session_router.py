@@ -34,6 +34,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from hashlib import sha3_512
 import json
+import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -70,6 +71,9 @@ from tools.eos.saas.hr.interview_invitation_outbox import (
 )
 from tools.eos.saas.hr.offer_candidate_session_admission import (
     CandidatePortalSessionAdmission,
+)
+from tools.eos.saas.hr.candidate_enrollment_identity_attestation import (
+    candidate_subject_binding,
 )
 from tools.eos.saas.hr.candidate_portal_access_registry import (
     CandidatePortalAccessRegistry, CandidatePortalAccessError,
@@ -126,7 +130,9 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.19.0-CANDIDATE-PORTAL-ACCESS-REQUEST"
+VERSION = "v1.21.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION"
+_RECOVERY_AUDIT_COLLECTION = "wilsy_hr_applicant_profile_recovery_events"
+_RECOVERY_AUDIT_SCHEMA = "WILSY-ENGINEERING-APPLICANT-CUSTODY-RECOVERY/V1"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -236,6 +242,15 @@ class InterviewSelectionBody(StrictBody):
     expected_candidate_revision: int = Field(strict=True, ge=1)
     decision: Literal["APPROVE", "REJECT"]
     reason_code: str = Field(min_length=1, max_length=120)
+
+
+
+class InterviewCandidateSourceReconciliation(StrictBody):
+    """Explicit reason-recorded rebind to an audited current candidate revision."""
+
+    expected_interview_revision: int = Field(strict=True, ge=1)
+    expected_candidate_revision: int = Field(strict=True, ge=1)
+    reason: str = Field(min_length=12, max_length=1000)
 
 
 def _source_transaction(callback, *, mutate: bool) -> object:
@@ -884,6 +899,162 @@ async def read_interview(
     return _source_transaction(query, mutate=False)
 
 
+
+@router.post(
+    "/candidates/{candidate_id}/interviews/{interview_id}/reconcile-candidate-source",
+)
+async def reconcile_interview_candidate_source(
+    candidate_id: str, interview_id: str,
+    body: InterviewCandidateSourceReconciliation,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_WRITE),
+) -> dict[str, object]:
+    """Explicitly rebind a scheduled interview after approved profile recovery."""
+    def command(sessions, hiring, requisitions, tx):
+        current = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_SESSION_NOT_FOUND")
+        if context.identity.identity_id != current["created_by_principal_id"]:
+            raise HTTPException(status_code=403, detail="INTERVIEW_RECONCILIATION_CREATOR_AUTHORITY_REQUIRED")
+        _admit_candidate(
+            hiring, requisitions, tenant=context.tenant_id,
+            candidate_id=candidate_id, expected_revision=4,
+            requisition_id=current["requisition_id"], tx=tx,
+        )
+        candidate = hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        if (candidate.stage is not CandidateStage.INTERVIEW
+            or candidate.revision != 4
+            or candidate.requisition_id != current["requisition_id"]
+            or body.expected_candidate_revision != 4
+            or not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", context.tenant_id)):
+            raise HTTPException(status_code=409, detail="INTERVIEW_RECONCILIATION_CANDIDATE_NOT_CURRENT")
+
+        db = get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_RECONCILIATION_SOURCE_UNAVAILABLE")
+        audits = list(db[_RECOVERY_AUDIT_COLLECTION].find({
+            "schema": _RECOVERY_AUDIT_SCHEMA,
+            "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "decision": "APPROVE",
+            "result.status": "SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED",
+            "result.production_certified": False,
+            "result.database_name": db.name, "result.tenant_id": context.tenant_id,
+            "result.candidate_id": candidate_id,
+            "result.candidate_revision_before": 3,
+            "result.candidate_revision_after": 4,
+            "result.interview_reconciliation_required": True,
+            "result.replacement_profile_reference": candidate.candidate_profile_reference,
+            "replacement_profile_reference": candidate.candidate_profile_reference,
+        }, {"_id": False}, session=tx).limit(2))
+        if len(audits) != 1:
+            raise HTTPException(status_code=409, detail="INTERVIEW_RECONCILIATION_RECOVERY_AUDIT_REQUIRED")
+        audit = audits[0]
+        result = audit.get("result")
+        original = result.get("original") if isinstance(result, dict) else None
+        old_reference = audit.get("original_profile_reference")
+        new_reference = audit.get("replacement_profile_reference")
+        custody_fingerprint = audit.get("expected_custody_fingerprint")
+        if (
+            not isinstance(result, dict) or not isinstance(original, dict)
+            or result.get("status") != "SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED"
+            or result.get("production_certified") is not False
+            or result.get("candidate_revision_before") != 3
+            or result.get("candidate_revision_after") != 4
+            or original.get("tenant_id") != context.tenant_id
+            or original.get("database_name") != db.name
+            or original.get("candidate_id") != candidate_id
+            or original.get("candidate_revision") != 3
+            or original.get("candidate_stage") != "INTERVIEW"
+            or original.get("profile_reference") != old_reference
+            or original.get("decryption_verified") is not False
+            or result.get("replacement_profile_reference") != new_reference
+            or new_reference != candidate.candidate_profile_reference
+            or old_reference == new_reference
+            or result.get("interview_reconciliation_required") is not True
+            or not isinstance(custody_fingerprint, str)
+            or re.fullmatch(r"[a-f0-9]{128}", custody_fingerprint) is None
+            or audit.get("original_ciphertext_sha3_512") != custody_fingerprint
+            or original.get("ciphertext_sha3_512") != custody_fingerprint
+            or not isinstance(audit.get("idempotency_key"), str)
+            or not audit.get("idempotency_key")
+        ):
+            raise HTTPException(status_code=409, detail="INTERVIEW_RECONCILIATION_RECOVERY_AUDIT_INVALID")
+        old_profile = db["wilsy_hr_protected_applicant_profiles"].find_one({
+            "tenant_id": context.tenant_id, "profile_reference": old_reference,
+            "requisition_id": current["requisition_id"],
+        }, session=tx)
+        new_profile = db["wilsy_hr_protected_applicant_profiles"].find_one({
+            "tenant_id": context.tenant_id, "profile_reference": new_reference,
+            "requisition_id": current["requisition_id"],
+        }, session=tx)
+        old_ciphertext = old_profile.get("ciphertext") if isinstance(old_profile, dict) else None
+        if (
+            not isinstance(old_ciphertext, (bytes, bytearray))
+            or sha3_512(bytes(old_ciphertext)).hexdigest() != custody_fingerprint
+            or not isinstance(new_profile, dict)
+        ):
+            raise HTTPException(status_code=409, detail="INTERVIEW_RECONCILIATION_PROFILE_CUSTODY_INVALID")
+
+        audit_binding = {
+            "schema": audit.get("schema"), "tenant_id": audit.get("tenant_id"),
+            "candidate_id": audit.get("candidate_id"),
+            "idempotency_key": audit.get("idempotency_key"),
+            "decision": audit.get("decision"),
+            "original_profile_reference": old_reference,
+            "replacement_profile_reference": new_reference,
+            "original_ciphertext_sha3_512": custody_fingerprint,
+            "candidate_revision_before": result.get("candidate_revision_before"),
+            "candidate_revision_after": result.get("candidate_revision_after"),
+            "database_name": result.get("database_name"),
+        }
+        audit_fingerprint = sha3_512(json.dumps(
+            audit_binding, sort_keys=True, separators=(",", ":"),
+        ).encode("utf-8")).hexdigest()
+
+        prior_command = db[SESSION_EVENTS].find_one({
+            "tenant_id": context.tenant_id,
+            "interview_id": interview_id,
+            "idempotency_key": idempotency_key,
+            "action": "CANDIDATE_SOURCE_RECONCILED",
+        }, session=tx)
+        if prior_command is None:
+            if (current["revision"] != body.expected_interview_revision
+                or current["candidate_revision"] != 3
+                or current["status"] != "SCHEDULED"):
+                raise HTTPException(status_code=409, detail="INTERVIEW_RECONCILIATION_SOURCE_NOT_ELIGIBLE")
+            booking = InterviewBooking.model_validate(current["booking"])
+            _verify_panel_current(booking, context.tenant_id, tx)
+            _require_booking_approved_plan(
+                booking, db=db, tenant=context.tenant_id,
+                requisition_id=current["requisition_id"], tx=tx,
+            )
+            # These decisions bind the old candidate revision and cannot be migrated.
+            for collection_name in (
+                REVIEW_COLLECTION, SELECTION_COLLECTION, ATTENDANCE_COLLECTION,
+                SCORECARD_COLLECTION, ROUND_SCORECARDS,
+            ):
+                if db[collection_name].find_one({
+                    "tenant_id": context.tenant_id, "interview_id": interview_id,
+                }, session=tx) is not None:
+                    raise HTTPException(status_code=409, detail="INTERVIEW_RECONCILIATION_DOWNSTREAM_EVIDENCE_EXISTS")
+
+        return sessions.reconcile_candidate_source(
+            tenant_id=context.tenant_id, interview_id=interview_id,
+            candidate_id=candidate_id, requisition_id=current["requisition_id"],
+            expected_interview_revision=body.expected_interview_revision,
+            expected_candidate_revision=3, new_candidate_revision=4,
+            actor_principal_id=context.identity.identity_id,
+            reason=body.reason, idempotency_key=idempotency_key,
+            recovery_audit_idempotency_key=audit["idempotency_key"],
+            recovery_audit_fingerprint=audit_fingerprint, session=tx,
+        )
+    return _source_transaction(command, mutate=True)
+
+
 @router.post("/candidates/{candidate_id}/interviews/{interview_id}/transition")
 async def transition_interview(
     candidate_id: str, interview_id: str, body: InterviewTransition,
@@ -1271,6 +1442,12 @@ def _require_current_contact_consent(*, db, hiring, tenant: str,
     if (consent is None or consent["status"] != "OPTED_IN"
         or not isinstance(consent.get("principal_id"), str)):
         raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_CONTACT_CONSENT_REQUIRED")
+    current_subject = candidate_subject_binding(
+        tenant_id=tenant, candidate_id=candidate_id,
+        candidate_profile_reference=candidate.candidate_profile_reference,
+    )
+    if consent["source_subject_sha3_512"] != current_subject:
+        raise HTTPException(status_code=409, detail="INTERVIEW_CANDIDATE_CONTACT_CONSENT_STALE")
     current = datetime.now(timezone.utc)
     enrollment = db[CandidatePortalSessionAdmission.COLLECTION].find_one({
         "tenant_id": tenant, "candidate_id": candidate_id,
@@ -1331,11 +1508,26 @@ async def read_candidate_portal_access(
             interview_revision=interview["revision"], session=tx,
         )
         db = get_database()
+        if db is None:
+            raise HTTPException(status_code=503, detail="CANDIDATE_ACCESS_SOURCE_UNAVAILABLE")
+        candidate = hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        current_subject = candidate_subject_binding(
+            tenant_id=context.tenant_id, candidate_id=candidate_id,
+            candidate_profile_reference=candidate.candidate_profile_reference,
+        )
+        stale_source = None if source is not None else db[PORTAL_ACCESS_COLLECTION].find_one({
+            "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+            "interview_id": interview_id,
+            "interview_revision": {"$lt": interview["revision"]},
+        }, sort=[("interview_revision", -1)], session=tx)
         now = datetime.now(timezone.utc)
         enrolled = list(db[CandidatePortalSessionAdmission.COLLECTION].find({
             "tenant_id": context.tenant_id, "candidate_id": candidate_id,
             "role": "CANDIDATE", "state": "ACTIVE",
             "approval_state": "APPROVED", "revoked_at": None,
+            "subject_binding_sha3_512": current_subject,
             "valid_from": {"$lte": now}, "valid_until": {"$gt": now},
         }, session=tx).limit(2))
         if len(enrolled) > 1:
@@ -1358,8 +1550,15 @@ async def read_candidate_portal_access(
             "tenant_id": context.tenant_id, "candidate_id": candidate_id,
             "interview_id": interview_id,
             "interview_revision": interview["revision"],
-            "request_id": source["request_id"] if source else None,
-            "request_status": "REQUESTED" if source else "NOT_REQUESTED",
+            "request_id": source["request_id"] if source else (
+                stale_source.get("request_id") if isinstance(stale_source, dict) else None
+            ),
+            "request_status": "REQUESTED" if source else (
+                "STALE" if isinstance(stale_source, dict) else "NOT_REQUESTED"
+            ),
+            "stale_request_interview_revision": (
+                stale_source.get("interview_revision") if isinstance(stale_source, dict) else None
+            ),
             "enrollment_status": "ENROLLED" if verified_enrollment else "NOT_VERIFIED",
             "activation_delivery_status": "NOT_VERIFIED",
             "activation_delivery_verified": False,
@@ -1446,10 +1645,23 @@ async def read_interview_invitation_readiness(
         consent=InterviewContactConsentRegistry(
             db[CONTACT_CONSENTS],db[CONTACT_CONSENT_EVENTS],
         ).get(tenant_id=context.tenant_id,candidate_id=candidate_id,session=tx)
+        candidate = hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        current_subject = candidate_subject_binding(
+            tenant_id=context.tenant_id, candidate_id=candidate_id,
+            candidate_profile_reference=candidate.candidate_profile_reference,
+        )
+        consent_stale = bool(
+            consent is not None
+            and consent.get("source_subject_sha3_512") != current_subject
+        )
         current=datetime.now(timezone.utc)
         state="READY"
         if interview["status"]!="SCHEDULED":
             state="INTERVIEW_NOT_SCHEDULED"
+        elif consent_stale:
+            state="CANDIDATE_CONSENT_STALE"
         elif (consent is None or consent["status"]!="OPTED_IN"
               or not isinstance(consent.get("principal_id"),str)):
             state="CANDIDATE_CONSENT_REQUIRED"
@@ -1458,7 +1670,7 @@ async def read_interview_invitation_readiness(
                 "tenant_id":context.tenant_id,"candidate_id":candidate_id,
                 "principal_id":consent["principal_id"],"role":"CANDIDATE",
                 "state":"ACTIVE","revoked_at":None,"approval_state":"APPROVED",
-                "subject_binding_sha3_512":consent["source_subject_sha3_512"],
+                "subject_binding_sha3_512":current_subject,
                 "valid_from":{"$lte":current},"valid_until":{"$gt":current},
             },session=tx)
             if (not isinstance(enrollment,dict)
@@ -1471,6 +1683,11 @@ async def read_interview_invitation_readiness(
             "candidate_id":candidate_id,
             "interview_id":interview_id,
             "interview_revision":interview["revision"],
+            "consent_status": "STALE" if consent_stale else (
+                "OPTED_IN" if consent is not None and consent.get("status") == "OPTED_IN"
+                else "NOT_GRANTED"
+            ),
+            "consent_revision": consent.get("revision") if consent is not None else None,
             "status":state,
             "can_queue":state=="READY",
         }
@@ -1554,9 +1771,21 @@ async def read_interview_invitation(
             interview_revision=interview["revision"], session=tx,
         )
         if current is None:
-            return {"tenant_id":context.tenant_id, "candidate_id":candidate_id,
-                    "interview_id":interview_id, "interview_revision":interview["revision"],
-                    "status":"NOT_QUEUED"}
+            db = get_database()
+            if db is None:
+                raise HTTPException(status_code=503, detail="INTERVIEW_INVITATION_SOURCE_UNAVAILABLE")
+            stale = db[INVITATION_COLLECTION].find_one({
+                "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+                "interview_id": interview_id,
+                "interview_revision": {"$lt": interview["revision"]},
+            }, sort=[("interview_revision", -1)], session=tx)
+            return {
+                "tenant_id":context.tenant_id, "candidate_id":candidate_id,
+                "interview_id":interview_id, "interview_revision":interview["revision"],
+                "status":"NOT_QUEUED",
+                "stale_previous_invitation": isinstance(stale, dict),
+                "stale_interview_revision": stale.get("interview_revision") if isinstance(stale, dict) else None,
+            }
         if current["candidate_id"] != candidate_id:
             raise HTTPException(status_code=503, detail="INTERVIEW_INVITATION_SOURCE_MISMATCH")
         return current
