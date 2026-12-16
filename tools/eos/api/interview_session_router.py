@@ -1,6 +1,7 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.21.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION
- * CHANGELOG: v1.21.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION Adds recovery-audit validation, panel reservation revision update, CAS reconciliation and stale evidence projections.
+VERSION: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS
+CHANGELOG: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS adds an authenticated, exact-tenant, snapshot-consistent, read-only diagnostic identifying downstream evidence collections that block candidate-source reconciliation without exposing evidence content or reviewer identities.
+ * CHANGELOG: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS Adds recovery-audit validation, panel reservation revision update, CAS reconciliation and stale evidence projections.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -131,7 +132,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.21.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION"
+VERSION = "v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS"
 _RECOVERY_AUDIT_COLLECTION = "wilsy_hr_applicant_profile_recovery_events"
 _RECOVERY_AUDIT_SCHEMA = "WILSY-ENGINEERING-APPLICANT-CUSTODY-RECOVERY/V1"
 router = APIRouter(tags=["Hiring Interviews"])
@@ -899,6 +900,90 @@ async def read_interview(
 
     return _source_transaction(query, mutate=False)
 
+
+
+@router.get(
+    "/candidates/{candidate_id}/interviews/{interview_id}/reconciliation-diagnostics",
+)
+async def read_interview_reconciliation_diagnostics(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Read exact-tenant blockers for candidate-source reconciliation.
+
+    This read-only projection verifies the candidate/interview binding in the
+    caller-owned snapshot transaction and reports evidence category, count and
+    bounded metadata only. It never returns scores, recommendation text, panel
+    notes, reviewer identities or evidence bodies.
+    """
+    db = get_database()
+    if db is None:
+        raise HTTPException(
+            status_code=503, detail="INTERVIEW_RECONCILIATION_DIAGNOSTICS_UNAVAILABLE",
+        )
+
+    def query(sessions, hiring, requisitions, tx):
+        candidate = hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        current = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if current["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_SESSION_NOT_FOUND")
+
+        evidence_sources = (
+            ("Reviewer recommendations", REVIEW_COLLECTION),
+            ("Selection decisions", SELECTION_COLLECTION),
+            ("Panel attendance", ATTENDANCE_COLLECTION),
+            ("Legacy scorecards", SCORECARD_COLLECTION),
+            ("Assessment round scorecards", ROUND_SCORECARDS),
+        )
+        blockers: list[dict[str, object]] = []
+        for label, collection_name in evidence_sources:
+            collection = db[collection_name]
+            scope = {"tenant_id": context.tenant_id, "interview_id": interview_id}
+            count = collection.count_documents(scope, session=tx)
+            sample = collection.find_one(
+                scope,
+                {
+                    "_id": 1, "candidate_revision": 1,
+                    "interview_revision": 1, "status": 1, "created_at": 1,
+                },
+                session=tx,
+            ) if count else None
+            if count:
+                item: dict[str, object] = {"source": label, "count": count}
+                if sample is not None:
+                    item["sample_record_id"] = str(sample.get("_id", ""))
+                    for field in ("candidate_revision", "interview_revision"):
+                        value = sample.get(field)
+                        if isinstance(value, int) and not isinstance(value, bool):
+                            item[field] = value
+                    status = sample.get("status")
+                    if isinstance(status, str) and len(status) <= 64:
+                        item["status"] = status
+                    created_at = sample.get("created_at")
+                    if isinstance(created_at, datetime):
+                        item["created_at"] = created_at.astimezone(timezone.utc).isoformat()
+                blockers.append(item)
+
+        return {
+            "tenant_id": context.tenant_id,
+            "candidate_id": candidate_id,
+            "candidate_stage": getattr(candidate.stage, "value", candidate.stage),
+            "candidate_revision": candidate.revision,
+            "requisition_id": current["requisition_id"],
+            "interview_id": interview_id,
+            "interview_revision": current["revision"],
+            "interview_candidate_revision": current["candidate_revision"],
+            "interview_status": current["status"],
+            "downstream_evidence_exists": bool(blockers),
+            "automatic_reconciliation_allowed": not blockers,
+            "blockers": blockers,
+        }
+
+    return _source_transaction(query, mutate=False)
 
 
 @router.post(
@@ -1803,7 +1888,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.21.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION
+# VERSION: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
