@@ -1,11 +1,12 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.6.0-INTERVIEWER-ROLE-CONTEXT
+VERSION: v1.7.0-RECONCILIATION-EVIDENCE-DIAGNOSTICS
+CHANGELOG: v1.7.0-RECONCILIATION-EVIDENCE-DIAGNOSTICS verifies read-only reconciliation diagnostics identify the exact tenant-scoped blocker while withholding assessment scores and panel notes.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-15.
-CHANGELOG: v1.6.0-INTERVIEWER-ROLE-CONTEXT verifies optional source-backed workforce job-title context on named panel options without weakening exact-tenant panel authorization.
+CHANGELOG: v1.7.0-RECONCILIATION-EVIDENCE-DIAGNOSTICS verifies optional source-backed workforce job-title context on named panel options without weakening exact-tenant panel authorization.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT verifies exact-candidate authorized named reviewer choices, filtered denied principals, and same-tenant profile readback.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT certifies successful authenticated completion releases the exact tenant's panel reservation within the same source transaction; rejects premature slot claim.\nHISTORICAL CHANGELOG: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT verifies that source-authorized completion cannot bypass missing panel recommendations or scorecard digest checks.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
     and current reviewer scorecard conditions without pretending to test IAM.
@@ -356,8 +357,88 @@ def test_named_panel_options_only_disclose_current_authorized_same_tenant_review
     assert "reviewer-C" not in [row["principal_id"] for row in page["items"]]
 
 
+def test_reconciliation_diagnostics_identifies_scoped_blocking_evidence(monkeypatch):
+    """Expose blocker category and bounded metadata without disclosing evidence content."""
+    class EvidenceCollection:
+        def __init__(self, row=None):
+            self.row = row
+            self.predicates = []
+
+        def count_documents(self, predicate, *, session):
+            assert session is not None
+            self.predicates.append(predicate)
+            assert predicate == {
+                "tenant_id": "tenant-A",
+                "interview_id": "IVS-" + "A" * 32,
+            }
+            return 1 if self.row else 0
+
+        def find_one(self, predicate, projection, *, session):
+            assert session is not None
+            assert "score" not in projection and "notes" not in projection
+            return self.row
+
+    collections = {
+        name: EvidenceCollection()
+        for name in (
+            route.REVIEW_COLLECTION, route.SELECTION_COLLECTION,
+            route.ATTENDANCE_COLLECTION, route.SCORECARD_COLLECTION,
+            route.ROUND_SCORECARDS,
+        )
+    }
+    collections[route.SCORECARD_COLLECTION] = EvidenceCollection({
+        "_id": "ISC-" + "F" * 32,
+        "candidate_revision": 3,
+        "interview_revision": 4,
+        "status": "SUBMITTED",
+        "score": 99,
+        "notes": "must never be returned",
+    })
+
+    class Database:
+        def __getitem__(self, name):
+            return collections[name]
+
+    sessions = FakeSessions()
+    sessions.get = lambda **kwargs: {
+        "tenant_id": "tenant-A", "interview_id": "IVS-" + "A" * 32,
+        "candidate_id": "CND-A", "requisition_id": "REQ-A",
+        "candidate_revision": 3, "revision": 4, "status": "SCHEDULED",
+    }
+
+    def execute(callback, *, mutate):
+        assert mutate is False
+        return callback(sessions, FakeHiring(), FakeRequisitions(), object())
+
+    monkeypatch.setattr(route, "_source_transaction", execute)
+    monkeypatch.setattr(route, "get_database", lambda: Database())
+    result = asyncio.run(route.read_interview_reconciliation_diagnostics(
+        candidate_id="CND-A", interview_id="IVS-" + "A" * 32,
+        context=CONTEXT,
+    ))
+
+    assert result["candidate_stage"] == CandidateStage.INTERVIEW
+    assert result["candidate_revision"] == 3
+    assert result["interview_candidate_revision"] == 3
+    assert result["interview_revision"] == 4
+    assert result["automatic_reconciliation_allowed"] is False
+    assert result["blockers"] == [{
+        "source": "Legacy scorecards", "count": 1,
+        "sample_record_id": "ISC-" + "F" * 32,
+        "candidate_revision": 3, "interview_revision": 4,
+        "status": "SUBMITTED",
+    }]
+    assert "score" not in str(result) and "notes" not in str(result)
+    assert all(
+        collection.predicates == [{
+            "tenant_id": "tenant-A", "interview_id": "IVS-" + "A" * 32,
+        }]
+        for collection in collections.values()
+    )
+
+
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.6.0-INTERVIEWER-ROLE-CONTEXT
+# VERSION: v1.7.0-RECONCILIATION-EVIDENCE-DIAGNOSTICS
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
