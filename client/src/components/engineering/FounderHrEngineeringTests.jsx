@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.18.0-RECOVERY-FAILURE-ACCESS
+ * VERSION: v1.19.0-RECOVERY-SEMANTIC-RECEIPT
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
  * EPITOME: Run the real allowlisted synthetic HR source suites from HQ;
  *          do not open extra tabs or represent a test as a deployment.
@@ -19,7 +19,8 @@
  * HISTORICAL CHANGELOG: v1.12.0-COMPACT-PRACTICE-CONTROLS uses sentence-case runtime labels, consistent controls and collapses secondary custody and source detail without altering EOS commands.
  * CHANGELOG: v1.16.0-GOVERNED-APPLICANT-RECOVERY-HANDOFF presents the source-bound applicant custody proposal, exact fingerprint and revision, and mandatory Founder approval inputs without executing recovery implicitly.
  * CHANGELOG: v1.17.0-OFFLINE-APPLICANT-RECOVERY-HANDOFF keeps the independently authorized recovery handoff visible while the managed practice runtime is failed or stopped; normal People access remains READY-gated.
- * CHANGELOG: v1.18.0-RECOVERY-FAILURE-ACCESS keeps recovery visible across failed reads, exposes bounded source errors and retry, and requires verified exact source bindings before Founder approval.
+ * CHANGELOG: v1.19.0-RECOVERY-SEMANTIC-RECEIPT separates completed receipt from approval form and protects explicit semantic foreground and text-fill against inherited HQ theme overrides.
+ * HISTORICAL CHANGELOG: v1.18.0-RECOVERY-FAILURE-ACCESS keeps recovery visible across failed reads, exposes bounded source errors and retry, and requires verified exact source bindings before Founder approval.
  * HISTORICAL CHANGELOG: v1.11.0-FOCUSED-SOURCE-READS reads only the selected verification or practice area on entry, while active job and session reconciliation continues independently of visible area.
  * HISTORICAL CHANGELOG: v1.10.0-PUBLIC-GIT-OBSERVATION adds explicit authenticated Git checkout and public exact-head CI observation, with independent local and remote states.
  * HISTORICAL CHANGELOG: v1.9.0-FOCUSED-PRACTICE-AREAS separates visible verification and practice surfaces without unmounting an active test session or losing its role state.
@@ -521,6 +522,9 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="FAILED"],[data-engineering-result-state="UNAVAILABLE"],[data-engineering-result-state="SOURCE_UNVERIFIED"]) {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="STARTING"],[data-engineering-result-state="RUNNING"],[data-engineering-result-state="STOPPING"]) {color:#173f75 !important;-webkit-text-fill-color:#173f75 !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] strong:is([data-engineering-result-state="STOPPED"],[data-engineering-result-state="EXPIRING"],[data-engineering-result-state="SOURCE_CHANGED"]) {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] [data-testid="applicant-custody-recovery"] [data-recovery-tone="success"] {color:#166534 !important;-webkit-text-fill-color:#166534 !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] [data-testid="applicant-custody-recovery"] [data-recovery-tone="attention"] {color:#854d0e !important;-webkit-text-fill-color:#854d0e !important;}
+        [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] [data-testid="applicant-custody-recovery"] [data-recovery-tone="danger"] {color:#991b1b !important;-webkit-text-fill-color:#991b1b !important;}
         [data-hq-engineering-desk="true"] [data-engineering-hr-native="true"] p[role="alert"] {color:#94321d !important;-webkit-text-fill-color:#94321d !important;}
       `}</style>
       {allComponents&&<div hidden={area==='practice'} style={{display:area==='practice'?'none':'grid',gap:10}}>
@@ -588,18 +592,19 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
         {Number.isInteger(practice.exit_code)?' · Exit '+practice.exit_code:''}</p>
       {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
       {(practiceProfile==='restored'&&['READY','FAILED','STOPPED'].includes(practice.status))&&<section aria-label="Applicant custody recovery" data-testid="applicant-custody-recovery"
-        style={{display:'grid',gap:7,padding:9,border:'1px solid #d9c38a',borderRadius:7,background:'#fffaf0'}}>
+        style={{display:'grid',gap:7,padding:9,border:'1px solid #cbd5e1',borderRadius:7,background:'#fff'}}>
         <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap',alignItems:'baseline'}}>
           <h3 style={{fontSize:14,margin:0,color:'#173c70'}}>Applicant custody recovery</h3>
           <strong data-recovery-read-state={recoveryReadState}
-            style={{color:recoveryReadState==='error'?'#991b1b':recoveryReadState==='verified'&&recovery?.status==='ORIGINAL_CUSTODY_VERIFIED'?'#166534':'#9a3412',WebkitTextFillColor:recoveryReadState==='error'?'#991b1b':recoveryReadState==='verified'&&recovery?.status==='ORIGINAL_CUSTODY_VERIFIED'?'#166534':'#9a3412'}}>
+            data-recovery-tone={recoveryReadState==='error'?'danger':recoveryReadState==='verified'&&['ORIGINAL_CUSTODY_VERIFIED','SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED'].includes(recovery?.status)?'success':'attention'}
+            style={{color:recoveryReadState==='error'?'#991b1b':recoveryReadState==='verified'&&['ORIGINAL_CUSTODY_VERIFIED','SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED'].includes(recovery?.status)?'#166534':'#854d0e'}}>
             {recoveryReadState==='loading'?'Reading recovery source…':recoveryReadState==='error'?'Recovery source unavailable':recoveryReadState!=='verified'?'Recovery proposal not verified':recovery?.status==='ORIGINAL_CUSTODY_UNAVAILABLE'?'Original custody unavailable':recovery?.status==='ORIGINAL_CUSTODY_VERIFIED'?'Original custody verified':recovery?.status==='SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED'?'Synthetic replacement verified':'Recovery status requires review'}
           </strong>
         </div>
         {recoveryReadState==='loading'&&<p role="status" style={neutral}>Reading the owner-authorized restored source and candidate binding…</p>}
         {recoveryReadState==='error'&&<div role="alert" data-testid="applicant-recovery-error" style={{display:'grid',gap:5}}>
-          <strong style={{...neutral,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>EOS code: {recoveryFailureCode}</strong>
-          <p style={{...neutral,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>{recoveryMessage}</p>
+          <strong data-recovery-tone="danger" style={{...neutral,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>EOS code: {recoveryFailureCode}</strong>
+          <p data-recovery-tone="danger" style={{...neutral,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>{recoveryMessage}</p>
         </div>}
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
           <button type="button" data-engineering-hr-action="true" data-testid="refresh-applicant-recovery"
@@ -607,8 +612,8 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
             {recoveryReadState==='loading'?'Reading proposal…':'Refresh recovery proposal'}
           </button>
         </div>
-        {practice.status!=='READY'&&<p style={{...neutral,color:'#9a3412',WebkitTextFillColor:'#9a3412'}}>Runtime is {PRACTICE_LABELS[practice.status]||'not ready'}; only this separately authorized recovery path is available. Normal HR operations remain unavailable.</p>}
-        {recovery?.original&&recoveryReadState==='verified'&&<>
+        {practice.status!=='READY'&&<p data-recovery-tone="attention" style={{...neutral,color:'#9a3412',WebkitTextFillColor:'#9a3412'}}>Runtime is {PRACTICE_LABELS[practice.status]||'not ready'}; only this separately authorized recovery path is available. Normal HR operations remain unavailable.</p>}
+        {recovery?.original&&recoveryReadState==='verified'&&recovery.status==='ORIGINAL_CUSTODY_UNAVAILABLE'&&<>
           <p style={neutral}>Candidate <strong>{recovery.original.candidate_id}</strong> · stage {recovery.original.candidate_stage} · revision {recovery.original.candidate_revision}</p>
           <p style={neutral}>The original encrypted profile remains preserved. It was not decrypted and will never be represented as recovered.</p>
           <p style={{...neutral,overflowWrap:'anywhere'}}>Custody fingerprint: <code>{recovery.original.ciphertext_sha3_512}</code></p>
@@ -648,11 +653,12 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
           </div>
         </>}
         {recovery?.status==='SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED'&&recoveryReadState==='verified'&&<>
-          <p style={{...neutral,color:'#166534',WebkitTextFillColor:'#166534'}}>New encrypted synthetic profile and candidate rebind verified. The original profile ciphertext remains unchanged.</p>
-          <p style={neutral}>Replacement profile: <code>{recovery.replacement_profile_reference||recovery.proof_profile_reference}</code> · candidate revision {recovery.candidate_revision_after}</p>
-          {recovery.interview_reconciliation_required&&<p style={{...neutral,color:'#9a3412',WebkitTextFillColor:'#9a3412'}}>Interview reconciliation is required through the interview lifecycle authority before enrollment continues.</p>}
+          <p data-recovery-tone="success" style={{...neutral,color:'#166534',WebkitTextFillColor:'#166534',fontWeight:700}}>New encrypted synthetic profile and candidate rebind verified. The original profile ciphertext remains unchanged.</p>
+          <p style={neutral}>Candidate <strong>{recovery.candidate_id||recovery.original?.candidate_id}</strong> · current revision <strong>{recovery.candidate_revision_after}</strong></p>
+          <details><summary style={{...neutral,cursor:'pointer'}}>Recovery evidence</summary><p style={{...neutral,overflowWrap:'anywhere'}}>Replacement profile: <code>{recovery.replacement_profile_reference||recovery.proof_profile_reference}</code></p><p style={{...neutral,overflowWrap:'anywhere'}}>Original custody fingerprint: <code>{recovery.original?.ciphertext_sha3_512}</code></p></details>
+          {recovery.interview_reconciliation_required&&<p data-recovery-tone="attention" style={{...neutral,color:'#9a3412',WebkitTextFillColor:'#9a3412'}}>Interview reconciliation is required through the interview lifecycle authority before enrollment continues.</p>}
         </>}
-        {recoveryMessage&&recoveryReadState!=='error'&&<p role="status" style={{...neutral,color:recoveryMessage.includes('verified')?'#166534':'#9a3412',WebkitTextFillColor:recoveryMessage.includes('verified')?'#166534':'#9a3412'}}>{recoveryMessage}</p>}
+        {recoveryMessage&&recoveryReadState!=='error'&&recovery?.status!=='SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED'&&<p role="status" data-recovery-tone="danger" style={{...neutral,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>{recoveryMessage}</p>}
       </section>}
       {practice.status==='READY'&&practice.origin&&
         <div aria-label="Isolated real HR practice application" style={{display:'grid',gap:7}}>
@@ -704,7 +710,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.18.0-RECOVERY-FAILURE-ACCESS
+ * VERSION: v1.19.0-RECOVERY-SEMANTIC-RECEIPT
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Local synthetic test company only.
  * FAIL-CLOSED POSTURE: Unverified state cannot open the HR workspace.

@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY Founder HQ Operated HR Practice Company Acceptance
- * VERSION: v1.12.0-RECOVERY-FAILURE-ACCESS-CERT
+ * VERSION: v1.13.0-RECOVERY-SEMANTIC-RECEIPT-CERT
  * AUTHORITY: UI test doubles only; EOS enforces current Founder IAM.
  * EPITOME: Founder operates a separate-origin real HR application within HQ;
  * source tests remain independent and cannot represent production admission.
@@ -12,7 +12,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  * CERTIFICATION / UPDATE DATE: 2026-12-16
  * CHANGELOG: v1.11.0-CANONICAL-CLIENT-ROUTES aligns test transport doubles with the axios `/api` base URL so Engineering local-test paths cannot regress to `/api/api`.
- * CHANGELOG: v1.12.0-RECOVERY-FAILURE-ACCESS-CERT verifies persistent recovery visibility, bounded failure and retry, exact-source approval gating and explicit Founder decision submission.
+ * CHANGELOG: v1.13.0-RECOVERY-SEMANTIC-RECEIPT-CERT verifies success/attention tones and removal of obsolete approval form.
+ * HISTORICAL CHANGELOG: v1.12.0-RECOVERY-FAILURE-ACCESS-CERT verifies persistent recovery visibility, bounded failure and retry, exact-source approval gating and explicit Founder decision submission.
  * HISTORICAL CHANGELOG: v1.10.0-MANUAL-REFRESH-READBACK-CERT verifies pending, validated readback, failure and independence from practice readiness for both refresh controls.
  * HISTORICAL CHANGELOG: v1.9.1-SOURCE-DIRTY-RECOVERY-CERT verifies exact source-integrity recovery guidance and no false active-session claim.
  * HISTORICAL CHANGELOG: v1.9.0-COMPACT-PRACTICE-UI-CERT verifies sentence-case runtime labels, equal minimum control heights, restored default and collapsed secondary evidence while retaining independent EOS denial and lifecycle assertions.
@@ -109,7 +110,13 @@ describe('Founder HQ HR practice company',()=>{
       decision:'APPROVE',expected_candidate_revision:3,expected_custody_fingerprint:'f'.repeat(128),
       reason:'Authorized isolated practice recovery.',
     })));
-    expect(await screen.findByText(/New encrypted synthetic profile and candidate rebind verified/)).toBeVisible();
+    const receipt=await screen.findByText(/New encrypted synthetic profile and candidate rebind verified/);
+    expect(receipt).toBeVisible();
+    expect(receipt).toHaveAttribute('data-recovery-tone','success');
+    expect(screen.getByText('Synthetic replacement verified')).toHaveAttribute('data-recovery-tone','success');
+    expect(screen.getByText(/Interview reconciliation is required/)).toHaveAttribute('data-recovery-tone','attention');
+    expect(screen.queryByTestId('approve-applicant-custody-recovery')).toBeNull();
+    expect(screen.queryByLabelText('Synthetic given name *')).toBeNull();
   });
 
   it('never enables approval for an unverified or cross-database proposal',async()=>{
@@ -386,7 +393,7 @@ describe('Founder HQ HR practice company',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHrEngineeringTests.test.jsx
- * VERSION: v1.12.0-RECOVERY-FAILURE-ACCESS-CERT
+ * VERSION: v1.13.0-RECOVERY-SEMANTIC-RECEIPT-CERT
  * AUTHORITY BOUNDARY: Mocked client, no execution authority.
  * TENANT POSTURE: Isolated synthetic actors only.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
