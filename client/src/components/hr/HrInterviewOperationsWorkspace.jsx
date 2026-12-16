@@ -1,8 +1,9 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.57.0-RECONCILIATION-READBACK-DIAGNOSTICS
- * CHANGELOG: v1.57.0-RECONCILIATION-READBACK-DIAGNOSTICS records exact post-acknowledgement readback mismatch fields, preserves HTTP/EOS failure codes, and distinguishes verified persistence followed by list-refresh failure from an unverified interview readback; all post-ack failures prohibit duplicate submission.
+ * VERSION: v1.58.0-RECONCILIATION-BLOCKER-DETAILS
+ * CHANGELOG: v1.58.0-RECONCILIATION-BLOCKER-DETAILS automatically retrieves read-only EOS evidence diagnostics after a downstream-evidence conflict, displays exact blocker categories and source revisions, and disables repeat reconciliation while evidence remains.
+ * CHANGELOG: v1.58.0-RECONCILIATION-BLOCKER-DETAILS records exact post-acknowledgement readback mismatch fields, preserves HTTP/EOS failure codes, and distinguishes verified persistence followed by list-refresh failure from an unverified interview readback; all post-ack failures prohibit duplicate submission.
  * CHANGELOG: v1.56.0-RECONCILIATION-ACK-READBACK-DISTINCTION distinguishes rejected commands from accepted commands whose persisted readback failed, prevents unsafe duplicate retries, and surfaces bounded EOS rejection codes with actionable authority and source-state guidance.
  * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT renders EOS reconciliation blockers as an unmistakable amber alert callout with explicit blocked heading and accessible alert semantics; success readback receives a separate positive status treatment.
  * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT places current artifact history before the header's first historical entry so repository integrity reads the active version from the canonical changelog window.
@@ -332,6 +333,7 @@ export default function HrInterviewOperationsWorkspace({
   const [reconciliationReason, setReconciliationReason] = useState('');
   const [reconciliationMessage, setReconciliationMessage] = useState('');
   const [reconciliationError, setReconciliationError] = useState(false);
+  const [reconciliationDiagnostics, setReconciliationDiagnostics] = useState(null);
   const reconciliationKey = useRef(null);
   const [editMode, setEditMode] = useState(false);
   const [editingDraft, setEditingDraft] = useState(false);
@@ -348,7 +350,7 @@ export default function HrInterviewOperationsWorkspace({
     setRecords([]);
     setPlans([]);
     setMessage('');setCommandError(false);
-    setReconciliationReason('');setReconciliationMessage('');setReconciliationError(false);
+    setReconciliationReason('');setReconciliationMessage('');setReconciliationError(false);setReconciliationDiagnostics(null);
     reconciliationKey.current = null;
     setStatus(allowed ? 'PENDING' : 'BLOCKED');
     setActiveId('');
@@ -611,7 +613,7 @@ export default function HrInterviewOperationsWorkspace({
 
 
   const reconcileCandidateSource = async record => {
-    if (busy || !allowed || candidate.revision !== 4
+    if (busy || reconciliationDiagnostics?.downstream_evidence_exists || !allowed || candidate.revision !== 4
         || record.candidate_revision !== 3 || record.status !== 'SCHEDULED'
         || !reconciliationReason.trim() || reconciliationReason.trim().length < 12) {
       setReconciliationError(true);
@@ -622,6 +624,7 @@ export default function HrInterviewOperationsWorkspace({
     setBusy(true);
     setReconciliationError(false);
     setReconciliationMessage('');
+    setReconciliationDiagnostics(null);
     let commandAccepted = false;
     let readbackVerified = false;
     try {
@@ -683,7 +686,24 @@ export default function HrInterviewOperationsWorkspace({
           INTERVIEW_RECONCILIATION_REASON_TOO_SHORT: 'Enter a reconciliation reason of at least 12 characters.',
         };
         setReconciliationError(true);
-        if (commandAccepted && readbackVerified) {
+        if (!commandAccepted && code === 'INTERVIEW_RECONCILIATION_DOWNSTREAM_EVIDENCE_EXISTS') {
+          try {
+            const diagnostics = await hrService.getHiringInterviewReconciliationDiagnostics(
+              candidateId, record.interview_id, tenantId,
+            );
+            if (generation !== fence.current) return;
+            setReconciliationDiagnostics(diagnostics);
+            const blockers = diagnostics.blockers.map(item =>
+              `${item.source}: ${item.count} record(s)`,
+            ).join('; ');
+            setReconciliationMessage(blockers
+              ? `EOS preserved this interview and blocked automatic rebinding because it found: ${blockers}. Existing evidence must be reviewed through its governed workflow.`
+              : 'EOS rejected automatic rebinding. The read-only diagnostic found no current blocker records; refresh the interview source and investigate the conflicting transaction.');
+          } catch {
+            if (generation !== fence.current) return;
+            setReconciliationMessage('EOS blocked automatic rebinding because downstream evidence exists, but its read-only evidence detail could not be loaded. The interview and evidence remain unchanged; do not retry.');
+          }
+        } else if (commandAccepted && readbackVerified) {
           setReconciliationMessage('EOS persisted the reconciliation and the exact interview readback passed. The interview list refresh then failed; do not resubmit the command. Refresh the interview list and confirm the current revision and audit event.');
         } else if (commandAccepted) {
           const responseStatus = Number.isInteger(error?.response?.status) ? ` HTTP ${error.response.status}` : '';
@@ -1474,7 +1494,7 @@ export default function HrInterviewOperationsWorkspace({
               </label>
               <button type="button" className="wilsyInterviewReconcileAction"
                 style={{...button,justifySelf:'start',background:'#174078',color:'#fff',WebkitTextFillColor:'#fff'}}
-                disabled={busy||reconciliationReason.trim().length<12}
+                disabled={busy||reconciliationDiagnostics?.downstream_evidence_exists||reconciliationReason.trim().length<12}
                 onClick={()=>void reconcileCandidateSource(record)}>
                 {busy?'Reconciling…':'Reconcile interview with current candidate'}
               </button>
@@ -1484,17 +1504,22 @@ export default function HrInterviewOperationsWorkspace({
             {reconciliationMessage && (reconciliationError ?
               <div role="alert" aria-live="assertive" data-wilsy-reconciliation-outcome="blocked"
                 style={{display:'flex',alignItems:'flex-start',gap:9,marginTop:2,padding:'11px 13px',
-                  border:'1px solid #d97706',borderLeft:'4px solid #b45309',borderRadius:8,
-                  background:'#fff7ed',color:'#7c2d12',WebkitTextFillColor:'#7c2d12',
+                  border:'1px solid var(--wilsy-status-danger-text)',borderLeft:'4px solid var(--wilsy-status-danger-text)',borderRadius:8,
+                  background:'var(--wilsy-surface-danger-subtle, #fff1f2)',color:'var(--wilsy-status-danger-text)',WebkitTextFillColor:'var(--wilsy-status-danger-text)',
                   fontSize:13,lineHeight:1.5,fontWeight:650}}>
                 <span aria-hidden="true" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',
                   flex:'0 0 20px',width:20,height:20,borderRadius:'50%',background:'#9a3412',
                   color:'#ffffff',WebkitTextFillColor:'#ffffff',fontWeight:800,fontSize:13}}>!</span>
                 <span style={{display:'grid',gap:2,minWidth:0}}>
-                  <strong style={{fontSize:13,color:'#7c2d12',WebkitTextFillColor:'#7c2d12'}}>
+                  <strong style={{fontSize:13,color:'var(--wilsy-status-danger-text)',WebkitTextFillColor:'var(--wilsy-status-danger-text)'}}>
                     Automatic reconciliation blocked
                   </strong>
                   <span style={{fontWeight:600}}>{reconciliationMessage}</span>
+                  {reconciliationDiagnostics && <span style={{display:'grid',gap:3,marginTop:4}}>
+                    <span>Candidate: {reconciliationDiagnostics.candidate_stage}, revision {reconciliationDiagnostics.candidate_revision}.</span>
+                    <span>Interview: revision {reconciliationDiagnostics.interview_revision}, bound to candidate revision {reconciliationDiagnostics.interview_candidate_revision}.</span>
+                    {reconciliationDiagnostics.blockers.map(item=><span key={item.source}>• {item.source}: {item.count} record(s){item.candidate_revision ? `, candidate revision ${item.candidate_revision}` : ''}{item.interview_revision ? `, interview revision ${item.interview_revision}` : ''}{item.status ? ` · ${item.status}` : ''}</span>)}
+                  </span>}
                 </span>
               </div> :
               <p role="status" data-wilsy-reconciliation-outcome="success"
@@ -1673,7 +1698,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.57.0-RECONCILIATION-READBACK-DIAGNOSTICS
+ * VERSION: v1.58.0-RECONCILIATION-BLOCKER-DETAILS
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
