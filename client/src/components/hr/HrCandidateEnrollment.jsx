@@ -119,10 +119,10 @@ export default function HrCandidateEnrollment({tenantId,candidateId,initial,onCh
     `}</style>
     {row&&<>
       {stale
-        ? <strong style={paint('#92400e')}>Previous candidate enrollment is stale</strong>
+        ? <strong style={paint('var(--wilsy-status-attention-text)')}>Previous candidate enrollment is stale</strong>
         : <span style={paint(failed?'#991b1b':'#854d0e')}>{actor} · {next}</span>}
       {row.receipt&&<details>
-        <summary style={paint(stale?'#92400e':failed?'#991b1b':'#166534')}>{stale
+        <summary style={paint(stale?'var(--wilsy-status-attention-text)':failed?'var(--wilsy-status-danger-text)':'var(--wilsy-status-success-text)')}>{stale
           ? 'Previous enrollment · stale identity'
           : {{PROPOSE:'Proposal recorded',APPROVE:'Enrollment approved',
               RENEW:'Enrollment renewed',REJECT:'Enrollment rejected',REVOKE:'Enrollment revoked'}[row.receipt.action]}

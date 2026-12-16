@@ -1394,12 +1394,15 @@ export default function HrInterviewOperationsWorkspace({
 
           {candidateSourceMismatch && <section data-testid="interview-candidate-source-reconciliation"
             role="region" aria-label="Reconcile interview with current candidate"
-            style={{marginTop:10,display:'grid',gap:9,padding:'12px 14px',
-              border:'1px solid #d6a34b',borderRadius:9,background:'#fffbeb'}}>
-            <strong style={{fontSize:14,color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+            style={{marginTop:10,display:'grid',gap:6,padding:0,border:0,
+              borderRadius:0,background:'transparent'}}>
+            <strong style={{fontSize:14,color:'var(--wilsy-status-attention-text)',
+              WebkitTextFillColor:'var(--wilsy-status-attention-text)'}}>
               Candidate source revision requires reconciliation
             </strong>
-            <p style={{margin:0,fontSize:13,lineHeight:1.45,color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+            <p style={{margin:0,fontSize:13,lineHeight:1.45,
+              color:'var(--wilsy-status-neutral-text)',
+              WebkitTextFillColor:'var(--wilsy-status-neutral-text)'}}>
               This interview references candidate revision {record.candidate_revision}; the current candidate is revision {candidate.revision}.
               The appointment is preserved. Interview actions and invitation processing remain blocked until EOS verifies the approved recovery audit and records the new source binding.
             </p>
@@ -1417,13 +1420,13 @@ export default function HrInterviewOperationsWorkspace({
                 onClick={()=>void reconcileCandidateSource(record)}>
                 {busy?'Reconciling…':'Reconcile interview with current candidate'}
               </button>
-            </> : <p role="status" style={{margin:0,fontSize:12,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>
+            </> : <p role="status" style={{margin:0,fontSize:12,color:'var(--wilsy-status-danger-text)',WebkitTextFillColor:'var(--wilsy-status-danger-text)'}}>
               This source mismatch is outside the verified revision 3 → 4 recovery path. Do not reschedule or continue the interview.
             </p>}
             {reconciliationMessage && <p role={reconciliationError?'alert':'status'}
               style={{margin:0,fontSize:12,lineHeight:1.45,fontWeight:650,
-                color:reconciliationError?'#991b1b':'#166534',
-                WebkitTextFillColor:reconciliationError?'#991b1b':'#166534'}}>
+                color:reconciliationError?'var(--wilsy-status-danger-text)':'var(--wilsy-status-success-text)',
+                WebkitTextFillColor:reconciliationError?'var(--wilsy-status-danger-text)':'var(--wilsy-status-success-text)'}}>
               {reconciliationMessage}
             </p>}
           </section>}
