@@ -39,7 +39,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.4.0-HR19-FROZEN-ROUND-ASSESSMENT-BASIS"
+VERSION = "v1.5.0-CANDIDATE-SOURCE-RECONCILIATION"
 COLLECTION = "wilsy_hr_interview_sessions"
 EVENT_COLLECTION = "wilsy_hr_interview_session_events"
 SCHEMA = "wilsy.hr.interview_session.v1"
@@ -229,17 +229,21 @@ class InterviewSessionRegistry:
         key: str, digest: str, action: str, actor: str,
         snapshot: dict[str, object], tx: object,
         reason_code: str | None = None,
+        source_evidence: Mapping[str, object] | None = None,
     ) -> dict[str, object]:
         """Atomically append a source-owned immutable command event."""
         receipt = dict(snapshot)
-        self._events.insert_one({
+        event = {
             "tenant_id": tenant, "interview_id": interview_id,
             "revision": revision, "idempotency_key": key,
             "command_fingerprint": digest, "action": action,
             "actor_principal_id": actor, "reason_code": reason_code,
             "receipt": receipt,
             "at": datetime.now(timezone.utc), "schema": SCHEMA,
-        }, session=tx)
+        }
+        if source_evidence is not None:
+            event["source_evidence"] = dict(source_evidence)
+        self._events.insert_one(event, session=tx)
         return receipt
 
     def create(
@@ -391,6 +395,113 @@ class InterviewSessionRegistry:
         except PyMongoError as error:
             raise InterviewSessionError("INTERVIEW_SESSION_WRITE_UNAVAILABLE") from error
 
+
+    def reconcile_candidate_source(
+        self, *, tenant_id: str, interview_id: str, candidate_id: str,
+        requisition_id: str, expected_interview_revision: int,
+        expected_candidate_revision: int, new_candidate_revision: int,
+        actor_principal_id: str, reason: str, idempotency_key: str,
+        recovery_audit_idempotency_key: str, recovery_audit_fingerprint: str,
+        session: object,
+    ) -> dict[str, object]:
+        """CAS-rebind one scheduled interview to an audited newer candidate source.
+
+        The authenticated router verifies recovery audit, candidate/requisition,
+        approved plan, current panel and absence of downstream decisions. This
+        registry changes only the candidate revision and interview revision.
+        Booking, panel and assessment-plan data remain byte-for-byte unchanged.
+        """
+        tx = _session(session)
+        tenant = _scope(tenant_id, "INTERVIEW_TENANT_REQUIRED")
+        identifier = _scope(interview_id, "INTERVIEW_SESSION_ID_REQUIRED")
+        candidate = _scope(candidate_id, "INTERVIEW_CANDIDATE_REQUIRED")
+        requisition = _scope(requisition_id, "INTERVIEW_REQUISITION_REQUIRED")
+        actor = _scope(actor_principal_id, "INTERVIEW_ACTOR_REQUIRED")
+        key = _scope(idempotency_key, "INTERVIEW_IDEMPOTENCY_REQUIRED", 160)
+        audit_key = _scope(recovery_audit_idempotency_key, "INTERVIEW_RECOVERY_AUDIT_REFERENCE_REQUIRED", 160)
+        reason_value = _scope(reason, "INTERVIEW_RECONCILIATION_REASON_REQUIRED", 1000)
+        if len(reason_value) < 12:
+            raise InterviewSessionError("INTERVIEW_RECONCILIATION_REASON_TOO_SHORT")
+        if _ID.fullmatch(identifier) is None:
+            raise InterviewSessionError("INTERVIEW_SESSION_ID_INVALID")
+        if (type(expected_interview_revision) is not int or expected_interview_revision < 1
+            or type(expected_candidate_revision) is not int or expected_candidate_revision < 1
+            or type(new_candidate_revision) is not int
+            or new_candidate_revision != expected_candidate_revision + 1):
+            raise InterviewSessionError("INTERVIEW_RECONCILIATION_REVISION_INVALID")
+        if (not isinstance(recovery_audit_fingerprint, str)
+            or re.fullmatch(r"[0-9a-f]{128}", recovery_audit_fingerprint) is None):
+            raise InterviewSessionError("INTERVIEW_RECOVERY_AUDIT_FINGERPRINT_INVALID")
+        semantic = {
+            "action": "CANDIDATE_SOURCE_RECONCILED",
+            "tenant_id": tenant, "interview_id": identifier,
+            "candidate_id": candidate, "requisition_id": requisition,
+            "expected_interview_revision": expected_interview_revision,
+            "expected_candidate_revision": expected_candidate_revision,
+            "new_candidate_revision": new_candidate_revision,
+            "actor": actor, "reason": reason_value,
+            "recovery_audit_idempotency_key": audit_key,
+            "recovery_audit_fingerprint": recovery_audit_fingerprint,
+        }
+        digest = _fingerprint(semantic)
+        try:
+            replay = self._replay(tenant, key, digest, tx)
+            if replay is not None:
+                return replay
+            current = self._records.find_one({
+                "tenant_id": tenant, "interview_id": identifier,
+            }, session=tx)
+            if current is None:
+                raise InterviewSessionNotFound("INTERVIEW_SESSION_NOT_FOUND")
+            if (current.get("candidate_id") != candidate
+                or current.get("requisition_id") != requisition):
+                raise InterviewSessionConflict("INTERVIEW_RECONCILIATION_SCOPE_MISMATCH")
+            if current.get("revision") != expected_interview_revision:
+                raise InterviewSessionConflict("INTERVIEW_SESSION_STALE_REVISION")
+            if current.get("candidate_revision") != expected_candidate_revision:
+                raise InterviewSessionConflict("INTERVIEW_CANDIDATE_SOURCE_NOT_STALE")
+            if current.get("status") != "SCHEDULED":
+                raise InterviewSessionConflict("INTERVIEW_RECONCILIATION_SCHEDULED_SESSION_REQUIRED")
+            now = datetime.now(timezone.utc)
+            now = now.replace(microsecond=(now.microsecond // 1000) * 1000)
+            changes: dict[str, object] = {
+                "candidate_revision": new_candidate_revision,
+                "revision": expected_interview_revision + 1,
+                "updated_at": now,
+            }
+            result = self._records.update_one({
+                "tenant_id": tenant, "interview_id": identifier,
+                "candidate_id": candidate, "requisition_id": requisition,
+                "revision": expected_interview_revision,
+                "candidate_revision": expected_candidate_revision,
+                "status": "SCHEDULED",
+            }, {"$set": changes}, session=tx)
+            if result.matched_count != 1:
+                raise InterviewSessionConflict("INTERVIEW_RECONCILIATION_CONCURRENT_CHANGE")
+            updated = dict(current)
+            updated.update(changes)
+            return self._event(
+                tenant=tenant, interview_id=identifier,
+                revision=expected_interview_revision + 1, key=key,
+                digest=digest, action="CANDIDATE_SOURCE_RECONCILED",
+                actor=actor, snapshot=self._public(updated), tx=tx,
+                reason_code=reason_value,
+                source_evidence={
+                    "kind": "APPROVED_APPLICANT_PROFILE_RECOVERY",
+                    "candidate_id": candidate, "requisition_id": requisition,
+                    "from_candidate_revision": expected_candidate_revision,
+                    "to_candidate_revision": new_candidate_revision,
+                    "recovery_audit_idempotency_key": audit_key,
+                    "recovery_audit_fingerprint": recovery_audit_fingerprint,
+                },
+            )
+        except InterviewSessionError:
+            raise
+        except DuplicateKeyError as error:
+            raise InterviewSessionConflict("INTERVIEW_RECONCILIATION_EVENT_CONFLICT") from error
+        except PyMongoError as error:
+            raise InterviewSessionError("INTERVIEW_RECONCILIATION_WRITE_UNAVAILABLE") from error
+
     @staticmethod
     def _public(record: Mapping[str, object]) -> dict[str, object]:
         """Project exact fields; reject malformed persisted source rows."""
@@ -465,7 +576,7 @@ class InterviewSessionRegistry:
 # =============================================================================
 # WILSY OS SOVEREIGN ARTIFACT SEAL
 # ARTIFACT: tools/eos/saas/hr/interview_session_registry.py
-# VERSION: v1.7.0-PANEL-DRAFT-NOT-SCHEDULE
+# VERSION: v1.5.0-CANDIDATE-SOURCE-RECONCILIATION
 # AUTHORITY BOUNDARY: Caller-owned authenticated panel and candidate currentness.
 # TENANT POSTURE: Exact-tenant transaction reads, CAS, events and replay.
 # FAIL-CLOSED POSTURE: No invented confirmation, delivery, hiring or test success.

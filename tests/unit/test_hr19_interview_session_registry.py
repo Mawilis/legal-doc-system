@@ -310,6 +310,66 @@ def test_invalid_booking_fails_closed(bad):
     assert not rows.rows and not events.rows
 
 
+
+
+def test_audited_candidate_source_reconciliation_preserves_booking_and_replays_exactly():
+    """Rebind revision 3→4 with interview CAS and an immutable audit reference."""
+    registry, rows, events, tx = fixture()
+    draft = create(registry, tx)
+    scheduled = registry.transition(
+        tenant_id="tenant-A", interview_id=draft["interview_id"],
+        expected_revision=1, target_status="SCHEDULED",
+        actor_principal_id="reviewer-A", reason_code="approved-slot",
+        idempotency_key="schedule-reconcile-A", session=tx,
+    )
+    original_booking = deepcopy(scheduled["booking"])
+    command = {
+        "tenant_id": "tenant-A", "interview_id": scheduled["interview_id"],
+        "candidate_id": "CND-A", "requisition_id": "REQ-A",
+        "expected_interview_revision": scheduled["revision"],
+        "expected_candidate_revision": 3, "new_candidate_revision": 4,
+        "actor_principal_id": "reviewer-A",
+        "reason": "Approved applicant profile recovery requires the scheduled interview source to follow candidate revision four.",
+        "idempotency_key": "reconcile-candidate-A",
+        "recovery_audit_idempotency_key": "approved-recovery-A",
+        "recovery_audit_fingerprint": "a" * 128, "session": tx,
+    }
+    receipt = registry.reconcile_candidate_source(**command)
+    assert receipt["candidate_revision"] == 4
+    assert receipt["revision"] == scheduled["revision"] + 1
+    assert receipt["status"] == "SCHEDULED"
+    assert receipt["booking"] == original_booking
+    event = events.rows[-1]
+    assert event["action"] == "CANDIDATE_SOURCE_RECONCILED"
+    assert event["reason_code"] == command["reason"]
+    assert event["source_evidence"]["from_candidate_revision"] == 3
+    assert event["source_evidence"]["to_candidate_revision"] == 4
+    assert event["source_evidence"]["recovery_audit_idempotency_key"] == "approved-recovery-A"
+    assert event["source_evidence"]["recovery_audit_fingerprint"] == "a" * 128
+    assert registry.reconcile_candidate_source(**command) == receipt
+    assert len(events.rows) == 3
+    assert rows.rows[0]["booking"] == original_booking
+
+
+def test_candidate_source_reconciliation_rejects_non_scheduled_session():
+    """A draft cannot be rebound by the scheduled-interview recovery command."""
+    registry, rows, events, tx = fixture()
+    draft = create(registry, tx)
+    with pytest.raises(InterviewSessionConflict, match="RECONCILIATION_SCHEDULED_SESSION_REQUIRED"):
+        registry.reconcile_candidate_source(
+            tenant_id="tenant-A", interview_id=draft["interview_id"],
+            candidate_id="CND-A", requisition_id="REQ-A",
+            expected_interview_revision=1, expected_candidate_revision=3,
+            new_candidate_revision=4, actor_principal_id="reviewer-A",
+            reason="A sufficiently detailed reason for the attempted reconciliation.",
+            idempotency_key="reconcile-unscheduled-A",
+            recovery_audit_idempotency_key="approved-recovery-A",
+            recovery_audit_fingerprint="b" * 128, session=tx,
+        )
+    assert rows.rows[0]["candidate_revision"] == 3
+    assert rows.rows[0]["revision"] == 1
+    assert len(events.rows) == 1
+
 # ARTIFACT: tests/unit/test_hr19_interview_session_registry.py
 # VERSION: v1.3.0-INCOMPLETE-PANEL-DRAFT-CERT
 # AUTHORITY BOUNDARY: Synthetic registry behavior only; HTTP IAM separate.
