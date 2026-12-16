@@ -5,8 +5,10 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.35.0-REBOUND-APPLICANT-CUSTODY-PREFLIGHT
+ * VERSION: v1.37.0-RESTORED-APPLICANT-KMS-ENVIRONMENT
  * CHANGELOG: v1.35.0-REBOUND-APPLICANT-CUSTODY-PREFLIGHT admits revision four only with matching committed recovery audit and canonical candidate fingerprint, retaining existing-key decrypt verification.
+ * CHANGELOG: v1.36.0-APPLICANT-CUSTODY-STAGE-DIAGNOSTICS reports allowlisted custody preflight stages on failure without exposing applicant plaintext, key material, credentials, or raw exceptions.
+ * CHANGELOG: v1.37.0-RESTORED-APPLICANT-KMS-ENVIRONMENT binds the existing owner-private applicant key to durable restored EOS as well as disposable evidence suites; retains all profile and custody verification.
  * HISTORICAL CHANGELOG: v1.34.0-RESTORED-APPLICANT-CUSTODY-PREFLIGHT binds restored HR to its owner-private database key and verifies canonical protected-profile decryption before publishing READY; missing or mismatched custody fails closed without replacement keys or profile writes.
  * HISTORICAL CHANGELOG: v1.33.0-INTERVIEW-ENROLLMENT-CERT limits synthetic identity provider fixtures to the disposable interview suite.
  * AUTHORITY: Test process lifecycle only.
@@ -775,7 +777,7 @@ try {
   const eosEnvironment = {...environment};
   const eosApp = interviewApprovalSuite ? 'candidate_activation_cert:app' : 'tools.eos.api.server:app';
   if (interviewApprovalSuite) eosEnvironment.PYTHONPATH += ':'+join(repo,'tests/e2e');
-  if (managedEvidenceSuite) {
+if (managedEvidenceSuite || durableHr) {
     // Fresh disposable certificates own a run-scoped key. Restored HR must
     // reuse the existing owner-private database key; it never creates or
     // rotates a key for ciphertext that already exists in Mongo.
@@ -803,41 +805,59 @@ try {
   }
   if (durableHr) {
     const applicantCustodyCheck = spawnSync(python, ['-c', [
-      'import json, os',
+      'import json, os, sys',
+      'stage = "IMPORTS"',
+      'def report_failure(exc_type, exc, traceback):',
+      '  print("BROWSER_CERT_CUSTODY_PREFLIGHT=FAILED:" + stage)',
+      'sys.excepthook = report_failure',
       'from pathlib import Path',
       'from pymongo import MongoClient',
       'from tools.eos.engineering.isolated_applicant_kms import IsolatedApplicantKms',
       'from tools.eos.saas.hr.protected_applicant_profile_registry import ProtectedApplicantProfileRegistry',
+      'stage = "RESTORED_DESCRIPTOR_BINDING"',
       'state = json.loads(Path(os.environ["BROWSER_CERT_STATE"]).read_text())',
       'db_name = state.get("database_name")',
       'tenant = state.get("tenant_id")',
       'assert db_name == os.environ["BROWSER_CERT_DATABASE"] and isinstance(tenant, str) and tenant.startswith("browser-tenant-")',
+      'stage = "MONGO_CANDIDATE_READ"',
       'with MongoClient(os.environ["BROWSER_CERT_MONGO_URI"], serverSelectionTimeoutMS=5000, tz_aware=True) as client:',
       '  db = client[db_name]',
       '  candidates = list(db["wilsy_hr_candidate_applications"].find({"tenant_id": tenant, "stage": "INTERVIEW"}).limit(2))',
       '  assert len(candidates) == 1',
       '  candidate = candidates[0]',
+      '  stage = "CANONICAL_CANDIDATE_HYDRATION"',
       '  from tools.eos.saas.domain.hiring_lifecycle import CandidateApplication',
       '  canonical = CandidateApplication.from_dict({k: v for k, v in candidate.items() if k != "_id"})',
       '  assert canonical.revision in (3, 4)',
+      '  stage = "RECOVERY_AUDIT_BINDING"',
       '  if canonical.revision == 4:',
       '    audit = db["wilsy_hr_applicant_profile_recovery_events"].find_one({"tenant_id": tenant, "candidate_id": canonical.candidate_id, "decision": "APPROVE", "replacement_profile_reference": canonical.candidate_profile_reference, "result.status": "SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED", "result.candidate_revision_before": 3, "result.candidate_revision_after": canonical.revision})',
       '    assert audit is not None',
       '  ref = candidate.get("candidate_profile_reference")',
       '  assert isinstance(ref, str)',
+      '  stage = "REPLACEMENT_PROFILE_BINDING"',
       '  assert db["wilsy_hr_protected_applicant_profiles"].count_documents({"tenant_id": tenant, "profile_reference": ref, "requisition_id": candidate.get("requisition_id")}) == 1',
-      '  key = Path(os.environ["WILSY_HR_APPLICANT_KEY_FILE"]).read_bytes()',
+      '  stage = "DURABLE_KEY_ENV_BINDING"',
+      '  key_path = os.environ.get("WILSY_HR_APPLICANT_KEY_FILE")',
+      '  assert isinstance(key_path, str) and key_path',
+      '  stage = "DURABLE_KEY_READ"',
+      '  key = Path(key_path).read_bytes()',
+      '  stage = "CANONICAL_PROFILE_DECRYPTION"',
       '  registry = ProtectedApplicantProfileRegistry(db["wilsy_hr_protected_applicant_profiles"], db["wilsy_hr_protected_applicant_profile_events"], kms_client=IsolatedApplicantKms(key=key), kms_key_id="WILSY-ISOLATED-HR-APPLICANT")',
       '  with client.start_session() as session:',
       '    registry.verify_reference(tenant_id=tenant, requisition_id=candidate["requisition_id"], profile_reference=ref, session=session)',
+      'print("BROWSER_CERT_CUSTODY_PREFLIGHT=PASSED")',
     ].join('\n')], {
       cwd: repo,
       env: {...eosEnvironment, BROWSER_CERT_DATABASE:mongoDatabase, BROWSER_CERT_STATE:statePath,
         BROWSER_CERT_MONGO_URI:mongoUri, MONGODB_URI:mongoUri},
-      stdio:'ignore', timeout:10000,
+      stdio:['ignore','pipe','ignore'], timeout:10000,
     });
     if (applicantCustodyCheck.error || applicantCustodyCheck.status !== 0) {
-      throw new Error('BROWSER_CERT_MANAGED_APPLICANT_PROFILE_DECRYPTION_UNVERIFIED');
+      const stage = String(applicantCustodyCheck.stdout || '').match(/BROWSER_CERT_CUSTODY_PREFLIGHT=FAILED:([A-Z_]+)/)?.[1];
+      throw new Error(stage
+        ? 'BROWSER_CERT_MANAGED_APPLICANT_PROFILE_' + stage + '_UNVERIFIED'
+        : 'BROWSER_CERT_MANAGED_APPLICANT_PROFILE_PREFLIGHT_UNAVAILABLE');
     }
     console.info('[BROWSER-CERT-APPLICANT-CUSTODY] provider=isolated_aesgcm_v1 profile_decryption=verified');
   }
@@ -1244,7 +1264,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: run-browser-cert.mjs
-// VERSION: v1.35.0-REBOUND-APPLICANT-CUSTODY-PREFLIGHT
+// VERSION: v1.37.0-RESTORED-APPLICANT-KMS-ENVIRONMENT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
