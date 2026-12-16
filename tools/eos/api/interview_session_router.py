@@ -1032,6 +1032,13 @@ async def reconcile_interview_candidate_source(
                 booking, db=db, tenant=context.tenant_id,
                 requisition_id=current["requisition_id"], tx=tx,
             )
+            # Advance the source revision on the existing panel reservation
+            # without changing its people or time window.
+            _panel_slot_registry(db).reserve(
+                tenant_id=context.tenant_id, interview_id=interview_id,
+                booking=current["booking"],
+                revision=body.expected_interview_revision + 1, session=tx,
+            )
             # These decisions bind the old candidate revision and cannot be migrated.
             for collection_name in (
                 REVIEW_COLLECTION, SELECTION_COLLECTION, ATTENDANCE_COLLECTION,
