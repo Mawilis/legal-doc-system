@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.44.0-RECONCILIATION-READBACK-DIAGNOSTICS
- * CHANGELOG: v1.44.0-RECONCILIATION-READBACK-DIAGNOSTICS guards exact post-acknowledgement readback mismatch reporting, HTTP/EOS code retention, list-refresh failure distinction and no-duplicate-command safety.
+ * VERSION: v1.45.0-RECONCILIATION-BLOCKER-DETAILS
+ * CHANGELOG: v1.45.0-RECONCILIATION-BLOCKER-DETAILS certifies that a downstream-evidence 409 triggers the tenant-scoped read-only diagnostic, renders the exact blocker and source revisions, and disables duplicate reconciliation.
+ * CHANGELOG: v1.45.0-RECONCILIATION-BLOCKER-DETAILS guards exact post-acknowledgement readback mismatch reporting, HTTP/EOS code retention, list-refresh failure distinction and no-duplicate-command safety.
  * CHANGELOG: v1.43.0-RECONCILIATION-ACK-READBACK-DISTINCTION guards distinct handling for a rejected EOS command versus a command receipt whose persisted readback fails, including no-retry guidance and bounded EOS code display.
  * CHANGELOG: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT asserts EOS downstream-evidence blockers render as a labelled, assertive amber callout rather than unstyled ordinary status text, with success kept distinct.
  * CHANGELOG: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT locks reconciliation action foreground/background contrast for enabled, disabled and hover states plus keyboard-visible focus without changing command eligibility.
@@ -83,6 +84,7 @@ vi.mock('../../services/hrService.js',()=>({
   listHiringInterviewPanelOptions:vi.fn(),
   createHiringInterviewSession:vi.fn(),
   getHiringInterviewSession:vi.fn(),
+  getHiringInterviewReconciliationDiagnostics:vi.fn(),
   transitionHiringInterviewSession:vi.fn(),
   reconcileHiringInterviewCandidateSource:vi.fn(),
 }));
@@ -819,6 +821,50 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
   });
 
+  it('shows exact read-only EOS evidence blockers and disables repeat reconciliation after 409',async()=>{
+    const staleScheduled={
+      ...sourceRecord,status:'SCHEDULED',revision:2,candidate_revision:3,
+      booking:{
+        ...sourceRecord.booking,location_reference:'approved-location-ref',
+        starts_at:'2027-01-10T09:00:00Z',ends_at:'2027-01-10T10:00:00Z',
+      },
+    };
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[staleScheduled],total:1,limit:20,offset:0,hasMore:false,
+    });
+    service.reconcileHiringInterviewCandidateSource.mockRejectedValue({
+      response:{status:409,data:{detail:'INTERVIEW_RECONCILIATION_DOWNSTREAM_EVIDENCE_EXISTS'}},
+    });
+    service.getHiringInterviewReconciliationDiagnostics.mockResolvedValue({
+      tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
+      candidate_stage:'INTERVIEW',candidate_revision:4,
+      requisition_id:'REQ-A',interview_revision:2,interview_candidate_revision:3,
+      interview_status:'SCHEDULED',downstream_evidence_exists:true,
+      automatic_reconciliation_allowed:false,
+      blockers:[{source:'Legacy scorecards',count:1,candidate_revision:3,
+        interview_revision:2,status:'SUBMITTED'}],
+    });
+    render(<HrInterviewOperationsWorkspace tenantId={tenant}
+      principalId="manager-A" scopeKey="TENANT-A:manager-A"
+      candidate={{...candidate,revision:4}}/>);
+    const region=await screen.findByRole('region',{
+      name:'Reconcile interview with current candidate',
+    });
+    fireEvent.change(within(region).getByLabelText('Reason for reconciling this interview *'),{
+      target:{value:'Approved profile recovery requires this scheduled interview to follow candidate revision four.'},
+    });
+    fireEvent.click(within(region).getByRole('button',{
+      name:'Reconcile interview with current candidate',
+    }));
+    expect(await within(region).findByText(/Legacy scorecards: 1 record/)).toBeInTheDocument();
+    expect(within(region).getByText(/Candidate: INTERVIEW, revision 4/)).toBeInTheDocument();
+    expect(service.getHiringInterviewReconciliationDiagnostics).toHaveBeenCalledWith('CND-A',id,tenant);
+    expect(within(region).getByRole('button',{
+      name:'Reconcile interview with current candidate',
+    })).toBeDisabled();
+    expect(service.reconcileHiringInterviewCandidateSource).toHaveBeenCalledTimes(1);
+  });
+
   it('requires a reason before reconciling a scheduled revision-3 interview to current candidate revision 4',async()=>{
     const staleScheduled={
       ...sourceRecord,status:'SCHEDULED',revision:2,candidate_revision:3,
@@ -851,7 +897,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.44.0-RECONCILIATION-READBACK-DIAGNOSTICS
+ * VERSION: v1.45.0-RECONCILIATION-BLOCKER-DETAILS
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
