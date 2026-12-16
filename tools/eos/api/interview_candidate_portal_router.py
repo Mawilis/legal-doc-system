@@ -54,8 +54,11 @@ from tools.eos.saas.hr.interview_contact_consent_registry import (
     InterviewConsentConflict, COLLECTION as CONSENT_COLLECTION,
     EVENT_COLLECTION as CONSENT_EVENTS,
 )
+from tools.eos.saas.hr.candidate_enrollment_identity_attestation import (
+    candidate_subject_binding,
+)
 
-VERSION = "v1.2.0-HR19-SOURCE-DISCOVERABLE-CANDIDATE-PORTAL"
+VERSION = "v1.3.0-CURRENT-PROFILE-SUBJECT-LOCK"
 router = APIRouter(prefix="/candidate-portal/interviews", tags=["Candidate Interview Consent"])
 
 
@@ -128,7 +131,13 @@ def _candidate_identity(*, db, lifecycle, tenant: str, candidate_id: str,
     """
     if not isinstance(tenant, str) or not tenant or identity.tenant_id != tenant:
         raise HTTPException(status_code=403, detail="INTERVIEW_CANDIDATE_NOT_ADMITTED")
-    lifecycle.get_candidate(tenant_id=tenant, candidate_id=candidate_id, session=tx)
+    candidate = lifecycle.get_candidate(
+        tenant_id=tenant, candidate_id=candidate_id, session=tx,
+    )
+    current_subject = candidate_subject_binding(
+        tenant_id=tenant, candidate_id=candidate_id,
+        candidate_profile_reference=candidate.candidate_profile_reference,
+    )
     enrollment = db[CandidatePortalSessionAdmission.COLLECTION].find_one({
         "tenant_id": tenant, "candidate_id": candidate_id,
         "principal_id": identity.identity_id, "role": "CANDIDATE",
@@ -138,7 +147,8 @@ def _candidate_identity(*, db, lifecycle, tenant: str, candidate_id: str,
         raise HTTPException(status_code=403, detail="INTERVIEW_CANDIDATE_NOT_ADMITTED")
     subject = enrollment.get("subject_binding_sha3_512")
     if (not isinstance(subject, str) or len(subject) != 128
-        or any(c not in "0123456789abcdef" for c in subject)):
+        or any(c not in "0123456789abcdef" for c in subject)
+        or subject != current_subject):
         raise HTTPException(status_code=403, detail="INTERVIEW_CANDIDATE_NOT_ADMITTED")
     CandidatePortalSessionAdmission(
         db[CandidatePortalSessionAdmission.COLLECTION],
@@ -336,7 +346,7 @@ async def read_my_interview_inbox(
 
 
 # ARTIFACT: tools/eos/api/interview_candidate_portal_router.py
-# VERSION: v1.2.0-HR19-SOURCE-DISCOVERABLE-CANDIDATE-PORTAL
+# VERSION: v1.3.0-CURRENT-PROFILE-SUBJECT-LOCK
 # AUTHORITY BOUNDARY: Candidate-only identity-bound preference, no HR proxy.
 # TENANT POSTURE: Exact authenticated candidate enrollment and source custody.
 # FAIL-CLOSED POSTURE: Unenrolled sessions cannot invent contact consent.
