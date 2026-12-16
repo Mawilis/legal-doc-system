@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.43.0-RECONCILIATION-ACK-READBACK-DISTINCTION
+ * VERSION: v1.44.0-RECONCILIATION-READBACK-DIAGNOSTICS
+ * CHANGELOG: v1.44.0-RECONCILIATION-READBACK-DIAGNOSTICS guards exact post-acknowledgement readback mismatch reporting, HTTP/EOS code retention, list-refresh failure distinction and no-duplicate-command safety.
  * CHANGELOG: v1.43.0-RECONCILIATION-ACK-READBACK-DISTINCTION guards distinct handling for a rejected EOS command versus a command receipt whose persisted readback fails, including no-retry guidance and bounded EOS code display.
  * CHANGELOG: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT asserts EOS downstream-evidence blockers render as a labelled, assertive amber callout rather than unstyled ordinary status text, with success kept distinct.
  * CHANGELOG: v1.42.0-RECONCILIATION-BLOCKER-CALLOUT locks reconciliation action foreground/background contrast for enabled, disabled and hover states plus keyboard-visible focus without changing command eligibility.
@@ -237,6 +238,14 @@ describe('HR interview reconciliation action accessibility contract',()=>{
     expect(interviewSource).toContain('Do not retry or submit another command.');
     expect(interviewSource).toContain('const safeCode = typeof code');
     expect(interviewSource).toContain('INTERVIEW_RECONCILIATION_CREATOR_AUTHORITY_REQUIRED');
+    expect(interviewSource).toContain("mismatch.code = 'INTERVIEW_RECONCILIATION_READBACK_MISMATCH'");
+    expect(interviewSource).toContain("readbackMismatches.push('CANDIDATE_REVISION')");
+    expect(interviewSource).toContain("readbackMismatches.push('INTERVIEW_REVISION')");
+    expect(interviewSource).toContain("readbackMismatches.push('APPOINTMENT_OR_PANEL_OR_PLAN')");
+    expect(interviewSource).toContain('let readbackVerified = false;');
+    expect(interviewSource).toContain('commandAccepted && readbackVerified');
+    expect(interviewSource).toContain('Mismatched fields:');
+    expect(interviewSource).toContain('Read the interview and reconciliation audit before proceeding.');
   });
 });
 
@@ -842,7 +851,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.43.0-RECONCILIATION-ACK-READBACK-DISTINCTION
+ * VERSION: v1.44.0-RECONCILIATION-READBACK-DIAGNOSTICS
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
