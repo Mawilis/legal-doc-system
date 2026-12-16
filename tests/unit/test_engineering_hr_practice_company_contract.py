@@ -1,13 +1,20 @@
 """WILSY HR test business — Founder-in-HQ isolated application contract.
 
 TITLE: WILSY Engineering HR Practice Company Source Acceptance
-VERSION: v1.2.1-NO-REFERRER-HANDOFF-CERT
+VERSION: v1.3.0-APPLICANT-CUSTODY-RECOVERY-CONTRACT
 AUTHORITY: Static cross-surface contract, not business lifecycle certification.
 EPITOME: Verify actual People UI stays in Founder HQ but executes only against
     an independently authenticated and disposable HR-entitled test company.
-ABSOLUTE CANONICAL PATH: tests/unit/test_engineering_hr_practice_company_contract.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_hr_practice_company_contract.py
+COLLABORATION / OWNERSHIP: EOS Engineering verification and managed HR launcher.
+SECURITY / PRIVACY POSTURE: Synthetic contexts and mocked subprocesses only; no credentials or applicant plaintext.
+TENANT BOUNDARY: No real tenant or cross-tenant operation.
+AUTHORITY BOUNDARY: Tests grant no execution authority.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 CERTIFICATION / UPDATE DATE: 2026-12-14
 CHANGELOG: v1.2.1-NO-REFERRER-HANDOFF-CERT checks the exact-origin readiness protocol against the actual no-referrer iframe contract.
+CHANGELOG: v1.3.0-APPLICANT-CUSTODY-RECOVERY-CONTRACT protects the non-mutating
+    applicant-custody recovery proposal and explicit no-rebind boundary.
 HISTORICAL CHANGELOG: v1.2.0-EXACT-LOOPBACK-RESTORED-PREFLIGHT-CERT verifies both exact loopback parents, CSP, canonical authenticated hiring reads and tenant-bound restored evidence.
 HISTORICAL CHANGELOG: v1.1.0-HQ-DISTINCT-DESTINATION-AND-TRANSPORT
 COMPLIANCE: POPIA section 19, WCAG 2.2 AA.
@@ -54,6 +61,19 @@ def test_only_local_governed_founder_may_launch_managed_hr_business():
     assert 'start_new_session=True' in SERVER
     assert 'WILSY_ENGINEERING_MANAGED_HR="1"' in SERVER
     assert 'ENGINEERING_SOURCE_REVISION_UNVERIFIED' in SERVER
+
+
+def test_applicant_custody_recovery_is_practice_only_and_non_mutating():
+    assert '@router.post("/hr-company/applicant-profile-recovery")' in SERVER
+    assert '_RECOVERY_MANIFEST_SCHEMA' in SERVER
+    assert 'ORIGINAL_CUSTODY_UNAVAILABLE' in SERVER
+    assert 'replacement_created": False' in SERVER
+    assert 'candidate_rebound": False' in SERVER
+    assert 'EXPLICIT_INDEPENDENT_AUTHORIZATION_REQUIRED' in SERVER
+    assert 'ProtectedApplicantProfileRegistry' in SERVER
+    assert 'registry.verify_reference' in SERVER
+    assert 'WILSY-ISOLATED-HR-APPLICANT' in SERVER
+    assert 'production_certified": False' in SERVER
 
 
 def test_runner_owns_disposable_services_with_authenticated_bootstrap():
@@ -108,7 +128,7 @@ def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
 
 
 # ARTIFACT: tests/unit/test_engineering_hr_practice_company_contract.py
-# VERSION: v1.2.1-NO-REFERRER-HANDOFF-CERT
+# VERSION: v1.3.0-APPLICANT-CUSTODY-RECOVERY-CONTRACT
 # AUTHORITY BOUNDARY: No business admission or release status.
 # TENANT POSTURE: Synthetic UUID-scoped HR company.
 # FAIL-CLOSED POSTURE: Missing source control fails the test.

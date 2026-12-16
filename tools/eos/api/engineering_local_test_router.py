@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.15.0-SYNTHETIC-IDENTITY-PROOF-EXPORT
+VERSION: v1.16.0-APPLICANT-CUSTODY-RECOVERY-PROPOSAL
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -8,6 +8,10 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/en
 CERTIFICATION / UPDATE DATE: 2026-12-16.
 CHANGELOG: v1.14.0-MANAGED-AWS-CREDENTIAL-SCOPE marks the managed isolated HR child process as cloud-custody denied without altering its parent launcher AWS authentication context.
 CHANGELOG: v1.15.0-SYNTHETIC-IDENTITY-PROOF-EXPORT adds a replay-safe, isolated-practice-only synthetic candidate identity-proof preparation and download operation; no private key, activation token or production source is exposed.
+CHANGELOG: v1.16.0-APPLICANT-CUSTODY-RECOVERY-PROPOSAL records an independently
+  verified original applicant-custody failure and exposes a non-mutating,
+  explicit-authorization recovery proposal; it never generates a replacement
+  key, changes ciphertext, or rebinds an existing candidate.
 CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS reports bounded public HTTP, rate limit and transport categories while retaining exact repository and commit verification; no credential or provider payload exposure.
 HISTORICAL CHANGELOG: v1.13.0-BOUNDED-PUBLIC-GIT-DIAGNOSTICS refuses dirty practice startup and withdraws session readiness on tracked source edits; safe restart reuses the existing fixed business storage without reseeding.
 HISTORICAL CHANGELOG: v1.10.0-PLATFORM-PUBLIC-GIT-OBSERVATION adds an exact canonical local checkout and public GitHub source read under existing local Owner admission; no credentials or provider write authority.
@@ -124,6 +128,8 @@ _PRACTICE_START_TIMEOUT_SECONDS = 300
 _RESTORED_PRACTICE_DATABASE = "wilsy_l8_8m_r3_engineering_ac76fab9213f0b8ac5ac"
 _DURABLE_PRACTICE_DATABASE = "wilsy_l8_8m_r3_engineering_7d3b9e4a0c62f815bd29"
 _CANDIDATE_ID_PATTERN = re.compile(r"CND-[A-Z0-9]{32,64}")
+_RECOVERY_MANIFEST_SCHEMA = "WILSY-ENGINEERING-APPLICANT-CUSTODY-RECOVERY/V1"
+_RECOVERY_MANIFEST_NAME = "applicant-profile-recovery.json"
 
 
 def _admit(request: Request, context: TenantAuthorizationContext) -> None:
@@ -839,6 +845,189 @@ def _write_synthetic_proof_state(path: Path, state: dict[str, Any]) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def _applicant_recovery_manifest_path() -> Path:
+    """Resolve owner-private recovery evidence for the active disposable company."""
+    if _practice_profile == "restored":
+        directory = Path.home() / ".wilsy-restored-hr-practice"
+    elif _practice_profile == "durable":
+        directory = Path.home() / ".wilsy-durable-hr-practice"
+    else:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PROFILE_UNKNOWN")
+    try:
+        info = directory.lstat()
+        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or directory.is_symlink()):
+            raise OSError("ENGINEERING_HR_RECOVERY_DIRECTORY_UNTRUSTED")
+    except OSError as error:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_DIRECTORY_UNTRUSTED") from error
+    return directory / _RECOVERY_MANIFEST_NAME
+
+
+def _write_applicant_recovery_manifest(path: Path, payload: dict[str, object]) -> None:
+    """Persist non-PII custody evidence without replacing an existing proposal."""
+    encoded = (json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    if len(encoded) > 32768:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_MANIFEST_TOO_LARGE")
+    temporary = path.with_name("." + path.name + "." + uuid4().hex + ".pending")
+    try:
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if path.exists():
+            info = path.lstat()
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_mode & 0o077 or path.is_symlink()):
+                raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_MANIFEST_UNTRUSTED")
+            existing = path.read_bytes()
+            if existing != encoded:
+                raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_PROPOSAL_CONFLICT")
+            return
+        os.link(temporary, path)
+        path.chmod(0o600)
+    except FileExistsError:
+        if path.read_bytes() != encoded:
+            raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_PROPOSAL_CONFLICT")
+    except OSError as error:
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_RECOVERY_MANIFEST_UNAVAILABLE") from error
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
+    """Record original custody failure without creating replacement authority.
+
+    The operation is deliberately a proposal boundary. It verifies the exact
+    restored tenant, candidate, requisition and ciphertext metadata, then
+    records a SHA3-512 fingerprint and the failed decrypt admission. It never
+    writes Mongo, generates a key, decrypts applicant fields, or changes the
+    candidate's profile reference. A later, separately reviewed operation must
+    provide synthetic replacement fields and independent rebind approval.
+    """
+    with _practice_lock:
+        status, descriptor = _practice_details()
+        profile = _practice_profile
+    if status.get("status") != "READY" or not isinstance(descriptor, dict):
+        raise HTTPException(status_code=409, detail="ENGINEERING_HR_PRACTICE_NOT_READY")
+    if descriptor.get("production_certified") is not False or descriptor.get("scope") != "DISPOSABLE_HR_BUSINESS_ONLY":
+        raise HTTPException(status_code=403, detail="ENGINEERING_SYNTHETIC_RECOVERY_SCOPE_DENIED")
+    database_name = _RESTORED_PRACTICE_DATABASE if profile == "restored" else _DURABLE_PRACTICE_DATABASE
+    tenant = str(descriptor.get("tenant_id", ""))
+    if not re.fullmatch(r"browser-tenant-[a-f0-9]{32}", tenant):
+        raise HTTPException(status_code=403, detail="ENGINEERING_SYNTHETIC_RECOVERY_TENANT_DENIED")
+    mongo_uri = "mongodb://127.0.0.1:27021/?replicaSet=wilsyVendorCertRS&directConnection=true"
+    try:
+        with MongoClient(mongo_uri, serverSelectionTimeoutMS=5000, tz_aware=True) as client:
+            database = client[database_name]
+            candidates = list(database["wilsy_hr_candidate_applications"].find({
+                "tenant_id": tenant, "stage": "INTERVIEW",
+            }).limit(2))
+            if len(candidates) != 1:
+                raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_CANDIDATE_UNAVAILABLE")
+            candidate = candidates[0]
+            candidate_id = candidate.get("candidate_id")
+            profile_reference = candidate.get("candidate_profile_reference")
+            requisition_id = candidate.get("requisition_id")
+            if (not isinstance(candidate_id, str) or not _CANDIDATE_ID_PATTERN.fullmatch(candidate_id)
+                    or not isinstance(profile_reference, str) or not isinstance(requisition_id, str)
+                    or candidate.get("revision") != 3):
+                raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_BINDING_INVALID")
+            row = database["wilsy_hr_protected_applicant_profiles"].find_one({
+                "tenant_id": tenant, "profile_reference": profile_reference,
+                "requisition_id": requisition_id,
+            })
+            ciphertext = row.get("ciphertext") if isinstance(row, dict) else None
+            if (not isinstance(row, dict) or not isinstance(ciphertext, (bytes, bytearray))
+                    or row.get("kms_key_id") != "WILSY-ISOLATED-HR-APPLICANT"):
+                raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_CIPHERTEXT_UNAVAILABLE")
+            key_path = Path.home() / ".wilsy-isolated-applicant-keys" / (database_name + ".key")
+            custody_failure = "APPLICANT_ISOLATED_DURABLE_KEY_REQUIRED"
+            try:
+                key_info = key_path.lstat()
+                key = key_path.read_bytes()
+                if (not stat.S_ISREG(key_info.st_mode) or key_info.st_uid != os.getuid()
+                        or key_info.st_mode & 0o077 or key_path.is_symlink() or len(key) != 32):
+                    custody_failure = "APPLICANT_ISOLATED_KEY_CUSTODY_DENIED"
+                else:
+                    from tools.eos.engineering.isolated_applicant_kms import IsolatedApplicantKms
+                    from tools.eos.saas.hr.protected_applicant_profile_registry import (
+                        ApplicantProfileError, ProtectedApplicantProfileRegistry,
+                    )
+                    registry = ProtectedApplicantProfileRegistry(
+                        database["wilsy_hr_protected_applicant_profiles"],
+                        database["wilsy_hr_protected_applicant_profile_events"],
+                        kms_client=IsolatedApplicantKms(key=key),
+                        kms_key_id="WILSY-ISOLATED-HR-APPLICANT",
+                    )
+                    with client.start_session() as session:
+                        registry.verify_reference(
+                            tenant_id=tenant, requisition_id=requisition_id,
+                            profile_reference=profile_reference, session=session,
+                        )
+                    return {
+                        "schema": _RECOVERY_MANIFEST_SCHEMA,
+                        "status": "ORIGINAL_CUSTODY_VERIFIED",
+                        "production_certified": False,
+                        "original": {
+                            "tenant_id": tenant, "database_name": database_name,
+                            "candidate_id": candidate_id, "candidate_stage": candidate.get("stage"),
+                            "candidate_revision": candidate.get("revision"),
+                            "profile_reference": profile_reference,
+                            "ciphertext_sha3_512": hashlib.sha3_512(bytes(ciphertext)).hexdigest(),
+                            "decryption_verified": True,
+                        },
+                        "replacement_created": False,
+                        "candidate_rebound": False,
+                    }
+            except (OSError, ValueError, TypeError, ImportError):
+                custody_failure = "APPLICANT_ISOLATED_KEY_UNAVAILABLE"
+            except ApplicantProfileError:
+                custody_failure = "APPLICANT_PROFILE_DECRYPTION_UNAVAILABLE"
+            manifest = {
+                "schema": _RECOVERY_MANIFEST_SCHEMA,
+                "status": "ORIGINAL_CUSTODY_UNAVAILABLE",
+                "production_certified": False,
+                "tenant_id": tenant,
+                "database_name": database_name,
+                "candidate_id": candidate_id,
+                "candidate_stage": candidate.get("stage"),
+                "candidate_revision": candidate.get("revision"),
+                "requisition_id": requisition_id,
+                "profile_reference": profile_reference,
+                "ciphertext_sha3_512": hashlib.sha3_512(bytes(ciphertext)).hexdigest(),
+                "kms_key_id": row.get("kms_key_id"),
+                "original_decryption_verified": False,
+                "custody_failure_code": custody_failure,
+                "replacement_profile": "NOT_CREATED",
+                "candidate_rebind": "EXPLICIT_INDEPENDENT_AUTHORIZATION_REQUIRED",
+                "recorded_at": datetime.now(timezone.utc).isoformat(),
+            }
+            _write_applicant_recovery_manifest(_applicant_recovery_manifest_path(), manifest)
+            return {
+                "schema": _RECOVERY_MANIFEST_SCHEMA,
+                "status": manifest["status"],
+                "production_certified": False,
+                "original": {
+                    "tenant_id": tenant,
+                    "database_name": database_name,
+                    "candidate_id": candidate_id,
+                    "candidate_stage": candidate.get("stage"),
+                    "candidate_revision": candidate.get("revision"),
+                    "profile_reference": profile_reference,
+                    "ciphertext_sha3_512": manifest["ciphertext_sha3_512"],
+                    "decryption_verified": False,
+                },
+                "next_action": "Obtain explicit Owner and independent reviewer authorization for a synthetic replacement and separate candidate rebind.",
+                "replacement_created": False,
+                "candidate_rebound": False,
+            }
+    except HTTPException:
+        raise
+    except (OSError, TypeError, ValueError) as error:
+        raise HTTPException(status_code=409, detail="ENGINEERING_SYNTHETIC_RECOVERY_READ_FAILED") from error
+
+
 def _prepare_synthetic_identity_proof() -> dict[str, Any]:
     """Prepare or replay one verified proof in the active isolated HR database.
 
@@ -964,6 +1153,21 @@ def prepare_synthetic_identity_proof(
     response.headers["Cache-Control"] = "no-store"
     response.headers["Content-Disposition"] = 'attachment; filename="Wilsy-Candidate-Identity-Proof.json"'
     return response
+
+
+@router.post("/hr-company/applicant-profile-recovery")
+def prepare_applicant_profile_recovery(
+    request: Request, context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Prepare a non-mutating, practice-only applicant-custody recovery proposal.
+
+    This route records the exact encrypted source fingerprint and custody
+    failure. It does not generate a key, create a replacement profile, expose
+    applicant fields, or rebind the existing candidate. Any replacement and
+    rebind require a distinct independently authorized operation.
+    """
+    _admit(request, context)
+    return _prepare_applicant_profile_recovery_proposal()
 
 
 @router.get("/hr-company")
@@ -1095,9 +1299,9 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.15.0-SYNTHETIC-IDENTITY-PROOF-EXPORT
+# VERSION: v1.16.0-APPLICANT-CUSTODY-RECOVERY-PROPOSAL
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
-# FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
+# FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope, source or applicant custody fail; recovery proposals never mutate source.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
