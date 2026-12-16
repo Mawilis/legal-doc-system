@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE
+VERSION: v1.14.0-RESTORED-STATE-CONTINUITY
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,8 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-15
-CHANGELOG: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE adds a separate synthetic HR Manager reviewer through the existing disposable authority repositories for multi-person interview certification; restored attach/resume never seeds it.
+CHANGELOG: v1.14.0-RESTORED-STATE-CONTINUITY preserves previously exported synthetic proof metadata during restored actor reattachment without altering Mongo business records.
+HISTORICAL CHANGELOG: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE adds a separate synthetic HR Manager reviewer through the existing disposable authority repositories for multi-person interview certification; restored attach/resume never seeds it.
 HISTORICAL CHANGELOG: v1.12.0-RESTORED-HR-ATTACHMENT attaches only the exact restored synthetic tenant; existing HR identities are read from canonical AuthRegistry and never created or granted.
 CHANGELOG: v1.11.0-DURABLE-HR-FIXTURE-RESUME restricts persistent seed to an empty dedicated database, retains identity and refreshes sessions through EOS on resume; durable cleanup is denied.
 CHANGELOG: v1.10.0-PROTECT-POPULATED-PRACTICE refuses seed and cleanup on populated HR practice databases containing recruitment or protected applicant records.
@@ -1587,6 +1588,14 @@ def attach_restored(state_path: Path) -> None:
     connected, _ = kernel_db.connect_db(force_reconnect=True)
     if not connected or kernel_db.get_database() is None or kernel_db.get_database().name != target.path[1:]:
         raise RuntimeError("ENGINEERING_RESTORED_KERNEL_DATABASE_UNAVAILABLE")
+    preserved = {}
+    if state_path.exists():
+        try:
+            previous = json.loads(state_path.read_text(encoding="utf-8"))
+            if isinstance(previous.get("engineering_departments"), dict):
+                preserved["engineering_departments"] = previous["engineering_departments"]
+        except (OSError, TypeError, ValueError):
+            raise RuntimeError("ENGINEERING_RESTORED_STATE_UNTRUSTED") from None
     registry = AuthRegistry()
     actors = {}
     users = {}
@@ -1602,7 +1611,8 @@ def attach_restored(state_path: Path) -> None:
         actors[role] = {"principal_id": user.id, "business_role": "tenant_" + role,
                         "access_token": registry.create_session(user).token}
     _persist_durable_state(state_path, {"database_name": target.path[1:],
-        "tenant_id": tenant_id, "actors": actors, "state_version": STATE_VERSION})
+        "tenant_id": tenant_id, "actors": actors, "state_version": STATE_VERSION,
+        **preserved})
     print("ENGINEERING_RESTORED_HR_ACTORS_ATTACHED")
 
 
@@ -2015,7 +2025,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE
+# VERSION: v1.14.0-RESTORED-STATE-CONTINUITY
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
