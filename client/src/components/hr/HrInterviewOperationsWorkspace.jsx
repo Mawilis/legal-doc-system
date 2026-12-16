@@ -1,7 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT
+ * VERSION: v1.56.0-RECONCILIATION-ACK-READBACK-DISTINCTION
+ * CHANGELOG: v1.56.0-RECONCILIATION-ACK-READBACK-DISTINCTION distinguishes rejected commands from accepted commands whose persisted readback failed, prevents unsafe duplicate retries, and surfaces bounded EOS rejection codes with actionable authority and source-state guidance.
  * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT renders EOS reconciliation blockers as an unmistakable amber alert callout with explicit blocked heading and accessible alert semantics; success readback receives a separate positive status treatment.
  * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT places current artifact history before the header's first historical entry so repository integrity reads the active version from the canonical changelog window.
  * CHANGELOG: v1.53.0-RECONCILIATION-HOVER-FOCUS-CONTRAST explicitly preserves the enabled white-on-navy contrast on hover and supplies a dedicated high-visibility keyboard focus ring; disabled styling remains slate-on-pale and EOS gates are unchanged.
@@ -620,6 +621,7 @@ export default function HrInterviewOperationsWorkspace({
     setBusy(true);
     setReconciliationError(false);
     setReconciliationMessage('');
+    let commandAccepted = false;
     try {
       if (!reconciliationKey.current) reconciliationKey.current = crypto.randomUUID();
       const saved = await hrService.reconcileHiringInterviewCandidateSource(
@@ -629,6 +631,7 @@ export default function HrInterviewOperationsWorkspace({
           reason: reconciliationReason.trim(),
         }, tenantId, reconciliationKey.current,
       );
+      commandAccepted = true;
       if (generation !== fence.current) return;
       const proven = await hrService.getHiringInterviewSession(
         candidateId, record.interview_id, tenantId,
@@ -662,9 +665,23 @@ export default function HrInterviewOperationsWorkspace({
           INTERVIEW_RECONCILIATION_CANDIDATE_NOT_CURRENT: 'The candidate is no longer at the expected INTERVIEW revision. Refresh the candidate source.',
           INTERVIEW_RECONCILIATION_SOURCE_NOT_ELIGIBLE: 'The interview is not in the expected scheduled revision 3 state. Refresh the interview source.',
           INTERVIEW_SESSION_STALE_REVISION: 'The interview changed in another session. Refresh before retrying.',
+          INTERVIEW_RECONCILIATION_CREATOR_AUTHORITY_REQUIRED: 'Only the principal who created this interview is authorized to reconcile its candidate source.',
+          INTERVIEW_RECONCILIATION_SOURCE_UNAVAILABLE: 'The interview source or recovery-audit store is temporarily unavailable. No successful reconciliation has been verified.',
+          INTERVIEW_RECONCILIATION_SCHEDULED_SESSION_REQUIRED: 'The interview is no longer in the required scheduled state. Refresh its source before taking further action.',
+          INTERVIEW_RECONCILIATION_SCOPE_MISMATCH: 'The interview, candidate or requisition source binding does not match. No automatic reconciliation was performed.',
+          INTERVIEW_RECONCILIATION_CONCURRENT_CHANGE: 'Another operation changed this interview during reconciliation. Refresh the source before proceeding.',
+          INTERVIEW_RECONCILIATION_WRITE_UNAVAILABLE: 'EOS could not persist the reconciliation transaction. Refresh the interview source before retrying.',
+          INTERVIEW_RECONCILIATION_EVENT_CONFLICT: 'The reconciliation audit event conflicts with an existing command. Do not submit a new command; refresh and inspect the source.',
+          INTERVIEW_RECONCILIATION_REASON_TOO_SHORT: 'Enter a reconciliation reason of at least 12 characters.',
         };
         setReconciliationError(true);
-        setReconciliationMessage(messages[code] || 'EOS could not verify the interview reconciliation. The appointment remains unchanged; refresh the interview source before retrying.');
+        if (commandAccepted) {
+          setReconciliationMessage('EOS accepted the reconciliation command, but the persisted interview readback could not be verified. Do not retry or submit another command. Refresh the interview and audit source, then verify its candidate revision and appointment before proceeding.');
+        } else {
+          const safeCode = typeof code === 'string' && /^[A-Z0-9_]{3,100}$/.test(code)
+            ? ` (EOS: ${code})` : '';
+          setReconciliationMessage((messages[code] || 'EOS rejected or could not complete the reconciliation. Refresh the interview source and inspect the EOS response before retrying.') + safeCode);
+        }
       }
     } finally {
       if (generation === fence.current) setBusy(false);
@@ -1639,7 +1656,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT
+ * VERSION: v1.56.0-RECONCILIATION-ACK-READBACK-DISTINCTION
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
