@@ -225,10 +225,10 @@ describe('HR21 source-owned invitation warning resolution',()=>{
 describe('HR interview reconciliation action accessibility contract',()=>{
   it('keeps enabled, disabled, hover and keyboard-focus states readable',()=>{
     expect(interviewSource).toContain('className="wilsyInterviewReconcileAction"');
-    expect(interviewSource).toMatch(/button\.wilsyInterviewReconcileAction:not\(:disabled\)[\s\S]*?-webkit-text-fill-color:#ffffff !important/);
-    expect(interviewSource).toMatch(/button\.wilsyInterviewReconcileAction:disabled[\s\S]*?-webkit-text-fill-color:#334155 !important/);
-    expect(interviewSource).toMatch(/button\.wilsyInterviewReconcileAction:not\(:disabled\):hover[\s\S]*?-webkit-text-fill-color:#ffffff !important/);
-    expect(interviewSource).toMatch(/button\.wilsyInterviewReconcileAction:focus-visible[\s\S]*?outline:3px solid #2563eb !important/);
+    expect(interviewSource).toMatch(/\[data-wilsy-interview-scheduler\]\s+button\.wilsyInterviewReconcileAction:not\(:disabled\)[\s\S]*?-webkit-text-fill-color:#ffffff !important/);
+    expect(interviewSource).toMatch(/\[data-wilsy-interview-scheduler\]\s+button\.wilsyInterviewReconcileAction:disabled[\s\S]*?-webkit-text-fill-color:#334155 !important/);
+    expect(interviewSource).toMatch(/\[data-wilsy-interview-scheduler\]\s+button\.wilsyInterviewReconcileAction:not\(:disabled\):hover[\s\S]*?-webkit-text-fill-color:#ffffff !important/);
+    expect(interviewSource).toMatch(/\[data-wilsy-interview-scheduler\]\s+button\.wilsyInterviewReconcileAction:focus-visible[\s\S]*?outline:3px solid #2563eb !important/);
     expect(interviewSource).toContain('disabled={busy||reconciliationReason.trim().length<12}');
     expect(interviewSource).toContain('data-wilsy-reconciliation-outcome="blocked"');
     expect(interviewSource).toContain('Automatic reconciliation blocked');
@@ -856,8 +856,10 @@ describe('HR19 frozen source-assessment booking',()=>{
     fireEvent.click(within(region).getByRole('button',{
       name:'Reconcile interview with current candidate',
     }));
-    expect(await within(region).findByText(/Legacy scorecards: 1 record/)).toBeInTheDocument();
-    expect(within(region).getByText(/Candidate: INTERVIEW, revision 4/)).toBeInTheDocument();
+    expect(await within(region).findByText('Legacy scorecards',{exact:true})).toBeInTheDocument();
+    expect(region).toHaveTextContent(/1 record\\(s\\)/);
+    expect(region).toHaveTextContent(/Candidate: INTERVIEW, revision 4/);
+    expect(region).toHaveTextContent(/Interview: revision 2, bound to candidate revision 3/);
     expect(service.getHiringInterviewReconciliationDiagnostics).toHaveBeenCalledWith('CND-A',id,tenant);
     expect(within(region).getByRole('button',{
       name:'Reconcile interview with current candidate',
