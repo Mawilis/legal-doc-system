@@ -122,8 +122,11 @@ export default function HrCandidateEnrollment({tenantId,candidateId,initial,onCh
         ? <strong style={paint('#92400e')}>Previous candidate enrollment is stale</strong>
         : <span style={paint(failed?'#991b1b':'#854d0e')}>{actor} · {next}</span>}
       {row.receipt&&<details>
-        <summary style={paint(failed?'#991b1b':'#166534')}>{{PROPOSE:'Proposal recorded',APPROVE:'Enrollment approved',
-          RENEW:'Enrollment renewed',REJECT:'Enrollment rejected',REVOKE:'Enrollment revoked'}[row.receipt.action]} · Revision {row.revision}</summary>
+        <summary style={paint(stale?'#92400e':failed?'#991b1b':'#166534')}>{stale
+          ? 'Previous enrollment · stale identity'
+          : {{PROPOSE:'Proposal recorded',APPROVE:'Enrollment approved',
+              RENEW:'Enrollment renewed',REJECT:'Enrollment rejected',REVOKE:'Enrollment revoked'}[row.receipt.action]}
+          } · Revision {row.revision}</summary>
         <small>Audit receipt · {row.receipt.fingerprint}</small>
       </details>}
       {row.step==='ACTIVATED'&&<span style={paint('#166534')}>Activation verified</span>}
