@@ -1,7 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.56.0-RECONCILIATION-ACK-READBACK-DISTINCTION
+ * VERSION: v1.57.0-RECONCILIATION-READBACK-DIAGNOSTICS
+ * CHANGELOG: v1.57.0-RECONCILIATION-READBACK-DIAGNOSTICS records exact post-acknowledgement readback mismatch fields, preserves HTTP/EOS failure codes, and distinguishes verified persistence followed by list-refresh failure from an unverified interview readback; all post-ack failures prohibit duplicate submission.
  * CHANGELOG: v1.56.0-RECONCILIATION-ACK-READBACK-DISTINCTION distinguishes rejected commands from accepted commands whose persisted readback failed, prevents unsafe duplicate retries, and surfaces bounded EOS rejection codes with actionable authority and source-state guidance.
  * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT renders EOS reconciliation blockers as an unmistakable amber alert callout with explicit blocked heading and accessible alert semantics; success readback receives a separate positive status treatment.
  * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT places current artifact history before the header's first historical entry so repository integrity reads the active version from the canonical changelog window.
@@ -622,6 +623,7 @@ export default function HrInterviewOperationsWorkspace({
     setReconciliationError(false);
     setReconciliationMessage('');
     let commandAccepted = false;
+    let readbackVerified = false;
     try {
       if (!reconciliationKey.current) reconciliationKey.current = crypto.randomUUID();
       const saved = await hrService.reconcileHiringInterviewCandidateSource(
@@ -637,15 +639,21 @@ export default function HrInterviewOperationsWorkspace({
         candidateId, record.interview_id, tenantId,
       );
       if (generation !== fence.current) return;
-      if (!validReceipt(proven, tenantId, candidateId, record.interview_id)
-          || proven.candidate_revision !== candidate.revision
-          || proven.revision !== record.revision + 1
-          || proven.revision !== saved?.revision
-          || proven.status !== record.status
-          || proven.requisition_id !== record.requisition_id
-          || JSON.stringify(proven.booking) !== JSON.stringify(record.booking)) {
-        throw new Error('Interview reconciliation readback did not preserve the saved appointment.');
+      const readbackMismatches = [];
+      if (!validReceipt(proven, tenantId, candidateId, record.interview_id)) readbackMismatches.push('INTERVIEW_RECEIPT_SCOPE_OR_SHAPE');
+      if (proven?.candidate_revision !== candidate.revision) readbackMismatches.push('CANDIDATE_REVISION');
+      if (proven?.revision !== record.revision + 1) readbackMismatches.push('INTERVIEW_REVISION');
+      if (proven?.revision !== saved?.revision) readbackMismatches.push('COMMAND_RECEIPT_REVISION');
+      if (proven?.status !== record.status) readbackMismatches.push('INTERVIEW_STATUS');
+      if (proven?.requisition_id !== record.requisition_id) readbackMismatches.push('REQUISITION_BINDING');
+      if (JSON.stringify(proven?.booking) !== JSON.stringify(record.booking)) readbackMismatches.push('APPOINTMENT_OR_PANEL_OR_PLAN');
+      if (readbackMismatches.length) {
+        const mismatch = new Error('Interview reconciliation readback did not match the required persisted source fields.');
+        mismatch.code = 'INTERVIEW_RECONCILIATION_READBACK_MISMATCH';
+        mismatch.readbackMismatches = readbackMismatches;
+        throw mismatch;
       }
+      readbackVerified = true;
       await reload();
       if (generation !== fence.current) return;
       setReconciliationReason('');
@@ -675,8 +683,17 @@ export default function HrInterviewOperationsWorkspace({
           INTERVIEW_RECONCILIATION_REASON_TOO_SHORT: 'Enter a reconciliation reason of at least 12 characters.',
         };
         setReconciliationError(true);
-        if (commandAccepted) {
-          setReconciliationMessage('EOS accepted the reconciliation command, but the persisted interview readback could not be verified. Do not retry or submit another command. Refresh the interview and audit source, then verify its candidate revision and appointment before proceeding.');
+        if (commandAccepted && readbackVerified) {
+          setReconciliationMessage('EOS persisted the reconciliation and the exact interview readback passed. The interview list refresh then failed; do not resubmit the command. Refresh the interview list and confirm the current revision and audit event.');
+        } else if (commandAccepted) {
+          const responseStatus = Number.isInteger(error?.response?.status) ? ` HTTP ${error.response.status}` : '';
+          const readbackCode = typeof code === 'string' && /^[A-Z0-9_]{3,100}$/.test(code)
+            ? code : (typeof error?.code === 'string' && /^[A-Z0-9_]{3,100}$/.test(error.code) ? error.code : '');
+          const mismatchFields = Array.isArray(error?.readbackMismatches)
+            ? error.readbackMismatches.filter(value => /^[A-Z0-9_]{3,80}$/.test(value)).join(', ') : '';
+          const diagnostic = mismatchFields ? ` Mismatched fields: ${mismatchFields}.` : '';
+          const sourceCode = readbackCode ? ` EOS/readback: ${readbackCode}.` : '';
+          setReconciliationMessage(`EOS acknowledged the command, but persisted readback is not verified.${responseStatus}${sourceCode}${diagnostic} Do not retry or submit another command. Read the interview and reconciliation audit before proceeding.`);
         } else {
           const safeCode = typeof code === 'string' && /^[A-Z0-9_]{3,100}$/.test(code)
             ? ` (EOS: ${code})` : '';
@@ -1656,7 +1673,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.56.0-RECONCILIATION-ACK-READBACK-DISTINCTION
+ * VERSION: v1.57.0-RECONCILIATION-READBACK-DIAGNOSTICS
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
