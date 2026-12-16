@@ -389,7 +389,7 @@ def test_reconciliation_diagnostics_identifies_scoped_blocking_evidence(monkeypa
     collections[route.SCORECARD_COLLECTION] = EvidenceCollection({
         "_id": "ISC-" + "F" * 32,
         "candidate_revision": 3,
-        "interview_revision": 4,
+        "interview_revision": 2,
         "status": "SUBMITTED",
         "score": 99,
         "notes": "must never be returned",
@@ -403,7 +403,7 @@ def test_reconciliation_diagnostics_identifies_scoped_blocking_evidence(monkeypa
     sessions.get = lambda **kwargs: {
         "tenant_id": "tenant-A", "interview_id": "IVS-" + "A" * 32,
         "candidate_id": "CND-A", "requisition_id": "REQ-A",
-        "candidate_revision": 3, "revision": 4, "status": "SCHEDULED",
+        "candidate_revision": 3, "revision": 2, "status": "SCHEDULED",
     }
 
     def execute(callback, *, mutate):
@@ -412,15 +412,27 @@ def test_reconciliation_diagnostics_identifies_scoped_blocking_evidence(monkeypa
 
     monkeypatch.setattr(route, "_source_transaction", execute)
     monkeypatch.setattr(route, "get_database", lambda: Database())
+    class CurrentRevisionFourHiring(FakeHiring):
+        def get_candidate(self, *, tenant_id, candidate_id, session):
+            assert tenant_id == "tenant-A" and candidate_id == "CND-A" and session is not None
+            return SimpleNamespace(
+                stage=CandidateStage.INTERVIEW, revision=4, requisition_id="REQ-A",
+            )
+
+    def execute(callback, *, mutate):
+        assert mutate is False
+        return callback(sessions, CurrentRevisionFourHiring(), FakeRequisitions(), object())
+
+    monkeypatch.setattr(route, "_source_transaction", execute)
     result = asyncio.run(route.read_interview_reconciliation_diagnostics(
         candidate_id="CND-A", interview_id="IVS-" + "A" * 32,
         context=CONTEXT,
     ))
 
     assert result["candidate_stage"] == CandidateStage.INTERVIEW
-    assert result["candidate_revision"] == 3
+    assert result["candidate_revision"] == 4
     assert result["interview_candidate_revision"] == 3
-    assert result["interview_revision"] == 4
+    assert result["interview_revision"] == 2
     assert result["automatic_reconciliation_allowed"] is False
     assert result["blockers"] == [{
         "source": "Legacy scorecards", "count": 1,
@@ -428,7 +440,14 @@ def test_reconciliation_diagnostics_identifies_scoped_blocking_evidence(monkeypa
         "candidate_revision": 3, "interview_revision": 4,
         "status": "SUBMITTED",
     }]
-    assert "score" not in str(result) and "notes" not in str(result)
+    assert set(result["blockers"][0]) == {
+        "source", "count", "sample_record_id", "candidate_revision",
+        "interview_revision", "status",
+    }
+    assert "must never be returned" not in str(result)
+    assert "score" not in result["blockers"][0]
+    assert "notes" not in result["blockers"][0]
+    assert "99" not in str(result)
     assert all(
         collection.predicates == [{
             "tenant_id": "tenant-A", "interview_id": "IVS-" + "A" * 32,
