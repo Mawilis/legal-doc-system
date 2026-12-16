@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR21 calendar enrollment React acceptance certification
- * VERSION: v1.0.0-HR21-CALENDAR-ENROLLMENT-UI-CERT
+ * VERSION: v1.1.0-GOOGLE-FIRST-PRACTICE-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify own-principal calendar connection work and EOS denial handling.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
  * COLLABORATION / OWNERSHIP: HrCalendarConnectionEnrollment and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR21-CALENDAR-ENROLLMENT-UI-CERT tests source read, 403
+ * CHANGELOG: v1.1.0-GOOGLE-FIRST-PRACTICE-CERT verifies Google-only new enrollment and disposable isolation.
+ * HISTORICAL CHANGELOG: v1.0.0-HR21-CALENDAR-ENROLLMENT-UI-CERT tests source read, 403
  *   handling and authenticated revision-fenced disconnection without OAuth tokens.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: Synthetic IDs only, no real credentials.
@@ -52,8 +53,15 @@ describe('HR21 calendar enrollment source truth',()=>{
       .toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Connect Google Calendar'}))
       .toBeEnabled();
-    expect(screen.getByRole('button',{name:'Connect Microsoft Outlook'}))
-      .toBeEnabled();
+    expect(screen.queryByRole('button',{name:'Connect Microsoft Outlook'}))
+      .not.toBeInTheDocument();
+  });
+
+  it('does not offer live authorization to a disposable practice tenant',()=>{
+    render(<HrCalendarConnectionEnrollment tenantId={'browser-tenant-'+'a'.repeat(32)} principalId={actor}/>);
+    expect(screen.getByText(/Live connection unavailable in this isolated practice tenant/)).toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Connect Google Calendar'})).not.toBeInTheDocument();
+    expect(service.beginHiringCalendarAuthorization).not.toHaveBeenCalled();
   });
 
   it('never turns an EOS 403 into an empty calendar register',async()=>{
@@ -84,7 +92,7 @@ describe('HR21 calendar enrollment source truth',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx
- * VERSION: v1.0.0-HR21-CALENDAR-ENROLLMENT-UI-CERT
+ * VERSION: v1.1.0-GOOGLE-FIRST-PRACTICE-CERT
  * AUTHORITY BOUNDARY: Only real EOS source and capacity affect state.
  * TENANT POSTURE: Current principal and tenant verified in transport calls.
  * FAIL-CLOSED POSTURE: Denials and outages never synthesize success.

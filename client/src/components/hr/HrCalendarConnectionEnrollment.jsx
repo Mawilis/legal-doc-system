@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Interview Calendar Connection Enrollment
- * VERSION: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT
+ * VERSION: v1.1.0-GOOGLE-FIRST-ISOLATED-UX
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Operator-managed Google/Microsoft calendar consent with browser PKCE,
  *   independently authenticated EOS token custody and own-principal readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrCalendarConnectionEnrollment.jsx
  * COLLABORATION / OWNERSHIP: HrDashboard overview, hrService OAuth and Python EOS.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
+ * CHANGELOG: v1.1.0-GOOGLE-FIRST-ISOLATED-UX distinguishes disposable practice from live Google enrollment and defers new Microsoft enrollment.
+ * HISTORICAL CHANGELOG: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT provides session
  *   bound PKCE redirect and callback, source verified connections and revocation.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Access/refresh tokens never enter browser; the
@@ -23,7 +24,8 @@ import {
 } from '../../services/hrService';
 
 const storageKey='wilsy.hr21.calendar.oauth.pkce.v1';
-const button={border:'1px solid #244c7c',background:'#fff',color:'#173b6b',
+const GoogleCalendarIcon=()=> <svg aria-hidden="true" width="24" height="24" viewBox="0 0 48 48"><path fill="#4285f4" d="M6 4h30v8H12v24H4V6z"/><path fill="#1967d2" d="M36 4h6l2 2v18h-8z"/><path fill="#34a853" d="M4 36h20v8H6l-2-2z"/><path fill="#fbbc04" d="M36 24h8v12l-8 8H24v-8h12z"/><path fill="#ea4335" d="M36 36h8l-8 8z"/><path fill="#fff" d="M12 12h24v24H12z"/><text x="24" y="29" textAnchor="middle" fontSize="16" fontWeight="700" fill="#4285f4">31</text></svg>;
+const button={display:'inline-flex',alignItems:'center',justifyContent:'center',gap:8,WebkitTextFillColor:'#173b6b',border:'1px solid #244c7c',background:'#fff',color:'#173b6b',
   borderRadius:8,fontSize:12,fontWeight:750,minHeight:40,padding:'9px 13px'};
 const secondary='#40536c';
 const randomVerifier=()=>{
@@ -45,7 +47,7 @@ const errorText=error=>{
   const code=error?.response?.data?.detail;
   if(error?.response?.status===403)return 'EOS denied calendar enrollment for this capacity.';
   if(typeof code==='string' && code.includes('NOT_CONFIGURED'))
-    return 'Calendar provider enrollment is not configured in EOS. Provider credentials and the HTTPS callback must be provisioned.';
+    return 'Calendar enrollment configuration is unavailable in this runtime. Verify the existing protected configuration; do not recreate credentials.';
   if(error?.response?.status>=500)
     return 'Calendar connection could not be verified. No provider consent or synchronization is claimed.';
   return 'Calendar authorization could not be confirmed. Restart consent using your current WILSY session.';
@@ -60,6 +62,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   const fence=useRef(0);
   const busy=useRef(false);
   const allowed=Boolean(tenantId&&principalId);
+  const practice=typeof tenantId==='string' && tenantId.startsWith('browser-tenant-');
 
   const reload=useCallback(async()=>{
     const generation=++fence.current;
@@ -82,6 +85,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
     }
     const query=new URLSearchParams(window.location.search);
     const isCallback=query.has('state')&&(query.has('code')||query.has('error'));
+    if(practice){setView({status:'PRACTICE',items:[],message:''});return ()=>{fence.current+=1;};}
     if(!isCallback){reload();return ()=>{fence.current+=1;};}
     const state=query.get('state')||'';
     const code=query.get('code')||'';
@@ -121,10 +125,10 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
       setView({status:'UNAVAILABLE',items:[],message:errorText(error)});
     });
     return ()=>{cancelled=true;fence.current+=1;};
-  },[tenantId,principalId,allowed,reload]);
+  },[tenantId,principalId,allowed,reload,practice]);
 
   const connect=async provider=>{
-    if(busy.current||!allowed)return;
+    if(busy.current||!allowed||practice||provider!=='GOOGLE')return;
     busy.current=true;
     setView(v=>({...v,status:'WORKING',message:'Opening authorized provider consent…'}));
     try{
@@ -157,6 +161,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
     }
   };
   if(!allowed)return null;
+  if(practice)return <section aria-label="Interview calendar connections" style={{display:'grid',gap:6,color:'#173451',WebkitTextFillColor:'#173451',fontSize:13}}><div style={{display:'flex',alignItems:'center',gap:8}}><GoogleCalendarIcon/><strong>Google Calendar</strong></div><span style={{color:'#92400e',WebkitTextFillColor:'#92400e'}}>Live connection unavailable in this isolated practice tenant.</span><span>Use an authorized interviewer in the canonical tenant for real Google consent. Internal interview work remains separate.</span></section>;
   const locked=['PENDING','WORKING'].includes(view.status);
   const active=view.items.filter(row=>row.status==='ACTIVE');
   return <section aria-label="Interview calendar connections"
@@ -176,9 +181,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
     </div>
     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
       <button type="button" style={button} disabled={locked}
-        onClick={()=>connect('GOOGLE')}>Connect Google Calendar</button>
-      <button type="button" style={button} disabled={locked}
-        onClick={()=>connect('MICROSOFT')}>Connect Microsoft Outlook</button>
+        onClick={()=>connect('GOOGLE')}><GoogleCalendarIcon/>Connect Google Calendar</button>
     </div>
     {view.status==='VERIFIED' && active.length===0 &&
       <p role="status" style={{fontSize:12,color:secondary}}>
@@ -192,7 +195,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
         onClick={()=>revoke(row)}>Disconnect</button>
     </div>)}
     {view.message && <p role={view.status==='DENIED'?'alert':'status'}
-      style={{color:view.status==='DENIED'?'#991b1b':'#374b64',
+      style={{color:['DENIED','UNAVAILABLE'].includes(view.status)?'#991b1b':'#374b64',
         fontSize:12,lineHeight:1.5,fontWeight:650}}>{view.message}</p>}
     <small style={{fontSize:12,color:secondary}}>
       Connection consent is not proof of a synchronized event, delivered invitation or candidate RSVP.
@@ -200,7 +203,7 @@ export default function HrCalendarConnectionEnrollment({tenantId,principalId}) {
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrCalendarConnectionEnrollment.jsx
- * VERSION: v1.0.0-HR21-GOVERNED-BROWSER-CALENDAR-ENROLLMENT
+ * VERSION: v1.1.0-GOOGLE-FIRST-ISOLATED-UX
  * AUTHORITY BOUNDARY: Authenticated Python EOS has final enrollment authority.
  * TENANT POSTURE: Exact shell principal and tenant callback binding.
  * FAIL-CLOSED POSTURE: Missing state, PKCE, source or credentials never connect.

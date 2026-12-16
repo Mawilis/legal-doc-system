@@ -1,8 +1,9 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY
+ * VERSION: v1.3.0-COMPACT-CALENDAR-PRACTICE-BOUNDARY
  * AUTHORITY: Wilsy OS Core Governance
- * CHANGELOG: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY Restore assigned-interviewer connection discovery and governed event queue action; retain independent readback.
+ * CHANGELOG: v1.3.0-COMPACT-CALENDAR-PRACTICE-BOUNDARY uses one compact calendar action surface and avoids live enrollment in disposable tenants.
+ * HISTORICAL CHANGELOG: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY Restore assigned-interviewer connection discovery and governed event queue action; retain independent readback.
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService; Python EOS owns every source.
@@ -35,7 +36,9 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   const [showEnrollment,setShowEnrollment]=useState(false);
   const commandLock=useRef(false);
   const assigned=Boolean(principalId && interview?.booking?.panel_principal_ids?.includes(principalId));
-  const canQueue=assigned && interview?.status==='SCHEDULED';
+  const practice=typeof tenantId==='string' && tenantId.startsWith('browser-tenant-');
+  const canQueue=assigned && interview?.status==='SCHEDULED' && !practice;
+  const actionStyle={background:'#fff',color:'#173c70',WebkitTextFillColor:'#173c70',border:'1px solid #9eb4cd',borderRadius:7,padding:'7px 11px',minHeight:36,fontSize:12,fontWeight:750};
   const readConnections=useCallback(async()=>{
     const generation=fence.current;
     setConnections({status:'PENDING',items:[]});
@@ -102,8 +105,8 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   return <section aria-label="Calendar provider verification"
     data-wilsy-calendar-tone={calendarException?'exception':providerVerified?'verified':'pending'}
     style={{marginTop:10,border:'1px solid '+calendarTone.border,
-      background:calendarTone.bg,color:calendarTone.ink,
-      WebkitTextFillColor:calendarTone.ink,borderRadius:9,padding:12,
+      background:'#fff',color:'#173451',
+      WebkitTextFillColor:'#173451',borderRadius:9,padding:12,
       display:'grid',gap:8}}>
     <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}>
       <strong style={{fontSize:14,color:calendarTone.ink,WebkitTextFillColor:calendarTone.ink}}>
@@ -141,13 +144,14 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     {state.status==='VERIFIED' && state.hasMore &&
       <p style={{fontSize:12,color:'#475569'}}>More historical calendar jobs exist; this view shows the latest 20.</p>}
 
+    {practice && <HrCalendarConnectionEnrollment tenantId={tenantId} principalId={principalId}/>}
     {canQueue && <div style={{display:'grid',gap:8}}>
       {connections.status==='VERIFIED' && connections.items.length===0 && <p role="status">No active calendar connection for the assigned interviewer.</p>}
-      {['DENIED','UNAVAILABLE'].includes(connections.status) && <p role="alert">Calendar connection source unavailable or denied. No event can be queued.</p>}
+      {['DENIED','UNAVAILABLE'].includes(connections.status) && <p role="alert" style={{fontSize:13,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>Calendar connection unavailable. No event can be queued.</p>}
       <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-        <button type="button" onClick={()=>setShowEnrollment(x=>!x)}>{showEnrollment?'Close calendar connections':'Manage calendar connections'}</button>
-        <button type="button" onClick={readConnections} disabled={connections.status==='PENDING'||command.busy}>Refresh connections</button>
-        {state.status==='VERIFIED' && !state.items.length && !state.hasMore && connections.status==='VERIFIED' && connections.items.map(connection=><button type="button" key={connection.connection_id} disabled={command.busy} onClick={()=>queue(connection)}>Synchronize with {connection.provider==='GOOGLE'?'Google Calendar':'Microsoft Outlook'}</button>)}
+        <button type="button" style={actionStyle} onClick={()=>setShowEnrollment(x=>!x)}>{showEnrollment?'Close calendar connections':'Manage calendar connections'}</button>
+        {!showEnrollment && <button type="button" style={actionStyle} onClick={readConnections} disabled={connections.status==='PENDING'||command.busy}>Refresh connections</button>}
+        {state.status==='VERIFIED' && !state.items.length && !state.hasMore && connections.status==='VERIFIED' && connections.items.map(connection=><button type="button" style={actionStyle} key={connection.connection_id} disabled={command.busy} onClick={()=>queue(connection)}>Synchronize with {connection.provider==='GOOGLE'?'Google Calendar':'Microsoft Outlook'}</button>)}
       </div>
       {showEnrollment && <HrCalendarConnectionEnrollment tenantId={tenantId} principalId={principalId}/>}
       {command.message && <p role="status">{command.message}</p>}
@@ -158,7 +162,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.2.1-HR-CALENDAR-QUEUE-RECOVERY
+ * VERSION: v1.3.0-COMPACT-CALENDAR-PRACTICE-BOUNDARY
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.
