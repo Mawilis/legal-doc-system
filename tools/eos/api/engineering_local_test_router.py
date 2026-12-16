@@ -944,6 +944,16 @@ def _prepare_applicant_profile_recovery_proposal() -> dict[str, object]:
     try:
         with MongoClient(mongo_uri, serverSelectionTimeoutMS=5000, tz_aware=True) as client:
             database = client[database_name]
+            completed = database[_RECOVERY_AUDIT_COLLECTION].find_one(
+                {"tenant_id": tenant, "schema": _RECOVERY_MANIFEST_SCHEMA},
+                sort=[("occurred_at", -1)],
+            )
+            if isinstance(completed, dict) and isinstance(completed.get("result"), dict):
+                result = dict(completed["result"])
+                result.pop("proof", None)
+                result["proof_replaced"] = True
+                result["proof_profile_reference"] = result.get("replacement_profile_reference")
+                return result
             candidates = list(database["wilsy_hr_candidate_applications"].find({
                 "tenant_id": tenant, "stage": "INTERVIEW",
             }).limit(2))

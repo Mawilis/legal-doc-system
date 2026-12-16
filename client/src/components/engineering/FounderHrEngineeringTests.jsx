@@ -348,7 +348,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
   };
 
   const refreshRecovery = useCallback(async () => {
-    if (practice.status !== 'READY' || recoveryBusy) return;
+    if (practice.status !== 'READY') return;
     try {
       const {data} = await api.post(COMPANY+'/applicant-profile-recovery', {});
       if (data?.production_certified !== false || !data?.original?.candidate_id) throw Error('ENGINEERING_RECOVERY_UNVERIFIED');
@@ -360,7 +360,7 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
         ? 'The restored HR practice must be ready before reading recovery custody.'
         : 'Recovery proposal unavailable; no approval action is enabled.');
     }
-  }, [practice.status, recoveryBusy]);
+  }, [practice.status]);
 
   useEffect(() => {
     if (practice.status === 'READY') void refreshRecovery();
