@@ -1,7 +1,8 @@
 /**
  * CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.49.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION
+ * VERSION: v1.50.0-INTERVIEW-SOURCE-RECONCILIATION-UX
+ * CHANGELOG: v1.50.0-INTERVIEW-SOURCE-RECONCILIATION-UX Adds compact reason-gated reconciliation, blocks stale interview actions and verifies appointment/panel/plan readback.
  * CHANGELOG: v1.47.0-PERSISTENT-APPOINTMENT-SUMMARY keeps one readback visible across action toggles and isolates draft edits per record.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
@@ -1599,7 +1600,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.49.0-AUDITED-CANDIDATE-SOURCE-RECONCILIATION
+ * VERSION: v1.50.0-INTERVIEW-SOURCE-RECONCILIATION-UX
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.

@@ -3,7 +3,8 @@
  * CHANGELOG: v1.37.0-CANDIDATE-ENROLLMENT-READBACK reads the governed maker-checker enrollment projection for HR onboarding without granting identity, activation or consent authority.
  * HISTORICAL CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.38.0-CALENDAR-QUEUE-TRANSPORT
+ * VERSION: v1.39.0-AUDITED-INTERVIEW-SOURCE-RECONCILIATION
+ * CHANGELOG: v1.39.0-AUDITED-INTERVIEW-SOURCE-RECONCILIATION Adds reasoned interview source reconciliation transport and validates stale invitation, portal and consent projections.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -2255,7 +2256,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.38.0-CALENDAR-QUEUE-TRANSPORT
+ * VERSION: v1.39.0-AUDITED-INTERVIEW-SOURCE-RECONCILIATION
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.

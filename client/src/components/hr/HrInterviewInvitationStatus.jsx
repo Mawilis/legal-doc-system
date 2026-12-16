@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Invitation Source-Truth Workbench
- * VERSION: v1.11.0-GOVERNED-ENROLLMENT-WORKFLOW
+ * VERSION: v1.12.0-STALE-IDENTITY-REVISION-DISCLOSURE
+ * CHANGELOG: v1.12.0-STALE-IDENTITY-REVISION-DISCLOSURE Shows prior portal access, consent and invitation evidence as stale without implying current delivery or readiness.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Queue verified-contact-consent interviews and show only authoritative
  *          dispatch/receipt state without pretending to deliver an invitation.
@@ -382,7 +383,7 @@ export default function HrInterviewInvitationStatus({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewInvitationStatus.jsx
- * VERSION: v1.11.0-GOVERNED-ENROLLMENT-WORKFLOW
+ * VERSION: v1.12.0-STALE-IDENTITY-REVISION-DISCLOSURE
  * AUTHORITY BOUNDARY: Candidate consent and provider outcomes source-owned only.
  * TENANT POSTURE: Exact candidate, revision and current operator readback.
  * FAIL-CLOSED POSTURE: No sent/delivered/confirmed claim from QUEUED state.
