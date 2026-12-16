@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v1.39.0-AUDITED-INTERVIEW-SOURCE-RECONCILIATION adds the reasoned candidate-source rebind command and stale evidence response validation.
  * CHANGELOG: v1.38.0-CALENDAR-QUEUE-TRANSPORT restores exact-revision assigned-interviewer calendar queue transport and receipt checks.
  * CHANGELOG: v1.37.0-CANDIDATE-ENROLLMENT-READBACK reads the governed maker-checker enrollment projection for HR onboarding without granting identity, activation or consent authority.
  * HISTORICAL CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.

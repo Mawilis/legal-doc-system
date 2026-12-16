@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
  * VERSION: v1.40.0-BLOCK-STALE-RESCHEDULE-ACCEPTANCE
+ * CHANGELOG: v1.40.0-BLOCK-STALE-RESCHEDULE-ACCEPTANCE verifies stale source mismatch blocks ordinary rescheduling as well as lifecycle actions.
  * CHANGELOG: v1.39.0-REASON-GATED-SOURCE-RECONCILIATION-ACCEPTANCE verifies stale revision blocking and reason-gated reconciliation visibility.
  * CHANGELOG: v1.38.0-CURRENT-CANDIDATE-REVISION-FIXTURE supplies exact current candidate revision to interview fixtures so stale-source gates are tested accurately.
  * CHANGELOG: v1.37.0-PERSISTENT-APPOINTMENT-CERT Checks a single source-backed summary and exact creator controls.
@@ -815,7 +816,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.39.0-REASON-GATED-SOURCE-RECONCILIATION-ACCEPTANCE
+ * VERSION: v1.40.0-BLOCK-STALE-RESCHEDULE-ACCEPTANCE
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.

@@ -1601,7 +1601,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.50.0-INTERVIEW-SOURCE-RECONCILIATION-UX
+ * VERSION: v1.51.0-BLOCK-STALE-INTERVIEW-RESCHEDULE
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
