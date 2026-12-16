@@ -1,9 +1,10 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.58.0-RECONCILIATION-BLOCKER-DETAILS
- * CHANGELOG: v1.58.0-RECONCILIATION-BLOCKER-DETAILS automatically retrieves read-only EOS evidence diagnostics after a downstream-evidence conflict, displays exact blocker categories and source revisions, and disables repeat reconciliation while evidence remains.
- * CHANGELOG: v1.58.0-RECONCILIATION-BLOCKER-DETAILS records exact post-acknowledgement readback mismatch fields, preserves HTTP/EOS failure codes, and distinguishes verified persistence followed by list-refresh failure from an unverified interview readback; all post-ack failures prohibit duplicate submission.
+ * VERSION: v1.59.0-RECONCILIATION-BLOCKER-LOCK
+ * CHANGELOG: v1.59.0-RECONCILIATION-BLOCKER-LOCK locks reconciliation immediately after EOS reports downstream evidence, even if the follow-up diagnostic read is unavailable; only a fresh source lifecycle clears the lock.
+ * CHANGELOG: v1.59.0-RECONCILIATION-BLOCKER-LOCK automatically retrieves read-only EOS evidence diagnostics after a downstream-evidence conflict, displays exact blocker categories and source revisions, and disables repeat reconciliation while evidence remains.
+ * CHANGELOG: v1.59.0-RECONCILIATION-BLOCKER-LOCK records exact post-acknowledgement readback mismatch fields, preserves HTTP/EOS failure codes, and distinguishes verified persistence followed by list-refresh failure from an unverified interview readback; all post-ack failures prohibit duplicate submission.
  * CHANGELOG: v1.56.0-RECONCILIATION-ACK-READBACK-DISTINCTION distinguishes rejected commands from accepted commands whose persisted readback failed, prevents unsafe duplicate retries, and surfaces bounded EOS rejection codes with actionable authority and source-state guidance.
  * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT renders EOS reconciliation blockers as an unmistakable amber alert callout with explicit blocked heading and accessible alert semantics; success readback receives a separate positive status treatment.
  * CHANGELOG: v1.55.0-RECONCILIATION-BLOCKER-CALLOUT places current artifact history before the header's first historical entry so repository integrity reads the active version from the canonical changelog window.
@@ -334,6 +335,7 @@ export default function HrInterviewOperationsWorkspace({
   const [reconciliationMessage, setReconciliationMessage] = useState('');
   const [reconciliationError, setReconciliationError] = useState(false);
   const [reconciliationDiagnostics, setReconciliationDiagnostics] = useState(null);
+  const [reconciliationBlocked, setReconciliationBlocked] = useState(false);
   const reconciliationKey = useRef(null);
   const [editMode, setEditMode] = useState(false);
   const [editingDraft, setEditingDraft] = useState(false);
@@ -350,7 +352,7 @@ export default function HrInterviewOperationsWorkspace({
     setRecords([]);
     setPlans([]);
     setMessage('');setCommandError(false);
-    setReconciliationReason('');setReconciliationMessage('');setReconciliationError(false);setReconciliationDiagnostics(null);
+    setReconciliationReason('');setReconciliationMessage('');setReconciliationError(false);setReconciliationDiagnostics(null);setReconciliationBlocked(false);
     reconciliationKey.current = null;
     setStatus(allowed ? 'PENDING' : 'BLOCKED');
     setActiveId('');
@@ -613,7 +615,7 @@ export default function HrInterviewOperationsWorkspace({
 
 
   const reconcileCandidateSource = async record => {
-    if (busy || reconciliationDiagnostics?.downstream_evidence_exists || !allowed || candidate.revision !== 4
+    if (busy || reconciliationBlocked || reconciliationDiagnostics?.downstream_evidence_exists || !allowed || candidate.revision !== 4
         || record.candidate_revision !== 3 || record.status !== 'SCHEDULED'
         || !reconciliationReason.trim() || reconciliationReason.trim().length < 12) {
       setReconciliationError(true);
@@ -687,6 +689,7 @@ export default function HrInterviewOperationsWorkspace({
         };
         setReconciliationError(true);
         if (!commandAccepted && code === 'INTERVIEW_RECONCILIATION_DOWNSTREAM_EVIDENCE_EXISTS') {
+          setReconciliationBlocked(true);
           try {
             const diagnostics = await hrService.getHiringInterviewReconciliationDiagnostics(
               candidateId, record.interview_id, tenantId,
@@ -1494,7 +1497,7 @@ export default function HrInterviewOperationsWorkspace({
               </label>
               <button type="button" className="wilsyInterviewReconcileAction"
                 style={{...button,justifySelf:'start',background:'#174078',color:'#fff',WebkitTextFillColor:'#fff'}}
-                disabled={busy||reconciliationDiagnostics?.downstream_evidence_exists||reconciliationReason.trim().length<12}
+                disabled={busy||reconciliationBlocked||reconciliationDiagnostics?.downstream_evidence_exists||reconciliationReason.trim().length<12}
                 onClick={()=>void reconcileCandidateSource(record)}>
                 {busy?'Reconciling…':'Reconcile interview with current candidate'}
               </button>
@@ -1698,7 +1701,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.58.0-RECONCILIATION-BLOCKER-DETAILS
+ * VERSION: v1.59.0-RECONCILIATION-BLOCKER-LOCK
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
