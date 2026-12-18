@@ -41,7 +41,9 @@ describe('interview work context and owner handoff',()=>{
     expect(decision).toContain("sessionStatus==='SCHEDULED' && revisionEvidenceAvailable");
     expect(decision).toContain('onContinueOperations(selected.interview_id)');
     expect(decision).toContain('selected.candidate_revision !== candidate.revision');
-    expect(decision).toContain('Revision mismatch: this interview is bound');
+    expect(decision).toContain('A new interview is needed for this applicant');
+    expect(decision).toContain('The earlier interview belongs to an older version of the applicant record.');
+    expect(decision).toContain("sessionStatus==='SCHEDULED' && revisionEvidenceAvailable");
     expect(dashboard).toContain("onContinueOperations={item.stage==='INTERVIEW' ? interviewId => {");
     expect(dashboard).toContain('setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id,interviewId});');
     expect(dashboard).toContain('initialInterviewId={hiringSchedulerCandidate.interviewId}');
