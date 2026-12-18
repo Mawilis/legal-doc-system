@@ -160,6 +160,24 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
   });
 
+  it('fails closed when either source revision is unavailable and exposes both audit values',async()=>{
+    const onContinueOperations=vi.fn();
+    const {candidate_revision,...withoutRevision}=interview;
+    service.getHiringInterviewSessions.mockResolvedValue({items:[withoutRevision],
+      total:1,limit:100,offset:0,hasMore:false});
+    mount({onContinueOperations});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    expect(await screen.findByText(/source revisions could not be compared/i)).toBeVisible();
+    expect(screen.queryByTestId('continue-interview-operations')).not.toBeInTheDocument();
+    const audit=screen.getByText('Technical details / Audit evidence').closest('details');
+    fireEvent.click(audit.querySelector('summary'));
+    expect(audit).toHaveTextContent('Interview candidate revision: Unavailable');
+    expect(audit).toHaveTextContent('Current applicant revision: 3');
+    expect(service.recordHiringInterviewRecommendation).not.toHaveBeenCalled();
+    expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
+    expect(onContinueOperations).not.toHaveBeenCalled();
+  });
+
   it('uses readable interview round labels and hides technical revision details by default',async()=>{
     const onContinueOperations=vi.fn();
     service.getHiringInterviewSessions.mockResolvedValue({items:[
