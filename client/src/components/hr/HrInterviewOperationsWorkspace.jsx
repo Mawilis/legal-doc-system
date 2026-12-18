@@ -1839,7 +1839,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.61.0-HISTORICAL-ATTENDANCE-STATUS-SEMANTICS
+ * VERSION: v1.63.0-INTERVIEW-SOURCE-DIAGNOSTICS
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
