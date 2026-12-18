@@ -1109,7 +1109,23 @@ export default function HrInterviewOperationsWorkspace({
       return;
     }
     initialInterviewOpenedRef.current = true;
-    openRecord(target);
+    setActiveId(target.interview_id);
+    setForm({
+      interview_type: target.booking?.interview_type || 'STRUCTURED',
+      assessment_plan_id: target.booking?.assessment_plan_id || '',
+      channel: target.booking?.channel || 'VIDEO',
+      location_reference: target.booking?.location_reference || '',
+      starts_at: localDateTime(target.booking?.starts_at),
+      ends_at: localDateTime(target.booking?.ends_at),
+      panel_principals: Array.isArray(target.booking?.panel_principal_ids)
+        ? target.booking.panel_principal_ids.join(',') : '',
+      competency_codes: Array.isArray(target.booking?.competency_codes)
+        ? target.booking.competency_codes.join(',') : '',
+    });
+    setEditMode(false);
+    setEditingDraft(false);
+    setReason('');
+    commandKey.current = null;
     setExpanded(true);
   }, [initialInterviewId, records, status, tenantId, candidateId]);
 
