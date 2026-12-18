@@ -147,15 +147,31 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
       .toBeVisible();
     const handoff=screen.getByTestId('continue-interview-operations');
     expect(handoff).toBeVisible();
-    expect(handoff).toHaveTextContent('Continue to interview setup');
+    expect(handoff).toHaveTextContent('Continue interview operations');
     const audit=screen.getByText('Technical details / Audit evidence').closest('details');
     expect(audit).not.toHaveAttribute('open');
     fireEvent.click(audit.querySelector('summary'));
     expect(audit).toHaveAttribute('open');
     expect(audit).toHaveTextContent('Interview candidate revision: 2');
     fireEvent.click(handoff);
-    expect(onContinueOperations).toHaveBeenCalledTimes(1);
+    expect(onContinueOperations).toHaveBeenCalledExactlyOnceWith(interview.interview_id);
     expect(service.getHiringInterviewSessions).toHaveBeenCalledWith('CND-A',tenant,{limit:100,offset:0});
+    expect(service.recordHiringInterviewRecommendation).not.toHaveBeenCalled();
+    expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
+  });
+
+  it('opens the exact scheduled interview operations without recording attendance or a decision',async()=>{
+    const scheduled={...interview,status:'SCHEDULED'};
+    const onContinueOperations=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[scheduled],
+      total:1,limit:100,offset:0,hasMore:false});
+    mount({onContinueOperations});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    const handoff=await screen.findByTestId('continue-interview-operations');
+    expect(handoff).toBeVisible();
+    expect(handoff).toHaveTextContent('Continue interview operations');
+    fireEvent.click(handoff);
+    expect(onContinueOperations).toHaveBeenCalledExactlyOnceWith(scheduled.interview_id);
     expect(service.recordHiringInterviewRecommendation).not.toHaveBeenCalled();
     expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
   });
