@@ -24,6 +24,7 @@ import {resolve} from 'node:path';
 const dashboard=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.jsx'),'utf8');
 const standards=readFileSync(resolve(process.cwd(),'src/components/hr/HrInterviewPlanWorkbench.jsx'),'utf8');
 const decision=readFileSync(resolve(process.cwd(),'src/components/hr/HrInterviewDecisionWorkspace.jsx'),'utf8');
+const operations=readFileSync(resolve(process.cwd(),'src/components/hr/HrInterviewOperationsWorkspace.jsx'),'utf8');
 
 describe('interview work context and owner handoff',()=>{
   it('carries the current candidate requisition to the standards workbench',()=>{
@@ -37,10 +38,16 @@ describe('interview work context and owner handoff',()=>{
   });
   it('hands the exact tenant-scoped INTERVIEW candidate from review into the focused operations workspace',()=>{
     expect(decision).toContain('Continue interview operations');
+    expect(decision).toContain("sessionStatus==='SCHEDULED' && revisionEvidenceAvailable");
+    expect(decision).toContain('onContinueOperations(selected.interview_id)');
     expect(decision).toContain('selected.candidate_revision !== candidate.revision');
     expect(decision).toContain('Revision mismatch: this interview is bound');
-    expect(dashboard).toContain("onContinueOperations={item.stage==='INTERVIEW' ? () => {");
-    expect(dashboard).toContain('setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id});');
+    expect(dashboard).toContain("onContinueOperations={item.stage==='INTERVIEW' ? interviewId => {");
+    expect(dashboard).toContain('setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id,interviewId});');
+    expect(dashboard).toContain('initialInterviewId={hiringSchedulerCandidate.interviewId}');
+    expect(operations).toContain('initialInterviewOpenedRef.current = false');
+    expect(operations).toContain('record.tenant_id === tenantId && record.candidate_id === candidateId');
+    expect(operations).toContain('openRecord(target);');
     expect(dashboard).toContain('hiringSchedulerCandidate && hiringSchedulerCandidate.scopeKey===tenantScopeKey');
     expect(dashboard).toContain("row.candidate_id===hiringSchedulerCandidate.candidateId && row.stage==='INTERVIEW'");
     expect(dashboard).toContain('scopeKey={tenantScopeKey} candidate={candidate}');
