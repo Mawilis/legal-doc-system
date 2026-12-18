@@ -926,10 +926,12 @@ describe('independent interview plan and register source verification',()=>{
   });
 
   it('retains a verified interview register when the independent approved-plan source is unavailable',async()=>{
-    service.getHiringInterviewPlans.mockRejectedValue({response:{status:503}});
+    service.getHiringInterviewPlans.mockRejectedValue({response:{status:503,data:{detail:'INTERVIEW_PLAN_TRANSACTION_UNAVAILABLE'}}});
     mount();
     expect(await screen.findByTestId('interview-plan-source-unavailable'))
       .toHaveTextContent('Approved interview plan source unavailable');
+    expect(screen.getByTestId('interview-plan-source-diagnostic'))
+      .toHaveTextContent('HTTP 503 · INTERVIEW_PLAN_TRANSACTION_UNAVAILABLE');
     expect(screen.queryByText('Interview register unavailable. No appointment status is inferred.'))
       .not.toBeInTheDocument();
     expect(screen.queryByText('This role has no approved scoring plan yet.'))
@@ -941,10 +943,12 @@ describe('independent interview plan and register source verification',()=>{
   });
 
   it('retains the verified approved plan when the independent interview register is unavailable',async()=>{
-    service.getHiringInterviewSessions.mockRejectedValue({response:{status:503}});
+    service.getHiringInterviewSessions.mockRejectedValue({response:{status:503,data:{detail:'INTERVIEW_DATABASE_UNAVAILABLE'}}});
     mount();
     expect(await screen.findByText('Interview register unavailable. No appointment status is inferred.'))
       .toBeInTheDocument();
+    expect(screen.getByTestId('interview-register-source-unavailable'))
+      .toHaveTextContent('HTTP 503 · INTERVIEW_DATABASE_UNAVAILABLE');
     expect(screen.queryByTestId('interview-plan-source-unavailable'))
       .not.toBeInTheDocument();
     expect(screen.queryByText('This role has no approved scoring plan yet.'))
