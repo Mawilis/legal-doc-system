@@ -9,7 +9,7 @@
  * COLLABORATION / OWNERSHIP: Vite frontend transport; Python EOS owns
  *          authentication, IAM, work lifecycle and source commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-10
- * CHANGELOG: v2.6.0-CANONICAL-DEV-PORTS removes unused per-process port
+ * CHANGELOG: v2.7.0-HR21-CALENDAR-READONLY-PROXY adds the exact-prefix read-only HR calendar forwarder proxy on loopback port 9096 before the generic /api EOS proxy; all other API traffic remains on canonical EOS.
  *          overrides introduced for PR review. The authenticated browser
  *          runner keeps its isolated temporary Vite config and runtime-selected
  *          ports by replacing these literal loopback EOS proxy targets.
@@ -222,7 +222,7 @@ export default defineConfig({
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════════════
- * INSTITUTIONAL CERTIFICATION SEAL — WILSY OS VITE CONFIGURATION v2.6.0-CANONICAL-DEV-PORTS
+ * INSTITUTIONAL CERTIFICATION SEAL — WILSY OS VITE CONFIGURATION v2.7.0-HR21-CALENDAR-READONLY-PROXY
  * ═══════════════════════════════════════════════════════════════════════════════════
  * Status: CERTIFIED DEVELOPMENT TRANSPORT ARTIFACT
  * Compliance: POPIA §19, GDPR §32, SOC2 §CC7.2
@@ -233,7 +233,7 @@ export default defineConfig({
  */
 
 // ARTIFACT: client/vite.config.js
-// VERSION: v2.6.0-CANONICAL-DEV-PORTS
+// VERSION: v2.7.0-HR21-CALENDAR-READONLY-PROXY
 // AUTHORITY BOUNDARY: Vite proxy only; Python EOS business authority.
 // TENANT POSTURE: Transport cannot establish tenant scope.
 // FAIL-CLOSED POSTURE: Fixed canonical dev target; runner isolation is disposable.
