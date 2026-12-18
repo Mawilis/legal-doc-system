@@ -1,12 +1,12 @@
 /**
- * CHANGELOG: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS adds the reasoned candidate-source rebind command and stale evidence response validation.
+ * CHANGELOG: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE adds the reasoned candidate-source rebind command and stale evidence response validation.
  * CHANGELOG: v1.38.0-CALENDAR-QUEUE-TRANSPORT restores exact-revision assigned-interviewer calendar queue transport and receipt checks.
  * CHANGELOG: v1.37.0-CANDIDATE-ENROLLMENT-READBACK reads the governed maker-checker enrollment projection for HR onboarding without granting identity, activation or consent authority.
  * HISTORICAL CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS
-CHANGELOG: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS exposes a tenant-scoped read-only interview reconciliation blocker projection with response scope validation; it grants no mutation capability.
- * CHANGELOG: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS Adds reasoned interview source reconciliation transport and validates stale invitation, portal and consent projections.
+ * VERSION: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE
+CHANGELOG: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE exposes a tenant-scoped read-only interview reconciliation blocker projection with response scope validation; it grants no mutation capability.
+ * CHANGELOG: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE Adds reasoned interview source reconciliation transport and validates stale invitation, portal and consent projections.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
@@ -1091,14 +1091,26 @@ export const queueHiringInterviewCalendarEvent = async (candidateId, interview, 
   return row;
 };
 
+/**
+ * @description Read exact-tenant interview calendar event-job status through the
+ *   dedicated read-only loopback sidecar, which forwards the current bearer and
+ *   tenant context to canonical EOS. This method never queues or mutates events.
+ * @param {string} candidateId - Exact EOS candidate identifier.
+ * @param {string} interviewId - Exact EOS interview identifier.
+ * @param {string} tenantId - Current authenticated tenant selector.
+ * @returns {Promise<Object>} Canonical EOS bounded event-job readback.
+ * @throws {Error} Invalid scope/IDs, EOS denial, transport failure or malformed source page.
+ * @institutional The sidecar has no database, session or business authority; EOS reauthorizes.
+ */
 export const getHiringInterviewCalendarEvents = async (candidateId, interviewId, tenantId) => {
   const tenant = requireTenantScope(tenantId);
-  if (!/^IVS-[A-F0-9]{32}$/.test(interviewId || '') || !candidateId) {
+  if (!/^CND-[A-F0-9]{32}$/.test(candidateId || '')
+      || !/^IVS-[A-F0-9]{32}$/.test(interviewId || '')) {
     throw createHrTransportError('HR_CALENDAR_SOURCE_ID_INVALID', 422);
   }
   const response = await api.get(
-    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/calendar-events`,
-    {headers:{'X-Tenant-ID':tenant}},
+    `/__hr_calendar_sidecar/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/calendar-events`,
+    {headers:{'X-Tenant-ID':tenant},withCredentials:false},
   );
   const page = response?.data;
   const allowedStatuses = ['QUEUED','IN_FLIGHT','PROVIDER_VERIFIED','UNCERTAIN'];
@@ -2294,7 +2306,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS
+ * VERSION: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
