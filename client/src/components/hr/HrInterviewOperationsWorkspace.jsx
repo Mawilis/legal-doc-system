@@ -1,7 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.64.0-FOCUSED-SESSION-OPERATIONS-HANDOFF
+ * VERSION: v1.65.0-FOCUSED-SESSION-EXECUTION-HANDOFF
+ * CHANGELOG: v1.65.0-FOCUSED-SESSION-EXECUTION-HANDOFF keeps the appointment composer collapsed when a review hands off an exact existing session, exposing its lifecycle actions instead of reopening scheduling.
  * CHANGELOG: v1.64.0-FOCUSED-SESSION-OPERATIONS-HANDOFF accepts an exact selected interview ID from the review handoff, resolves it only against the current tenant/candidate register, and opens its existing operations without creating or changing a booking.
  * CHANGELOG: v1.63.0-INTERVIEW-SOURCE-DIAGNOSTICS adds bounded HTTP/EOS source failure codes to independent plan/register status so an operator can distinguish authorization, missing requisition and database failures without exposing raw errors.
  * CHANGELOG: v1.62.0-INDEPENDENT-INTERVIEW-SOURCE-READS loads the interview register and approved role plan independently, retaining successful source evidence when the other source is unavailable and distinguishing verified-empty from failed reads.
@@ -1126,7 +1127,10 @@ export default function HrInterviewOperationsWorkspace({
     setEditingDraft(false);
     setReason('');
     commandKey.current = null;
-    setExpanded(true);
+    // A review handoff is an execution task, not a request to open the
+    // appointment composer. Keep the scheduler collapsed and focus the exact
+    // source-verified session's lifecycle actions below.
+    setExpanded(false);
   }, [initialInterviewId, records, status, tenantId, candidateId]);
 
   if (!allowed) return null;
