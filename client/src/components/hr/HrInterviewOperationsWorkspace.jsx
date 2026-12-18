@@ -1,7 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.65.0-FOCUSED-SESSION-EXECUTION-HANDOFF
+ * VERSION: v1.66.0-INTERVIEW-START-ACTION-LABEL
+ * CHANGELOG: v1.66.0-INTERVIEW-START-ACTION-LABEL names the CONFIRMED-to-IN_PROGRESS command Start interview while preserving the required reason, EOS authorization, exact revision and readback checks.
  * CHANGELOG: v1.65.0-FOCUSED-SESSION-EXECUTION-HANDOFF keeps the appointment composer collapsed when a review hands off an exact existing session, exposing its lifecycle actions instead of reopening scheduling.
  * CHANGELOG: v1.64.0-FOCUSED-SESSION-OPERATIONS-HANDOFF accepts an exact selected interview ID from the review handoff, resolves it only against the current tenant/candidate register, and opens its existing operations without creating or changing a booking.
  * CHANGELOG: v1.63.0-INTERVIEW-SOURCE-DIAGNOSTICS adds bounded HTTP/EOS source failure codes to independent plan/register status so an operator can distinguish authorization, missing requisition and database failures without exposing raw errors.
@@ -1797,6 +1798,7 @@ export default function HrInterviewOperationsWorkspace({
                      : editMode ? 'Save reschedule'
                      : next === 'SCHEDULED' ? 'Confirm interview schedule'
                     : next === 'CONFIRMED' ? 'Record internal confirmation'
+                    : next === 'IN_PROGRESS' ? 'Start interview'
                     : next.replaceAll('_',' ')}
                 </button>)}
             </div>
