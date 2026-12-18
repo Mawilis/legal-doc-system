@@ -105,7 +105,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 
   it('shows independent HR Director selection only after completed evidence',async()=>{
     const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
-    const complete={...interview,status:'COMPLETED'};
+    const complete={...interview,candidate_revision:4,status:'COMPLETED'};
     service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
       total:1,limit:100,offset:0,hasMore:false});
     service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
@@ -152,7 +152,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     expect(audit).not.toHaveAttribute('open');
     fireEvent.click(audit.querySelector('summary'));
     expect(audit).toHaveAttribute('open');
-    expect(audit).toHaveTextContent('Historical interview candidate revision: 2');
+    expect(audit).toHaveTextContent('Interview candidate revision: 2');
     fireEvent.click(handoff);
     expect(onContinueOperations).toHaveBeenCalledTimes(1);
     expect(service.getHiringInterviewSessions).toHaveBeenCalledWith('CND-A',tenant,{limit:100,offset:0});
