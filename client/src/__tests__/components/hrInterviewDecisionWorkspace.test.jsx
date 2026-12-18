@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.4.0-INTERVIEW-OPERATIONS-HANDOFF
- * CHANGELOG: v1.4.0-INTERVIEW-OPERATIONS-HANDOFF mounts the revision-mismatch recovery handoff and verifies the callback without changing interview evidence or reviewer/checker authority.
+ * VERSION: v1.5.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF
+ * CHANGELOG: v1.5.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF verifies the continuation action is visibly mounted in the expanded review work area and invokes only the exact-candidate navigation callback without changing interview evidence or reviewer/checker authority.
  * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Test real mounted React controls for reviewer evidence and independent
@@ -143,7 +143,10 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     mount({onContinueOperations});
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
     await screen.findByText(/Revision mismatch: this interview is bound to candidate revision 2; the current candidate is revision 3/);
-    fireEvent.click(screen.getByRole('button',{name:'Continue interview operations'}));
+    const handoff=screen.getByTestId('continue-interview-operations');
+    expect(handoff).toBeVisible();
+    expect(screen.getByTestId('interview-operations-handoff')).toContainElement(handoff);
+    fireEvent.click(handoff);
     expect(onContinueOperations).toHaveBeenCalledTimes(1);
     expect(service.getHiringInterviewSessions).toHaveBeenCalledWith('CND-A',tenant,{limit:100,offset:0});
     expect(service.recordHiringInterviewRecommendation).not.toHaveBeenCalled();
@@ -162,7 +165,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.4.0-INTERVIEW-OPERATIONS-HANDOFF
+ * VERSION: v1.5.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
