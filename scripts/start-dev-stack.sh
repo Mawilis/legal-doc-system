@@ -272,7 +272,7 @@ cleanup() {
       kill -TERM "$pid" 2>/dev/null || true
     fi
   done
-  for pid in "$VITE_PID" "$EOS_PID"; do
+  for pid in "$VITE_PID" "$SIDECAR_PID" "$EOS_PID"; do
     if [[ -n "$pid" ]]; then wait "$pid" 2>/dev/null || true; fi
   done
 }
