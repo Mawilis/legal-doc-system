@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT
+ * VERSION: v1.6.0-INTERVIEW-OPERATIONS-HANDOFF
+ * CHANGELOG: v1.6.0-INTERVIEW-OPERATIONS-HANDOFF adds a direct exact-candidate operations handoff and makes a selected session/candidate revision mismatch explicit without mutating or reusing historical evidence.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -51,11 +52,11 @@ const scoped = (row, tenantId, candidateId, interviewId) =>
 /**
  * @description Present sourced reviewer tasks during INTERVIEW and an independent
  * HR Director checker decision during REFERENCE_CHECK, without IAM shortcuts.
- * @param {Object} props - Current authenticated tenant, principal, candidate and capacity.
+ * @param {Object} props - Current authenticated tenant, principal, candidate and capacity; optional onContinueOperations opens the exact scoped operations workspace without changing business state.
  * @returns {React.ReactElement | null} Evidence-backed task-first controls.
  */
 export default function HrInterviewDecisionWorkspace({
-  tenantId, principalId, scopeKey, candidate, capacity,
+  tenantId, principalId, scopeKey, candidate, capacity, onContinueOperations,
 }) {
   const candidateId = candidate?.candidate_id;
   const eligible = Boolean(tenantId && principalId && scopeKey && candidateId
@@ -92,6 +93,7 @@ export default function HrInterviewDecisionWorkspace({
   }, [tenantId, principalId, scopeKey, candidateId, candidate?.revision, candidate?.stage]);
 
   const selected = sessions.find(row => row.interview_id === selectedId);
+  const revisionMismatch = Boolean(selected && selected.candidate_revision !== candidate.revision);
   const isReviewer = candidate?.stage === 'INTERVIEW'
     && selected?.status === 'IN_PROGRESS'
     && selected?.booking?.panel_principal_ids?.includes(principalId);
@@ -104,7 +106,9 @@ export default function HrInterviewDecisionWorkspace({
   const completedReviews = reviews.length;
   const evidenceComplete = panelCount > 0 && completedReviews === panelCount;
   const sessionStatus = selected?.status || 'UNKNOWN';
-  const nextWork = selection
+  const nextWork = revisionMismatch
+    ? `This interview belongs to candidate revision ${selected.candidate_revision}, not current revision ${candidate.revision}. Preserve its historical evidence and continue in interview operations to create a new interview for the current candidate.`
+    : selection
     ? 'An independent selection is recorded. Candidate stage, reference checks, offers and admission remain separate governed actions.'
     : sessionStatus === 'SCHEDULED'
       ? 'This session is booked, but booking alone does not prove attendance. Record the actual arrangement and start the interview through the interview operations actions.'
@@ -314,10 +318,16 @@ export default function HrInterviewDecisionWorkspace({
         <h3 data-review-heading="true" style={{fontSize:14,fontWeight:800,color:ink}}>Interview review and selection</h3>
         <p data-review-description="true" style={{fontSize:12,color:neutral}}>Independent scorecard recommendations and governed checker decisions.</p>
       </div>
-      <button type="button" style={action} disabled={busy}
-        onClick={()=>{setExpanded(v=>!v);if(!expanded)void load();}}>
-        {expanded?'Close review':'Open review'}
-      </button>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+        {typeof onContinueOperations === 'function' && <button type="button" style={{...action,background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff'}}
+          onClick={onContinueOperations}>
+          Continue interview operations
+        </button>}
+        <button type="button" style={action} disabled={busy}
+          onClick={()=>{setExpanded(v=>!v);if(!expanded)void load();}}>
+          {expanded?'Close review':'Open review'}
+        </button>
+      </div>
     </div>
     {expanded && <>
       <p role={state==='DENIED'||state==='UNAVAILABLE'?'alert':'status'}
@@ -347,6 +357,10 @@ export default function HrInterviewDecisionWorkspace({
         </p>
         <section aria-label="Selected interview evidence and next action" style={{display:'grid',gap:7,padding:'11px 12px',border:'1px solid #bdcfe0',background:'#fff',borderRadius:8}}>
           <strong data-review-selection-title="true" style={{fontSize:13,color:ink}}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
+          {revisionMismatch && <p role="alert" data-review-revision-mismatch="true"
+            style={{margin:0,fontSize:12,lineHeight:1.45,fontWeight:700,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>
+            Revision mismatch: this interview is bound to candidate revision {selected.candidate_revision}; the current candidate is revision {candidate.revision}. The historical interview and its attendance evidence remain unchanged. Continue interview operations and create a new interview for the current candidate.
+          </p>}
           <span style={{fontSize:12,color:ink}}>Panel recommendations: {completedReviews} of {panelCount} recorded{panelCount===0?' (panel membership not verified)':''}.</span>
           <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
           <details>
@@ -492,7 +506,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT
+ * VERSION: v1.6.0-INTERVIEW-OPERATIONS-HANDOFF
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.

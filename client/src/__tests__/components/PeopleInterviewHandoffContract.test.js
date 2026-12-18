@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Approval Handoff and Candidate Context Regression
- * VERSION: v1.2.0-SCHEDULING-ADMISSION-HANDOFF-CERT
+ * VERSION: v1.3.0-INTERVIEW-OPERATIONS-HANDOFF-CERT
+ * CHANGELOG: v1.3.0-INTERVIEW-OPERATIONS-HANDOFF-CERT verifies the exact candidate and tenant handoff from reviewer workspace to focused operations and protects the revision-mismatch recovery affordance.
  * AUTHORITY: WILSY OS source-owned interview workflows
  * EPITOME: Guard a short authorized path from candidate work to the exact
  * requisition interview plan and distinct-principal approval message.
@@ -21,6 +22,7 @@ import {resolve} from 'node:path';
 
 const dashboard=readFileSync(resolve(process.cwd(),'src/components/hr/HrDashboard.jsx'),'utf8');
 const standards=readFileSync(resolve(process.cwd(),'src/components/hr/HrInterviewPlanWorkbench.jsx'),'utf8');
+const decision=readFileSync(resolve(process.cwd(),'src/components/hr/HrInterviewDecisionWorkspace.jsx'),'utf8');
 
 describe('interview work context and owner handoff',()=>{
   it('carries the current candidate requisition to the standards workbench',()=>{
@@ -31,6 +33,14 @@ describe('interview work context and owner handoff',()=>{
     expect(standards).toContain('approvedRoles.some(option=>option.id===requested)');
     expect(dashboard).toContain('data-testid="interview-actionable-queue"');
     expect(dashboard).not.toContain('{!interviewEditorActive && (!hiringSchedulerCandidate');
+  });
+  it('hands the exact tenant-scoped INTERVIEW candidate from review into the focused operations workspace',()=>{
+    expect(decision).toContain('Continue interview operations');
+    expect(decision).toContain('selected.candidate_revision !== candidate.revision');
+    expect(decision).toContain('Revision mismatch: this interview is bound');
+    expect(dashboard).toContain("onContinueOperations={item.stage==='INTERVIEW' ? () => {");
+    expect(dashboard).toContain('setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id});');
+    expect(dashboard).toContain("navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id));");
   });
   it('presents a pending decision as a blocked external handoff, not Manager work',()=>{
     expect(standards).toContain('Waiting for an independent HR Director decision');
@@ -52,7 +62,7 @@ describe('interview work context and owner handoff',()=>{
 });
 /*
  * ARTIFACT: People Interview Handoff Contract
- * VERSION: v1.2.0-SCHEDULING-ADMISSION-HANDOFF-CERT
+ * VERSION: v1.3.0-INTERVIEW-OPERATIONS-HANDOFF-CERT
  * AUTHORITY BOUNDARY: Test only.
  * TENANT POSTURE: No fixture identity or capacity grants.
  * FAIL-CLOSED POSTURE: No inferred interview completion.

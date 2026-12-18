@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER
+ * VERSION: v1.4.0-INTERVIEW-OPERATIONS-HANDOFF
+ * CHANGELOG: v1.4.0-INTERVIEW-OPERATIONS-HANDOFF mounts the revision-mismatch recovery handoff and verifies the callback without changing interview evidence or reviewer/checker authority.
  * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Test real mounted React controls for reviewer evidence and independent
@@ -135,6 +136,20 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
   });
 
+  it('surfaces a historical revision mismatch and invokes the operations handoff without changing evidence',async()=>{
+    const onContinueOperations=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,candidate_revision:2}],
+      total:1,limit:100,offset:0,hasMore:false});
+    mount({onContinueOperations});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText(/Revision mismatch: this interview is bound to candidate revision 2; the current candidate is revision 3/);
+    fireEvent.click(screen.getByRole('button',{name:'Continue interview operations'}));
+    expect(onContinueOperations).toHaveBeenCalledTimes(1);
+    expect(service.getHiringInterviewSessions).toHaveBeenCalledWith('CND-A',tenant,{limit:100,offset:0});
+    expect(service.recordHiringInterviewRecommendation).not.toHaveBeenCalled();
+    expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
+  });
+
   it('retains denied state without exposing an actionable decision',async()=>{
     service.getHiringInterviewSessions.mockRejectedValue({response:{status:403}});
     mount({candidate:{...candidate,stage:'REFERENCE_CHECK',revision:4},
@@ -147,7 +162,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER
+ * VERSION: v1.4.0-INTERVIEW-OPERATIONS-HANDOFF
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
