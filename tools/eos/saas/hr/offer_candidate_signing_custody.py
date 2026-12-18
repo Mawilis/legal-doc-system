@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 protected candidate signing response-custody resolver.
-VERSION: v1.0.1-BSON-SIGNED-TIME-BOUND
+VERSION: v1.1.0-FULL-PROVIDER-SCOPE-BOUND
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Admit only an independently held, provider-signed candidate offer response after exact immutable artifact digest, source, signer enrollment and revision checks.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_candidate_signing_custody.py
 COLLABORATION / OWNERSHIP: HR18 canonical offer source, signed candidate response command, protected object readback, approved external signer trust and private acceptance orchestrator.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.1-BSON-SIGNED-TIME-BOUND normalizes trusted BSON signed_at to UTC, validates deterministic issuer bytes, limits protected artifact size and repairs strict signature-error handling.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-SIGNED-RESPONSE-CUSTODY establishes exact tenant/signer trust and immutable artifact digest readback.
+CHANGELOG: v1.1.0-FULL-PROVIDER-SCOPE-BOUND passes the complete verified candidate response scope into protected-byte custody readback; provider references remain non-authorizing.\nHISTORICAL CHANGELOG: v1.0.1-BSON-SIGNED-TIME-BOUND normalizes trusted BSON signed_at to UTC, validates deterministic issuer bytes, limits protected artifact size and repairs strict signature-error handling.\nHISTORICAL CHANGELOG: v1.0.0-EXACT-SIGNED-RESPONSE-CUSTODY establishes exact tenant/signer trust and immutable artifact digest readback.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; ECT Act.
 SECURITY / PRIVACY POSTURE: No private signing keys, ID scans, external URLs, token or candidate PII in output; caller owns protected object access.
 TENANT BOUNDARY: Every lookup and verified hash binds exact tenant, offer, candidate, principal, revision, offer/document digest and response evidence.
@@ -30,6 +30,7 @@ from pymongo.errors import PyMongoError
 
 from tools.eos.saas.hr.offer_candidate_response_command import SignedCandidateResponse
 from tools.eos.saas.hr.offer_candidate_portal_review import VerifiedCandidateReviewSource
+from tools.eos.saas.hr.offer_candidate_response_s3_custody import OfferCandidateResponseCustodyScope
 
 
 class CandidateSigningCustodyError(ValueError):
@@ -71,12 +72,14 @@ class CandidateSigningCustodyResolver:
     def __init__(
         self, *, records: Any, signer_trust: Any,
         read_protected_bytes: Callable[[str, str, str, str], bytes],
+        read_protected_bytes_for_scope: Callable[[OfferCandidateResponseCustodyScope, str], bytes] | None = None,
     ) -> None:
         if records is None or signer_trust is None or not callable(read_protected_bytes):
             raise CandidateSigningCustodyError("HR18_SIGNING_CUSTODY_ADAPTER_REQUIRED")
         self.records = records
         self.signer_trust = signer_trust
         self.read_protected_bytes = read_protected_bytes
+        self.read_protected_bytes_for_scope = read_protected_bytes_for_scope
 
     @staticmethod
     def _utc(value: Any, label: str) -> datetime:
@@ -189,6 +192,12 @@ class CandidateSigningCustodyResolver:
             raise CandidateSigningCustodyError("HR18_SIGNING_TRUST_READ_UNAVAILABLE") from exc
         if not isinstance(trust, Mapping):
             raise CandidateSigningCustodyError("HR18_SIGNING_TRUST_NOT_ADMITTED")
+        public_key_base64 = trust.get("public_key_base64")
+        response_signature_base64 = record.get("response_signature_base64")
+        if not isinstance(public_key_base64, str) or not public_key_base64:
+            raise CandidateSigningCustodyError("HR18_SIGNING_PUBLIC_KEY_INVALID")
+        if not isinstance(response_signature_base64, str) or not response_signature_base64:
+            raise CandidateSigningCustodyError("HR18_SIGNING_SIGNATURE_INVALID")
         if (
             not isinstance(trust.get("approved_by_principal_id"), str)
             or not isinstance(trust.get("enrolled_by_principal_id"), str)
@@ -204,8 +213,8 @@ class CandidateSigningCustodyResolver:
         if not (approved_at <= signed_at and valid_from <= signed_at <= instant < valid_until):
             raise CandidateSigningCustodyError("HR18_SIGNING_TRUST_NOT_CURRENT")
         try:
-            pub = base64.b64decode(trust.get("public_key_base64"), validate=True)
-            sig = base64.b64decode(record.get("response_signature_base64"), validate=True)
+            pub = base64.b64decode(public_key_base64, validate=True)
+            sig = base64.b64decode(response_signature_base64, validate=True)
             if len(pub) != 32 or len(sig) != 64:
                 raise ValueError("invalid signature length")
             Ed25519PublicKey.from_public_bytes(pub).verify(sig, signed_payload)
@@ -214,10 +223,24 @@ class CandidateSigningCustodyResolver:
         if not isinstance(record.get("storage_reference"), str) or not record["storage_reference"]:
             raise CandidateSigningCustodyError("HR18_SIGNING_STORAGE_NOT_ADMITTED")
         try:
-            bytes_body = self.read_protected_bytes(
-                source.tenant_id, source.offer_id,
-                evidence_reference, record["storage_reference"],
+            scope = OfferCandidateResponseCustodyScope(
+                tenant_id=source.tenant_id,
+                offer_id=source.offer_id,
+                candidate_id=source.candidate_id,
+                offer_revision=source.offer_revision,
+                offer_fingerprint=source.offer_fingerprint,
+                document_sha3_512=source.signed_document_sha3_512,
+                evidence_reference=evidence_reference,
             )
+            if self.read_protected_bytes_for_scope is not None:
+                bytes_body = self.read_protected_bytes_for_scope(
+                    scope, record["storage_reference"],
+                )
+            else:
+                bytes_body = self.read_protected_bytes(
+                    source.tenant_id, source.offer_id,
+                    evidence_reference, record["storage_reference"],
+                )
         except Exception as exc:
             raise CandidateSigningCustodyError("HR18_SIGNING_ARTIFACT_READ_UNAVAILABLE") from exc
         if not isinstance(bytes_body, bytes) or not 1 <= len(bytes_body) <= 10 * 1024 * 1024:
@@ -241,7 +264,7 @@ class CandidateSigningCustodyResolver:
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_candidate_signing_custody.py
-# VERSION: v1.0.1-BSON-SIGNED-TIME-BOUND
+# VERSION: v1.1.0-FULL-PROVIDER-SCOPE-BOUND
 # AUTHORITY BOUNDARY: Private, read-only protected provider evidence and trust resolver; EOS owns independent candidate authentication and approval.
 # TENANT POSTURE: Exact tenant/offer/candidate/offer revision/principal/document and immutable artifact bytes.
 # FAIL-CLOSED POSTURE: Missing approval, forged signature, stale source, revoked custody or inconsistent object hash denies response.

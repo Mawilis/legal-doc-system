@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS HR18 cryptographically governed candidate offer response command.
-VERSION: v1.0.2-CANONICAL-READ-BEFORE-REVIEW
+VERSION: v1.1.0-P256-CUSTODY-LIFECYCLE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify independent candidate identity, original offer custody, signer proof and exact source before recording offer acceptance or decline.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/offer_candidate_response_command.py
 COLLABORATION / OWNERSHIP: Canonical HiringLifecycleRegistry, offer_candidate_portal_review, tenant-scoped approved signer trust and candidate evidence custody.
 CERTIFICATION / UPDATE DATE: 2026-11-30.
-CHANGELOG: v1.0.2-CANONICAL-READ-BEFORE-REVIEW loads exact canonical offer before validating verified candidate review; preserves mandatory review before any replay.\nHISTORICAL CHANGELOG: v1.0.1-AUTHENTICATED-REPLAY-BOUNDARY verifies active review before replay, preventing revoked invitation reuse.\nHISTORICAL CHANGELOG: v1.0.0-SIGNED-CANDIDATE-RESPONSE-TRANSACTION adds transactional signed accept/decline command with replay and no admission.
+CHANGELOG: v1.1.0-P256-CUSTODY-LIFECYCLE adds a P-256 custody-readback entry point that shares the existing canonical offer transition implementation; Ed25519 signer custody remains separate.\nHISTORICAL CHANGELOG: v1.0.2-CANONICAL-READ-BEFORE-REVIEW loads exact canonical offer before validating verified candidate review; preserves mandatory review before any replay.\nHISTORICAL CHANGELOG: v1.0.1-AUTHENTICATED-REPLAY-BOUNDARY verifies active review before replay, preventing revoked invitation reuse.\nHISTORICAL CHANGELOG: v1.0.0-SIGNED-CANDIDATE-RESPONSE-TRANSACTION adds transactional signed accept/decline command with replay and no admission.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 SECURITY / PRIVACY POSTURE: No bearer tokens or identity artifacts persisted in lifecycle event; Ed25519 proof is verified over canonical response evidence.
 TENANT BOUNDARY: Candidate, principal, offer revision/fingerprint, protected PDF, invitation, signer approval and source transaction must all match exactly.
@@ -35,6 +35,8 @@ from tools.eos.saas.hr.offer_candidate_portal_invitation import OfferPortalInvit
 from tools.eos.saas.hr.offer_candidate_portal_review import (
     VerifiedCandidateReviewSource, authorize_candidate_offer_review,
 )
+from tools.eos.saas.hr.candidate_offer_response_p256 import CandidateP256ResponseEnvelope
+from tools.eos.saas.hr.offer_candidate_response_s3_custody import OfferCandidateResponseCustody
 
 
 class CandidateOfferResponseError(ValueError):
@@ -101,6 +103,68 @@ def _utc(value: Any) -> datetime:
 def _fingerprint(value: SignedCandidateResponse) -> str:
     """Bind idempotent command replay to every signed source and evidence field."""
     return sha3_512(value.signed_payload()).hexdigest()
+
+
+def _apply_verified_lifecycle(
+    *, registry: HiringLifecycleRegistry, invitation_registry: OfferPortalInvitationRegistry,
+    source: VerifiedCandidateReviewSource, authenticated_session_principal_id: str,
+    invitation_token: str, identity_attestation: Mapping[str, Any],
+    identity_signature_base64: str, approved_identity_issuer_trust: Mapping[str, Any],
+    decision: Literal["ACCEPT", "DECLINE"], signed_at: datetime,
+    evidence_reference: str, evidence_fingerprint: str, command_fingerprint: str,
+    idempotency_key: str, now: datetime, session: Any,
+) -> EmploymentOffer:
+    """Apply one already-verified response through the sole HR18 transition path."""
+    current = registry.get_offer(tenant_id=source.tenant_id, offer_id=source.offer_id, session=session)
+    review = authorize_candidate_offer_review(
+        source=source, invitation_registry=invitation_registry,
+        invitation_token=invitation_token,
+        authenticated_session_principal_id=authenticated_session_principal_id,
+        issuer_attestation=identity_attestation,
+        issuer_signature_base64=identity_signature_base64,
+        approved_issuer_trust=approved_identity_issuer_trust,
+        now=now, session=session,
+    )
+    if not review["review_admitted"] or review["candidate_id"] != current.candidate_id:
+        raise CandidateOfferResponseError("HR18_RESPONSE_REVIEW_DENIED")
+    action = "OFFER_ACCEPTED" if decision == "ACCEPT" else "OFFER_DECLINED"
+    prior = registry.get_transition_replay(
+        tenant_id=source.tenant_id, aggregate_type="OFFER", aggregate_id=source.offer_id,
+        action=action, idempotency_key=idempotency_key,
+        command_fingerprint=command_fingerprint, session=session,
+    )
+    if prior is not None:
+        return prior
+    if (current.status is not OfferStatus.SENT
+        or current.revision != source.offer_revision
+        or current.fingerprint != source.offer_fingerprint
+        or current.candidate_id != source.candidate_id
+        or now >= current.terms.expires_at
+        or signed_at >= current.terms.expires_at):
+        raise CandidateOfferResponseError("HR18_RESPONSE_OFFER_STALE_OR_EXPIRED")
+    if decision == "ACCEPT":
+        changed = current.accept(
+            OfferAcceptanceEvidence(
+                evidence_reference=evidence_reference,
+                evidence_fingerprint=evidence_fingerprint,
+                accepted_at=signed_at,
+            ), expected_revision=current.revision,
+        )
+    else:
+        changed = current.decline(
+            OfferDeclineEvidence(
+                evidence_reference=evidence_reference,
+                evidence_fingerprint=evidence_fingerprint,
+                declined_at=signed_at,
+            ), expected_revision=current.revision,
+        )
+    return registry.transition_offer(
+        current=current, updated=changed,
+        actor_principal_id=authenticated_session_principal_id,
+        action=action, occurred_at=now,
+        expected_revision=current.revision, session=session,
+        idempotency_key=idempotency_key, command_fingerprint=command_fingerprint,
+    )
 
 
 def apply_verified_candidate_response(
@@ -171,67 +235,67 @@ def apply_verified_candidate_response(
     except (KeyError, TypeError, ValueError, binascii.Error, InvalidSignature) as exc:
         raise CandidateOfferResponseError("HR18_RESPONSE_SIGNER_SIGNATURE_INVALID") from exc
 
-    current = registry.get_offer(tenant_id=source.tenant_id, offer_id=source.offer_id, session=session)
-    review = authorize_candidate_offer_review(
-        source=source, invitation_registry=invitation_registry,
-        invitation_token=invitation_token,
+    return _apply_verified_lifecycle(
+        registry=registry, invitation_registry=invitation_registry, source=source,
         authenticated_session_principal_id=authenticated_session_principal_id,
-        issuer_attestation=identity_attestation,
-        issuer_signature_base64=identity_signature_base64,
-        approved_issuer_trust=approved_identity_issuer_trust,
+        invitation_token=invitation_token, identity_attestation=identity_attestation,
+        identity_signature_base64=identity_signature_base64,
+        approved_identity_issuer_trust=approved_identity_issuer_trust,
+        decision=response.decision, signed_at=signed_at,
+        evidence_reference=response.signature_evidence_reference,
+        evidence_fingerprint=response.signature_evidence_sha3_512,
+        command_fingerprint=_fingerprint(response), idempotency_key=idempotency_key,
         now=now, session=session,
     )
-    if not review["review_admitted"] or review["candidate_id"] != current.candidate_id:
-        raise CandidateOfferResponseError("HR18_RESPONSE_REVIEW_DENIED")
 
-    action = "OFFER_ACCEPTED" if response.decision == "ACCEPT" else "OFFER_DECLINED"
-    digest = _fingerprint(response)
-    # Durable replay may return the exact snapshot but never a freshly inferred
-    # completed state; signed proof and source binding were checked first.
-    prior = registry.get_transition_replay(
-        tenant_id=source.tenant_id, aggregate_type="OFFER", aggregate_id=source.offer_id,
-        action=action, idempotency_key=idempotency_key, command_fingerprint=digest,
-        session=session,
-    )
-    if prior is not None:
-        return prior
-    if (current.status is not OfferStatus.SENT
-        or current.revision != source.offer_revision
-        or current.fingerprint != source.offer_fingerprint
-        or current.candidate_id != source.candidate_id
-        or now >= current.terms.expires_at
-        or signed_at >= current.terms.expires_at):
-        raise CandidateOfferResponseError("HR18_RESPONSE_OFFER_STALE_OR_EXPIRED")
 
-    if response.decision == "ACCEPT":
-        changed = current.accept(
-            OfferAcceptanceEvidence(
-                evidence_reference=response.signature_evidence_reference,
-                evidence_fingerprint=response.signature_evidence_sha3_512,
-                accepted_at=signed_at,
-            ),
-            expected_revision=current.revision,
-        )
-    else:
-        changed = current.decline(
-            OfferDeclineEvidence(
-                evidence_reference=response.signature_evidence_reference,
-                evidence_fingerprint=response.signature_evidence_sha3_512,
-                declined_at=signed_at,
-            ),
-            expected_revision=current.revision,
-        )
-    return registry.transition_offer(
-        current=current, updated=changed,
-        actor_principal_id=authenticated_session_principal_id,
-        action=action, occurred_at=now,
-        expected_revision=current.revision, session=session,
-        idempotency_key=idempotency_key, command_fingerprint=digest,
+def apply_verified_p256_candidate_response(
+    *, registry: HiringLifecycleRegistry, invitation_registry: OfferPortalInvitationRegistry,
+    source: VerifiedCandidateReviewSource, authenticated_session_principal_id: str,
+    invitation_token: str, identity_attestation: Mapping[str, Any],
+    identity_signature_base64: str, approved_identity_issuer_trust: Mapping[str, Any],
+    envelope: CandidateP256ResponseEnvelope, custody: OfferCandidateResponseCustody,
+    idempotency_key: str, now: datetime, session: Any,
+) -> EmploymentOffer:
+    """Apply a P-256 decision only after exact immutable custody readback."""
+    if not isinstance(envelope, CandidateP256ResponseEnvelope) or not isinstance(
+        custody, OfferCandidateResponseCustody
+    ):
+        raise CandidateOfferResponseError("HR18_P256_RESPONSE_CUSTODY_REQUIRED")
+    response_digest = envelope.response_sha3_512()
+    if (
+        envelope.tenant_id != source.tenant_id
+        or envelope.offer_id != source.offer_id
+        or envelope.candidate_id != source.candidate_id
+        or envelope.principal_id != authenticated_session_principal_id
+        or envelope.offer_revision != source.offer_revision
+        or envelope.offer_fingerprint != source.offer_fingerprint
+        or envelope.document_sha3_512 != source.signed_document_sha3_512
+        or custody.tenant_id != envelope.tenant_id
+        or custody.offer_id != envelope.offer_id
+        or custody.candidate_id != envelope.candidate_id
+        or custody.offer_revision != envelope.offer_revision
+        or custody.offer_fingerprint != envelope.offer_fingerprint
+        or custody.document_sha3_512 != envelope.document_sha3_512
+        or custody.response_sha3_512 != response_digest
+        or custody.evidence_reference != f"H18P256-{envelope.challenge_id}"
+    ):
+        raise CandidateOfferResponseError("HR18_P256_RESPONSE_CUSTODY_SCOPE_MISMATCH")
+    return _apply_verified_lifecycle(
+        registry=registry, invitation_registry=invitation_registry, source=source,
+        authenticated_session_principal_id=authenticated_session_principal_id,
+        invitation_token=invitation_token, identity_attestation=identity_attestation,
+        identity_signature_base64=identity_signature_base64,
+        approved_identity_issuer_trust=approved_identity_issuer_trust,
+        decision=envelope.decision, signed_at=envelope.signed_at,
+        evidence_reference=custody.storage_reference,
+        evidence_fingerprint=response_digest, command_fingerprint=response_digest,
+        idempotency_key=idempotency_key, now=now, session=session,
     )
 
 
 # ARTIFACT: tools/eos/saas/hr/offer_candidate_response_command.py
-# VERSION: v1.0.2-CANONICAL-READ-BEFORE-REVIEW
+# VERSION: v1.1.0-P256-CUSTODY-LIFECYCLE
 # AUTHORITY BOUNDARY: No API route, issuer trust enrollment, signer authority or employee/IAM grant is created.
 # TENANT POSTURE: Exact candidate principal, offer, revision, signed evidence and tenant transaction required.
 # FAIL-CLOSED POSTURE: Wrong source, replay conflict, missing signer, expired offer or candidate session denies transition.
