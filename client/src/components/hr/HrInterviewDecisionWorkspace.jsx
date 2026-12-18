@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.9.0-SCHEDULED-SESSION-OPERATIONS-HANDOFF
+ * VERSION: v1.10.0-CONFIRMED-SESSION-EXECUTION-HANDOFF
+ * CHANGELOG: v1.10.0-CONFIRMED-SESSION-EXECUTION-HANDOFF keeps the exact-session operations handoff available after internal confirmation, so authorized operators can start the interview when it actually begins; confirmation is not treated as attendance or completion.
  * CHANGELOG: v1.9.0-SCHEDULED-SESSION-OPERATIONS-HANDOFF exposes a navigation-only operations action for a current, revision-verified scheduled session and passes its exact interview ID; attendance and selection remain separate.
  * CHANGELOG: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION makes current-applicant interview setup the primary recovery action, moves revision/source identifiers into a collapsed audit disclosure, and simplifies round selection labels without changing EOS commands or historical evidence.
  * AUTHORITY: Wilsy OS Core Governance
@@ -119,8 +120,10 @@ export default function HrInterviewDecisionWorkspace({
     : selection
     ? 'An independent selection is recorded. Candidate stage, reference checks, offers and admission remain separate governed actions.'
     : sessionStatus === 'SCHEDULED'
-      ? 'This session is booked, but booking alone does not prove attendance. Record the actual arrangement and start the interview through the interview operations actions.'
-      : sessionStatus === 'IN_PROGRESS'
+      ? 'This session is booked, but booking alone does not prove attendance. Verify the actual arrangements, then start the interview when it begins through interview operations.'
+      : sessionStatus === 'CONFIRMED'
+        ? 'The arrangements are internally confirmed. Open interview operations and start the interview only when it actually begins; then record the panel scorecards and recommendations.'
+        : sessionStatus === 'IN_PROGRESS'
         ? isReviewer ? 'Complete your approved scorecard and record your independent recommendation.' : 'The interview is in progress. Assigned panel members must record their approved scorecards and recommendations.'
         : sessionStatus === 'COMPLETED'
           ? evidenceComplete ? 'Panel recommendations are present. The separately authorized HR Director must record the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Selection must remain blocked.'
@@ -385,7 +388,7 @@ export default function HrInterviewDecisionWorkspace({
             </p>}
             <span style={{fontSize:12,color:ink}}>Panel feedback: {completedReviews} of {panelCount} recorded{panelCount===0?' (not yet confirmed)':''}.</span>
             <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
-            {sessionStatus==='SCHEDULED' && revisionEvidenceAvailable
+            {['SCHEDULED','CONFIRMED'].includes(sessionStatus) && revisionEvidenceAvailable
               && typeof onContinueOperations === 'function' && <button type="button"
                 data-testid="continue-interview-operations"
                 style={{...action,justifySelf:'start',background:'#173c70',color:'#fff',
