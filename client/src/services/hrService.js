@@ -1,19 +1,20 @@
 /**
- * CHANGELOG: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE adds the reasoned candidate-source rebind command and stale evidence response validation.
+ * CHANGELOG: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE routes exact-tenant interview calendar GET readback through the read-only loopback sidecar; bearer authorization and strict EOS response validation remain intact.
+ * CHANGELOG: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS adds the reasoned candidate-source rebind command and stale evidence response validation.
  * CHANGELOG: v1.38.0-CALENDAR-QUEUE-TRANSPORT restores exact-revision assigned-interviewer calendar queue transport and receipt checks.
  * CHANGELOG: v1.37.0-CANDIDATE-ENROLLMENT-READBACK reads the governed maker-checker enrollment projection for HR onboarding without granting identity, activation or consent authority.
  * HISTORICAL CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
  * VERSION: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE
-CHANGELOG: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE exposes a tenant-scoped read-only interview reconciliation blocker projection with response scope validation; it grants no mutation capability.
- * CHANGELOG: v1.41.0-HR21-CANONICAL-CALENDAR-READ-ROUTE Adds reasoned interview source reconciliation transport and validates stale invitation, portal and consent projections.
+CHANGELOG: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS exposes a tenant-scoped read-only interview reconciliation blocker projection with response scope validation; it grants no mutation capability.
+ * CHANGELOG: v1.40.0-READ-ONLY-RECONCILIATION-DIAGNOSTICS Adds reasoned interview source reconciliation transport and validates stale invitation, portal and consent projections.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/hrService.js
  * COLLABORATION / OWNERSHIP: Consumed by HrDashboard; shared API, telemetry,
  *                            logger and retry/circuit utilities remain upstream.
- * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * CERTIFICATION / UPDATE DATE: 2026-12-18
  * CHANGELOG: v1.36.0-INTERVIEWER-ROLE-CONTEXT validates optional source-backed workforce job titles on named panel options without exposing principal IDs or changing booking authority.
  * CHANGELOG: v1.34.1-ISOLATED-APPLICANT-BRIDGE routes three synthetic applicant operations through an exact-scope loopback manifest.
  * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
