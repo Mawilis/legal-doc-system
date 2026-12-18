@@ -47,7 +47,8 @@ describe('interview work context and owner handoff',()=>{
     expect(dashboard).toContain('initialInterviewId={hiringSchedulerCandidate.interviewId}');
     expect(operations).toContain('initialInterviewOpenedRef.current = false');
     expect(operations).toContain('record.tenant_id === tenantId && record.candidate_id === candidateId');
-    expect(operations).toContain('openRecord(target);');
+    expect(operations).toContain('setActiveId(target.interview_id);');
+    expect(operations).toContain('setExpanded(true);');
     expect(dashboard).toContain('hiringSchedulerCandidate && hiringSchedulerCandidate.scopeKey===tenantScopeKey');
     expect(dashboard).toContain("row.candidate_id===hiringSchedulerCandidate.candidateId && row.stage==='INTERVIEW'");
     expect(dashboard).toContain('scopeKey={tenantScopeKey} candidate={candidate}');
