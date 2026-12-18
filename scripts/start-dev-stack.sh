@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.9.0-AUTHORITY-SOURCE-SEPARATION
+# VERSION: v2.0.0-HR21-READONLY-CALENDAR-FORWARDER
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
 # EPITOME: Renews and verifies the dedicated AWS session before KMS-verified Python EOS and a fresh loopback Vite client; validates real Engineering source routes.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
-# CERTIFICATION / UPDATE DATE: 2026-12-14.
+# CERTIFICATION / UPDATE DATE: 2026-12-18.
 # CHANGELOG: v1.8.0-MANAGED-AWS-CREDENTIAL-SCOPE preserves the legitimate AWS CLI configuration through login, STS, MFA/KMS and CIPC admission while marking the isolated HR provider cloud-denied; no global AWS config is hidden before authentication.
 # CHANGELOG: v1.8.1-MANAGED-AWS-CREDENTIAL-SCOPE includes the required admin authentication source in the restored loopback Mongo URI consumed by the canonical MFA launcher.
-# CHANGELOG: v1.9.0-AUTHORITY-SOURCE-SEPARATION keeps EOS authentication and tenant authority on the governed canonical MONGODB_URI while passing the restored practice Mongo URI only to the explicitly cloud-denied evidence provider; the isolated practice database never becomes the Founder identity source.
+# CHANGELOG: v2.0.0-HR21-READONLY-CALENDAR-FORWARDER starts the database-free exact-route HR calendar forwarder beside canonical EOS, owns its lifecycle and certifies that its unauthenticated probe reaches canonical EOS without changing business state.
+# HISTORICAL CHANGELOG: v1.9.0-AUTHORITY-SOURCE-SEPARATION keeps EOS authentication and tenant authority on the governed canonical MONGODB_URI while passing the restored practice Mongo URI only to the explicitly cloud-denied evidence provider; the isolated practice database never becomes the Founder identity source.
 # HISTORICAL CHANGELOG: v1.8.2-MANAGED-AWS-CREDENTIAL-SCOPE passed an explicit trusted-durable marker only after exact named-volume, loopback-port, replica-set and database admission; generic unauthenticated Mongo targets remain denied.
 # HISTORICAL CHANGELOG: v1.7.0-MANAGED-HR-DURABLE-ADMISSION discovers the explicitly restored HR practice state and exact named Mongo volume, binds the child EOS process to its verified loopback replica set, and requires candidate-evidence provider readiness before reporting the stack READY.
 # HISTORICAL CHANGELOG: v1.6.0-ENGINEERING-GIT-ROUTE-ADMISSION requires the new local Git observation route at startup while preserving AWS, MFA and exact frontend source verification.
@@ -32,8 +33,10 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 LOOPBACK=127.0.0.1
 EOS_URL="http://${LOOPBACK}:9095"
+SIDECAR_URL="http://${LOOPBACK}:9096"
 VITE_URL="http://${LOOPBACK}:5173"
 EOS_PID=""
+SIDECAR_PID=""
 VITE_PID=""
 READY_TIMEOUT_SECONDS=180
 
@@ -60,7 +63,7 @@ fi
 # No reuse or termination of a listener whose runtime credentials and source
 # revision cannot be established. In particular, a healthy kernel endpoint
 # does not establish MFA/KMS readiness or prove the correct checkout.
-for port in 9095 5173; do
+for port in 9095 9096 5173; do
   if lsof -nP -iTCP:"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
     echo "WILSY_LOCAL_STACK_DENIED=PORT_ALREADY_OCCUPIED ($port). Stop that server in its own terminal." >&2
     exit 2
@@ -264,7 +267,7 @@ cleanup() {
   local pid
   # Terminate only processes this invocation launched; never kill existing
   # listeners, Docker, MongoDB, AWS resources or another checkout.
-  for pid in "$VITE_PID" "$EOS_PID"; do
+  for pid in "$VITE_PID" "$SIDECAR_PID" "$EOS_PID";
     if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
       kill -TERM "$pid" 2>/dev/null || true
     fi
@@ -333,6 +336,39 @@ PY
   echo "WILSY_LOCAL_CANDIDATE_EVIDENCE_PROVIDER=READY"
 fi
 
+# The calendar sidecar is a database-free read-only HTTP forwarder. It owns no
+# Mongo connection, token store, provider worker or command route. Probe with
+# synthetic IDs and no bearer: only canonical EOS 401/403 proves the request
+# traversed the allowlisted adapter; no HR record is created or changed.
+echo "[WILSY] Starting the read-only HR calendar forwarder."
+WILSY_HR_CALENDAR_SIDECAR_TENANT="browser-tenant-fcdedcd5a1404402a13d216f94cd339a" \
+WILSY_HR_CALENDAR_SIDECAR_ORIGIN="http://localhost:5173" \
+  "$PYTHON" -m uvicorn tools.eos.engineering.isolated_calendar_sidecar:app \
+  --host "$LOOPBACK" --port 9096 &
+SIDECAR_PID=$!
+ready=0
+deadline=$((SECONDS+30))
+while (( SECONDS < deadline )); do
+  if ! kill -0 "$SIDECAR_PID" 2>/dev/null || ! kill -0 "$EOS_PID" 2>/dev/null; then
+    echo "WILSY_LOCAL_STACK_DENIED=HR_CALENDAR_FORWARDER_STARTUP_FAILED" >&2
+    exit 1
+  fi
+  status="$(curl -sS --max-time 3 -o /dev/null -w '%{http_code}' \
+    "$SIDECAR_URL/api/hr/hiring/candidates/CND-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/interviews/IVS-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB/calendar-events" \
+    -H "X-Tenant-ID: browser-tenant-fcdedcd5a1404402a13d216f94cd339a" \
+    -H "Origin: http://localhost:5173" || true)"
+  if [[ "$status" == "401" || "$status" == "403" ]]; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [[ "$ready" != 1 ]]; then
+  echo "WILSY_LOCAL_STACK_DENIED=HR_CALENDAR_FORWARDER_EOS_HANDOFF_UNVERIFIED" >&2
+  exit 1
+fi
+echo "WILSY_LOCAL_HR_CALENDAR_FORWARDER=VERIFIED"
+
 # Start a fresh Vite instance from the same checkout. Keep the shell's parent
 # as the Vite process so cleanup does not leave an unrelated npm child behind.
 (
@@ -343,7 +379,7 @@ VITE_PID=$!
 ready=0
 deadline=$((SECONDS+READY_TIMEOUT_SECONDS))
 while (( SECONDS < deadline )); do
-  if ! kill -0 "$EOS_PID" 2>/dev/null || ! kill -0 "$VITE_PID" 2>/dev/null; then
+  if ! kill -0 "$EOS_PID" 2>/dev/null || ! kill -0 "$SIDECAR_PID" 2>/dev/null || ! kill -0 "$VITE_PID" 2>/dev/null; then
     echo "WILSY_LOCAL_STACK_DENIED=OWNED_RUNTIME_EXITED" >&2
     exit 1
   fi
@@ -367,16 +403,16 @@ echo "WILSY_LOCAL_STACK=READY_FOR_AUTHENTICATED_BROWSER_TEST"
 echo "[WILSY] Open http://localhost:5173/headquarters?section=engineering"
 # A failed child must terminate the other owned child; no background restart
 # loop masks a crash or bypasses the canonical MFA admission.
-while kill -0 "$EOS_PID" 2>/dev/null && kill -0 "$VITE_PID" 2>/dev/null; do
+while kill -0 "$EOS_PID" 2>/dev/null && kill -0 "$SIDECAR_PID" 2>/dev/null && kill -0 "$VITE_PID" 2>/dev/null; do
   sleep 1
 done
 echo "WILSY_LOCAL_STACK_STOPPED=OWNED_RUNTIME_EXITED" >&2
 exit 1
 
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.9.0-AUTHORITY-SOURCE-SEPARATION
+# VERSION: v2.0.0-HR21-READONLY-CALENDAR-FORWARDER
 # AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
-# FAIL-CLOSED POSTURE: AWS login, exact account/role, canonical MFA startup, free ports, durable restored-HR Mongo/provider readiness when present, required routes and served Engineering source mandatory; no cryptographic fallback.
+# FAIL-CLOSED POSTURE: AWS login, exact account/role, canonical MFA startup, free ports, durable restored-HR Mongo/provider readiness when present, canonical EOS, database-free read-only calendar forwarder, required routes and served Engineering source mandatory; no cryptographic fallback.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
