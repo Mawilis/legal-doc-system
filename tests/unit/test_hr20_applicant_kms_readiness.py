@@ -58,7 +58,8 @@ def test_managed_runner_requires_existing_restored_key_and_profile_decryption_pr
     source = (Path(__file__).parents[2] / "tests/e2e/run-browser-cert.mjs").read_text()
     assert ".wilsy-isolated-applicant-keys" in source
     assert "BROWSER_CERT_MANAGED_APPLICANT_KEY_CUSTODY_UNVERIFIED" in source
-    assert "BROWSER_CERT_MANAGED_APPLICANT_PROFILE_DECRYPTION_UNVERIFIED" in source
+    assert "BROWSER_CERT_MANAGED_APPLICANT_PROFILE_' + stage + '_UNVERIFIED" in source
+    assert 'stage = "CANONICAL_PROFILE_DECRYPTION"' in source
     assert "registry.verify_reference" in source
     # A restored profile cannot silently receive a fresh key.
     profile_start = source.index("const profileKeyPath = durableHr")
