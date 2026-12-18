@@ -1,5 +1,6 @@
 # TITLE: WILSY HR19 Interview Operations Exact-Head Certification
-# VERSION: v1.38.0-CANDIDATE-ACCESS-WORK-CI
+# VERSION: v1.39.0-INTERVIEW-OPERATIONS-HANDOFF-REGRESSION-CI
+# CHANGELOG: v1.39.0-INTERVIEW-OPERATIONS-HANDOFF-REGRESSION-CI executes the exact review-to-operations handoff contract on every relevant exact-head HR19 client run.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
 #   and certify the exact mounted hiring client with production Vite build.
@@ -112,7 +113,7 @@ on:
       - client/src/__tests__/components/hrApplicantPhoneField.test.jsx
       - client/src/__tests__/components/hrHiringStrictBodyTransport.test.js
       - client/src/services/api.js
-      - client/src/__tests__/components/hrHiringContrast.test.js
+      - client/src/__tests__/components/hrHiringContrast.test.js src/__tests__/components/PeopleInterviewHandoffContract.test.js
       - client/src/components/hr/HrInterviewPlanWorkbench.jsx
       - client/src/components/hr/interviewTemplateLibrary.js
       - client/src/__tests__/components/hrInterviewTemplateLibrary.test.js
@@ -124,6 +125,7 @@ on:
       - client/src/components/hr/HrInterviewPanelAttendance.jsx
       - client/src/components/hr/HrInterviewInvitationStatus.jsx
       - client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
+      - client/src/__tests__/components/PeopleInterviewHandoffContract.test.js
       - client/src/__tests__/components/hrInterviewPanelAttendance.test.jsx
       - client/src/services/hrService.js
       - .github/workflows/hr19-interview-operations-certification.yml
@@ -348,7 +350,7 @@ jobs:
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
-# VERSION: v1.38.0-CANDIDATE-ACCESS-WORK-CI
+# VERSION: v1.39.0-INTERVIEW-OPERATIONS-HANDOFF-REGRESSION-CI
 # AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
 # TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
 # FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
