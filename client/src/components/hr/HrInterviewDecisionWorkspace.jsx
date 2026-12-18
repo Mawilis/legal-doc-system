@@ -1,6 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.10.0-CONFIRMED-SESSION-EXECUTION-HANDOFF
+ * VERSION: v1.12.0-ACTUAL-SCORECARD-ENTRY
+ * CHANGELOG: v1.12.0-ACTUAL-SCORECARD-ENTRY makes the canonical scorecard
+ * editor the first reviewer action and hides recommendation selection until a
+ * verified scorecard exists, correcting the reversed select-before-score flow.
+ * CHANGELOG: v1.11.0-INTERVIEW-REVIEW-WORKBENCH expands the reviewer surface
+ * to the available content width, replaces inherited gold field styling with
+ * explicit readable semantic text, and makes scorecard completion the primary
+ * task without changing EOS commands or readback boundaries.
  * CHANGELOG: v1.10.0-CONFIRMED-SESSION-EXECUTION-HANDOFF keeps the exact-session operations handoff available after internal confirmation, so authorized operators can start the interview when it actually begins; confirmation is not treated as attendance or completion.
  * CHANGELOG: v1.9.0-SCHEDULED-SESSION-OPERATIONS-HANDOFF exposes a navigation-only operations action for a current, revision-verified scheduled session and passes its exact interview ID; attendance and selection remain separate.
  * CHANGELOG: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION makes current-applicant interview setup the primary recovery action, moves revision/source identifiers into a collapsed audit disclosure, and simplifies round selection labels without changing EOS commands or historical evidence.
@@ -271,8 +278,10 @@ export default function HrInterviewDecisionWorkspace({
 
   return <section aria-label="Interview reviewer and selection decisions"
     data-wilsy-interview-review="true"
-    style={{gridColumn:'1 / -1',display:'grid',gap:10,padding:12,
-      background:'#f8fbff',border:'1px solid #cfdded',borderRadius:10}}>
+    style={{gridColumn:'1 / -1',width:'100%',minWidth:0,boxSizing:'border-box',
+      display:'grid',gap:16,padding:'20px 22px',
+      background:'#f8fbff',border:'1px solid #b9cce1',borderRadius:14,
+      boxShadow:'0 8px 24px rgba(20,54,84,0.08)'}}>
     <style>{`
       [data-wilsy-interview-review="true"] [data-review-heading="true"],
       [data-wilsy-interview-review="true"] [data-review-selection-title="true"],
@@ -322,12 +331,71 @@ export default function HrInterviewDecisionWorkspace({
         background:#fff !important;text-transform:none !important;
         letter-spacing:normal !important;
       }
+      [data-wilsy-interview-review="true"] [data-review-scorecard-panel="true"] {
+        width:100% !important;min-width:0 !important;box-sizing:border-box !important;
+        display:grid !important;gap:16px !important;padding:18px !important;
+        background:#ffffff !important;border:1px solid #9fb8d2 !important;
+        border-radius:12px !important;box-shadow:0 4px 14px rgba(20,54,84,0.06) !important;
+      }
+      [data-wilsy-interview-review="true"] {
+        grid-column:1 / -1 !important;align-self:stretch !important;
+        width:100% !important;min-width:0 !important;box-sizing:border-box !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-scorecard-panel="true"] label {
+        color:#143654 !important;-webkit-text-fill-color:#143654 !important;
+        opacity:1 !important;text-transform:none !important;letter-spacing:normal !important;
+        font-size:13px !important;font-weight:750 !important;line-height:1.35 !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-scorecard-panel="true"] select {
+        width:100% !important;min-height:48px !important;box-sizing:border-box !important;
+        color:#143654 !important;-webkit-text-fill-color:#143654 !important;
+        background:#ffffff !important;border:2px solid #8eabc8 !important;
+        border-radius:8px !important;font-size:15px !important;font-weight:650 !important;
+        text-transform:none !important;letter-spacing:normal !important;opacity:1 !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-scorecard-panel="true"] button {
+        width:100% !important;min-height:50px !important;box-sizing:border-box !important;
+        color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+        background:#123f73 !important;border:2px solid #123f73 !important;
+        border-radius:8px !important;font-size:15px !important;font-weight:800 !important;
+        text-transform:none !important;letter-spacing:normal !important;opacity:1 !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-scorecard-panel="true"] button:disabled {
+        color:#334155 !important;-webkit-text-fill-color:#334155 !important;
+        background:#dbe5ef !important;border-color:#9fb2c8 !important;opacity:1 !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-scorecard-panel="true"] button:focus-visible,
+      [data-wilsy-interview-review="true"] [data-review-scorecard-panel="true"] select:focus-visible {
+        outline:3px solid #f59e0b !important;outline-offset:3px !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-scorecard-launch="true"] {
+        display:grid !important;gap:14px !important;padding:20px !important;
+        background:#eef5ff !important;border:2px solid #8fb1d5 !important;
+        border-radius:12px !important;
+      }
+      [data-wilsy-interview-review="true"] [data-review-scorecard-launch="true"] button {
+        width:100% !important;min-height:56px !important;box-sizing:border-box !important;
+        color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;
+        background:#0f4c8a !important;border:2px solid #0f4c8a !important;
+        border-radius:9px !important;font-size:16px !important;font-weight:850 !important;
+        text-transform:none !important;letter-spacing:normal !important;opacity:1 !important;
+      }
+      @media (min-width: 900px) {
+        [data-wilsy-interview-review="true"] [data-review-scorecard-fields="true"] {
+          grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) !important;
+          align-items:end !important;
+        }
+        [data-wilsy-interview-review="true"] [data-review-scorecard-submit="true"] {
+          grid-column:1 / -1 !important;
+        }
+      }
     `}</style>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',
       gap:10,flexWrap:'wrap'}}>
       <div>
-        <h3 data-review-heading="true" style={{fontSize:14,fontWeight:800,color:ink}}>Interview review and selection</h3>
-        <p data-review-description="true" style={{fontSize:12,color:neutral}}>Independent scorecard recommendations and governed checker decisions.</p>
+        <p data-review-description="true" style={{fontSize:11,fontWeight:800,letterSpacing:'.08em',textTransform:'uppercase',color:'#526780',margin:'0 0 4px'}}>INTERVIEW EVIDENCE WORKBENCH</p>
+        <h3 data-review-heading="true" style={{fontSize:20,fontWeight:850,color:ink,margin:0}}>Interview review and selection</h3>
+        <p data-review-description="true" style={{fontSize:13,color:neutral,margin:'5px 0 0'}}>Complete your evidence first. Recommendations and final selection remain independently governed.</p>
       </div>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
         <button type="button" style={action} disabled={busy}
@@ -475,10 +543,40 @@ export default function HrInterviewDecisionWorkspace({
             Reviewer {row.reviewer_principal_id} · {choices[row.recommendation]} · Scorecard {row.scorecard_id}
           </div>)}
         </div>
-        {isReviewer&&!currentReviewerRecommendation&&
-          <form onSubmit={submitRecommendation} style={{display:'grid',gap:9}}>
-            <label style={{fontSize:12,color:ink}}>My verified scorecard
-              <select required style={base} value={scorecardId}
+        {isReviewer&&!currentReviewerRecommendation&&<section data-review-scorecard-launch="true" aria-label="Actual interview scorecard">
+          <div style={{display:'flex',justifyContent:'space-between',gap:14,alignItems:'start',flexWrap:'wrap'}}>
+            <div>
+              <h4 data-review-heading="true" style={{fontSize:20,fontWeight:850,color:ink,margin:0}}>Actual interview scorecard</h4>
+              <p data-review-description="true" style={{fontSize:14,color:neutral,margin:'6px 0 0',maxWidth:780}}>
+                Rate the four approved interview criteria using observed evidence. The secure editor verifies the active interview, approved rubric, evidence custody and EOS receipt before anything is marked recorded.
+              </p>
+            </div>
+            <span style={{fontSize:12,fontWeight:800,color:'#854d0e',background:'#fff7d6',padding:'7px 10px',borderRadius:999,whiteSpace:'nowrap'}}>
+              Required before recommendation
+            </span>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10}}>
+            {['Role competence','Problem solving','Communication','Professional conduct'].map(label=><div key={label} style={{padding:'12px 14px',background:'#fff',border:'1px solid #b8cce2',borderRadius:9,color:ink,fontWeight:750}}>{label}<small style={{display:'block',marginTop:4,color:neutral,fontWeight:500}}>1–5 evidence rating</small></div>)}
+          </div>
+          {typeof onRecordScorecard==='function' && <button type="button" onClick={onRecordScorecard}>
+            Open actual scorecard editor
+          </button>}
+          {scored.length>0&&<p role="status" style={{margin:0,fontSize:13,color:'#166534',fontWeight:750}}>Verified scorecard available. You may open the editor to review the recorded assessment, then continue to your recommendation.</p>}
+        </section>}
+        {isReviewer&&!currentReviewerRecommendation&&scored.length>0&&
+          <form data-review-scorecard-panel="true" onSubmit={submitRecommendation}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:12,flexWrap:'wrap'}}>
+              <div>
+                <h4 data-review-heading="true" style={{fontSize:18,fontWeight:850,color:ink,margin:0}}>Complete your scorecard</h4>
+                <p data-review-description="true" style={{fontSize:13,color:neutral,margin:'4px 0 0'}}>Use the approved recorded scorecard before giving an independent recommendation.</p>
+              </div>
+              <span style={{fontSize:12,fontWeight:800,color:scored.length?'#166534':'#854d0e',background:scored.length?'#dcfce7':'#fff7d6',padding:'6px 9px',borderRadius:999}}>
+                {scored.length?'Scorecard ready':'Scorecard required'}
+              </span>
+            </div>
+            <div data-review-scorecard-fields="true" style={{display:'grid',gap:12}}>
+            <label>My verified scorecard
+              <select required value={scorecardId}
                 onChange={e=>{setScorecardId(e.target.value);commandKey.current=null;}}>
                 <option value="">Select recorded scorecard</option>
                 {scored.map(row=><option key={row.scorecard_id} value={row.scorecard_id}>
@@ -489,14 +587,14 @@ export default function HrInterviewDecisionWorkspace({
             {scored.length===0&&<p style={{fontSize:12,color:tones.pending.color}}>
               Record and verify your interview scorecard before recommending.
             </p>}
-            <label style={{fontSize:12,color:ink}}>Recommendation
-              <select style={base} value={recommendation}
+            <label>Recommendation
+              <select value={recommendation}
                 onChange={e=>{setRecommendation(e.target.value);commandKey.current=null;}}>
                 {Object.entries(choices).map(([value,label])=><option value={value} key={value}>{label}</option>)}
               </select>
             </label>
-            <label style={{fontSize:12,color:ink}}>Reason basis
-              <select style={base} value={reviewReason}
+            <label>Reason basis
+              <select value={reviewReason}
                 onChange={e=>{setReviewReason(e.target.value);commandKey.current=null;}}>
                 <option value="ROLE_COMPETENCIES_ASSESSED">Role competencies assessed</option>
                 <option value="TECHNICAL_EVIDENCE_REVIEWED">Technical evidence reviewed</option>
@@ -504,8 +602,8 @@ export default function HrInterviewDecisionWorkspace({
                 <option value="ROLE_REQUIREMENTS_NOT_MET">Role requirements not met</option>
               </select>
             </label>
-            <button type="submit" style={{...action,background:'#173c70',color:'#fff',
-              justifySelf:'start'}} disabled={busy||!scorecardId}>
+            </div>
+            <button data-review-scorecard-submit="true" type="submit" style={{...action,background:'#123f73',color:'#fff'}} disabled={busy||!scorecardId}>
               {busy?'Recording…':'Record my recommendation'}
             </button>
           </form>}
@@ -545,7 +643,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.7.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF
+ * VERSION: v1.12.0-ACTUAL-SCORECARD-ENTRY
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
