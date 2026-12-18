@@ -6,8 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * WILSY OS — INSTITUTIONAL HTTP CLIENT
  * TITLE: Wilsy OS Diplomatic Bridge and Institutional HTTP Client
- * VERSION: v74.32.0-ENGINEERING-RECOVERY-STRICT-BODY
- * CHANGELOG: v74.32.0-ENGINEERING-RECOVERY-STRICT-BODY preserves empty proposal reads and exact Founder approval JSON; forensic metadata remains in signed headers.
+ * VERSION: v74.33.0-HR21-CALENDAR-TENANT-INTERLOCK
+ * CHANGELOG: v74.33.0-HR21-CALENDAR-TENANT-INTERLOCK adds the dedicated read-only calendar sidecar path to the verified tenant transport interlock; it grants no browser or sidecar authority.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Provides the governed browser HTTP transport seam while preserving
  *          server-owned authentication, recovery, tenant, credential, and
@@ -17,7 +17,7 @@
  *                            Python EOS owns auth/recovery business truth and
  *                            server contracts; external HTTP is transport only.
  * HISTORICAL CHANGELOG: v74.31.0-ENROLLMENT-STRICT-COMMANDS v74.30.0-ENGINEERING-VERIFIED-TENANT-TRANSPORT requires revalidated tenant transport scope before calling local Engineering test commands, preserving EOS role and tenant authority.
- * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * CERTIFICATION / UPDATE DATE: 2026-12-18
  * CHANGELOG: v74.31.0-ENROLLMENT-STRICT-COMMANDS preserves signed issuer evidence and keeps tenant-scoped agreement preparation revisions exact and sends forensic timestamp/nonce only in headers to prevent strict Pydantic 422.
  * HISTORICAL CHANGELOG: v74.28.0-HR20-HIRING-STRICT-BODIES preserves strict Python EOS hiring mutations, including protected profiles, without adding forbidden body.timestamp while retaining signed forensic headers.
  * HISTORICAL CHANGELOG: v74.27.0-HR16-FOUNDER-DECLARATION-STRICT-BODY preserves the exact Owner CIPC Founder declaration POST JSON while forensic time, nonce and request seal remain in headers to avoid body.timestamp 422.\n * HISTORICAL CHANGELOG: v74.26.0-HR17-LIFECYCLE-STRICT-BODIES preserves the exact HR17 agreement-instruction POST JSON; `timestamp` remains a forensic transport header, preventing strict EOS body.timestamp 422 without weakening Pydantic or IAM.
@@ -126,7 +126,7 @@ const api = axios.create({
 // Only business routes whose canonical Python EOS contract requires selected
 // tenant scope are interlocked. Authentication/bootstrap, tenant discovery,
 // SYSTEM bootstrap and public recovery remain unblocked.
-const TENANT_SCOPED_SOURCE_ROUTE = /^\/(?:projects|my-work|attention|crm|engineering\/local-tests|wilsy-ai\/(?:history|dock))(?:[/?#]|$)/i;
+const TENANT_SCOPED_SOURCE_ROUTE = /^\/(?:projects|my-work|attention|crm|engineering\/local-tests|__hr_calendar_sidecar\/hr|wilsy-ai\/(?:history|dock))(?:[/?#]|$)/i;
 
 const SOURCE_BACKOFF_MS = Number(import.meta.env?.VITE_SOURCE_BACKOFF_MS || 45000);
 const sourceBackoffUntil = new Map();
@@ -936,7 +936,7 @@ export {
 
 /**
  * ARTIFACT: client/src/services/api.js
- * VERSION: v74.32.0-ENGINEERING-RECOVERY-STRICT-BODY
+ * VERSION: v74.33.0-HR21-CALENDAR-TENANT-INTERLOCK
  * AUTHORITY BOUNDARY: browser HTTP transport and transport evidence only
  * TENANT POSTURE: client tenant values remain selectors/projections; server truth is sovereign
  * FAIL-CLOSED POSTURE: strict public recovery/reset bodies are never mutated by forensic metadata
