@@ -934,7 +934,7 @@ describe('independent interview plan and register source verification',()=>{
       .not.toBeInTheDocument();
     expect(screen.queryByText('This role has no approved scoring plan yet.'))
       .not.toBeInTheDocument();
-    expect(screen.getByRole('button',{name:'Create interview'})).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Close scheduler'})).toBeDisabled();
     expect(service.getHiringInterviewSessions).toHaveBeenCalledWith('CND-A',tenant);
     expect(service.getHiringInterviewPlans).toHaveBeenCalledWith('REQ-A',tenant);
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
@@ -955,7 +955,10 @@ describe('independent interview plan and register source verification',()=>{
 
   it('distinguishes a verified empty plan result from a failed plan read',async()=>{
     service.getHiringInterviewPlans.mockResolvedValue([]);
-    mount();
+    const onOpenStandards=vi.fn();
+    render(<HrInterviewOperationsWorkspace tenantId={tenant}
+      principalId="manager-A" scopeKey="TENANT-A:manager-A"
+      candidate={candidate} onOpenStandards={onOpenStandards}/>);
     expect(await screen.findByText('Approve the interview standard before scheduling'))
       .toBeInTheDocument();
     expect(screen.queryByTestId('interview-plan-source-unavailable'))
