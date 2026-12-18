@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.7.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF
- * CHANGELOG: v1.7.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF moves the exact-candidate continuation action into the expanded review work area, adjacent to source status, so the recovery route is visible at the point of work without relying on the header action row.
+ * VERSION: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION
+ * CHANGELOG: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION makes current-applicant interview setup the primary recovery action, moves revision/source identifiers into a collapsed audit disclosure, and simplifies round selection labels without changing EOS commands or historical evidence.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -107,7 +107,7 @@ export default function HrInterviewDecisionWorkspace({
   const evidenceComplete = panelCount > 0 && completedReviews === panelCount;
   const sessionStatus = selected?.status || 'UNKNOWN';
   const nextWork = revisionMismatch
-    ? `This interview belongs to candidate revision ${selected.candidate_revision}, not current revision ${candidate.revision}. Preserve its historical evidence and continue in interview operations to create a new interview for the current candidate.`
+    ? 'Start a new interview for the current applicant. The earlier interview and its evidence will remain unchanged.'
     : selection
     ? 'An independent selection is recorded. Candidate stage, reference checks, offers and admission remain separate governed actions.'
     : sessionStatus === 'SCHEDULED'
@@ -330,52 +330,56 @@ export default function HrInterviewDecisionWorkspace({
         data-review-source-state={state}
         style={{fontSize:12,borderRadius:7,padding:'7px 9px',color:stageColor.color,
           background:stageColor.background}}>
-        {state==='PENDING'?'Checking evidence…'
-          :state==='VERIFIED'?'EOS source read verified · This does not confirm attendance, a complete scorecard or selection.'
-          :state==='DENIED'?'Evidence access denied'
-          :state==='UNAVAILABLE'?'Evidence unavailable':'Not yet checked'}
+        {state==='PENDING'?'Loading interview records…'
+          :state==='VERIFIED'?'Interview records loaded. Attendance, assessment and hiring decisions are checked separately.'
+          :state==='DENIED'?'You do not have access to these interview records.'
+          :state==='UNAVAILABLE'?'Interview records could not be loaded. Try again later.':'Interview records have not been checked.'}
       </p>
-      {typeof onContinueOperations === 'function' && <div data-testid="interview-operations-handoff"
-        style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,
-          flexWrap:'wrap',padding:'9px 10px',border:'1px solid #8da9c8',
-          borderRadius:8,background:'#eef5ff'}}>
-        <span style={{fontSize:12,fontWeight:700,color:'#173451'}}>
-          Continue this candidate in interview operations. Historical interview evidence remains unchanged.
-        </span>
-        <button type="button" data-testid="continue-interview-operations"
-          style={{...action,background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',
-            minHeight:42,padding:'9px 14px'}}
-          onClick={onContinueOperations}>
-          Continue interview operations
-        </button>
-      </div>}
       {detail && <p role="status" style={{fontSize:12,color:ink}}>{detail}</p>}
       {state==='VERIFIED'&&sessions.length===0&&
         <p style={{fontSize:12,color:neutral}}>No interview records for this candidate.</p>}
       {state==='VERIFIED'&&sessions.length>0&&<>
-        <label data-review-session-label="true" style={sessionLabel}>Select interview session
+        <label data-review-session-label="true" style={sessionLabel}>Interview round
           <select data-review-session-picker="true" style={sessionPicker} value={selectedId}
             aria-describedby="wilsy-interview-session-help"
             onChange={event=>{commandKey.current=null;void load(event.target.value);}}>
             {sessions.map((row,index)=><option key={row.interview_id} value={row.interview_id}>
-              {index+1}. {row.booking?.interview_type||'Interview'} · {String(row.status||'Unknown').replaceAll('_',' ')} · {row.booking?.scheduled_start_at||row.booking?.start_at||'Date not verified'}
+              {index+1}. {({TECHNICAL:'Technical assessment',STRUCTURED:'Structured interview',PANEL:'Panel interview'}[row.booking?.interview_type]||'Interview')} · {String(row.status||'Unknown').replaceAll('_',' ')} · {row.booking?.starts_at||row.booking?.scheduled_start_at||row.booking?.start_at||'Date not verified'}
             </option>)}
           </select>
         </label>
         <p id="wilsy-interview-session-help" data-review-help="true" style={{fontSize:12,color:neutral,margin:0}}>
-          Choose the actual interview round to inspect its EOS evidence. Selecting a session only loads records; it does not record attendance, approve a candidate or create an offer.
+          Choose the round you want to review. Opening a round does not change its booking, attendance or decision.
         </p>
         <section aria-label="Selected interview evidence and next action" style={{display:'grid',gap:7,padding:'11px 12px',border:'1px solid #bdcfe0',background:'#fff',borderRadius:8}}>
           <strong data-review-selection-title="true" style={{fontSize:13,color:ink}}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
-          {revisionMismatch && <p role="alert" data-review-revision-mismatch="true"
-            style={{margin:0,fontSize:12,lineHeight:1.45,fontWeight:700,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>
-            Revision mismatch: this interview is bound to candidate revision {selected.candidate_revision}; the current candidate is revision {candidate.revision}. The historical interview and its attendance evidence remain unchanged. Continue interview operations and create a new interview for the current candidate.
-          </p>}
-          <span style={{fontSize:12,color:ink}}>Panel recommendations: {completedReviews} of {panelCount} recorded{panelCount===0?' (panel membership not verified)':''}.</span>
-          <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
+          {revisionMismatch ? <div role="alert" data-review-revision-mismatch="true"
+            style={{display:'grid',gap:8,padding:'10px 11px',border:'1px solid #d8a34b',
+              borderLeft:'4px solid #b7791f',borderRadius:8,background:'#fffaf0'}}>
+            <strong style={{fontSize:14,color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+              A new interview is needed for this applicant
+            </strong>
+            <p style={{margin:0,fontSize:13,lineHeight:1.45,color:'#713f12',WebkitTextFillColor:'#713f12'}}>
+              The earlier interview belongs to an older version of the applicant record. Keep it and all its evidence unchanged; create a separate interview for the current record.
+            </p>
+            {typeof onContinueOperations === 'function' && <button type="button"
+              data-testid="continue-interview-operations"
+              style={{...action,justifySelf:'start',background:'#173c70',color:'#fff',
+                WebkitTextFillColor:'#fff',minHeight:44,padding:'10px 16px'}}
+              onClick={onContinueOperations}>
+              Continue to interview setup
+            </button>}
+          </div> : <>
+            <span style={{fontSize:12,color:ink}}>Panel feedback: {completedReviews} of {panelCount} recorded{panelCount===0?' (not yet confirmed)':''}.</span>
+            <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
+          </>}
           <details>
-            <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical evidence and source references</summary>
-            <p data-review-technical="true" style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>Session reference: {selectedId}. EOS session status: {sessionStatus}. Source read verified: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations are not a final selection decision.</p>
+            <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical details / Audit evidence</summary>
+            <p data-review-technical="true" style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>
+              Session reference: {selectedId}. Interview status: {sessionStatus}. Interview record loaded: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations: {completedReviews}/{panelCount}.
+              {revisionMismatch ? ` Historical interview candidate revision: {selected.candidate_revision}; current applicant revision: {candidate.revision}.` : ''}
+              Panel recommendations are not a final selection decision.
+            </p>
           </details>
         </section>
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
