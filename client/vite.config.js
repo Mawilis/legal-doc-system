@@ -202,7 +202,7 @@ export default defineConfig({
         target: 'http://127.0.0.1:9096',
         changeOrigin: true,
         secure: false,
-        rewrite: (path) => path.replace(/^\\/api\\/__hr_calendar_sidecar/, '/api'),
+        rewrite: (path) => path.replace(/^\/api\/__hr_calendar_sidecar/, '/api'),
       },
       // All remaining application API traffic is sent directly to Python EOS.
       '/api': {
