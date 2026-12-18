@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION
+ * VERSION: v1.9.0-SCHEDULED-SESSION-OPERATIONS-HANDOFF
+ * CHANGELOG: v1.9.0-SCHEDULED-SESSION-OPERATIONS-HANDOFF exposes a navigation-only operations action for a current, revision-verified scheduled session and passes its exact interview ID; attendance and selection remain separate.
  * CHANGELOG: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION makes current-applicant interview setup the primary recovery action, moves revision/source identifiers into a collapsed audit disclosure, and simplifies round selection labels without changing EOS commands or historical evidence.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
@@ -52,7 +53,7 @@ const scoped = (row, tenantId, candidateId, interviewId) =>
 /**
  * @description Present sourced reviewer tasks during INTERVIEW and an independent
  * HR Director checker decision during REFERENCE_CHECK, without IAM shortcuts.
- * @param {Object} props - Current authenticated tenant, principal, candidate and capacity; optional onContinueOperations opens the exact scoped operations workspace without changing business state.
+ * @param {Object} props - Current authenticated tenant, principal, candidate and capacity; optional onContinueOperations receives the selected interview ID and opens its exact scoped operations workspace without changing business state.
  * @returns {React.ReactElement | null} Evidence-backed task-first controls.
  */
 export default function HrInterviewDecisionWorkspace({
@@ -373,8 +374,8 @@ export default function HrInterviewDecisionWorkspace({
               data-testid="continue-interview-operations"
               style={{...action,justifySelf:'start',background:'#173c70',color:'#fff',
                 WebkitTextFillColor:'#fff',minHeight:44,padding:'10px 16px'}}
-              onClick={onContinueOperations}>
-              Continue to interview setup
+              onClick={()=>onContinueOperations(selected.interview_id)}>
+              Continue interview operations
             </button>}
           </div> : <>
             {revisionEvidenceUnavailable && <p role="alert" data-review-revision-evidence="unavailable"
@@ -384,6 +385,14 @@ export default function HrInterviewDecisionWorkspace({
             </p>}
             <span style={{fontSize:12,color:ink}}>Panel feedback: {completedReviews} of {panelCount} recorded{panelCount===0?' (not yet confirmed)':''}.</span>
             <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
+            {sessionStatus==='SCHEDULED' && revisionEvidenceAvailable
+              && typeof onContinueOperations === 'function' && <button type="button"
+                data-testid="continue-interview-operations"
+                style={{...action,justifySelf:'start',background:'#173c70',color:'#fff',
+                  WebkitTextFillColor:'#fff',minHeight:44,padding:'10px 16px'}}
+                onClick={()=>onContinueOperations(selected.interview_id)}>
+                Continue interview operations
+              </button>}
           </>}
           <details>
             <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical details / Audit evidence</summary>
