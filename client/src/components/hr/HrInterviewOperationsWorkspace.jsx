@@ -477,10 +477,37 @@ export default function HrInterviewOperationsWorkspace({
 
   const reload = async () => {
     const generation = fence.current;
-    const page = await hrService.getHiringInterviewSessions(candidateId, tenantId);
+    const [sessionResult, planResult] = await Promise.allSettled([
+      hrService.getHiringInterviewSessions(candidateId, tenantId),
+      hrService.getHiringInterviewPlans(candidate.requisition_id, tenantId),
+    ]);
     if (generation !== fence.current) return;
-    setRecords(page.items);
-    setStatus('VERIFIED');
+    if (sessionResult.status === 'fulfilled') {
+      setRecords(sessionResult.value.items);
+      setStatus('VERIFIED');
+    } else {
+      const error = sessionResult.reason;
+      setStatus(error?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE');
+      setMessage(error?.response?.status === 403
+        ? 'Interview access denied by EOS.'
+        : 'Interview register unavailable. No appointment status is inferred.');
+    }
+    if (planResult.status === 'fulfilled') {
+      const approved = planResult.value.filter(plan => plan.status === 'APPROVED'
+        && plan.requisition_id === candidate.requisition_id);
+      setPlans(approved);
+      setPlanStatus('VERIFIED');
+      setPlanMessage(approved.length === 0
+        ? 'No approved interview plan exists for this requisition.'
+        : 'Approved interview plan source verified.');
+    } else {
+      const error = planResult.reason;
+      setPlans([]);
+      setPlanStatus(error?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE');
+      setPlanMessage(error?.response?.status === 403
+        ? 'EOS denied access to the approved interview plan.'
+        : 'Approved interview plan source unavailable. No plan is inferred.');
+    }
   };
 
   const booking = (requireMeeting = false) => {
@@ -773,7 +800,7 @@ export default function HrInterviewOperationsWorkspace({
     // Focus a real scheduling input, not a prerequisite card or static dossier.
     startTimeRef.current?.focus({preventScroll:true});
     schedulerHeaderRef.current?.scrollIntoView?.({block:'start',behavior:'instant'});
-  }, [expanded, status, plans.length]);
+  }, [expanded, status, planStatus, plans.length]);
 
   const activePlan = plans.find(plan => plan.plan_id === form.assessment_plan_id);
   const currentlyConfigured = status === 'VERIFIED' && planStatus === 'VERIFIED' && plans.length > 0;
@@ -1340,7 +1367,7 @@ export default function HrInterviewOperationsWorkspace({
             </div>
         </div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-          <button type="button" style={button} disabled={busy}
+          <button type="button" style={button} disabled={busy || status !== 'VERIFIED' || planStatus !== 'VERIFIED'}
             onClick={() => {setExpanded(v=>!v);setEditMode(false);setActiveId('');commandKey.current=null;}}>
             {expanded ? 'Close scheduler' : 'Create interview'}
           </button>
@@ -1353,7 +1380,7 @@ export default function HrInterviewOperationsWorkspace({
       {status === 'PENDING' && <p role="status">Checking interview register…</p>}
       {status === 'DENIED' && <p role="alert" style={{color:'#991b1b'}}>Interview access denied.</p>}
       {status === 'UNAVAILABLE' && <p role="alert" style={{color:'#991b1b'}}>Interview source unavailable.</p>}
-      {message && !(commandError && expanded && status==='VERIFIED' && plans.length>0) &&
+      {message && !(commandError && expanded && currentlyConfigured) &&
         ((message==='Interview draft verified in EOS.'
           || message==='Interview draft created and verified in EOS.') && !commandError
           ? <div role="status" aria-label="Interview draft saved successfully"
@@ -1764,7 +1791,7 @@ export default function HrInterviewOperationsWorkspace({
             Other interview tools · Create or refresh sessions
           </summary>
           <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
-            <button type="button" style={button} disabled={busy}
+            <button type="button" style={button} disabled={busy || planStatus !== 'VERIFIED'}
               onClick={() => {setExpanded(true);setEditMode(false);setActiveId('');
                 commandKey.current=null;}}>
               Create interview
