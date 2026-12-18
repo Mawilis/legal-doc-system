@@ -20,6 +20,7 @@ on:
   push:
     branches:
       - eos/hr18-offer-to-acceptance-hardening-20261130
+      - eos/engineering-local-hr-route-launcher-20261209
     paths:
       - tools/eos/api/hiring_lifecycle_router.py
       - tests/unit/test_hr18_offer_read_transaction_isolation.py
