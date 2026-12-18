@@ -1,7 +1,10 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.66.0-INTERVIEW-START-ACTION-LABEL
+ * VERSION: v1.67.0-SCORECARD-ACTION-CONTRAST
+ * CHANGELOG: v1.67.0-SCORECARD-ACTION-CONTRAST scopes an explicit readable
+ * enabled/disabled foreground pair to the authorized scorecard action after
+ * shared People button rules made its label visually disappear.
  * CHANGELOG: v1.66.0-INTERVIEW-START-ACTION-LABEL names the CONFIRMED-to-IN_PROGRESS command Start interview while preserving the required reason, EOS authorization, exact revision and readback checks.
  * CHANGELOG: v1.65.0-FOCUSED-SESSION-EXECUTION-HANDOFF keeps the appointment composer collapsed when a review hands off an exact existing session, exposing its lifecycle actions instead of reopening scheduling.
  * CHANGELOG: v1.64.0-FOCUSED-SESSION-OPERATIONS-HANDOFF accepts an exact selected interview ID from the review handoff, resolves it only against the current tenant/candidate register, and opens its existing operations without creating or changing a booking.
@@ -1224,6 +1227,18 @@ export default function HrInterviewOperationsWorkspace({
           -webkit-text-fill-color:#334155 !important;
           border:2px solid #94a3b8 !important;opacity:1 !important;
         }
+        /* The scorecard action sits inside the shared People surface, whose
+           legacy button text-fill rules can override the local inline style. */
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:not(:disabled) {
+          background:#174078 !important;color:#ffffff !important;
+          -webkit-text-fill-color:#ffffff !important;
+          border:2px solid #174078 !important;opacity:1 !important;
+        }
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:disabled {
+          background:#e2e8f0 !important;color:#334155 !important;
+          -webkit-text-fill-color:#334155 !important;
+          border:2px solid #94a3b8 !important;opacity:1 !important;
+        }
         /* The audited source-reconciliation action must remain readable under legacy shell button overrides. */
         [data-wilsy-interview-scheduler] button.wilsyInterviewReconcileAction:not(:disabled) {
           background:#174078 !important;color:#ffffff !important;
@@ -1809,7 +1824,7 @@ export default function HrInterviewOperationsWorkspace({
               principalId={principalId} scopeKey={scopeKey} interview={record}/>}
           {!candidateSourceMismatch && record.status==='IN_PROGRESS' && record.booking?.panel_principal_ids?.includes(principalId)
             && typeof onRecordScorecard==='function' &&
-            <button type="button" onClick={onRecordScorecard}
+            <button type="button" className="wilsyInterviewScorecardAction" onClick={onRecordScorecard}
               style={{...button,marginTop:10,background:'#174078',
                 color:'#fff',WebkitTextFillColor:'#fff'}}>
               Record interview scorecard
@@ -1877,7 +1892,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.63.0-INTERVIEW-SOURCE-DIAGNOSTICS
+ * VERSION: v1.67.0-SCORECARD-ACTION-CONTRAST
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
