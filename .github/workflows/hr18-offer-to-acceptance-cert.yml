@@ -191,4 +191,5 @@ jobs:
 # TENANT POSTURE: Real replica-set certification uses two distinct synthetic tenants.
 # FAIL-CLOSED POSTURE: Any failed source compile, atomicity, replay or provider receipt test fails the job.
 # FINANCIAL EXECUTION AUTHORITY: None.
+# Exact-head engineering certification trigger: 2026-12-18
 # END OF WILSY OS SOVEREIGN ARTIFACT
