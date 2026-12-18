@@ -44,7 +44,7 @@ VARS = {
 }
 READY_URL = "http://127.0.0.1:9095/kernel"
 PYTHON = ROOT / ".venv" / "bin" / "python"
-VERSION = "v1.0.0-HR20-EXPLICIT-LOCAL-CUSTODY-BINDING"
+VERSION = "v1.0.1-HR20-EXPLICIT-LOCAL-CUSTODY-TYPE-SAFETY"
 
 
 def _fail(message: str) -> NoReturn:
