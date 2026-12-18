@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Approval Handoff and Candidate Context Regression
- * VERSION: v1.3.0-INTERVIEW-OPERATIONS-HANDOFF-CERT
+ * VERSION: v1.4.0-INTERVIEW-OPERATIONS-RESOLUTION-CERT
+ * CHANGELOG: v1.4.0-INTERVIEW-OPERATIONS-RESOLUTION-CERT asserts exact tenant-scope and candidate-ID resolution through the focused operations workspace, not only the navigation callback.
  * CHANGELOG: v1.3.0-INTERVIEW-OPERATIONS-HANDOFF-CERT verifies the exact candidate and tenant handoff from reviewer workspace to focused operations and protects the revision-mismatch recovery affordance.
  * AUTHORITY: WILSY OS source-owned interview workflows
  * EPITOME: Guard a short authorized path from candidate work to the exact
@@ -40,6 +41,10 @@ describe('interview work context and owner handoff',()=>{
     expect(decision).toContain('Revision mismatch: this interview is bound');
     expect(dashboard).toContain("onContinueOperations={item.stage==='INTERVIEW' ? () => {");
     expect(dashboard).toContain('setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id});');
+    expect(dashboard).toContain('hiringSchedulerCandidate && hiringSchedulerCandidate.scopeKey===tenantScopeKey');
+    expect(dashboard).toContain("row.candidate_id===hiringSchedulerCandidate.candidateId && row.stage==='INTERVIEW'");
+    expect(dashboard).toContain('scopeKey={tenantScopeKey} candidate={candidate}');
+    expect(dashboard).toContain('data-testid="focused-interview-scheduler"');
     expect(dashboard).toContain("navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id));");
   });
   it('presents a pending decision as a blocked external handoff, not Manager work',()=>{
@@ -62,7 +67,7 @@ describe('interview work context and owner handoff',()=>{
 });
 /*
  * ARTIFACT: People Interview Handoff Contract
- * VERSION: v1.3.0-INTERVIEW-OPERATIONS-HANDOFF-CERT
+ * VERSION: v1.4.0-INTERVIEW-OPERATIONS-RESOLUTION-CERT
  * AUTHORITY BOUNDARY: Test only.
  * TENANT POSTURE: No fixture identity or capacity grants.
  * FAIL-CLOSED POSTURE: No inferred interview completion.
