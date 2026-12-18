@@ -171,7 +171,8 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     expect(handoff).toBeVisible();
     expect(handoff).toHaveTextContent('Continue interview operations');
     fireEvent.click(handoff);
-    expect(onContinueOperations).toHaveBeenCalledExactlyOnceWith(scheduled.interview_id);
+    expect(onContinueOperations).toHaveBeenCalledTimes(1);
+    expect(onContinueOperations).toHaveBeenCalledWith(scheduled.interview_id);
     expect(service.recordHiringInterviewRecommendation).not.toHaveBeenCalled();
     expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
   });
