@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """TITLE: WILSY HR20 Authenticated Local Candidate Evidence Runtime Repair.
-VERSION: v1.0.0-HR20-EXPLICIT-LOCAL-CUSTODY-BINDING
+VERSION: v1.0.1-HR20-EXPLICIT-LOCAL-CUSTODY-TYPE-SAFETY
 AUTHORITY: WILSY OS local engineering; Python EOS retains all tenant authorization.
 EPITOME: Pin independently AWS-verified nonproduction S3/KMS values in the local .env,
          restart only this checkout's EOS listener, and verify kernel readiness.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/repair-hr20-local-evidence.py
 COLLABORATION / OWNERSHIP: scripts/start-dev-stack.sh and tools/eos/api/candidate_evidence_upload_router.py.
-CERTIFICATION / UPDATE DATE: 2026-12-01
-CHANGELOG: v1.0.0-HR20-EXPLICIT-LOCAL-CUSTODY-BINDING replaces fragile request-time AWS
-           discovery with explicit local storage configuration and bounded EOS restart.
+CERTIFICATION / UPDATE DATE: 2026-12-18
+CHANGELOG: v1.0.1-HR20-EXPLICIT-LOCAL-CUSTODY-TYPE-SAFETY makes the guarded
+           EOS subprocess lifecycle explicitly non-null before readiness polling.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No secrets logged; existing .env keys preserved; file mode 0600;
                            no runtime IAM or applicant records modified.
@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import NoReturn
 from urllib.error import URLError
 from urllib.request import urlopen
 
@@ -46,7 +47,7 @@ PYTHON = ROOT / ".venv" / "bin" / "python"
 VERSION = "v1.0.0-HR20-EXPLICIT-LOCAL-CUSTODY-BINDING"
 
 
-def _fail(message: str) -> None:
+def _fail(message: str) -> NoReturn:
     """Fail without exposing environment or AWS credential values."""
     raise RuntimeError(message)
 
@@ -164,6 +165,7 @@ def _restart_api() -> None:
             _fail("Existing EOS did not stop gracefully; refusing to start a duplicate")
     log_path = Path(tempfile.gettempdir()) / f"wilsy-hr20-eos-{os.getuid()}.log"
     log_fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    process: subprocess.Popen[bytes] | None = None
     try:
         with os.fdopen(log_fd, "ab") as output:
             process = subprocess.Popen(
@@ -178,6 +180,8 @@ def _restart_api() -> None:
             )
     except OSError as error:
         _fail(f"Could not launch EOS: {type(error).__name__}")
+    if process is None:
+        _fail("EOS process was not created")
     for _ in range(150):
         if process.poll() is not None:
             _fail("EOS exited before readiness; check the private local EOS log")
@@ -214,7 +218,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: scripts/repair-hr20-local-evidence.py
-# VERSION: v1.0.0-HR20-EXPLICIT-LOCAL-CUSTODY-BINDING
+# VERSION: v1.0.1-HR20-EXPLICIT-LOCAL-CUSTODY-TYPE-SAFETY
 # AUTHORITY BOUNDARY: Exact AWS account and owned local EOS listener only.
 # TENANT POSTURE: Does not change tenant authorization or applicant state.
 # FAIL-CLOSED POSTURE: Refuses production mode, other AWS accounts, missing access, and foreign listeners.

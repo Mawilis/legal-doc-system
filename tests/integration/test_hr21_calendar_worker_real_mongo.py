@@ -1,14 +1,14 @@
 """TITLE: WILSY HR21 real Mongo calendar worker event custody.
-VERSION: v1.0.0-HR21-PROVIDER-WORKER-READBACK-REAL-MONGO
+VERSION: v1.0.1-HR21-PROVIDER-WORKER-TYPE-SAFETY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Prove source-first worker claims and provider event readback with
     synthetic KMS and provider API responses on a real Mongo replica set.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_hr21_calendar_worker_real_mongo.py
 COLLABORATION / OWNERSHIP: interview_calendar_event_worker, outbox and
     protected calendar connection registry.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.0.0-HR21-PROVIDER-WORKER-READBACK-REAL-MONGO certifies live
-    Mongo source fence, all-panel calendar access, uncertain provider failure.
+CERTIFICATION / UPDATE DATE: 2026-12-18.
+CHANGELOG: v1.0.1-HR21-PROVIDER-WORKER-TYPE-SAFETY gives the integration
+    fixture an explicit queue contract and guards untyped Mongo readbacks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: No network, real bearer, PII or provider account.
 TENANT BOUNDARY: Exact tenant current session and panel sources.
@@ -21,6 +21,7 @@ from datetime import datetime,timedelta,timezone
 from hashlib import sha3_512
 import json
 import os
+from typing import TypedDict, cast
 import uuid
 
 import pytest
@@ -47,7 +48,25 @@ URI=os.getenv("HIRING_TEST_MONGODB_URI")
 pytestmark=pytest.mark.skipif(not URI,reason="HIRING_TEST_MONGODB_URI not configured")
 
 
-class TestKMS:
+class CalendarQueueArguments(TypedDict):
+    """Exact source-command shape passed to the durable calendar outbox."""
+
+    tenant_id: str
+    interview_id: str
+    interview_revision: int
+    connection_id: str
+    connection_revision: int
+    provider: str
+    calendar_id: str
+    action: str
+    starts_at: str
+    ends_at: str
+    correlation: str
+    actor_principal_id: str
+    idempotency_key: str
+
+
+class SyntheticKMS:
     """Synthetic strict KMS ciphertext, scoped to a single connection."""
     def __init__(self):
         self._data={}
@@ -64,7 +83,7 @@ class TestKMS:
 def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch):
     client=MongoClient(URI,serverSelectionTimeoutMS=5000)
     db=client["hr21_worker_"+uuid.uuid4().hex]
-    kms=TestKMS()
+    kms=SyntheticKMS()
     try:
         assert client.admin.command("hello").get("setName")
         opts={"write_concern":WriteConcern(w="majority",j=True),
@@ -110,13 +129,14 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
         })
         correlation=CalendarProvider.correlation(
             tenant_id=tenant,interview_id=interview,revision=2)
-        args=dict(tenant_id=tenant,interview_id=interview,
+        args = CalendarQueueArguments(tenant_id=tenant,interview_id=interview,
             interview_revision=2,connection_id=connection,
             connection_revision=1,provider="GOOGLE",calendar_id="primary",
             action="CREATE",starts_at=booking["starts_at"],
             ends_at=booking["ends_at"],correlation=correlation,
             actor_principal_id="reviewer-A",idempotency_key="sync-2")
-        job=tx(lambda s:outbox.queue(**args,session=s))
+        job = cast(dict[str, object], tx(lambda s:outbox.queue(**args,session=s)))
+        job_id = cast(str, job["job_id"])
         monkeypatch.setattr(worker_module,"verify_interview_panel",
                             lambda **kwargs:None)
         calls=[]
@@ -127,6 +147,7 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
                 if url.endswith("/freeBusy"):
                     return {"calendars":{"primary":{"busy":[]}}}
                 if method=="POST":
+                    assert body is not None
                     assert body["attendees"]==[]
                     return {"id":correlation[:32]}
                 return {"id":correlation[:32],"status":"confirmed",
@@ -135,7 +156,7 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
             return transport
         worker=InterviewCalendarEventWorker(client=client,database=db,
             kms_client=kms,kms_key_id="alias/hr21",transport_factory=factory)
-        result=worker.execute(tenant_id=tenant,job_id=job["job_id"])
+        result=worker.execute(tenant_id=tenant,job_id=job_id)
         assert result["status"]=="PROVIDER_VERIFIED"
         assert result["provider_event_id"]==correlation[:32]
         assert [x[0] for x in calls]==["POST","POST","GET"]
@@ -144,21 +165,22 @@ def test_worker_real_mongo_event_provider_readback_and_stale_source(monkeypatch)
 
         db[INTERVIEWS].update_one({"tenant_id":tenant,"interview_id":interview},
             {"$set":{"revision":3,"status":"CANCELLED"}})
-        stale=tx(lambda s:outbox.queue(**{**args,"interview_revision":3,
+        stale=cast(dict[str, object], tx(lambda s:outbox.queue(**{**args,"interview_revision":3,
             "correlation":CalendarProvider.correlation(
                 tenant_id=tenant,interview_id=interview,revision=3),
-            "idempotency_key":"sync-stale"},session=s))
+            "idempotency_key":"sync-stale"},session=s)))
+        stale_job_id = cast(str, stale["job_id"])
         with pytest.raises(CalendarWorkerError,match="SOURCE_NOT_CURRENT"):
-            worker.execute(tenant_id=tenant,job_id=stale["job_id"])
+            worker.execute(tenant_id=tenant,job_id=stale_job_id)
         assert tx(lambda s:outbox.read(tenant_id=tenant,
-            job_id=stale["job_id"],session=s))["status"]=="QUEUED"
+            job_id=stale_job_id,session=s))["status"]=="QUEUED"
     finally:
         client.drop_database(db.name)
         client.close()
 
 
 # ARTIFACT: tests/integration/test_hr21_calendar_worker_real_mongo.py
-# VERSION: v1.0.0-HR21-PROVIDER-WORKER-READBACK-REAL-MONGO
+# VERSION: v1.0.1-HR21-PROVIDER-WORKER-TYPE-SAFETY
 # AUTHORITY BOUNDARY: Synthetic transport, not externally certified provider.
 # TENANT POSTURE: Current source revision and panel connection required.
 # FAIL-CLOSED POSTURE: Stale source cannot claim or write provider event.

@@ -1,13 +1,14 @@
 """TITLE: WILSY OS CRM Owner Work Registry Regression Certificate
-VERSION: v1.9.0-P0-SOURCE-FILTERED-PERSONAL-QUEUE-CERT
+VERSION: v1.9.1-PYLANCE-COMMAND-TYPE-SAFETY
 AUTHORITY: WILSY OS source-owned CRM persistence certification.
 EPITOME: Verify exact-tenant create/replay, completion compare-and-set,
          persisted readback and absence of foreign-tenant disclosure.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_owner_commercial_work_registry.py
 COLLABORATION / OWNERSHIP: CRM work item domain and registry; Python EOS
          owner workspace service and authenticated API.
-CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.9.0-P0-SOURCE-FILTERED-PERSONAL-QUEUE-CERT certifies five non-TTL source indexes and prevents unrelated CRM work from starving bounded Sales personal queue.
+CERTIFICATION / UPDATE DATE: 2026-12-18
+CHANGELOG: v1.9.1-PYLANCE-COMMAND-TYPE-SAFETY gives registry command fixtures
+    explicit TypedDict contracts and removes the incompatible list cursor override.
 HISTORICAL CHANGELOG: v1.6.1-P0-MONGO-IN-FAITHFUL-QUERY-CERT implements Mongo $in semantics in the existing isolated query test double so recipient queue migration is checked against the real indexed status filter, rather than erroneously reporting an empty personal queue.
 HISTORICAL CHANGELOG: v1.6.0-P0-REASSIGN-IMMUTABLE-SOURCE-AUDIT-CERT certifies exact tenant, actor, revision, recipient and reason in transactional REASSIGN audit, source owner readback, replay, wrong-tenant denial and concurrent or altered command rejection.
 HISTORICAL CHANGELOG: v1.5.0-P0-IMMUTABLE-COMPLETION-AUDIT-CERT verifies source-owned completion records one immutable actor/time/before/after event, exact replay, divergent command denial, no event on non-owner, and no unaudited completion when event custody is unavailable.
@@ -38,6 +39,7 @@ FAIL-CLOSED POSTURE: Missing, foreign, divergent or stale source rows reject.
 
 from datetime import datetime, timedelta, timezone
 from dataclasses import replace
+from typing import Any, TypedDict, cast
 
 import pytest
 
@@ -53,12 +55,75 @@ NOW = datetime(2026, 11, 3, 8, tzinfo=timezone.utc)
 TENANT = "WILSYTENANT-4CD2FZ4O"
 
 
-class Cursor(list):
+class ReassignCommand(TypedDict):
+    tenant_id: str
+    work_item_id: str
+    actor_principal_id: str
+    recipient_principal_id: str
+    expected_updated_at: datetime
+    reason: str
+    idempotency_key: str
+    now: datetime
+    session: object
+
+
+class CompletionAuditCommand(TypedDict):
+    tenant_id: str
+    work_item_id: str
+    actor_principal_id: str
+    completion_note: str
+    now: datetime
+    session: object
+
+
+class RevisionCommand(TypedDict):
+    tenant_id: str
+    work_item_id: str
+    actor_principal_id: str
+    title: str
+    description: str
+    priority: OwnerWorkPriority
+    due_at: datetime | None
+    expected_updated_at: datetime
+    idempotency_key: str
+    now: datetime
+    session: object
+
+
+class CancelCommand(TypedDict):
+    tenant_id: str
+    work_item_id: str
+    actor_principal_id: str
+    reason: str
+    expected_updated_at: datetime
+    idempotency_key: str
+    now: datetime
+    session: object
+
+
+class StatusCommand(TypedDict):
+    tenant_id: str
+    work_item_id: str
+    actor_principal_id: str
+    target_status: OwnerWorkStatus
+    expected_updated_at: datetime
+    idempotency_key: str
+    now: datetime
+    session: object
+
+
+class Cursor:
+    def __init__(self, rows):
+        self.rows = list(rows)
+
     def sort(self, *_args, **_kwargs):
         return self
 
     def limit(self, _value):
         return self
+
+    def __iter__(self):
+        return iter(self.rows)
 
 
 class Collection:
@@ -192,7 +257,7 @@ def test_manager_reassigns_existing_active_crm_work_with_immutable_audit():
     registry.create_or_replay(
         item, idempotency_key="initial-owner", session=object(),
     )
-    command = dict(
+    command = ReassignCommand(
         tenant_id=TENANT, work_item_id=item.work_item_id,
         actor_principal_id="manager-principal",
         recipient_principal_id="principal-2",
@@ -252,7 +317,7 @@ def test_source_audited_completion_preserves_actor_history_and_exact_replay():
     item = make_item()
     registry.create_or_replay(item, idempotency_key="create-audited-completion",
                               session=object())
-    command = dict(
+    command = CompletionAuditCommand(
         tenant_id=TENANT, work_item_id=item.work_item_id,
         actor_principal_id=item.owner_principal_id,
         completion_note="Verified customer follow-up result",
@@ -348,7 +413,7 @@ def test_audited_edit_commits_exact_source_changes_and_replays_without_duplicati
     registry = OwnerCommercialWorkRegistry(records, events)
     item = make_item()
     registry.create_or_replay(item, idempotency_key="create-1", session=object())
-    arguments = dict(
+    arguments = RevisionCommand(
         tenant_id=TENANT, work_item_id=item.work_item_id,
         actor_principal_id="principal-editor", title="Updated client follow-up",
         description="Evidence-backed next action", priority=OwnerWorkPriority.HIGH,
@@ -362,9 +427,9 @@ def test_audited_edit_commits_exact_source_changes_and_replays_without_duplicati
     assert updated.owner_principal_id == item.owner_principal_id
     assert registry.revise(**arguments) == updated
     assert len(events.rows) == 1
-    history = registry.revision_history(
+    history = cast(tuple[dict[str, Any], ...], registry.revision_history(
         tenant_id=TENANT, work_item_id=item.work_item_id, session=object(),
-    )
+    ))
     assert len(history) == 1
     assert history[0]["actor_principal_id"] == "principal-editor"
     assert history[0]["before"]["title"] == item.title
@@ -392,7 +457,7 @@ def test_audited_edit_rejects_terminal_work_and_missing_audit_store():
         tenant_id=TENANT, work_item_id=item.work_item_id,
         completion_note="Source complete", now=NOW, session=object(),
     )
-    arguments = dict(
+    arguments = RevisionCommand(
         tenant_id=TENANT, work_item_id=item.work_item_id,
         actor_principal_id="principal-editor", title="Do not revise",
         description="", priority=OwnerWorkPriority.HIGH, due_at=None,
@@ -443,7 +508,7 @@ def test_cancel_owned_task_is_terminal_audited_and_idempotent():
     item = make_item()
     session = object()
     store.create_or_replay(item, idempotency_key="create", session=session)
-    values = dict(
+    values = CancelCommand(
         tenant_id=TENANT, work_item_id=item.work_item_id,
         actor_principal_id="principal-1", reason="Scope changed",
         expected_updated_at=item.updated_at, idempotency_key="cancel-1",
@@ -477,7 +542,7 @@ def test_cancel_denies_nonowner_foreign_and_stale_without_audit():
     item = make_item()
     session = object()
     store.create_or_replay(item, idempotency_key="create", session=session)
-    options = dict(
+    options = CancelCommand(
         tenant_id=TENANT, work_item_id=item.work_item_id,
         actor_principal_id="principal-1", reason="No longer required",
         expected_updated_at=item.updated_at, idempotency_key="cancel-1",
@@ -502,7 +567,7 @@ def test_owner_draft_progress_transitions_keep_draft_out_of_attention():
     item = make_item()
     session = object()
     store.create_or_replay(item, idempotency_key="create", session=session)
-    command = dict(
+    command = StatusCommand(
         tenant_id=TENANT, work_item_id=item.work_item_id,
         actor_principal_id="principal-1", target_status=OwnerWorkStatus.DRAFT,
         expected_updated_at=item.updated_at, idempotency_key="draft-1",
@@ -522,7 +587,9 @@ def test_owner_draft_progress_transitions_keep_draft_out_of_attention():
     assert progress.status is OwnerWorkStatus.IN_PROGRESS
     assert len(store.daily_queue(tenant_id=TENANT, now=NOW, session=session)) == 1
     assert store.drafts_for_owner(tenant_id=TENANT, owner_principal_id="principal-1", session=session) == ()
-    history = store.revision_history(tenant_id=TENANT, work_item_id=item.work_item_id, session=session)
+    history = cast(tuple[dict[str, Any], ...], store.revision_history(
+        tenant_id=TENANT, work_item_id=item.work_item_id, session=session,
+    ))
     assert [event["operation"] for event in history] == ["STATUS", "STATUS"]
     assert [event["after"]["status"] for event in history] == ["DRAFT", "IN_PROGRESS"]
 
@@ -533,7 +600,7 @@ def test_owner_status_denies_foreign_stale_and_terminal_commands():
     item = make_item()
     session = object()
     store.create_or_replay(item, idempotency_key="create", session=session)
-    cmd = dict(
+    cmd = StatusCommand(
         tenant_id=TENANT, work_item_id=item.work_item_id,
         actor_principal_id="principal-1", target_status=OwnerWorkStatus.IN_PROGRESS,
         expected_updated_at=item.updated_at, idempotency_key="progress",
@@ -576,7 +643,7 @@ def test_direct_saved_draft_creation_never_enters_active_queue_or_completes():
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_registry.py
-# VERSION: v1.9.0-P0-SOURCE-FILTERED-PERSONAL-QUEUE-CERT
+# VERSION: v1.9.1-PYLANCE-COMMAND-TYPE-SAFETY
 # AUTHORITY BOUNDARY: Synthetic registry evidence only; no IAM grants.
 # TENANT POSTURE: Exact tenant, no cross-tenant existence disclosure.
 # FAIL-CLOSED POSTURE: Foreign records are indistinguishable from absent.

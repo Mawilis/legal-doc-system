@@ -1,13 +1,42 @@
 """WILSY OS tenant-module work item domain.
 
 TITLE: Tenant Module Work Item
-VERSION: v1.0.0-TENANT-MODULE-WORK-ITEM
+VERSION: v1.0.1-TENANT-MODULE-WORK-ITEM-TYPED-DESERIALIZATION
 AUTHORITY: Python EOS tenant-module operations.
+EPITOME:
+    Defines validated tenant-owned operational work items, statuses,
+    priorities and daily queue projections without creating authority
+    belonging to other business domains.
+ABSOLUTE CANONICAL PATH:
+    /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workspaces/domain/tenant_module_work_item.py
+COLLABORATION / OWNERSHIP:
+    EOS workspace domain; consumed by tenant-scoped workspace and My Work
+    services. Business source records remain owned by their respective
+    module domains.
+CERTIFICATION / UPDATE DATE: 2026-12-18.
+COMPLIANCE:
+    Enforces explicit domain validation and rejects malformed persisted
+    values before constructing domain objects.
+SECURITY / PRIVACY POSTURE:
+    Fail-closed validation; no credentials, secrets, client-confidential
+    records or cross-tenant data are granted or exposed by this domain model.
+TENANT BOUNDARY:
+    Tenant identifiers are validated explicitly. Reserved sovereign tenant
+    identifiers are rejected; queue projections remain tenant-scoped.
+AUTHORITY BOUNDARY:
+    Domain validation does not grant IAM, admission, workflow, Legal practice,
+    matter, client-confidentiality or execution authority.
+FINANCIAL AUTHORITY BOUNDARY:
+    No payment, payroll, billing or financial execution authority is created.
+    Financial execution authority remains with Kennel EOS exclusively.
 PURPOSE:
     Model tenant-owned operational tasks, reminders and follow-ups without
     creating Legal practice, matter, client-confidentiality, IAM or financial
     execution authority. Business records remain owned by their respective
     module domains and are never inferred from a task description.
+CHANGELOG:
+    v1.0.1-TENANT-MODULE-WORK-ITEM-TYPED-DESERIALIZATION validates persisted
+    scalar and timestamp fields before constructing the frozen domain object.
 """
 from __future__ import annotations
 
@@ -20,7 +49,7 @@ import re
 from typing import Final
 from uuid import uuid4
 
-VERSION: Final[str] = "v1.0.0-TENANT-MODULE-WORK-ITEM"
+VERSION: Final[str] = "v1.0.1-TENANT-MODULE-WORK-ITEM-TYPED-DESERIALIZATION"
 SCHEMA: Final[str] = "WILSY-TENANT-MODULE-WORK-ITEM/V1"
 _FORBIDDEN_TENANTS: Final[frozenset[str]] = frozenset({
     "MASTER", "GLOBAL_ROOT", "WILSY_ROOT", "WILSY_MASTER",
@@ -158,19 +187,39 @@ class TenantModuleWorkItem:
                 return _time(datetime.fromisoformat(raw), code)
             except ValueError as error:
                 raise ModuleWorkItemError(code) from error
+
+        def required_time(raw: object, code: str) -> datetime:
+            parsed = parse(raw, code)
+            if parsed is None:
+                raise ModuleWorkItemError(code)
+            return parsed
+
+        def optional_text(raw: object, code: str) -> str | None:
+            if raw is None:
+                return None
+            return _text(raw, code)
+
         try:
             return cls(
-                work_item_id=value["work_item_id"], tenant_id=value["tenant_id"],
-                title=value["title"], description=value["description"],
+                work_item_id=_text(value["work_item_id"], "WORK_ITEM_ID_INVALID"),
+                tenant_id=_text(value["tenant_id"], "TENANT_ID_INVALID"),
+                title=_text(value["title"], "TITLE_INVALID"),
+                description=_text(value["description"], "DESCRIPTION_INVALID", allow_empty=True),
                 kind=ModuleWorkKind(value["kind"]), status=ModuleWorkStatus(value["status"]),
                 priority=ModuleWorkPriority(value["priority"]),
-                created_by_principal_id=value["created_by_principal_id"],
+                created_by_principal_id=_text(
+                    value["created_by_principal_id"],
+                    "CREATED_BY_PRINCIPAL_ID_INVALID",
+                ),
                 due_at=parse(value["due_at"], "DUE_AT_INVALID"),
-                source_type=value["source_type"], source_id=value["source_id"],
-                created_at=parse(value["created_at"], "CREATED_AT_INVALID"),
-                updated_at=parse(value["updated_at"], "UPDATED_AT_INVALID"),
+                source_type=optional_text(value["source_type"], "SOURCE_TYPE_INVALID"),
+                source_id=optional_text(value["source_id"], "SOURCE_ID_INVALID"),
+                created_at=required_time(value["created_at"], "CREATED_AT_INVALID"),
+                updated_at=required_time(value["updated_at"], "UPDATED_AT_INVALID"),
                 completed_at=parse(value["completed_at"], "COMPLETED_AT_INVALID"),
-                completion_note=value["completion_note"],
+                completion_note=optional_text(
+                    value["completion_note"], "COMPLETION_NOTE_INVALID",
+                ),
             )
         except (TypeError, ValueError) as error:
             if isinstance(error, ModuleWorkItemError):
@@ -244,3 +293,12 @@ __all__ = [
     "ModuleWorkKind", "ModuleWorkPriority", "ModuleWorkStatus",
     "build_daily_queue", "command_fingerprint",
 ]
+
+
+# ARTIFACT: tools/eos/workspaces/domain/tenant_module_work_item.py
+# VERSION: v1.0.1-TENANT-MODULE-WORK-ITEM-TYPED-DESERIALIZATION
+# AUTHORITY BOUNDARY: Domain validation does not grant IAM or workflow authority.
+# TENANT POSTURE: Exact tenant identifiers are validated fail-closed.
+# FAIL-CLOSED POSTURE: Malformed persisted documents cannot construct domain truth.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

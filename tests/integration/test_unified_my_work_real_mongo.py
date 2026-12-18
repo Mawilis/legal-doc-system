@@ -1,12 +1,13 @@
 """TITLE: WILSY OS Unified My Work replica-set integration certification.
-VERSION: v1.20.1-CANDIDATE-ENROLLMENT-OPTIONAL-MONGO-ISOLATION
+VERSION: v1.20.2-PYLANCE-REAL-MONGO-TYPE-SAFETY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Proves authenticated My Work source aggregation against an isolated,
          writable MongoDB replica set without canonical tenant mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_unified_my_work_real_mongo.py
 COLLABORATION / OWNERSHIP: unified_my_work_router and owner-bound registries.
-CERTIFICATION / UPDATE DATE: 2026-12-16.
-CHANGELOG: v1.20.1-CANDIDATE-ENROLLMENT-OPTIONAL-MONGO-ISOLATION explicitly denies the governed candidate-enrollment dependencies in the Operations/Intelligence-only HTTP fixture, preserving its declared source boundary after enrollment was added to the shared route.
+CERTIFICATION / UPDATE DATE: 2026-12-18.
+CHANGELOG: v1.20.2-PYLANCE-REAL-MONGO-TYPE-SAFETY gives synthetic identities,
+    CRM reassignment commands and Founder projections explicit test-boundary types.
 HISTORICAL CHANGELOG: v1.20.0-CUSTOMER-SUCCESS-OPTIONAL-MONGO-ISOLATION kept the actual Mongo Operations and Intelligence authenticated HTTP test isolated from unrelated unseeded optional Customer Success IAM; live source authorization and Mongo custody were unchanged.
 HISTORICAL CHANGELOG: v1.19.0-P0-MODULE-COMPLETION-HTTP-REAL-MONGO-CERT retained previous source ownership and independent authorization contracts.
 HISTORICAL CHANGELOG: v1.18.0-P0-RECIPIENT-PICKER-REAL-MONGO-CERT proves real-Mongo eligible-worker picker omits unadmitted and revoked principals, then exposes the exact admitted worker under independent delegated IAM; no browser-side invented directory.
@@ -47,7 +48,7 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 import os
 import uuid
-from typing import Any, Iterator
+from typing import Any, Iterator, TypedDict, cast
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -124,6 +125,20 @@ TENANT = "WILSYTENANT-4CD2FZ4O"
 PRINCIPAL = "my-work-real-mongo-principal"
 NOW = datetime(2026, 11, 6, 10, tzinfo=timezone.utc)
 FINGERPRINT = "b" * 128
+
+
+class ReassignCommand(TypedDict):
+    """Exact source-command shape for the CRM reassignment certification."""
+
+    tenant_id: str
+    work_item_id: str
+    actor_principal_id: str
+    recipient_principal_id: str
+    expected_updated_at: datetime
+    reason: str
+    idempotency_key: str
+    now: datetime
+    database: Any
 
 
 @pytest.fixture
@@ -238,7 +253,7 @@ def test_module_completion_http_requires_persisted_actor_audit_and_current_iam(
         identity_id=worker, tenant_id="untrusted-token-tenant",
         username="module-worker", email="module-worker@example.test",
         roles=["tenant_owner"], permissions=[], auth_method="TEST",
-        status=PrincipalStatus.ACTIVE,
+        status=PrincipalStatus.ACTIVE, session_reference=None,
     )
     app = FastAPI()
     register_error_handlers(app, debug=False)
@@ -382,7 +397,7 @@ def test_authenticated_my_work_http_reads_real_operations_queue_inside_owner_tra
         roles=["tenant_owner"],
         permissions=[],
         auth_method="TEST",
-        status=PrincipalStatus.ACTIVE,
+        status=PrincipalStatus.ACTIVE, session_reference=None,
     )
     app.dependency_overrides[my_work.get_current_identity] = lambda: identity
     # This fixture certifies only Operations and Intelligence. Enrollment is
@@ -737,7 +752,7 @@ def _seed_live_legal_subscription(
         roles=[],
         permissions=[],
         auth_method="MY-WORK-REAL-MONGO-CERT",
-        status=PrincipalStatus.ACTIVE,
+        status=PrincipalStatus.ACTIVE, session_reference=None,
     )
     result = SubscriptionActiveEntitlementCompositionService.create(
         {
@@ -903,7 +918,7 @@ def test_authenticated_my_work_uses_live_mongo_iam_and_rejects_foreign_scope(
         roles=["tenant_owner"],
         permissions=[],
         auth_method="TEST",
-        status=PrincipalStatus.ACTIVE,
+        status=PrincipalStatus.ACTIVE, session_reference=None,
     )
     app.dependency_overrides[my_work.get_current_identity] = lambda: identity
     app.dependency_overrides[authentication.get_principal_authority_repository] = (
@@ -1021,7 +1036,7 @@ def test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_hand
             idempotency_key="crm-reassign-source-work",
             now=NOW, session=tx,
         ))
-    command = dict(
+    command = ReassignCommand(
         tenant_id=tenant_id, work_item_id=created.work_item_id,
         actor_principal_id=manager_id,
         recipient_principal_id=worker_id,
@@ -1041,7 +1056,7 @@ def test_crm_reassignment_requires_live_worker_currentness_and_audits_owner_hand
         username="live-crm-manager",
         email="live-crm-manager@example.test",
         roles=["tenant_owner"], permissions=[], auth_method="TEST",
-        status=PrincipalStatus.ACTIVE,
+        status=PrincipalStatus.ACTIVE, session_reference=None,
     )
     app.dependency_overrides[my_work.get_current_identity] = lambda: identity
     app.dependency_overrides[authentication.get_principal_authority_repository] = (
@@ -1221,7 +1236,7 @@ def test_legal_partner_my_work_reads_live_assigned_legal_work_from_replica_set(
         roles=["tenant_legal_attorney"],
         permissions=[],
         auth_method="TEST",
-        status=PrincipalStatus.ACTIVE,
+        status=PrincipalStatus.ACTIVE, session_reference=None,
     )
     app.dependency_overrides[my_work.get_current_identity] = lambda: identity
     app.dependency_overrides[authentication.get_principal_authority_repository] = (
@@ -1306,7 +1321,9 @@ def test_founder_agreement_my_work_is_source_verified_in_isolated_replica_set(
     ))
     monkeypatch.setattr(founder, "_require_canonical_founder_designation",
                         lambda **kwargs: None)
-    source = founder._project_my_work(tenant_id=TENANT, principal_id=actor)
+    source = cast(dict[str, Any], founder._project_my_work(
+        tenant_id=TENANT, principal_id=actor,
+    ))
     assert source["tenant_id"] == TENANT
     assert len(source["items"]) == 1
     assert source["items"][0]["work_item_id"] == (
@@ -1315,7 +1332,9 @@ def test_founder_agreement_my_work_is_source_verified_in_isolated_replica_set(
     assert source["items"][0]["revision"] == 1
     assert source["items"][0]["audience_evidence"]["source_verified"] is True
     position.update_one({"record_id": "POS-SENIOR-ARCHITECT"}, {"$set": {"revision": 4}})
-    changed = founder._project_my_work(tenant_id=TENANT, principal_id=actor)
+    changed = cast(dict[str, Any], founder._project_my_work(
+        tenant_id=TENANT, principal_id=actor,
+    ))
     assert changed["items"][0]["title"] == "Review Senior Architect staffing before agreement"
     events.delete_one({"tenant_id": TENANT, "instruction_id": instruction_id})
     with pytest.raises(HTTPException) as exc:
@@ -1515,7 +1534,7 @@ def test_tenant_agreement_preparation_audit_currentness_real_replica_set(mongo_c
 
 
 # ARTIFACT: test_unified_my_work_real_mongo.py
-# VERSION: v1.20.1-CANDIDATE-ENROLLMENT-OPTIONAL-MONGO-ISOLATION
+# VERSION: v1.20.2-PYLANCE-REAL-MONGO-TYPE-SAFETY
 # AUTHORITY BOUNDARY: Isolated authenticated source-read certification only.
 # TENANT POSTURE: Disposable exact-tenant fixtures; no canonical mutation.
 # FAIL-CLOSED POSTURE: Dependency errors cannot become verified empty queues.

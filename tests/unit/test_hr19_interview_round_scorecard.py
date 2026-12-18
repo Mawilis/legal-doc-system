@@ -1,11 +1,12 @@
 """TITLE: WILSY HR19 multi-round scorecard registry regression.
-VERSION: v1.1.0-HR19-DUAL-RECEIPT-PROOF-TEST
+VERSION: v1.1.1-HR19-SCORECARD-ID-TYPE-SAFETY
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Test independent interview rounds, immutable approved-plan evidence and replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_round_scorecard.py
 COLLABORATION / OWNERSHIP: HR19 round-scorecard and assessment plan registries.
-CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-DUAL-RECEIPT-PROOF-TEST verifies fingerprint-matched immutable event proof on round-scorecard get and page, including corruption denial.\nHISTORICAL CHANGELOG: v1.0.0-HR19-MULTI-ROUND-APPROVED-PLAN-REGRESSION certifies
+CERTIFICATION / UPDATE DATE: 2026-12-18.
+CHANGELOG: v1.1.1-HR19-SCORECARD-ID-TYPE-SAFETY narrows scorecard identifiers
+    before exact-tenant registry reads.\nHISTORICAL CHANGELOG: v1.1.0-HR19-DUAL-RECEIPT-PROOF-TEST verifies fingerprint-matched immutable event proof on round-scorecard get and page, including corruption denial.\nHISTORICAL CHANGELOG: v1.0.0-HR19-MULTI-ROUND-APPROVED-PLAN-REGRESSION certifies
     non-candidate-scoped uniqueness and evidence/approved-plan denial.
 COMPLIANCE: AGENTS.md; POPIA section 19; Employment Equity Act.
 SECURITY / PRIVACY POSTURE: Opaque synthetic source; no applicant PII.
@@ -19,6 +20,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from types import SimpleNamespace
 import pytest
+from typing import cast
 
 from tools.eos.saas.hr.interview_round_scorecard_registry import (
     InterviewRoundScorecardRegistry, InterviewRoundScorecardError,
@@ -134,7 +136,9 @@ def test_two_distinct_rounds_same_reviewer_and_candidate_revision():
     first=create(source,tx)
     second=create(source,tx,interview_id="IVS-"+"D"*32,
                   idempotency_key="round-2")
-    assert first["scorecard_id"]!=second["scorecard_id"]
+    first_id = cast(str, first["scorecard_id"])
+    second_id = cast(str, second["scorecard_id"])
+    assert first_id!=second_id
     assert first["candidate_revision"]==second["candidate_revision"]==3
     assert first["reviewer_principal_id"]==second["reviewer_principal_id"]
     assert len(records.rows)==len(events.rows)==2
@@ -146,7 +150,7 @@ def test_two_distinct_rounds_same_reviewer_and_candidate_revision():
     assert page["total"]==2 and page["hasMore"] is False
     with pytest.raises(InterviewRoundScorecardNotFound):
         source.get(tenant_id="TENANT-OTHER",candidate_id="CND-A",
-                   scorecard_id=first["scorecard_id"],session=tx)
+                   scorecard_id=first_id,session=tx)
 
 
 def test_unapproved_missing_or_tampered_round_source_fails():
@@ -156,21 +160,23 @@ def test_unapproved_missing_or_tampered_round_source_fails():
         create(source,tx,approved_plan={**approved(),"status":"DRAFT"})
     assert not records.rows and not events.rows
     card=create(source,tx)
+    card_id = cast(str, card["scorecard_id"])
     records.rows[0]["scores"]["problem_solving"]=5
     with pytest.raises(InterviewRoundScorecardError,match="FINGERPRINT_MISMATCH"):
         source.get(tenant_id="TENANT-A",candidate_id="CND-A",
-                   scorecard_id=card["scorecard_id"],session=tx)
+                   scorecard_id=card_id,session=tx)
 
 
 def test_round_source_requires_matching_immutable_event_receipt():
     """A source row cannot be trusted after its command event is tampered."""
     source,records,events,tx=registry()
     row=create(source,tx)
+    row_id = cast(str, row["scorecard_id"])
     events.rows[0]["fingerprint"]="0"*128
     with pytest.raises(InterviewRoundScorecardError,match="EVENT_PROOF_INVALID"):
         source.get(
             tenant_id="TENANT-A",candidate_id="CND-A",
-            scorecard_id=row["scorecard_id"],session=tx,
+            scorecard_id=row_id,session=tx,
         )
     with pytest.raises(InterviewRoundScorecardError,match="EVENT_PROOF_INVALID"):
         source.list_candidate(
@@ -194,7 +200,7 @@ def test_divergent_replay_denied_and_scorecasing_rejects_missing_criteria():
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_round_scorecard.py
-# VERSION: v1.1.0-HR19-DUAL-RECEIPT-PROOF-TEST
+# VERSION: v1.1.1-HR19-SCORECARD-ID-TYPE-SAFETY
 # AUTHORITY BOUNDARY: Synthetic registry only, HTTP currentness separate.
 # TENANT POSTURE: Exact interview round and tenant source.
 # FAIL-CLOSED POSTURE: Bad rubric/plan/stale replay not recorded.

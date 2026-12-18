@@ -119,8 +119,18 @@ try:
         raise ValueError
     if parsed.fragment:
         raise ValueError
-    # Accessing .port validates malformed port syntax without exposing it.
-    _ = parsed.port
+    # Validate each MongoDB seed host independently. urlsplit().port on
+    # the complete authority incorrectly treats a seed list as one port.
+    authority = parsed.netloc.rsplit("@", 1)[-1]
+    seeds = authority.split(",")
+    if not seeds or any(not seed for seed in seeds):
+        raise ValueError
+    for seed in seeds:
+        seed_uri = urlsplit("mongodb://" + seed)
+        if (not seed_uri.hostname or seed_uri.username or seed_uri.password
+                or seed_uri.path or seed_uri.query or seed_uri.fragment):
+            raise ValueError
+        _ = seed_uri.port
     options = parse_qs(parsed.query, keep_blank_values=True)
     auth_mechanism = options.get("authMechanism", [""])[0].upper()
     has_authentication = bool(parsed.username) or auth_mechanism in {
