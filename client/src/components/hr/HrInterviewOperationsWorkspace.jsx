@@ -298,6 +298,14 @@ function endForDuration(start, minutes) {
     localDateTime(new Date(parsed.getTime() + minutes * 60000));
 }
 
+const sourceDiagnostic = error => {
+  const status = error?.response?.status;
+  const detail = error?.response?.data?.detail;
+  const code = typeof detail === 'string' && /^[A-Z][A-Z0-9_]{2,100}$/.test(detail)
+    ? detail : 'SOURCE_READ_FAILED';
+  return `HTTP ${Number.isInteger(status) ? status : 'UNKNOWN'} · ${code}`;
+};
+
 const validReceipt = (record, tenantId, candidateId, interviewId) =>
   record?.tenant_id === tenantId && record?.candidate_id === candidateId
   && record?.interview_id === interviewId
@@ -320,6 +328,8 @@ export default function HrInterviewOperationsWorkspace({
   const [plans, setPlans] = useState([]);
   const [planStatus, setPlanStatus] = useState('PENDING');
   const [planMessage, setPlanMessage] = useState('');
+  const [sessionDiagnostic, setSessionDiagnostic] = useState('');
+  const [planDiagnostic, setPlanDiagnostic] = useState('');
   const [panelOptions,setPanelOptions] = useState([]);
   const [panelOptionsStatus,setPanelOptionsStatus] = useState('IDLE');
   const [panelHasMore,setPanelHasMore] = useState(false);
@@ -358,6 +368,7 @@ export default function HrInterviewOperationsWorkspace({
     setPlans([]);
     setPlanStatus(allowed ? 'PENDING' : 'BLOCKED');
     setPlanMessage('');
+    setSessionDiagnostic('');setPlanDiagnostic('');
     setMessage('');setCommandError(false);
     setReconciliationReason('');setReconciliationMessage('');setReconciliationError(false);setReconciliationDiagnostics(null);setReconciliationDiagnosticsByInterview({});setReconciliationBlocked(false);
     reconciliationKey.current = null;
@@ -376,6 +387,7 @@ export default function HrInterviewOperationsWorkspace({
       if (sessionResult.status === 'fulfilled') {
         const page = sessionResult.value;
         setRecords(page.items);
+        setSessionDiagnostic('');
         setStatus('VERIFIED');
         setExpanded(page.items.length === 0);
         const staleRecords = page.items.filter(item => item.candidate_revision !== candidate.revision);
@@ -394,6 +406,7 @@ export default function HrInterviewOperationsWorkspace({
         }
       } else {
         const error = sessionResult.reason;
+        setSessionDiagnostic(sourceDiagnostic(error));
         setStatus(error?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE');
         setMessage(error?.response?.status === 403
           ? 'Interview access denied by EOS.'
@@ -403,6 +416,7 @@ export default function HrInterviewOperationsWorkspace({
         const approved = planResult.value.filter(plan => plan.status === 'APPROVED'
           && plan.requisition_id === candidate.requisition_id);
         setPlans(approved);
+        setPlanDiagnostic('');
         setPlanStatus('VERIFIED');
         setPlanMessage(approved.length === 0
           ? 'No approved interview plan exists for this requisition.' : 'Approved interview plan source verified.');
@@ -414,6 +428,7 @@ export default function HrInterviewOperationsWorkspace({
       } else {
         const error = planResult.reason;
         setPlans([]);
+        setPlanDiagnostic(sourceDiagnostic(error));
         setPlanStatus(error?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE');
         setPlanMessage(error?.response?.status === 403
           ? 'EOS denied access to the approved interview plan.'
@@ -484,9 +499,11 @@ export default function HrInterviewOperationsWorkspace({
     if (generation !== fence.current) return;
     if (sessionResult.status === 'fulfilled') {
       setRecords(sessionResult.value.items);
+      setSessionDiagnostic('');
       setStatus('VERIFIED');
     } else {
       const error = sessionResult.reason;
+      setSessionDiagnostic(sourceDiagnostic(error));
       setStatus(error?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE');
       setMessage(error?.response?.status === 403
         ? 'Interview access denied by EOS.'
@@ -496,6 +513,7 @@ export default function HrInterviewOperationsWorkspace({
       const approved = planResult.value.filter(plan => plan.status === 'APPROVED'
         && plan.requisition_id === candidate.requisition_id);
       setPlans(approved);
+      setPlanDiagnostic('');
       setPlanStatus('VERIFIED');
       setPlanMessage(approved.length === 0
         ? 'No approved interview plan exists for this requisition.'
@@ -503,6 +521,7 @@ export default function HrInterviewOperationsWorkspace({
     } else {
       const error = planResult.reason;
       setPlans([]);
+      setPlanDiagnostic(sourceDiagnostic(error));
       setPlanStatus(error?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE');
       setPlanMessage(error?.response?.status === 403
         ? 'EOS denied access to the approved interview plan.'
@@ -1379,7 +1398,7 @@ export default function HrInterviewOperationsWorkspace({
       </div>}
       {status === 'PENDING' && <p role="status">Checking interview register…</p>}
       {status === 'DENIED' && <p role="alert" style={{color:'#991b1b'}}>Interview access denied.</p>}
-      {status === 'UNAVAILABLE' && <p role="alert" style={{color:'#991b1b'}}>Interview source unavailable.</p>}
+      {status === 'UNAVAILABLE' && <p role="alert" data-testid="interview-register-source-unavailable" style={{color:'#991b1b'}}>Interview source unavailable. {sessionDiagnostic}</p>}
       {message && !(commandError && expanded && currentlyConfigured) &&
         ((message==='Interview draft verified in EOS.'
           || message==='Interview draft created and verified in EOS.') && !commandError
@@ -1402,7 +1421,7 @@ export default function HrInterviewOperationsWorkspace({
                 WebkitTextFillColor:commandError?'#991b1b':'#1e293b'}}>{message}</p>)}
       {planStatus === 'PENDING' && <p role="status">Checking approved interview plan…</p>}
       {planStatus === 'DENIED' && <p role="alert" style={{color:'#991b1b'}}>{planMessage}</p>}
-      {planStatus === 'UNAVAILABLE' && <p role="alert" data-testid="interview-plan-source-unavailable" style={{color:'#991b1b'}}>{planMessage}</p>}
+      {planStatus === 'UNAVAILABLE' && <p role="alert" data-testid="interview-plan-source-unavailable" style={{color:'#991b1b'}}>{planMessage} <span data-testid="interview-plan-source-diagnostic">{planDiagnostic}</span></p>}
       {expanded && status === 'VERIFIED' && planStatus === 'VERIFIED' && plans.length===0 &&
         <div role="region" aria-label="Interview booking prerequisite" style={{maxWidth:780,width:'100%',margin:'0 auto',display:'grid',gap:12,padding:'20px',background:'#f5f3ff',border:'1px solid #c4b5fd',borderRadius:12}}>
           <strong style={{color:'#4c1d95',fontSize:16}}>Approve the interview standard before scheduling</strong>
