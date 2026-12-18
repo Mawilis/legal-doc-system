@@ -32,11 +32,11 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 
-_TENANT_PATTERN = re.compile(r"browser-tenant-[a-f0-9]{32}\\Z")
-_ORIGIN_PATTERN = re.compile(r"http://(?:localhost|127\\.0\\.0\\.1):5173\\Z")
+_TENANT_PATTERN = re.compile(r"browser-tenant-[a-f0-9]{32}\Z")
+_ORIGIN_PATTERN = re.compile(r"http://(?:localhost|127\.0\.0\.1):5173\Z")
 _CALENDAR_READ_PATTERN = re.compile(
     r"/api/hr/hiring/candidates/CND-[A-F0-9]{32}/interviews/"
-    r"IVS-[A-F0-9]{32}/calendar-events(?:/CJ-[A-F0-9]{32})?\\Z"
+    r"IVS-[A-F0-9]{32}/calendar-events(?:/CJ-[A-F0-9]{32})?\Z"
 )
 _CANONICAL_EOS_ORIGIN = "http://127.0.0.1:9095"
 _FORWARD_HEADERS = ("authorization", "x-tenant-id", "accept")
