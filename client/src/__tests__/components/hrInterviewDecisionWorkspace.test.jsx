@@ -89,7 +89,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
       .mockResolvedValueOnce({items:[review]});
     mount();
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
-    await screen.findByText(/EOS source read verified · This does not confirm attendance/);
+    await screen.findByText(/Interview records loaded. Attendance, assessment and hiring decisions are checked separately/);
     fireEvent.change(screen.getByLabelText('My verified scorecard'),{
       target:{value:scorecard.scorecard_id},
     });
@@ -132,7 +132,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
       total:1,limit:100,offset:0,hasMore:false});
     mount({candidate:current});
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
-    await screen.findByText(/EOS source read verified · This does not confirm attendance/);
+    await screen.findByText(/Interview records loaded. Attendance, assessment and hiring decisions are checked separately/);
     expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
   });
 
@@ -181,7 +181,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
       principalId:'director-A',capacity:'tenant_hr_director'});
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
     await screen.findByRole('alert');
-    expect(screen.getByText('Evidence access denied')).toBeInTheDocument();
+    expect(screen.getByText('You do not have access to these interview records.')).toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
   });
 });
