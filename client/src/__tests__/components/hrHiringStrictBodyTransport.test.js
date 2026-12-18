@@ -15,8 +15,14 @@
  * AUTHORITY BOUNDARY: Does not fake EOS permission, identity or admission.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution.
  */
-import {describe,it,expect} from 'vitest';
-import api from '../../services/api.js';
+import {afterEach,beforeEach,describe,it,expect} from 'vitest';
+import api,{setActiveTenantTransportId} from '../../services/api.js';
+
+// The engineering recovery route is tenant-scoped. Supply only a synthetic
+// transport selector so the real interceptor can be exercised; this is not
+// an EOS membership, bearer, permission, or admission grant.
+beforeEach(()=>setActiveTenantTransportId('11111111-1111-4111-8111-111111111111'));
+afterEach(()=>setActiveTenantTransportId(null));
 
 const capture=async(method,url,fields)=>{
   let captured;
