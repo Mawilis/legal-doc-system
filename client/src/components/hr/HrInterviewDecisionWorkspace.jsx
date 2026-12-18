@@ -1,6 +1,9 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.12.0-ACTUAL-SCORECARD-ENTRY
+ * VERSION: v1.13.0-SCORECARD-ACTION-PROP-BINDING
+ * CHANGELOG: v1.13.0-SCORECARD-ACTION-PROP-BINDING accepts the wired scorecard
+ * command callback so the actual editor action renders and removes inherited
+ * pale-gold criterion helper text from the interactive entry surface.
  * CHANGELOG: v1.12.0-ACTUAL-SCORECARD-ENTRY makes the canonical scorecard
  * editor the first reviewer action and hides recommendation selection until a
  * verified scorecard exists, correcting the reversed select-before-score flow.
@@ -61,11 +64,11 @@ const scoped = (row, tenantId, candidateId, interviewId) =>
 /**
  * @description Present sourced reviewer tasks during INTERVIEW and an independent
  * HR Director checker decision during REFERENCE_CHECK, without IAM shortcuts.
- * @param {Object} props - Current authenticated tenant, principal, candidate and capacity; optional onContinueOperations receives the selected interview ID and opens its exact scoped operations workspace without changing business state.
+ * @param {Object} props - Current authenticated tenant, principal, candidate and capacity; onRecordScorecard opens the canonical governed scorecard editor; optional onContinueOperations receives the selected interview ID and opens its exact scoped operations workspace without changing business state.
  * @returns {React.ReactElement | null} Evidence-backed task-first controls.
  */
 export default function HrInterviewDecisionWorkspace({
-  tenantId, principalId, scopeKey, candidate, capacity, onContinueOperations,
+  tenantId, principalId, scopeKey, candidate, capacity, onContinueOperations, onRecordScorecard,
 }) {
   const candidateId = candidate?.candidate_id;
   const eligible = Boolean(tenantId && principalId && scopeKey && candidateId
@@ -380,6 +383,10 @@ export default function HrInterviewDecisionWorkspace({
         border-radius:9px !important;font-size:16px !important;font-weight:850 !important;
         text-transform:none !important;letter-spacing:normal !important;opacity:1 !important;
       }
+      [data-wilsy-interview-review="true"] [data-review-scorecard-launch="true"] small {
+        color:#334155 !important;-webkit-text-fill-color:#334155 !important;
+        opacity:1 !important;text-transform:none !important;letter-spacing:normal !important;
+      }
       @media (min-width: 900px) {
         [data-wilsy-interview-review="true"] [data-review-scorecard-fields="true"] {
           grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) !important;
@@ -643,7 +650,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.12.0-ACTUAL-SCORECARD-ENTRY
+ * VERSION: v1.13.0-SCORECARD-ACTION-PROP-BINDING
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.

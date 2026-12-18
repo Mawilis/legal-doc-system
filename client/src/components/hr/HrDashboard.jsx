@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.84.0-SCORECARD-ACTION-PROP-BINDING completes the caller contract for the interactive scorecard editor and preserves the existing governed candidate command.
  * CHANGELOG: v4.83.0-ACTUAL-SCORECARD-CALLER-WIRING passes the existing governed candidate scorecard command into the dossier decision review, so the actual scorecard editor is interactive rather than a static preview.
  * CHANGELOG: v4.82.0-INTERVIEW-OPERATIONS-HANDOFF opens the existing interview operations workspace from the decision review for the exact tenant-scoped candidate, preserving the current EOS and historical evidence gates.
  * CHANGELOG: v4.81.0-INTERVIEW-SCHEDULING-CONTEXT passes source-verified role and department labels into the focused scheduler so candidate, role and workforce context remain visible without exposing raw panel identities.
@@ -29,7 +30,7 @@
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
  * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
  * CHANGELOG: v4.73.5-GOVERNED-BRANDED-SCREENING-PDF loads protected candidate/reviewer identity and authenticated tenant branding before composing the reviewer-authored assessment; removes hardcoded platform identity and principal-ID presentation while preserving local preview and EOS custody.
- * VERSION: v4.83.0-ACTUAL-SCORECARD-CALLER-WIRING
+ * VERSION: v4.84.0-SCORECARD-ACTION-PROP-BINDING
  * CERTIFICATION / UPDATE DATE: 2026-12-15
  * CHANGELOG: v4.81.0-INTERVIEW-SCHEDULING-CONTEXT passes source-verified role and department labels into the focused scheduler so candidate, role and workforce context remain visible without exposing raw panel identities.
  * HISTORICAL CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING executes readiness hooks before authentication and loading returns.
@@ -8685,7 +8686,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.83.0-ACTUAL-SCORECARD-CALLER-WIRING
+ * VERSION: v4.84.0-SCORECARD-ACTION-PROP-BINDING
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
