@@ -1,7 +1,7 @@
 /* eslint-disable */
 /**
  * TITLE: WILSY OS Sovereign Frontend Development Transport
- * VERSION: v2.6.0-CANONICAL-DEV-PORTS
+ * VERSION: v2.7.0-HR21-CALENDAR-READONLY-PROXY
  * AUTHORITY: Wilsy OS Core Governance; Python EOS owns business truth.
  * EPITOME: Preserve governed Vite proxy paths on the canonical development
  *          endpoints, with test-only isolation owned by the browser runner.
@@ -193,6 +193,16 @@ export default defineConfig({
         target: 'http://127.0.0.1:9095',
         changeOrigin: true,
         secure: false,
+      },
+      // Exact HR calendar event GETs use the read-only forwarder. Its rewrite
+      // restores the canonical /api prefix before the sidecar validates the
+      // route and forwards the unchanged path/query to EOS on port 9095.
+      // This rule MUST precede the generic /api proxy below.
+      '/api/__hr_calendar_sidecar': {
+        target: 'http://127.0.0.1:9096',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\\/api\\/__hr_calendar_sidecar/, '/api'),
       },
       // All remaining application API traffic is sent directly to Python EOS.
       '/api': {
