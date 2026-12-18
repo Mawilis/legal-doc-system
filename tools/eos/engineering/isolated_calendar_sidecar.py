@@ -1,142 +1,98 @@
-"""TITLE: WILSY OS HR21 isolated read-only interview calendar sidecar.
-VERSION: v1.0.0-HR21-READONLY-CALENDAR-SIDECAR
+"""TITLE: WILSY OS HR21 read-only interview calendar forwarding sidecar.
+VERSION: v1.1.0-HR21-CANONICAL-READONLY-FORWARDER
 AUTHORITY: Wilsy OS Core Governance.
-EPITOME: Expose only authenticated, source-backed interview calendar event
-    readback to the existing synthetic browser tenant on a loopback sidecar.
+EPITOME: Forward only exact authenticated interview calendar GET readback to
+    the canonical EOS service without creating a second database or authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/isolated_calendar_sidecar.py
-COLLABORATION / OWNERSHIP: EOS HR engineering; reuses canonical hiring and
-    interview-session routes without introducing a second authorization source.
+COLLABORATION / OWNERSHIP: EOS HR engineering; forwards to canonical hiring
+    routes and preserves the browser's current bearer and tenant headers.
 CERTIFICATION / UPDATE DATE: 2026-12-18.
-CHANGELOG: v1.0.0-HR21-READONLY-CALENDAR-SIDECAR exposes only current interview
-    calendar-event list and exact job readback; all command and OAuth routes are
-    denied at the transport boundary.
-COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
-SECURITY / PRIVACY POSTURE: Loopback-only Mongo target, exact synthetic tenant,
-    exact local browser origin, existing bearer/JWT and EOS IAM; no provider
-    credentials, OAuth callbacks, calendar writes, invitation delivery, or
-    token custody are exposed.
-TENANT BOUNDARY: Tenant header is pinned to one synthetic browser tenant;
-    authoritative tenant identity is still derived from the authenticated EOS
-    context and verified by the canonical route.
-AUTHORITY BOUNDARY: Read-only transport adapter; canonical EOS route IAM and
-    source transactions remain the sole authorization and truth authorities.
+CHANGELOG: v1.1.0-HR21-CANONICAL-READONLY-FORWARDER removes independent Mongo
+    startup and router mounting; adds exact-route, exact-tenant, origin-checked
+    forwarding to canonical EOS on loopback port 9095.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+SECURITY / PRIVACY POSTURE: Loopback-only EOS destination, exact synthetic
+    tenant and browser origin, bearer pass-through, no credential minting,
+    database connection, provider access, OAuth callback or command route.
+TENANT BOUNDARY: One configured synthetic tenant is enforced at the adapter;
+    canonical EOS independently authenticates and authorizes every request.
+AUTHORITY BOUNDARY: Read-only HTTP forwarding only; canonical EOS remains the
+    sole identity, IAM, HR, persistence and source-truth authority.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS exclusively.
 """
 from __future__ import annotations
 
 import os
 import re
-from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
-from urllib.parse import urlsplit
 
+import httpx
 from fastapi import FastAPI, Request, Response
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from tools.eos.api.errors import register_error_handlers
-from tools.eos.api.hiring_lifecycle_router import router as hiring_router
-from tools.eos.kernel.db import connect_db, get_database, resolve_mongo_uri
 
-
-_TENANT_PATTERN = re.compile(r"browser-tenant-[a-f0-9]{32}\Z")
-_ORIGIN_PATTERN = re.compile(
-    r"http://(?:127\.0\.0\.1|localhost):[0-9]{4,5}\Z"
-)
-_DATABASE_PATTERN = re.compile(
-    r"wilsy_l8_8m_r3_engineering_[a-f0-9]{20}\Z"
-)
+_TENANT_PATTERN = re.compile(r"browser-tenant-[a-f0-9]{32}\\Z")
+_ORIGIN_PATTERN = re.compile(r"http://(?:localhost|127\\.0\\.0\\.1):5173\\Z")
 _CALENDAR_READ_PATTERN = re.compile(
     r"/api/hr/hiring/candidates/CND-[A-F0-9]{32}/interviews/"
-    r"IVS-[A-F0-9]{32}/calendar-events(?:/CJ-[A-F0-9]{32})?\Z"
+    r"IVS-[A-F0-9]{32}/calendar-events(?:/CJ-[A-F0-9]{32})?\\Z"
 )
+_CANONICAL_EOS_ORIGIN = "http://127.0.0.1:9095"
+_FORWARD_HEADERS = ("authorization", "x-tenant-id", "accept")
+_RESPONSE_HEADERS = ("content-type", "cache-control", "etag", "last-modified", "x-request-id")
 
 
 def _required_environment() -> tuple[str, str]:
-    """Validate the fixed synthetic tenant and local browser origin.
+    """Validate fixed synthetic tenant and local browser origin.
 
-    The tenant and origin are deployment configuration, not request inputs.
-    Missing or malformed scope prevents the sidecar from importing as an app.
+    These values constrain this transport adapter only. They do not create
+    membership or authorization; canonical EOS independently verifies both.
     """
     tenant = os.environ.get("WILSY_HR_CALENDAR_SIDECAR_TENANT", "")
     origin = os.environ.get("WILSY_HR_CALENDAR_SIDECAR_ORIGIN", "")
-    if (
-        _TENANT_PATTERN.fullmatch(tenant) is None
-        or _ORIGIN_PATTERN.fullmatch(origin) is None
-        or not os.environ.get("WILSY_JWT_SECRET")
-    ):
+    if _TENANT_PATTERN.fullmatch(tenant) is None or _ORIGIN_PATTERN.fullmatch(origin) is None:
         raise RuntimeError("CALENDAR_SIDECAR_SCOPE_DENIED")
     return tenant, origin
 
 
-def _require_disposable_loopback_database() -> None:
-    """Reject production, remote, credentialed, and non-disposable Mongo targets.
-
-    The sidecar is intentionally restricted to the established local
-    engineering database namespace. Canonical EOS route authorization remains
-    mandatory after this transport-level environment check.
-    """
-    if (
-        os.environ.get("ENV", "").strip().lower() != "development"
-        or os.environ.get("WILSY_ENV", "").strip().lower() != "test"
-    ):
-        raise RuntimeError("CALENDAR_SIDECAR_ENVIRONMENT_DENIED")
-    uri = resolve_mongo_uri()
-    if not isinstance(uri, str) or not uri:
-        raise RuntimeError("CALENDAR_SIDECAR_MONGO_UNAVAILABLE")
-    try:
-        parsed = urlsplit(uri)
-        database = parsed.path.removeprefix("/")
-        local_target = parsed.hostname in {"127.0.0.1", "localhost"}
-        no_credentials = parsed.username is None and parsed.password is None
-    except ValueError as error:
-        raise RuntimeError("CALENDAR_SIDECAR_MONGO_SCOPE_DENIED") from error
-    if (
-        parsed.scheme != "mongodb"
-        or not local_target
-        or not no_credentials
-        or _DATABASE_PATTERN.fullmatch(database) is None
-    ):
-        raise RuntimeError("CALENDAR_SIDECAR_MONGO_SCOPE_DENIED")
-
-
 _TENANT, _ORIGIN = _required_environment()
-_require_disposable_loopback_database()
+
+
+def _create_eos_client() -> httpx.AsyncClient:
+    """Create a loopback-only HTTP client for canonical EOS.
+
+    Environment proxy settings are ignored so the bearer and tenant context
+    cannot be routed through an external proxy. Redirects are never followed.
+    """
+    return httpx.AsyncClient(
+        base_url=_CANONICAL_EOS_ORIGIN,
+        timeout=httpx.Timeout(10.0, connect=2.0),
+        limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+        follow_redirects=False,
+        trust_env=False,
+    )
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Connect only to the validated disposable local database.
-
-    Startup verifies availability; it does not provision indexes, write records,
-    queue jobs, attach IAM, or contact a calendar provider.
-    """
-    connected, _ = connect_db()
-    if not connected or get_database() is None:
-        raise RuntimeError("CALENDAR_SIDECAR_MONGO_UNAVAILABLE")
-    yield
+    """Own only a bounded HTTP connection pool; no database or business state."""
+    client = _create_eos_client()
+    app.state.eos_client = client
+    try:
+        yield
+    finally:
+        await client.aclose()
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-register_error_handlers(app)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[_ORIGIN],
-    allow_methods=["GET", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Tenant-ID"],
-    allow_credentials=False,
-)
 
 
 @app.middleware("http")
-async def calendar_read_scope(
-    request: Request,
-    call_next: Callable[[Request], Awaitable[Response]],
-) -> Response:
-    """Permit only two exact GET readback shapes for the pinned tenant."""
+async def calendar_read_scope(request: Request, call_next):
+    """Permit only exact calendar GETs for the configured tenant and origin."""
     path_allowed = _CALENDAR_READ_PATTERN.fullmatch(request.url.path) is not None
-    if not path_allowed or request.method not in {"GET", "OPTIONS"}:
+    if request.method != "GET" or not path_allowed:
         return JSONResponse(
             status_code=404,
             content={"detail": "CALENDAR_SIDECAR_ROUTE_NOT_EXPOSED"},
@@ -147,7 +103,7 @@ async def calendar_read_scope(
             status_code=403,
             content={"detail": "CALENDAR_SIDECAR_ORIGIN_DENIED"},
         )
-    if request.method != "OPTIONS" and request.headers.get("x-tenant-id") != _TENANT:
+    if request.headers.get("x-tenant-id") != _TENANT:
         return JSONResponse(
             status_code=403,
             content={"detail": "CALENDAR_SIDECAR_TENANT_MISMATCH"},
@@ -155,15 +111,52 @@ async def calendar_read_scope(
     return await call_next(request)
 
 
-# Reuse the canonical route implementations, their EOS dependencies, and
-# snapshot source verification. Middleware above denies every non-read route.
-app.include_router(hiring_router, prefix="/api")
+@app.get("/{full_path:path}")
+async def forward_calendar_read(full_path: str, request: Request) -> Response:
+    """Forward one allowlisted GET to canonical EOS without altering identity.
+
+    The destination is fixed to loopback EOS. Only the existing Authorization,
+    X-Tenant-ID and Accept headers are forwarded. The request path and raw query
+    remain intact; response status, body and safe representation headers are
+    returned unchanged. Canonical EOS owns authentication and authorization.
+    """
+    del full_path  # Route confinement is enforced before dispatch by middleware.
+    headers = {
+        name: request.headers[name]
+        for name in _FORWARD_HEADERS
+        if name in request.headers
+    }
+    target = request.url.path
+    if request.url.query:
+        target = f"{target}?{request.url.query}"
+    try:
+        upstream = await request.app.state.eos_client.get(target, headers=headers)
+    except httpx.TimeoutException:
+        return JSONResponse(
+            status_code=504,
+            content={"detail": "CANONICAL_EOS_CALENDAR_READ_TIMEOUT"},
+        )
+    except httpx.RequestError:
+        return JSONResponse(
+            status_code=502,
+            content={"detail": "CANONICAL_EOS_CALENDAR_READ_UNAVAILABLE"},
+        )
+    response_headers = {
+        name: upstream.headers[name]
+        for name in _RESPONSE_HEADERS
+        if name in upstream.headers
+    }
+    return Response(
+        content=upstream.content,
+        status_code=upstream.status_code,
+        headers=response_headers,
+    )
 
 
 # ARTIFACT: tools/eos/engineering/isolated_calendar_sidecar.py
-# VERSION: v1.0.0-HR21-READONLY-CALENDAR-SIDECAR
-# AUTHORITY BOUNDARY: Existing authenticated EOS IAM and source checks only.
-# TENANT POSTURE: One exact synthetic browser tenant; no caller-selected tenant.
-# FAIL-CLOSED POSTURE: Local disposable Mongo, exact origin, exact GET routes.
+# VERSION: v1.1.0-HR21-CANONICAL-READONLY-FORWARDER
+# AUTHORITY BOUNDARY: Canonical EOS alone authenticates and authorizes HR reads.
+# TENANT POSTURE: Exact configured synthetic tenant; canonical EOS revalidates it.
+# FAIL-CLOSED POSTURE: Only exact GET routes; fixed loopback destination; no database.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
