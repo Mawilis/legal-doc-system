@@ -267,7 +267,7 @@ cleanup() {
   local pid
   # Terminate only processes this invocation launched; never kill existing
   # listeners, Docker, MongoDB, AWS resources or another checkout.
-  for pid in "$VITE_PID" "$SIDECAR_PID" "$EOS_PID";
+  for pid in "$VITE_PID" "$SIDECAR_PID" "$EOS_PID"; do
     if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
       kill -TERM "$pid" 2>/dev/null || true
     fi
