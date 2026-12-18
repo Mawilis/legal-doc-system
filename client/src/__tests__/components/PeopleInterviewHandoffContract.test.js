@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Approval Handoff and Candidate Context Regression
- * CHANGELOG: v1.5.0-FOCUSED-SESSION-EXECUTION-HANDOFF asserts that an exact review handoff opens the selected session actions without expanding the appointment composer.
+ * CHANGELOG: v1.6.0-CONFIRMED-SESSION-EXECUTION-HANDOFF certifies current-revision CONFIRMED sessions retain a direct handoff to the selected session's start action and keeps the appointment composer collapsed.
  * VERSION: v1.4.0-INTERVIEW-OPERATIONS-RESOLUTION-CERT
  * CHANGELOG: v1.4.0-INTERVIEW-OPERATIONS-RESOLUTION-CERT asserts exact tenant-scope and candidate-ID resolution through the focused operations workspace, not only the navigation callback.
  * CHANGELOG: v1.3.0-INTERVIEW-OPERATIONS-HANDOFF-CERT verifies the exact candidate and tenant handoff from reviewer workspace to focused operations and protects the revision-mismatch recovery affordance.
@@ -39,7 +39,9 @@ describe('interview work context and owner handoff',()=>{
   });
   it('hands the exact tenant-scoped INTERVIEW candidate from review into the focused operations workspace',()=>{
     expect(decision).toContain('Continue interview operations');
-    expect(decision).toContain("sessionStatus==='SCHEDULED' && revisionEvidenceAvailable");
+    expect(decision).toContain("['SCHEDULED','CONFIRMED'].includes(sessionStatus) && revisionEvidenceAvailable");
+    expect(decision).toContain("sessionStatus === 'CONFIRMED'");
+    expect(operations).toContain("next === 'IN_PROGRESS' ? 'Start interview'");
     expect(decision).toContain('onContinueOperations(selected.interview_id)');
     expect(decision).toContain('selected.candidate_revision !== candidate.revision');
     expect(decision).toContain('A new interview is needed for this applicant');
