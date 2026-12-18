@@ -1,7 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.63.0-INTERVIEW-SOURCE-DIAGNOSTICS
+ * VERSION: v1.64.0-FOCUSED-SESSION-OPERATIONS-HANDOFF
+ * CHANGELOG: v1.64.0-FOCUSED-SESSION-OPERATIONS-HANDOFF accepts an exact selected interview ID from the review handoff, resolves it only against the current tenant/candidate register, and opens its existing operations without creating or changing a booking.
  * CHANGELOG: v1.63.0-INTERVIEW-SOURCE-DIAGNOSTICS adds bounded HTTP/EOS source failure codes to independent plan/register status so an operator can distinguish authorization, missing requisition and database failures without exposing raw errors.
  * CHANGELOG: v1.62.0-INDEPENDENT-INTERVIEW-SOURCE-READS loads the interview register and approved role plan independently, retaining successful source evidence when the other source is unavailable and distinguishing verified-empty from failed reads.
  * CHANGELOG: v1.60.0-HISTORICAL-ATTENDANCE-REVIEW removes reconciliation from interviews with downstream evidence, renders exact read-only attendance records, and opens the independent governed scheduler for a new current-candidate interview.
@@ -317,11 +318,11 @@ const validReceipt = (record, tenantId, candidateId, interviewId) =>
  * @description Render a candidate-specific real interview scheduling and
  *              state workspace; source mutations are never inferred locally.
  * @param {{tenantId:string,principalId:string,scopeKey:string,
- *   candidate:object,onRecordScorecard?:()=>void,onOpenStandards?:()=>void}} props - Authenticated authority and verified candidate.
+ *   candidate:object,initialInterviewId?:string,onRecordScorecard?:()=>void,onOpenStandards?:()=>void}} props - Authenticated authority and verified candidate; optional initialInterviewId is resolved against the exact scoped register before opening.
  * @returns {React.ReactElement} Bounded, accessible interview work surface.
  */
 export default function HrInterviewOperationsWorkspace({
-  tenantId, principalId, scopeKey, candidate, onRecordScorecard, onOpenStandards,
+  tenantId, principalId, scopeKey, candidate, initialInterviewId, onRecordScorecard, onOpenStandards,
   reviewerName, onOpenWorkforce, roleTitle, departmentName,
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -345,6 +346,7 @@ export default function HrInterviewOperationsWorkspace({
   const [form, setForm] = useState(initialForm);
   const [busy, setBusy] = useState(false);
   const [activeId, setActiveId] = useState('');
+  const initialInterviewOpenedRef = useRef(false);
   const [reason, setReason] = useState('');
   const [reconciliationReason, setReconciliationReason] = useState('');
   const [reconciliationMessage, setReconciliationMessage] = useState('');
@@ -375,6 +377,7 @@ export default function HrInterviewOperationsWorkspace({
     reconciliationKey.current = null;
     setStatus(allowed ? 'PENDING' : 'BLOCKED');
     setActiveId('');
+    initialInterviewOpenedRef.current = false;
     setExpanded(false);
     setEditMode(false);
     setEditingDraft(false);
@@ -1096,6 +1099,19 @@ export default function HrInterviewOperationsWorkspace({
     setReason('');
     commandKey.current = null;
   };
+
+  useEffect(() => {
+    if (!initialInterviewId || initialInterviewOpenedRef.current || status !== 'VERIFIED') return;
+    const target = records.find(record => record.interview_id === initialInterviewId
+      && record.tenant_id === tenantId && record.candidate_id === candidateId);
+    if (!target) {
+      setMessage('The selected interview session is not present in the current tenant-scoped interview register.');
+      return;
+    }
+    initialInterviewOpenedRef.current = true;
+    openRecord(target);
+    setExpanded(true);
+  }, [initialInterviewId, records, status, tenantId, candidateId]);
 
   if (!allowed) return null;
 
