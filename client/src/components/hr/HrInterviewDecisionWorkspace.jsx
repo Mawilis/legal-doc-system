@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.6.0-INTERVIEW-OPERATIONS-HANDOFF
- * CHANGELOG: v1.6.0-INTERVIEW-OPERATIONS-HANDOFF adds a direct exact-candidate operations handoff and makes a selected session/candidate revision mismatch explicit without mutating or reusing historical evidence.
+ * VERSION: v1.7.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF
+ * CHANGELOG: v1.7.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF moves the exact-candidate continuation action into the expanded review work area, adjacent to source status, so the recovery route is visible at the point of work without relying on the header action row.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -319,10 +319,6 @@ export default function HrInterviewDecisionWorkspace({
         <p data-review-description="true" style={{fontSize:12,color:neutral}}>Independent scorecard recommendations and governed checker decisions.</p>
       </div>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-        {typeof onContinueOperations === 'function' && <button type="button" style={{...action,background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff'}}
-          onClick={onContinueOperations}>
-          Continue interview operations
-        </button>}
         <button type="button" style={action} disabled={busy}
           onClick={()=>{setExpanded(v=>!v);if(!expanded)void load();}}>
           {expanded?'Close review':'Open review'}
@@ -339,6 +335,20 @@ export default function HrInterviewDecisionWorkspace({
           :state==='DENIED'?'Evidence access denied'
           :state==='UNAVAILABLE'?'Evidence unavailable':'Not yet checked'}
       </p>
+      {typeof onContinueOperations === 'function' && <div data-testid="interview-operations-handoff"
+        style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,
+          flexWrap:'wrap',padding:'9px 10px',border:'1px solid #8da9c8',
+          borderRadius:8,background:'#eef5ff'}}>
+        <span style={{fontSize:12,fontWeight:700,color:'#173451'}}>
+          Continue this candidate in interview operations. Historical interview evidence remains unchanged.
+        </span>
+        <button type="button" data-testid="continue-interview-operations"
+          style={{...action,background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',
+            minHeight:42,padding:'9px 14px'}}
+          onClick={onContinueOperations}>
+          Continue interview operations
+        </button>
+      </div>}
       {detail && <p role="status" style={{fontSize:12,color:ink}}>{detail}</p>}
       {state==='VERIFIED'&&sessions.length===0&&
         <p style={{fontSize:12,color:neutral}}>No interview records for this candidate.</p>}
@@ -506,7 +516,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.6.0-INTERVIEW-OPERATIONS-HANDOFF
+ * VERSION: v1.7.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
