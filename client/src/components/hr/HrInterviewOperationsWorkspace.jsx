@@ -1,8 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.61.0-HISTORICAL-ATTENDANCE-STATUS-SEMANTICS
- * CHANGELOG: v1.61.0-HISTORICAL-ATTENDANCE-STATUS-SEMANTICS renders confirmed historical panel attendance with the existing semantic success foreground while preserving the read-only evidence record.
+ * VERSION: v1.62.0-INDEPENDENT-INTERVIEW-SOURCE-READS
+ * CHANGELOG: v1.62.0-INDEPENDENT-INTERVIEW-SOURCE-READS loads the interview register and approved role plan independently, retaining successful source evidence when the other source is unavailable and distinguishing verified-empty from failed reads.
  * CHANGELOG: v1.60.0-HISTORICAL-ATTENDANCE-REVIEW removes reconciliation from interviews with downstream evidence, renders exact read-only attendance records, and opens the independent governed scheduler for a new current-candidate interview.
  * CHANGELOG: v1.59.0-RECONCILIATION-BLOCKER-LOCK locks reconciliation immediately after EOS reports downstream evidence, even if the follow-up diagnostic read is unavailable; only a fresh source lifecycle clears the lock.
  * CHANGELOG: v1.59.0-RECONCILIATION-BLOCKER-LOCK automatically retrieves read-only EOS evidence diagnostics after a downstream-evidence conflict, displays exact blocker categories and source revisions, and disables repeat reconciliation while evidence remains.
@@ -318,6 +318,8 @@ export default function HrInterviewOperationsWorkspace({
   const [expanded, setExpanded] = useState(false);
   const [records, setRecords] = useState([]);
   const [plans, setPlans] = useState([]);
+  const [planStatus, setPlanStatus] = useState('PENDING');
+  const [planMessage, setPlanMessage] = useState('');
   const [panelOptions,setPanelOptions] = useState([]);
   const [panelOptionsStatus,setPanelOptionsStatus] = useState('IDLE');
   const [panelHasMore,setPanelHasMore] = useState(false);
@@ -354,6 +356,8 @@ export default function HrInterviewOperationsWorkspace({
     const generation = ++fence.current;
     setRecords([]);
     setPlans([]);
+    setPlanStatus(allowed ? 'PENDING' : 'BLOCKED');
+    setPlanMessage('');
     setMessage('');setCommandError(false);
     setReconciliationReason('');setReconciliationMessage('');setReconciliationError(false);setReconciliationDiagnostics(null);setReconciliationDiagnosticsByInterview({});setReconciliationBlocked(false);
     reconciliationKey.current = null;
@@ -365,12 +369,15 @@ export default function HrInterviewOperationsWorkspace({
     setForm({...initialForm, panel_principals: principalId || ''});
     commandKey.current = null;
     if (!allowed) return undefined;
-    Promise.all([
-      hrService.getHiringInterviewSessions(candidateId, tenantId),
-      hrService.getHiringInterviewPlans(candidate.requisition_id, tenantId),
-    ]).then(async ([page, plans]) => {
-        if (generation !== fence.current) return;
+    const readSessions = hrService.getHiringInterviewSessions(candidateId, tenantId);
+    const readPlans = hrService.getHiringInterviewPlans(candidate.requisition_id, tenantId);
+    Promise.allSettled([readSessions, readPlans]).then(async ([sessionResult, planResult]) => {
+      if (generation !== fence.current) return;
+      if (sessionResult.status === 'fulfilled') {
+        const page = sessionResult.value;
         setRecords(page.items);
+        setStatus('VERIFIED');
+        setExpanded(page.items.length === 0);
         const staleRecords = page.items.filter(item => item.candidate_revision !== candidate.revision);
         if (staleRecords.length) {
           const diagnostics = await Promise.all(staleRecords.map(async item => {
@@ -385,29 +392,36 @@ export default function HrInterviewOperationsWorkspace({
           if (generation !== fence.current) return;
           setReconciliationDiagnosticsByInterview(Object.fromEntries(diagnostics));
         }
-        setExpanded(page.items.length===0);
-        const approved=plans.filter(plan => plan.status==='APPROVED'
-          && plan.requisition_id===candidate.requisition_id);
-        setPlans(approved);
-        // When EOS has exactly one approved plan, bind it to this same
-        // verified candidate automatically, without requiring manual reentry.
-        // Multiple versions retain explicit operator choice.
-        if(approved.length===1) {
-          setForm(current=>({...current,
-            assessment_plan_id:approved[0].plan_id,
-            competency_codes:approved[0].criteria.map(c=>c.code).join(',')}));
-        }
-        setStatus('VERIFIED');
-      })
-      .catch(error => {
-        if (generation !== fence.current) return;
+      } else {
+        const error = sessionResult.reason;
         setStatus(error?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE');
         setMessage(error?.response?.status === 403
           ? 'Interview access denied by EOS.'
           : 'Interview register unavailable. No appointment status is inferred.');
-      });
+      }
+      if (planResult.status === 'fulfilled') {
+        const approved = planResult.value.filter(plan => plan.status === 'APPROVED'
+          && plan.requisition_id === candidate.requisition_id);
+        setPlans(approved);
+        setPlanStatus('VERIFIED');
+        setPlanMessage(approved.length === 0
+          ? 'No approved interview plan exists for this requisition.' : 'Approved interview plan source verified.');
+        if (approved.length === 1) {
+          setForm(current => ({...current,
+            assessment_plan_id: approved[0].plan_id,
+            competency_codes: approved[0].criteria.map(c => c.code).join(',')}));
+        }
+      } else {
+        const error = planResult.reason;
+        setPlans([]);
+        setPlanStatus(error?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE');
+        setPlanMessage(error?.response?.status === 403
+          ? 'EOS denied access to the approved interview plan.'
+          : 'Approved interview plan source unavailable. No plan is inferred.');
+      }
+    });
     return () => { fence.current += 1; };
-  }, [allowed, candidateId, candidate?.revision, tenantId, principalId, scopeKey]);
+  }, [allowed, candidateId, candidate?.revision, candidate?.requisition_id, tenantId, principalId, scopeKey]);
 
   useEffect(() => {
     const generation=++panelFence.current;
@@ -762,7 +776,7 @@ export default function HrInterviewOperationsWorkspace({
   }, [expanded, status, plans.length]);
 
   const activePlan = plans.find(plan => plan.plan_id === form.assessment_plan_id);
-  const currentlyConfigured = status === 'VERIFIED' && plans.length > 0;
+  const currentlyConfigured = status === 'VERIFIED' && planStatus === 'VERIFIED' && plans.length > 0;
   const timeRangeValid = Boolean(form.starts_at && form.ends_at
     && !Number.isNaN(new Date(form.starts_at).getTime())
     && new Date(form.ends_at) > new Date(form.starts_at));
@@ -1359,14 +1373,17 @@ export default function HrInterviewOperationsWorkspace({
                 fontWeight:commandError?700:550,
                 color:commandError?'#991b1b':'#1e293b',
                 WebkitTextFillColor:commandError?'#991b1b':'#1e293b'}}>{message}</p>)}
-      {expanded && status === 'VERIFIED' && plans.length===0 &&
+      {planStatus === 'PENDING' && <p role="status">Checking approved interview plan…</p>}
+      {planStatus === 'DENIED' && <p role="alert" style={{color:'#991b1b'}}>{planMessage}</p>}
+      {planStatus === 'UNAVAILABLE' && <p role="alert" data-testid="interview-plan-source-unavailable" style={{color:'#991b1b'}}>{planMessage}</p>}
+      {expanded && status === 'VERIFIED' && planStatus === 'VERIFIED' && plans.length===0 &&
         <div role="region" aria-label="Interview booking prerequisite" style={{maxWidth:780,width:'100%',margin:'0 auto',display:'grid',gap:12,padding:'20px',background:'#f5f3ff',border:'1px solid #c4b5fd',borderRadius:12}}>
           <strong style={{color:'#4c1d95',fontSize:16}}>Approve the interview standard before scheduling</strong>
           <p style={{color:'#334155',fontSize:13,margin:0}}>This role has no approved scoring plan yet. Prepare the role-specific criteria and obtain an authorized EOS approval, then return to book the candidate. No interview has been created.</p>
           {typeof onOpenStandards==='function' && <button type="button" onClick={onOpenStandards}
             style={{...button,background:'#ede9fe',color:'#4c1d95',WebkitTextFillColor:'#4c1d95',border:'1px solid #8b5cf6',justifySelf:'start',minHeight:44}}>Prepare interview standards</button>}
         </div>}
-      {expanded && status === 'VERIFIED' && plans.length>0 && <form onSubmit={create} style={{display:'grid',gap:12}}>
+      {expanded && status === 'VERIFIED' && planStatus === 'VERIFIED' && plans.length>0 && <form onSubmit={create} style={{display:'grid',gap:12}}>
         {formFields}
         <div ref={saveActionRef} className="wilsyInterviewSubmit" role="group" aria-label="Interview draft save and feedback">
           {commandError && <div role="alert" aria-live="assertive" data-testid="interview-save-error"
@@ -1388,7 +1405,7 @@ export default function HrInterviewOperationsWorkspace({
           </button>
         </div>
       </form>}
-       {status === 'VERIFIED' && records.length === 0 && plans.length > 0 && !expanded &&
+       {status === 'VERIFIED' && planStatus === 'VERIFIED' && records.length === 0 && plans.length > 0 && !expanded &&
         <p role="status" style={{fontSize:13,color:'#5b21b6',fontWeight:700}}>No interview is booked yet. Save the first governed draft using the scheduler.</p>}
       {status === 'VERIFIED' && records.map(record => {
         const pair = tones[record.status] || ['#e2e8f0','#334155'];
