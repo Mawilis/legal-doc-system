@@ -5,7 +5,8 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infrastructure/aws/hr20-candidate-evidence-nonproduction.yaml
 # COLLABORATION / OWNERSHIP: tools/eos/api/candidate_evidence_upload_router.py and tools/eos/saas/hr/candidate_evidence_s3_storage_adapter.py
 # CERTIFICATION / UPDATE DATE: 2026-12-01
-# CHANGELOG: v1.1.0-HR20-OBJECT-LOCK-RETENTION-CUSTODY enables S3 Object Lock without inventing a default retention period and grants exact-prefix retention/legal-hold operations to the nonproduction ECS task role.\n# HISTORICAL CHANGELOG: v1.0.0-HR20-EVIDENCE-CUSTODY-ACTIVATION creates private versioned S3 bucket, separate SSE-KMS key and exact-path ECS task authority.
+# CHANGELOG: v1.1.0-HR20-OBJECT-LOCK-RETENTION-CUSTODY enables S3 Object Lock without inventing a default retention period and grants exact-prefix retention/legal-hold operations to the nonproduction ECS task role.
+# HISTORICAL CHANGELOG: v1.0.0-HR20-EVIDENCE-CUSTODY-ACTIVATION creates private versioned S3 bucket, separate SSE-KMS key and exact-path ECS task authority.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 # SECURITY / PRIVACY POSTURE: Public access blocked, TLS only, least-privilege object actions and KMS through S3; no public upload grant.
 # TENANT BOUNDARY: Opaque object keys and EOS tenant IAM/Mongo custody enforce exact tenant authorization; bucket itself is shared physical infrastructure.
@@ -53,7 +54,8 @@
       "DeletionPolicy": "Retain",
       "UpdateReplacePolicy": "Retain",
       "Properties": {
-        "BucketName": "wilsy-hr20-candidate-evidence-121014832643-af-south-1",\n        "ObjectLockEnabled": true,
+        "BucketName": "wilsy-hr20-candidate-evidence-121014832643-af-south-1",
+        "ObjectLockEnabled": true,
         "PublicAccessBlockConfiguration": {
           "BlockPublicAcls": true,
           "BlockPublicPolicy": true,
@@ -185,7 +187,12 @@
                     "s3:GetObject",
                     "s3:GetObjectVersion",
                     "s3:AbortMultipartUpload",
-                    "s3:ListMultipartUploadParts",\n                    "s3:GetObjectRetention",\n                    "s3:PutObjectRetention",\n                    "s3:GetObjectLegalHold",\n                    "s3:PutObjectLegalHold"\n                  ],
+                    "s3:ListMultipartUploadParts",
+                    "s3:GetObjectRetention",
+                    "s3:PutObjectRetention",
+                    "s3:GetObjectLegalHold",
+                    "s3:PutObjectLegalHold"
+                  ],
                   "Resource": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1/hr-candidate-evidence/v1/*"
                 },
                 {
@@ -219,7 +226,9 @@
                     "s3:GetBucketVersioning",
                     "s3:GetBucketPublicAccessBlock",
                     "s3:GetEncryptionConfiguration",
-                    "s3:GetBucketPolicy",\n                    "s3:GetBucketObjectLockConfiguration"\n                  ],
+                    "s3:GetBucketPolicy",
+                    "s3:GetBucketObjectLockConfiguration"
+                  ],
                   "Resource": "arn:aws:s3:::wilsy-hr20-candidate-evidence-121014832643-af-south-1"
                 },
                 {
@@ -281,4 +290,5 @@
 # TENANT POSTURE: EOS exact tenant authorization and durable custody remain mandatory.
 # FAIL-CLOSED POSTURE: Missing provider, credentials, authorization or storage verification never registers candidate custody.
 # FINANCIAL EXECUTION AUTHORITY: No financial execution; paid KMS and S3 capacity are infrastructure costs.
-# OBJECT LOCK NOTE: No bucket default retention period is configured. The canonical application must supply an approved per-object retention mode and retain-until date; no governance bypass permission is granted.\n# END OF WILSY OS SOVEREIGN ARTIFACT
+# OBJECT LOCK NOTE: No bucket default retention period is configured. The canonical application must supply an approved per-object retention mode and retain-until date; no governance bypass permission is granted.
+# END OF WILSY OS SOVEREIGN ARTIFACT
