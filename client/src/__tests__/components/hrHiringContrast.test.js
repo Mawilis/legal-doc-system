@@ -644,7 +644,7 @@ describe('HR06 readable governed Hiring',()=>{
     // The interceptor must preserve exact strict hiring JSON and seal forensic
     // timestamps exclusively in transport headers; no Pydantic/IAM relaxation.
     expect(apiTransport).toContain('Hiring profile, candidate, assessment, interview and offer commands');
-    expect(apiTransport).toContain(String.raw`|| (/^\\/hr\\/(?:hiring|candidate-enrollments|candidate-principal-activation|candidate-capacity)(?:\\/|$)/i.test(config.url)`);
+    expect(apiTransport).toContain(String.raw`|| (/^\/hr\/(?:hiring|candidate-enrollments|candidate-principal-activation|candidate-capacity)(?:\/|$)/i.test(config.url)`);
     expect(apiTransport).toContain("['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase())");
     expect(apiTransport).toContain('!preservesCanonicalRequestBody');
     expect(apiTransport).toContain("config.headers['x-forensic-timestamp'] = timestamp;");
@@ -668,7 +668,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.30.0-FOCUSED-HIRING-REGION-TRUTH
+ * VERSION: v1.31.0-EMPTY-HIRING-HEADING-LEGIBILITY
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
