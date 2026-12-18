@@ -1,0 +1,100 @@
+# TITLE: WILSY OS HR21 nonproduction interview calendar worker IAM role
+# VERSION: v1.0.0-HR21-DEDICATED-CALENDAR-WORKER-ROLE
+# AUTHORITY: WILSY OS Core Governance; AWS IAM workload capability only.
+# EPITOME: Define a dedicated ECS task role with decrypt-only access to the
+#   protected HR21 calendar credential key and its exact encryption-context schema.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/hr21-calendar-worker-iam.yaml
+# COLLABORATION / OWNERSHIP: HR21 calendar event worker, calendar connection registry, nonproduction ECS task definition.
+# CERTIFICATION / UPDATE DATE: 2026-12-18
+# CHANGELOG: v1.0.0-HR21-DEDICATED-CALENDAR-WORKER-ROLE creates a separately assumable
+#   ECS task role; restricts KMS decrypt to one supplied key and the calendar
+#   connection schema; does not create compute, attach a task definition, or deploy.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: No wildcard resource grants, no browser trust,
+#   no token encryption, no data-plane permissions and no service activation.
+# TENANT BOUNDARY: Tenant and connection scope remain enforced by the registry's
+#   KMS encryption context and canonical EOS authorization.
+# AUTHORITY BOUNDARY: IAM permits only credential decryption; worker revalidates
+#   tenant, panel and interview authority. This role does not grant HR admission.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Standalone HR21 nonproduction ECS task role. Creates IAM configuration only;
+  it creates no compute, network, database, KMS key, or provider resources.
+  Attach only to the separately reviewed calendar worker task definition.
+
+Parameters:
+  CalendarCredentialsKmsKeyArn:
+    Type: String
+    AllowedPattern: '^arn:aws:kms:af-south-1:121014832643:key/[0-9a-fA-F-]{36}$'
+    ConstraintDescription: Supply the existing HR21 calendar credential KMS key ARN in the WILSY af-south-1 account.
+    Description: Existing key used by the calendar connection registry; this template does not create or modify the key.
+
+Rules:
+  ExactAccountAndRegion:
+    Assertions:
+      - Assert: !Equals [!Ref AWS::AccountId, '121014832643']
+        AssertDescription: HR21 nonproduction workload role is restricted to the WILSY account.
+      - Assert: !Equals [!Ref AWS::Region, 'af-south-1']
+        AssertDescription: HR21 nonproduction workload role is restricted to af-south-1.
+
+Resources:
+  Hr21CalendarWorkerTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wilsy-hr21-calendar-worker-nonproduction
+      Description: HR21 calendar provider execution only; ECS task trust and exact calendar KMS decrypt capability.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EcsTasksFromThisAccountOnly
+            Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:*'
+      Policies:
+        - PolicyName: DecryptHr21CalendarConnectionCredentials
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: DecryptOnlyCalendarConnectionSchema
+                Effect: Allow
+                Action:
+                  - kms:Decrypt
+                Resource: !Ref CalendarCredentialsKmsKeyArn
+                Condition:
+                  StringEquals:
+                    kms:EncryptionContext:schema: wilsy.hr.calendar.connection.v1
+      Tags:
+        - Key: Application
+          Value: WILSY-OS
+        - Key: Capability
+          Value: HR21-Calendar-Worker
+        - Key: Environment
+          Value: nonproduction
+        - Key: Authority
+          Value: workload-capability-only
+
+Outputs:
+  CalendarWorkerTaskRoleArn:
+    Description: Attach as the taskRoleArn only to the independently reviewed HR21 calendar worker task definition.
+    Value: !GetAtt Hr21CalendarWorkerTaskRole.Arn
+  GrantedKmsKeyArn:
+    Description: Existing calendar credential key to which decrypt is restricted.
+    Value: !Ref CalendarCredentialsKmsKeyArn
+  RuntimeAttachmentStatus:
+    Description: This standalone template does not attach the role to a task definition or certify runtime identity.
+    Value: NOT_ATTACHED_NOT_RUNTIME_CERTIFIED
+
+# ARTIFACT: infra/aws/hr21-calendar-worker-iam.yaml
+# VERSION: v1.0.0-HR21-DEDICATED-CALENDAR-WORKER-ROLE
+# AUTHORITY BOUNDARY: Dedicated ECS workload role; KMS decrypt only; no EOS business authority.
+# TENANT POSTURE: Exact calendar schema context; registry enforces tenant and connection identity.
+# FAIL-CLOSED POSTURE: Existing key required; no compute, task attachment, provider call, or deployment.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
