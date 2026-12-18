@@ -22,6 +22,7 @@
 # TENANT BOUNDARY: Unit registry cross-tenant denial; live tenant IAM not proven here.
 # AUTHORITY BOUNDARY: No interview scheduling, offer decision or employee admission.
 # FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns execution.
+# CHANGELOG: 2026-12-18 engineering exact-head rerun includes current tenant-context transport and restored applicant custody test contracts.
 name: WILSY HR19 Interview Operations Certification
 
 on:

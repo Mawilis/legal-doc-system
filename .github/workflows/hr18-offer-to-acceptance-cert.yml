@@ -15,6 +15,7 @@
 # TENANT BOUNDARY: Two synthetic exact tenants tested against real RS.
 # AUTHORITY BOUNDARY: Does not replace authenticated IAM/candidate identity or external provider authorization.
 # FINANCIAL AUTHORITY BOUNDARY: None.
+# CHANGELOG: 2026-12-18 engineering exact-head rerun includes current tenant-context transport and restored applicant custody test contracts.
 name: WILSY HR18 Offer Delivery Foundation Certification
 on:
   push:
