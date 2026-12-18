@@ -1,7 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.62.0-INDEPENDENT-INTERVIEW-SOURCE-READS
+ * VERSION: v1.63.0-INTERVIEW-SOURCE-DIAGNOSTICS
+ * CHANGELOG: v1.63.0-INTERVIEW-SOURCE-DIAGNOSTICS adds bounded HTTP/EOS source failure codes to independent plan/register status so an operator can distinguish authorization, missing requisition and database failures without exposing raw errors.
  * CHANGELOG: v1.62.0-INDEPENDENT-INTERVIEW-SOURCE-READS loads the interview register and approved role plan independently, retaining successful source evidence when the other source is unavailable and distinguishing verified-empty from failed reads.
  * CHANGELOG: v1.60.0-HISTORICAL-ATTENDANCE-REVIEW removes reconciliation from interviews with downstream evidence, renders exact read-only attendance records, and opens the independent governed scheduler for a new current-candidate interview.
  * CHANGELOG: v1.59.0-RECONCILIATION-BLOCKER-LOCK locks reconciliation immediately after EOS reports downstream evidence, even if the follow-up diagnostic read is unavailable; only a fresh source lifecycle clears the lock.
