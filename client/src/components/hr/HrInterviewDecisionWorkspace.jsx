@@ -93,11 +93,16 @@ export default function HrInterviewDecisionWorkspace({
   }, [tenantId, principalId, scopeKey, candidateId, candidate?.revision, candidate?.stage]);
 
   const selected = sessions.find(row => row.interview_id === selectedId);
-  const revisionMismatch = Boolean(selected && selected.candidate_revision !== candidate.revision);
-  const isReviewer = candidate?.stage === 'INTERVIEW'
-    && selected?.status === 'IN_PROGRESS'
+  const revisionEvidenceAvailable = Number.isSafeInteger(candidate?.revision)
+    && Number.isSafeInteger(selected?.candidate_revision);
+  const revisionEvidenceUnavailable = Boolean(selected && !revisionEvidenceAvailable);
+  const revisionMismatch = Boolean(selected && revisionEvidenceAvailable
+    && selected.candidate_revision !== candidate.revision);
+  const isReviewer = revisionEvidenceAvailable && !revisionMismatch
+    && candidate?.stage === 'INTERVIEW' && selected?.status === 'IN_PROGRESS'
     && selected?.booking?.panel_principal_ids?.includes(principalId);
-  const isChecker = candidate?.stage === 'REFERENCE_CHECK'
+  const isChecker = revisionEvidenceAvailable && !revisionMismatch
+    && candidate?.stage === 'REFERENCE_CHECK'
     && capacity === 'tenant_hr_director' && selected?.status === 'COMPLETED';
   const currentReviewerRecommendation = reviews.find(row =>
     row.reviewer_principal_id === principalId);
@@ -108,6 +113,8 @@ export default function HrInterviewDecisionWorkspace({
   const sessionStatus = selected?.status || 'UNKNOWN';
   const nextWork = revisionMismatch
     ? 'Start a new interview for the current applicant. The earlier interview and its evidence will remain unchanged.'
+    : revisionEvidenceUnavailable
+      ? 'The source revisions could not be compared. Refresh source evidence; reviewer and selection actions remain unavailable until both revisions are verified.'
     : selection
     ? 'An independent selection is recorded. Candidate stage, reference checks, offers and admission remain separate governed actions.'
     : sessionStatus === 'SCHEDULED'
@@ -370,6 +377,11 @@ export default function HrInterviewDecisionWorkspace({
               Continue to interview setup
             </button>}
           </div> : <>
+            {revisionEvidenceUnavailable && <p role="alert" data-review-revision-evidence="unavailable"
+              style={{margin:0,padding:'9px 11px',borderLeft:'4px solid #b7791f',
+                background:'#fffaf0',color:'#713f12',fontSize:12,lineHeight:1.5}}>
+              Applicant and interview source revisions are not both available as verified integers. Refresh source evidence before reviewing or recording recommendations or selection. No new interview will be created automatically.
+            </p>}
             <span style={{fontSize:12,color:ink}}>Panel feedback: {completedReviews} of {panelCount} recorded{panelCount===0?' (not yet confirmed)':''}.</span>
             <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
           </>}
@@ -377,7 +389,8 @@ export default function HrInterviewDecisionWorkspace({
             <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical details / Audit evidence</summary>
             <p data-review-technical="true" style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>
               Session reference: {selectedId}. Interview status: {sessionStatus}. Interview record loaded: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations: {completedReviews}/{panelCount}.
-              {revisionMismatch ? ` Historical interview candidate revision: ${selected.candidate_revision}; current applicant revision: ${candidate.revision}.` : ''}
+              Interview candidate revision: {Number.isSafeInteger(selected.candidate_revision)?selected.candidate_revision:'Unavailable'}. Current applicant revision: {Number.isSafeInteger(candidate?.revision)?candidate.revision:'Unavailable'}.
+              {revisionMismatch ? ' Historical interview revision mismatch confirmed; existing interview evidence remains unchanged.' : ''}
               Panel recommendations are not a final selection decision.
             </p>
           </details>
