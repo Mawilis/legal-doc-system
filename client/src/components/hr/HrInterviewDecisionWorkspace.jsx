@@ -377,7 +377,7 @@ export default function HrInterviewDecisionWorkspace({
             <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical details / Audit evidence</summary>
             <p data-review-technical="true" style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>
               Session reference: {selectedId}. Interview status: {sessionStatus}. Interview record loaded: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations: {completedReviews}/{panelCount}.
-              {revisionMismatch ? ` Historical interview candidate revision: {selected.candidate_revision}; current applicant revision: {candidate.revision}.` : ''}
+              {revisionMismatch ? ` Historical interview candidate revision: ${selected.candidate_revision}; current applicant revision: ${candidate.revision}.` : ''}
               Panel recommendations are not a final selection decision.
             </p>
           </details>
