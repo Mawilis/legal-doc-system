@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION
+ * VERSION: v1.9.0-CONFIRMED-SESSION-EXECUTION-HANDOFF
+ * CHANGELOG: v1.9.0-CONFIRMED-SESSION-EXECUTION-HANDOFF verifies internally confirmed, revision-matched sessions retain the exact-session handoff without creating attendance, scorecards or decisions.
  * CHANGELOG: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION verifies the recovery action is adjacent to the plain-language mismatch explanation, audit details are collapsed by default, and the session selector uses readable round names without changing evidence or authority.
  * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
  * AUTHORITY: Wilsy OS Core Governance
@@ -173,6 +174,22 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     fireEvent.click(handoff);
     expect(onContinueOperations).toHaveBeenCalledTimes(1);
     expect(onContinueOperations).toHaveBeenCalledWith(scheduled.interview_id);
+    expect(service.recordHiringInterviewRecommendation).not.toHaveBeenCalled();
+    expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
+  });
+
+  it('keeps confirmed current-revision interviews actionable so the operator can start the real interview',async()=>{
+    const confirmed={...interview,status:'CONFIRMED'};
+    const onContinueOperations=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[confirmed],
+      total:1,limit:100,offset:0,hasMore:false});
+    mount({onContinueOperations});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    expect(await screen.findByText(/arrangements are internally confirmed/i)).toBeVisible();
+    const handoff=screen.getByTestId('continue-interview-operations');
+    expect(handoff).toBeVisible();
+    fireEvent.click(handoff);
+    expect(onContinueOperations).toHaveBeenCalledExactlyOnceWith(confirmed.interview_id);
     expect(service.recordHiringInterviewRecommendation).not.toHaveBeenCalled();
     expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
   });
