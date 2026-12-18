@@ -6915,6 +6915,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     key={'focus:'+tenantScopeKey+':'+candidate.candidate_id}
                     tenantId={tenantId} principalId={principalId}
                     scopeKey={tenantScopeKey} candidate={candidate}
+                    initialInterviewId={hiringSchedulerCandidate.interviewId}
                     roleTitle={approvedRole?.title}
                     departmentName={approvedRole?.department
                       ? approvedRole.department.replace(/^DEP-/,'').replaceAll('-',' ').toLowerCase().replace(/\b\w/g,character=>character.toUpperCase())
@@ -7157,9 +7158,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       key={'decision:' + tenantScopeKey + ':' + item.candidate_id}
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item} capacity={currentCapacity}
-                      onContinueOperations={item.stage==='INTERVIEW' ? () => {
+                      onContinueOperations={item.stage==='INTERVIEW' ? interviewId => {
                         setHiringFocusedCandidate(null);
-                        setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id});
+                        setHiringSchedulerCandidate({scopeKey:tenantScopeKey,candidateId:item.candidate_id,interviewId});
                         navigate('/people/hiring?workspace=interviews&requisitionId='+encodeURIComponent(item.requisition_id));
                       } : undefined}
                     />
