@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.5.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF
- * CHANGELOG: v1.5.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF verifies the continuation action is visibly mounted in the expanded review work area and invokes only the exact-candidate navigation callback without changing interview evidence or reviewer/checker authority.
+ * VERSION: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION
+ * CHANGELOG: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION verifies the recovery action is adjacent to the plain-language mismatch explanation, audit details are collapsed by default, and the session selector uses readable round names without changing evidence or authority.
  * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Test real mounted React controls for reviewer evidence and independent
@@ -136,21 +136,43 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
   });
 
-  it('surfaces a historical revision mismatch and invokes the operations handoff without changing evidence',async()=>{
+  it('puts the plain-language recovery action beside the historical mismatch and keeps audit details collapsed',async()=>{
     const onContinueOperations=vi.fn();
     service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,candidate_revision:2}],
       total:1,limit:100,offset:0,hasMore:false});
     mount({onContinueOperations});
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
-    await screen.findByText(/Revision mismatch: this interview is bound to candidate revision 2; the current candidate is revision 3/);
+    expect(await screen.findByText('A new interview is needed for this applicant')).toBeVisible();
+    expect(screen.getByText(/The earlier interview belongs to an older version of the applicant record/))
+      .toBeVisible();
     const handoff=screen.getByTestId('continue-interview-operations');
     expect(handoff).toBeVisible();
-    expect(screen.getByTestId('interview-operations-handoff')).toContainElement(handoff);
+    expect(handoff).toHaveTextContent('Continue to interview setup');
+    const audit=screen.getByText('Technical details / Audit evidence').closest('details');
+    expect(audit).not.toHaveAttribute('open');
+    fireEvent.click(audit.querySelector('summary'));
+    expect(audit).toHaveAttribute('open');
+    expect(audit).toHaveTextContent('Historical interview candidate revision: 2');
     fireEvent.click(handoff);
     expect(onContinueOperations).toHaveBeenCalledTimes(1);
     expect(service.getHiringInterviewSessions).toHaveBeenCalledWith('CND-A',tenant,{limit:100,offset:0});
     expect(service.recordHiringInterviewRecommendation).not.toHaveBeenCalled();
     expect(service.decideHiringInterviewSelection).not.toHaveBeenCalled();
+  });
+
+  it('uses readable interview round labels and hides technical revision details by default',async()=>{
+    const onContinueOperations=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[
+      {...interview,candidate_revision:2,booking:{...interview.booking,interview_type:'TECHNICAL'}},
+      {...interview,interview_id:'IVS-'+'C'.repeat(32),booking:{...interview.booking,interview_type:'STRUCTURED'}},
+    ],total:2,limit:100,offset:0,hasMore:false});
+    mount({onContinueOperations});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    const picker=await screen.findByLabelText('Interview round');
+    expect(picker.options[0].textContent).toContain('Technical assessment');
+    expect(picker.options[1].textContent).toContain('Structured interview');
+    expect(screen.getByText('Technical details / Audit evidence').closest('details'))
+      .not.toHaveAttribute('open');
   });
 
   it('retains denied state without exposing an actionable decision',async()=>{
@@ -165,7 +187,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.5.0-INTERVIEW-OPERATIONS-VISIBLE-HANDOFF
+ * VERSION: v1.8.0-INTERVIEW-NEXT-ACTION-SIMPLIFICATION
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
