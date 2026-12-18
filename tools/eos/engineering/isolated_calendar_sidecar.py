@@ -26,10 +26,12 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
+from typing import AsyncIterator
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -38,16 +40,16 @@ from tools.eos.api.hiring_lifecycle_router import router as hiring_router
 from tools.eos.kernel.db import connect_db, get_database, resolve_mongo_uri
 
 
-_TENANT_PATTERN = re.compile(r"browser-tenant-[a-f0-9]{32}\\Z")
+_TENANT_PATTERN = re.compile(r"browser-tenant-[a-f0-9]{32}\Z")
 _ORIGIN_PATTERN = re.compile(
-    r"http://(?:127\\.0\\.0\\.1|localhost):[0-9]{4,5}\\Z"
+    r"http://(?:127\.0\.0\.1|localhost):[0-9]{4,5}\Z"
 )
 _DATABASE_PATTERN = re.compile(
-    r"wilsy_l8_8m_r3_engineering_[a-f0-9]{20}\\Z"
+    r"wilsy_l8_8m_r3_engineering_[a-f0-9]{20}\Z"
 )
 _CALENDAR_READ_PATTERN = re.compile(
     r"/api/hr/hiring/candidates/CND-[A-F0-9]{32}/interviews/"
-    r"IVS-[A-F0-9]{32}/calendar-events(?:/CJ-[A-F0-9]{32})?\\Z"
+    r"IVS-[A-F0-9]{32}/calendar-events(?:/CJ-[A-F0-9]{32})?\Z"
 )
 
 
@@ -104,7 +106,7 @@ _require_disposable_loopback_database()
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Connect only to the validated disposable local database.
 
     Startup verifies availability; it does not provision indexes, write records,
@@ -128,7 +130,10 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def calendar_read_scope(request: Request, call_next):
+async def calendar_read_scope(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
     """Permit only two exact GET readback shapes for the pinned tenant."""
     path_allowed = _CALENDAR_READ_PATTERN.fullmatch(request.url.path) is not None
     if not path_allowed or request.method not in {"GET", "OPTIONS"}:
