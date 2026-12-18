@@ -911,6 +911,63 @@ describe('HR19 frozen source-assessment booking',()=>{
   });
 });
 
+describe('independent interview plan and register source verification',()=>{
+  beforeEach(()=>{
+    vi.clearAllMocks();
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[],total:0,limit:20,offset:0,hasMore:false,
+    });
+    service.getHiringInterviewPlans.mockResolvedValue([plan]);
+    service.listHiringInterviewPanelOptions.mockResolvedValue({
+      schema:'WILSY-HR-INTERVIEW-PANEL-OPTIONS/V1',tenant_id:tenant,
+      candidate_id:'CND-A',principal_id:'manager-A',items:[],
+      limit:50,offset:0,has_more:false,next_offset:null,
+    });
+  });
+
+  it('retains a verified interview register when the independent approved-plan source is unavailable',async()=>{
+    service.getHiringInterviewPlans.mockRejectedValue({response:{status:503}});
+    mount();
+    expect(await screen.findByTestId('interview-plan-source-unavailable'))
+      .toHaveTextContent('Approved interview plan source unavailable');
+    expect(screen.queryByText('Interview register unavailable. No appointment status is inferred.'))
+      .not.toBeInTheDocument();
+    expect(screen.queryByText('This role has no approved scoring plan yet.'))
+      .not.toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Create interview'})).toBeDisabled();
+    expect(service.getHiringInterviewSessions).toHaveBeenCalledWith('CND-A',tenant);
+    expect(service.getHiringInterviewPlans).toHaveBeenCalledWith('REQ-A',tenant);
+    expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
+  });
+
+  it('retains the verified approved plan when the independent interview register is unavailable',async()=>{
+    service.getHiringInterviewSessions.mockRejectedValue({response:{status:503}});
+    mount();
+    expect(await screen.findByText('Interview register unavailable. No appointment status is inferred.'))
+      .toBeInTheDocument();
+    expect(screen.queryByTestId('interview-plan-source-unavailable'))
+      .not.toBeInTheDocument();
+    expect(screen.queryByText('This role has no approved scoring plan yet.'))
+      .not.toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Create interview'})).toBeDisabled();
+    expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
+  });
+
+  it('distinguishes a verified empty plan result from a failed plan read',async()=>{
+    service.getHiringInterviewPlans.mockResolvedValue([]);
+    mount();
+    expect(await screen.findByText('Approve the interview standard before scheduling'))
+      .toBeInTheDocument();
+    expect(screen.queryByTestId('interview-plan-source-unavailable'))
+      .not.toBeInTheDocument();
+    expect(screen.queryByText('Interview register unavailable. No appointment status is inferred.'))
+      .not.toBeInTheDocument();
+    expect(screen.getByRole('button',{name:'Prepare interview standards'}))
+      .toBeInTheDocument();
+    expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
+  });
+});
+
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
  * VERSION: v1.46.0-HISTORICAL-ATTENDANCE-REVIEW
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
