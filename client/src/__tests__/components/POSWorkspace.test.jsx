@@ -92,7 +92,7 @@ describe('source-backed semantic status', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.1.0-POS-SEMANTIC-STATUS-CERT
+ * VERSION: v1.1.1-POS-SEMANTIC-STATUS-CERT
  * AUTHORITY BOUNDARY: Browser assertions only; EOS retains authorization and business truth.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Missing location and failed source remain attention/error, never success.
