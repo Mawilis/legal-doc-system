@@ -105,7 +105,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     const createdResponse = await createPromise;
     expect(createdResponse.status()).toBe(201);
     const submittedSale = createdResponse.request().postDataJSON();
-    expect(submittedSale).toEqual({ sale_id: saleId, lines: [{ product_id: 'synthetic-product-bread-001', quantity: 2 }] });
+    expect(submittedSale).toEqual({ sale_id: saleId, lines: [{ product_reference: '4006381333931', quantity: 2 }] });
     const created = await createdResponse.json();
     expect(created.tenant_id).toBe(state.tenant_id);
     expect(created.location_id).toBe(expectedLocation);
