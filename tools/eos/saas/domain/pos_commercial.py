@@ -311,6 +311,9 @@ class POSCashierShiftCashEntry:
     resolve evidence_id in the exact tenant/location scope, verify its persisted
     fingerprint and actor, then attach this immutable reference transactionally.
     """
+    tenant_id: str
+    location_id: str
+    currency: str
     evidence_id: str
     sale_id: str
     recorded_by_principal_id: str
@@ -325,7 +328,8 @@ class POSCashierShiftCashEntry:
         _minor_units(self.cash_received_minor, "POS_SHIFT_ENTRY_CASH_INVALID")
         _minor_units(self.change_due_minor, "POS_SHIFT_ENTRY_CHANGE_INVALID")
         if (
-            not self.evidence_id or not self.sale_id
+            not self.tenant_id or not self.location_id or not self.currency
+            or not self.evidence_id or not self.sale_id
             or not self.recorded_by_principal_id
             or not self.evidence_fingerprint
             or self.cash_received_minor < self.amount_due_minor
@@ -344,6 +348,8 @@ class POSCashierShiftCashEntry:
     def to_dict(self) -> dict[str, Any]:
         """Serialize the evidence reference and verified arithmetic snapshot."""
         return {
+            "tenant_id": self.tenant_id, "location_id": self.location_id,
+            "currency": self.currency,
             "evidence_id": self.evidence_id, "sale_id": self.sale_id,
             "recorded_by_principal_id": self.recorded_by_principal_id,
             "recorded_at": self.recorded_at,
@@ -390,6 +396,12 @@ class POSCashierShift:
             if entry.evidence_id in seen_evidence:
                 raise ValueError("POS_SHIFT_DUPLICATE_CASH_EVIDENCE")
             seen_evidence.add(entry.evidence_id)
+            if (
+                entry.tenant_id != self.tenant_id
+                or entry.location_id != self.location_id
+                or entry.currency != self.currency
+            ):
+                raise ValueError("POS_SHIFT_ENTRY_SCOPE_MISMATCH")
             if entry.recorded_by_principal_id != self.cashier_principal_id:
                 raise ValueError("POS_SHIFT_CASHIER_MISMATCH")
             occurred = _timestamp(entry.recorded_at, "POS_SHIFT_ENTRY_TIMESTAMP_INVALID")
