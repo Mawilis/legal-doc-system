@@ -102,7 +102,7 @@ def test_shift_permissions_have_exact_operation_bindings_and_operator_eligibilit
         assert operation in BUSINESS_ROLE_OPERATION_PERMISSIONS
         assert BUSINESS_ROLE_OPERATION_PERMISSIONS[operation] == permission
         assert _BINDINGS[operation] == permission
-        assert permission_metadata(permission).scope == "TENANT"
+        assert permission_metadata(permission).scope_kind == "TENANT"
         assert permission in ROLE_PERMISSIONS_MAP["POS_OPERATOR"]
         assert tenant_role_operation_eligibility("tenant_pos_operator", operation) == ELIGIBLE
 
