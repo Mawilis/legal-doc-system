@@ -254,7 +254,9 @@ def test_real_http_create_replay_readback_and_location_denial(runtime: Any) -> N
     assert created.status_code == 201
     assert created.json()["tenant_id"] == tenant
     assert created.json()["location_id"] == location
-    assert created.json()["status"] == POSStatus.COMPLETED_COMMERCIAL.value\n    assert created.json()["total_minor"] == 2500\n    assert created.json()["lines"][0]["retail_snapshot_json"]
+    assert created.json()["status"] == POSStatus.COMPLETED_COMMERCIAL.value
+    assert created.json()["total_minor"] == 2500
+    assert created.json()["lines"][0]["retail_snapshot_json"]
 
     replay = client.post(path, headers=headers, json=_sale_payload())
     assert replay.status_code == 201
@@ -275,7 +277,9 @@ def test_real_http_create_replay_readback_and_location_denial(runtime: Any) -> N
         "sale_id": "synthetic-sale-001",
     }) == 1
 
-    divergent_payload = _sale_payload()\n    divergent_payload["lines"][0]["quantity"] = 3\n    divergent = client.post(path, headers=headers, json=divergent_payload)
+    divergent_payload = _sale_payload()
+    divergent_payload["lines"][0]["quantity"] = 3
+    divergent = client.post(path, headers=headers, json=divergent_payload)
     assert divergent.status_code == 409
 
     denied = client.post(
