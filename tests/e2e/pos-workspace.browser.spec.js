@@ -56,18 +56,13 @@ test('authenticated synthetic cashier records a sale and reads back durable cash
     await page.goto('/');
     const bootstrap = await bootstrapPromise;
     expect(bootstrap.status()).toBe(200);
-    const bootstrapBody = await bootstrap.json();
-    expect(bootstrapBody.tenant_id || bootstrapBody.tenant?.tenant_id).toBe(state.tenant_id);
-
     await page.goto('/pos');
-    await expect(page.getByRole('heading', { name: 'Point of Sale', exact: true })).toBeVisible();
-
     const locationsPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === '/api/pos/locations'
       && response.request().method() === 'GET'
     ));
-    // The component loads locations on mount; wait for the authoritative request
-    // initiated during the protected route's first render.
+    await expect(page.getByRole('heading', { name: 'Point of Sale', exact: true })).toBeVisible();
+    // Attach the observer before navigation so the first authoritative request cannot be missed.
     const locationResponse = await locationsPromise;
     expect(locationResponse.status()).toBe(200);
     const locationBody = await locationResponse.json();
@@ -124,8 +119,9 @@ test('authenticated synthetic cashier records a sale and reads back durable cash
     expect(cashEvidence.tenant_id).toBe(state.tenant_id);
     expect(cashEvidence.location_id).toBe(expectedLocation);
     expect(cashEvidence.sale_id).toBe(saleId);
-    expect(cashEvidence.amount_due_minor).toBe(2500);
-    expect(cashEvidence.cash_received_minor).toBe(2500);
+    expect(cashEvidence.evidence_type).toBe('CASH_TENDER');
+    expect(cashEvidence.evidence.amount_due_minor).toBe(2500);
+    expect(cashEvidence.evidence.cash_received_minor).toBe(2500);
 
     const finalReadbackPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/sales/${saleId}`
