@@ -1,6 +1,6 @@
 # 500 Meters Partnership — Forensic Route, Authority & Integration Map
 
-**Version:** v0.5.0-500METERS-POS-PROCUREMENT-PILOT-20261219  
+**Version:** v0.6.0-500METERS-CERTIFIED-POS-DEMO-20261219  
 **Branch:** `eos/500meters-partnership-discovery-20261219`  
 **Baseline:** engineering branch at `8750bc923`, plus discovery artifact `b9b9824`  
 **Classification:** FORENSIC DISCOVERY — NOT OPERATIONAL CERTIFICATION  
@@ -309,3 +309,15 @@ Use the protected /pos route in client/src/App.jsx, which mounts client/src/comp
 - POSWorkspace routine feedback is no longer rendered as a banner. It uses a compact live status line with shared semantic foreground tokens: neutral guidance, blue loading/progress, amber missing location, red source/command failure and green persisted command. Execution evidence remains separate from settlement and is not styled as a settled/paid claim.
 - Browser tests now assert the protected route contract, missing-location attention state, source-failure danger state and persisted-command success state. The POS workflow includes these tests and the HTTP-to-real-Mongo test.
 - These are component/source contract tests, not a full authenticated browser journey against a running local API. The latter remains a demonstration gate.
+## 15. Exact-head certification evidence
+
+At branch code commit ea9049567923f8d2d70c14e6da54fa79f4e1d7f3 and the documentation-only PR head ffc3c6059122fe82c74debe0779b19eba2867184, GitHub Actions completed the POS authenticated workspace and evidence certification successfully:
+
+- POS client: 2 test files, 10 tests passed. This includes the POS workspace UI, protected /pos route contract, attention/success/error states and shared inverse semantic-token contrast checks.
+- POS Python: 89 tests passed, including the HTTP-to-real-Mongo create/replay/readback and unassigned-location denial test, existing tenant/location isolation, replay, evidence, return/refund capacity and concurrency tests.
+- POS authority compilation and an isolated writable Mongo replica set initialized successfully.
+- Repository integrity passed at the current PR head.
+- HR19 Interview Operations, HR16 Founder Corporate Evidence, Headquarters Source Wiring, Authenticated Six-Module Workspace Journey and Deputy device provenance certification also passed at the current PR head. These runs confirm the adjacent existing workflows were not broken by the protected /pos route addition.
+- EOS Daily Work Durable Journey and WILSY Daily Execution Client certification were still running when this evidence section was authored; no result is claimed for them until their workflow conclusions are complete.
+
+**Scope of this certificate:** synthetic tests and CI-only ephemeral Mongo. The integration test injects an already-admitted tenant authorization context, so it does not independently certify the end-user token -> IAM issuance -> real browser session chain. A local authenticated browser demonstration is still a runbook gate. No live shop, external provider, production tenant or partner API was used.
