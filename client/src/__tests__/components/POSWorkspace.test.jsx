@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.4.0-READ-ONLY-INVENTORY-UI-CERT
+ * VERSION: v1.5.0-SERVER-AUTHORITATIVE-SHIFT-UI-CERT
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.4.0-READ-ONLY-INVENTORY-UI-CERT verifies browser sale creation submits only catalogue product identity and quantity; no client price, tax, SKU or description authority. v1.2.1-POS-CASH-UP-ASSERTION-CERT verifies cash-up exclusions.
+ * CHANGELOG: v1.5.0-SERVER-AUTHORITATIVE-SHIFT-UI-CERT verifies browser sale creation submits only catalogue product identity and quantity; no client price, tax, SKU or description authority. v1.2.1-POS-CASH-UP-ASSERTION-CERT verifies cash-up exclusions.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -175,8 +175,11 @@ describe('cashier shift and cash-up workspace', () => {
     expect(await screen.findByText(/Active shift: shift-open-01/)).toBeTruthy();
     expect(screen.getByText(/Expected drawer balance:/)).toBeTruthy();
     expect(api.post).toHaveBeenCalledWith('/pos/locations/store-01/shifts', expect.objectContaining({
-      shift_id: expect.any(String), currency: 'ZAR', opening_float_minor: 50000,
+      shift_id: expect.any(String), opening_float_minor: 50000,
     }), expect.objectContaining({ headers: expect.objectContaining({ 'Idempotency-Key': expect.any(String) }) }));
+    const openPayload = api.post.mock.calls.find(([url]) => url === '/pos/locations/store-01/shifts')?.[1];
+    expect(openPayload).not.toHaveProperty('currency');
+    expect(openPayload).not.toHaveProperty('opened_at');
   });
 
   it('retrieves a closed shift as read-only closeout with counted cash and variance', async () => {
@@ -202,7 +205,7 @@ describe('cashier shift and cash-up workspace', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.4.0-READ-ONLY-INVENTORY-UI-CERT
+ * VERSION: v1.5.0-SERVER-AUTHORITATIVE-SHIFT-UI-CERT
  * AUTHORITY BOUNDARY: Synthetic presentation tests only; EOS retains all command authorization.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Shift readback and closeout are source-backed; closed history is presented read-only.
