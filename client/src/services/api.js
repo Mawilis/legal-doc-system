@@ -6,8 +6,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * WILSY OS — INSTITUTIONAL HTTP CLIENT
  * TITLE: Wilsy OS Diplomatic Bridge and Institutional HTTP Client
- * VERSION: v74.33.0-HR21-CALENDAR-TENANT-INTERLOCK
- * CHANGELOG: v74.33.0-HR21-CALENDAR-TENANT-INTERLOCK adds the dedicated read-only calendar sidecar path to the verified tenant transport interlock; it grants no browser or sidecar authority.
+ * VERSION: v74.34.0-POS-STRICT-COMMAND-BODIES
+ * CHANGELOG: v74.34.0-POS-STRICT-COMMAND-BODIES preserves all POS strict Pydantic mutation payloads exactly as supplied; forensic timestamp, nonce, trace and request seal remain transport headers.
+ * HISTORICAL CHANGELOG: v74.33.0-HR21-CALENDAR-TENANT-INTERLOCK adds the dedicated read-only calendar sidecar path to the verified tenant transport interlock; it grants no browser or sidecar authority.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Provides the governed browser HTTP transport seam while preserving
  *          server-owned authentication, recovery, tenant, credential, and
@@ -596,6 +597,11 @@ api.interceptors.request.use(
         // create/update/archive body exact; forensic time remains in headers.
         || (/^\/projects(?:\/|$)/i.test(config.url)
           && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
+        // POS uses extra=forbid Pydantic command contracts. Keep sale, tender,
+        // cash, return, refund and assignment bodies canonical; transport
+        // forensic evidence remains in the dedicated headers above.
+        || (/^\\/pos(?:\\/|$)/i.test(config.url)
+          && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
       );
       const isMultipartBody = typeof FormData !== 'undefined'
         && config.data instanceof FormData;
@@ -936,7 +942,7 @@ export {
 
 /**
  * ARTIFACT: client/src/services/api.js
- * VERSION: v74.33.0-HR21-CALENDAR-TENANT-INTERLOCK
+ * VERSION: v74.34.0-POS-STRICT-COMMAND-BODIES
  * AUTHORITY BOUNDARY: browser HTTP transport and transport evidence only
  * TENANT POSTURE: client tenant values remain selectors/projections; server truth is sovereign
  * FAIL-CLOSED POSTURE: strict public recovery/reset bodies are never mutated by forensic metadata
