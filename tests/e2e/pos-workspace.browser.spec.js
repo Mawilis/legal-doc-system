@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.7.0-GS1-BARCODE-SALE-BROWSER-CERT
+ * VERSION: v1.8.0-GS1-BARCODE-SNAPSHOT-PROVENANCE
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.7.0-GS1-BARCODE-SALE-BROWSER-CERT exercises authenticated sale and stock decrement using a GS1 barcode rather than a browser product ID; inventory readback resolves the same barcode within the assigned tenant/location. v1.6.0-SALE-STOCK-READBACK-BROWSER-CERT proves stock decrement and immutable closeout.
+ * CHANGELOG: v1.8.0-GS1-BARCODE-SNAPSHOT-PROVENANCE exercises authenticated sale and stock decrement using a GS1 barcode rather than a browser product ID; inventory readback resolves the same barcode within the assigned tenant/location. v1.6.0-SALE-STOCK-READBACK-BROWSER-CERT proves stock decrement and immutable closeout.
  * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable tenant and principal only; access token is loaded in browser memory and never logged or persisted to repository.
@@ -112,6 +112,9 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     expect(created.sale_id).toBe(saleId);
     expect(created.total_minor).toBe(2500);
     expect(created.lines[0].retail_snapshot_json).toBeTruthy();
+    const retailSnapshot = JSON.parse(created.lines[0].retail_snapshot_json);
+    expect(retailSnapshot.product_id).toBe('synthetic-product-bread-001');
+    expect(retailSnapshot.product_reference).toBe('4006381333931');
     expect(created.status).toBe('COMPLETED_COMMERCIAL');
 
     await page.getByRole('button', { name: 'Refresh stock on hand', exact: true }).click();
@@ -279,7 +282,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.7.0-GS1-BARCODE-SALE-BROWSER-CERT
+ * VERSION: v1.8.0-GS1-BARCODE-SNAPSHOT-PROVENANCE
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, shift open, sale, cash evidence, drawer arithmetic, close, replay-safe readback and persisted closeout must all succeed.
