@@ -1,13 +1,13 @@
 """Authenticated POS cashier-shift service.
 
 TITLE: WILSY OS POS Cashier Shift Service
-VERSION: v1.0.0-CASHIER-SHIFT-SERVICE
+VERSION: v1.1.0-CASHIER-SHIFT-SERVICE
 AUTHORITY: WILSY OS Core Governance; authenticated POS commercial operations.
 EPITOME: Composes active POS entitlement, exact location assignment, persisted cash-tender evidence and durable cashier shift/cash-up records.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_cashier_shift_service.py
 COLLABORATION / OWNERSHIP: POSWorkspaceService owns shared tenant/entitlement/location admission; POSCashierShiftRegistry owns durable shift persistence; HTTP router owns exact IAM command permissions.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-CASHIER-SHIFT-SERVICE introduces self-owned cashier shift open/read/cash-evidence attachment/close operations.
+CHANGELOG: v1.1.0-CASHIER-SHIFT-SERVICE introduces self-owned cashier shift open/read/cash-evidence attachment/close operations.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No browser-supplied tenant or principal identity; source cash evidence is re-read and fingerprint-verified before attachment.
 TENANT BOUNDARY: Every command is admitted against authenticated tenant, principal and active location assignment; evidence and shift reads bind tenant/location.
@@ -22,6 +22,7 @@ transfer, float adjustment and paid-out operations are not inferred or exposed.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from tools.eos.saas.domain.pos_commercial import (
@@ -40,6 +41,9 @@ from tools.eos.saas.billing.pos_cashier_shift_registry import (
 from tools.eos.saas.billing.pos_commercial_evidence_registry import (
     POSCommercialEvidenceRegistry,
     POSCommercialEvidenceRegistryError,
+)
+from tools.eos.saas.billing.pos_retail_location_profile_registry import (
+    POSRetailLocationProfileRegistry, POSRetailLocationProfileRegistryError,
 )
 
 
@@ -60,14 +64,15 @@ class POSCashierShiftService(POSWorkspaceService):
     permission dependency and an active caller-owned transaction.
     """
 
-    __slots__ = ("_shifts",)
+    __slots__ = ("_shifts", "_retail_profiles")
 
-    def __init__(self, *, shifts_collection: Any, **workspace_dependencies: Any) -> None:
+    def __init__(self, *, shifts_collection: Any, retail_location_profiles_collection: Any, **workspace_dependencies: Any) -> None:
         """Compose the existing POS workspace dependencies and shift collection."""
-        if shifts_collection is None:
+        if shifts_collection is None or retail_location_profiles_collection is None:
             raise POSCashierShiftServiceError("POS_SHIFT_DEPENDENCY_REQUIRED")
         super().__init__(**workspace_dependencies)
         self._shifts = shifts_collection
+        self._retail_profiles = retail_location_profiles_collection
 
     def open_shift(self, *, tenant_id: str, principal_id: str,
                    location_id: str, shift_id: str, currency: str,
@@ -237,7 +242,7 @@ __all__ = ["POSCashierShiftService", "POSCashierShiftServiceError"]
 
 
 # ARTIFACT: tools/eos/saas/billing/pos_cashier_shift_service.py
-# VERSION: v1.0.0-CASHIER-SHIFT-SERVICE
+# VERSION: v1.1.0-CASHIER-SHIFT-SERVICE
 # AUTHORITY BOUNDARY: Exact EOS IAM permission is required at the HTTP router; service rechecks tenant entitlement and location assignment.
 # TENANT POSTURE: Authenticated tenant/principal/location only; shift ownership and cash evidence scope are verified.
 # FAIL-CLOSED POSTURE: Missing, foreign, non-cash, corrupt, duplicate or stale evidence rejects.
