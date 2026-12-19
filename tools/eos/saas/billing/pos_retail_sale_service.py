@@ -1,13 +1,13 @@
 """Authenticated retail sale creation from canonical product, price and tax snapshots.
 
 TITLE: WILSY OS POS Retail Sale Service
-VERSION: v1.0.2-POS-RETAIL-SALE-SERVICE
+VERSION: v1.0.3-POS-RETAIL-SALE-SERVICE
 AUTHORITY: WILSY OS Core Governance; retail sale pricing and tax snapshot composition.
 EPITOME: Replaces browser-provided prices with tenant product, effective price, location profile and tax policy resolution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_sale_service.py
 COLLABORATION / OWNERSHIP: POSWorkspaceService owns entitlement/location admission; catalogue, location profile and tax registries own source facts; sale registry owns durable commercial sale.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.2-POS-RETAIL-SALE-SERVICE reconciles sale command idempotency against persisted product/quantity snapshots before re-resolving mutable price/tax configuration. v1.0.1-POS-RETAIL-SALE-SERVICE maps duplicate sale creation to an explicit replay conflict response. v1.0.0-POS-RETAIL-SALE-SERVICE creates sales only from canonical tenant product, effective price, location currency/timezone/jurisdiction and tax policy snapshots.
+CHANGELOG: v1.0.3-POS-RETAIL-SALE-SERVICE appends grouped, tenant/location/product-scoped SALE movements in the same transaction as sale persistence; insufficient stock rolls back the sale. v1.0.2-POS-RETAIL-SALE-SERVICE reconciles command idempotency before re-resolving mutable price/tax configuration. v1.0.1-POS-RETAIL-SALE-SERVICE maps duplicate sale creation to an explicit replay conflict response. v1.0.0-POS-RETAIL-SALE-SERVICE creates sales only from canonical tenant product, effective price, location currency/timezone/jurisdiction and tax policy snapshots.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Browser supplies only product identity and quantity; tenant, location, currency, price, tax and product description are server-resolved.
 TENANT BOUNDARY: Every product, price, tax and location profile lookup binds exact tenant and location/jurisdiction scope.
@@ -37,6 +37,12 @@ from tools.eos.saas.billing.pos_retail_catalogue_registry import (
 from tools.eos.saas.billing.pos_retail_tax_registry import (
     POSRetailTaxRegistry, POSRetailTaxRegistryError,
 )
+from tools.eos.saas.billing.pos_inventory_movement_registry import (
+    POSInventoryMovementRegistry, POSInventoryMovementRegistryError,
+)
+from tools.eos.saas.domain.pos_inventory_movement import (
+    POSInventoryMovement, POSInventoryMovementType,
+)
 from tools.eos.saas.billing.pos_retail_location_profile_registry import (
     POSRetailLocationProfileRegistry, POSRetailLocationProfileRegistryError,
 )
@@ -60,13 +66,14 @@ class POSRetailSaleService:
 
     __slots__ = (
         "_workspace", "_products", "_prices", "_taxes", "_profiles", "_sales",
+        "_movements", "_positions",
     )
 
     def __init__(
         self, *, workspace: POSWorkspaceService, products: Any, prices: Any,
-        taxes: Any, profiles: Any, sales: Any,
+        taxes: Any, profiles: Any, sales: Any, movements: Any, positions: Any,
     ) -> None:
-        dependencies = (workspace, products, prices, taxes, profiles, sales)
+        dependencies = (workspace, products, prices, taxes, profiles, sales, movements, positions)
         if any(value is None for value in dependencies):
             raise POSRetailSaleServiceError("POS_RETAIL_SALE_DEPENDENCIES_REQUIRED")
         self._workspace = workspace
@@ -75,6 +82,8 @@ class POSRetailSaleService:
         self._taxes = taxes
         self._profiles = profiles
         self._sales = sales
+        self._movements = movements
+        self._positions = positions
 
     def create_sale(
         self, *, tenant_id: str, principal_id: str, location_id: str,
@@ -175,7 +184,40 @@ class POSRetailSaleService:
                 status=POSStatus.COMPLETED_COMMERCIAL,
                 idempotency_key=idempotency_key,
             )
-            return POSSaleRegistry.create(sale, self._sales, session=session).to_dict()
+            persisted_sale = POSSaleRegistry.create(
+                sale, self._sales, session=session,
+            )
+            stock_requirements: dict[str, tuple[int, str, int]] = {}
+            for item in line_inputs:
+                product = POSRetailCatalogueRegistry.get_product(
+                    tenant_id, item["product_id"], self._products, session=session,
+                )
+                prior = stock_requirements.get(product.product_id)
+                stock_requirements[product.product_id] = (
+                    (prior[0] if prior else 0) + item["quantity"],
+                    product.base_unit,
+                    product.revision,
+                )
+            for product_id, (quantity, unit, revision) in stock_requirements.items():
+                movement = POSInventoryMovement(
+                    tenant_id=tenant_id,
+                    location_id=location_id,
+                    movement_id=f"{sale_id}:{product_id}",
+                    product_id=product_id,
+                    product_revision=revision,
+                    movement_type=POSInventoryMovementType.SALE,
+                    quantity=quantity,
+                    unit=unit,
+                    source_type="POS_SALE",
+                    source_id=sale_id,
+                    idempotency_key=f"pos-sale:{idempotency_key}:{product_id}",
+                    occurred_at=at,
+                    recorded_by_principal_id=principal_id,
+                )
+                POSInventoryMovementRegistry.append(
+                    movement, self._movements, self._positions, session=session,
+                )
+            return persisted_sale.to_dict()
         except POSRetailSaleServiceError:
             raise
         except POSRetailCatalogueRegistryError as error:
@@ -186,6 +228,8 @@ class POSRetailSaleService:
             raise POSRetailSaleServiceError(error.code) from error
         except POSRetailSaleLineResolutionError as error:
             raise POSRetailSaleServiceError(str(error)) from error
+        except POSInventoryMovementRegistryError as error:
+            raise POSRetailSaleServiceError(error.code) from error
         except POSRegistryError as error:
             raise POSRetailSaleServiceError("POS_RETAIL_SALE_REPLAY_CONFLICT") from error
         except (KeyError, TypeError, ValueError) as error:
@@ -193,7 +237,7 @@ class POSRetailSaleService:
 
 
 # ARTIFACT: pos_retail_sale_service.py
-# VERSION: v1.0.2-POS-RETAIL-SALE-SERVICE
+# VERSION: v1.0.3-POS-RETAIL-SALE-SERVICE
 # AUTHORITY BOUNDARY: Authenticated retail sale source resolution; no IAM or payment execution.
 # TENANT POSTURE: All source registries are queried within exact tenant and location/jurisdiction scope.
 # FAIL-CLOSED POSTURE: Missing or mismatched product, price, tax and location configuration rejects.
