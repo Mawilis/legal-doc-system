@@ -1,14 +1,14 @@
 """Authenticated tenant POS HTTP authority.
 
 TITLE: WILSY OS POS Workspace HTTP Router
-VERSION: v1.5.1-SERVER-OWNED-SHIFT-OPEN
+VERSION: v1.5.2-STRICT-SHIFT-REQUESTS
 AUTHORITY: Python EOS POS IAM, product entitlement and location assignments.
 EPITOME: Source-backed, location-scoped POS commands and read-only intelligence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pos_workspace_router.py
 COLLABORATION / OWNERSHIP: Existing POS domain/service and tenant IAM own authority; this router owns transport only.
 AUTHORITY BOUNDARY: No identity, location or financial settlement authority is inferred from caller input.
 CERTIFICATION / UPDATE DATE: 2026-11-22
-CHANGELOG: v1.5.1-SERVER-OWNED-SHIFT-OPEN wires the tenant-scoped location profile into cashier shift currency resolution; client currency and timestamps are ignored. v1.5.1-SERVER-OWNED-SHIFT-OPEN composes retail sale service with the tenant/location inventory ledger so each sale and its physical stock movements commit or roll back in one Mongo transaction. v1.4.1-IGNORE-BROWSER-PRICING routes both sale transports through canonical product, price, profile and tax resolution and ignores browser pricing. v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE adds the minimal product/quantity sale command. v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES adds authenticated purchase-order, goods-receipt and inventory endpoints. v1.2.0-CASHIER-SHIFT-ROUTES adds exact IAM-bound shift controls. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
+CHANGELOG: v1.5.2-STRICT-SHIFT-REQUESTS removes client currency and audit timestamps from shift open/close request models and calls; server profile and server clock own those facts. v1.5.1-SERVER-OWNED-SHIFT-OPEN wires the tenant-scoped location profile into cashier shift currency resolution. v1.4.2-ATOMIC-SALE-STOCK-POSTING composes retail sale service with the tenant/location inventory ledger so each sale and its physical stock movements commit or roll back in one Mongo transaction. v1.4.1-IGNORE-BROWSER-PRICING routes both sale transports through canonical product, price, profile and tax resolution and ignores browser pricing. v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE adds the minimal product/quantity sale command. v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES adds authenticated purchase-order, goods-receipt and inventory endpoints. v1.2.0-CASHIER-SHIFT-ROUTES adds exact IAM-bound shift controls. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
            sale-count GET through the same _READ permission, _service._admit
            entitlement and live-location verification used for sale detail.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -597,7 +597,7 @@ async def close_cashier_shift(
     """Close the authenticated cashier's own shift and record drawer variance."""
     return _transaction(lambda collections, session: _service(collections).close_shift(
         tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
-        location_id=location_id, shift_id=shift_id, closed_at=body.closed_at,
+        location_id=location_id, shift_id=shift_id,
         closing_counted_cash_minor=body.closing_counted_cash_minor,
         idempotency_key=idempotency_key, session=session,
     ))
@@ -909,7 +909,7 @@ def ensure_pos_workspace_indexes(database: Any) -> None:
 __all__ = ["router", "require_pos_workspace_indexes_ready", "ensure_pos_workspace_indexes"]
 
 # ARTIFACT: tools/eos/api/pos_workspace_router.py
-# VERSION: v1.5.1-SERVER-OWNED-SHIFT-OPEN
+# VERSION: v1.5.2-STRICT-SHIFT-REQUESTS
 # AUTHORITY BOUNDARY: Tenant IAM, POS entitlement and active location assignment remain sovereign.
 # TENANT POSTURE: Exact authenticated tenant and principal; location selector is untrusted.
 # FAIL-CLOSED POSTURE: Invalid, unavailable, unauthorized or divergent sale evidence refuses.
