@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.0.0-POS-PROCUREMENT-PERMISSIONS
+VERSION: v1.74.0-POS-PROCUREMENT-PERMISSIONS
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
@@ -289,7 +289,7 @@ from types import MappingProxyType
 from typing import Final
 
 
-VERSION = "v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY"
+VERSION = "v1.74.0-POS-PROCUREMENT-PERMISSIONS"
 
 
 class PermissionDisposition(StrEnum):
@@ -1553,7 +1553,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.0.0-POS-PROCUREMENT-PERMISSIONS
+# VERSION: v1.74.0-POS-PROCUREMENT-PERMISSIONS
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
