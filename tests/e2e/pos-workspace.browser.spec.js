@@ -6,7 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.4.1-RETAIL-PRICE-SNAPSHOT-BROWSER-CERT proves exact closeout replay returns the immutable record and divergent replay with the same idempotency key rejects with HTTP 409. v1.2.0-POS-CASHIER-SHIFT-FULL-JOURNEY-BROWSER-CERT exercises open shift, sale, cash tender, evidence attachment, expected drawer, closeout and immutable historical readback using the authenticated synthetic cashier.
+ * CHANGELOG: v1.4.1-RETAIL-PRICE-SNAPSHOT-BROWSER-CERT asserts the browser submits only product identity and quantity, receives a persisted price/tax source snapshot, and still proves exact/divergent closeout replay and immutable historical readback. v1.3.0-POS-CASHIER-SHIFT-REPLAY-BROWSER-CERT proves exact closeout replay.
  * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable tenant and principal only; access token is loaded in browser memory and never logged or persisted to repository.
