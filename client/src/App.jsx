@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.20.0-CANDIDATE-ACTIVATION
- * CHANGELOG: v20.20.0-CANDIDATE-ACTIVATION Isolates token redemption from workforce sessions and protected routing.
+ * VERSION: v20.20.1-POS-CASHIER-ROUTE
+ * CHANGELOG: v20.20.1-POS-CASHIER-ROUTE Isolates token redemption from workforce sessions and protected routing.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -169,6 +169,7 @@ import SovereignMfaPortal from './components/auth/SovereignMfaPortal.jsx';
 import Sovereign_TenantManager from './components/sovereign/Sovereign_TenantManager.jsx';
 import LedgerExplorer from './components/billing/LedgerExplorer.jsx';
 import MyWorkWorkspace from './components/workspaces/MyWorkWorkspace.jsx';
+import POSWorkspace from './components/pos/POSWorkspace.jsx';
 import FounderOrganizationApprovals from './components/workspaces/FounderOrganizationApprovals.jsx';
 import FounderHeadcountApprovals from './components/workspaces/FounderHeadcountApprovals.jsx';
 import FounderCorporateEvidenceReview from './components/workspaces/FounderCorporateEvidenceReview.jsx';
@@ -1024,7 +1025,7 @@ const SovereignRouter = () => {
     // Versioned legal acceptance is server-derived; the gate owns its own
     // status read and remains reachable at the compatibility /covenant path.
     if (location.pathname === '/covenant') return null;
-    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals', '/people/overview', '/people/hiring', '/people/corporate-review', '/people/offers', '/people/onboarding', '/people/headcount', '/people/headcount/new', '/people/workforce', '/people/workforce/organization', '/ledger', '/tms'].includes(location.pathname) ? null : '/';
+    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals', '/people/overview', '/people/hiring', '/people/corporate-review', '/people/offers', '/people/onboarding', '/people/headcount', '/people/headcount/new', '/people/workforce', '/people/workforce/organization', '/pos', '/ledger', '/tms'].includes(location.pathname) ? null : '/';
   }, [
     location.pathname,
     isAuthenticated,
@@ -1153,6 +1154,11 @@ const SovereignRouter = () => {
           ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
             ? <Navigate to="/headquarters?section=hr-workspace" replace />
             : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
+          : <Navigate to="/" replace />
+      } />
+      <Route path="/pos" element={
+        isAuthenticated && user && !systemServicesSession
+          ? <ErrorBoundary><POSWorkspace /></ErrorBoundary>
           : <Navigate to="/" replace />
       } />
       <Route path="/my-work" element={
@@ -1537,7 +1543,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.20.0-CANDIDATE-ACTIVATION
+ * VERSION: v20.20.1-POS-CASHIER-ROUTE
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime
