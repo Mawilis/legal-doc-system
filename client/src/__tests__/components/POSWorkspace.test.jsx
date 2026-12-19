@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.2.1-POS-CASH-UP-ASSERTION-CERT
+ * VERSION: v1.3.0-CATALOGUE-PRICED-SALE-CLIENT-CERT
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.2.1-POS-CASH-UP-ASSERTION-CERT verifies cash-up exclusions only after a shift is opened, matching the workspace's active-shift disclosure boundary; removes superseded duplicate historical seals. v1.2.0-POS-CASHIER-SHIFT-UI-CERT adds synthetic open-shift and immutable closed-shift retrieval assertions.
+ * CHANGELOG: v1.3.0-CATALOGUE-PRICED-SALE-CLIENT-CERT verifies browser sale creation submits only catalogue product identity and quantity; no client price, tax, SKU or description authority. v1.2.1-POS-CASH-UP-ASSERTION-CERT verifies cash-up exclusions.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -17,7 +17,7 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import POSWorkspace from '../../components/pos/POSWorkspace.jsx';
 import api from '../../services/api.js';
 
@@ -39,6 +39,34 @@ describe('authenticated POS daily-use workspace', () => {
     }
     expect(screen.getByText(/Kennel EOS retaining financial execution/i)).toBeTruthy();
     expect(screen.getByText(/Options come from the authenticated EOS assignment registry/i)).toBeTruthy();
+  });
+
+  it('creates a sale using only catalogue product identity and quantity', async () => {
+    api.post.mockResolvedValue({
+      data: { tenant_id: 'tenant-a', sale_id: 'sale-catalogue-01', total_minor: 2500, lines: [] },
+    });
+    render(<POSWorkspace />);
+    await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.change(screen.getAllByLabelText('Sale reference')[0], {
+      target: { value: 'sale-catalogue-01' },
+    });
+    fireEvent.change(screen.getByLabelText('Product ID'), {
+      target: { value: 'product-001' },
+    });
+    fireEvent.change(screen.getByLabelText('Quantity'), {
+      target: { value: '2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create and record sale' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const saleCall = api.post.mock.calls.find(([url]) => url.endsWith('/retail-sales'));
+    expect(saleCall).toBeTruthy();
+    expect(saleCall[1]).toEqual({
+      sale_id: 'sale-catalogue-01',
+      lines: [{ product_id: 'product-001', quantity: 2 }],
+    });
+    expect(saleCall[1]).not.toHaveProperty('currency');
+    expect(saleCall[1].lines[0]).not.toHaveProperty('unit_price_minor');
+    expect(saleCall[1].lines[0]).not.toHaveProperty('tax_minor');
   });
 
   it('requires a location selector before attempting a command', () => {
@@ -154,7 +182,7 @@ describe('cashier shift and cash-up workspace', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.2.1-POS-CASH-UP-ASSERTION-CERT
+ * VERSION: v1.3.0-CATALOGUE-PRICED-SALE-CLIENT-CERT
  * AUTHORITY BOUNDARY: Synthetic presentation tests only; EOS retains all command authorization.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Shift readback and closeout are source-backed; closed history is presented read-only.
