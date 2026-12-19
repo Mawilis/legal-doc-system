@@ -1,3 +1,19 @@
+/**
+ * TITLE: WILSY OS Authenticated Point of Sale Workspace
+ * VERSION: v1.0.0-POS-STATUS-TEXT-FIRST
+ * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
+ * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
+ * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
+ * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.0.0-POS-STATUS-TEXT-FIRST replaces routine status banners with compact semantic foreground text and separates persisted command evidence from execution/settlement.
+ * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
+ * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
+ * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
+ * AUTHORITY BOUNDARY: No browser role, tenant, location assignment or permission grant is created.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns payment execution and settlement.
+ */
+
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api.js';
 
@@ -6,6 +22,20 @@ const panelStyle = { border: '1px solid var(--border, #dbe2ea)', borderRadius: 1
 const buttonStyle = { border: 0, borderRadius: 8, padding: '0.7rem 1rem', background: 'var(--primary, #173b67)', color: '#fff', fontWeight: 650, cursor: 'pointer' };
 const newId = (prefix) => `${prefix}_${globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(16).slice(2)}`}`;
 const money = (minor, currency = 'ZAR') => new Intl.NumberFormat('en-ZA', { style: 'currency', currency }).format(Number(minor || 0) / 100);
+const statusTextColor = {
+  success: 'var(--wilsy-status-success-text-inverse, #86efac)',
+  attention: 'var(--wilsy-status-attention-text-inverse, #fcd34d)',
+  error: 'var(--wilsy-status-danger-text-inverse, #fca5a5)',
+  progress: 'var(--wilsy-status-progress-text-inverse, #93c5fd)',
+  info: 'var(--wilsy-status-neutral-text-inverse, #e2e8f0)',
+};
+const statusLabel = {
+  success: 'Recorded',
+  attention: 'Action needed',
+  error: 'Blocked',
+  progress: 'In progress',
+  info: 'Workspace guidance',
+};
 
 function Field({ label, value, onChange, type = 'text', ...props }) {
   return <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>
@@ -38,7 +68,7 @@ export default function POSWorkspace() {
   const [refundIntentId, setRefundIntentId] = useState('');
   const [refundBasis, setRefundBasis] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState({ kind: 'info', text: 'Select a location assigned to your authenticated account. The server verifies that assignment on every operation.' });
+  const [notice, setNotice] = useState({ kind: 'progress', text: 'Resolving assigned locations from EOS.' });
 
   useEffect(() => {
     let active = true;
@@ -50,7 +80,7 @@ export default function POSWorkspace() {
         ? current : locations[0]?.location_id || '');
       setNotice(locations.length
         ? { kind: 'info', text: 'Your current assigned locations were resolved by EOS. Each operation revalidates this authority.' }
-        : { kind: 'info', text: 'No active POS location assignment is available for this account.' });
+        : { kind: 'attention', text: 'No active POS location assignment — ask your tenant owner to assign a location.' });
     }).catch((error) => {
       if (!active) return;
       const code = error?.response?.data?.detail || error?.message || 'POS_LOCATION_LIST_UNAVAILABLE';
@@ -72,7 +102,7 @@ export default function POSWorkspace() {
 
   const run = useCallback(async (operation) => {
     if (!locationId.trim()) {
-      setNotice({ kind: 'error', text: 'Choose an active location assigned to your authenticated account.' });
+      setNotice({ kind: 'attention', text: 'Choose an active location assigned to your authenticated account.' });
       return;
     }
     setBusy(true);
@@ -80,7 +110,9 @@ export default function POSWorkspace() {
       const result = await operation();
       if (result?.sale) setSale(result);
       else if (result?.tenant_id && result?.sale_id) setSale({ sale: result, commercial_evidence: [] });
-      setNotice({ kind: 'success', text: result?.execution_truth ? 'Kennel EOS returned execution evidence. This is not settlement or paid-state confirmation.' : 'Command accepted and durably recorded by EOS. POS does not assert financial execution or settlement.' });
+      setNotice(result?.execution_truth
+        ? { kind: 'progress', text: 'Kennel EOS returned execution evidence; settlement and paid state are not established.' }
+        : { kind: 'success', text: 'Command persisted by EOS. POS does not assert financial execution or settlement.' });
     } catch (error) {
       const code = error?.response?.data?.detail || error?.message || 'POS_COMMAND_UNAVAILABLE';
       setNotice({ kind: 'error', text: String(code) });
@@ -112,10 +144,10 @@ export default function POSWorkspace() {
       </div>
     </header>
 
-    <div role="status" aria-live="polite" style={{ borderRadius: 10, padding: 12, border: '1px solid var(--border, #dbe2ea)', background: notice.kind === 'error' ? 'var(--danger-soft, #fff1f2)' : 'var(--surface-muted, #f8fafc)' }}>
-      <strong>{notice.kind === 'error' ? 'Action blocked' : notice.kind === 'success' ? 'Recorded' : 'Workspace guidance'}</strong>
-      <span style={{ marginLeft: 8 }}>{notice.text}</span>
-    </div>
+    <p role="status" aria-live="polite" data-semantic-status={notice.kind} style={{ margin: 0, color: statusTextColor[notice.kind] || statusTextColor.info }}>
+      <strong>{statusLabel[notice.kind] || statusLabel.info}</strong>
+      <span> — {notice.text}</span>
+    </p>
 
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 16 }}>
       <section style={panelStyle}>
@@ -191,3 +223,13 @@ export default function POSWorkspace() {
     </div>
   </section>;
 }
+
+/*
+ * ARTIFACT: POSWorkspace.jsx
+ * VERSION: v1.0.0-POS-STATUS-TEXT-FIRST
+ * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
+ * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
+ * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; POS never asserts settlement.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
