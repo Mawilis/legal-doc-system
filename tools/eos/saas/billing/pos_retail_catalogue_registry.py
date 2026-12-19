@@ -7,7 +7,7 @@ EPITOME: Transaction-bound product, GS1 barcode and append-only price snapshot r
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_catalogue_registry.py
 COLLABORATION / OWNERSHIP: POS retail domain owns validation; this registry owns Mongo persistence and uniqueness; EOS callers own admission and transactions.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY returns exact immutable price-snapshot replay while rejecting divergent reuse of the same tenant/product/price-book/currency/location/effective-time key. v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY establishes tenant-scoped product, SKU, barcode and immutable effective-dated price persistence.
+CHANGELOG: v1.1.0-POS-RETAIL-CATALOGUE-REGISTRY separates identity resolution from sellability: barcode lookup returns the tenant-scoped product record, while sale admission enforces ACTIVE status.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Every read and write includes tenant_id; no customer or provider secrets are stored.
 TENANT BOUNDARY: Unique product, SKU and GTIN constraints are tenant-scoped; price resolution never crosses tenant or location.
@@ -167,10 +167,7 @@ class POSRetailCatalogueRegistry:
         )
         if document is None:
             raise POSRetailCatalogueRegistryError("POS_RETAIL_BARCODE_NOT_FOUND")
-        product = POSRetailCatalogueRegistry._product_from_document(document)
-        if product.status is not POSProductStatus.ACTIVE:
-            raise POSRetailCatalogueRegistryError("POS_RETAIL_PRODUCT_NOT_SELLABLE")
-        return product
+        return POSRetailCatalogueRegistry._product_from_document(document)
 
     @staticmethod
     def append_price_snapshot(
