@@ -1,7 +1,7 @@
 """Mongo persistence for tenant-scoped POS retail products and immutable prices.
 
 TITLE: WILSY OS POS Retail Catalogue Registry
-VERSION: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY
+VERSION: v1.1.0-POS-RETAIL-CATALOGUE-REGISTRY
 AUTHORITY: WILSY OS Core Governance; tenant retail catalogue persistence.
 EPITOME: Transaction-bound product, GS1 barcode and append-only price snapshot registry.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_catalogue_registry.py
@@ -246,7 +246,7 @@ class POSRetailCatalogueRegistry:
 
 
 # ARTIFACT: pos_retail_catalogue_registry.py
-# VERSION: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY
+# VERSION: v1.1.0-POS-RETAIL-CATALOGUE-REGISTRY
 # AUTHORITY BOUNDARY: Tenant-fenced Mongo persistence only; no route admission or stock mutation.
 # TENANT POSTURE: Every query binds tenant_id and location-specific prices never cross locations.
 # FAIL-CLOSED POSTURE: Corrupt records, duplicate identities, stale product revisions and missing prices reject.
