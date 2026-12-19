@@ -1,3 +1,16 @@
+# TITLE: POS Authenticated Workspace and Evidence Certification Workflow
+# VERSION: v1.0.0-POS-WORKSPACE-CERTIFICATION-WORKFLOW
+# AUTHORITY: CI certification orchestration only; application and financial authority remain in EOS/Kennel.
+# EPITOME: Compile, test and certify POS domain, IAM boundaries, durable evidence and real replica-set persistence.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
+# COLLABORATION / OWNERSHIP: POS domain, POS API, tenant IAM and Kennel integration certification.
+# CERTIFICATION / UPDATE DATE: 2026-12-19
+# CHANGELOG: v1.0.0-POS-WORKSPACE-CERTIFICATION-WORKFLOW includes POS HTTP transport and HTTP-to-real-Mongo integration tests.
+# COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: CI uses synthetic data and an isolated ephemeral Mongo replica set; no provider credentials.
+# TENANT BOUNDARY / POSTURE: Tests use isolated synthetic tenant fixtures and canonical tenant-scoped registries.
+# AUTHORITY BOUNDARY: Workflow certifies code and tests only; it creates no IAM, tenant, product or location authority.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns payment execution; no production provider is called.
 name: POS authenticated workspace and evidence certification
 
 on:
