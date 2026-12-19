@@ -8,7 +8,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/po
 COLLABORATION / OWNERSHIP: Existing POS domain/service and tenant IAM own authority; this router owns transport only.
 AUTHORITY BOUNDARY: No identity, location or financial settlement authority is inferred from caller input.
 CERTIFICATION / UPDATE DATE: 2026-11-22
-CHANGELOG: v1.4.1-IGNORE-BROWSER-PRICING adds exact IAM-bound cashier shift open/read/cash-evidence/close routes and startup shift indexes. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
+CHANGELOG: v1.4.1-IGNORE-BROWSER-PRICING routes both modern and legacy sale transports through canonical product, effective price, location profile and tax resolution; browser price, tax, discount, SKU, description and currency are ignored. v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE adds the minimal product/quantity sale command. v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES adds authenticated purchase-order, goods-receipt and inventory endpoints. v1.2.0-CASHIER-SHIFT-ROUTES adds exact IAM-bound shift controls. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
            sale-count GET through the same _READ permission, _service._admit
            entitlement and live-location verification used for sale detail.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
