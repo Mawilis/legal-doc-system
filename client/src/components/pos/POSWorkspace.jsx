@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
- * VERSION: v1.0.0-POS-STATUS-TEXT-FIRST
+ * VERSION: v1.1.0-POS-CASHIER-SHIFT-WORKSPACE
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
  * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.0.0-POS-STATUS-TEXT-FIRST replaces routine status banners with compact semantic foreground text and separates persisted command evidence from execution/settlement.
+ * CHANGELOG: v1.1.0-POS-CASHIER-SHIFT-WORKSPACE adds open/read/close cashier shift controls, verified cash evidence attachment, expected drawer balance and immutable closeout presentation.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -67,6 +67,12 @@ export default function POSWorkspace() {
   const [refundAmount, setRefundAmount] = useState('');
   const [refundIntentId, setRefundIntentId] = useState('');
   const [refundBasis, setRefundBasis] = useState('');
+  const [shiftId, setShiftId] = useState('');
+  const [shift, setShift] = useState(null);
+  const [openingFloat, setOpeningFloat] = useState('0');
+  const [closingCount, setClosingCount] = useState('');
+  const [cashEvidenceId, setCashEvidenceId] = useState('');
+  const [shiftLookupId, setShiftLookupId] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState({ kind: 'progress', text: 'Resolving assigned locations from EOS.' });
 
@@ -124,6 +130,45 @@ export default function POSWorkspace() {
   const base = `/pos/locations/${encodeURIComponent(locationId.trim())}`;
   const currentSale = sale?.sale;
   const lineTotal = Math.max(0, Number(quantity) * Number(unitPrice) - Number(discount) + Number(tax));
+  const activeShift = shift?.status === 'OPEN' ? shift : null;
+  const shiftExpected = Number(shift?.expected_drawer_balance_minor ?? 0);
+  const shiftVariance = shift?.closing_variance_minor;
+  const openShift = () => run(async () => {
+    const id = shiftId.trim() || newId('shift');
+    setShiftId(id);
+    const result = await request('post', `${base}/shifts`, {
+      shift_id: id, currency, opened_at: new Date().toISOString(),
+      opening_float_minor: Number(openingFloat),
+    }, `shift-open:${id}`);
+    setShift(result);
+    return result;
+  });
+  const loadShift = () => run(async () => {
+    const id = shiftLookupId.trim() || shiftId.trim();
+    if (!id) throw new Error('POS_SHIFT_REFERENCE_REQUIRED');
+    const result = await request('get', `${base}/shifts/${encodeURIComponent(id)}`);
+    setShift(result);
+    setShiftId(result.shift_id);
+    return result;
+  });
+  const closeShift = () => run(async () => {
+    const id = shift?.shift_id;
+    if (!id || !activeShift) throw new Error('POS_SHIFT_NOT_OPEN');
+    const result = await request('post', `${base}/shifts/${encodeURIComponent(id)}/close`, {
+      closed_at: new Date().toISOString(),
+      closing_counted_cash_minor: Number(closingCount),
+    }, `shift-close:${id}`);
+    setShift(result);
+    return result;
+  });
+  const attachShiftCashEvidence = (evidenceId) => run(async () => {
+    if (!activeShift || !saleId.trim()) throw new Error('POS_SHIFT_AND_SALE_REQUIRED');
+    const result = await request('post', `${base}/shifts/${encodeURIComponent(activeShift.shift_id)}/cash-evidence`, {
+      sale_id: saleId.trim(), evidence_id: evidenceId,
+    }, `shift-cash:${activeShift.shift_id}:${evidenceId}`);
+    setShift(result);
+    return result;
+  });
 
   return <section style={{ display: 'grid', gap: 18, padding: 'clamp(16px, 2.5vw, 28px)', maxWidth: 1440, margin: '0 auto' }}>
     <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', justifyContent: 'space-between', gap: 16 }}>
@@ -148,6 +193,42 @@ export default function POSWorkspace() {
       <strong>{statusLabel[notice.kind] || statusLabel.info}</strong>
       <span> — {notice.text}</span>
     </p>
+
+    <section style={panelStyle} aria-labelledby="cashier-shift-heading">
+      <h2 id="cashier-shift-heading" style={{ marginTop: 0 }}>Cashier shift &amp; cash-up</h2>
+      <p style={{ marginTop: 0, opacity: .72 }}>One cashier, one assigned shop and one auditable drawer record. This is a physical cash count—not bank reconciliation or payment settlement.</p>
+      {!activeShift ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
+        <Field label="New shift reference" value={shiftId} onChange={setShiftId} placeholder="Generated if blank" />
+        <Field label="Opening float (minor units)" type="number" min="0" value={openingFloat} onChange={setOpeningFloat} />
+        <button type="button" disabled={busy || locationsLoading || !locationId || Number(openingFloat) < 0} style={buttonStyle} onClick={openShift}>Open cashier shift</button>
+      </div> : <div style={{ display: 'grid', gap: 8 }}>
+        <strong>Active shift: {activeShift.shift_id}</strong>
+        <span>Cashier: authenticated operator · Shop: {locationId} · Opened: {activeShift.opened_at}</span>
+        <span>Opening float: {money(activeShift.opening_float_minor, activeShift.currency)}</span>
+        <span>Expected drawer balance: <strong>{money(shiftExpected, activeShift.currency)}</strong></span>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
+          <Field label="Closing counted cash (minor units)" type="number" min="0" value={closingCount} onChange={setClosingCount} />
+          <button type="button" disabled={busy || closingCount === '' || !Number.isInteger(Number(closingCount)) || Number(closingCount) < 0} style={buttonStyle} onClick={closeShift}>Close shift &amp; record cash-up</button>
+        </div>
+        <p style={{ margin: 0, fontSize: 12, opacity: .72 }}>Only verified cash retained after change is included. Card, bank, wallet and refund intents are excluded.</p>
+      </div>}
+      <div style={{ borderTop: '1px solid var(--border, #dbe2ea)', marginTop: 14, paddingTop: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
+        <Field label="Retrieve shift by reference" value={shiftLookupId} onChange={setShiftLookupId} placeholder="Open or closed shift ID" />
+        <button type="button" disabled={busy || !locationId || !(shiftLookupId.trim() || shiftId.trim())} style={buttonStyle} onClick={loadShift}>Retrieve shift &amp; closeout</button>
+      </div>
+      {shift ? <div style={{ marginTop: 14, borderTop: '1px solid var(--border, #dbe2ea)', paddingTop: 12 }}>
+        <strong>{shift.status === 'CLOSED' ? 'Closed shift — read-only closeout' : 'Open shift record'}</strong>
+        <p style={{ margin: '6px 0' }}>Shift {shift.shift_id} · {shift.cashier_principal_id} · {shift.location_id}</p>
+        <p style={{ margin: '6px 0' }}>Expected drawer: {money(shift.expected_drawer_balance_minor, shift.currency)}</p>
+        {shift.status === 'CLOSED' ? <>
+          <p style={{ margin: '6px 0' }}>Counted cash: {money(shift.closing_counted_cash_minor, shift.currency)}</p>
+          <p style={{ margin: '6px 0' }}>Variance: <strong>{money(shiftVariance, shift.currency)}</strong> ({Number(shiftVariance) < 0 ? 'short' : Number(shiftVariance) > 0 ? 'over' : 'balanced'})</p>
+          <p style={{ margin: '6px 0' }}>Closed: {shift.closed_at} · By: {shift.closed_by_principal_id}</p>
+          <p style={{ margin: '6px 0', fontSize: 12, overflowWrap: 'anywhere' }}>Cash-up fingerprint: {shift.cash_up_fingerprint}</p>
+        </> : <ul>{(shift.cash_entries || []).map((entry) => <li key={entry.evidence_id}>{entry.sale_id} · {money(entry.drawer_contribution_minor ?? (entry.cash_received_minor - entry.change_due_minor), entry.currency)} retained · evidence {entry.evidence_id}</li>)}</ul>}
+        <p style={{ fontSize: 12, opacity: .72 }}>Recorded drawer reconciliation only. No bank balance, deposit, refund payout, card settlement or payment execution is asserted.</p>
+      </div> : null}
+    </section>
 
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 16 }}>
       <section style={panelStyle}>
@@ -199,7 +280,14 @@ export default function POSWorkspace() {
         <h2 style={{ marginTop: 0 }}>Record cash received</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} />
         <Field label="Cash received (minor units)" type="number" min="1" value={cashReceived} onChange={setCashReceived} />
-        <button type="button" disabled={busy || !saleId.trim() || Number(cashReceived) <= 0} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/cash-tenders`, { cash_received_minor: Number(cashReceived), evidence_id: newId('cash') }))}>Record cash evidence</button>
+        <button type="button" disabled={busy || !saleId.trim() || Number(cashReceived) <= 0} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(async () => {
+          const evidenceId = newId('cash');
+          const result = await request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/cash-tenders`, { cash_received_minor: Number(cashReceived), evidence_id: evidenceId });
+          setCashEvidenceId(evidenceId);
+          return result;
+        })}>Record cash evidence</button>
+        {cashEvidenceId && activeShift ? <button type="button" disabled={busy} style={{ ...buttonStyle, marginTop: 8 }} onClick={() => attachShiftCashEvidence(cashEvidenceId)}>Attach verified cash to active shift</button> : null}
+        {cashEvidenceId ? <small>Cash evidence reference: {cashEvidenceId}</small> : null}
       </section>
 
       <section style={panelStyle}>
@@ -226,10 +314,10 @@ export default function POSWorkspace() {
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.0.0-POS-STATUS-TEXT-FIRST
+ * VERSION: v1.1.0-POS-CASHIER-SHIFT-WORKSPACE
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
- * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; POS never asserts settlement.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; POS never asserts settlement or bank reconciliation.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
