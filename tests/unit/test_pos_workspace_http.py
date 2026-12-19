@@ -4,7 +4,7 @@ TITLE: POS Workspace HTTP Command Contract Tests
 VERSION: v1.0.0-POS-WORKSPACE-HTTP-CONTRACT
 AUTHORITY: Test-only transport contract; canonical IAM and service own runtime authority.
 EPITOME: Exercise HTTP request validation, dependency composition and service delegation.
-ABSOLUTE CANONICAL PATH: tests/unit/test_pos_workspace_http.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_workspace_http.py
 COLLABORATION / OWNERSHIP: POS API certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
 CHANGELOG: v1.0.0-POS-WORKSPACE-HTTP-CONTRACT adds TestClient coverage for synthetic sale create/read transport.
