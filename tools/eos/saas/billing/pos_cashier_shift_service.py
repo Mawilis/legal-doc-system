@@ -163,6 +163,8 @@ class POSCashierShiftService(POSWorkspaceService):
             evidence = row.get("evidence")
             if not isinstance(evidence, dict):
                 raise POSCashierShiftServiceError("POS_SHIFT_CASH_EVIDENCE_CORRUPT")
+            if evidence.get("operator_id") != principal_id:
+                raise POSCashierShiftServiceError("POS_SHIFT_CASH_EVIDENCE_PROVENANCE_INVALID")
             entry = POSCashierShiftCashEntry(
                 tenant_id=tenant_id,
                 location_id=location_id,
