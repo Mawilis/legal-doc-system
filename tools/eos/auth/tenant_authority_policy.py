@@ -5,8 +5,9 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.79.0-CANDIDATE-PORTAL-ISOLATION
-CHANGELOG: v1.79.0-CANDIDATE-PORTAL-ISOLATION admits the candidate session capacity with no tenant business permissions.
+VERSION: v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY
+CHANGELOG: v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY admits the candidate session capacity with no tenant business permissions.
+CHANGELOG: v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY 2026-12-19: Adds distinct cashier shift open/read/close business operations, exact permission mappings and tenant_pos_operator eligibility; no authorization is issued.
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
 own-tenant WILSY AI usage-capacity and billing-intelligence evidence read eligibility, explicit HR headcount initiation/decision separation and WILSY platform-employer
@@ -261,7 +262,7 @@ from types import MappingProxyType
 from typing import Final, FrozenSet
 from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 
-VERSION = "v1.79.0-CANDIDATE-PORTAL-ISOLATION"
+VERSION = "v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY"
 class SystemAuthorityClassification(StrEnum):
     SYSTEM_REQUIRED = "SYSTEM_REQUIRED"
     SYSTEM_NOT_INHERENTLY_REQUIRED = "SYSTEM_NOT_INHERENTLY_REQUIRED"
@@ -1634,7 +1635,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.79.0-CANDIDATE-PORTAL-ISOLATION
+# VERSION: v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
