@@ -585,6 +585,9 @@ _BINDINGS = MappingProxyType({
     "pos_cash_record": "pos:cash:record",
     "pos_return_create": "pos:return:create",
     "pos_refund_create": "pos:refund:create",
+    "pos_shift_open": "pos:shift:open",
+    "pos_shift_read": "pos:shift:read",
+    "pos_shift_close": "pos:shift:close",
     "pos_movement_authorize": "pos:payment:authorize",
 })
 
