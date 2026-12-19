@@ -817,6 +817,7 @@ ROLE_PERMISSIONS_MAP["TENANT_OWNER"].extend((
 ROLE_PERMISSIONS_MAP["POS_OPERATOR"] = [
     "pos:sale:read", "pos:sale:create", "pos:tender:create",
     "pos:cash:record", "pos:return:create", "pos:refund:create",
+    "pos:shift:open", "pos:shift:read", "pos:shift:close",
 ]
 
 
