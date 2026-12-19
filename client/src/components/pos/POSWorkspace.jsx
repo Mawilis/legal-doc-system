@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
- * VERSION: v1.1.0-POS-CASHIER-SHIFT-WORKSPACE
+ * VERSION: v1.2.0-CATALOGUE-PRICED-CASHIER-WORKSPACE
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
  * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.1.0-POS-CASHIER-SHIFT-WORKSPACE adds open/read/close cashier shift controls, verified cash evidence attachment, expected drawer balance and immutable closeout presentation.
+ * CHANGELOG: v1.2.0-CATALOGUE-PRICED-CASHIER-WORKSPACE adds open/read/close cashier shift controls, verified cash evidence attachment, expected drawer balance and immutable closeout presentation.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -50,12 +50,7 @@ export default function POSWorkspace() {
   const [saleId, setSaleId] = useState('');
   const [currency, setCurrency] = useState('ZAR');
   const [productId, setProductId] = useState('');
-  const [sku, setSku] = useState('');
-  const [description, setDescription] = useState('');
   const [quantity, setQuantity] = useState('1');
-  const [unitPrice, setUnitPrice] = useState('');
-  const [tax, setTax] = useState('0');
-  const [discount, setDiscount] = useState('0');
   const [sale, setSale] = useState(null);
   const [tenderType, setTenderType] = useState('CARD');
   const [tenderAmount, setTenderAmount] = useState('');
@@ -129,7 +124,6 @@ export default function POSWorkspace() {
 
   const base = `/pos/locations/${encodeURIComponent(locationId.trim())}`;
   const currentSale = sale?.sale;
-  const lineTotal = Math.max(0, Number(quantity) * Number(unitPrice) - Number(discount) + Number(tax));
   const activeShift = shift?.status === 'OPEN' ? shift : null;
   const shiftExpected = Number(shift?.expected_drawer_balance_minor ?? 0);
   const shiftVariance = shift?.closing_variance_minor;
@@ -235,20 +229,16 @@ export default function POSWorkspace() {
         <h2 style={{ marginTop: 0 }}>Create a sale</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           <Field label="Sale reference" value={saleId} onChange={setSaleId} placeholder="e.g. SALE-10042" />
-          <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>Currency<select value={currency} onChange={(e) => setCurrency(e.target.value)} style={fieldStyle}><option>ZAR</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
-          <Field label="Product ID" value={productId} onChange={setProductId} />
-          <Field label="SKU" value={sku} onChange={setSku} />
-          <div style={{ gridColumn: '1 / -1' }}><Field label="Description" value={description} onChange={setDescription} /></div>
+          <Field label="Product ID" value={productId} onChange={setProductId} placeholder="Scan or enter catalogue product ID" />
           <Field label="Quantity" type="number" min="1" value={quantity} onChange={setQuantity} />
-          <Field label="Unit price (minor units)" type="number" min="0" value={unitPrice} onChange={setUnitPrice} />
-          <Field label="Discount (minor units)" type="number" min="0" value={discount} onChange={setDiscount} />
-          <Field label="Tax (minor units)" type="number" min="0" value={tax} onChange={setTax} />
         </div>
-        <p style={{ fontWeight: 700 }}>Commercial total: {money(lineTotal, currency)}</p>
-        <button type="button" disabled={busy} style={buttonStyle} onClick={() => run(async () => {
+        <p style={{ fontSize: 13, color: 'var(--muted, #64748b)' }}>
+          Product description, SKU, selling price, tax and currency are resolved from the tenant catalogue and the assigned shop profile. The browser cannot set or override a sale price.
+        </p>
+        <button type="button" disabled={busy || !productId.trim() || Number(quantity) <= 0} style={buttonStyle} onClick={() => run(async () => {
           const id = saleId.trim() || newId('sale');
           setSaleId(id);
-          const created = await request('post', `${base}/sales`, { sale_id: id, currency, lines: [{ product_id: productId, sku, description, quantity: Number(quantity), unit_price_minor: Number(unitPrice), discount_minor: Number(discount), tax_minor: Number(tax), currency }] }, `sale:${id}`);
+          const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: [{ product_id: productId, quantity: Number(quantity) }] }, `sale:${id}`);
           return { sale: created, commercial_evidence: [] };
         })}>Create and record sale</button>
       </section>
@@ -314,7 +304,7 @@ export default function POSWorkspace() {
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.1.0-POS-CASHIER-SHIFT-WORKSPACE
+ * VERSION: v1.2.0-CATALOGUE-PRICED-CASHIER-WORKSPACE
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
