@@ -273,7 +273,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES"
+VERSION = "v1.79.0-POS-PROCUREMENT-ROLE-BOUNDARIES"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
