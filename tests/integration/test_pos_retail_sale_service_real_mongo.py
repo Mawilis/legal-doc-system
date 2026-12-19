@@ -1,13 +1,13 @@
 """Disposable Mongo replica-set certificate for authoritative retail sale composition.
 
 TITLE: POS Retail Sale Service Real Mongo Certificate
-VERSION: v1.0.4-POS-RETAIL-SALE-SERVICE-REAL-MONGO
+VERSION: v1.0.5-POS-RETAIL-SALE-PER-TEST-ISOLATION
 AUTHORITY: Test-only; retail sale service owns source resolution and sale-line composition.
 EPITOME: Proves browser-independent product, effective price, location currency/jurisdiction, tax and immutable sale snapshot persistence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_retail_sale_service_real_mongo.py
 COLLABORATION / OWNERSHIP: POS workspace admission, retail catalogue, location profile, tax policy and commercial sale registry.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.4-POS-RETAIL-SALE-SERVICE-REAL-MONGO isolates missing-profile rejection from the synthetic admission stub. v1.0.0-POS-RETAIL-SALE-SERVICE-REAL-MONGO adds real-Mongo sale creation from canonical product, price and tax snapshots.
+CHANGELOG: v1.0.5-POS-RETAIL-SALE-PER-TEST-ISOLATION gives each sale-service replica-set certificate a fresh UUID database and aligns the synthetic product and tax snapshot to the valid ZA-STANDARD code.  isolates missing-profile rejection from the synthetic admission stub. v1.0.0-POS-RETAIL-SALE-SERVICE-REAL-MONGO adds real-Mongo sale creation from canonical product, price and tax snapshots.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant/product fixtures only; no customer data or provider credentials.
 TENANT BOUNDARY: All source snapshots and sale records are tenant/location scoped.
@@ -56,7 +56,7 @@ class AdmittedWorkspace:
         assert session is not None and not session.has_ended
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def runtime():
     if not URI:
         raise RuntimeError("TEST_VENDOR_MONGO_URI is required")
@@ -84,7 +84,7 @@ def test_real_mongo_sale_resolves_price_tax_and_persists_immutable_snapshot(runt
         sku="COFFEE-250",
         name="Synthetic Coffee 250g",
         base_unit="EACH",
-        tax_category_id="ZA_STANDARD",
+        tax_category_id="ZA-STANDARD",
         revision=1,
         status=POSProductStatus.ACTIVE,
     )
@@ -103,7 +103,7 @@ def test_real_mongo_sale_resolves_price_tax_and_persists_immutable_snapshot(runt
         tax_policy_id="za-standard-vat",
         revision=1,
         jurisdiction_code="ZA-GP",
-        tax_category_id="ZA_STANDARD",
+        tax_category_id="ZA-STANDARD",
         treatment=POSRetailTaxTreatment.TAXABLE,
         rate_basis_points=1500,
         tax_inclusive=True,
@@ -238,7 +238,7 @@ def test_real_mongo_retail_sale_fails_without_location_profile(runtime):
 
 
 # ARTIFACT: test_pos_retail_sale_service_real_mongo.py
-# VERSION: v1.0.4-POS-RETAIL-SALE-SERVICE-REAL-MONGO
+# VERSION: v1.0.5-POS-RETAIL-SALE-PER-TEST-ISOLATION
 # AUTHORITY BOUNDARY: Disposable real-Mongo retail sale composition certificate only.
 # TENANT POSTURE: Synthetic tenant/location/product fixtures only.
 # FAIL-CLOSED POSTURE: Missing location profile or source snapshots reject sale creation.
