@@ -291,7 +291,7 @@ describe('semantic status contrast', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS
+ * VERSION: v1.8.1-POS-STATUS-TEST-LABEL-FIX
  * AUTHORITY BOUNDARY: Synthetic browser contract tests only; EOS retains authorization and business truth.
  * TENANT POSTURE: No browser-created tenant or principal identity; synthetic assigned-location fixtures only.
  * FAIL-CLOSED POSTURE: Missing location, failed source, divergent replay and unauthorized access must never appear as success.
