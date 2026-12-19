@@ -1,6 +1,6 @@
 # 500 Meters Partnership — Forensic Route, Authority & Integration Map
 
-**Version:** v0.3.0-500METERS-POS-ROUTE-VERIFIED-20261219  
+**Version:** v0.4.0-500METERS-POS-PROCUREMENT-FORENSICS-20261219  
 **Branch:** `eos/500meters-partnership-discovery-20261219`  
 **Baseline:** engineering branch at `8750bc923`, plus discovery artifact `b9b9824`  
 **Classification:** FORENSIC DISCOVERY — NOT OPERATIONAL CERTIFICATION  
@@ -11,9 +11,9 @@
 | Work package | Finding | Classification | Gate |
 |---|---|---|---|
 | POS route -> authorization -> persistence | Existing pos_workspace_router.py is mounted by tools/eos/api/server.py at /api/pos; exact tenant IAM, POS entitlement, active location assignment, transaction and M9 sale/evidence persistence are composed through POSWorkspaceService. | Existing canonical API vertical slice; HTTP/runtime certification incomplete | Add positive/negative HTTP-to-real-Mongo certification and prove runtime readiness/provider binding. |
-| Procurement / vendors / POs | Client service calls `/procurement/*`, sends `X-Tenant-ID`, broadcasts telemetry and exposes create/update/delete/approve functions. The inspected API composition does not mount a procurement router. Backend authority and route implementation not established. | Client surface / UNKNOWN backend | Trace server routes and legacy Express routes; establish one authoritative EOS path. |
+| Procurement / vendors / POs | The dashboard deliberately fails closed because no verified EOS procurement route exists. Canonical tenant-scoped VendorIdentity and VendorBill/AP domains, registries, approval/release authority and Kennel request issuance exist; no purchase-order or supplier-procurement HTTP route/model was found. | Vendor/AP backend partial; procurement/PO backend absent from canonical API | Preserve vendor/AP; do not treat bills as POs. Build procurement authority only after domain and IAM contracts are approved. |
 | Inventory / stock ledger | Procurement client exposes inventory operations; RetailDashboard reads an unverified `/api/retail/inventory` projection. No canonical append-only stock movement ledger identified in this pass. | UNKNOWN / REQUIRES FORENSICS | Do not decrement stock on POS finalization until stock event contract and transaction boundary are designed. |
-| Product master / barcode | POS line item carries product_id and SKU as strings. No canonical product master, barcode identity registry or price list was established. 500 Meters labels barcode validation as future module on its development site. | Partial identifiers only / UNKNOWN master | Establish product authority and external mapping. |
+| Product master / barcode | POS line item carries product_id and SKU as strings. SaaS product catalogue is only WILSY product-entitlement catalogue; productService.js manages roadmaps/releases/research/requirements/prototypes, not retail goods. No retail product master, barcode registry or price list found. | No canonical retail product master | Define product identity, GTIN/barcode alias, pack/unit and price authority with 500 Meters before implementation. |
 | Kennel execution / reconciliation | Provider-neutral execution lifecycle, PayShap evidence reconciliation, financial execution reconciliation orchestration and authenticated settlement observation ingestion exist. | Kennel-owned financial capability | POS may create tender intent only. No payment execution without Kennel command authorization; no settlement without authenticated settlement observation and durable correlation. |
 | Offline / mobile | Repository search did not identify a dedicated mobile POS app, offline queue, service-worker POS cache or IndexedDB sync protocol. | UNKNOWN / NOT EVIDENCED | No offline claims; design as a separately certified workstream. |
 | Synthetic proof | Existing POS sale contracts and real-Mongo integration tests provide a starting point, but no API-to-browser vertical slice is evidenced. | Partial test foundation | Build synthetic-only proof after route and authorization boundary are mapped. |
@@ -243,3 +243,32 @@ Next certified deliveries, one primary file per delivery:
 4. Decide whether an approved real provider adapter and current operator/device execution authority can be made available. Until then the runtime provider remains unbound and execution endpoints remain 503.
 
 CI observation at commit 806f3e8c4d5f591a83867aae618d89e7ea59e8cc: GitHub Actions reported WILSY Repository Integrity success and Deputy device provenance certification success. The latter's job ran Deputy-specific checks, not POS tests. These workflow results do not certify the POS HTTP path. No local pytest, Pyright, compile, frontend build, browser test or real-Mongo POS HTTP certificate was executed by this discovery task.
+## 12. Procurement, supplier, purchase-order and inventory backend findings
+
+### Procurement UI and API boundary
+
+- client/src/services/procurementService.js exposes browser calls for vendors, purchase orders, contracts, inventory and sourcing under /procurement/* and supplies X-Tenant-ID/query tenant values. Those are client request parameters, not proof of server-side authority.
+- client/src/components/procurement/ProcurementDashboard.jsx is intentionally fail-closed. It states that Python EOS does not expose a verified procurement route and persistence contract in this build; it sends no request and does not convert missing source data into an empty list or zero balance. Preserve this behavior. Its authority-boundary test explicitly protects the no-command/no-fabricated-data posture.
+- The complete tools/eos/api directory on this branch contains no procurement, vendor, purchase-order, product-master or inventory router. The runtime server composition does not mount a procurement router. The repository's recursive Git tree contains no purchase-order model/registry, inventory model, stock movement ledger, barcode registry or retail product master path.
+- client/src/services/productService.js is a product-management workspace for roadmaps, releases, user research, requirements and prototypes. It is not the retail product catalogue. tools/eos/saas/entitlement/product_catalogue.py is the WILSY SaaS module entitlement catalogue, not shop goods.
+
+### What canonical backend does exist
+
+- tools/eos/saas/domain/vendor.py defines immutable tenant-local VendorIdentity. It excludes payment destinations, bank/card credentials and settlement state. Vendor revisions use tenant-scoped expected-revision predicates.
+- tools/eos/saas/billing/vendor_registry.py persists vendor identity in the vendors collection, with tenant/vendor uniqueness, revision CAS, idempotency receipts and a durable audit-intent delivery boundary. It is a vendor identity registry, not a supplier onboarding/qualification or purchase-order workflow.
+- tools/eos/saas/domain/vendor_bill.py defines VendorBill accounts-payable obligation truth: vendor/payable identity, invoice/source reference, currency, gross/outstanding amounts, issue/due dates, obligation state and approval projection state. It is an AP bill, not a purchase order or goods receipt.
+- tools/eos/saas/billing/vendor_bill_registry.py persists tenant-scoped bills, checks that the vendor belongs to the same tenant, supports durable command receipts, expected-revision updates and approval projection. It explicitly states that it does not execute or settle payment.
+- tools/eos/saas/domain/vendor_bill_command.py and vendor_bill_command_registry.py provide durable AP command identity and idempotency/sequence receipts.
+- tools/eos/saas/billing/vendor_bill_release_orchestrator.py obtains a bounded release authorization against an approved effective financial approval result. Its own contract states that it creates release evidence only and never executes money.
+- VendorBillFinancialExecutionRequest issuance creates a request bound to the release authorization and opaque payment-destination reference. The subsequent execution remains in Kennel EOS; no retail supplier payment route was found.
+- Real-Mongo integration suites exist for vendor registry, vendor bill registry, vendor bill command registry, vendor bill release authorization registry and vendor bill release orchestration. These certify underlying AP/vendor primitives, not a procurement HTTP interface.
+
+### Missing lifecycle links for 500 Meters
+
+Supplier application/verification -> supplier catalogue and commercial terms -> purchase requisition -> maker/checker PO approval -> purchase order -> supplier acknowledgement -> fulfilment -> goods receipt -> stock movement -> invoice/AP bill -> approval -> Kennel release/execution -> settlement reconciliation.
+
+Only vendor identity and invoice/AP bill stages have canonical data primitives. Supplier qualification, catalogue/price agreement, requisition, purchase order, goods receipt and stock movement are not established as canonical EOS records on this branch. Do not infer that a VendorBill can stand in for a PO.
+
+### Next procurement engineering decision
+
+Do not wire the existing ProcurementDashboard to /procurement/* until a server-owned route and command contract exists. The next safe design is a separate procurement bounded context that reuses VendorIdentity and Kennel AP without duplicating them, and defines supplier application, requisition/PO, goods receipt and stock events with exact tenant/location IAM and caller-owned transactions. Its financial release path must hand off to Kennel only after independent approval evidence.
