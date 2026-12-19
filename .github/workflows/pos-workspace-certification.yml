@@ -167,8 +167,8 @@ jobs:
         if: always()
         run: docker rm -f pos-workspace-cert-mongo 2>/dev/null || true
 # ARTIFACT: pos-workspace-certification.yml
-# VERSION: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION
-# AUTHORITY BOUNDARY: CI compilation and test execution only.
+# VERSION: v1.1.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERTIFICATION
+# AUTHORITY BOUNDARY: CI compilation, disposable fixture and browser test execution only.
 # TENANT POSTURE: Isolated synthetic tenant fixtures only; no real tenant records.
 # FAIL-CLOSED POSTURE: Missing dependencies, test failures or unavailable replica set do not certify.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; CI invokes no production provider.
