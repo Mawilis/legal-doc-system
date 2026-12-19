@@ -1,13 +1,13 @@
 """Unit contracts for the tenant-fenced POS retail catalogue registry.
 
 TITLE: POS Retail Catalogue Registry Tests
-VERSION: v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY-TESTS
+VERSION: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY-TESTS
 AUTHORITY: Test-only; POS retail registry owns tenant-fenced persistence semantics.
 EPITOME: Proves tenant scope, identity uniqueness, record fingerprints and location-aware price resolution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_retail_catalogue_registry.py
 COLLABORATION / OWNERSHIP: POS retail domain, registry and EOS certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY-TESTS adds synthetic registry, uniqueness, corruption and price-resolution tests.
+CHANGELOG: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY-TESTS adds exact price-snapshot replay and divergent replay assertions. v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY-TESTS adds synthetic registry, uniqueness, corruption and price-resolution tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic collections and identities only; no live tenant data.
 TENANT BOUNDARY: All registry operations are asserted against exact tenant selectors.
@@ -161,6 +161,28 @@ def test_price_snapshot_appends_and_resolves_for_tenant():
     assert resolved == snapshot
 
 
+def test_price_snapshot_exact_replay_is_stable_and_divergent_replay_rejects():
+    products, prices = Collection(), Collection()
+    product = make_product()
+    POSRetailCatalogueRegistry.create_product(product, products)
+    snapshot = make_price()
+    first = POSRetailCatalogueRegistry.append_price_snapshot(
+        snapshot, products, prices
+    )
+    replay = POSRetailCatalogueRegistry.append_price_snapshot(
+        snapshot, products, prices
+    )
+    assert first == replay
+    changed = make_price(price=3000)
+    with pytest.raises(
+        POSRetailCatalogueRegistryError,
+        match="POS_RETAIL_PRICE_REPLAY_CONFLICT",
+    ):
+        POSRetailCatalogueRegistry.append_price_snapshot(
+            changed, products, prices
+        )
+
+
 def test_location_price_overrides_global_without_leaking_to_other_shop():
     products, prices = Collection(), Collection()
     POSRetailCatalogueRegistry.create_product(make_product(), products)
@@ -200,7 +222,7 @@ def test_missing_price_fails_closed():
 
 
 # ARTIFACT: test_pos_retail_catalogue_registry.py
-# VERSION: v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY-TESTS
+# VERSION: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY-TESTS
 # AUTHORITY BOUNDARY: Synthetic registry contract tests only; real Mongo certification is separate.
 # TENANT POSTURE: Every test binds exact synthetic tenant identifiers.
 # FAIL-CLOSED POSTURE: Corrupt records, cross-tenant reads and stale prices reject.
