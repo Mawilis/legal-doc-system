@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.17.0-POS-RETAIL-OPENING-STOCK-FIXTURE
+VERSION: v1.18.0-POS-TAX-CATEGORY-CODE-FIX
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-15
-CHANGELOG: v1.17.0-POS-RETAIL-OPENING-STOCK-FIXTURE seeds a valid GS1 barcode on the synthetic product plus explicit price, tax, location profile and opening stock facts for barcode sale certification. v1.15.0-POS-RETAIL-SOURCE-FIXTURE seeds the product and shop pricing context. v1.14.0-RESTORED-STATE-CONTINUITY preserves exported synthetic proof metadata on resume.
+CHANGELOG: v1.18.0-POS-TAX-CATEGORY-CODE-FIX uses the canonical hyphenated tax-category code and an explicit taxable 1500-basis-point inclusive synthetic policy, matching the product category and preserving the 1250-minor-unit gross test price.\nHISTORICAL CHANGELOG: v1.17.0-POS-RETAIL-OPENING-STOCK-FIXTURE seeds a valid GS1 barcode on the synthetic product plus explicit price, tax, location profile and opening stock facts for barcode sale certification. v1.15.0-POS-RETAIL-SOURCE-FIXTURE seeds the product and shop pricing context. v1.14.0-RESTORED-STATE-CONTINUITY preserves exported synthetic proof metadata on resume.
 HISTORICAL CHANGELOG: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE adds a separate synthetic HR Manager reviewer through the existing disposable authority repositories for multi-person interview certification; restored attach/resume never seeds it.
 HISTORICAL CHANGELOG: v1.12.0-RESTORED-HR-ATTACHMENT attaches only the exact restored synthetic tenant; existing HR identities are read from canonical AuthRegistry and never created or granted.
 CHANGELOG: v1.11.0-DURABLE-HR-FIXTURE-RESUME restricts persistent seed to an empty dedicated database, retains identity and refreshes sessions through EOS on resume; durable cleanup is denied.
@@ -1159,7 +1159,7 @@ def seed(state_path: Path) -> None:
                 name="Synthetic bread loaf",
                 barcodes=(POSRetailBarcode(value="4006381333931"),),
                 base_unit="EACH",
-                tax_category_id="ZA_STANDARD",
+                tax_category_id="ZA-STANDARD",
                 revision=1,
                 status=POSProductStatus.ACTIVE,
             )
@@ -2128,7 +2128,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.17.0-POS-RETAIL-OPENING-STOCK-FIXTURE
+# VERSION: v1.18.0-POS-TAX-CATEGORY-CODE-FIX
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
