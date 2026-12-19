@@ -1,13 +1,13 @@
 """Unit contracts for tenant-fenced POS inventory ledger and stock projection.
 
 TITLE: POS Inventory Movement Registry Tests
-VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY-TESTS
+VERSION: v1.1.0-POS-INVENTORY-MOVEMENT-REGISTRY-TESTS
 AUTHORITY: Test-only; inventory registry owns ledger and projection persistence semantics.
 EPITOME: Proves tenant/location fencing, immutable fingerprints, replay and non-negative on-hand updates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_inventory_movement_registry.py
 COLLABORATION / OWNERSHIP: POS inventory domain, registry and EOS certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY-TESTS adds synthetic ledger, exact replay, divergent replay, stock and corruption tests.
+CHANGELOG: v1.1.0-POS-INVENTORY-MOVEMENT-REGISTRY-TESTS proves active-transaction enforcement and atomic paired transfer behavior. v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY-TESTS adds synthetic ledger, exact replay, divergent replay, stock and corruption tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant/product fixtures only.
 TENANT BOUNDARY: Every read and write is asserted against tenant and location selectors.
@@ -32,6 +32,7 @@ from tools.eos.saas.domain.pos_inventory_movement import (
 
 class Session:
     has_ended = False
+    in_transaction = True
 
     def with_transaction(self, callback):
         return callback(self)
@@ -218,10 +219,97 @@ def test_inventory_write_requires_active_transaction():
         POSInventoryMovementRegistry.append(
             movement(), Collection(), Collection(), session=None
         )
+    inactive = Session()
+    inactive.in_transaction = False
+    with pytest.raises(
+        POSInventoryMovementRegistryError,
+        match="POS_INVENTORY_ACTIVE_TRANSACTION_REQUIRED",
+    ):
+        POSInventoryMovementRegistry.append(
+            movement(), Collection(), Collection(), session=inactive
+        )
+
+
+def test_transfer_requires_atomic_pair_and_updates_both_locations():
+    movements, positions, session = Collection(), Collection(), Session()
+    POSInventoryMovementRegistry.append(
+        movement(), movements, positions, session=session
+    )
+    transfer_id = "transfer-001"
+    transfer_out = movement(
+        location_id="shop-01", movement_id="transfer-out-001",
+        movement_type=POSInventoryMovementType.TRANSFER_OUT,
+        quantity=5, source_type="INVENTORY_TRANSFER",
+        source_id=transfer_id, idempotency_key="transfer-out-idem",
+        transfer_id=transfer_id,
+    )
+    transfer_in = movement(
+        location_id="shop-02", movement_id="transfer-in-001",
+        movement_type=POSInventoryMovementType.TRANSFER_IN,
+        quantity=5, source_type="INVENTORY_TRANSFER",
+        source_id=transfer_id, idempotency_key="transfer-in-idem",
+        transfer_id=transfer_id,
+    )
+    with pytest.raises(
+        POSInventoryMovementRegistryError,
+        match="POS_INVENTORY_TRANSFER_PAIR_REQUIRED",
+    ):
+        POSInventoryMovementRegistry.append(
+            transfer_out, movements, positions, session=session
+        )
+    result = POSInventoryMovementRegistry.append_transfer_pair(
+        transfer_out, transfer_in, movements, positions, session=session
+    )
+    assert result == (transfer_out, transfer_in)
+    source = POSInventoryMovementRegistry.read_position(
+        "tenant-a", "shop-01", "product-001", positions, session=session
+    )
+    destination = POSInventoryMovementRegistry.read_position(
+        "tenant-a", "shop-02", "product-001", positions, session=session
+    )
+    assert source["on_hand"] == 7
+    assert destination["on_hand"] == 5
+    replay = POSInventoryMovementRegistry.append_transfer_pair(
+        transfer_out, transfer_in, movements, positions, session=session
+    )
+    assert replay == result
+    assert source["on_hand"] == 7
+    assert destination["on_hand"] == 5
+
+
+def test_transfer_pair_mismatch_rejects_without_mutating_stock():
+    movements, positions, session = Collection(), Collection(), Session()
+    POSInventoryMovementRegistry.append(
+        movement(), movements, positions, session=session
+    )
+    out = movement(
+        movement_id="transfer-out-002",
+        movement_type=POSInventoryMovementType.TRANSFER_OUT,
+        source_type="INVENTORY_TRANSFER", source_id="transfer-002",
+        idempotency_key="transfer-out-002", transfer_id="transfer-002",
+    )
+    incoming = movement(
+        location_id="shop-02", movement_id="transfer-in-002",
+        movement_type=POSInventoryMovementType.TRANSFER_IN,
+        quantity=4, source_type="INVENTORY_TRANSFER",
+        source_id="transfer-002", idempotency_key="transfer-in-002",
+        transfer_id="transfer-002",
+    )
+    with pytest.raises(
+        POSInventoryMovementRegistryError,
+        match="POS_INVENTORY_TRANSFER_PAIR_MISMATCH",
+    ):
+        POSInventoryMovementRegistry.append_transfer_pair(
+            out, incoming, movements, positions, session=session
+        )
+    source = POSInventoryMovementRegistry.read_position(
+        "tenant-a", "shop-01", "product-001", positions, session=session
+    )
+    assert source["on_hand"] == 12
 
 
 # ARTIFACT: test_pos_inventory_movement_registry.py
-# VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY-TESTS
+# VERSION: v1.1.0-POS-INVENTORY-MOVEMENT-REGISTRY-TESTS
 # AUTHORITY BOUNDARY: Synthetic registry tests only; real Mongo certification is separate.
 # TENANT POSTURE: All reads and writes bind exact synthetic tenant and location identifiers.
 # FAIL-CLOSED POSTURE: Replay conflicts, corruption, unit mismatch and insufficient stock reject.
