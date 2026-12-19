@@ -1,13 +1,13 @@
 """Unit contracts for explicit POS retail location profiles and registry.
 
 TITLE: POS Retail Location Profile Tests
-VERSION: v1.0.0-POS-RETAIL-LOCATION-PROFILE-TESTS
+VERSION: v1.0.1-POS-RETAIL-LOCATION-PROFILE-TESTS
 AUTHORITY: Test-only; profile domain and registry own configuration contracts.
 EPITOME: Proves explicit currency/timezone/jurisdiction/price-book settings, tenant fencing and effective resolution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_retail_location_profile.py
 COLLABORATION / OWNERSHIP: EOS location authority, retail profile, catalogue and tax domains.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-LOCATION-PROFILE-TESTS adds synthetic location configuration and registry resolution contracts.
+CHANGELOG: v1.0.1-POS-RETAIL-LOCATION-PROFILE-TESTS exercises the active-transaction profile registry contract. v1.0.0-POS-RETAIL-LOCATION-PROFILE-TESTS adds synthetic location configuration and registry resolution contracts.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic configuration only; no customer or provider secrets.
 TENANT BOUNDARY: All profile lookups bind exact tenant and location.
@@ -30,6 +30,7 @@ from tools.eos.saas.billing.pos_retail_location_profile_registry import (
 
 class Session:
     has_ended = False
+    in_transaction = True
     def with_transaction(self, callback):
         return callback(self)
 
@@ -140,7 +141,7 @@ def test_profile_registry_divergent_revision_replay_rejects():
 
 
 # ARTIFACT: test_pos_retail_location_profile.py
-# VERSION: v1.0.0-POS-RETAIL-LOCATION-PROFILE-TESTS
+# VERSION: v1.0.1-POS-RETAIL-LOCATION-PROFILE-TESTS
 # AUTHORITY BOUNDARY: Synthetic profile domain/registry tests only.
 # TENANT POSTURE: Every lookup binds exact tenant and location.
 # FAIL-CLOSED POSTURE: Invalid configuration, missing scope and divergent replay reject.
