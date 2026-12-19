@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.3.0-CATALOGUE-PRICED-SALE-CLIENT-CERT
+ * VERSION: v1.4.0-READ-ONLY-INVENTORY-UI-CERT
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.3.0-CATALOGUE-PRICED-SALE-CLIENT-CERT verifies browser sale creation submits only catalogue product identity and quantity; no client price, tax, SKU or description authority. v1.2.1-POS-CASH-UP-ASSERTION-CERT verifies cash-up exclusions.
+ * CHANGELOG: v1.4.0-READ-ONLY-INVENTORY-UI-CERT verifies browser sale creation submits only catalogue product identity and quantity; no client price, tax, SKU or description authority. v1.2.1-POS-CASH-UP-ASSERTION-CERT verifies cash-up exclusions.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -67,6 +67,26 @@ describe('authenticated POS daily-use workspace', () => {
     expect(saleCall[1]).not.toHaveProperty('currency');
     expect(saleCall[1].lines[0]).not.toHaveProperty('unit_price_minor');
     expect(saleCall[1].lines[0]).not.toHaveProperty('tax_minor');
+  });
+
+  it('refreshes read-only stock on hand for the selected product and location', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/pos/locations') {
+        return Promise.resolve({ data: { locations: [{ location_id: 'store-01', assignment_id: 'assignment-01', revision: 2, status: 'ACTIVE' }] } });
+      }
+      if (url.endsWith('/inventory/product-001')) {
+        return Promise.resolve({ data: { tenant_id: 'tenant-a', location_id: 'store-01', product_id: 'product-001', on_hand: 8, unit: 'EACH', version: 2 } });
+      }
+      return Promise.reject(new Error('UNEXPECTED_POS_GET'));
+    });
+    render(<POSWorkspace />);
+    await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.change(screen.getByLabelText('Product ID'), {
+      target: { value: 'product-001' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh stock on hand' }));
+    expect(await screen.findByText(/Current on hand: 8 EACH/)).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith('/pos/locations/store-01/inventory/product-001');
   });
 
   it('requires a location selector before attempting a command', () => {
@@ -182,7 +202,7 @@ describe('cashier shift and cash-up workspace', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.3.0-CATALOGUE-PRICED-SALE-CLIENT-CERT
+ * VERSION: v1.4.0-READ-ONLY-INVENTORY-UI-CERT
  * AUTHORITY BOUNDARY: Synthetic presentation tests only; EOS retains all command authorization.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Shift readback and closeout are source-backed; closed history is presented read-only.
