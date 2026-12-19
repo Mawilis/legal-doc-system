@@ -1,6 +1,21 @@
+<!--
+TITLE: 500 Meters Partnership — Forensic Route, Authority & Integration Map
+VERSION: v0.6.1-500METERS-SOVEREIGN-METADATA-20261219
+AUTHORITY: WILSY OS Core Governance; discovery evidence only, no partner or production authority.
+EPITOME: Repository-grounded route, authority, persistence, integration and pilot-readiness findings for the 500 Meters POS workstream.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/partnerships/500-meters/FORENSIC-ROUTE-AUTHORITY-MAP.md
+COLLABORATION / OWNERSHIP: WILSY OS engineering; findings require exact-head refresh before certification or external reliance.
+CERTIFICATION / UPDATE DATE: 2026-12-19
+CHANGELOG: v0.6.1-500METERS-SOVEREIGN-METADATA-20261219 adds the mandatory sovereign artifact metadata and explicit evidence/authority boundaries; prior v0.6.0 recorded the POS discovery and implementation decision.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2; WCAG 2.2 AA where client semantics are discussed.
+SECURITY / PRIVACY POSTURE: Synthetic-only partnership discovery; no real partner credentials, personal data, payment instructions or production mutations.
+TENANT BOUNDARY: Any described tenant/location operations remain explicitly scoped and authorized; synthetic fixtures only.
+AUTHORITY BOUNDARY: This document is evidence mapping and proposal context, not IAM, partner, deployment or operational authorization.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution and settlement truth; POS evidence does not imply payment or settlement.
+-->
 # 500 Meters Partnership — Forensic Route, Authority & Integration Map
 
-**Version:** v0.6.0-500METERS-CERTIFIED-POS-DEMO-20261219  
+**Version:** v0.6.1-500METERS-SOVEREIGN-METADATA-20261219  
 **Branch:** `eos/500meters-partnership-discovery-20261219`  
 **Baseline:** engineering branch at `8750bc923`, plus discovery artifact `b9b9824`  
 **Classification:** FORENSIC DISCOVERY — NOT OPERATIONAL CERTIFICATION  
@@ -230,7 +245,7 @@ Do not pre-set target values until baseline and shop conditions are measured.
 
 **Completion rule:** A work package is DONE only when its complete connection matrix is evidenced and its runtime tests pass. A design note or file search is not certification.
 
-**END OF FORENSIC MAP**
+**END OF FORENSIC MAP — HISTORICAL SECTION MARKER**
 
 ## 11. POS vertical slice — implementation decision
 
@@ -321,3 +336,13 @@ At branch code commit ea9049567923f8d2d70c14e6da54fa79f4e1d7f3 and the documenta
 - EOS Daily Work Durable Journey and WILSY Daily Execution Client certification were still running when this evidence section was authored; no result is claimed for them until their workflow conclusions are complete.
 
 **Scope of this certificate:** synthetic tests and CI-only ephemeral Mongo. The integration test injects an already-admitted tenant authorization context, so it does not independently certify the end-user token -> IAM issuance -> real browser session chain. A local authenticated browser demonstration is still a runbook gate. No live shop, external provider, production tenant or partner API was used.
+
+---
+
+ARTIFACT: docs/partnerships/500-meters/FORENSIC-ROUTE-AUTHORITY-MAP.md
+VERSION: v0.6.1-500METERS-SOVEREIGN-METADATA-20261219
+AUTHORITY BOUNDARY: Discovery evidence only; no partner, IAM, deployment or production authority.
+TENANT POSTURE: Tenant/location findings are scoped; synthetic fixtures only.
+FAIL-CLOSED POSTURE: Bounded findings are not proof of absence; exact-head refresh and runtime evidence are required.
+FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no payment execution or settlement truth is asserted.
+END OF WILSY OS SOVEREIGN ARTIFACT
