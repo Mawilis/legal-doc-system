@@ -1,14 +1,14 @@
 """Authenticated tenant POS HTTP authority.
 
 TITLE: WILSY OS POS Workspace HTTP Router
-VERSION: v1.4.1-IGNORE-BROWSER-PRICING
+VERSION: v1.4.2-ATOMIC-SALE-STOCK-POSTING
 AUTHORITY: Python EOS POS IAM, product entitlement and location assignments.
 EPITOME: Source-backed, location-scoped POS commands and read-only intelligence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pos_workspace_router.py
 COLLABORATION / OWNERSHIP: Existing POS domain/service and tenant IAM own authority; this router owns transport only.
 AUTHORITY BOUNDARY: No identity, location or financial settlement authority is inferred from caller input.
 CERTIFICATION / UPDATE DATE: 2026-11-22
-CHANGELOG: v1.4.1-IGNORE-BROWSER-PRICING routes both modern and legacy sale transports through canonical product, effective price, location profile and tax resolution; browser price, tax, discount, SKU, description and currency are ignored. v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE adds the minimal product/quantity sale command. v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES adds authenticated purchase-order, goods-receipt and inventory endpoints. v1.2.0-CASHIER-SHIFT-ROUTES adds exact IAM-bound shift controls. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
+CHANGELOG: v1.4.2-ATOMIC-SALE-STOCK-POSTING composes retail sale service with the tenant/location inventory ledger so each sale and its physical stock movements commit or roll back in one Mongo transaction. v1.4.1-IGNORE-BROWSER-PRICING routes both sale transports through canonical product, price, profile and tax resolution and ignores browser pricing. v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE adds the minimal product/quantity sale command. v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES adds authenticated purchase-order, goods-receipt and inventory endpoints. v1.2.0-CASHIER-SHIFT-ROUTES adds exact IAM-bound shift controls. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
            sale-count GET through the same _READ permission, _service._admit
            entitlement and live-location verification used for sale detail.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -348,6 +348,7 @@ def _retail_sale_service(collections: dict[str, Any]) -> POSRetailSaleService:
         workspace=_service(collections), products=collections["retail_products"],
         prices=collections["retail_prices"], taxes=collections["retail_taxes"],
         profiles=collections["retail_location_profiles"], sales=collections["sales"],
+        movements=collections["inventory_movements"], positions=collections["inventory_positions"],
     )
 
 
@@ -910,7 +911,7 @@ def ensure_pos_workspace_indexes(database: Any) -> None:
 __all__ = ["router", "require_pos_workspace_indexes_ready", "ensure_pos_workspace_indexes"]
 
 # ARTIFACT: tools/eos/api/pos_workspace_router.py
-# VERSION: v1.4.1-IGNORE-BROWSER-PRICING
+# VERSION: v1.4.2-ATOMIC-SALE-STOCK-POSTING
 # AUTHORITY BOUNDARY: Tenant IAM, POS entitlement and active location assignment remain sovereign.
 # TENANT POSTURE: Exact authenticated tenant and principal; location selector is untrusted.
 # FAIL-CLOSED POSTURE: Invalid, unavailable, unauthorized or divergent sale evidence refuses.
