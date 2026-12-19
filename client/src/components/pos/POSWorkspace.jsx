@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
- * VERSION: v1.6.0-GS1-BARCODE-CASHIER-LOOKUP
+ * VERSION: v1.6.1-NORMALIZED-GS1-BARCODE-INPUT
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
  * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts a catalogue product ID or GS1 barcode; the server resolves the exact tenant product and price. v1.5.0-ISO-CURRENCY-MINOR-UNITS formats ISO currency minor units.
+ * CHANGELOG: v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -248,7 +248,7 @@ export default function POSWorkspace() {
         <button type="button" disabled={busy || !productId.trim() || Number(quantity) <= 0} style={buttonStyle} onClick={() => run(async () => {
           const id = saleId.trim() || newId('sale');
           setSaleId(id);
-          const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: [{ product_reference: productId, quantity: Number(quantity) }] }, `sale:${id}`);
+          const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: [{ product_reference: productId.trim(), quantity: Number(quantity) }] }, `sale:${id}`);
           return { sale: created, commercial_evidence: [] };
         })}>Create and record sale</button>
         <button type="button" disabled={busy || !productId.trim()} style={{ ...buttonStyle, marginTop: 8 }} onClick={loadInventory}>Refresh stock on hand</button>
@@ -316,7 +316,7 @@ export default function POSWorkspace() {
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.6.0-GS1-BARCODE-CASHIER-LOOKUP
+ * VERSION: v1.6.1-NORMALIZED-GS1-BARCODE-INPUT
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
