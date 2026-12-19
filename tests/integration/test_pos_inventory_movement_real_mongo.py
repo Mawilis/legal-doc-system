@@ -1,13 +1,13 @@
 """Disposable Mongo replica-set certificate for POS inventory movement persistence.
 
 TITLE: POS Inventory Movement Real Mongo Certificate
-VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-REAL-MONGO
+VERSION: v1.1.0-POS-INVENTORY-MOVEMENT-REAL-MONGO
 AUTHORITY: Test-only; inventory registry owns append-only ledger persistence semantics.
 EPITOME: Proves tenant/location uniqueness, replay, atomic stock projection, negative-stock guard and transaction rollback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_inventory_movement_real_mongo.py
 COLLABORATION / OWNERSHIP: POS inventory domain, registry and disposable Mongo replica-set certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-INVENTORY-MOVEMENT-REAL-MONGO adds real Mongo receipt, sale, replay, tenant isolation and rollback scenarios.
+CHANGELOG: v1.1.0-POS-INVENTORY-MOVEMENT-REAL-MONGO certifies active-transaction reads and atomic paired transfers. v1.0.0-POS-INVENTORY-MOVEMENT-REAL-MONGO adds real Mongo receipt, sale, replay, tenant isolation and rollback scenarios.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant/product fixtures only; unique disposable database per test module.
 TENANT BOUNDARY: Every query and unique key is tenant/location scoped.
@@ -146,15 +146,63 @@ def test_real_mongo_tenant_and_location_fencing(runtime):
     receipt = event()
     append(client, receipt, movements, positions)
     with client.start_session() as session:
-        with pytest.raises(POSInventoryMovementRegistryError, match="POS_INVENTORY_MOVEMENT_NOT_FOUND"):
-            POSInventoryMovementRegistry.get_movement(
-                "tenant-b", "shop-01", receipt.movement_id, movements, session=session
+        with session.start_transaction():
+            with pytest.raises(POSInventoryMovementRegistryError, match="POS_INVENTORY_MOVEMENT_NOT_FOUND"):
+                POSInventoryMovementRegistry.get_movement(
+                    "tenant-b", "shop-01", receipt.movement_id, movements, session=session
+                )
+            missing = POSInventoryMovementRegistry.read_position(
+                "tenant-a", "shop-02", "product-001", positions, session=session
             )
-        missing = POSInventoryMovementRegistry.read_position(
-            "tenant-a", "shop-02", "product-001", positions, session=session
-        )
     assert missing["exists"] is False
     assert missing["on_hand"] == 0
+
+
+def test_real_mongo_transfer_pair_is_atomic_and_replay_safe(runtime):
+    client, movements, positions = runtime
+    seed = event(movement_id="transfer-seed", idempotency_key="transfer-seed-idem")
+    append(client, seed, movements, positions)
+    transfer_id = f"transfer-{uuid.uuid4().hex}"
+    outgoing = POSInventoryMovement(
+        tenant_id="tenant-a", location_id="shop-01",
+        movement_id=f"out-{transfer_id}", product_id="product-001",
+        product_revision=1, movement_type=POSInventoryMovementType.TRANSFER_OUT,
+        quantity=4, unit="EACH", source_type="INVENTORY_TRANSFER",
+        source_id=transfer_id, idempotency_key=f"out-idem-{transfer_id}",
+        occurred_at="2026-12-19T11:00:00+02:00",
+        recorded_by_principal_id="synthetic-cashier-001", transfer_id=transfer_id,
+    )
+    incoming = POSInventoryMovement(
+        tenant_id="tenant-a", location_id="shop-02",
+        movement_id=f"in-{transfer_id}", product_id="product-001",
+        product_revision=1, movement_type=POSInventoryMovementType.TRANSFER_IN,
+        quantity=4, unit="EACH", source_type="INVENTORY_TRANSFER",
+        source_id=transfer_id, idempotency_key=f"in-idem-{transfer_id}",
+        occurred_at="2026-12-19T11:00:00+02:00",
+        recorded_by_principal_id="synthetic-cashier-001", transfer_id=transfer_id,
+    )
+    with client.start_session() as session:
+        with session.start_transaction():
+            with pytest.raises(POSInventoryMovementRegistryError, match="POS_INVENTORY_TRANSFER_PAIR_REQUIRED"):
+                POSInventoryMovementRegistry.append(outgoing, movements, positions, session=session)
+            result = POSInventoryMovementRegistry.append_transfer_pair(
+                outgoing, incoming, movements, positions, session=session,
+            )
+            assert result == (outgoing, incoming)
+    with client.start_session() as session:
+        with session.start_transaction():
+            replay = POSInventoryMovementRegistry.append_transfer_pair(
+                outgoing, incoming, movements, positions, session=session,
+            )
+            assert replay == result
+    source = positions.find_one({
+        "tenant_id": "tenant-a", "location_id": "shop-01", "product_id": "product-001",
+    })
+    destination = positions.find_one({
+        "tenant_id": "tenant-a", "location_id": "shop-02", "product_id": "product-001",
+    })
+    assert source["on_hand"] == 8
+    assert destination["on_hand"] == 4
 
 
 def test_real_mongo_unit_mismatch_and_corrupt_fingerprint_reject(runtime):
@@ -183,14 +231,15 @@ def test_real_mongo_unit_mismatch_and_corrupt_fingerprint_reject(runtime):
         {"$set": {"quantity": 999}},
     )
     with client.start_session() as session:
-        with pytest.raises(POSInventoryMovementRegistryError, match="POS_INVENTORY_MOVEMENT_CORRUPT"):
-            POSInventoryMovementRegistry.get_movement(
-                "tenant-a", "shop-01", receipt.movement_id, movements, session=session
-            )
+        with session.start_transaction():
+            with pytest.raises(POSInventoryMovementRegistryError, match="POS_INVENTORY_MOVEMENT_CORRUPT"):
+                POSInventoryMovementRegistry.get_movement(
+                    "tenant-a", "shop-01", receipt.movement_id, movements, session=session
+                )
 
 
 # ARTIFACT: test_pos_inventory_movement_real_mongo.py
-# VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-REAL-MONGO
+# VERSION: v1.1.0-POS-INVENTORY-MOVEMENT-REAL-MONGO
 # AUTHORITY BOUNDARY: Disposable real-Mongo inventory persistence certificate only.
 # TENANT POSTURE: All fixtures and queries use synthetic tenant/location scope.
 # FAIL-CLOSED POSTURE: Divergent replay, insufficient stock, unit mismatch and corruption reject; failed transactions roll back.
