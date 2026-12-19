@@ -1,13 +1,13 @@
 """Unit contracts for the tenant-fenced POS retail catalogue registry.
 
 TITLE: POS Retail Catalogue Registry Tests
-VERSION: v1.0.2-POS-RETAIL-STANDARD-CATEGORY
+VERSION: v1.0.3-POS-UNIQUE-INDEX-DOUBLE
 AUTHORITY: Test-only; POS retail registry owns tenant-fenced persistence semantics.
 EPITOME: Proves tenant scope, identity uniqueness, record fingerprints and location-aware price resolution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_retail_catalogue_registry.py
 COLLABORATION / OWNERSHIP: POS retail domain, registry and EOS certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.2-POS-RETAIL-STANDARD-CATEGORY uses the canonical hyphenated ZA-STANDARD tax-category identifier in the synthetic catalogue product.  adds exact price-snapshot replay and divergent replay assertions. v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY-TESTS adds synthetic registry, uniqueness, corruption and price-resolution tests.
+CHANGELOG: v1.0.3-POS-UNIQUE-INDEX-DOUBLE makes the Mongo contract double enforce declared unique indexes so exact price replay and divergent replay exercise the registry's real duplicate-key branch.  uses the canonical hyphenated ZA-STANDARD tax-category identifier in the synthetic catalogue product.  adds exact price-snapshot replay and divergent replay assertions. v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY-TESTS adds synthetic registry, uniqueness, corruption and price-resolution tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic collections and identities only; no live tenant data.
 TENANT BOUNDARY: All registry operations are asserted against exact tenant selectors.
@@ -75,6 +75,17 @@ class Collection:
         ]
 
     def insert_one(self, document, *, session=None):
+        for keys, options in self.indexes:
+            if not options.get("unique"):
+                continue
+            fields = [field for field, _direction in keys]
+            candidate = tuple(self._value(document, field) for field in fields)
+            for existing in self.rows:
+                persisted = tuple(self._value(existing, field) for field in fields)
+                if candidate == persisted:
+                    raise DuplicateKeyError(
+                        f"E11000 duplicate key error synthetic index {options.get('name', 'unnamed')}"
+                    )
         self.rows.append(deepcopy(document))
 
 
@@ -222,7 +233,7 @@ def test_missing_price_fails_closed():
 
 
 # ARTIFACT: test_pos_retail_catalogue_registry.py
-# VERSION: v1.0.2-POS-RETAIL-STANDARD-CATEGORY
+# VERSION: v1.0.3-POS-UNIQUE-INDEX-DOUBLE
 # AUTHORITY BOUNDARY: Synthetic registry contract tests only; real Mongo certification is separate.
 # TENANT POSTURE: Every test binds exact synthetic tenant identifiers.
 # FAIL-CLOSED POSTURE: Corrupt records, cross-tenant reads and stale prices reject.
