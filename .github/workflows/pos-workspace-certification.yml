@@ -1,11 +1,11 @@
 # TITLE: POS Authenticated Workspace and Evidence Certification Workflow
-# VERSION: v1.6.0-POS-RETAIL-TAX-CERTIFICATION
+# VERSION: v1.7.0-POS-RETAIL-TAX-REGISTRY-CERTIFICATION
 # AUTHORITY: CI certification orchestration only; application and financial authority remain in EOS/Kennel.
 # EPITOME: Compile, test and certify POS domain, IAM boundaries, durable evidence and real replica-set persistence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
 # COLLABORATION / OWNERSHIP: POS domain, POS API, tenant IAM and Kennel integration certification.
 # CERTIFICATION / UPDATE DATE: 2026-12-19
-# CHANGELOG: v1.6.0-POS-RETAIL-TAX-CERTIFICATION compiles and certifies explicit jurisdiction/category tax snapshots and integer inclusive/exclusive retail tax arithmetic alongside the tenant-scoped product and price registry.
+# CHANGELOG: v1.7.0-POS-RETAIL-TAX-REGISTRY-CERTIFICATION compiles and certifies append-only tenant/jurisdiction tax snapshots, effective-time resolution and real replica-set rollback.
 # HISTORICAL CHANGELOG: v1.3.0-POS-REDACTED-BROWSER-EVIDENCE-CERTIFICATION adds strict POS request-interceptor regression tests and captures only synthetic browser screenshots/JUnit; bearer-bearing Playwright traces and HTML reports are excluded from uploaded artifacts.
 # HISTORICAL CHANGELOG: v1.2.0-POS-STRICT-TRANSPORT-AND-CASHIER-BROWSER-CERTIFICATION adds strict POS request-interceptor regression tests and runs the full Chromium cashier journey using canonical disposable EOS identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.
 # HISTORICAL CHANGELOG: v1.1.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERTIFICATION adds a full Chromium journey using the canonical disposable EOS cashier identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.
@@ -107,6 +107,7 @@ jobs:
             tools/eos/saas/domain/pos_financial_execution_authorization.py \
             tools/eos/saas/billing/pos_commercial_registry.py \
             tools/eos/saas/billing/pos_retail_catalogue_registry.py \
+            tools/eos/saas/billing/pos_retail_tax_registry.py \
             tools/eos/saas/billing/pos_commercial_evidence_registry.py \
             tools/eos/saas/billing/pos_commercial_capacity_registry.py \
             tools/eos/saas/billing/pos_location_assignment_registry.py \
@@ -136,6 +137,7 @@ jobs:
             tests/unit/test_pos_commercial.py \
             tests/unit/test_pos_retail_catalogue_domain.py \
             tests/unit/test_pos_retail_tax_domain.py \
+            tests/unit/test_pos_retail_tax_registry.py \
             tests/unit/test_pos_retail_catalogue_registry.py \
             tests/unit/test_pos_commercial_orchestration.py \
             tests/unit/test_pos_commercial_registry.py \
@@ -154,6 +156,7 @@ jobs:
             tests/unit/test_pos_financial_movement_execution.py \
             tests/integration/test_pos_commercial_real_mongo.py \
             tests/integration/test_pos_retail_catalogue_real_mongo.py \
+            tests/integration/test_pos_retail_tax_real_mongo.py \
             tests/integration/test_pos_workspace_http_real_mongo.py \
             tests/integration/test_pos_location_assignment_real_mongo.py \
             tests/integration/test_pos_commercial_evidence_real_mongo.py \
@@ -183,7 +186,7 @@ jobs:
         if: always()
         run: docker rm -f pos-workspace-cert-mongo 2>/dev/null || true
 # ARTIFACT: pos-workspace-certification.yml
-# VERSION: v1.6.0-POS-RETAIL-TAX-CERTIFICATION
+# VERSION: v1.7.0-POS-RETAIL-TAX-REGISTRY-CERTIFICATION
 # AUTHORITY BOUNDARY: CI compilation, disposable fixture and browser test execution only.
 # TENANT POSTURE: Isolated synthetic tenant fixtures only; no real tenant records.
 # FAIL-CLOSED POSTURE: Missing dependencies, test failures or unavailable replica set do not certify.
