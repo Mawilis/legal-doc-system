@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.1.0-POS-RETURN-REFUND-INTENT-BROWSER-CERT
+ * VERSION: v1.2.0-POS-CASHIER-SHIFT-FULL-JOURNEY-BROWSER-CERT
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.1.0-POS-RETURN-REFUND-INTENT-BROWSER-CERT exercises bounded return and refund intent creation and persisted readback without invoking financial execution.\n * HISTORICAL CHANGELOG: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION disables trace capture for the synthetic bearer-bearing browser context; screenshot evidence remains available without persisting Authorization headers.
+ * CHANGELOG: v1.2.0-POS-CASHIER-SHIFT-FULL-JOURNEY-BROWSER-CERT exercises open shift, sale, cash tender, evidence attachment, expected drawer, closeout and immutable historical readback using the authenticated synthetic cashier. v1.1.0-POS-RETURN-REFUND-INTENT-BROWSER-CERT exercises bounded return and refund intent creation and persisted readback without invoking financial execution.\n * HISTORICAL CHANGELOG: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION disables trace capture for the synthetic bearer-bearing browser context; screenshot evidence remains available without persisting Authorization headers.
  * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable tenant and principal only; access token is loaded in browser memory and never logged or persisted to repository.
@@ -31,7 +31,7 @@ if (!actor?.access_token || !actor?.principal_id || !state.tenant_id) {
 const baseURL = process.env.BROWSER_CERT_BASE_URL || 'http://127.0.0.1:5174';
 const expectedLocation = 'browser-cert-store-01';
 
-test('authenticated synthetic cashier records a sale, cash evidence, return intent and refund intent', async ({ browser }, testInfo) => {
+test('authenticated synthetic cashier completes sale, cash-up and immutable shift closeout', async ({ browser }, testInfo) => {
   const context = await browser.newContext({
     baseURL,
     viewport: { width: 1440, height: 1000 },
@@ -75,6 +75,23 @@ test('authenticated synthetic cashier records a sale, cash evidence, return inte
     await expect(page.getByRole('combobox', { name: 'Assigned location' })).toHaveValue(expectedLocation);
 
     const suffix = testInfo.workerIndex + '-' + Date.now();
+    const shiftId = 'POS-SHIFT-BROWSER-' + suffix;
+    await page.getByLabel('New shift reference').fill(shiftId);
+    await page.getByLabel('Opening float (minor units)').fill('50000');
+    const openShiftPromise = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/shifts`
+      && response.request().method() === 'POST'
+    ));
+    await page.getByRole('button', { name: 'Open cashier shift', exact: true }).click();
+    const openedResponse = await openShiftPromise;
+    expect(openedResponse.status()).toBe(201);
+    const openedShift = await openedResponse.json();
+    expect(openedShift.shift_id).toBe(shiftId);
+    expect(openedShift.status).toBe('OPEN');
+    expect(openedShift.cashier_principal_id).toBe(actor.principal_id);
+    expect(openedShift.expected_drawer_balance_minor).toBe(50000);
+    await expect(page.getByText('Expected drawer balance:')).toBeVisible();
+
     const saleId = 'POS-BROWSER-' + suffix;
     await page.getByLabel('Sale reference').first().fill(saleId);
     await page.getByLabel('Product ID').fill('synthetic-product-bread-001');
@@ -126,6 +143,47 @@ test('authenticated synthetic cashier records a sale, cash evidence, return inte
     expect(cashEvidence.evidence_type).toBe('CASH_TENDER');
     expect(cashEvidence.evidence.amount_due_minor).toBe(2500);
     expect(cashEvidence.evidence.cash_received_minor).toBe(2500);
+
+    const attachPromise = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/shifts/${shiftId}/cash-evidence`
+      && response.request().method() === 'POST'
+    ));
+    await page.getByRole('button', { name: 'Attach verified cash to active shift', exact: true }).click();
+    const attachResponse = await attachPromise;
+    expect(attachResponse.status()).toBe(200);
+    const shiftAfterCash = await attachResponse.json();
+    expect(shiftAfterCash.expected_drawer_balance_minor).toBe(52500);
+    expect(shiftAfterCash.cash_entries).toHaveLength(1);
+    await expect(page.getByText(/Expected drawer balance:/)).toBeVisible();
+
+    await page.getByLabel('Closing counted cash (minor units)').fill('52400');
+    const closePromise = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/shifts/${shiftId}/close`
+      && response.request().method() === 'POST'
+    ));
+    await page.getByRole('button', { name: 'Close shift & record cash-up', exact: true }).click();
+    const closeResponse = await closePromise;
+    expect(closeResponse.status()).toBe(200);
+    const closedShift = await closeResponse.json();
+    expect(closedShift.status).toBe('CLOSED');
+    expect(closedShift.expected_drawer_balance_minor).toBe(52500);
+    expect(closedShift.closing_counted_cash_minor).toBe(52400);
+    expect(closedShift.closing_variance_minor).toBe(-100);
+    expect(closedShift.cash_up_fingerprint).toBeTruthy();
+
+    const shiftReadbackPromise = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/shifts/${shiftId}`
+      && response.request().method() === 'GET'
+    ));
+    await page.getByLabel('Retrieve shift by reference').fill(shiftId);
+    await page.getByRole('button', { name: 'Retrieve shift & closeout', exact: true }).click();
+    const shiftReadbackResponse = await shiftReadbackPromise;
+    expect(shiftReadbackResponse.status()).toBe(200);
+    const historicalShift = await shiftReadbackResponse.json();
+    expect(historicalShift).toEqual(closedShift);
+    await expect(page.getByText('Closed shift — read-only closeout')).toBeVisible();
+    await expect(page.getByText(/Variance:/)).toContainText('short');
+    await expect(page.getByText(/Recorded drawer reconciliation only/)).toBeVisible();
 
     await page.getByLabel('SKU').nth(1).fill('SYN-BREAD-001');
     await page.getByLabel('Quantity').nth(1).fill('1');
@@ -194,10 +252,10 @@ test('authenticated synthetic cashier records a sale, cash evidence, return inte
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.1.0-POS-RETURN-REFUND-INTENT-BROWSER-CERT
+ * VERSION: v1.2.0-POS-CASHIER-SHIFT-FULL-JOURNEY-BROWSER-CERT
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
- * FAIL-CLOSED POSTURE: Bootstrap, location, create, cash and persisted readback must all succeed.
+ * FAIL-CLOSED POSTURE: Bootstrap, location, shift open, sale, cash evidence, drawer arithmetic, close, replay-safe readback and persisted closeout must all succeed.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no electronic execution or settlement.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
