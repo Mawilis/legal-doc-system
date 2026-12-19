@@ -1,13 +1,13 @@
 """Real-replica-set HTTP-to-POS persistence certificate.
 
 TITLE: POS Workspace HTTP Real Mongo Certificate
-VERSION: v1.5.0-STRICT-SHIFT-REQUEST-REAL-MONGO
+VERSION: v1.5.1-SERVER-TIME-OPEN-REPLAY-REAL-MONGO
 AUTHORITY: Test-only transport/persistence certificate after injected authenticated context.
 EPITOME: Prove HTTP sale create, exact replay, divergent replay, location denial and persisted readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_workspace_http_real_mongo.py
 COLLABORATION / OWNERSHIP: POS API and Mongo transaction certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.5.0-STRICT-SHIFT-REQUEST-REAL-MONGO proves browser-supplied currency/opened_at/closed_at cannot override the active location profile or server audit clock. v1.4.0-SERVER-OWNED-SHIFT-OPEN-REAL-MONGO proves open shift, sale, cash evidence, shift attachment, expected drawer, close, replay and immutable readback in one disposable replica-set transaction path.
+CHANGELOG: v1.5.1-SERVER-TIME-OPEN-REPLAY-REAL-MONGO proves exact open replay remains stable when server-generated timestamps differ between attempts. v1.5.0-STRICT-SHIFT-REQUEST-REAL-MONGO proves shift HTTP schemas reject client-supplied currency and audit timestamps.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identifiers only; no external provider or real shop.
 TENANT BOUNDARY: Random per-test tenant; current POS entitlement and location assignment are durable and exact.
@@ -350,6 +350,13 @@ def test_real_http_cashier_shift_sale_cash_up_and_immutable_readback(runtime: An
     assert opened.json()["currency"] == "ZAR"
     assert opened.json()["opened_at"]
     assert opened.json()["expected_drawer_balance_minor"] == 50000
+    open_replay = client.post(
+        f"/api/pos/locations/{location}/shifts",
+        headers={**headers, "Idempotency-Key": "shift-open-vertical-001"},
+        json={"shift_id": shift_id, "opening_float_minor": 50000},
+    )
+    assert open_replay.status_code == 201
+    assert open_replay.json() == opened.json()
 
     rejected_open = client.post(
         f"/api/pos/locations/{location}/shifts",
@@ -443,7 +450,7 @@ def test_real_http_cashier_shift_sale_cash_up_and_immutable_readback(runtime: An
 
 
 # ARTIFACT: test_pos_workspace_http_real_mongo.py
-# VERSION: v1.5.0-STRICT-SHIFT-REQUEST-REAL-MONGO
+# VERSION: v1.5.1-SERVER-TIME-OPEN-REPLAY-REAL-MONGO
 # AUTHORITY BOUNDARY: Synthetic HTTP-to-real-replica-set proof after injected authenticated IAM context.
 # TENANT POSTURE: Random disposable tenant, cashier, POS entitlement and assigned shop.
 # FAIL-CLOSED POSTURE: Exact close replay is stable; divergent replay rejects; closed readback is immutable.
