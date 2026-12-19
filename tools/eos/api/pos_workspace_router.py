@@ -95,7 +95,7 @@ from tools.eos.saas.billing.pos_workspace_service import (
     POSWorkspaceService, POSWorkspaceServiceError,
 )
 from tools.eos.saas.billing.pos_cashier_shift_registry import (
-    POSCashierShiftRegistry, POSCashierShiftRegistryError,
+    POSCashierShiftRegistry,
 )
 from tools.eos.saas.billing.pos_cashier_shift_service import (
     POSCashierShiftService, POSCashierShiftServiceError,
