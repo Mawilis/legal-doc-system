@@ -316,7 +316,7 @@ export default function POSWorkspace() {
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.6.1-NORMALIZED-GS1-BARCODE-INPUT
+ * VERSION: v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
