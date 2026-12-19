@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Authorization Composition.
-VERSION: v1.74.0-POS-CASHIER-SHIFT-BINDINGS
+VERSION: v1.0.0-POS-PROCUREMENT-BINDINGS
 AUTHORITY: Read-only composition of current principal, membership, role and permission truth.
 EPITOME: Produces deterministic fail-closed tenant authorization decisions,
 including the own-tenant WILSY AI usage-capacity and billing-intelligence
@@ -16,7 +16,7 @@ binding, exact WILSY platform-employer tenant restriction, and governed platform
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/tenant_authorization.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-17
-CHANGELOG: v1.74.0-POS-CASHIER-SHIFT-BINDINGS restores dedicated exact-tenant screening identity custody.
+CHANGELOG: v1.0.0-POS-PROCUREMENT-BINDINGS binds POS inventory read and procurement create/approve/goods-receipt operations to exact tenant permissions.
 CHANGELOG: v1.74.0-POS-CASHIER-SHIFT-BINDINGS 2026-12-19: Binds the three cashier shift operations to their exact tenant permissions without creating possession or changing financial authority.
 HISTORICAL CHANGELOG: v1.73.0-P0-MODULE-ASSIGNMENT-OPERATION-BINDINGS adds the exact crm_work_item_reassign -> crm:work_item:reassign operation-permission binding, ensuring IAM separately composes ACTIVE tenant, eligible business role and assigned static privilege before permitting a source handoff.
 HISTORICAL CHANGELOG: v1.71.0-HR19-INDEPENDENT-INTERVIEW-SELECTION binds separately authorized own-tenant and canonical-employer independent interview selection, without inheriting offer approval or candidate transition.\nHISTORICAL CHANGELOG: v1.70.0-HR18-INDEPENDENT-OFFER-EXCEPTION-BINDINGS maps separately assignable withdraw, expire and rescind operations without granting any current role; current tenant, membership, entitlement and platform-employer fences remain mandatory.
@@ -589,6 +589,10 @@ _BINDINGS = MappingProxyType({
     "pos_shift_open": "pos:shift:open",
     "pos_shift_read": "pos:shift:read",
     "pos_shift_close": "pos:shift:close",
+    "pos_inventory_read": "pos:inventory:read",
+    "pos_procurement_order_create": "pos:procurement:purchase_order:create",
+    "pos_procurement_order_approve": "pos:procurement:purchase_order:approve",
+    "pos_goods_receipt_post": "pos:procurement:goods_receipt:post",
     "pos_movement_authorize": "pos:payment:authorize",
 })
 
