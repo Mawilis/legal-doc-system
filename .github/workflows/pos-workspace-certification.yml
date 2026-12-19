@@ -5,7 +5,7 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
 # COLLABORATION / OWNERSHIP: POS domain, POS API, tenant IAM and Kennel integration certification.
 # CERTIFICATION / UPDATE DATE: 2026-12-19
-# CHANGELOG: v1.8.0-POS-RETAIL-SALE-LINE-CERTIFICATION compiles and certifies deterministic sale-line composition from matching tenant product, effective price and jurisdiction tax snapshots.
+# CHANGELOG: v1.6.0-POS-INVENTORY-LEDGER-CERTIFICATION compiles and certifies the append-only tenant/location POS inventory movement ledger, replay protection and atomic non-negative on-hand projection on disposable Mongo replica set.
 # HISTORICAL CHANGELOG: v1.3.0-POS-REDACTED-BROWSER-EVIDENCE-CERTIFICATION adds strict POS request-interceptor regression tests and captures only synthetic browser screenshots/JUnit; bearer-bearing Playwright traces and HTML reports are excluded from uploaded artifacts.
 # HISTORICAL CHANGELOG: v1.2.0-POS-STRICT-TRANSPORT-AND-CASHIER-BROWSER-CERTIFICATION adds strict POS request-interceptor regression tests and runs the full Chromium cashier journey using canonical disposable EOS identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.
 # HISTORICAL CHANGELOG: v1.1.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERTIFICATION adds a full Chromium journey using the canonical disposable EOS cashier identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.
@@ -102,12 +102,14 @@ jobs:
           python -m py_compile \
             tools/eos/saas/domain/pos_commercial.py \
             tools/eos/saas/domain/pos_retail_catalogue.py \
+            tools/eos/saas/domain/pos_inventory_movement.py \
             tools/eos/saas/domain/pos_retail_tax.py \
             tools/eos/saas/domain/pos_retail_sale_line.py \
             tools/eos/saas/domain/pos_location_assignment.py \
             tools/eos/saas/domain/pos_financial_execution_authorization.py \
             tools/eos/saas/billing/pos_commercial_registry.py \
             tools/eos/saas/billing/pos_retail_catalogue_registry.py \
+            tools/eos/saas/billing/pos_inventory_movement_registry.py \
             tools/eos/saas/billing/pos_retail_tax_registry.py \
             tools/eos/saas/billing/pos_commercial_evidence_registry.py \
             tools/eos/saas/billing/pos_commercial_capacity_registry.py \
@@ -141,6 +143,8 @@ jobs:
             tests/unit/test_pos_retail_sale_line.py \
             tests/unit/test_pos_retail_tax_registry.py \
             tests/unit/test_pos_retail_catalogue_registry.py \
+            tests/unit/test_pos_inventory_movement_domain.py \
+            tests/unit/test_pos_inventory_movement_registry.py \
             tests/unit/test_pos_commercial_orchestration.py \
             tests/unit/test_pos_commercial_registry.py \
             tests/unit/test_pos_location_assignment.py \
@@ -158,6 +162,7 @@ jobs:
             tests/unit/test_pos_financial_movement_execution.py \
             tests/integration/test_pos_commercial_real_mongo.py \
             tests/integration/test_pos_retail_catalogue_real_mongo.py \
+            tests/integration/test_pos_inventory_movement_real_mongo.py \
             tests/integration/test_pos_retail_tax_real_mongo.py \
             tests/integration/test_pos_workspace_http_real_mongo.py \
             tests/integration/test_pos_location_assignment_real_mongo.py \
