@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.10.0-POS-CLOSE-REPLAY-TENANT-SCOPE
+ * VERSION: v1.11.0-POS-RETURN-FIELD-LOCATORS
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.10.0-POS-CLOSE-REPLAY-TENANT-SCOPE preserves the authenticated tenant selector when replaying the close command outside the UI request interceptor and asserts that the replay remains scoped to the fixture tenant.  proves over-tender change is excluded from net drawer movement: R3000 received, R500 change returned, R2500 added to expected drawer. v1.8.0-GS1-BARCODE-SNAPSHOT-PROVENANCE proves barcode provenance.
+ * CHANGELOG: v1.11.0-POS-RETURN-FIELD-LOCATORS uses the current single return SKU and distinct Return quantity labels in the authenticated browser flow; preserves the authenticated tenant selector when replaying the close command outside the UI request interceptor and asserts that the replay remains scoped to the fixture tenant.  proves over-tender change is excluded from net drawer movement: R3000 received, R500 change returned, R2500 added to expected drawer. v1.8.0-GS1-BARCODE-SNAPSHOT-PROVENANCE proves barcode provenance.
  * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable tenant and principal only; access token is loaded in browser memory and never logged or persisted to repository.
@@ -218,8 +218,8 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     await expect(page.getByText(/Variance:/)).toContainText('short');
     await expect(page.getByText(/Recorded drawer reconciliation only/)).toBeVisible();
 
-    await page.getByLabel('SKU').nth(1).fill('SYN-BREAD-001');
-    await page.getByLabel('Quantity').nth(1).fill('1');
+    await page.getByLabel('SKU').fill('SYN-BREAD-001');
+    await page.getByLabel('Return quantity').fill('1');
     await page.getByLabel('Reason').fill('Synthetic demonstration return');
     const returnPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/sales/${saleId}/returns`
@@ -285,7 +285,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.10.0-POS-CLOSE-REPLAY-TENANT-SCOPE
+ * VERSION: v1.11.0-POS-RETURN-FIELD-LOCATORS
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, shift open, sale, cash evidence, drawer arithmetic, close, replay-safe readback and persisted closeout must all succeed.
