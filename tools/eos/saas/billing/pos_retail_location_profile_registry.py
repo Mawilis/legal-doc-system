@@ -1,13 +1,13 @@
 """Tenant-fenced persistence for versioned POS retail location profiles.
 
 TITLE: WILSY OS POS Retail Location Profile Registry
-VERSION: v1.0.1-POS-RETAIL-LOCATION-PROFILE-REGISTRY
+VERSION: v1.0.2-POS-LOCATION-PROFILE-PREINSERT-REPLAY
 AUTHORITY: WILSY OS Core Governance; retail location operating configuration persistence.
 EPITOME: Append-only, fingerprinted effective-dated currency, timezone, jurisdiction and price-book profiles.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_location_profile_registry.py
 COLLABORATION / OWNERSHIP: EOS owns location admission; this registry owns profile persistence; catalogue and tax registries own price/tax facts.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.1-POS-RETAIL-LOCATION-PROFILE-REGISTRY requires an active Mongo transaction for every profile read and write. v1.0.0-POS-RETAIL-LOCATION-PROFILE-REGISTRY adds tenant/location scoped profile snapshots, exact replay and effective-time resolution.
+CHANGELOG: v1.0.2-POS-LOCATION-PROFILE-PREINSERT-REPLAY checks both tenant/location/revision and tenant/location/effective-from unique keys inside the caller's active transaction before insert; exact replay returns persisted state, divergence rejects without aborting the transaction, and a concurrent unique-key race returns a retry-required error instead of reading in an aborted transaction.  requires an active Mongo transaction for every profile read and write. v1.0.0-POS-RETAIL-LOCATION-PROFILE-REGISTRY adds tenant/location scoped profile snapshots, exact replay and effective-time resolution.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Operating configuration only; no personal data or provider credentials.
 TENANT BOUNDARY: Every query binds tenant_id and location_id.
@@ -107,12 +107,44 @@ class POSRetailLocationProfileRegistry:
     def append(
         profile: POSRetailLocationProfile, collection: Any, *, session: Any,
     ) -> POSRetailLocationProfile:
-        """Append one immutable profile; exact revision replay is stable."""
+        """Append immutably after checking both unique replay keys in the active transaction."""
         POSRetailLocationProfileRegistry._require_session(session)
         if not isinstance(profile, POSRetailLocationProfile):
             raise POSRetailLocationProfileRegistryError(
                 "POS_RETAIL_LOCATION_PROFILE_INVALID"
             )
+        revision_selector = {
+            "tenant_id": profile.tenant_id,
+            "location_id": profile.location_id,
+            "revision": profile.revision,
+        }
+        effective_selector = {
+            "tenant_id": profile.tenant_id,
+            "location_id": profile.location_id,
+            "effective_from": profile.effective_from,
+        }
+        existing_documents = [
+            document
+            for document in (
+                collection.find_one(revision_selector, session=session),
+                collection.find_one(effective_selector, session=session),
+            )
+            if document is not None
+        ]
+        if existing_documents:
+            persisted_profiles = [
+                POSRetailLocationProfileRegistry._from_document(document)
+                for document in existing_documents
+            ]
+            if all(
+                persisted.to_dict() == profile.to_dict()
+                for persisted in persisted_profiles
+            ):
+                return persisted_profiles[0]
+            raise POSRetailLocationProfileRegistryError(
+                "POS_RETAIL_LOCATION_PROFILE_REPLAY_CONFLICT"
+            )
+
         payload = profile.to_dict()
         payload["fingerprint"] = POSRetailLocationProfileRegistry._fingerprint(
             profile.to_dict()
@@ -120,20 +152,11 @@ class POSRetailLocationProfileRegistry:
         try:
             collection.insert_one(payload, session=session)
         except DuplicateKeyError as error:
-            existing = collection.find_one(
-                {
-                    "tenant_id": profile.tenant_id,
-                    "location_id": profile.location_id,
-                    "revision": profile.revision,
-                },
-                session=session,
-            )
-            if existing is not None:
-                persisted = POSRetailLocationProfileRegistry._from_document(existing)
-                if persisted.to_dict() == profile.to_dict():
-                    return persisted
+            # MongoDB aborts the transaction on duplicate-key writes. Do not query
+            # through the now-aborted caller session; the caller must retry the
+            # whole transaction from fresh state before reconciling the winner.
             raise POSRetailLocationProfileRegistryError(
-                "POS_RETAIL_LOCATION_PROFILE_REPLAY_CONFLICT"
+                "POS_RETAIL_LOCATION_PROFILE_CONCURRENT_WRITE_REQUIRES_RETRY"
             ) from error
         return profile
 
@@ -168,7 +191,7 @@ class POSRetailLocationProfileRegistry:
 
 
 # ARTIFACT: pos_retail_location_profile_registry.py
-# VERSION: v1.0.1-POS-RETAIL-LOCATION-PROFILE-REGISTRY
+# VERSION: v1.0.2-POS-LOCATION-PROFILE-PREINSERT-REPLAY
 # AUTHORITY BOUNDARY: Tenant-fenced immutable location profile persistence only.
 # TENANT POSTURE: Every query binds exact tenant and location; no global fallback.
 # FAIL-CLOSED POSTURE: Missing, corrupt, future or expired operating profile rejects.
