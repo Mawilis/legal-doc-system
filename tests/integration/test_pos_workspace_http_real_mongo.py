@@ -265,7 +265,7 @@ def test_real_http_cashier_shift_sale_cash_up_and_immutable_readback(runtime: An
     sale = client.post(
         sale_path,
         headers={**headers, "Idempotency-Key": "sale-shift-vertical-001"},
-        json=_sale_payload(),
+        json={**_sale_payload(), "sale_id": sale_id},
     )
     assert sale.status_code == 201, sale.text
     assert sale.json()["total_minor"] == 2500
