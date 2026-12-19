@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.1.0-POS-SEMANTIC-STATUS-CERT
+ * VERSION: v1.1.1-POS-SEMANTIC-STATUS-CERT
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.1.0-POS-SEMANTIC-STATUS-CERT adds attention, success and failure status tests for status-text-first cashier UX.
+ * CHANGELOG: v1.1.1-POS-SEMANTIC-STATUS-CERT waits for the resolved no-assignment state before asserting its attention semantics.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -61,8 +61,9 @@ describe('source-backed semantic status', () => {
   it('shows missing location assignment as attention text, not a routine alert banner', async () => {
     api.get.mockResolvedValueOnce({ data: { locations: [] } });
     render(<POSWorkspace />);
-    const status = await screen.findByRole('status');
-    expect(status.getAttribute('data-semantic-status')).toBe('attention');
+    const statusText = await screen.findByText(/No active POS location assignment/);
+    const status = statusText.closest('[role="status"]');
+    expect(status?.getAttribute('data-semantic-status')).toBe('attention');
     expect(status.textContent).toContain('ask your tenant owner to assign a location');
     expect(status.querySelector('strong')?.textContent).toBe('Action needed');
     expect(screen.queryByRole('alert')).toBeNull();
