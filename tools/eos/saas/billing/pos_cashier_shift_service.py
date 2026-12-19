@@ -7,7 +7,7 @@ EPITOME: Composes active POS entitlement, exact location assignment, persisted c
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_cashier_shift_service.py
 COLLABORATION / OWNERSHIP: POSWorkspaceService owns shared tenant/entitlement/location admission; POSCashierShiftRegistry owns durable shift persistence; HTTP router owns exact IAM command permissions.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.1.1-CASHIER-SHIFT-SERVICE introduces self-owned cashier shift open/read/cash-evidence attachment/close operations.
+CHANGELOG: v1.1.1-CASHIER-SHIFT-SERVICE derives shift currency from the effective tenant/location profile and generates opened_at/closed_at server-side; browser-supplied currency and timestamps are ignored. v1.0.0-CASHIER-SHIFT-SERVICE introduces self-owned cashier shift open/read/cash-evidence attachment/close operations.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No browser-supplied tenant or principal identity; source cash evidence is re-read and fingerprint-verified before attachment.
 TENANT BOUNDARY: Every command is admitted against authenticated tenant, principal and active location assignment; evidence and shift reads bind tenant/location.
