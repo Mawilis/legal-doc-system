@@ -1,14 +1,14 @@
 """Authenticated tenant POS HTTP authority.
 
 TITLE: WILSY OS POS Workspace HTTP Router
-VERSION: v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY
+VERSION: v1.2.0-CASHIER-SHIFT-ROUTES
 AUTHORITY: Python EOS POS IAM, product entitlement and location assignments.
 EPITOME: Source-backed, location-scoped POS commands and read-only intelligence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pos_workspace_router.py
 COLLABORATION / OWNERSHIP: Existing POS domain/service and tenant IAM own authority; this router owns transport only.
 AUTHORITY BOUNDARY: No identity, location or financial settlement authority is inferred from caller input.
 CERTIFICATION / UPDATE DATE: 2026-11-22
-CHANGELOG: v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
+CHANGELOG: v1.2.0-CASHIER-SHIFT-ROUTES adds exact IAM-bound cashier shift open/read/cash-evidence/close routes and startup shift indexes. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
            sale-count GET through the same _READ permission, _service._admit
            entitlement and live-location verification used for sale detail.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -94,6 +94,12 @@ from tools.eos.saas.billing.pos_location_assignment_registry import (
 from tools.eos.saas.billing.pos_workspace_service import (
     POSWorkspaceService, POSWorkspaceServiceError,
 )
+from tools.eos.saas.billing.pos_cashier_shift_registry import (
+    POSCashierShiftRegistry, POSCashierShiftRegistryError,
+)
+from tools.eos.saas.billing.pos_cashier_shift_service import (
+    POSCashierShiftService, POSCashierShiftServiceError,
+)
 from tools.eos.saas.entitlement.tenant_product_entitlement_registry import (
     CURRENT_COLLECTION as ENTITLEMENT_CURRENT,
     HISTORY_COLLECTION as ENTITLEMENT_HISTORY,
@@ -165,6 +171,26 @@ class POSRefundRequest(BaseModel):
     refund_intent_id: str = Field(min_length=1, max_length=160)
 
 
+class POSShiftOpenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    shift_id: str = Field(min_length=1, max_length=160)
+    currency: str = Field(min_length=3, max_length=3)
+    opened_at: str = Field(min_length=1, max_length=64)
+    opening_float_minor: int = Field(ge=0)
+
+
+class POSShiftCashEvidenceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sale_id: str = Field(min_length=1, max_length=160)
+    evidence_id: str = Field(min_length=1, max_length=160)
+
+
+class POSShiftCloseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    closed_at: str = Field(min_length=1, max_length=64)
+    closing_counted_cash_minor: int = Field(ge=0)
+
+
 _ASSIGN = RequireTenantAuthorization("pos:location_assignment:manage", "pos_location_assignment_manage")
 _READ = RequireTenantAuthorization("pos:sale:read", "pos_sale_read")
 _CREATE = RequireTenantAuthorization("pos:sale:create", "pos_sale_create")
@@ -173,6 +199,9 @@ _CASH = RequireTenantAuthorization("pos:cash:record", "pos_cash_record")
 _RETURN = RequireTenantAuthorization("pos:return:create", "pos_return_create")
 _REFUND = RequireTenantAuthorization("pos:refund:create", "pos_refund_create")
 _EXECUTE = RequireTenantAuthorization("pos:payment:authorize", "pos_movement_authorize")
+_SHIFT_OPEN = RequireTenantAuthorization("pos:shift:open", "pos_shift_open")
+_SHIFT_READ = RequireTenantAuthorization("pos:shift:read", "pos_shift_read")
+_SHIFT_CLOSE = RequireTenantAuthorization("pos:shift:close", "pos_shift_close")
 
 
 def _collection(database: Any, name: str):
@@ -189,6 +218,7 @@ def _prepare(database: Any, *, provision_indexes: bool = False) -> dict[str, Any
     capacity = _collection(database, CAPACITY_COLLECTION)
     execution_authorizations = _collection(database, "pos_financial_execution_authorizations")
     movement_truths = _collection(database, "financial_movement_execution_truths")
+    shifts = _collection(database, "pos_cashier_shifts")
     location_history = _collection(database, LOCATION_HISTORY)
     location_current = _collection(database, LOCATION_CURRENT)
     if provision_indexes:
@@ -198,6 +228,7 @@ def _prepare(database: Any, *, provision_indexes: bool = False) -> dict[str, Any
         POSFinancialExecutionAuthorizationRegistry.ensure_indexes(execution_authorizations)
         FinancialMovementExecutionRegistry.ensure_indexes(movement_truths)
         POSLocationAssignmentRegistry.ensure_indexes(location_history, location_current)
+        POSCashierShiftRegistry.ensure_indexes(shifts)
         TenantAuthorizationDecisionEvidenceRegistry(
             _collection(database, AUTHORIZATION_EVIDENCE_COLLECTION),
             principal_repository=get_principal_authority_repository(),
@@ -209,6 +240,7 @@ def _prepare(database: Any, *, provision_indexes: bool = False) -> dict[str, Any
         "sales": sales, "evidence": evidence, "capacity": capacity,
         "location_history": location_history, "location_current": location_current,
         "execution_authorizations": execution_authorizations, "movement_truths": movement_truths,
+        "shifts": shifts,
         "authorization_evidence": _collection(database, AUTHORIZATION_EVIDENCE_COLLECTION),
         "entitlement_history": _collection(database, ENTITLEMENT_HISTORY),
         "entitlement_current": _collection(database, ENTITLEMENT_CURRENT),
@@ -216,7 +248,8 @@ def _prepare(database: Any, *, provision_indexes: bool = False) -> dict[str, Any
 
 
 def _service(collections: dict[str, Any]) -> POSWorkspaceService:
-    return POSWorkspaceService(
+    return POSCashierShiftService(
+        shifts_collection=collections["shifts"],
         sales_collection=collections["sales"],
         evidence_collection=collections["evidence"],
         capacity_collection=collections["capacity"],
@@ -239,8 +272,11 @@ def _transaction(callback):
                 write_concern=WriteConcern("majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
-    except POSWorkspaceServiceError as error:
+    except (POSWorkspaceServiceError, POSCashierShiftServiceError) as error:
         code = error.code
+        if code.startswith("POS_SHIFT_"):
+            status_code = 403 if code in {"POS_SHIFT_NOT_FOUND", "POS_SHIFT_NOT_OPEN", "POS_SHIFT_CASHIER_MISMATCH"} else 404 if code.endswith("NOT_FOUND") else 409 if any(token in code for token in ("CONFLICT", "REPLAY", "ALREADY", "CONCURRENT", "MISMATCH")) else 422 if code.endswith("INVALID") else 503
+            raise HTTPException(status_code=status_code, detail=code) from error
         status_code = 422 if code == "POS_CASH_TENDER_INVALID" else 403 if code in {"POS_PRODUCT_NOT_ENTITLED", "POS_LOCATION_ACCESS_DENIED"} else 404 if code == "POS_SALE_NOT_FOUND_OR_CORRUPT" else 409 if "CONFLICT" in code or "REPLAY" in code else 503
         raise HTTPException(status_code=status_code, detail=code) from error
     except (POSLocationAssignmentConflict, POSCommercialEvidenceConflict, POSCommercialCapacityConflict, POSCommercialCapacityExceeded) as error:
@@ -395,6 +431,62 @@ async def create_sale(
             idempotency_key=idempotency_key, session=session,
         ).to_dict()
     return _transaction(command)
+
+
+@router.post("/locations/{location_id}/shifts", status_code=status.HTTP_201_CREATED)
+async def open_cashier_shift(
+    location_id: str,
+    body: POSShiftOpenRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_SHIFT_OPEN),
+):
+    """Open a cash drawer shift for the authenticated cashier at this location."""
+    return _transaction(lambda collections, session: _service(collections).open_shift(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, shift_id=body.shift_id, currency=body.currency,
+        opened_at=body.opened_at, opening_float_minor=body.opening_float_minor,
+        idempotency_key=idempotency_key, session=session,
+    ))
+
+
+@router.get("/locations/{location_id}/shifts/{shift_id}")
+async def read_cashier_shift(
+    location_id: str, shift_id: str,
+    context: TenantAuthorizationContext = Depends(_SHIFT_READ),
+):
+    """Read only the authenticated cashier's own shift."""
+    return _transaction(lambda collections, session: _service(collections).read_shift(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, shift_id=shift_id, session=session,
+    ))
+
+
+@router.post("/locations/{location_id}/shifts/{shift_id}/cash-evidence")
+async def attach_cashier_shift_evidence(
+    location_id: str, shift_id: str, body: POSShiftCashEvidenceRequest,
+    context: TenantAuthorizationContext = Depends(_CASH),
+):
+    """Attach verified cash tender evidence under the existing cash-record permission."""
+    return _transaction(lambda collections, session: _service(collections).attach_cash_tender(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, shift_id=shift_id, sale_id=body.sale_id,
+        evidence_id=body.evidence_id, session=session,
+    ))
+
+
+@router.post("/locations/{location_id}/shifts/{shift_id}/close")
+async def close_cashier_shift(
+    location_id: str, shift_id: str, body: POSShiftCloseRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_SHIFT_CLOSE),
+):
+    """Close the authenticated cashier's own shift and record drawer variance."""
+    return _transaction(lambda collections, session: _service(collections).close_shift(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, shift_id=shift_id, closed_at=body.closed_at,
+        closing_counted_cash_minor=body.closing_counted_cash_minor,
+        idempotency_key=idempotency_key, session=session,
+    ))
 
 
 @router.get("/locations/{location_id}/commercial-summary")
@@ -622,7 +714,7 @@ def ensure_pos_workspace_indexes(database: Any) -> None:
 __all__ = ["router", "require_pos_workspace_indexes_ready", "ensure_pos_workspace_indexes"]
 
 # ARTIFACT: tools/eos/api/pos_workspace_router.py
-# VERSION: v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY
+# VERSION: v1.2.0-CASHIER-SHIFT-ROUTES
 # AUTHORITY BOUNDARY: Tenant IAM, POS entitlement and active location assignment remain sovereign.
 # TENANT POSTURE: Exact authenticated tenant and principal; location selector is untrusted.
 # FAIL-CLOSED POSTURE: Invalid, unavailable, unauthorized or divergent sale evidence refuses.
