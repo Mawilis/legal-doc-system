@@ -1,13 +1,13 @@
 """Authenticated retail sale creation from canonical product, price and tax snapshots.
 
 TITLE: WILSY OS POS Retail Sale Service
-VERSION: v1.0.3-POS-RETAIL-SALE-SERVICE
+VERSION: v1.2.0-POS-RETAIL-BARCODE-SALE-SERVICE
 AUTHORITY: WILSY OS Core Governance; retail sale pricing and tax snapshot composition.
 EPITOME: Replaces browser-provided prices with tenant product, effective price, location profile and tax policy resolution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_sale_service.py
 COLLABORATION / OWNERSHIP: POSWorkspaceService owns entitlement/location admission; catalogue, location profile and tax registries own source facts; sale registry owns durable commercial sale.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.3-POS-RETAIL-SALE-SERVICE appends grouped, tenant/location/product-scoped SALE movements in the same transaction as sale persistence; insufficient stock rolls back the sale. v1.0.2-POS-RETAIL-SALE-SERVICE reconciles command idempotency before re-resolving mutable price/tax configuration. v1.0.1-POS-RETAIL-SALE-SERVICE maps duplicate sale creation to an explicit replay conflict response. v1.0.0-POS-RETAIL-SALE-SERVICE creates sales only from canonical tenant product, effective price, location currency/timezone/jurisdiction and tax policy snapshots.
+CHANGELOG: v1.2.0-POS-RETAIL-BARCODE-SALE-SERVICE resolves tenant product IDs or GS1 barcodes before replay comparison, pricing, tax and stock posting.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Browser supplies only product identity and quantity; tenant, location, currency, price, tax and product description are server-resolved.
 TENANT BOUNDARY: Every product, price, tax and location profile lookup binds exact tenant and location/jurisdiction scope.
@@ -98,6 +98,28 @@ class POSRetailSaleService:
             )
         except POSWorkspaceServiceError as error:
             raise POSRetailSaleServiceError(error.code) from error
+        try:
+            resolved_products = []
+            for item in line_inputs:
+                reference = item.get("product_reference") or item.get("product_id") or item.get("barcode")
+                if not isinstance(reference, str) or not reference.strip():
+                    raise POSRetailSaleServiceError("POS_RETAIL_PRODUCT_REFERENCE_REQUIRED")
+                try:
+                    product = POSRetailCatalogueRegistry.get_product(
+                        tenant_id, reference, self._products, session=session,
+                    )
+                except POSRetailCatalogueRegistryError as lookup_error:
+                    if lookup_error.code != "POS_RETAIL_PRODUCT_NOT_FOUND":
+                        raise
+                    product = POSRetailCatalogueRegistry.resolve_barcode(
+                        tenant_id, reference, self._products, session=session,
+                    )
+                resolved_products.append(product)
+        except POSRetailSaleServiceError:
+            raise
+        except POSRetailCatalogueRegistryError as error:
+            raise POSRetailSaleServiceError(error.code) from error
+
         existing = self._sales.find_one(
             {
                 "tenant_id": tenant_id,
@@ -120,8 +142,8 @@ class POSRetailSaleService:
             except (KeyError, TypeError, ValueError) as error:
                 raise POSRetailSaleServiceError("POS_RETAIL_SALE_REPLAY_EVIDENCE_MISSING") from error
             requested_command = [
-                {"product_id": item["product_id"], "quantity": item["quantity"]}
-                for item in line_inputs
+                {"product_id": product.product_id, "quantity": item["quantity"]}
+                for product, item in zip(resolved_products, line_inputs, strict=True)
             ]
             if existing_command != requested_command:
                 raise POSRetailSaleServiceError("POS_RETAIL_SALE_REPLAY_CONFLICT")
@@ -138,10 +160,7 @@ class POSRetailSaleService:
                 tenant_id, location_id, at, self._profiles, session=session,
             )
             lines: list[POSLineItem] = []
-            for item in line_inputs:
-                product = POSRetailCatalogueRegistry.get_product(
-                    tenant_id, item["product_id"], self._products, session=session,
-                )
+            for item, product in zip(line_inputs, resolved_products, strict=True):
                 if product.status is not POSProductStatus.ACTIVE:
                     raise POSRetailSaleServiceError("POS_RETAIL_PRODUCT_NOT_SELLABLE")
                 price = POSRetailCatalogueRegistry.resolve_price(
@@ -188,10 +207,7 @@ class POSRetailSaleService:
                 sale, self._sales, session=session,
             )
             stock_requirements: dict[str, tuple[int, str, int]] = {}
-            for item in line_inputs:
-                product = POSRetailCatalogueRegistry.get_product(
-                    tenant_id, item["product_id"], self._products, session=session,
-                )
+            for item, product in zip(line_inputs, resolved_products, strict=True):
                 prior = stock_requirements.get(product.product_id)
                 stock_requirements[product.product_id] = (
                     (prior[0] if prior else 0) + item["quantity"],
@@ -237,7 +253,7 @@ class POSRetailSaleService:
 
 
 # ARTIFACT: pos_retail_sale_service.py
-# VERSION: v1.0.3-POS-RETAIL-SALE-SERVICE
+# VERSION: v1.2.0-POS-RETAIL-BARCODE-SALE-SERVICE
 # AUTHORITY BOUNDARY: Authenticated retail sale source resolution; no IAM or payment execution.
 # TENANT POSTURE: All source registries are queried within exact tenant and location/jurisdiction scope.
 # FAIL-CLOSED POSTURE: Missing or mismatched product, price, tax and location configuration rejects.
