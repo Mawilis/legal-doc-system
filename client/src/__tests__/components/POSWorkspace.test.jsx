@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.6.0-ISO-CURRENCY-MINOR-UNIT-UI-CERT
+ * VERSION: v1.7.0-GS1-BARCODE-SALE-UI-CERT
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.6.0-ISO-CURRENCY-MINOR-UNIT-UI-CERT proves KWD three-decimal and JPY zero-decimal minor-unit display; shift UI no longer assumes cents. v1.5.0-SERVER-AUTHORITATIVE-SHIFT-UI-CERT verifies server-owned shift controls.
+ * CHANGELOG: v1.7.0-GS1-BARCODE-SALE-UI-CERT verifies the cashier submits a product reference that may be a GS1 barcode, with quantity only; the server resolves tenant product identity. v1.6.0-ISO-CURRENCY-MINOR-UNIT-UI-CERT verifies currency-specific minor-unit display.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -237,7 +237,7 @@ describe('cashier shift and cash-up workspace', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.6.0-ISO-CURRENCY-MINOR-UNIT-UI-CERT
+ * VERSION: v1.7.0-GS1-BARCODE-SALE-UI-CERT
  * AUTHORITY BOUNDARY: Synthetic presentation tests only; EOS retains all command authorization.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Shift readback and closeout are source-backed; closed history is presented read-only.
@@ -287,7 +287,7 @@ describe('semantic status contrast', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.6.0-ISO-CURRENCY-MINOR-UNIT-UI-CERT
+ * VERSION: v1.7.0-GS1-BARCODE-SALE-UI-CERT
  * AUTHORITY BOUNDARY: Synthetic browser contract tests only; EOS retains authorization and business truth.
  * TENANT POSTURE: No browser-created tenant or principal identity; synthetic assigned-location fixtures only.
  * FAIL-CLOSED POSTURE: Missing location, failed source, divergent replay and unauthorized access must never appear as success.
