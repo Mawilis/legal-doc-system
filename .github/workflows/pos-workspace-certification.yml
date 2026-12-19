@@ -21,7 +21,9 @@ on:
       - "tools/eos/saas/billing/pos_workspace_service.py"
       - "tools/eos/api/pos_workspace_router.py"
       - "client/src/components/pos/**"
+      - "client/src/App.jsx"
       - "client/src/__tests__/components/POSWorkspace.test.jsx"
+      - "client/src/__tests__/components/POSWorkspaceRoute.test.jsx"
       - "tools/eos/api/server.py"
       - "tools/eos/auth/permission_namespace.py"
       - "tools/eos/auth/roles.py"
@@ -110,7 +112,7 @@ jobs:
       - name: Install client dependencies
         run: npm --prefix client ci
       - name: Run authenticated POS workspace client tests
-        run: npm --prefix client run test:run -- src/__tests__/components/POSWorkspace.test.jsx
+        run: npm --prefix client run test:run -- src/__tests__/components/POSWorkspace.test.jsx src/__tests__/components/POSWorkspaceRoute.test.jsx
       - name: Run POS unit and real replica-set certification
         run: |
           python -m pytest -q \
