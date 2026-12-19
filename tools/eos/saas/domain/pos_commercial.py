@@ -1,14 +1,14 @@
 """WILSY OS canonical POS commercial and cashier-shift domain.
 
 TITLE: POS Commercial and Cashier Shift Domain
-VERSION: v1.1.0-CASHIER-SHIFT-DOMAIN
+VERSION: v1.2.0-RETAIL-SALE-SNAPSHOT
 AUTHORITY: Wilsy OS Core Governance; commercial and drawer evidence only.
 EPITOME: Tenant/location-scoped sale, tender, return, refund-intent and cashier-shift contracts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/pos_commercial.py
 COLLABORATION / OWNERSHIP: Python EOS POS domain; persistence, IAM and API callers remain separate authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-19
 CHANGELOG:
-- v1.1.0-CASHIER-SHIFT-DOMAIN adds immutable cashier-shift, cash-evidence reference and cash-up variance contracts.
+- v1.2.0-RETAIL-SALE-SNAPSHOT adds immutable cashier-shift, cash-evidence reference and cash-up variance contracts.
 - v1.0.0-M9 establishes cart, sale, tender-intent, and return contracts.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Immutable value objects; no credentials, provider secrets or inferred execution state.
@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 import hashlib
+import json
 import json
 from typing import Any
 
@@ -212,6 +213,7 @@ class POSLineItem:
     discount_minor: int
     tax_minor: int
     currency: str
+    retail_snapshot_json: str | None = None
 
     def __post_init__(self) -> None:
         integer_values = (
@@ -228,6 +230,19 @@ class POSLineItem:
             or self.discount_minor > self.quantity * self.unit_price_minor
         ):
             raise ValueError("M9_LINE_INVALID")
+        if self.retail_snapshot_json is not None:
+            try:
+                snapshot = json.loads(self.retail_snapshot_json)
+            except (TypeError, ValueError) as error:
+                raise ValueError("M9_RETAIL_SNAPSHOT_INVALID") from error
+            if not isinstance(snapshot, dict) or any(
+                snapshot.get(key) != expected for key, expected in (
+                    ("product_id", self.product_id), ("sku", self.sku),
+                    ("description", self.description), ("quantity", self.quantity),
+                    ("currency", self.currency), ("gross_total_minor", self.line_total_minor),
+                )
+            ):
+                raise ValueError("M9_RETAIL_SNAPSHOT_MISMATCH")
 
     @property
     def line_total_minor(self) -> int:
@@ -243,6 +258,9 @@ class POSLineItem:
             "discount_minor": self.discount_minor, "tax_minor": self.tax_minor,
             "currency": self.currency,
         }
+        if self.retail_snapshot_json is not None:
+            value["retail_snapshot_json"] = self.retail_snapshot_json
+        return value
 
 
 @dataclass(frozen=True)
@@ -565,7 +583,7 @@ class POSCashierShift:
 
 
 # ARTIFACT: tools/eos/saas/domain/pos_commercial.py
-# VERSION: v1.1.0-CASHIER-SHIFT-DOMAIN
+# VERSION: v1.2.0-RETAIL-SALE-SNAPSHOT
 # AUTHORITY BOUNDARY: Domain validation only; EOS IAM and service authorize all commands.
 # TENANT POSTURE: Every aggregate and evidence reference is tenant/location scoped.
 # FAIL-CLOSED POSTURE: Invalid arithmetic, chronology, provenance and cash-up fingerprints reject.
