@@ -5,7 +5,8 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
 # COLLABORATION / OWNERSHIP: POS domain, POS API, tenant IAM and Kennel integration certification.
 # CERTIFICATION / UPDATE DATE: 2026-12-19
-# CHANGELOG: v1.2.0-POS-STRICT-TRANSPORT-AND-CASHIER-BROWSER-CERTIFICATION adds strict POS request-interceptor regression tests and runs the full Chromium cashier journey using canonical disposable EOS identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.
+# CHANGELOG: v1.3.0-POS-REDACTED-BROWSER-EVIDENCE-CERTIFICATION adds strict POS request-interceptor regression tests and captures only synthetic browser screenshots/JUnit; bearer-bearing Playwright traces and HTML reports are excluded from uploaded artifacts.
+# HISTORICAL CHANGELOG: v1.2.0-POS-STRICT-TRANSPORT-AND-CASHIER-BROWSER-CERTIFICATION adds strict POS request-interceptor regression tests and runs the full Chromium cashier journey using canonical disposable EOS identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.
 # HISTORICAL CHANGELOG: v1.1.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERTIFICATION adds a full Chromium journey using the canonical disposable EOS cashier identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.
 # HISTORICAL CHANGELOG: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION includes POS HTTP transport, HTTP-to-real-Mongo integration and protected cashier-route tests.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -170,7 +171,7 @@ jobs:
         if: always()
         run: docker rm -f pos-workspace-cert-mongo 2>/dev/null || true
 # ARTIFACT: pos-workspace-certification.yml
-# VERSION: v1.2.0-POS-STRICT-TRANSPORT-AND-CASHIER-BROWSER-CERTIFICATION
+# VERSION: v1.3.0-POS-REDACTED-BROWSER-EVIDENCE-CERTIFICATION
 # AUTHORITY BOUNDARY: CI compilation, disposable fixture and browser test execution only.
 # TENANT POSTURE: Isolated synthetic tenant fixtures only; no real tenant records.
 # FAIL-CLOSED POSTURE: Missing dependencies, test failures or unavailable replica set do not certify.
