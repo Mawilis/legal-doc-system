@@ -1,3 +1,18 @@
+/**
+ * TITLE: WILSY OS POS Workspace Browser Contract Tests
+ * VERSION: v1.1.0-POS-SEMANTIC-STATUS-CERT
+ * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
+ * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
+ * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
+ * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.1.0-POS-SEMANTIC-STATUS-CERT adds attention, success and failure status tests for status-text-first cashier UX.
+ * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
+ * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
+ * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
+ * AUTHORITY BOUNDARY: UI cannot grant POS permission or location assignment.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns execution and settlement.
+ */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -41,3 +56,45 @@ describe('assigned location admission', () => {
     expect(api.get).toHaveBeenCalledWith('/pos/locations');
   });
 });
+
+describe('source-backed semantic status', () => {
+  it('shows missing location assignment as attention text, not a routine alert banner', async () => {
+    api.get.mockResolvedValueOnce({ data: { locations: [] } });
+    render(<POSWorkspace />);
+    const status = await screen.findByRole('status');
+    expect(status.getAttribute('data-semantic-status')).toBe('attention');
+    expect(status.textContent).toContain('ask your tenant owner to assign a location');
+    expect(status.querySelector('strong')?.textContent).toBe('Action needed');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows source failure as a visible danger status', async () => {
+    api.get.mockRejectedValueOnce({
+      response: { data: { detail: 'POS_LOCATION_LIST_UNAVAILABLE' } },
+    });
+    render(<POSWorkspace />);
+    const status = await screen.findByText(/POS_LOCATION_LIST_UNAVAILABLE/);
+    expect(status.closest('[role="status"]')?.getAttribute('data-semantic-status')).toBe('error');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows successful command readback as persisted, without implying financial settlement', async () => {
+    render(<POSWorkspace />);
+    await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.click(screen.getByRole('button', { name: 'Create and record sale' }));
+    const status = await screen.findByText(/Command persisted by EOS/);
+    expect(status.closest('[role="status"]')?.getAttribute('data-semantic-status')).toBe('success');
+    expect(status.textContent).toContain('does not assert financial execution or settlement');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+/*
+ * ARTIFACT: POSWorkspace.test.jsx
+ * VERSION: v1.1.0-POS-SEMANTIC-STATUS-CERT
+ * AUTHORITY BOUNDARY: Browser assertions only; EOS retains authorization and business truth.
+ * TENANT POSTURE: No browser-created tenant or principal identity.
+ * FAIL-CLOSED POSTURE: Missing location and failed source remain attention/error, never success.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
