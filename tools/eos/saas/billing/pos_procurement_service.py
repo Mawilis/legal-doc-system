@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from tools.eos.saas.billing.pos_workspace_service import (\n    POSWorkspaceService, POSWorkspaceServiceError,\n)
+from tools.eos.saas.billing.pos_workspace_service import POSWorkspaceService, POSWorkspaceServiceError
 from tools.eos.saas.billing.vendor_registry import VendorRegistry, VendorNotFoundError
 from tools.eos.saas.billing.pos_retail_catalogue_registry import (
     POSRetailCatalogueRegistry,
@@ -42,7 +42,9 @@ from tools.eos.saas.domain.pos_procurement import (
     POSGoodsReceiptLine,
     POSPurchaseOrder,
     POSPurchaseOrderLine,
+    POSPurchaseOrderStatus,
 )
+from tools.eos.saas.domain.pos_retail_catalogue import POSProductStatus
 
 
 class POSProcurementServiceError(RuntimeError):
@@ -89,10 +91,8 @@ class POSProcurementService:
                 tenant_id=tenant_id, principal_id=principal_id,
                 location_id=location_id, session=session,
             )
-        except Exception as error:
-            if isinstance(error, (ValueError, TypeError)):
-                raise POSProcurementServiceError("POS_PROCUREMENT_ADMISSION_INVALID") from error
-            raise
+        except POSWorkspaceServiceError as error:
+            raise POSProcurementServiceError(error.code) from error
 
     def create_order(
         self, *, tenant_id: str, principal_id: str, location_id: str,
@@ -114,7 +114,6 @@ class POSProcurementService:
                 )
             except POSRetailCatalogueRegistryError as error:
                 raise POSProcurementServiceError(error.code) from error
-            from tools.eos.saas.domain.pos_retail_catalogue import POSProductStatus
             if product.status is not POSProductStatus.ACTIVE:
                 raise POSProcurementServiceError("POS_PROCUREMENT_PRODUCT_NOT_ACTIVE")
             if product.base_unit != item["unit"]:
@@ -137,10 +136,7 @@ class POSProcurementService:
                 receiving_location_id=location_id,
                 currency=currency,
                 lines=tuple(lines),
-                status=__import__(
-                    "tools.eos.saas.domain.pos_procurement",
-                    fromlist=["POSPurchaseOrderStatus"],
-                ).POSPurchaseOrderStatus.DRAFT,
+                status=POSPurchaseOrderStatus.DRAFT,
                 revision=1,
                 created_by_principal_id=principal_id,
                 created_at=created_at,
@@ -226,9 +222,12 @@ class POSProcurementService:
     ) -> dict[str, Any]:
         """Read the exact tenant/location on-hand projection after POS admission."""
         self._admit(tenant_id, principal_id, location_id, session)
-        return POSInventoryMovementRegistry.read_position(
-            tenant_id, location_id, product_id, self._positions, session=session,
-        )
+        try:
+            return POSInventoryMovementRegistry.read_position(
+                tenant_id, location_id, product_id, self._positions, session=session,
+            )
+        except POSProcurementRegistryError as error:
+            raise POSProcurementServiceError(error.code) from error
 
 
 # ARTIFACT: pos_procurement_service.py
