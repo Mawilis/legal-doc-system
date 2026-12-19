@@ -5,7 +5,8 @@ EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.74.0-POS-PROCUREMENT-PERMISSIONS records the current canonical POS inventory-read and procurement create/approve/goods-receipt vocabulary baseline; metadata remains non-authorizing.\nHISTORICAL CHANGELOG: v1.0.0-POS-PROCUREMENT-PERMISSIONS adds exact tenant POS inventory read and procurement create/approve/goods-receipt permission metadata.
+CHANGELOG: v1.74.0-POS-PROCUREMENT-PERMISSIONS records the current canonical POS inventory-read and procurement create/approve/goods-receipt vocabulary baseline; metadata remains non-authorizing.
+HISTORICAL CHANGELOG: v1.0.0-POS-PROCUREMENT-PERMISSIONS adds exact tenant POS inventory read and procurement create/approve/goods-receipt permission metadata.
 HISTORICAL CHANGELOG: v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY introduces distinct read/create/transition/assign source-case permissions without implying CRM work authority, tenant membership or IAM possession.
 HISTORICAL CHANGELOG: v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY introduced CRM source reassignment permission vocabulary without granting role possession or principal authority.
 HISTORICAL CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
