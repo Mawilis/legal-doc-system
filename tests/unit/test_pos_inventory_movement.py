@@ -1,13 +1,13 @@
 """Unit contracts for canonical append-only POS inventory movements.
 
 TITLE: POS Inventory Movement Domain Tests
-VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-TESTS
+VERSION: v1.0.1-POS-INVENTORY-MOVEMENT-TESTS
 AUTHORITY: Test-only; inventory domain owns physical movement semantics.
 EPITOME: Proves signed quantity direction, tenant/source identity, transfer pairing requirements and fail-closed validation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_inventory_movement.py
 COLLABORATION / OWNERSHIP: POS inventory movement domain and EOS certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-INVENTORY-MOVEMENT-TESTS adds synthetic receipt, sale, return, adjustment and transfer contract tests.
+CHANGELOG: v1.0.1-POS-INVENTORY-MOVEMENT-TESTS asserts adjustment reasons are mandatory. v1.0.0-POS-INVENTORY-MOVEMENT-TESTS adds synthetic receipt, sale, return, adjustment and transfer contract tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic product, location and principal identifiers only.
 TENANT BOUNDARY: Every movement binds exact tenant, location and product identity.
@@ -101,6 +101,11 @@ def test_adjustment_carries_explicit_reason():
     assert value.reason == "Approved physical stocktake variance"
 
 
+def test_adjustment_without_reason_rejects():
+    with pytest.raises(ValueError, match="POS_INVENTORY_ADJUSTMENT_REASON_REQUIRED"):
+        movement(POSInventoryMovementType.ADJUSTMENT_INCREASE)
+
+
 def test_movement_is_immutable():
     value = movement()
     with pytest.raises((AttributeError, TypeError)):
@@ -108,7 +113,7 @@ def test_movement_is_immutable():
 
 
 # ARTIFACT: test_pos_inventory_movement.py
-# VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-TESTS
+# VERSION: v1.0.1-POS-INVENTORY-MOVEMENT-TESTS
 # AUTHORITY BOUNDARY: Synthetic inventory domain tests only; no persistence or authorization claim.
 # TENANT POSTURE: Every test uses explicit synthetic tenant, shop and product scope.
 # FAIL-CLOSED POSTURE: Invalid movement, actor, source, quantity and transfer metadata reject.
