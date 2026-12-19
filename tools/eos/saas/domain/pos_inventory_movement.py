@@ -1,13 +1,13 @@
 """Canonical append-only retail inventory movement contracts.
 
 TITLE: WILSY OS POS Inventory Movement Domain
-VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-DOMAIN
+VERSION: v1.0.1-POS-INVENTORY-MOVEMENT-DOMAIN
 AUTHORITY: WILSY OS Core Governance; tenant retail inventory movement semantics.
 EPITOME: Signed, source-linked and immutable stock movement facts with deterministic fingerprints.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/pos_inventory_movement.py
 COLLABORATION / OWNERSHIP: Retail inventory domain owns movement semantics; registry owns persistence; purchase and POS commands own authorized source events.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-INVENTORY-MOVEMENT-DOMAIN defines receipt, sale, return, transfer and controlled adjustment stock movement facts.
+CHANGELOG: v1.0.1-POS-INVENTORY-MOVEMENT-DOMAIN requires explicit reasons for stock adjustments. v1.0.0-POS-INVENTORY-MOVEMENT-DOMAIN defines receipt, sale, return, transfer and controlled adjustment stock movement facts.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No customer personal data, credentials, provider data or payment secrets.
 TENANT BOUNDARY: Every movement is scoped to one tenant, location and canonical product identity.
@@ -123,6 +123,11 @@ class POSInventoryMovement:
         ):
             raise ValueError("POS_INVENTORY_REASON_INVALID")
         if self.movement_type in {
+            POSInventoryMovementType.ADJUSTMENT_INCREASE,
+            POSInventoryMovementType.ADJUSTMENT_DECREASE,
+        } and self.reason is None:
+            raise ValueError("POS_INVENTORY_ADJUSTMENT_REASON_REQUIRED")
+        if self.movement_type in {
             POSInventoryMovementType.TRANSFER_IN,
             POSInventoryMovementType.TRANSFER_OUT,
         }:
@@ -162,7 +167,7 @@ class POSInventoryMovement:
 
 
 # ARTIFACT: pos_inventory_movement.py
-# VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-DOMAIN
+# VERSION: v1.0.1-POS-INVENTORY-MOVEMENT-DOMAIN
 # AUTHORITY BOUNDARY: Immutable stock-event semantics only; no authorization or persistence.
 # TENANT POSTURE: Every movement binds one tenant, location and canonical product.
 # FAIL-CLOSED POSTURE: Invalid source, actor, scope, timestamp, quantity or transfer identity rejects.
