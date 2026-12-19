@@ -1,13 +1,13 @@
 """Tenant-scoped purchase-order and goods-receipt persistence.
 
 TITLE: WILSY OS POS Procurement Registry
-VERSION: v1.0.1-POS-PROCUREMENT-REGISTRY
+VERSION: v1.0.2-POS-PROCUREMENT-REGISTRY
 AUTHORITY: WILSY OS Core Governance; procurement lifecycle persistence.
 EPITOME: Maker-checker purchase-order transitions and atomic goods receipt to inventory ledger.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_procurement_registry.py
 COLLABORATION / OWNERSHIP: VendorRegistry owns vendor identity; retail catalogue owns products; inventory registry owns stock movements; this registry owns PO/GRN lifecycle.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.1-POS-PROCUREMENT-REGISTRY preserves original creation idempotency evidence across revisions and returns exact PO-create replay without duplicating progress or events. v1.0.0-POS-PROCUREMENT-REGISTRY establishes tenant-fenced PO/GRN and atomic inventory posting.
+CHANGELOG: v1.0.2-POS-PROCUREMENT-REGISTRY requires a genuinely active Mongo transaction for every read and mutation. v1.0.1-POS-PROCUREMENT-REGISTRY preserves original creation idempotency evidence across revisions and returns exact PO-create replay without duplicating progress or events. v1.0.0-POS-PROCUREMENT-REGISTRY establishes tenant-fenced PO/GRN and atomic inventory posting.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Business procurement data only; no customer or payment destination data.
 TENANT BOUNDARY: All order, event, receipt and received-quantity operations bind tenant_id.
@@ -106,6 +106,7 @@ class POSProcurementRegistry:
             session is None
             or not callable(getattr(session, "with_transaction", None))
             or getattr(session, "has_ended", True)
+            or getattr(session, "in_transaction", False) is not True
         ):
             raise POSProcurementRegistryError("POS_PROCUREMENT_ACTIVE_TRANSACTION_REQUIRED")
 
@@ -431,7 +432,7 @@ class POSProcurementRegistry:
 
 
 # ARTIFACT: pos_procurement_registry.py
-# VERSION: v1.0.1-POS-PROCUREMENT-REGISTRY
+# VERSION: v1.0.2-POS-PROCUREMENT-REGISTRY
 # AUTHORITY BOUNDARY: Tenant-fenced PO/GRN lifecycle persistence and inventory posting only.
 # TENANT POSTURE: Every query and mutation binds exact tenant and purchase-order identity.
 # FAIL-CLOSED POSTURE: Stale revisions, over-receipt, divergent replay and inventory conflicts reject.
