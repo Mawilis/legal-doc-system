@@ -1,11 +1,11 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.73.1-PROTECTED-SCREENING-IDENTITY
+VERSION: v1.74.0-POS-CASHIER-SHIFT-PERMISSIONS
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.73.1-PROTECTED-SCREENING-IDENTITY restores dedicated exact-tenant screening identity custody.
+CHANGELOG: v1.74.0-POS-CASHIER-SHIFT-PERMISSIONS 2026-12-19: Adds three exact tenant-scoped cashier shift permission definitions; no role grants or operation bindings are created here.
 HISTORICAL CHANGELOG: v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY introduces distinct read/create/transition/assign source-case permissions without implying CRM work authority, tenant membership or IAM possession.
 HISTORICAL CHANGELOG: v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY introduced CRM source reassignment permission vocabulary without granting role possession or principal authority.
 HISTORICAL CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
@@ -1549,7 +1549,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.73.1-PROTECTED-SCREENING-IDENTITY
+# VERSION: v1.74.0-POS-CASHIER-SHIFT-PERMISSIONS
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
