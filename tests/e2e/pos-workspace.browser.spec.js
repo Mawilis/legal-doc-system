@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.9.0-CASH-CHANGE-DRAWER-CERT
+ * VERSION: v1.10.0-POS-CLOSE-REPLAY-TENANT-SCOPE
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.9.0-CASH-CHANGE-DRAWER-CERT proves over-tender change is excluded from net drawer movement: R3000 received, R500 change returned, R2500 added to expected drawer. v1.8.0-GS1-BARCODE-SNAPSHOT-PROVENANCE proves barcode provenance.
+ * CHANGELOG: v1.10.0-POS-CLOSE-REPLAY-TENANT-SCOPE preserves the authenticated tenant selector when replaying the close command outside the UI request interceptor and asserts that the replay remains scoped to the fixture tenant.  proves over-tender change is excluded from net drawer movement: R3000 received, R500 change returned, R2500 added to expected drawer. v1.8.0-GS1-BARCODE-SNAPSHOT-PROVENANCE proves barcode provenance.
  * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable tenant and principal only; access token is loaded in browser memory and never logged or persisted to repository.
@@ -180,9 +180,11 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     const originalCloseHeaders = await originalCloseRequest.allHeaders();
     const replayHeaders = {
       authorization: originalCloseHeaders.authorization,
+      'x-tenant-id': originalCloseHeaders['x-tenant-id'],
       'idempotency-key': originalCloseHeaders['idempotency-key'],
     };
     expect(replayHeaders.authorization).toBeTruthy();
+    expect(replayHeaders['x-tenant-id']).toBe(state.tenant_id);
     expect(replayHeaders['idempotency-key']).toBe('shift-close:' + shiftId);
     const exactReplayResponse = await page.request.post(originalCloseRequest.url(), {
       data: originalCloseRequest.postDataJSON(),
