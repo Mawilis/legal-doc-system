@@ -1,13 +1,13 @@
 """Tenant-scoped purchase-order and goods-receipt persistence.
 
 TITLE: WILSY OS POS Procurement Registry
-VERSION: v1.0.0-POS-PROCUREMENT-REGISTRY
+VERSION: v1.0.1-POS-PROCUREMENT-REGISTRY
 AUTHORITY: WILSY OS Core Governance; procurement lifecycle persistence.
 EPITOME: Maker-checker purchase-order transitions and atomic goods receipt to inventory ledger.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_procurement_registry.py
 COLLABORATION / OWNERSHIP: VendorRegistry owns vendor identity; retail catalogue owns products; inventory registry owns stock movements; this registry owns PO/GRN lifecycle.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-PROCUREMENT-REGISTRY establishes tenant-fenced PO revision, maker-checker approval, partial receipt, over-receipt protection and atomic inventory posting.
+CHANGELOG: v1.0.1-POS-PROCUREMENT-REGISTRY preserves original creation idempotency evidence across revisions and returns exact PO-create replay without duplicating progress or events. v1.0.0-POS-PROCUREMENT-REGISTRY establishes tenant-fenced PO/GRN and atomic inventory posting.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Business procurement data only; no customer or payment destination data.
 TENANT BOUNDARY: All order, event, receipt and received-quantity operations bind tenant_id.
@@ -63,6 +63,10 @@ class POSProcurementRegistry:
         orders.create_index(
             [("tenant_id", 1), ("purchase_order_id", 1)],
             unique=True, name="uq_pos_purchase_order",
+        )
+        orders.create_index(
+            [("tenant_id", 1), ("create_idempotency_key", 1)],
+            unique=True, name="uq_pos_purchase_order_create_idempotency",
         )
         orders.create_index(
             [("tenant_id", 1), ("vendor_id", 1), ("status", 1)],
@@ -151,6 +155,21 @@ class POSProcurementRegistry:
         return receipt
 
     @staticmethod
+    def _creation_metadata(order: POSPurchaseOrder, orders: Any, session: Any) -> dict[str, Any]:
+        """Preserve immutable creation idempotency evidence across lifecycle revisions."""
+        document = orders.find_one(
+            {"tenant_id": order.tenant_id, "purchase_order_id": order.purchase_order_id},
+            {"create_idempotency_key": 1, "create_fingerprint": 1}, session=session,
+        )
+        if (document is None or not document.get("create_idempotency_key")
+                or not document.get("create_fingerprint")):
+            raise POSProcurementRegistryError("POS_PROCUREMENT_CREATE_EVIDENCE_MISSING")
+        return {
+            "create_idempotency_key": document["create_idempotency_key"],
+            "create_fingerprint": document["create_fingerprint"],
+        }
+
+    @staticmethod
     def _append_event(
         *, tenant_id: str, purchase_order_id: str, event_id: str,
         event_type: str, revision: int, idempotency_key: str,
@@ -183,6 +202,20 @@ class POSProcurementRegistry:
         POSProcurementRegistry._require_session(session)
         if order.status is not POSPurchaseOrderStatus.DRAFT or order.revision != 1:
             raise POSProcurementRegistryError("POS_PROCUREMENT_INITIAL_ORDER_INVALID")
+        existing = orders.find_one(
+            {"tenant_id": order.tenant_id, "purchase_order_id": order.purchase_order_id},
+            session=session,
+        )
+        if existing is not None:
+            persisted = POSProcurementRegistry._order_from_document(existing)
+            expected_create = POSProcurementRegistry._fingerprint({
+                "order": order.to_dict(), "idempotency_key": idempotency_key,
+            })
+            if (persisted.to_dict() != order.to_dict()
+                    or existing.get("create_idempotency_key") != idempotency_key
+                    or existing.get("create_fingerprint") != expected_create):
+                raise POSProcurementRegistryError("POS_PROCUREMENT_ORDER_REPLAY_CONFLICT")
+            return persisted
         payload = order.to_dict()
         payload["fingerprint"] = POSProcurementRegistry._fingerprint(order.to_dict())
         payload["create_idempotency_key"] = idempotency_key
@@ -256,8 +289,7 @@ class POSProcurementRegistry:
         result = orders.replace_one(
             {"tenant_id": tenant_id, "purchase_order_id": purchase_order_id,
              "revision": expected_revision},
-            {**payload, "create_idempotency_key": order_doc_key(order, orders, session),
-             "create_fingerprint": None},
+            {**payload, **POSProcurementRegistry._creation_metadata(order, orders, session)},
             session=session,
         )
         if result.modified_count != 1:
@@ -383,8 +415,7 @@ class POSProcurementRegistry:
              "purchase_order_id": order.purchase_order_id,
              "revision": order.revision},
             {**updated_payload,
-             "create_idempotency_key": receipt.idempotency_key,
-             "create_fingerprint": None},
+             **POSProcurementRegistry._creation_metadata(order, orders, session)},
             session=session,
         )
         if current.modified_count != 1:
@@ -399,19 +430,8 @@ class POSProcurementRegistry:
         return receipt
 
 
-def order_doc_key(order: POSPurchaseOrder, orders: Any, session: Any) -> str:
-    """Retain the immutable original create key across PO lifecycle revisions."""
-    document = orders.find_one(
-        {"tenant_id": order.tenant_id, "purchase_order_id": order.purchase_order_id},
-        {"create_idempotency_key": 1}, session=session,
-    )
-    if document is None or not document.get("create_idempotency_key"):
-        raise POSProcurementRegistryError("POS_PROCUREMENT_CREATE_EVIDENCE_MISSING")
-    return document["create_idempotency_key"]
-
-
 # ARTIFACT: pos_procurement_registry.py
-# VERSION: v1.0.0-POS-PROCUREMENT-REGISTRY
+# VERSION: v1.0.1-POS-PROCUREMENT-REGISTRY
 # AUTHORITY BOUNDARY: Tenant-fenced PO/GRN lifecycle persistence and inventory posting only.
 # TENANT POSTURE: Every query and mutation binds exact tenant and purchase-order identity.
 # FAIL-CLOSED POSTURE: Stale revisions, over-receipt, divergent replay and inventory conflicts reject.
