@@ -1,13 +1,13 @@
 """Authenticated retail sale creation from canonical product, price and tax snapshots.
 
 TITLE: WILSY OS POS Retail Sale Service
-VERSION: v1.3.0-POS-RETAIL-BARCODE-PROVENANCE-SERVICE
+VERSION: v1.3.1-NORMALIZED-BARCODE-REFERENCE
 AUTHORITY: WILSY OS Core Governance; retail sale pricing and tax snapshot composition.
 EPITOME: Replaces browser-provided prices with tenant product, effective price, location profile and tax policy resolution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_sale_service.py
 COLLABORATION / OWNERSHIP: POSWorkspaceService owns entitlement/location admission; catalogue, location profile and tax registries own source facts; sale registry owns durable commercial sale.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.3.0-POS-RETAIL-BARCODE-PROVENANCE-SERVICE persists the exact scanned product reference in the immutable sale line snapshot. v1.2.0-POS-RETAIL-BARCODE-SALE-SERVICE resolves product IDs or GS1 barcodes.
+CHANGELOG: v1.3.1-NORMALIZED-BARCODE-REFERENCE trims scanner whitespace before tenant product ID or GS1 barcode lookup and immutable snapshot recording. v1.3.0-POS-RETAIL-BARCODE-PROVENANCE-SERVICE persists scanned reference provenance.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Browser supplies only product identity and quantity; tenant, location, currency, price, tax and product description are server-resolved.
 TENANT BOUNDARY: Every product, price, tax and location profile lookup binds exact tenant and location/jurisdiction scope.
@@ -105,6 +105,7 @@ class POSRetailSaleService:
                 reference = item.get("product_reference") or item.get("product_id") or item.get("barcode")
                 if not isinstance(reference, str) or not reference.strip():
                     raise POSRetailSaleServiceError("POS_RETAIL_PRODUCT_REFERENCE_REQUIRED")
+                reference = reference.strip()
                 resolved_references.append(reference)
                 try:
                     product = POSRetailCatalogueRegistry.get_product(
@@ -256,7 +257,7 @@ class POSRetailSaleService:
 
 
 # ARTIFACT: pos_retail_sale_service.py
-# VERSION: v1.3.0-POS-RETAIL-BARCODE-PROVENANCE-SERVICE
+# VERSION: v1.3.1-NORMALIZED-BARCODE-REFERENCE
 # AUTHORITY BOUNDARY: Authenticated retail sale source resolution; no IAM or payment execution.
 # TENANT POSTURE: All source registries are queried within exact tenant and location/jurisdiction scope.
 # FAIL-CLOSED POSTURE: Missing or mismatched product, price, tax and location configuration rejects.
