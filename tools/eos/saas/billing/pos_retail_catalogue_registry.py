@@ -1,13 +1,13 @@
 """Mongo persistence for tenant-scoped POS retail products and immutable prices.
 
 TITLE: WILSY OS POS Retail Catalogue Registry
-VERSION: v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY
+VERSION: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY
 AUTHORITY: WILSY OS Core Governance; tenant retail catalogue persistence.
 EPITOME: Transaction-bound product, GS1 barcode and append-only price snapshot registry.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_catalogue_registry.py
 COLLABORATION / OWNERSHIP: POS retail domain owns validation; this registry owns Mongo persistence and uniqueness; EOS callers own admission and transactions.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY establishes tenant-scoped product, SKU, barcode and immutable effective-dated price persistence.
+CHANGELOG: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY returns exact immutable price-snapshot replay while rejecting divergent reuse of the same tenant/product/price-book/currency/location/effective-time key. v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY establishes tenant-scoped product, SKU, barcode and immutable effective-dated price persistence.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Every read and write includes tenant_id; no customer or provider secrets are stored.
 TENANT BOUNDARY: Unique product, SKU and GTIN constraints are tenant-scoped; price resolution never crosses tenant or location.
@@ -191,6 +191,21 @@ class POSRetailCatalogueRegistry:
         try:
             prices.insert_one(payload, session=session)
         except DuplicateKeyError as error:
+            existing = prices.find_one(
+                {
+                    "tenant_id": snapshot.tenant_id,
+                    "product_id": snapshot.product_id,
+                    "price_book_id": snapshot.price_book_id,
+                    "currency": snapshot.currency,
+                    "location_scope_key": snapshot.location_id or "*",
+                    "effective_from": snapshot.effective_from,
+                },
+                session=session,
+            )
+            if existing is not None:
+                persisted = POSRetailCatalogueRegistry._price_from_document(existing)
+                if persisted.to_dict() == snapshot.to_dict():
+                    return persisted
             raise POSRetailCatalogueRegistryError("POS_RETAIL_PRICE_REPLAY_CONFLICT") from error
         return snapshot
 
@@ -234,7 +249,7 @@ class POSRetailCatalogueRegistry:
 
 
 # ARTIFACT: pos_retail_catalogue_registry.py
-# VERSION: v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY
+# VERSION: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY
 # AUTHORITY BOUNDARY: Tenant-fenced Mongo persistence only; no route admission or stock mutation.
 # TENANT POSTURE: Every query binds tenant_id and location-specific prices never cross locations.
 # FAIL-CLOSED POSTURE: Corrupt records, duplicate identities, stale product revisions and missing prices reject.
