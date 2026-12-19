@@ -28,7 +28,6 @@ import hashlib
 import json
 from typing import Any
 
-from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from tools.eos.saas.domain.pos_commercial import (
