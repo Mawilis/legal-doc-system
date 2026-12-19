@@ -600,7 +600,7 @@ api.interceptors.request.use(
         // POS uses extra=forbid Pydantic command contracts. Keep sale, tender,
         // cash, return, refund and assignment bodies canonical; transport
         // forensic evidence remains in the dedicated headers above.
-        || (/^\\/pos(?:\\/|$)/i.test(config.url)
+        || (/^\/pos(?:\/|$)/i.test(config.url)
           && ['POST', 'PATCH', 'PUT'].includes((config.method || '').toUpperCase()))
       );
       const isMultipartBody = typeof FormData !== 'undefined'
