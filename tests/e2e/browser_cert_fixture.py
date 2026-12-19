@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-15
-CHANGELOG: v1.15.0-POS-RETAIL-SOURCE-FIXTURE preserves previously exported synthetic proof metadata during restored actor reattachment without altering Mongo business records.
+CHANGELOG: v1.15.0-POS-RETAIL-SOURCE-FIXTURE seeds the disposable browser tenant with an explicit synthetic bread product, ZAR retail price, zero-rated tax snapshot and shop currency/timezone/jurisdiction profile so cashier sales resolve from canonical server-side sources. v1.14.0-RESTORED-STATE-CONTINUITY preserves exported synthetic proof metadata on resume.
 HISTORICAL CHANGELOG: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE adds a separate synthetic HR Manager reviewer through the existing disposable authority repositories for multi-person interview certification; restored attach/resume never seeds it.
 HISTORICAL CHANGELOG: v1.12.0-RESTORED-HR-ATTACHMENT attaches only the exact restored synthetic tenant; existing HR identities are read from canonical AuthRegistry and never created or granted.
 CHANGELOG: v1.11.0-DURABLE-HR-FIXTURE-RESUME restricts persistent seed to an empty dedicated database, retains identity and refreshes sessions through EOS on resume; durable cleanup is denied.
