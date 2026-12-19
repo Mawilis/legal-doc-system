@@ -6,7 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.3.0-STOCK-ON-HAND-WORKSPACE removes browser-entered SKU, description, price, discount, tax and currency from sale creation; the authenticated cashier submits only catalogue product identity and quantity, while EOS resolves authoritative sale snapshots. v1.1.0-POS-CASHIER-SHIFT-WORKSPACE adds shift and immutable closeout controls.
+ * CHANGELOG: v1.3.0-POS-RETAIL-CASHIER-WORKSPACE sends only shift identity and physical counts; server resolves location currency and audit timestamps. v1.2.0-POS-RETAIL-CASHIER-WORKSPACE uses authoritative product/quantity retail sales and source-backed inventory read.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -132,8 +132,7 @@ export default function POSWorkspace() {
     const id = shiftId.trim() || newId('shift');
     setShiftId(id);
     const result = await request('post', `${base}/shifts`, {
-      shift_id: id, currency, opened_at: new Date().toISOString(),
-      opening_float_minor: Number(openingFloat),
+      shift_id: id, opening_float_minor: Number(openingFloat),
     }, `shift-open:${id}`);
     setShift(result);
     return result;
@@ -157,7 +156,6 @@ export default function POSWorkspace() {
     const id = shift?.shift_id;
     if (!id || !activeShift) throw new Error('POS_SHIFT_NOT_OPEN');
     const result = await request('post', `${base}/shifts/${encodeURIComponent(id)}/close`, {
-      closed_at: new Date().toISOString(),
       closing_counted_cash_minor: Number(closingCount),
     }, `shift-close:${id}`);
     setShift(result);
