@@ -1,13 +1,13 @@
 """Real-replica-set HTTP-to-POS persistence certificate.
 
 TITLE: POS Workspace HTTP Real Mongo Certificate
-VERSION: v1.5.1-SERVER-TIME-OPEN-REPLAY-REAL-MONGO
+VERSION: v1.5.2-POS-STANDARD-TAX-CATEGORY
 AUTHORITY: Test-only transport/persistence certificate after injected authenticated context.
 EPITOME: Prove HTTP sale create, exact replay, divergent replay, location denial and persisted readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_workspace_http_real_mongo.py
 COLLABORATION / OWNERSHIP: POS API and Mongo transaction certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.5.1-SERVER-TIME-OPEN-REPLAY-REAL-MONGO proves exact open replay remains stable when server-generated timestamps differ between attempts. v1.5.0-STRICT-SHIFT-REQUEST-REAL-MONGO proves shift HTTP schemas reject client-supplied currency and audit timestamps.
+CHANGELOG: v1.5.2-POS-STANDARD-TAX-CATEGORY aligns the synthetic product and tax snapshot to ZA-STANDARD with an explicit taxable inclusive 1500-basis-point policy; keeps gross fixture pricing unchanged.  proves exact open replay remains stable when server-generated timestamps differ between attempts. v1.5.0-STRICT-SHIFT-REQUEST-REAL-MONGO proves shift HTTP schemas reject client-supplied currency and audit timestamps.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identifiers only; no external provider or real shop.
 TENANT BOUNDARY: Random per-test tenant; current POS entitlement and location assignment are durable and exact.
@@ -152,7 +152,7 @@ def runtime(monkeypatch: Any):
             product = POSRetailProduct(
                 tenant_id=tenant, product_id="synthetic-product-001",
                 sku="SYN-001", name="Synthetic bread", base_unit="EACH",
-                tax_category_id="ZA_STANDARD", revision=1,
+                tax_category_id="ZA-STANDARD", revision=1,
                 status=POSProductStatus.ACTIVE,
             )
             POSRetailCatalogueRegistry.create_product(
@@ -172,11 +172,11 @@ def runtime(monkeypatch: Any):
             )
             POSRetailTaxRegistry.append(
                 POSRetailTaxSnapshot(
-                    tenant_id=tenant, tax_policy_id="synthetic-zero-vat",
+                    tenant_id=tenant, tax_policy_id="synthetic-standard-vat",
                     revision=1, jurisdiction_code="ZA-GP",
-                    tax_category_id="ZA_STANDARD",
-                    treatment=POSRetailTaxTreatment.ZERO_RATED,
-                    rate_basis_points=None, tax_inclusive=True,
+                    tax_category_id="ZA-STANDARD",
+                    treatment=POSRetailTaxTreatment.TAXABLE,
+                    rate_basis_points=1500, tax_inclusive=True,
                     rounding=POSRetailTaxRounding.HALF_UP,
                     effective_from="2026-12-01T00:00:00+02:00",
                 ),
@@ -450,7 +450,7 @@ def test_real_http_cashier_shift_sale_cash_up_and_immutable_readback(runtime: An
 
 
 # ARTIFACT: test_pos_workspace_http_real_mongo.py
-# VERSION: v1.5.1-SERVER-TIME-OPEN-REPLAY-REAL-MONGO
+# VERSION: v1.5.2-POS-STANDARD-TAX-CATEGORY
 # AUTHORITY BOUNDARY: Synthetic HTTP-to-real-replica-set proof after injected authenticated IAM context.
 # TENANT POSTURE: Random disposable tenant, cashier, POS entitlement and assigned shop.
 # FAIL-CLOSED POSTURE: Exact close replay is stable; divergent replay rejects; closed readback is immutable.
