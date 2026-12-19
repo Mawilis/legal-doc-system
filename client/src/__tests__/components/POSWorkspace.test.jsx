@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.1.2-POS-SEMANTIC-STATUS-CERT
+ * VERSION: v1.1.3-POS-SEMANTIC-STATUS-CERT
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.1.2-POS-SEMANTIC-STATUS-CERT waits for resolved async location reads and isolates the pre-location guard test from unrelated effect updates.
+ * CHANGELOG: v1.1.3-POS-SEMANTIC-STATUS-CERT waits for resolved async location reads, isolates the pre-location guard, and verifies shared inverse status-token contrast.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -14,6 +14,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns execution and settlement.
  */
 import React from 'react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import POSWorkspace from '../../components/pos/POSWorkspace.jsx';
@@ -94,10 +96,49 @@ describe('source-backed semantic status', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.1.2-POS-SEMANTIC-STATUS-CERT
+ * VERSION: v1.1.3-POS-SEMANTIC-STATUS-CERT
  * AUTHORITY BOUNDARY: Browser assertions only; EOS retains authorization and business truth.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Missing location and failed source remain attention/error, never success.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
+describe('semantic status contrast', () => {
+  const theme = readFileSync(
+    resolve(process.cwd(), 'src/styles/tokens/wilsy-theme-authority.css'),
+    'utf8',
+  );
+  const luminance = (hex) => {
+    const channels = hex.match(/[0-9a-f]{2}/gi).map((part) => parseInt(part, 16) / 255);
+    const linear = channels.map((value) => (
+      value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+    ));
+    return (0.2126 * linear[0]) + (0.7152 * linear[1]) + (0.0722 * linear[2]);
+  };
+  const contrast = (foreground, background) => {
+    const a = luminance(foreground);
+    const b = luminance(background);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  };
+
+  it('uses shared inverse semantic foreground tokens with WCAG AA contrast on the dark application shell', () => {
+    const tokens = [
+      '--wilsy-status-success-text-inverse',
+      '--wilsy-status-attention-text-inverse',
+      '--wilsy-status-danger-text-inverse',
+      '--wilsy-status-progress-text-inverse',
+      '--wilsy-status-neutral-text-inverse',
+    ];
+    const component = readFileSync(
+      resolve(process.cwd(), 'src/components/pos/POSWorkspace.jsx'),
+      'utf8',
+    );
+    for (const token of tokens) {
+      const value = theme.match(new RegExp(token + ':\\s*(#[0-9a-f]{6})', 'i'))?.[1];
+      expect(value, token).toBeTruthy();
+      expect(component).toContain('var(' + token);
+      expect(contrast(value, '#000000')).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(value, '#020306')).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
