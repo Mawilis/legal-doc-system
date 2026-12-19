@@ -1162,6 +1162,7 @@ ELIGIBILITY = MappingProxyType(_agreement_eligibility)
 POS_OPERATIONS = (
     "pos_location_assignment_manage", "pos_sale_read", "pos_sale_create",
     "pos_tender_create", "pos_cash_record", "pos_return_create", "pos_refund_create",
+    "pos_shift_open", "pos_shift_read", "pos_shift_close",
 )
 OPERATIONS = frozenset((*OPERATIONS, *POS_OPERATIONS))
 BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
