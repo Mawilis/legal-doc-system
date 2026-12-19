@@ -140,6 +140,10 @@ class POSCashierShiftService(POSWorkspaceService):
                 raise POSCashierShiftServiceError("POS_SHIFT_NOT_FOUND")
             if shift.status is not POSCashierShiftStatus.OPEN:
                 raise POSCashierShiftServiceError("POS_SHIFT_NOT_OPEN")
+            sale = self._sale(
+                tenant_id=tenant_id, principal_id=principal_id,
+                location_id=location_id, sale_id=sale_id, session=session,
+            )
             rows = POSCommercialEvidenceRegistry.list_sale_evidence(
                 tenant_id=tenant_id, location_id=location_id,
                 sale_id=sale_id, collection=self._evidence, session=session,
@@ -152,6 +156,7 @@ class POSCashierShiftService(POSWorkspaceService):
                 or row.get("tenant_id") != tenant_id
                 or row.get("location_id") != location_id
                 or row.get("sale_id") != sale_id
+                or row.get("sale_fingerprint") != sale.fingerprint
                 or row.get("recorded_by_principal_id") != principal_id
             ):
                 raise POSCashierShiftServiceError("POS_SHIFT_CASH_EVIDENCE_PROVENANCE_INVALID")
