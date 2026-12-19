@@ -56,11 +56,11 @@ test('authenticated synthetic cashier records a sale and reads back durable cash
     await page.goto('/');
     const bootstrap = await bootstrapPromise;
     expect(bootstrap.status()).toBe(200);
-    await page.goto('/pos');
     const locationsPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === '/api/pos/locations'
       && response.request().method() === 'GET'
     ));
+    await page.goto('/pos');
     await expect(page.getByRole('heading', { name: 'Point of Sale', exact: true })).toBeVisible();
     // Attach the observer before navigation so the first authoritative request cannot be missed.
     const locationResponse = await locationsPromise;
