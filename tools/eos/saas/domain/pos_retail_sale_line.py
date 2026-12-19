@@ -1,13 +1,13 @@
 """Canonical resolver for product, price and tax evidence on a retail sale line.
 
 TITLE: WILSY OS POS Retail Sale Line Resolver
-VERSION: v1.0.0-POS-RETAIL-SALE-LINE-RESOLVER
+VERSION: v1.1.0-POS-RETAIL-SALE-LINE-RESOLVER
 AUTHORITY: WILSY OS Core Governance; retail sale-line snapshot composition.
 EPITOME: Resolve a sale line only from matching tenant product, effective price and jurisdiction tax snapshots.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/pos_retail_sale_line.py
 COLLABORATION / OWNERSHIP: Product, price and tax domains own their source facts; this resolver owns cross-snapshot consistency and sale-line arithmetic.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-SALE-LINE-RESOLVER composes immutable product, price and tax provenance into a deterministic retail sale-line snapshot.
+CHANGELOG: v1.1.0-POS-RETAIL-SALE-LINE-RESOLVER records the exact scanned product reference (catalogue ID or barcode) alongside the canonical product ID in the immutable sale snapshot.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Product and policy snapshots only; no customer identity or payment secrets.
 TENANT BOUNDARY: Product, price and tax snapshots must share the exact tenant; price location and tax jurisdiction are explicit.
@@ -66,6 +66,7 @@ class POSRetailSaleLineSnapshot:
     tax_per_unit_minor: int
     tax_total_minor: int
     gross_total_minor: int
+    product_reference: str | None = None
 
     def to_dict(self) -> dict[str, object]:
         """Serialize the exact sale-time product/price/tax basis."""
@@ -73,6 +74,7 @@ class POSRetailSaleLineSnapshot:
             "tenant_id": self.tenant_id,
             "location_id": self.location_id,
             "product_id": self.product_id,
+            "product_reference": self.product_reference or self.product_id,
             "sku": self.sku,
             "description": self.description,
             "product_revision": self.product_revision,
@@ -103,6 +105,7 @@ def resolve_pos_retail_sale_line(
     currency: str,
     quantity: int,
     effective_at: str,
+    product_reference: str | None = None,
 ) -> POSRetailSaleLineSnapshot:
     """Resolve a sale line from three exact source snapshots or reject."""
     if not isinstance(product, POSRetailProduct) or not isinstance(price, POSRetailPriceSnapshot) or not isinstance(tax, POSRetailTaxSnapshot):
@@ -136,6 +139,7 @@ def resolve_pos_retail_sale_line(
         tenant_id=tenant_id,
         location_id=location_id,
         product_id=product.product_id,
+        product_reference=product_reference or product.product_id,
         sku=product.sku,
         description=product.name,
         product_revision=product.revision,
@@ -156,7 +160,7 @@ def resolve_pos_retail_sale_line(
 
 
 # ARTIFACT: pos_retail_sale_line.py
-# VERSION: v1.0.0-POS-RETAIL-SALE-LINE-RESOLVER
+# VERSION: v1.1.0-POS-RETAIL-SALE-LINE-RESOLVER
 # AUTHORITY BOUNDARY: Pure source-snapshot composition; no lookup, admission or persistence.
 # TENANT POSTURE: Exact tenant, location, jurisdiction, currency and product revision must match.
 # FAIL-CLOSED POSTURE: Any source mismatch, stale price/tax or invalid quantity rejects.
