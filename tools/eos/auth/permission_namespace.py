@@ -1,11 +1,11 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-VERSION: v1.74.0-POS-CASHIER-SHIFT-PERMISSIONS
+VERSION: v1.0.0-POS-PROCUREMENT-PERMISSIONS
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/auth/permission_namespace.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-12-03
-CHANGELOG: v1.74.0-POS-CASHIER-SHIFT-PERMISSIONS 2026-12-19: Adds three exact tenant-scoped cashier shift permission definitions; no role grants or operation bindings are created here.
+CHANGELOG: v1.0.0-POS-PROCUREMENT-PERMISSIONS adds exact tenant POS inventory read and procurement create/approve/goods-receipt permission metadata.
 HISTORICAL CHANGELOG: v1.73.0-CUSTOMER-SUCCESS-CASE-VOCABULARY introduces distinct read/create/transition/assign source-case permissions without implying CRM work authority, tenant membership or IAM possession.
 HISTORICAL CHANGELOG: v1.72.0-P0-MODULE-DELEGATION-ACCESS-VOCABULARY introduced CRM source reassignment permission vocabulary without granting role possession or principal authority.
 HISTORICAL CHANGELOG: v1.70.0-HR19-SEPARATE-INTERVIEW-SELECTION adds a separately authorizable exact-tenant HR interview-selection decision, distinct from candidate transitions, offer decisions and Finance.\nHISTORICAL CHANGELOG: v1.69.0-HR18-OFFER-FINANCE-PERMISSIONS adds distinct own-tenant Finance budget preparation, budget authorization and offer-review permissions without assigning them or granting execution.
@@ -782,6 +782,10 @@ _PERMISSIONS: Final = MappingProxyType(
         "pos:shift:open": _meta("pos:shift:open", "TENANT", "TENANT", "open the authenticated cashier's own POS cash drawer shift", tenant=True),
         "pos:shift:read": _meta("pos:shift:read", "TENANT", "TENANT", "read the authenticated cashier's own POS cash drawer shift", tenant=True),
         "pos:shift:close": _meta("pos:shift:close", "TENANT", "TENANT", "close and reconcile the authenticated cashier's own POS cash drawer shift", tenant=True),
+        "pos:inventory:read": _meta("pos:inventory:read", "TENANT", "TENANT", "read exact tenant/location POS inventory positions", tenant=True),
+        "pos:procurement:purchase_order:create": _meta("pos:procurement:purchase_order:create", "TENANT", "TENANT", "create tenant purchase orders without stock or payment execution", tenant=True),
+        "pos:procurement:purchase_order:approve": _meta("pos:procurement:purchase_order:approve", "TENANT", "TENANT", "approve purchase orders under independent maker-checker authority", tenant=True),
+        "pos:procurement:goods_receipt:post": _meta("pos:procurement:goods_receipt:post", "TENANT", "TENANT", "post verified goods receipt and corresponding physical stock movements", tenant=True),
         "pos:return:create": _meta("pos:return:create", "TENANT", "TENANT", "create commercial return intents", tenant=True),
         "pos:refund:create": _meta("pos:refund:create", "TENANT", "TENANT", "create refund intents without executing refunds", tenant=True),
         "pos:payment:authorize": _meta("pos:payment:authorize", "TENANT", "TENANT", "authorize one exact POS electronic collection or refund intent for Kennel EOS execution", tenant=True),
@@ -1549,7 +1553,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.74.0-POS-CASHIER-SHIFT-PERMISSIONS
+# VERSION: v1.0.0-POS-PROCUREMENT-PERMISSIONS
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
