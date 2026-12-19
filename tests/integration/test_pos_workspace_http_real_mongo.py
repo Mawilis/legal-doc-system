@@ -7,7 +7,7 @@ EPITOME: Prove HTTP sale create, exact replay, divergent replay, location denial
 ABSOLUTE CANONICAL PATH: tests/integration/test_pos_workspace_http_real_mongo.py
 COLLABORATION / OWNERSHIP: POS API and Mongo transaction certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0 adds a synthetic FastAPI-to-real-replica-set POS sale vertical test.
+CHANGELOG: v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO adds a synthetic FastAPI-to-real-replica-set POS sale vertical test.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identifiers only; no external provider or real shop.
 TENANT BOUNDARY: Random per-test tenant; current POS entitlement and location assignment are durable and exact.
