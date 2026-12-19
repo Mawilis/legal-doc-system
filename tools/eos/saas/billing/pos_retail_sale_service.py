@@ -1,13 +1,13 @@
 """Authenticated retail sale creation from canonical product, price and tax snapshots.
 
 TITLE: WILSY OS POS Retail Sale Service
-VERSION: v1.0.0-POS-RETAIL-SALE-SERVICE
+VERSION: v1.0.1-POS-RETAIL-SALE-SERVICE
 AUTHORITY: WILSY OS Core Governance; retail sale pricing and tax snapshot composition.
 EPITOME: Replaces browser-provided prices with tenant product, effective price, location profile and tax policy resolution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_sale_service.py
 COLLABORATION / OWNERSHIP: POSWorkspaceService owns entitlement/location admission; catalogue, location profile and tax registries own source facts; sale registry owns durable commercial sale.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-SALE-SERVICE creates sales only from canonical tenant product, effective price, location currency/timezone/jurisdiction and tax policy snapshots.
+CHANGELOG: v1.0.1-POS-RETAIL-SALE-SERVICE maps duplicate sale creation to an explicit replay conflict response. v1.0.0-POS-RETAIL-SALE-SERVICE creates sales only from canonical tenant product, effective price, location currency/timezone/jurisdiction and tax policy snapshots.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Browser supplies only product identity and quantity; tenant, location, currency, price, tax and product description are server-resolved.
 TENANT BOUNDARY: Every product, price, tax and location profile lookup binds exact tenant and location/jurisdiction scope.
@@ -153,13 +153,13 @@ class POSRetailSaleService:
         except POSRetailSaleLineResolutionError as error:
             raise POSRetailSaleServiceError(str(error)) from error
         except POSRegistryError as error:
-            raise POSRetailSaleServiceError(str(error)) from error
+            raise POSRetailSaleServiceError("POS_RETAIL_SALE_REPLAY_CONFLICT") from error
         except (KeyError, TypeError, ValueError) as error:
             raise POSRetailSaleServiceError("POS_RETAIL_SALE_INPUT_INVALID") from error
 
 
 # ARTIFACT: pos_retail_sale_service.py
-# VERSION: v1.0.0-POS-RETAIL-SALE-SERVICE
+# VERSION: v1.0.1-POS-RETAIL-SALE-SERVICE
 # AUTHORITY BOUNDARY: Authenticated retail sale source resolution; no IAM or payment execution.
 # TENANT POSTURE: All source registries are queried within exact tenant and location/jurisdiction scope.
 # FAIL-CLOSED POSTURE: Missing or mismatched product, price, tax and location configuration rejects.
