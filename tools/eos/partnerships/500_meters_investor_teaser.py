@@ -6,7 +6,7 @@ TITLE: WILSY OS Strategic Retail Operations Teaser
 VERSION: v1.0.0-500METERS-INVESTOR-TEASER-20261219
 AUTHORITY: Investor/partner discussion material only; no commercial or deployment authority.
 EPITOME: Generates a concise investor-facing WILSY OS / 500 Meters discovery teaser.
-ABSOLUTE CANONICAL PATH: tools/eos/partnerships/500_meters_investor_teaser.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/partnerships/500_meters_investor_teaser.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi, Wilsy (Pty) Ltd; Core Systems Engineering Agent.
 CERTIFICATION / UPDATE DATE: 2026-12-19
 CHANGELOG:
