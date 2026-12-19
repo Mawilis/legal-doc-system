@@ -1,11 +1,11 @@
 # TITLE: POS Authenticated Workspace and Evidence Certification Workflow
-# VERSION: v1.0.0-POS-WORKSPACE-CERTIFICATION-WORKFLOW
+# VERSION: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION
 # AUTHORITY: CI certification orchestration only; application and financial authority remain in EOS/Kennel.
 # EPITOME: Compile, test and certify POS domain, IAM boundaries, durable evidence and real replica-set persistence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
 # COLLABORATION / OWNERSHIP: POS domain, POS API, tenant IAM and Kennel integration certification.
 # CERTIFICATION / UPDATE DATE: 2026-12-19
-# CHANGELOG: v1.0.0-POS-WORKSPACE-CERTIFICATION-WORKFLOW includes POS HTTP transport and HTTP-to-real-Mongo integration tests.
+# CHANGELOG: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION includes POS HTTP transport, HTTP-to-real-Mongo integration and protected cashier-route tests.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # SECURITY / PRIVACY POSTURE: CI uses synthetic data and an isolated ephemeral Mongo replica set; no provider credentials.
 # TENANT BOUNDARY: Tests use isolated synthetic tenant fixtures and canonical tenant-scoped registries.
@@ -140,7 +140,7 @@ jobs:
         if: always()
         run: docker rm -f pos-workspace-cert-mongo 2>/dev/null || true
 # ARTIFACT: pos-workspace-certification.yml
-# VERSION: v1.0.0-POS-WORKSPACE-CERTIFICATION-WORKFLOW
+# VERSION: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION
 # AUTHORITY BOUNDARY: CI compilation and test execution only.
 # TENANT POSTURE: Isolated synthetic tenant fixtures only; no real tenant records.
 # FAIL-CLOSED POSTURE: Missing dependencies, test failures or unavailable replica set do not certify.
