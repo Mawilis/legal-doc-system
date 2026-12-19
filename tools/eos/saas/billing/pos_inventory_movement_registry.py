@@ -1,13 +1,13 @@
 """Tenant-fenced append-only POS inventory ledger and atomic on-hand projection.
 
 TITLE: WILSY OS POS Inventory Movement Registry
-VERSION: v1.0.1-POS-INVENTORY-MOVEMENT-REGISTRY
+VERSION: v1.0.2-POS-INVENTORY-MOVEMENT-REGISTRY
 AUTHORITY: WILSY OS Core Governance; retail inventory persistence and stock projection.
 EPITOME: Idempotent immutable movement ledger with transaction-bound non-negative stock position updates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_inventory_movement_registry.py
 COLLABORATION / OWNERSHIP: Inventory domain owns event semantics; this registry owns persistence; authorized POS/procurement commands own source events.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.1-POS-INVENTORY-MOVEMENT-REGISTRY corrects persisted enum reconstruction while preserving tenant/location/product movement uniqueness, replay reconciliation and atomic on-hand projection. v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY establishes the initial ledger and stock projection.
+CHANGELOG: v1.0.2-POS-INVENTORY-MOVEMENT-REGISTRY fixes the source import, requires an active transaction and makes transfers an atomic paired movement. v1.0.1-POS-INVENTORY-MOVEMENT-REGISTRY corrects persisted enum reconstruction. v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY establishes the initial ledger and stock projection.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic or authorized business stock data only; every query is tenant and location fenced.
 TENANT BOUNDARY: Every movement and position lookup includes tenant_id, location_id and product_id.
@@ -28,7 +28,9 @@ from typing import Any
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from tools.eos.saas.domain.pos_inventory_movement import (\n    POSInventoryMovement, POSInventoryMovementType,\n)
+from tools.eos.saas.domain.pos_inventory_movement import (
+    POSInventoryMovement, POSInventoryMovementType,
+)
 
 
 class POSInventoryMovementRegistryError(RuntimeError):
@@ -102,6 +104,7 @@ class POSInventoryMovementRegistry:
             session is None
             or not callable(getattr(session, "with_transaction", None))
             or getattr(session, "has_ended", True)
+            or getattr(session, "in_transaction", False) is not True
         ):
             raise POSInventoryMovementRegistryError("POS_INVENTORY_ACTIVE_TRANSACTION_REQUIRED")
 
@@ -113,11 +116,80 @@ class POSInventoryMovementRegistry:
         *,
         session: Any,
     ) -> POSInventoryMovement:
-        """Append a movement once and update on-hand atomically in caller transaction.
+        """Append one non-transfer movement; transfers must use the paired command."""
+        if movement.movement_type in {
+            POSInventoryMovementType.TRANSFER_IN,
+            POSInventoryMovementType.TRANSFER_OUT,
+        }:
+            raise POSInventoryMovementRegistryError("POS_INVENTORY_TRANSFER_PAIR_REQUIRED")
+        return POSInventoryMovementRegistry._append(
+            movement, movements, positions, session=session,
+        )
 
-        Exact idempotency replay returns the original verified movement without
-        changing the position. Divergent replay or negative stock fails closed.
-        """
+    @staticmethod
+    def append_transfer_pair(
+        transfer_out: POSInventoryMovement,
+        transfer_in: POSInventoryMovement,
+        movements: Any,
+        positions: Any,
+        *,
+        session: Any,
+    ) -> tuple[POSInventoryMovement, POSInventoryMovement]:
+        """Move stock between two shops atomically with paired immutable events."""
+        POSInventoryMovementRegistry._require_session(session)
+        if not isinstance(transfer_out, POSInventoryMovement) or not isinstance(transfer_in, POSInventoryMovement):
+            raise POSInventoryMovementRegistryError("POS_INVENTORY_TRANSFER_PAIR_INVALID")
+        same_transfer = (
+            transfer_out.movement_type is POSInventoryMovementType.TRANSFER_OUT
+            and transfer_in.movement_type is POSInventoryMovementType.TRANSFER_IN
+            and transfer_out.transfer_id == transfer_in.transfer_id
+            and transfer_out.transfer_id is not None
+            and transfer_out.tenant_id == transfer_in.tenant_id
+            and transfer_out.location_id != transfer_in.location_id
+            and transfer_out.product_id == transfer_in.product_id
+            and transfer_out.product_revision == transfer_in.product_revision
+            and transfer_out.quantity == transfer_in.quantity
+            and transfer_out.unit == transfer_in.unit
+            and transfer_out.source_type == transfer_in.source_type
+            and transfer_out.source_id == transfer_in.source_id
+            and transfer_out.occurred_at == transfer_in.occurred_at
+            and transfer_out.recorded_by_principal_id == transfer_in.recorded_by_principal_id
+        )
+        if not same_transfer:
+            raise POSInventoryMovementRegistryError("POS_INVENTORY_TRANSFER_PAIR_MISMATCH")
+        existing_out = movements.find_one(
+            {"tenant_id": transfer_out.tenant_id, "location_id": transfer_out.location_id,
+             "idempotency_key": transfer_out.idempotency_key}, session=session,
+        )
+        existing_in = movements.find_one(
+            {"tenant_id": transfer_in.tenant_id, "location_id": transfer_in.location_id,
+             "idempotency_key": transfer_in.idempotency_key}, session=session,
+        )
+        if (existing_out is None) != (existing_in is None):
+            raise POSInventoryMovementRegistryError("POS_INVENTORY_TRANSFER_PARTIAL_REPLAY_CONFLICT")
+        if existing_out is not None and existing_in is not None:
+            persisted_out = POSInventoryMovementRegistry._from_document(existing_out)
+            persisted_in = POSInventoryMovementRegistry._from_document(existing_in)
+            if persisted_out.to_dict() != transfer_out.to_dict() or persisted_in.to_dict() != transfer_in.to_dict():
+                raise POSInventoryMovementRegistryError("POS_INVENTORY_TRANSFER_REPLAY_CONFLICT")
+            return persisted_out, persisted_in
+        appended_out = POSInventoryMovementRegistry._append(
+            transfer_out, movements, positions, session=session,
+        )
+        appended_in = POSInventoryMovementRegistry._append(
+            transfer_in, movements, positions, session=session,
+        )
+        return appended_out, appended_in
+
+    @staticmethod
+    def _append(
+        movement: POSInventoryMovement,
+        movements: Any,
+        positions: Any,
+        *,
+        session: Any,
+    ) -> POSInventoryMovement:
+        """Append and project one movement inside the caller's active transaction."""
         POSInventoryMovementRegistry._require_session(session)
         if not isinstance(movement, POSInventoryMovement):
             raise POSInventoryMovementRegistryError("POS_INVENTORY_MOVEMENT_INVALID")
@@ -221,7 +293,7 @@ class POSInventoryMovementRegistry:
 
 
 # ARTIFACT: pos_inventory_movement_registry.py
-# VERSION: v1.0.1-POS-INVENTORY-MOVEMENT-REGISTRY
+# VERSION: v1.0.2-POS-INVENTORY-MOVEMENT-REGISTRY
 # AUTHORITY BOUNDARY: Tenant-fenced append-only ledger and stock projection persistence only.
 # TENANT POSTURE: All reads and writes bind tenant, location and product identity.
 # FAIL-CLOSED POSTURE: Divergent replay, unit mismatch, corruption and insufficient stock reject.
