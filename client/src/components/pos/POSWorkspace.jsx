@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
- * VERSION: v1.2.0-CATALOGUE-PRICED-CASHIER-WORKSPACE
+ * VERSION: v1.3.0-STOCK-ON-HAND-WORKSPACE
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
  * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.2.0-CATALOGUE-PRICED-CASHIER-WORKSPACE removes browser-entered SKU, description, price, discount, tax and currency from sale creation; the authenticated cashier submits only catalogue product identity and quantity, while EOS resolves authoritative sale snapshots. v1.1.0-POS-CASHIER-SHIFT-WORKSPACE adds shift and immutable closeout controls.
+ * CHANGELOG: v1.3.0-STOCK-ON-HAND-WORKSPACE removes browser-entered SKU, description, price, discount, tax and currency from sale creation; the authenticated cashier submits only catalogue product identity and quantity, while EOS resolves authoritative sale snapshots. v1.1.0-POS-CASHIER-SHIFT-WORKSPACE adds shift and immutable closeout controls.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -52,6 +52,7 @@ export default function POSWorkspace() {
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [sale, setSale] = useState(null);
+  const [inventoryPosition, setInventoryPosition] = useState(null);
   const [tenderType, setTenderType] = useState('CARD');
   const [tenderAmount, setTenderAmount] = useState('');
   const [tenderEvidenceId, setTenderEvidenceId] = useState('');
@@ -143,6 +144,13 @@ export default function POSWorkspace() {
     const result = await request('get', `${base}/shifts/${encodeURIComponent(id)}`);
     setShift(result);
     setShiftId(result.shift_id);
+    return result;
+  });
+  const loadInventory = () => run(async () => {
+    const id = productId.trim();
+    if (!id) throw new Error('POS_RETAIL_PRODUCT_ID_REQUIRED');
+    const result = await request('get', `${base}/inventory/${encodeURIComponent(id)}`);
+    setInventoryPosition(result);
     return result;
   });
   const closeShift = () => run(async () => {
@@ -241,6 +249,8 @@ export default function POSWorkspace() {
           const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: [{ product_id: productId, quantity: Number(quantity) }] }, `sale:${id}`);
           return { sale: created, commercial_evidence: [] };
         })}>Create and record sale</button>
+        <button type="button" disabled={busy || !productId.trim()} style={{ ...buttonStyle, marginTop: 8 }} onClick={loadInventory}>Refresh stock on hand</button>
+        {inventoryPosition ? <p style={{ fontSize: 13, marginBottom: 0 }}>Current on hand: <strong>{inventoryPosition.on_hand} {inventoryPosition.unit || ''}</strong></p> : null}
       </section>
 
       <section style={panelStyle}>
@@ -304,7 +314,7 @@ export default function POSWorkspace() {
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.2.0-CATALOGUE-PRICED-CASHIER-WORKSPACE
+ * VERSION: v1.3.0-STOCK-ON-HAND-WORKSPACE
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
