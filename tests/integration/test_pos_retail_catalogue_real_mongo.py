@@ -1,13 +1,13 @@
 """Real Mongo replica-set certificate for the POS retail catalogue registry.
 
 TITLE: POS Retail Catalogue Real Mongo Certificate
-VERSION: v1.0.0-POS-RETAIL-CATALOGUE-REAL-MONGO
+VERSION: v1.0.1-POS-RETAIL-CATALOGUE-PER-TEST-ISOLATION
 AUTHORITY: Test-only; registry and domain own product/price persistence contracts.
 EPITOME: Proves tenant uniqueness, barcode lookup, immutable price resolution and transaction rollback against MongoDB.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_retail_catalogue_real_mongo.py
 COLLABORATION / OWNERSHIP: POS retail domain, registry and disposable replica-set certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-CATALOGUE-REAL-MONGO adds isolated real-Mongo tenant, barcode, price and rollback scenarios.
+CHANGELOG: v1.0.1-POS-RETAIL-CATALOGUE-PER-TEST-ISOLATION gives each catalogue replica-set certificate a fresh UUID database so tenant SKU and product identities cannot leak across tests.  adds isolated real-Mongo tenant, barcode, price and rollback scenarios.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant/product fixtures only; isolated disposable database.
 TENANT BOUNDARY: Unique constraints and every lookup are tenant-scoped.
@@ -40,7 +40,7 @@ from tools.eos.saas.domain.pos_retail_catalogue import (
 URI = os.environ.get("TEST_VENDOR_MONGO_URI", "").strip()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def runtime():
     if not URI:
         raise RuntimeError("TEST_VENDOR_MONGO_URI is required")
@@ -186,7 +186,7 @@ def test_real_mongo_caller_transaction_rolls_back_product_and_price(runtime):
 
 
 # ARTIFACT: test_pos_retail_catalogue_real_mongo.py
-# VERSION: v1.0.0-POS-RETAIL-CATALOGUE-REAL-MONGO
+# VERSION: v1.0.1-POS-RETAIL-CATALOGUE-PER-TEST-ISOLATION
 # AUTHORITY BOUNDARY: Disposable real-Mongo registry persistence certificate only.
 # TENANT POSTURE: Every fixture and query uses synthetic tenant scope.
 # FAIL-CLOSED POSTURE: Duplicate identities, stale prices and corrupted records reject; transaction rollback leaves no records.
