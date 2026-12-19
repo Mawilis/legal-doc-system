@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.1.1-POS-SEMANTIC-STATUS-CERT
+ * VERSION: v1.1.2-POS-SEMANTIC-STATUS-CERT
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.1.1-POS-SEMANTIC-STATUS-CERT waits for the resolved no-assignment state before asserting its attention semantics.
+ * CHANGELOG: v1.1.2-POS-SEMANTIC-STATUS-CERT waits for resolved async location reads and isolates the pre-location guard test from unrelated effect updates.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -28,8 +28,9 @@ describe('authenticated POS daily-use workspace', () => {
     api.get.mockResolvedValue({ data: { locations: [{ location_id: 'store-01', assignment_id: 'assignment-01', revision: 0, status: 'ACTIVE' }] } });
     api.post.mockResolvedValue({ data: {} });
   });
-  it('presents commercial operations without claiming payment settlement', () => {
+  it('presents commercial operations without claiming payment settlement', async () => {
     render(<POSWorkspace />);
+    await screen.findByRole('option', { name: 'store-01' });
     expect(screen.getByRole('heading', { name: 'Point of Sale' })).toBeTruthy();
     for (const heading of ['Create a sale', 'Record tender intent', 'Record cash received', 'Create a return intent', 'Create a refund intent']) {
       expect(screen.getByRole('heading', { name: heading })).toBeTruthy();
@@ -39,6 +40,7 @@ describe('authenticated POS daily-use workspace', () => {
   });
 
   it('requires a location selector before attempting a command', () => {
+    api.get.mockReturnValue(new Promise(() => {}));
     render(<POSWorkspace />);
     fireEvent.click(screen.getByRole('button', { name: 'Create and record sale' }));
     expect(screen.getByRole('status').textContent).toContain('Choose an active location');
@@ -92,7 +94,7 @@ describe('source-backed semantic status', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.1.1-POS-SEMANTIC-STATUS-CERT
+ * VERSION: v1.1.2-POS-SEMANTIC-STATUS-CERT
  * AUTHORITY BOUNDARY: Browser assertions only; EOS retains authorization and business truth.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Missing location and failed source remain attention/error, never success.
