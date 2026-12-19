@@ -1,13 +1,13 @@
 """Tenant-fenced append-only POS inventory ledger and atomic on-hand projection.
 
 TITLE: WILSY OS POS Inventory Movement Registry
-VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY
+VERSION: v1.0.1-POS-INVENTORY-MOVEMENT-REGISTRY
 AUTHORITY: WILSY OS Core Governance; retail inventory persistence and stock projection.
 EPITOME: Idempotent immutable movement ledger with transaction-bound non-negative stock position updates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_inventory_movement_registry.py
 COLLABORATION / OWNERSHIP: Inventory domain owns event semantics; this registry owns persistence; authorized POS/procurement commands own source events.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY establishes tenant/location/product movement uniqueness, replay reconciliation and atomic on-hand projection.
+CHANGELOG: v1.0.1-POS-INVENTORY-MOVEMENT-REGISTRY corrects persisted enum reconstruction while preserving tenant/location/product movement uniqueness, replay reconciliation and atomic on-hand projection. v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY establishes the initial ledger and stock projection.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic or authorized business stock data only; every query is tenant and location fenced.
 TENANT BOUNDARY: Every movement and position lookup includes tenant_id, location_id and product_id.
@@ -28,7 +28,7 @@ from typing import Any
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from tools.eos.saas.domain.pos_inventory_movement import POSInventoryMovement
+from tools.eos.saas.domain.pos_inventory_movement import (\n    POSInventoryMovement, POSInventoryMovementType,\n)
 
 
 class POSInventoryMovementRegistryError(RuntimeError):
@@ -79,7 +79,7 @@ class POSInventoryMovementRegistry:
                 movement_id=document["movement_id"],
                 product_id=document["product_id"],
                 product_revision=document["product_revision"],
-                movement_type=document["movement_type"],
+                movement_type=POSInventoryMovementType(document["movement_type"]),
                 quantity=document["quantity"],
                 unit=document["unit"],
                 source_type=document["source_type"],
@@ -221,7 +221,7 @@ class POSInventoryMovementRegistry:
 
 
 # ARTIFACT: pos_inventory_movement_registry.py
-# VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-REGISTRY
+# VERSION: v1.0.1-POS-INVENTORY-MOVEMENT-REGISTRY
 # AUTHORITY BOUNDARY: Tenant-fenced append-only ledger and stock projection persistence only.
 # TENANT POSTURE: All reads and writes bind tenant, location and product identity.
 # FAIL-CLOSED POSTURE: Divergent replay, unit mismatch, corruption and insufficient stock reject.
