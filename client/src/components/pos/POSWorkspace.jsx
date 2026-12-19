@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
- * VERSION: v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS
+ * VERSION: v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
  * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS gives the return quantity field a distinct accessible name and uses a stable ISO currency display locale so three-decimal currencies retain their fractional minor-unit display. v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
+ * CHANGELOG: v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED removes payment and refund execution controls from the cashier workspace; POS records tender/refund intent only and execution remains an independently authorized Kennel EOS operation. v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS gives the return quantity field a distinct accessible name and uses a stable ISO currency display locale so three-decimal currencies retain their fractional minor-unit display. v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -274,8 +274,7 @@ export default function POSWorkspace() {
         <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>Tender type<select value={tenderType} onChange={(e) => setTenderType(e.target.value)} style={fieldStyle}>{['CARD', 'BANK', 'WALLET', 'VOUCHER', 'STORE_CREDIT', 'CASH'].map((item) => <option key={item}>{item}</option>)}</select></label>
         <Field label="Amount (minor units)" type="number" min="1" value={tenderAmount} onChange={setTenderAmount} />
         <button type="button" disabled={busy || !saleId.trim() || Number(tenderAmount) <= 0} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => { const id = tenderEvidenceId || newId('tender'); setTenderEvidenceId(id); return request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/tenders`, { tender_type: tenderType, amount_minor: Number(tenderAmount), evidence_id: id }, `tender:${id}`); })}>Record tender intent</button>
-        {tenderEvidenceId && ['CARD', 'BANK', 'WALLET'].includes(tenderType) ? <button type="button" disabled={busy} style={{ ...buttonStyle, marginTop: 8, background: 'var(--success, #176b45)' }} onClick={() => run(() => request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/tenders/${encodeURIComponent(tenderEvidenceId)}/execute`, undefined, `execute-tender:${tenderEvidenceId}`))}>Authorize and send to Kennel EOS</button> : null}
-        <p style={{ fontSize: 12, opacity: .65 }}>This records a request only. It does not mark the sale paid or settled.</p>
+        <p style={{ fontSize: 12, opacity: .65 }}>Tender intent is recorded here only. Payment authorization and execution require a separate Kennel EOS-authorized workflow.</p>
       </section>
 
       <section style={panelStyle}>
@@ -307,8 +306,7 @@ export default function POSWorkspace() {
         <Field label="Amount (minor units)" type="number" min="1" value={refundAmount} onChange={setRefundAmount} />
         <Field label="Basis" value={refundBasis} onChange={setRefundBasis} />
         <button type="button" disabled={busy || !saleId.trim() || Number(refundAmount) <= 0 || !refundBasis.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => { const id = refundIntentId || newId('refund'); setRefundIntentId(id); return request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/refund-intents`, { amount_minor: Number(refundAmount), basis: refundBasis, refund_intent_id: id }, `refund:${id}`); })}>Record refund intent</button>
-        {refundIntentId ? <button type="button" disabled={busy} style={{ ...buttonStyle, marginTop: 8, background: 'var(--success, #176b45)' }} onClick={() => run(() => request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/refund-intents/${encodeURIComponent(refundIntentId)}/execute`, undefined, `execute-refund:${refundIntentId}`))}>Authorize and send refund to Kennel EOS</button> : null}
-        <p style={{ fontSize: 12, opacity: .65 }}>Refund execution and settlement remain with Kennel EOS.</p>
+        <p style={{ fontSize: 12, opacity: .65 }}>This workspace records refund intent only. Refund authorization, payout and settlement are not available to the cashier.</p>
       </section>
     </div>
   </section>;
@@ -316,7 +314,7 @@ export default function POSWorkspace() {
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS
+ * VERSION: v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
