@@ -285,7 +285,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.9.0-CASH-CHANGE-DRAWER-CERT
+ * VERSION: v1.10.0-POS-CLOSE-REPLAY-TENANT-SCOPE
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, shift open, sale, cash evidence, drawer arithmetic, close, replay-safe readback and persisted closeout must all succeed.
