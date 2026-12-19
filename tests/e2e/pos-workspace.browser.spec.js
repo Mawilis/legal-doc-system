@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.4.0-CATALOGUE-PRICED-CASHIER-BROWSER-CERT
+ * VERSION: v1.4.1-RETAIL-PRICE-SNAPSHOT-BROWSER-CERT
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.4.0-CATALOGUE-PRICED-CASHIER-BROWSER-CERT proves exact closeout replay returns the immutable record and divergent replay with the same idempotency key rejects with HTTP 409. v1.2.0-POS-CASHIER-SHIFT-FULL-JOURNEY-BROWSER-CERT exercises open shift, sale, cash tender, evidence attachment, expected drawer, closeout and immutable historical readback using the authenticated synthetic cashier.
+ * CHANGELOG: v1.4.1-RETAIL-PRICE-SNAPSHOT-BROWSER-CERT proves exact closeout replay returns the immutable record and divergent replay with the same idempotency key rejects with HTTP 409. v1.2.0-POS-CASHIER-SHIFT-FULL-JOURNEY-BROWSER-CERT exercises open shift, sale, cash tender, evidence attachment, expected drawer, closeout and immutable historical readback using the authenticated synthetic cashier.
  * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable tenant and principal only; access token is loaded in browser memory and never logged or persisted to repository.
@@ -104,11 +104,14 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     await page.getByRole('button', { name: 'Create and record sale', exact: true }).click();
     const createdResponse = await createPromise;
     expect(createdResponse.status()).toBe(201);
+    const submittedSale = createdResponse.request().postDataJSON();
+    expect(submittedSale).toEqual({ sale_id: saleId, lines: [{ product_id: 'synthetic-product-bread-001', quantity: 2 }] });
     const created = await createdResponse.json();
     expect(created.tenant_id).toBe(state.tenant_id);
     expect(created.location_id).toBe(expectedLocation);
     expect(created.sale_id).toBe(saleId);
     expect(created.total_minor).toBe(2500);
+    expect(created.lines[0].retail_snapshot_json).toBeTruthy();
     expect(created.status).toBe('COMPLETED_COMMERCIAL');
 
     const initialReadbackPromise = page.waitForResponse((response) => (
@@ -273,7 +276,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.4.0-CATALOGUE-PRICED-CASHIER-BROWSER-CERT
+ * VERSION: v1.4.1-RETAIL-PRICE-SNAPSHOT-BROWSER-CERT
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, shift open, sale, cash evidence, drawer arithmetic, close, replay-safe readback and persisted closeout must all succeed.
