@@ -1,13 +1,13 @@
 """Real Mongo replica-set certificate for immutable POS retail tax snapshots.
 
 TITLE: POS Retail Tax Real Mongo Certificate
-VERSION: v1.0.0-POS-RETAIL-TAX-REAL-MONGO
+VERSION: v1.0.1-POS-RETAIL-TAX-PER-TEST-ISOLATION
 AUTHORITY: Test-only; retail tax registry owns persisted policy snapshots.
 EPITOME: Proves tenant-scoped uniqueness, effective revision resolution, corruption detection and transaction rollback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_retail_tax_real_mongo.py
 COLLABORATION / OWNERSHIP: POS retail tax domain, registry and disposable replica-set certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-TAX-REAL-MONGO adds isolated Mongo policy persistence, effective resolution and rollback scenarios.
+CHANGELOG: v1.0.1-POS-RETAIL-TAX-PER-TEST-ISOLATION gives each tax-policy replica-set certificate a fresh UUID database so effective snapshots and duplicate-policy checks cannot leak across tests.  adds isolated Mongo policy persistence, effective resolution and rollback scenarios.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant and policy fixtures only.
 TENANT BOUNDARY: Every policy query binds tenant, jurisdiction and category.
@@ -38,7 +38,7 @@ from tools.eos.saas.domain.pos_retail_tax import (
 URI = os.environ.get("TEST_VENDOR_MONGO_URI", "").strip()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def runtime():
     if not URI:
         raise RuntimeError("TEST_VENDOR_MONGO_URI is required")
@@ -131,7 +131,7 @@ def test_real_mongo_caller_transaction_rolls_back_policy(runtime):
 
 
 # ARTIFACT: test_pos_retail_tax_real_mongo.py
-# VERSION: v1.0.0-POS-RETAIL-TAX-REAL-MONGO
+# VERSION: v1.0.1-POS-RETAIL-TAX-PER-TEST-ISOLATION
 # AUTHORITY BOUNDARY: Disposable Mongo persistence certificate only; no tax filing authority.
 # TENANT POSTURE: Synthetic tenant and jurisdiction policy fixtures only.
 # FAIL-CLOSED POSTURE: Duplicate, corrupt and rolled-back policy snapshots cannot be treated as persisted.
