@@ -5,8 +5,8 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authority Policy Certification.
-VERSION: v1.24.0-CANDIDATE-DENIAL-CERT
-CHANGELOG: v1.24.0-CANDIDATE-DENIAL-CERT Requires explicit denial across all workforce and project operations.
+VERSION: v1.24.1-POS-PROCUREMENT-ELIGIBILITY-CERT
+CHANGELOG: v1.24.1-POS-PROCUREMENT-ELIGIBILITY-CERT pins the current v1.81.0 POS procurement eligibility source, includes the dedicated tenant_pos_procurement_operator capacity, and certifies that approval, shift and payment authorization remain denied.  Requires explicit denial across all workforce and project operations.
 AUTHORITY: Pure policy-canon certification only.
 EPITOME: Proves immutable tenant eligibility, WILSY AI usage-capacity and
 billing-intelligence evidence-read eligibility, WILSY platform-employer
@@ -154,7 +154,7 @@ from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 import pytest
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert VERSION == "v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY"
+    assert VERSION == "v1.81.0-POS-PROCUREMENT-ELIGIBILITY"
 
 
 def test_crm_reassignment_has_separate_nonpossessory_manager_eligibility() -> None:
@@ -271,12 +271,31 @@ def test_organization_business_eligibility_uses_independent_checker() -> None:
     assert tenant_role_operation_eligibility("tenant_hr_director", "hr_organization_decide") == ELIGIBLE
 
 
+
+def test_pos_procurement_operator_has_separate_nonapproval_capacity() -> None:
+    """Procurement capacity does not inherit cashier, checker or payment authority."""
+    eligible = {
+        "pos_inventory_read": "pos:inventory:read",
+        "pos_procurement_order_create": "pos:procurement:purchase_order:create",
+        "pos_goods_receipt_post": "pos:procurement:goods_receipt:post",
+    }
+    for operation, permission in eligible.items():
+        assert operation in OPERATIONS
+        assert BUSINESS_ROLE_OPERATION_PERMISSIONS[operation] == permission
+        assert permission_for_business_role_operation(operation) == permission
+        assert tenant_role_operation_eligibility("tenant_pos_procurement_operator", operation) == ELIGIBLE
+    for operation in (
+        "pos_shift_open", "pos_shift_read", "pos_shift_close",
+        "pos_procurement_order_approve", "pos_movement_authorize",
+    ):
+        assert tenant_role_operation_eligibility("tenant_pos_procurement_operator", operation) == DENY
+
 LEGACY = ("AUDITOR", "SOVEREIGN_ARCHITECT", "ENTERPRISE_ADMIN", "FOUNDER", "SUPER_ADMIN", "ADMIN", "admin", "GLOBAL_ROOT", "WILSY_ROOT", "MASTER", "unknown")
 
 def test_matrix_boundaries() -> None:
-    assert TENANT_ROLES == {"tenant_owner", "tenant_admin", "tenant_manager", "tenant_auditor", "tenant_platform_billing_provider_policy_admin", "tenant_inbound_collection_authorization_admin", "tenant_inbound_merchant_configuration_admin", "tenant_inbound_provider_security_admin", "tenant_inbound_provider_policy_admin", "tenant_inbound_provider_policy_activation_admin", "tenant_legal_partner", "tenant_legal_attorney", "tenant_legal_paralegal", "tenant_legal_secretary", "tenant_legal_finance", "tenant_sheriff", "tenant_deputy", "tenant_legal_client"} | ALL_HR_BUSINESS_ROLES | {"tenant_pos_operator", "CANDIDATE"}
+    assert TENANT_ROLES == {"tenant_owner", "tenant_admin", "tenant_manager", "tenant_auditor", "tenant_platform_billing_provider_policy_admin", "tenant_inbound_collection_authorization_admin", "tenant_inbound_merchant_configuration_admin", "tenant_inbound_provider_security_admin", "tenant_inbound_provider_policy_admin", "tenant_inbound_provider_policy_activation_admin", "tenant_legal_partner", "tenant_legal_attorney", "tenant_legal_paralegal", "tenant_legal_secretary", "tenant_legal_finance", "tenant_sheriff", "tenant_deputy", "tenant_legal_client"} | ALL_HR_BUSINESS_ROLES | {"tenant_pos_operator", "tenant_pos_procurement_operator", "CANDIDATE"}
     assert len(ALL_HR_BUSINESS_ROLES) == 102
-    assert len(TENANT_ROLES) == 122
+    assert len(TENANT_ROLES) == 123
     assert all(tenant_role_operation_eligibility("CANDIDATE", op) == DENY for op in OPERATIONS)
     assert all(tenant_role_operation_eligibility(role, "financial_execution") == DENY for role in TENANT_ROLES)
     assert all(tenant_role_operation_eligibility(role, "cross_tenant") == DENY for role in TENANT_ROLES)
@@ -1180,7 +1199,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
 
 
 # ARTIFACT: tests/unit/test_tenant_authority_policy.py
-# VERSION: v1.24.0-CANDIDATE-DENIAL-CERT
+# VERSION: v1.24.1-POS-PROCUREMENT-ELIGIBILITY-CERT
 # AUTHORITY BOUNDARY: certification of policy facts only; no role or permission assignment
 # TENANT POSTURE: Projects business eligibility is owner-capacity only and remains conjunctive with tenant-scoped assignment, membership and entitlement
 # FAIL-CLOSED POSTURE: every non-owner business capacity remains denied; eligibility alone creates no IAM assignment or entitlement
