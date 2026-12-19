@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.7.1-GS1-BARCODE-UI-ASSERTIONS
+ * VERSION: v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.7.1-GS1-BARCODE-UI-ASSERTIONS updates sale contract assertions and form labels to the product-reference barcode lookup. v1.7.0-GS1-BARCODE-SALE-UI-CERT verifies product reference submission.
+ * CHANGELOG: v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS asserts stock readback across nested accessible text and verifies disabled commands during unresolved location admission plus successful sale status using a valid catalogue reference. v1.7.1-GS1-BARCODE-UI-ASSERTIONS updates sale contract assertions and form labels to the product-reference barcode lookup. v1.7.0-GS1-BARCODE-SALE-UI-CERT verifies product reference submission.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -53,7 +53,7 @@ describe('authenticated POS daily-use workspace', () => {
     fireEvent.change(screen.getByLabelText('Product ID or barcode'), {
       target: { value: 'product-001' },
     });
-    fireEvent.change(screen.getByLabelText('Quantity'), {
+    fireEvent.change(screen.getByLabelText('Quantity', { selector: 'input' }), {
       target: { value: '2' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Create and record sale' }));
@@ -85,15 +85,17 @@ describe('authenticated POS daily-use workspace', () => {
       target: { value: 'product-001' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Refresh stock on hand' }));
-    expect(await screen.findByText(/Current on hand: 8 EACH/)).toBeTruthy();
+    const stockText = await screen.findByText('Current on hand:');
+    expect(stockText.closest('p')?.textContent).toContain('8 EACH');
     expect(api.get).toHaveBeenCalledWith('/pos/locations/store-01/inventory/product-001');
   });
 
-  it('requires a location selector before attempting a command', () => {
+  it('keeps commands unavailable while assigned-location admission is unresolved', () => {
     api.get.mockReturnValue(new Promise(() => {}));
     render(<POSWorkspace />);
-    fireEvent.click(screen.getByRole('button', { name: 'Create and record sale' }));
-    expect(screen.getByRole('status').textContent).toContain('Choose an active location');
+    expect(screen.getByRole('button', { name: 'Open cashier shift' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create and record sale' })).toBeDisabled();
+    expect(api.post).not.toHaveBeenCalled();
   });
 });
 
@@ -134,6 +136,8 @@ describe('source-backed semantic status', () => {
   it('shows successful command readback as persisted, without implying financial settlement', async () => {
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.change(screen.getByLabelText('Sale reference')[0] || screen.getAllByLabelText('Sale reference')[0], { target: { value: 'sale-status-01' } });
+    fireEvent.change(screen.getByLabelText('Product ID or barcode'), { target: { value: 'product-001' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create and record sale' }));
     const status = await screen.findByText(/Command persisted by EOS/);
     expect(status.closest('[role="status"]')?.getAttribute('data-semantic-status')).toBe('success');
@@ -237,7 +241,7 @@ describe('cashier shift and cash-up workspace', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.7.1-GS1-BARCODE-UI-ASSERTIONS
+ * VERSION: v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS
  * AUTHORITY BOUNDARY: Synthetic presentation tests only; EOS retains all command authorization.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Shift readback and closeout are source-backed; closed history is presented read-only.
@@ -287,7 +291,7 @@ describe('semantic status contrast', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.7.1-GS1-BARCODE-UI-ASSERTIONS
+ * VERSION: v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS
  * AUTHORITY BOUNDARY: Synthetic browser contract tests only; EOS retains authorization and business truth.
  * TENANT POSTURE: No browser-created tenant or principal identity; synthetic assigned-location fixtures only.
  * FAIL-CLOSED POSTURE: Missing location, failed source, divergent replay and unauthorized access must never appear as success.
