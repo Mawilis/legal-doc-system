@@ -1,5 +1,5 @@
 # TITLE: POS Authenticated Workspace and Evidence Certification Workflow
-# VERSION: v1.1.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERTIFICATION
+# VERSION: v1.2.0-POS-STRICT-TRANSPORT-AND-CASHIER-BROWSER-CERTIFICATION
 # AUTHORITY: CI certification orchestration only; application and financial authority remain in EOS/Kennel.
 # EPITOME: Compile, test and certify POS domain, IAM boundaries, durable evidence and real replica-set persistence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
@@ -23,6 +23,8 @@ on:
       - "tools/eos/api/pos_workspace_router.py"
       - "client/src/components/pos/**"
       - "client/src/App.jsx"
+      - "client/src/services/api.js"
+      - "client/src/__tests__/services/api.test.js"
       - "client/src/__tests__/components/POSWorkspace.test.jsx"
       - "client/src/__tests__/components/POSWorkspaceRoute.test.jsx"
       - "tools/eos/api/server.py"
@@ -119,7 +121,7 @@ jobs:
       - name: Install client dependencies
         run: npm --prefix client ci
       - name: Run authenticated POS workspace client tests
-        run: npm --prefix client run test:run -- src/__tests__/components/POSWorkspace.test.jsx src/__tests__/components/POSWorkspaceRoute.test.jsx
+        run: npm --prefix client run test:run -- src/__tests__/components/POSWorkspace.test.jsx src/__tests__/components/POSWorkspaceRoute.test.jsx src/__tests__/services/api.test.js
       - name: Run POS unit and real replica-set certification
         run: |
           python -m pytest -q \
