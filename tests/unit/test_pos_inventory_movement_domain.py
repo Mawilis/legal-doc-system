@@ -1,13 +1,13 @@
 """Unit contracts for canonical POS inventory movement semantics.
 
 TITLE: POS Inventory Movement Domain Tests
-VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-DOMAIN-TESTS
+VERSION: v1.0.1-POS-ADJUSTMENT-REASON-POSITIVE-CASES
 AUTHORITY: Test-only; inventory movement domain owns physical event semantics.
 EPITOME: Proves signed movement direction, immutable facts, tenant scope and transfer constraints.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_inventory_movement_domain.py
 COLLABORATION / OWNERSHIP: POS inventory domain and EOS certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-INVENTORY-MOVEMENT-DOMAIN-TESTS adds synthetic receipt, sale, return, adjustment and transfer contract tests.
+CHANGELOG: v1.0.1-POS-ADJUSTMENT-REASON-POSITIVE-CASES supplies an explicit synthetic reason to positive adjustment direction cases under the current domain contract.  adds synthetic receipt, sale, return, adjustment and transfer contract tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic stock movements only; no live tenant or customer data.
 TENANT BOUNDARY: Every fixture binds a tenant, location and canonical product identity.
@@ -62,6 +62,8 @@ def test_movement_type_has_canonical_signed_quantity(movement_type, expected):
     extra = {"transfer_id": "transfer-001"} if movement_type in {
         POSInventoryMovementType.TRANSFER_IN, POSInventoryMovementType.TRANSFER_OUT
     } else {}
+    if movement_type in {POSInventoryMovementType.ADJUSTMENT_INCREASE, POSInventoryMovementType.ADJUSTMENT_DECREASE}:
+        extra["reason"] = "Synthetic signed-quantity adjustment test"
     assert movement(movement_type=movement_type, **extra).quantity_delta == expected
 
 
@@ -106,7 +108,7 @@ def test_transfer_requires_transfer_identity_and_non_transfer_rejects_it():
 
 
 # ARTIFACT: test_pos_inventory_movement_domain.py
-# VERSION: v1.0.0-POS-INVENTORY-MOVEMENT-DOMAIN-TESTS
+# VERSION: v1.0.1-POS-ADJUSTMENT-REASON-POSITIVE-CASES
 # AUTHORITY BOUNDARY: Synthetic domain tests only; no persistence or runtime authorization claim.
 # TENANT POSTURE: Every test binds tenant, location and product scope.
 # FAIL-CLOSED POSTURE: Invalid event facts and transfer pairing reject.
