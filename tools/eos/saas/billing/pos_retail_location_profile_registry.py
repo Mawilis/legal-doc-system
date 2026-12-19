@@ -1,13 +1,13 @@
 """Tenant-fenced persistence for versioned POS retail location profiles.
 
 TITLE: WILSY OS POS Retail Location Profile Registry
-VERSION: v1.0.0-POS-RETAIL-LOCATION-PROFILE-REGISTRY
+VERSION: v1.0.1-POS-RETAIL-LOCATION-PROFILE-REGISTRY
 AUTHORITY: WILSY OS Core Governance; retail location operating configuration persistence.
 EPITOME: Append-only, fingerprinted effective-dated currency, timezone, jurisdiction and price-book profiles.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_location_profile_registry.py
 COLLABORATION / OWNERSHIP: EOS owns location admission; this registry owns profile persistence; catalogue and tax registries own price/tax facts.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-LOCATION-PROFILE-REGISTRY adds tenant/location scoped profile snapshots, exact replay and effective-time resolution.
+CHANGELOG: v1.0.1-POS-RETAIL-LOCATION-PROFILE-REGISTRY requires an active Mongo transaction for every profile read and write. v1.0.0-POS-RETAIL-LOCATION-PROFILE-REGISTRY adds tenant/location scoped profile snapshots, exact replay and effective-time resolution.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Operating configuration only; no personal data or provider credentials.
 TENANT BOUNDARY: Every query binds tenant_id and location_id.
@@ -97,6 +97,7 @@ class POSRetailLocationProfileRegistry:
             session is None
             or not callable(getattr(session, "with_transaction", None))
             or getattr(session, "has_ended", True)
+            or getattr(session, "in_transaction", False) is not True
         ):
             raise POSRetailLocationProfileRegistryError(
                 "POS_RETAIL_LOCATION_PROFILE_ACTIVE_TRANSACTION_REQUIRED"
@@ -167,7 +168,7 @@ class POSRetailLocationProfileRegistry:
 
 
 # ARTIFACT: pos_retail_location_profile_registry.py
-# VERSION: v1.0.0-POS-RETAIL-LOCATION-PROFILE-REGISTRY
+# VERSION: v1.0.1-POS-RETAIL-LOCATION-PROFILE-REGISTRY
 # AUTHORITY BOUNDARY: Tenant-fenced immutable location profile persistence only.
 # TENANT POSTURE: Every query binds exact tenant and location; no global fallback.
 # FAIL-CLOSED POSTURE: Missing, corrupt, future or expired operating profile rejects.
