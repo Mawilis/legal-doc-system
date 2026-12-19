@@ -1,6 +1,6 @@
 # 500 Meters Partnership — Forensic Route, Authority & Integration Map
 
-**Version:** v0.4.0-500METERS-POS-PROCUREMENT-FORENSICS-20261219  
+**Version:** v0.5.0-500METERS-POS-PROCUREMENT-PILOT-20261219  
 **Branch:** `eos/500meters-partnership-discovery-20261219`  
 **Baseline:** engineering branch at `8750bc923`, plus discovery artifact `b9b9824`  
 **Classification:** FORENSIC DISCOVERY — NOT OPERATIONAL CERTIFICATION  
@@ -16,7 +16,7 @@
 | Product master / barcode | POS line item carries product_id and SKU as strings. SaaS product catalogue is only WILSY product-entitlement catalogue; productService.js manages roadmaps/releases/research/requirements/prototypes, not retail goods. No retail product master, barcode registry or price list found. | No canonical retail product master | Define product identity, GTIN/barcode alias, pack/unit and price authority with 500 Meters before implementation. |
 | Kennel execution / reconciliation | Provider-neutral execution lifecycle, PayShap evidence reconciliation, financial execution reconciliation orchestration and authenticated settlement observation ingestion exist. | Kennel-owned financial capability | POS may create tender intent only. No payment execution without Kennel command authorization; no settlement without authenticated settlement observation and durable correlation. |
 | Offline / mobile | Repository search did not identify a dedicated mobile POS app, offline queue, service-worker POS cache or IndexedDB sync protocol. | UNKNOWN / NOT EVIDENCED | No offline claims; design as a separately certified workstream. |
-| Synthetic proof | Existing POS sale contracts and real-Mongo integration tests provide a starting point, but no API-to-browser vertical slice is evidenced. | Partial test foundation | Build synthetic-only proof after route and authorization boundary are mapped. |
+| Synthetic proof | POSWorkspace browser UI, authenticated `/api/pos` router and service are present; HTTP-to-real-Mongo test now proves sale create/replay/readback and location denial. | Online synthetic sale vertical slice certified in CI; product, inventory and payment gaps remain | Demonstrate cash-evidence workflow with synthetic tenant/location/product; do not claim stock or electronic settlement. |
 | Pilot readiness | No live 500 Meters integration, API contract, sponsor approval, pilot scope or production POS certification exists. | Discovery only | Partner discovery meeting + written technical scope + approved budget before pilot. |
 
 ## 2. POS route, authorization and persistence
@@ -46,7 +46,7 @@
 - Existing service tests cover missing transaction/dependencies and invalid cash translation. Real-Mongo tests separately cover sale replay/isolation, location assignment, commercial evidence, capacity and financial execution. A positive authenticated HTTP-to-real-Mongo vertical test is not present in the discovered test set.
 - The execution endpoints require request.app.state.pos_financial_movement_orchestrator. The inspected tools/eos/api/server.py contains no assignment to that state key. As inspected, electronic collection/refund execution therefore remains unavailable and correctly fails closed with KENNEL_FINANCIAL_MOVEMENT_PROVIDER_UNBOUND; do not create a fake production provider binding.
 - Provider execution occurs after the POS authorization transaction commits because Kennel's movement orchestrator rejects an active Mongo transaction. Execution truth and settlement truth remain distinct; the settlement observation chain remains separate.
-- The POS router's current API surface is not yet a cashier browser till. The RetailDashboard still cannot be represented as the authenticated checkout UI.
+- client/src/components/pos/POSWorkspace.jsx is the actual POS cashier workspace; it calls the `/pos/locations` and `/pos/locations/{location}/sales` routes and exposes sale, cash, tender, return and refund-intent commands. The UI tests exercise rendering, location selection and pre-command location guard. The separate RetailDashboard remains an unverified analytics surface and must not be used as the POS till.
 
 The existing registry is a persistence primitive; the authenticated router and POSWorkspaceService compose it with current IAM, product entitlement and location authority. Do not create a duplicate route. The next implementation is an HTTP-to-real-Mongo certificate and explicit runtime-provider-unbound readiness evidence, not a second API.
 
@@ -54,7 +54,7 @@ The existing registry is a persistence primitive; the authenticated router and P
 
 | Layer | Current evidence | Required proof |
 |---|---|---|
-| Cashier client | RetailDashboard is an analytics projection, not a checkout till | Authenticated cart, scan/search, price, quantity, discounts, tax, cash tender and receipt UX |
+| Cashier client | client/src/components/pos/POSWorkspace.jsx is an authenticated-location POS workspace with sale create/read, cash evidence, tender/return/refund intent. Product/SKU entry is manual; no barcode/product master or stock UI. RetailDashboard remains a separate unverified analytics surface. | Browser-level authenticated flow using a real signed-in session; synthetic-only data, visible idempotency and durable readback |
 | API | /api/pos is mounted in tools/eos/api/server.py; 11 location/sale/tender/cash/return/refund/execute route declarations exist | Positive/negative HTTP requests against real persistence; verify exact response/error semantics |
 | Principal / IAM | Exact RequireTenantAuthorization permission-operation pairs; current principal/membership/role; separate POS location assignment | HTTP-level denial/allow tests against current IAM stores; device binding remains unimplemented/not evidenced |
 | Domain | M9 sale/tender/return/refund contracts | Canonical validations, lifecycle transitions and price snapshot semantics |
@@ -141,7 +141,7 @@ No payment provider was contacted; no payment or settlement was executed.
 
 ## 6. Offline / mobile till discovery
 
-Repository searches for a dedicated mobile POS, React Native POS, service-worker offline till, IndexedDB queue and offline sync did not return a dedicated POS implementation. This is a bounded search result, not proof that no generic PWA/mobile infrastructure exists.
+The complete branch Git tree contains no service-worker, Workbox, React Native, Capacitor, Cordova, IndexedDB POS journal or offline POS till artifact. Code search found IndexedDB only for a generic telemetry event queue and Deputy device-key storage; neither stores/replays commercial POS sales or tenders. This is a bounded search result, not proof that no unindexed generic browser capability exists.
 
 ### Required offline design before any claim
 - Device enrolment and revocation; shop/location/operator binding.
@@ -225,7 +225,7 @@ Do not pre-set target values until baseline and shop conditions are measured.
 - No deployment, production change, paid resource, partner API, live shop, payment or external message was created.
 - The exact route-to-handler-to-registry map for procurement and POS remains open; API composition evidence only shows the inspected canonical app does not mount a POS/procurement router.
 - Search is bounded and can miss dynamically registered, legacy, plugin or separately mounted services. Continue direct tree/route tracing before a definitive absence claim.
-- The RetailDashboard remains unsuitable for a live partner demo until its tenant authority, endpoint ownership, error states, data sources and interactions are replaced or proven.
+- The RetailDashboard remains unsuitable for a live partner demo until its tenant authority, endpoint ownership, error states, data sources and interactions are replaced or proven. The separate POSWorkspace is the correct demonstration surface, but only the online sale/cash-evidence path is ready for a synthetic demo; product catalogue, stock movement, offline mode and provider execution are not.
 - All findings must be refreshed against exact branch head before certification.
 
 **Completion rule:** A work package is DONE only when its complete connection matrix is evidenced and its runtime tests pass. A design note or file search is not certification.
@@ -272,3 +272,33 @@ Only vendor identity and invoice/AP bill stages have canonical data primitives. 
 ### Next procurement engineering decision
 
 Do not wire the existing ProcurementDashboard to /procurement/* until a server-owned route and command contract exists. The next safe design is a separate procurement bounded context that reuses VendorIdentity and Kennel AP without duplicating them, and defines supplier application, requisition/PO, goods receipt and stock events with exact tenant/location IAM and caller-owned transactions. Its financial release path must hand off to Kennel only after independent approval evidence.
+## 13. Offline/mobile and demonstrable POS workspace
+
+### Existing browser capabilities (not a till offline mode)
+
+- client/src/utils/telemetryHelper.js contains an IndexedDB-backed queue named WilsyTelemetryDB/pendingEvents, with an in-memory fallback and exponential-backoff batch sender. This is telemetry delivery, not a commercial sale/tender command journal. It does not prove offline sale capture, offline payment, stock reservations or later financial reconciliation.
+- client/src/services/legalOperationsService.js contains IndexedDB use for Deputy device-key storage. That is device identity/key custody, not a POS offline transaction queue.
+- No service-worker registration, Workbox asset, PWA offline cache, native mobile app, barcode scanning integration or POS-specific offline event sync was found in the complete branch tree/code search.
+
+### Correct demo surface
+
+Use client/src/components/pos/POSWorkspace.jsx, not RetailDashboard.jsx. The component retrieves assigned locations from /pos/locations, then submits sale and commercial evidence commands to the authenticated POS API. It does not allow the browser to select tenant or principal identity. Its current UI allows manual product ID/SKU/description and monetary line fields; it has no canonical catalogue lookup, barcode scanner, stock availability or goods-receipt interface.
+
+### Synthetic demonstration sequence
+
+1. Use an isolated synthetic tenant with active POS entitlement and an owner-issued ACTIVE location assignment for the demo cashier. Do not use MASTER, a production tenant or a real shop.
+2. Sign in through the existing EOS identity path and open the POSWorkspace route in the local development client. Do not create a demo-only auth bypass.
+3. Confirm the UI loads only the authenticated principal's assigned locations.
+4. Create a synthetic sale using a synthetic SKU/product ID, then retrieve it and show the persisted sale ID, line items, total and fingerprint.
+5. Record cash tender evidence for the exact amount; show the resulting commercial evidence and do not call it bank settlement.
+6. Create a non-executed card/bank tender intent to demonstrate the boundary. Do not press electronic execution while the runtime provider orchestrator is unbound.
+7. Create a return intent and refund intent without executing the refund.
+8. Demonstrate idempotent replay and divergent replay rejection through the automated real-Mongo certificate; browser UI should surface the conflict clearly.
+9. Show that an unassigned location is denied and that missing source data never becomes a zero balance.
+10. Capture the exact branch commit, CI run URLs, synthetic fixture IDs, browser screenshots and known limitations in the pilot evidence pack.
+
+### Pilot readiness classification
+
+**Demonstrable now in CI:** authenticated POS API/service contract, location authority, sale persistence/replay/readback, UI component tests, cash/tender/return/refund intent boundaries.
+
+**Not yet a partner-ready live pilot:** actual authenticated browser session on the local app has not been independently certified; no retail product master/barcode, stock ledger, purchase-order/goods-receipt lifecycle, offline POS queue or bound payment provider exists. A controlled shop pilot needs these gaps scoped and accepted by 500 Meters, with written approval and a nonproduction deployment budget.
