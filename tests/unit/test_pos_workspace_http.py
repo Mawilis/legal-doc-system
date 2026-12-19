@@ -7,7 +7,7 @@ EPITOME: Exercise HTTP request validation, dependency composition and service de
 ABSOLUTE CANONICAL PATH: tests/unit/test_pos_workspace_http.py
 COLLABORATION / OWNERSHIP: POS API certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0 adds TestClient coverage for synthetic sale create/read transport.
+CHANGELOG: v1.0.0-POS-WORKSPACE-HTTP-CONTRACT adds TestClient coverage for synthetic sale create/read transport.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic fixtures only; no credentials or external provider.
 TENANT BOUNDARY: Context is injected by the test; handlers must use authenticated context, never body identity.
