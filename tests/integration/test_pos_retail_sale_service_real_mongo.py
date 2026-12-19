@@ -1,13 +1,13 @@
 """Disposable Mongo replica-set certificate for authoritative retail sale composition.
 
 TITLE: POS Retail Sale Service Real Mongo Certificate
-VERSION: v1.0.5-POS-RETAIL-SALE-PER-TEST-ISOLATION
+VERSION: v1.0.6-POS-MISSING-PROFILE-ISOLATION
 AUTHORITY: Test-only; retail sale service owns source resolution and sale-line composition.
 EPITOME: Proves browser-independent product, effective price, location currency/jurisdiction, tax and immutable sale snapshot persistence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_retail_sale_service_real_mongo.py
 COLLABORATION / OWNERSHIP: POS workspace admission, retail catalogue, location profile, tax policy and commercial sale registry.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.5-POS-RETAIL-SALE-PER-TEST-ISOLATION gives each sale-service replica-set certificate a fresh UUID database and aligns the synthetic product and tax snapshot to the valid ZA-STANDARD code.  isolates missing-profile rejection from the synthetic admission stub. v1.0.0-POS-RETAIL-SALE-SERVICE-REAL-MONGO adds real-Mongo sale creation from canonical product, price and tax snapshots.
+CHANGELOG: v1.0.6-POS-MISSING-PROFILE-ISOLATION seeds a valid active product in the missing-location-profile case so the assertion reaches profile resolution instead of failing earlier on product lookup.  gives each sale-service replica-set certificate a fresh UUID database and aligns the synthetic product and tax snapshot to the valid ZA-STANDARD code.  isolates missing-profile rejection from the synthetic admission stub. v1.0.0-POS-RETAIL-SALE-SERVICE-REAL-MONGO adds real-Mongo sale creation from canonical product, price and tax snapshots.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant/product fixtures only; no customer data or provider credentials.
 TENANT BOUNDARY: All source snapshots and sale records are tenant/location scoped.
@@ -226,6 +226,12 @@ def test_real_mongo_retail_sale_fails_without_location_profile(runtime):
         taxes=taxes, profiles=profiles, sales=sales,
         movements=movements, positions=positions,
     )
+    product = POSRetailProduct(
+        tenant_id="tenant-a", product_id="coffee-250", sku="COFFEE-250",
+        name="Synthetic Coffee 250g", base_unit="EACH",
+        tax_category_id="ZA-STANDARD", revision=1, status=POSProductStatus.ACTIVE,
+    )
+    POSRetailCatalogueRegistry.create_product(product, products)
     with client.start_session() as session:
         with pytest.raises(Exception, match="POS_RETAIL_LOCATION_PROFILE_NOT_FOUND"):
             session.with_transaction(lambda active: service.create_sale(
@@ -238,7 +244,7 @@ def test_real_mongo_retail_sale_fails_without_location_profile(runtime):
 
 
 # ARTIFACT: test_pos_retail_sale_service_real_mongo.py
-# VERSION: v1.0.5-POS-RETAIL-SALE-PER-TEST-ISOLATION
+# VERSION: v1.0.6-POS-MISSING-PROFILE-ISOLATION
 # AUTHORITY BOUNDARY: Disposable real-Mongo retail sale composition certificate only.
 # TENANT POSTURE: Synthetic tenant/location/product fixtures only.
 # FAIL-CLOSED POSTURE: Missing location profile or source snapshots reject sale creation.
