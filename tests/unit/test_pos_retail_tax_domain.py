@@ -1,13 +1,13 @@
 """Unit contracts for POS retail jurisdiction tax policy and arithmetic.
 
 TITLE: POS Retail Tax Domain Tests
-VERSION: v1.0.0-POS-RETAIL-TAX-DOMAIN-TESTS
+VERSION: v1.0.1-POS-RETAIL-TAX-DOMAIN-TESTS
 AUTHORITY: Test-only; retail tax domain owns deterministic policy arithmetic.
 EPITOME: Proves explicit jurisdiction, effective intervals, inclusive/exclusive tax and minor-unit rounding.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_retail_tax_domain.py
 COLLABORATION / OWNERSHIP: POS retail tax domain and EOS certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-TAX-DOMAIN-TESTS adds synthetic taxable, exempt, zero-rated and invalid-policy tests.
+CHANGELOG: v1.0.1-POS-RETAIL-TAX-DOMAIN-TESTS corrects the half-up inclusive-tax boundary fixture to a 4-minor-unit amount. v1.0.0-POS-RETAIL-TAX-DOMAIN-TESTS adds synthetic taxable, exempt, zero-rated and invalid-policy tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic policy snapshots only; no live tax accounts or customer data.
 TENANT BOUNDARY: Every tax policy is bound to one tenant, jurisdiction and category.
@@ -52,8 +52,8 @@ def test_tax_exclusive_price_adds_tax_using_basis_points():
 
 
 def test_tax_inclusive_rounding_is_explicit_half_up():
-    net, tax, gross = policy().calculate_unit(1)
-    assert (net, tax, gross) == (0, 1, 1)
+    net, tax, gross = policy().calculate_unit(4)
+    assert (net, tax, gross) == (3, 1, 4)
 
 
 def test_tax_rounding_down_is_explicit():
@@ -102,7 +102,7 @@ def test_invalid_tax_amount_rejects(amount):
 
 
 # ARTIFACT: test_pos_retail_tax_domain.py
-# VERSION: v1.0.0-POS-RETAIL-TAX-DOMAIN-TESTS
+# VERSION: v1.0.1-POS-RETAIL-TAX-DOMAIN-TESTS
 # AUTHORITY BOUNDARY: Synthetic tax arithmetic tests only; no official rate or filing certification.
 # TENANT POSTURE: Synthetic tenant and jurisdiction policy only.
 # FAIL-CLOSED POSTURE: Invalid policy and amount inputs reject.
