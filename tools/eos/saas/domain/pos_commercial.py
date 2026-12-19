@@ -1,14 +1,14 @@
 """WILSY OS canonical POS commercial and cashier-shift domain.
 
 TITLE: POS Commercial and Cashier Shift Domain
-VERSION: v1.2.0-RETAIL-SALE-SNAPSHOT
+VERSION: v1.2.1-RETAIL-SALE-SNAPSHOT
 AUTHORITY: Wilsy OS Core Governance; commercial and drawer evidence only.
 EPITOME: Tenant/location-scoped sale, tender, return, refund-intent and cashier-shift contracts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/pos_commercial.py
 COLLABORATION / OWNERSHIP: Python EOS POS domain; persistence, IAM and API callers remain separate authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-19
 CHANGELOG:
-- v1.2.0-RETAIL-SALE-SNAPSHOT adds immutable cashier-shift, cash-evidence reference and cash-up variance contracts.
+- v1.2.1-RETAIL-SALE-SNAPSHOT adds immutable cashier-shift, cash-evidence reference and cash-up variance contracts.
 - v1.0.0-M9 establishes cart, sale, tender-intent, and return contracts.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Immutable value objects; no credentials, provider secrets or inferred execution state.
@@ -251,7 +251,7 @@ class POSLineItem:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the sale-line snapshot."""
-        return {
+        value = {
             "product_id": self.product_id, "sku": self.sku,
             "description": self.description, "quantity": self.quantity,
             "unit_price_minor": self.unit_price_minor,
@@ -583,7 +583,7 @@ class POSCashierShift:
 
 
 # ARTIFACT: tools/eos/saas/domain/pos_commercial.py
-# VERSION: v1.2.0-RETAIL-SALE-SNAPSHOT
+# VERSION: v1.2.1-RETAIL-SALE-SNAPSHOT
 # AUTHORITY BOUNDARY: Domain validation only; EOS IAM and service authorize all commands.
 # TENANT POSTURE: Every aggregate and evidence reference is tenant/location scoped.
 # FAIL-CLOSED POSTURE: Invalid arithmetic, chronology, provenance and cash-up fingerprints reject.
