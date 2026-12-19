@@ -1,5 +1,5 @@
 """
-CHANGELOG: v1.77.1-PROTECTED-SCREENING-IDENTITY restores dedicated exact-tenant screening identity custody.
+CHANGELOG: v1.78.0-POS-CASHIER-SHIFT-OPERATOR restores dedicated exact-tenant screening identity custody.
 HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES adds separately assignable Customer Success agent/supervisor roles and limited Owner/Admin static case permission vocabulary; current IAM and source owner remain mandatory.
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-DELEGATION-INDEPENDENT-ROLE-GRANTS added CRM work reassignment static possession to Owner/Admin without assigning principals.
 HISTORICAL CHANGELOG: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION grants only separately assigned HR_DIRECTOR static selection permission, not HR Manager, interviewer or Owner; no IAM assignment is created.\nHISTORICAL CHANGELOG: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE adds separate employer budget maker and independently assignable Finance review/authorization role, without any assignment or payment grant.
@@ -21,7 +21,7 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-VERSION: v1.77.1-PROTECTED-SCREENING-IDENTITY
+VERSION: v1.78.0-POS-CASHIER-SHIFT-OPERATOR
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
 least-privilege subscription/plan-catalogue grants, read-only WILSY AI
@@ -53,6 +53,7 @@ WILSY AI usage-capacity and billing-intelligence evidence reads are non-financia
 they cannot authorize, release, execute, collect, or settle payment. Kennel EOS
 remains exclusive.
 CHANGELOG:
+CHANGELOG: v1.78.0-POS-CASHIER-SHIFT-OPERATOR 2026-12-19: Grants open/read/close of the authenticated operator's own cash drawer shift to the separately assigned POS_OPERATOR role only; no principal assignment is created.
     2026-11-16 v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE defines one dedicated, separately assignable Projects role with exact read/create/update/archive permissions. No existing role or principal assignment is expanded.
     2026-11-15 v1.55.0-ENTERPRISE-ADMIN-COMPANY-DOCUMENT-READ grants the
     exact existing company-document read permission to ENTERPRISE_ADMIN only.
@@ -912,7 +913,7 @@ ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].extend((
 ))
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.77.1-PROTECTED-SCREENING-IDENTITY
+# VERSION: v1.78.0-POS-CASHIER-SHIFT-OPERATOR
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
