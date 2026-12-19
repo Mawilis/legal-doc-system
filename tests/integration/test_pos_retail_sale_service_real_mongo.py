@@ -1,13 +1,13 @@
 """Disposable Mongo replica-set certificate for authoritative retail sale composition.
 
 TITLE: POS Retail Sale Service Real Mongo Certificate
-VERSION: v1.0.3-POS-RETAIL-SALE-SERVICE-REAL-MONGO
+VERSION: v1.0.4-POS-RETAIL-SALE-SERVICE-REAL-MONGO
 AUTHORITY: Test-only; retail sale service owns source resolution and sale-line composition.
 EPITOME: Proves browser-independent product, effective price, location currency/jurisdiction, tax and immutable sale snapshot persistence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_retail_sale_service_real_mongo.py
 COLLABORATION / OWNERSHIP: POS workspace admission, retail catalogue, location profile, tax policy and commercial sale registry.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.3-POS-RETAIL-SALE-SERVICE-REAL-MONGO isolates missing-profile rejection from the synthetic admission stub. v1.0.0-POS-RETAIL-SALE-SERVICE-REAL-MONGO adds real-Mongo sale creation from canonical product, price and tax snapshots.
+CHANGELOG: v1.0.4-POS-RETAIL-SALE-SERVICE-REAL-MONGO isolates missing-profile rejection from the synthetic admission stub. v1.0.0-POS-RETAIL-SALE-SERVICE-REAL-MONGO adds real-Mongo sale creation from canonical product, price and tax snapshots.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant/product fixtures only; no customer data or provider credentials.
 TENANT BOUNDARY: All source snapshots and sale records are tenant/location scoped.
@@ -223,7 +223,7 @@ def test_real_mongo_retail_sale_fails_without_location_profile(runtime):
 
 
 # ARTIFACT: test_pos_retail_sale_service_real_mongo.py
-# VERSION: v1.0.3-POS-RETAIL-SALE-SERVICE-REAL-MONGO
+# VERSION: v1.0.4-POS-RETAIL-SALE-SERVICE-REAL-MONGO
 # AUTHORITY BOUNDARY: Disposable real-Mongo retail sale composition certificate only.
 # TENANT POSTURE: Synthetic tenant/location/product fixtures only.
 # FAIL-CLOSED POSTURE: Missing location profile or source snapshots reject sale creation.
