@@ -6,7 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.2.0-CATALOGUE-PRICED-CASHIER-WORKSPACE adds open/read/close cashier shift controls, verified cash evidence attachment, expected drawer balance and immutable closeout presentation.
+ * CHANGELOG: v1.2.0-CATALOGUE-PRICED-CASHIER-WORKSPACE removes browser-entered SKU, description, price, discount, tax and currency from sale creation; the authenticated cashier submits only catalogue product identity and quantity, while EOS resolves authoritative sale snapshots. v1.1.0-POS-CASHIER-SHIFT-WORKSPACE adds shift and immutable closeout controls.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
