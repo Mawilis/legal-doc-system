@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.2.0-POS-CASHIER-SHIFT-FULL-JOURNEY-BROWSER-CERT
+ * VERSION: v1.3.0-POS-CASHIER-SHIFT-REPLAY-BROWSER-CERT
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.2.0-POS-CASHIER-SHIFT-FULL-JOURNEY-BROWSER-CERT exercises open shift, sale, cash tender, evidence attachment, expected drawer, closeout and immutable historical readback using the authenticated synthetic cashier. v1.1.0-POS-RETURN-REFUND-INTENT-BROWSER-CERT exercises bounded return and refund intent creation and persisted readback without invoking financial execution.\n * HISTORICAL CHANGELOG: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION disables trace capture for the synthetic bearer-bearing browser context; screenshot evidence remains available without persisting Authorization headers.
+ * CHANGELOG: v1.3.0-POS-CASHIER-SHIFT-REPLAY-BROWSER-CERT proves exact closeout replay returns the immutable record and divergent replay with the same idempotency key rejects with HTTP 409. v1.2.0-POS-CASHIER-SHIFT-FULL-JOURNEY-BROWSER-CERT exercises open shift, sale, cash tender, evidence attachment, expected drawer, closeout and immutable historical readback using the authenticated synthetic cashier.
  * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable tenant and principal only; access token is loaded in browser memory and never logged or persisted to repository.
@@ -170,6 +170,32 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     expect(closedShift.closing_counted_cash_minor).toBe(52400);
     expect(closedShift.closing_variance_minor).toBe(-100);
     expect(closedShift.cash_up_fingerprint).toBeTruthy();
+
+    const originalCloseRequest = closeResponse.request();
+    const originalCloseHeaders = await originalCloseRequest.allHeaders();
+    const replayHeaders = {
+      authorization: originalCloseHeaders.authorization,
+      'idempotency-key': originalCloseHeaders['idempotency-key'],
+    };
+    expect(replayHeaders.authorization).toBeTruthy();
+    expect(replayHeaders['idempotency-key']).toBe('shift-close:' + shiftId);
+    const exactReplayResponse = await page.request.post(originalCloseRequest.url(), {
+      data: originalCloseRequest.postDataJSON(),
+      headers: replayHeaders,
+    });
+    expect(exactReplayResponse.status()).toBe(200);
+    expect(await exactReplayResponse.json()).toEqual(closedShift);
+
+    const divergentClose = {
+      ...originalCloseRequest.postDataJSON(),
+      closing_counted_cash_minor: 52399,
+    };
+    const divergentReplayResponse = await page.request.post(originalCloseRequest.url(), {
+      data: divergentClose,
+      headers: replayHeaders,
+    });
+    expect(divergentReplayResponse.status()).toBe(409);
+    expect((await divergentReplayResponse.json()).detail).toBe('POS_SHIFT_ALREADY_CLOSED');
 
     const shiftReadbackPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/shifts/${shiftId}`
