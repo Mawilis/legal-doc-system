@@ -1,13 +1,13 @@
 """Unit contracts for POS purchase orders and goods receipts.
 
 TITLE: POS Procurement Domain Tests
-VERSION: v1.0.0-POS-PROCUREMENT-DOMAIN-TESTS
+VERSION: v1.0.1-POS-PROCUREMENT-DOMAIN-TESTS
 AUTHORITY: Test-only; procurement domain owns PO and GRN semantics.
 EPITOME: Proves immutable PO snapshots, maker-checker approval, currency and receipt line constraints.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_procurement_domain.py
 COLLABORATION / OWNERSHIP: Vendor identity, retail catalogue, procurement and inventory domains.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-PROCUREMENT-DOMAIN-TESTS adds synthetic PO approval and partial receipt contract tests.
+CHANGELOG: v1.0.1-POS-PROCUREMENT-DOMAIN-TESTS corrects slotted dataclass and timestamp rejection cases; v1.0.0-POS-PROCUREMENT-DOMAIN-TESTS adds synthetic PO approval and partial receipt contract tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic vendor/product fixtures only.
 TENANT BOUNDARY: All order and receipt fixtures are tenant and location scoped.
@@ -131,8 +131,9 @@ def test_rejects_duplicate_purchase_order_lines():
 )
 def test_invalid_purchase_order_terms_reject(changes, error):
     if "quantity_ordered" in changes or "unit_cost_minor" in changes:
-        values = line()
-        values = {**values.__dict__, **changes}
+        existing = line()
+        values = {key: getattr(existing, key) for key in existing.__dataclass_fields__}
+        values.update(changes)
         with pytest.raises(ValueError, match=error):
             POSPurchaseOrderLine(**values)
     else:
@@ -151,24 +152,27 @@ def test_goods_receipt_is_partial_and_binds_po_line_and_location():
     [
         ({"quantity_received": 0}, "POS_GRN_QUANTITY_INVALID"),
         ({"product_revision": 0}, "POS_GRN_PRODUCT_REVISION_INVALID"),
-        ({"received_at": "2026-12-19T11:00:00"}, "POS_GRN_RECEIVED_AT_INVALID"),
     ],
 )
-def test_invalid_goods_receipt_facts_reject(changes, error):
+def test_invalid_goods_receipt_line_rejects(changes, error):
     line_changes = {"quantity_received": 4, "product_revision": 1}
     line_changes.update(changes)
-    invalid_line = POSGoodsReceiptLine(
-        purchase_order_line_id="line-001",
-        product_id="product-001",
-        unit="EACH",
-        **line_changes,
-    )
     with pytest.raises(ValueError, match=error):
-        receipt(lines=(invalid_line,))
+        POSGoodsReceiptLine(
+            purchase_order_line_id="line-001",
+            product_id="product-001",
+            unit="EACH",
+            **line_changes,
+        )
+
+
+def test_goods_receipt_rejects_naive_timestamp():
+    with pytest.raises(ValueError, match="POS_GRN_RECEIVED_AT_INVALID"):
+        receipt(received_at="2026-12-19T11:00:00")
 
 
 # ARTIFACT: test_pos_procurement_domain.py
-# VERSION: v1.0.0-POS-PROCUREMENT-DOMAIN-TESTS
+# VERSION: v1.0.1-POS-PROCUREMENT-DOMAIN-TESTS
 # AUTHORITY BOUNDARY: Synthetic PO/GRN domain tests only; no runtime approval authority.
 # TENANT POSTURE: All fixtures bind exact tenant, vendor and location.
 # FAIL-CLOSED POSTURE: Invalid approval provenance, quantities, currency and timestamps reject.
