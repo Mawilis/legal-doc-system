@@ -137,4 +137,10 @@ jobs:
       - name: Stop isolated Mongo replica set
         if: always()
         run: docker rm -f pos-workspace-cert-mongo 2>/dev/null || true
+# ARTIFACT: pos-workspace-certification.yml
+# VERSION: v1.0.0-POS-WORKSPACE-CERTIFICATION-WORKFLOW
+# AUTHORITY BOUNDARY: CI compilation and test execution only.
+# TENANT POSTURE: Isolated synthetic tenant fixtures only; no real tenant records.
+# FAIL-CLOSED POSTURE: Missing dependencies, test failures or unavailable replica set do not certify.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; CI invokes no production provider.
 # END OF WILSY OS SOVEREIGN ARTIFACT
