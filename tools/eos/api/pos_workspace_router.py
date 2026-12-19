@@ -1,14 +1,14 @@
 """Authenticated tenant POS HTTP authority.
 
 TITLE: WILSY OS POS Workspace HTTP Router
-VERSION: v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE
+VERSION: v1.4.1-IGNORE-BROWSER-PRICING
 AUTHORITY: Python EOS POS IAM, product entitlement and location assignments.
 EPITOME: Source-backed, location-scoped POS commands and read-only intelligence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pos_workspace_router.py
 COLLABORATION / OWNERSHIP: Existing POS domain/service and tenant IAM own authority; this router owns transport only.
 AUTHORITY BOUNDARY: No identity, location or financial settlement authority is inferred from caller input.
 CERTIFICATION / UPDATE DATE: 2026-11-22
-CHANGELOG: v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE adds exact IAM-bound cashier shift open/read/cash-evidence/close routes and startup shift indexes. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
+CHANGELOG: v1.4.1-IGNORE-BROWSER-PRICING adds exact IAM-bound cashier shift open/read/cash-evidence/close routes and startup shift indexes. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
            sale-count GET through the same _READ permission, _service._admit
            entitlement and live-location verification used for sale detail.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -534,12 +534,17 @@ async def create_sale(
     context: TenantAuthorizationContext = Depends(_CREATE),
 ):
     def command(collections, session):
-        return _service(collections).create_sale(
+        # Legacy transport shape is retained for compatibility, but browser
+        # price, tax, discount, SKU, description and currency are ignored.
+        return _retail_sale_service(collections).create_sale(
             tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
-            location_id=location_id, sale_id=body.sale_id, currency=body.currency,
-            lines=tuple(POSLineItem(**line.model_dump()) for line in body.lines),
+            location_id=location_id, sale_id=body.sale_id,
+            line_inputs=tuple(
+                {"product_id": line.product_id, "quantity": line.quantity}
+                for line in body.lines
+            ),
             idempotency_key=idempotency_key, session=session,
-        ).to_dict()
+        )
     return _transaction(command)
 
 
@@ -905,7 +910,7 @@ def ensure_pos_workspace_indexes(database: Any) -> None:
 __all__ = ["router", "require_pos_workspace_indexes_ready", "ensure_pos_workspace_indexes"]
 
 # ARTIFACT: tools/eos/api/pos_workspace_router.py
-# VERSION: v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE
+# VERSION: v1.4.1-IGNORE-BROWSER-PRICING
 # AUTHORITY BOUNDARY: Tenant IAM, POS entitlement and active location assignment remain sovereign.
 # TENANT POSTURE: Exact authenticated tenant and principal; location selector is untrusted.
 # FAIL-CLOSED POSTURE: Invalid, unavailable, unauthorized or divergent sale evidence refuses.
