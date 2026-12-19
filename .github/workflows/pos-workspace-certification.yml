@@ -110,11 +110,13 @@ jobs:
             tests/unit/test_pos_commercial_capacity_registry.py \
             tests/unit/test_pos_workspace_service.py \
             tests/unit/test_pos_workspace_router.py \
+            tests/unit/test_pos_workspace_http.py \
             tests/unit/test_pos_financial_execution_authorization.py \
             tests/unit/test_pos_financial_execution_authorization_issuance.py \
             tests/unit/test_pos_financial_execution_authorization_registry.py \
             tests/unit/test_pos_financial_movement_execution.py \
             tests/integration/test_pos_commercial_real_mongo.py \
+            tests/integration/test_pos_workspace_http_real_mongo.py \
             tests/integration/test_pos_location_assignment_real_mongo.py \
             tests/integration/test_pos_commercial_evidence_real_mongo.py \
             tests/integration/test_pos_commercial_capacity_real_mongo.py \
