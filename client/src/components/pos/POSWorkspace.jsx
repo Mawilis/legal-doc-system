@@ -1,3 +1,19 @@
+/**
+ * TITLE: WILSY OS Authenticated Point of Sale Workspace
+ * VERSION: v1.6.1-NORMALIZED-GS1-BARCODE-INPUT
+ * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
+ * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
+ * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
+ * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
+ * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
+ * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
+ * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
+ * AUTHORITY BOUNDARY: No browser role, tenant, location assignment or permission grant is created.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns payment execution and settlement.
+ */
+
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api.js';
 
@@ -5,7 +21,25 @@ const fieldStyle = { width: '100%', minWidth: 0, padding: '0.65rem 0.75rem', bor
 const panelStyle = { border: '1px solid var(--border, #dbe2ea)', borderRadius: 14, padding: 18, background: 'var(--surface, #fff)', minWidth: 0 };
 const buttonStyle = { border: 0, borderRadius: 8, padding: '0.7rem 1rem', background: 'var(--primary, #173b67)', color: '#fff', fontWeight: 650, cursor: 'pointer' };
 const newId = (prefix) => `${prefix}_${globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(16).slice(2)}`}`;
-const money = (minor, currency = 'ZAR') => new Intl.NumberFormat('en-ZA', { style: 'currency', currency }).format(Number(minor || 0) / 100);
+const money = (minor, currency = 'ZAR') => {
+  const formatter = new Intl.NumberFormat('en-ZA', { style: 'currency', currency });
+  const fractionDigits = formatter.resolvedOptions().maximumFractionDigits;
+  return formatter.format(Number(minor || 0) / (10 ** fractionDigits));
+};
+const statusTextColor = {
+  success: 'var(--wilsy-status-success-text-inverse, #86efac)',
+  attention: 'var(--wilsy-status-attention-text-inverse, #fcd34d)',
+  error: 'var(--wilsy-status-danger-text-inverse, #fca5a5)',
+  progress: 'var(--wilsy-status-progress-text-inverse, #93c5fd)',
+  info: 'var(--wilsy-status-neutral-text-inverse, #e2e8f0)',
+};
+const statusLabel = {
+  success: 'Recorded',
+  attention: 'Action needed',
+  error: 'Blocked',
+  progress: 'In progress',
+  info: 'Workspace guidance',
+};
 
 function Field({ label, value, onChange, type = 'text', ...props }) {
   return <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>
@@ -20,13 +54,9 @@ export default function POSWorkspace() {
   const [saleId, setSaleId] = useState('');
   const [currency, setCurrency] = useState('ZAR');
   const [productId, setProductId] = useState('');
-  const [sku, setSku] = useState('');
-  const [description, setDescription] = useState('');
   const [quantity, setQuantity] = useState('1');
-  const [unitPrice, setUnitPrice] = useState('');
-  const [tax, setTax] = useState('0');
-  const [discount, setDiscount] = useState('0');
   const [sale, setSale] = useState(null);
+  const [inventoryPosition, setInventoryPosition] = useState(null);
   const [tenderType, setTenderType] = useState('CARD');
   const [tenderAmount, setTenderAmount] = useState('');
   const [tenderEvidenceId, setTenderEvidenceId] = useState('');
@@ -37,8 +67,14 @@ export default function POSWorkspace() {
   const [refundAmount, setRefundAmount] = useState('');
   const [refundIntentId, setRefundIntentId] = useState('');
   const [refundBasis, setRefundBasis] = useState('');
+  const [shiftId, setShiftId] = useState('');
+  const [shift, setShift] = useState(null);
+  const [openingFloat, setOpeningFloat] = useState('0');
+  const [closingCount, setClosingCount] = useState('');
+  const [cashEvidenceId, setCashEvidenceId] = useState('');
+  const [shiftLookupId, setShiftLookupId] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState({ kind: 'info', text: 'Select a location assigned to your authenticated account. The server verifies that assignment on every operation.' });
+  const [notice, setNotice] = useState({ kind: 'progress', text: 'Resolving assigned locations from EOS.' });
 
   useEffect(() => {
     let active = true;
@@ -50,7 +86,7 @@ export default function POSWorkspace() {
         ? current : locations[0]?.location_id || '');
       setNotice(locations.length
         ? { kind: 'info', text: 'Your current assigned locations were resolved by EOS. Each operation revalidates this authority.' }
-        : { kind: 'info', text: 'No active POS location assignment is available for this account.' });
+        : { kind: 'attention', text: 'No active POS location assignment — ask your tenant owner to assign a location.' });
     }).catch((error) => {
       if (!active) return;
       const code = error?.response?.data?.detail || error?.message || 'POS_LOCATION_LIST_UNAVAILABLE';
@@ -72,7 +108,7 @@ export default function POSWorkspace() {
 
   const run = useCallback(async (operation) => {
     if (!locationId.trim()) {
-      setNotice({ kind: 'error', text: 'Choose an active location assigned to your authenticated account.' });
+      setNotice({ kind: 'attention', text: 'Choose an active location assigned to your authenticated account.' });
       return;
     }
     setBusy(true);
@@ -80,7 +116,9 @@ export default function POSWorkspace() {
       const result = await operation();
       if (result?.sale) setSale(result);
       else if (result?.tenant_id && result?.sale_id) setSale({ sale: result, commercial_evidence: [] });
-      setNotice({ kind: 'success', text: result?.execution_truth ? 'Kennel EOS returned execution evidence. This is not settlement or paid-state confirmation.' : 'Command accepted and durably recorded by EOS. POS does not assert financial execution or settlement.' });
+      setNotice(result?.execution_truth
+        ? { kind: 'progress', text: 'Kennel EOS returned execution evidence; settlement and paid state are not established.' }
+        : { kind: 'success', text: 'Command persisted by EOS. POS does not assert financial execution or settlement.' });
     } catch (error) {
       const code = error?.response?.data?.detail || error?.message || 'POS_COMMAND_UNAVAILABLE';
       setNotice({ kind: 'error', text: String(code) });
@@ -91,7 +129,50 @@ export default function POSWorkspace() {
 
   const base = `/pos/locations/${encodeURIComponent(locationId.trim())}`;
   const currentSale = sale?.sale;
-  const lineTotal = Math.max(0, Number(quantity) * Number(unitPrice) - Number(discount) + Number(tax));
+  const activeShift = shift?.status === 'OPEN' ? shift : null;
+  const shiftExpected = Number(shift?.expected_drawer_balance_minor ?? 0);
+  const shiftVariance = shift?.closing_variance_minor;
+  const openShift = () => run(async () => {
+    const id = shiftId.trim() || newId('shift');
+    setShiftId(id);
+    const result = await request('post', `${base}/shifts`, {
+      shift_id: id, opening_float_minor: Number(openingFloat),
+    }, `shift-open:${id}`);
+    setShift(result);
+    return result;
+  });
+  const loadShift = () => run(async () => {
+    const id = shiftLookupId.trim() || shiftId.trim();
+    if (!id) throw new Error('POS_SHIFT_REFERENCE_REQUIRED');
+    const result = await request('get', `${base}/shifts/${encodeURIComponent(id)}`);
+    setShift(result);
+    setShiftId(result.shift_id);
+    return result;
+  });
+  const loadInventory = () => run(async () => {
+    const id = productId.trim();
+    if (!id) throw new Error('POS_RETAIL_PRODUCT_ID_REQUIRED');
+    const result = await request('get', `${base}/inventory/${encodeURIComponent(id)}`);
+    setInventoryPosition(result);
+    return result;
+  });
+  const closeShift = () => run(async () => {
+    const id = shift?.shift_id;
+    if (!id || !activeShift) throw new Error('POS_SHIFT_NOT_OPEN');
+    const result = await request('post', `${base}/shifts/${encodeURIComponent(id)}/close`, {
+      closing_counted_cash_minor: Number(closingCount),
+    }, `shift-close:${id}`);
+    setShift(result);
+    return result;
+  });
+  const attachShiftCashEvidence = (evidenceId) => run(async () => {
+    if (!activeShift || !saleId.trim()) throw new Error('POS_SHIFT_AND_SALE_REQUIRED');
+    const result = await request('post', `${base}/shifts/${encodeURIComponent(activeShift.shift_id)}/cash-evidence`, {
+      sale_id: saleId.trim(), evidence_id: evidenceId,
+    }, `shift-cash:${activeShift.shift_id}:${evidenceId}`);
+    setShift(result);
+    return result;
+  });
 
   return <section style={{ display: 'grid', gap: 18, padding: 'clamp(16px, 2.5vw, 28px)', maxWidth: 1440, margin: '0 auto' }}>
     <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', justifyContent: 'space-between', gap: 16 }}>
@@ -112,32 +193,66 @@ export default function POSWorkspace() {
       </div>
     </header>
 
-    <div role="status" aria-live="polite" style={{ borderRadius: 10, padding: 12, border: '1px solid var(--border, #dbe2ea)', background: notice.kind === 'error' ? 'var(--danger-soft, #fff1f2)' : 'var(--surface-muted, #f8fafc)' }}>
-      <strong>{notice.kind === 'error' ? 'Action blocked' : notice.kind === 'success' ? 'Recorded' : 'Workspace guidance'}</strong>
-      <span style={{ marginLeft: 8 }}>{notice.text}</span>
-    </div>
+    <p role="status" aria-live="polite" data-semantic-status={notice.kind} style={{ margin: 0, color: statusTextColor[notice.kind] || statusTextColor.info }}>
+      <strong>{statusLabel[notice.kind] || statusLabel.info}</strong>
+      <span> — {notice.text}</span>
+    </p>
+
+    <section style={panelStyle} aria-labelledby="cashier-shift-heading">
+      <h2 id="cashier-shift-heading" style={{ marginTop: 0 }}>Cashier shift &amp; cash-up</h2>
+      <p style={{ marginTop: 0, opacity: .72 }}>One cashier, one assigned shop and one auditable drawer record. This is a physical cash count—not bank reconciliation or payment settlement.</p>
+      {!activeShift ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
+        <Field label="New shift reference" value={shiftId} onChange={setShiftId} placeholder="Generated if blank" />
+        <Field label="Opening float (minor units)" type="number" min="0" value={openingFloat} onChange={setOpeningFloat} />
+        <button type="button" disabled={busy || locationsLoading || !locationId || Number(openingFloat) < 0} style={buttonStyle} onClick={openShift}>Open cashier shift</button>
+      </div> : <div style={{ display: 'grid', gap: 8 }}>
+        <strong>Active shift: {activeShift.shift_id}</strong>
+        <span>Cashier: authenticated operator · Shop: {locationId} · Opened: {activeShift.opened_at}</span>
+        <span>Opening float: {money(activeShift.opening_float_minor, activeShift.currency)}</span>
+        <span>Expected drawer balance: <strong>{money(shiftExpected, activeShift.currency)}</strong></span>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
+          <Field label="Closing counted cash (minor units)" type="number" min="0" value={closingCount} onChange={setClosingCount} />
+          <button type="button" disabled={busy || closingCount === '' || !Number.isInteger(Number(closingCount)) || Number(closingCount) < 0} style={buttonStyle} onClick={closeShift}>Close shift &amp; record cash-up</button>
+        </div>
+        <p style={{ margin: 0, fontSize: 12, opacity: .72 }}>Only verified cash retained after change is included. Card, bank, wallet and refund intents are excluded.</p>
+      </div>}
+      <div style={{ borderTop: '1px solid var(--border, #dbe2ea)', marginTop: 14, paddingTop: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
+        <Field label="Retrieve shift by reference" value={shiftLookupId} onChange={setShiftLookupId} placeholder="Open or closed shift ID" />
+        <button type="button" disabled={busy || !locationId || !(shiftLookupId.trim() || shiftId.trim())} style={buttonStyle} onClick={loadShift}>Retrieve shift &amp; closeout</button>
+      </div>
+      {shift ? <div style={{ marginTop: 14, borderTop: '1px solid var(--border, #dbe2ea)', paddingTop: 12 }}>
+        <strong>{shift.status === 'CLOSED' ? 'Closed shift — read-only closeout' : 'Open shift record'}</strong>
+        <p style={{ margin: '6px 0' }}>Shift {shift.shift_id} · {shift.cashier_principal_id} · {shift.location_id}</p>
+        <p style={{ margin: '6px 0' }}>Expected drawer: {money(shift.expected_drawer_balance_minor, shift.currency)}</p>
+        {shift.status === 'CLOSED' ? <>
+          <p style={{ margin: '6px 0' }}>Counted cash: {money(shift.closing_counted_cash_minor, shift.currency)}</p>
+          <p style={{ margin: '6px 0' }}>Variance: <strong>{money(shiftVariance, shift.currency)}</strong> ({Number(shiftVariance) < 0 ? 'short' : Number(shiftVariance) > 0 ? 'over' : 'balanced'})</p>
+          <p style={{ margin: '6px 0' }}>Closed: {shift.closed_at} · By: {shift.closed_by_principal_id}</p>
+          <p style={{ margin: '6px 0', fontSize: 12, overflowWrap: 'anywhere' }}>Cash-up fingerprint: {shift.cash_up_fingerprint}</p>
+        </> : <ul>{(shift.cash_entries || []).map((entry) => <li key={entry.evidence_id}>{entry.sale_id} · {money(entry.drawer_contribution_minor ?? (entry.cash_received_minor - entry.change_due_minor), entry.currency)} retained · evidence {entry.evidence_id}</li>)}</ul>}
+        <p style={{ fontSize: 12, opacity: .72 }}>Recorded drawer reconciliation only. No bank balance, deposit, refund payout, card settlement or payment execution is asserted.</p>
+      </div> : null}
+    </section>
 
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 16 }}>
       <section style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Create a sale</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           <Field label="Sale reference" value={saleId} onChange={setSaleId} placeholder="e.g. SALE-10042" />
-          <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>Currency<select value={currency} onChange={(e) => setCurrency(e.target.value)} style={fieldStyle}><option>ZAR</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
-          <Field label="Product ID" value={productId} onChange={setProductId} />
-          <Field label="SKU" value={sku} onChange={setSku} />
-          <div style={{ gridColumn: '1 / -1' }}><Field label="Description" value={description} onChange={setDescription} /></div>
+          <Field label="Product ID or barcode" value={productId} onChange={setProductId} placeholder="Scan GS1 barcode or enter product ID" />
           <Field label="Quantity" type="number" min="1" value={quantity} onChange={setQuantity} />
-          <Field label="Unit price (minor units)" type="number" min="0" value={unitPrice} onChange={setUnitPrice} />
-          <Field label="Discount (minor units)" type="number" min="0" value={discount} onChange={setDiscount} />
-          <Field label="Tax (minor units)" type="number" min="0" value={tax} onChange={setTax} />
         </div>
-        <p style={{ fontWeight: 700 }}>Commercial total: {money(lineTotal, currency)}</p>
-        <button type="button" disabled={busy} style={buttonStyle} onClick={() => run(async () => {
+        <p style={{ fontSize: 13, color: 'var(--muted, #64748b)' }}>
+          Product description, SKU, selling price, tax and currency are resolved from the tenant catalogue and the assigned shop profile. The browser cannot set or override a sale price.
+        </p>
+        <button type="button" disabled={busy || !productId.trim() || Number(quantity) <= 0} style={buttonStyle} onClick={() => run(async () => {
           const id = saleId.trim() || newId('sale');
           setSaleId(id);
-          const created = await request('post', `${base}/sales`, { sale_id: id, currency, lines: [{ product_id: productId, sku, description, quantity: Number(quantity), unit_price_minor: Number(unitPrice), discount_minor: Number(discount), tax_minor: Number(tax), currency }] }, `sale:${id}`);
+          const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: [{ product_reference: productId.trim(), quantity: Number(quantity) }] }, `sale:${id}`);
           return { sale: created, commercial_evidence: [] };
         })}>Create and record sale</button>
+        <button type="button" disabled={busy || !productId.trim()} style={{ ...buttonStyle, marginTop: 8 }} onClick={loadInventory}>Refresh stock on hand</button>
+        {inventoryPosition ? <p style={{ fontSize: 13, marginBottom: 0 }}>Current on hand: <strong>{inventoryPosition.on_hand} {inventoryPosition.unit || ''}</strong></p> : null}
       </section>
 
       <section style={panelStyle}>
@@ -167,7 +282,14 @@ export default function POSWorkspace() {
         <h2 style={{ marginTop: 0 }}>Record cash received</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} />
         <Field label="Cash received (minor units)" type="number" min="1" value={cashReceived} onChange={setCashReceived} />
-        <button type="button" disabled={busy || !saleId.trim() || Number(cashReceived) <= 0} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/cash-tenders`, { cash_received_minor: Number(cashReceived), evidence_id: newId('cash') }))}>Record cash evidence</button>
+        <button type="button" disabled={busy || !saleId.trim() || Number(cashReceived) <= 0} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(async () => {
+          const evidenceId = newId('cash');
+          const result = await request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/cash-tenders`, { cash_received_minor: Number(cashReceived), evidence_id: evidenceId });
+          setCashEvidenceId(evidenceId);
+          return result;
+        })}>Record cash evidence</button>
+        {cashEvidenceId && activeShift ? <button type="button" disabled={busy} style={{ ...buttonStyle, marginTop: 8 }} onClick={() => attachShiftCashEvidence(cashEvidenceId)}>Attach verified cash to active shift</button> : null}
+        {cashEvidenceId ? <small>Cash evidence reference: {cashEvidenceId}</small> : null}
       </section>
 
       <section style={panelStyle}>
@@ -191,3 +313,13 @@ export default function POSWorkspace() {
     </div>
   </section>;
 }
+
+/*
+ * ARTIFACT: POSWorkspace.jsx
+ * VERSION: v1.6.1-NORMALIZED-GS1-BARCODE-INPUT
+ * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
+ * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
+ * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; POS never asserts settlement or bank reconciliation.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

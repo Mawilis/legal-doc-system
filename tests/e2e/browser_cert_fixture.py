@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.14.0-RESTORED-STATE-CONTINUITY
+VERSION: v1.17.0-POS-RETAIL-OPENING-STOCK-FIXTURE
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-15
-CHANGELOG: v1.14.0-RESTORED-STATE-CONTINUITY preserves previously exported synthetic proof metadata during restored actor reattachment without altering Mongo business records.
+CHANGELOG: v1.17.0-POS-RETAIL-OPENING-STOCK-FIXTURE seeds a valid GS1 barcode on the synthetic product plus explicit price, tax, location profile and opening stock facts for barcode sale certification. v1.15.0-POS-RETAIL-SOURCE-FIXTURE seeds the product and shop pricing context. v1.14.0-RESTORED-STATE-CONTINUITY preserves exported synthetic proof metadata on resume.
 HISTORICAL CHANGELOG: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE adds a separate synthetic HR Manager reviewer through the existing disposable authority repositories for multi-person interview certification; restored attach/resume never seeds it.
 HISTORICAL CHANGELOG: v1.12.0-RESTORED-HR-ATTACHMENT attaches only the exact restored synthetic tenant; existing HR identities are read from canonical AuthRegistry and never created or granted.
 CHANGELOG: v1.11.0-DURABLE-HR-FIXTURE-RESUME restricts persistent seed to an empty dedicated database, retains identity and refreshes sessions through EOS on resume; durable cleanup is denied.
@@ -248,6 +248,18 @@ from tools.eos.saas.domain.pos_location_assignment import (
 from tools.eos.saas.billing.pos_location_assignment_registry import (
     POSLocationAssignmentRegistry,
 )
+from tools.eos.saas.domain.pos_retail_catalogue import (
+    POSProductStatus, POSRetailBarcode, POSRetailPriceSnapshot, POSRetailProduct,
+)
+from tools.eos.saas.billing.pos_retail_catalogue_registry import POSRetailCatalogueRegistry
+from tools.eos.saas.domain.pos_retail_tax import (
+    POSRetailTaxRounding, POSRetailTaxSnapshot, POSRetailTaxTreatment,
+)
+from tools.eos.saas.billing.pos_retail_tax_registry import POSRetailTaxRegistry
+from tools.eos.saas.domain.pos_retail_location_profile import POSRetailLocationProfile
+from tools.eos.saas.billing.pos_retail_location_profile_registry import POSRetailLocationProfileRegistry
+from tools.eos.saas.domain.pos_inventory_movement import POSInventoryMovement, POSInventoryMovementType
+from tools.eos.saas.billing.pos_inventory_movement_registry import POSInventoryMovementRegistry
 from tools.eos.saas.entitlement.tenant_product_entitlement_composer import (
     derive_tenant_product_entitlement_id,
 )
@@ -1017,6 +1029,12 @@ def seed(state_path: Path) -> None:
             "entitlement_current": database["tenant_product_entitlement_current"],
             "pos_location_history": database["pos_location_assignment_history"],
             "pos_location_current": database["pos_location_assignment_current"],
+            "pos_retail_products": database["pos_retail_products"],
+            "pos_retail_prices": database["pos_retail_price_snapshots"],
+            "pos_retail_taxes": database["pos_retail_tax_snapshots"],
+            "pos_retail_profiles": database["pos_retail_location_profiles"],
+            "pos_inventory_movements": database["pos_inventory_movements"],
+            "pos_inventory_positions": database["pos_inventory_positions"],
             "branding_entitlement_history": database[branding_entitlement_registry.HISTORY_COLLECTION],
             "branding_entitlement_current": database[branding_entitlement_registry.CURRENT_COLLECTION],
             "branding_profiles": database[branding_profile_registry.PROFILE_COLLECTION],
@@ -1056,6 +1074,14 @@ def seed(state_path: Path) -> None:
         )
         POSLocationAssignmentRegistry.ensure_indexes(
             collections["pos_location_history"], collections["pos_location_current"],
+        )
+        POSRetailCatalogueRegistry.ensure_indexes(
+            collections["pos_retail_products"], collections["pos_retail_prices"],
+        )
+        POSRetailTaxRegistry.ensure_indexes(collections["pos_retail_taxes"])
+        POSRetailLocationProfileRegistry.ensure_indexes(collections["pos_retail_profiles"])
+        POSInventoryMovementRegistry.ensure_indexes(
+            collections["pos_inventory_movements"], collections["pos_inventory_positions"],
         )
         branding_entitlement_registry.ensure_indexes(
             collections["branding_entitlement_history"],
@@ -1126,6 +1152,83 @@ def seed(state_path: Path) -> None:
                     pos_assignment, collections["pos_location_history"],
                     collections["pos_location_current"], session=session,
                 )
+            browser_product = POSRetailProduct(
+                tenant_id=tenant_id,
+                product_id="synthetic-product-bread-001",
+                sku="SYN-BREAD-001",
+                name="Synthetic bread loaf",
+                barcodes=(POSRetailBarcode(value="4006381333931"),),
+                base_unit="EACH",
+                tax_category_id="ZA_STANDARD",
+                revision=1,
+                status=POSProductStatus.ACTIVE,
+            )
+            POSRetailCatalogueRegistry.create_product(
+                browser_product, collections["pos_retail_products"], session=session,
+            )
+            POSRetailCatalogueRegistry.append_price_snapshot(
+                POSRetailPriceSnapshot(
+                    tenant_id=tenant_id,
+                    product_id=browser_product.product_id,
+                    product_revision=1,
+                    price_book_id="browser-cert-retail",
+                    currency="ZAR",
+                    unit_price_minor=1250,
+                    tax_inclusive=True,
+                    effective_from=now.isoformat(),
+                ),
+                collections["pos_retail_products"], collections["pos_retail_prices"],
+                session=session,
+            )
+            POSRetailTaxRegistry.append(
+                POSRetailTaxSnapshot(
+                    tenant_id=tenant_id,
+                    tax_policy_id="browser-cert-zero-rated",
+                    revision=1,
+                    jurisdiction_code="ZA-GP",
+                    tax_category_id="ZA_STANDARD",
+                    treatment=POSRetailTaxTreatment.ZERO_RATED,
+                    rate_basis_points=None,
+                    tax_inclusive=True,
+                    rounding=POSRetailTaxRounding.HALF_UP,
+                    effective_from=now.isoformat(),
+                ),
+                collections["pos_retail_taxes"], session=session,
+            )
+            POSRetailLocationProfileRegistry.append(
+                POSRetailLocationProfile(
+                    tenant_id=tenant_id,
+                    location_id="browser-cert-store-01",
+                    revision=1,
+                    currency="ZAR",
+                    timezone_name="Africa/Johannesburg",
+                    jurisdiction_code="ZA-GP",
+                    price_book_id="browser-cert-retail",
+                    effective_from=now.isoformat(),
+                ),
+                collections["pos_retail_profiles"], session=session,
+            )
+            POSInventoryMovementRegistry.append(
+                POSInventoryMovement(
+                    tenant_id=tenant_id,
+                    location_id="browser-cert-store-01",
+                    movement_id="browser-cert-opening-stock-001",
+                    product_id=browser_product.product_id,
+                    product_revision=browser_product.revision,
+                    movement_type=POSInventoryMovementType.ADJUSTMENT_INCREASE,
+                    quantity=100,
+                    unit="EACH",
+                    source_type="SYNTHETIC_OPENING_BALANCE",
+                    source_id="browser-cert-opening-stock-001",
+                    idempotency_key=f"browser-cert-opening-stock:{tenant_id}",
+                    occurred_at=now.isoformat(),
+                    recorded_by_principal_id=actors["tenant_owner"]["principal_id"],
+                    reason="Disposable authenticated cashier browser test opening stock",
+                ),
+                collections["pos_inventory_movements"],
+                collections["pos_inventory_positions"],
+                session=session,
+            )
             for actor_key in ("hr_manager", "hr_director"):
                 hr_principal = actors[actor_key]["principal_id"]
                 workforce_relationship_registry.persist_revision(
@@ -2025,7 +2128,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.14.0-RESTORED-STATE-CONTINUITY
+# VERSION: v1.17.0-POS-RETAIL-OPENING-STOCK-FIXTURE
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop

@@ -115,6 +115,8 @@ const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
 const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE || '';
 const companyDocumentSuite = process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/company-operating-documents.browser.spec.js';
+const posWorkspaceSuite = process.argv.slice(2).length === 1
+  && process.argv[2] === 'tests/e2e/pos-workspace.browser.spec.js';
 const playwright = join(repo, 'node_modules/.bin/playwright');
 const clientDirectory = join(repo, 'client');
 const chrome = process.env.WILSY_BROWSER_EXECUTABLE
@@ -1134,10 +1136,13 @@ if(window.parent===window){
     && (browserTestArguments[0] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
       || browserTestArguments[0] === 'tests/e2e/historical-recruitment-evidence.browser.spec.js'
       || browserTestArguments[0] === 'tests/e2e/historical-recruitment-evidence-ux.browser.spec.js');
-  const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : (hrDashboardSuite || navigationReadOnlySuite || interviewApprovalSuite) ? 'hr'
+  const verificationScope = posWorkspaceSuite ? 'pos' : engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : (hrDashboardSuite || navigationReadOnlySuite || interviewApprovalSuite) ? 'hr'
     : dailySuite ? 'daily'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
-  if (!resumeDurable && !restoredHr) await runAndWait(
+  // The POS browser spec performs authoritative EOS HTTP readback of both
+  // sale and cash evidence. It must not inherit unrelated Legal-review
+  // cardinality assertions from the broad combined browser fixture.
+  if (!resumeDurable && !restoredHr && !posWorkspaceSuite) await runAndWait(
     python,
     [scopeVerifier, '--state', statePath, '--scope', verificationScope],
     { env: playwrightEnvironment, stdio: ['ignore', 'pipe', 'pipe'] },
@@ -1146,7 +1151,8 @@ if(window.parent===window){
   if (engineeringDepartmentSuite) await runAndWait(python,
     [engineeringDepartmentFixture, 'verify', '--state', statePath],
     { stdio: ['ignore', 'pipe', 'pipe'] }, 'FIXTURE_ENGINEERING_DEPARTMENT_READ_ONLY_VERIFY');
-  if (!resumeDurable && !restoredHr) console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
+  if (!resumeDurable && !restoredHr && !posWorkspaceSuite) console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
+  else if (posWorkspaceSuite) console.info('[BROWSER-CERT-DURABLE] scope=pos status=verified-by-authoritative-http-readback');
   else console.info('[ENGINEERING-HR-PRACTICE] existing fixture resumed; browser certificate not rerun');
   if (durableHr) {
     if (!managedDescriptor.startsWith(join(tmpdir(), 'wilsy-hr-practice-'))

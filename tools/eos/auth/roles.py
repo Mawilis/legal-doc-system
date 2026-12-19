@@ -1,5 +1,5 @@
 """
-CHANGELOG: v1.77.1-PROTECTED-SCREENING-IDENTITY restores dedicated exact-tenant screening identity custody.
+CHANGELOG: v1.79.0-POS-PROCUREMENT-ROLE-BOUNDARIES grants tenant owner/admin procurement authority with maker-checker enforced in the registry, adds a separate procurement operator role, and gives cashier only read-only inventory visibility.
 HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES adds separately assignable Customer Success agent/supervisor roles and limited Owner/Admin static case permission vocabulary; current IAM and source owner remain mandatory.
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-DELEGATION-INDEPENDENT-ROLE-GRANTS added CRM work reassignment static possession to Owner/Admin without assigning principals.
 HISTORICAL CHANGELOG: v1.65.0-HR19-SELECTION-CHECKER-POSSESSION grants only separately assigned HR_DIRECTOR static selection permission, not HR Manager, interviewer or Owner; no IAM assignment is created.\nHISTORICAL CHANGELOG: v1.64.0-HR18-INDEPENDENT-FINANCE-ROLE adds separate employer budget maker and independently assignable Finance review/authorization role, without any assignment or payment grant.
@@ -21,7 +21,7 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-VERSION: v1.77.1-PROTECTED-SCREENING-IDENTITY
+VERSION: v1.79.0-POS-PROCUREMENT-ROLE-BOUNDARIES
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
 least-privilege subscription/plan-catalogue grants, read-only WILSY AI
@@ -53,6 +53,7 @@ WILSY AI usage-capacity and billing-intelligence evidence reads are non-financia
 they cannot authorize, release, execute, collect, or settle payment. Kennel EOS
 remains exclusive.
 CHANGELOG:
+CHANGELOG: v1.78.0-POS-CASHIER-SHIFT-OPERATOR 2026-12-19: Grants open/read/close of the authenticated operator's own cash drawer shift to the separately assigned POS_OPERATOR role only; no principal assignment is created.
     2026-11-16 v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE defines one dedicated, separately assignable Projects role with exact read/create/update/archive permissions. No existing role or principal assignment is expanded.
     2026-11-15 v1.55.0-ENTERPRISE-ADMIN-COMPANY-DOCUMENT-READ grants the
     exact existing company-document read permission to ENTERPRISE_ADMIN only.
@@ -272,7 +273,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 
-VERSION = "v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES"
+VERSION = "v1.79.0-POS-PROCUREMENT-ROLE-BOUNDARIES"
 
 
 ROLE_PERMISSIONS_MAP: dict[str, list[str]] = {
@@ -817,7 +818,24 @@ ROLE_PERMISSIONS_MAP["TENANT_OWNER"].extend((
 ROLE_PERMISSIONS_MAP["POS_OPERATOR"] = [
     "pos:sale:read", "pos:sale:create", "pos:tender:create",
     "pos:cash:record", "pos:return:create", "pos:refund:create",
+    "pos:shift:open", "pos:shift:read", "pos:shift:close",
+    "pos:inventory:read",
 ]
+
+# Procurement operators may create orders and post receipts, but cannot approve
+# purchase orders. Approval remains a separate owner/admin permission and the
+# durable registry independently enforces maker-checker separation.
+ROLE_PERMISSIONS_MAP["POS_PROCUREMENT_OPERATOR"] = [
+    "pos:inventory:read",
+    "pos:procurement:purchase_order:create",
+    "pos:procurement:goods_receipt:post",
+]
+ROLE_PERMISSIONS_MAP["TENANT_OWNER"].extend((
+    "pos:inventory:read",
+    "pos:procurement:purchase_order:create",
+    "pos:procurement:purchase_order:approve",
+    "pos:procurement:goods_receipt:post",
+))
 
 
 # Institutional signer governance is restricted to the tenant-owner authorization
@@ -911,7 +929,7 @@ ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].extend((
 ))
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.77.1-PROTECTED-SCREENING-IDENTITY
+# VERSION: v1.79.0-POS-PROCUREMENT-ROLE-BOUNDARIES
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
