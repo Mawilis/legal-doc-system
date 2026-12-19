@@ -1,13 +1,13 @@
 """Canonical purchase-order and goods-receipt lifecycle contracts for POS retail.
 
 TITLE: WILSY OS POS Procurement Domain
-VERSION: v1.0.2-POS-PROCUREMENT-DOMAIN
+VERSION: v1.0.3-POS-PROCUREMENT-DOMAIN
 AUTHORITY: WILSY OS Core Governance; retail procurement and receiving semantics.
 EPITOME: Vendor-linked purchase orders, maker-checker approval and immutable goods-receipt facts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/pos_procurement.py
 COLLABORATION / OWNERSHIP: Vendor identity remains owned by VendorRegistry; product identity by POS retail catalogue; this domain owns PO/receipt semantics.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.2-POS-PROCUREMENT-DOMAIN repairs escaped newline characters in the source helper declarations. v1.0.1-POS-PROCUREMENT-DOMAIN permits human-readable product descriptions while preserving strict identifiers, approval separation, partial receiving and receipt contracts. v1.0.0-POS-PROCUREMENT-DOMAIN establishes initial purchase-order and receipt contracts.
+CHANGELOG: v1.0.3-POS-PROCUREMENT-DOMAIN validates the description on each PO line rather than reading a nonexistent PO-level field. v1.0.2-POS-PROCUREMENT-DOMAIN repairs escaped newline characters in the source helper declarations. v1.0.1-POS-PROCUREMENT-DOMAIN permits human-readable product descriptions while preserving strict identifiers, approval separation, partial receiving and receipt contracts. v1.0.0-POS-PROCUREMENT-DOMAIN establishes initial purchase-order and receipt contracts.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Business purchasing facts only; no customer identity, payment credentials or bank destination data.
 TENANT BOUNDARY: Every PO and receipt is bound to one tenant, vendor and receiving location.
@@ -81,10 +81,10 @@ class POSPurchaseOrderLine:
             (self.line_id, "POS_PO_LINE_ID_INVALID"),
             (self.product_id, "POS_PO_PRODUCT_ID_INVALID"),
             (self.sku_snapshot, "POS_PO_SKU_REQUIRED"),
-            
             (self.unit, "POS_PO_UNIT_REQUIRED"),
         ):
             _identifier(value, code)
+        _required_text(self.description_snapshot, "POS_PO_DESCRIPTION_REQUIRED")
         if (
             not isinstance(self.product_revision, int)
             or isinstance(self.product_revision, bool)
@@ -162,7 +162,6 @@ class POSPurchaseOrder:
             raise ValueError("POS_PO_REVISION_INVALID")
         if not isinstance(self.status, POSPurchaseOrderStatus):
             raise ValueError("POS_PO_STATUS_INVALID")
-        _required_text(self.description_snapshot, "POS_PO_DESCRIPTION_REQUIRED")
         _aware(self.created_at, "POS_PO_CREATED_AT_INVALID")
         if self.status in {
             POSPurchaseOrderStatus.APPROVED,
@@ -294,7 +293,7 @@ class POSGoodsReceipt:
 
 
 # ARTIFACT: pos_procurement.py
-# VERSION: v1.0.2-POS-PROCUREMENT-DOMAIN
+# VERSION: v1.0.3-POS-PROCUREMENT-DOMAIN
 # AUTHORITY BOUNDARY: Purchase-order and goods-receipt lifecycle semantics only.
 # TENANT POSTURE: Every order and receipt binds tenant, vendor and receiving location.
 # FAIL-CLOSED POSTURE: Invalid source lines, approval provenance, maker-checker and receipt scope reject.
