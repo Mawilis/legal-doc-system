@@ -242,7 +242,6 @@ class POSShiftCashEvidenceRequest(BaseModel):
 
 class POSShiftCloseRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    closed_at: str = Field(min_length=1, max_length=64)
     closing_counted_cash_minor: int = Field(ge=0)
 
 
