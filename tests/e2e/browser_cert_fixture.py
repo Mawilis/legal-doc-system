@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.15.0-POS-RETAIL-SOURCE-FIXTURE
+VERSION: v1.16.0-POS-RETAIL-OPENING-STOCK-FIXTURE
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-15
-CHANGELOG: v1.15.0-POS-RETAIL-SOURCE-FIXTURE seeds the disposable browser tenant with an explicit synthetic bread product, ZAR retail price, zero-rated tax snapshot and shop currency/timezone/jurisdiction profile so cashier sales resolve from canonical server-side sources. v1.14.0-RESTORED-STATE-CONTINUITY preserves exported synthetic proof metadata on resume.
+CHANGELOG: v1.16.0-POS-RETAIL-OPENING-STOCK-FIXTURE seeds explicit synthetic product, price, tax, location profile and opening stock facts so browser sale creation resolves authoritative pricing and commits an atomic stock decrement. v1.15.0-POS-RETAIL-SOURCE-FIXTURE seeds the product and shop pricing context. v1.14.0-RESTORED-STATE-CONTINUITY preserves exported synthetic proof metadata on resume.
 HISTORICAL CHANGELOG: v1.13.0-INDEPENDENT-INTERVIEW-PANEL-FIXTURE adds a separate synthetic HR Manager reviewer through the existing disposable authority repositories for multi-person interview certification; restored attach/resume never seeds it.
 HISTORICAL CHANGELOG: v1.12.0-RESTORED-HR-ATTACHMENT attaches only the exact restored synthetic tenant; existing HR identities are read from canonical AuthRegistry and never created or granted.
 CHANGELOG: v1.11.0-DURABLE-HR-FIXTURE-RESUME restricts persistent seed to an empty dedicated database, retains identity and refreshes sessions through EOS on resume; durable cleanup is denied.
@@ -258,6 +258,8 @@ from tools.eos.saas.domain.pos_retail_tax import (
 from tools.eos.saas.billing.pos_retail_tax_registry import POSRetailTaxRegistry
 from tools.eos.saas.domain.pos_retail_location_profile import POSRetailLocationProfile
 from tools.eos.saas.billing.pos_retail_location_profile_registry import POSRetailLocationProfileRegistry
+from tools.eos.saas.domain.pos_inventory_movement import POSInventoryMovement, POSInventoryMovementType
+from tools.eos.saas.billing.pos_inventory_movement_registry import POSInventoryMovementRegistry
 from tools.eos.saas.entitlement.tenant_product_entitlement_composer import (
     derive_tenant_product_entitlement_id,
 )
@@ -1031,6 +1033,8 @@ def seed(state_path: Path) -> None:
             "pos_retail_prices": database["pos_retail_price_snapshots"],
             "pos_retail_taxes": database["pos_retail_tax_snapshots"],
             "pos_retail_profiles": database["pos_retail_location_profiles"],
+            "pos_inventory_movements": database["pos_inventory_movements"],
+            "pos_inventory_positions": database["pos_inventory_positions"],
             "branding_entitlement_history": database[branding_entitlement_registry.HISTORY_COLLECTION],
             "branding_entitlement_current": database[branding_entitlement_registry.CURRENT_COLLECTION],
             "branding_profiles": database[branding_profile_registry.PROFILE_COLLECTION],
@@ -1076,6 +1080,9 @@ def seed(state_path: Path) -> None:
         )
         POSRetailTaxRegistry.ensure_indexes(collections["pos_retail_taxes"])
         POSRetailLocationProfileRegistry.ensure_indexes(collections["pos_retail_profiles"])
+        POSInventoryMovementRegistry.ensure_indexes(
+            collections["pos_inventory_movements"], collections["pos_inventory_positions"],
+        )
         branding_entitlement_registry.ensure_indexes(
             collections["branding_entitlement_history"],
             collections["branding_entitlement_current"],
@@ -1199,6 +1206,27 @@ def seed(state_path: Path) -> None:
                     effective_from=now.isoformat(),
                 ),
                 collections["pos_retail_profiles"], session=session,
+            )
+            POSInventoryMovementRegistry.append(
+                POSInventoryMovement(
+                    tenant_id=tenant_id,
+                    location_id="browser-cert-store-01",
+                    movement_id="browser-cert-opening-stock-001",
+                    product_id=browser_product.product_id,
+                    product_revision=browser_product.revision,
+                    movement_type=POSInventoryMovementType.ADJUSTMENT_INCREASE,
+                    quantity=100,
+                    unit="EACH",
+                    source_type="SYNTHETIC_OPENING_BALANCE",
+                    source_id="browser-cert-opening-stock-001",
+                    idempotency_key=f"browser-cert-opening-stock:{tenant_id}",
+                    occurred_at=now.isoformat(),
+                    recorded_by_principal_id=actors["tenant_owner"]["principal_id"],
+                    reason="Disposable authenticated cashier browser test opening stock",
+                ),
+                collections["pos_inventory_movements"],
+                collections["pos_inventory_positions"],
+                session=session,
             )
             for actor_key in ("hr_manager", "hr_director"):
                 hr_principal = actors[actor_key]["principal_id"]
@@ -2099,7 +2127,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.15.0-POS-RETAIL-SOURCE-FIXTURE
+# VERSION: v1.16.0-POS-RETAIL-OPENING-STOCK-FIXTURE
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
