@@ -1,11 +1,30 @@
 # 500 Meters × WILSY OS — Partnership Discovery & Technical Workstream
 
-**Status:** DISCOVERY / MAPPING — NOT A PARTNER AGREEMENT  
+**Status:** DISCOVERY / MAPPING — NOT A PARTNER AGREEMENT
+**Version:** v0.2.0-500METERS-DISCOVERY-UPDATE-20261219  
 **Prepared:** 2026-12-19  
 **Repository:** `Mawilis/legal-doc-system`  
 **Discovery branch:** `eos/500meters-partnership-discovery-20261219`  
 **Baseline:** `eos/engineering-local-hr-route-launcher-20261209`  
 **Production impact:** None. No deployment, credentials, paid resources, live tenant creation, or external mutations performed.
+
+
+## Current engineering update — 2026-12-19
+
+The initial discovery notes below are a baseline snapshot. The branch now has a more complete forensic map and a synthetic cashier demonstration runbook; use these as the current technical source of truth:
+
+- [POS, procurement, authority, payment, inventory and offline forensic map](FORENSIC-ROUTE-AUTHORITY-MAP.md)
+- [Synthetic POS demonstration runbook](SYNTHETIC-POS-DEMO-RUNBOOK.md)
+
+**POS progress:** the existing authenticated POS router is mounted under `/api/pos`; the existing cashier workspace is now mounted at protected `/pos`. The route relies on existing EOS tenant IAM, active POS product entitlement and current location assignment. HTTP-to-real-Mongo tests exercise sale creation, exact replay, divergent replay rejection, persisted readback and unassigned-location denial. Browser tests cover the cashier workspace, protected route and semantic status text. Check the pull request's latest POS workflow result before treating the current UI revision as certified.
+
+**Procurement / stock finding:** canonical tenant-scoped vendor identity and accounts-payable bill/release primitives exist. A procurement HTTP router, purchase-order model, retail product master and stock movement ledger were not found in the working branch. The existing ProcurementDashboard deliberately fails closed. Do not present it as a live procurement or inventory system.
+
+**Payment finding:** POS tender intent and execution authorization are distinct. Kennel EOS owns execution and authenticated settlement observation. The inspected runtime has no bound POS financial movement provider orchestrator; electronic collection/refund execution remains unavailable and fail-closed.
+
+**Offline finding:** generic IndexedDB telemetry and Deputy device-key storage exist, but no POS sale/tender journal, service-worker offline till or mobile POS implementation was evidenced.
+
+**Pilot classification:** an online synthetic POS demonstration is prepared. A real 500 Meters shop pilot remains gated by partner scope, product and stock authority, procurement workflow, live authenticated browser proof, provider certification, written approval and nonproduction budget. No partner agreement or external integration is claimed.
 
 ## 1. Executive opportunity
 
@@ -199,11 +218,11 @@ This workstream follows root `AGENTS.md`, including:
 - Required tests, exact-head verification, self-audit and completion report.
 - Semantic status mandate read together with `docs/governance/WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md` before any state-bearing UI change.
 
-**This document is the first discovery artifact only. It does not wire a live external integration or certify operational POS readiness.**
+**This README is the initial opportunity-discovery artifact. The forensic map and runbook carry the current engineering evidence; no live external integration or partner agreement is claimed.**
 
 ---
 **Artifact:** `docs/partnerships/500-meters/README.md`  
-**Version:** v0.1.0-500METERS-DISCOVERY-20261219  
+**Version:** v0.2.0-500METERS-DISCOVERY-UPDATE-20261219  
 **Authority boundary:** Discovery and proposed integration architecture only; no external or financial authority.  
 **Tenant posture:** Synthetic-only until explicit partner scope, lawful basis and tenant contract exist.  
 **Fail-closed posture:** Unknown routes, credentials, source state and partner permissions remain unverified.  
