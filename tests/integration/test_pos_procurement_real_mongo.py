@@ -1,13 +1,13 @@
 """Disposable Mongo replica-set certificate for POS purchase orders and goods receipts.
 
 TITLE: POS Procurement Real Mongo Certificate
-VERSION: v1.0.0-POS-PROCUREMENT-REAL-MONGO
+VERSION: v1.0.1-POS-PROCUREMENT-PER-TEST-ISOLATION
 AUTHORITY: Test-only; procurement registry owns PO/GRN persistence and inventory posting.
 EPITOME: Proves maker-checker approval, partial/full receipt, exact replay and atomic inventory ledger posting.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_procurement_real_mongo.py
 COLLABORATION / OWNERSHIP: Vendor identity, retail catalogue, procurement and inventory domains.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-PROCUREMENT-REAL-MONGO adds disposable replica-set tests for PO lifecycle, partial receipt, over-receipt and stock posting.
+CHANGELOG: v1.0.1-POS-PROCUREMENT-PER-TEST-ISOLATION gives each procurement replica-set certificate a fresh UUID database so receipt and stock rollback assertions are isolated.  adds disposable replica-set tests for PO lifecycle, partial receipt, over-receipt and stock posting.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic vendor/product fixtures only; isolated temporary database.
 TENANT BOUNDARY: All PO, receipt, progress and inventory records are tenant/location fenced.
@@ -42,7 +42,7 @@ from tools.eos.saas.domain.pos_procurement import (
 URI = os.environ.get("TEST_VENDOR_MONGO_URI", "").strip()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def runtime():
     if not URI:
         raise RuntimeError("TEST_VENDOR_MONGO_URI is required")
@@ -204,7 +204,7 @@ def test_real_mongo_purchase_order_tenant_fence_and_maker_checker(runtime):
 
 
 # ARTIFACT: test_pos_procurement_real_mongo.py
-# VERSION: v1.0.0-POS-PROCUREMENT-REAL-MONGO
+# VERSION: v1.0.1-POS-PROCUREMENT-PER-TEST-ISOLATION
 # AUTHORITY BOUNDARY: Disposable real-Mongo procurement persistence certificate only.
 # TENANT POSTURE: Synthetic vendor, product, tenant and shop fixtures only.
 # FAIL-CLOSED POSTURE: Maker-checker violation and over-receipt reject; transaction rollback leaves no receipt or stock movement.
