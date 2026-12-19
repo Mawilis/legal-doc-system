@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
  * VERSION: v20.20.1-POS-CASHIER-ROUTE
- * CHANGELOG: v20.20.1-POS-CASHIER-ROUTE Isolates token redemption from workforce sessions and protected routing.
+ * CHANGELOG: v20.20.1-POS-CASHIER-ROUTE mounts the existing EOS-authorized POS cashier workspace at protected /pos; server-side IAM, POS entitlement and location assignment remain authoritative.
+ * HISTORICAL CHANGELOG: v20.20.0-CANDIDATE-ACTIVATION isolates token redemption from workforce sessions and protected routing.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
