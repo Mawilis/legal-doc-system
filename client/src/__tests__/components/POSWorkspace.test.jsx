@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.8.1-POS-STATUS-TEST-LABEL-FIX
+ * VERSION: v1.9.0-POS-NO-CASHIER-FINANCIAL-EXECUTION
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.8.1-POS-STATUS-TEST-LABEL-FIX uses the first exact Sale reference control in the successful-command status test, avoiding an ambiguous multi-match query. v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS asserts stock readback across nested accessible text and verifies disabled commands during unresolved location admission plus successful sale status using a valid catalogue reference. v1.7.1-GS1-BARCODE-UI-ASSERTIONS updates sale contract assertions and form labels to the product-reference barcode lookup. v1.7.0-GS1-BARCODE-SALE-UI-CERT verifies product reference submission.
+ * CHANGELOG: v1.9.0-POS-NO-CASHIER-FINANCIAL-EXECUTION asserts that the cashier UI exposes no direct payment or refund execution action and clearly identifies those as separate Kennel EOS authority. v1.8.1-POS-STATUS-TEST-LABEL-FIX uses the first exact Sale reference control in the successful-command status test, avoiding an ambiguous multi-match query. v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS asserts stock readback across nested accessible text and verifies disabled commands during unresolved location admission plus successful sale status using a valid catalogue reference. v1.7.1-GS1-BARCODE-UI-ASSERTIONS updates sale contract assertions and form labels to the product-reference barcode lookup. v1.7.0-GS1-BARCODE-SALE-UI-CERT verifies product reference submission.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -39,6 +39,10 @@ describe('authenticated POS daily-use workspace', () => {
     }
     expect(screen.getByText(/Kennel EOS retaining financial execution/i)).toBeTruthy();
     expect(screen.getByText(/Options come from the authenticated EOS assignment registry/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Authorize and send to Kennel EOS/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Authorize and send refund to Kennel EOS/i })).toBeNull();
+    expect(screen.getByText(/Payment authorization and execution require a separate Kennel EOS-authorized workflow/i)).toBeTruthy();
+    expect(screen.getByText(/Refund authorization, payout and settlement are not available to the cashier/i)).toBeTruthy();
   });
 
   it('creates a sale using only catalogue product identity and quantity', async () => {
@@ -241,7 +245,7 @@ describe('cashier shift and cash-up workspace', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.8.1-POS-STATUS-TEST-LABEL-FIX
+ * VERSION: v1.9.0-POS-NO-CASHIER-FINANCIAL-EXECUTION
  * AUTHORITY BOUNDARY: Synthetic presentation tests only; EOS retains all command authorization.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Shift readback and closeout are source-backed; closed history is presented read-only.
@@ -291,7 +295,7 @@ describe('semantic status contrast', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.8.1-POS-STATUS-TEST-LABEL-FIX
+ * VERSION: v1.9.0-POS-NO-CASHIER-FINANCIAL-EXECUTION
  * AUTHORITY BOUNDARY: Synthetic browser contract tests only; EOS retains authorization and business truth.
  * TENANT POSTURE: No browser-created tenant or principal identity; synthetic assigned-location fixtures only.
  * FAIL-CLOSED POSTURE: Missing location, failed source, divergent replay and unauthorized access must never appear as success.
