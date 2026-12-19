@@ -1,13 +1,13 @@
 """Disposable Mongo replica-set certificate for POS inventory movement persistence.
 
 TITLE: POS Inventory Movement Real Mongo Certificate
-VERSION: v1.2.0-POS-INVENTORY-MOVEMENT-REAL-MONGO
+VERSION: v1.2.1-POS-INVENTORY-PER-TEST-ISOLATION
 AUTHORITY: Test-only; inventory registry owns append-only ledger persistence semantics.
 EPITOME: Proves tenant/location uniqueness, replay, atomic stock projection, negative-stock guard and transaction rollback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_inventory_movement_real_mongo.py
 COLLABORATION / OWNERSHIP: POS inventory domain, registry and disposable Mongo replica-set certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.2.0-POS-INVENTORY-MOVEMENT-REAL-MONGO isolates each test's default idempotency key to prevent cross-test collisions. v1.1.0-POS-INVENTORY-MOVEMENT-REAL-MONGO certifies active-transaction reads and atomic paired transfers. v1.0.0-POS-INVENTORY-MOVEMENT-REAL-MONGO adds real Mongo receipt, sale, replay, tenant isolation and rollback scenarios.
+CHANGELOG: v1.2.1-POS-INVENTORY-PER-TEST-ISOLATION gives each replica-set certificate a fresh UUID database so ledger and stock assertions cannot inherit another test's movements.  isolates each test's default idempotency key to prevent cross-test collisions. v1.1.0-POS-INVENTORY-MOVEMENT-REAL-MONGO certifies active-transaction reads and atomic paired transfers. v1.0.0-POS-INVENTORY-MOVEMENT-REAL-MONGO adds real Mongo receipt, sale, replay, tenant isolation and rollback scenarios.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant/product fixtures only; unique disposable database per test module.
 TENANT BOUNDARY: Every query and unique key is tenant/location scoped.
@@ -37,7 +37,7 @@ from tools.eos.saas.domain.pos_inventory_movement import (
 URI = os.environ.get("TEST_VENDOR_MONGO_URI", "").strip()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def runtime():
     if not URI:
         raise RuntimeError("TEST_VENDOR_MONGO_URI is required")
@@ -239,7 +239,7 @@ def test_real_mongo_unit_mismatch_and_corrupt_fingerprint_reject(runtime):
 
 
 # ARTIFACT: test_pos_inventory_movement_real_mongo.py
-# VERSION: v1.2.0-POS-INVENTORY-MOVEMENT-REAL-MONGO
+# VERSION: v1.2.1-POS-INVENTORY-PER-TEST-ISOLATION
 # AUTHORITY BOUNDARY: Disposable real-Mongo inventory persistence certificate only.
 # TENANT POSTURE: All fixtures and queries use synthetic tenant/location scope.
 # FAIL-CLOSED POSTURE: Divergent replay, insufficient stock, unit mismatch and corruption reject; failed transactions roll back.
