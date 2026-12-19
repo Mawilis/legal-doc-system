@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
- * VERSION: v1.6.1-NORMALIZED-GS1-BARCODE-INPUT
+ * VERSION: v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
  * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
+ * CHANGELOG: v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS gives the return quantity field a distinct accessible name and uses a stable ISO currency display locale so three-decimal currencies retain their fractional minor-unit display. v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -22,7 +22,7 @@ const panelStyle = { border: '1px solid var(--border, #dbe2ea)', borderRadius: 1
 const buttonStyle = { border: 0, borderRadius: 8, padding: '0.7rem 1rem', background: 'var(--primary, #173b67)', color: '#fff', fontWeight: 650, cursor: 'pointer' };
 const newId = (prefix) => `${prefix}_${globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(16).slice(2)}`}`;
 const money = (minor, currency = 'ZAR') => {
-  const formatter = new Intl.NumberFormat('en-ZA', { style: 'currency', currency });
+  const formatter = new Intl.NumberFormat('en', { style: 'currency', currency });
   const fractionDigits = formatter.resolvedOptions().maximumFractionDigits;
   return formatter.format(Number(minor || 0) / (10 ** fractionDigits));
 };
@@ -296,7 +296,7 @@ export default function POSWorkspace() {
         <h2 style={{ marginTop: 0 }}>Create a return intent</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} />
         <Field label="SKU" value={returnSku} onChange={setReturnSku} />
-        <Field label="Quantity" type="number" min="1" value={returnQuantity} onChange={setReturnQuantity} />
+        <Field label="Return quantity" type="number" min="1" value={returnQuantity} onChange={setReturnQuantity} />
         <Field label="Reason" value={returnReason} onChange={setReturnReason} />
         <button type="button" disabled={busy || !saleId.trim() || !returnSku.trim() || !returnReason.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/returns`, { sku: returnSku, quantity: Number(returnQuantity), reason: returnReason, return_id: newId('return') }))}>Record return intent</button>
       </section>
