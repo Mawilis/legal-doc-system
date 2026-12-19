@@ -19,7 +19,6 @@ FAIL-CLOSED DECLARATION: Missing replica set skips; denied location and divergen
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from hashlib import sha3_512
 import os
 from types import SimpleNamespace
 import uuid
@@ -32,7 +31,7 @@ from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
 from tools.eos.api import pos_workspace_router as pos_api
-from tools.eos.saas.domain.pos_commercial import POSLineItem, POSSale, POSStatus
+from tools.eos.saas.domain.pos_commercial import POSStatus
 from tools.eos.saas.domain.pos_location_assignment import (
     POSLocationAssignment, POSLocationAssignmentStatus,
 )
@@ -186,7 +185,7 @@ def _sale_payload(price_minor: int = 1250) -> dict[str, Any]:
 
 
 def test_real_http_create_replay_readback_and_location_denial(runtime: Any) -> None:
-    client, mongo, database, tenant, principal, location = runtime
+    client, _mongo, database, tenant, _principal, location = runtime
     headers = {
         "X-Tenant-ID": tenant,
         "Idempotency-Key": "synthetic-pos-sale-idem-001",
