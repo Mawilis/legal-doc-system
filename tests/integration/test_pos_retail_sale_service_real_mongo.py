@@ -202,10 +202,25 @@ def test_real_mongo_sale_resolves_price_tax_and_persists_immutable_snapshot(runt
                 idempotency_key="sale-retail-key-001",
                 occurred_at="2026-12-19T14:00:00+02:00", session=active,
             ))
+    with client.start_session() as session:
+        with pytest.raises(Exception, match="POS_INVENTORY_INSUFFICIENT_STOCK_OR_UNIT_MISMATCH"):
+            session.with_transaction(lambda active: service.create_sale(
+                tenant_id="tenant-a", principal_id="cashier-001",
+                location_id="shop-01", sale_id="sale-overdrawn-001",
+                line_inputs=({"product_id": "coffee-250", "quantity": 20},),
+                idempotency_key="sale-overdrawn-key-001",
+                occurred_at="2026-12-19T14:00:00+02:00", session=active,
+            ))
+    assert sales.find_one({
+        "tenant_id": "tenant-a", "location_id": "shop-01", "sale_id": "sale-overdrawn-001"
+    }) is None
+    assert positions.find_one({
+        "tenant_id": "tenant-a", "location_id": "shop-01", "product_id": "coffee-250"
+    })["on_hand"] == 8
 
 
 def test_real_mongo_retail_sale_fails_without_location_profile(runtime):
-    client, products, prices, taxes, profiles, sales = runtime
+    client, products, prices, taxes, profiles, sales, movements, positions = runtime
     service = POSRetailSaleService(
         workspace=AdmittedWorkspace(), products=products, prices=prices,
         taxes=taxes, profiles=profiles, sales=sales,
