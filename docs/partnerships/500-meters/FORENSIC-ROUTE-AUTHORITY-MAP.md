@@ -1,6 +1,6 @@
 # 500 Meters Partnership — Forensic Route, Authority & Integration Map
 
-**Version:** v0.2.0-500METERS-FORENSIC-MAP-20261219  
+**Version:** v0.3.0-500METERS-POS-ROUTE-VERIFIED-20261219  
 **Branch:** `eos/500meters-partnership-discovery-20261219`  
 **Baseline:** engineering branch at `8750bc923`, plus discovery artifact `b9b9824`  
 **Classification:** FORENSIC DISCOVERY — NOT OPERATIONAL CERTIFICATION  
@@ -10,7 +10,7 @@
 
 | Work package | Finding | Classification | Gate |
 |---|---|---|---|
-| POS route -> authorization -> persistence | M9 domain, registry and orchestration exist; the canonical FastAPI composition inspected does not import or mount a POS router. Search did not locate an M9 POS API router. | Emerging canonical backend without demonstrated HTTP wiring | Find router/command entrypoints and prove auth + persistence path before a UI is connected. |
+| POS route -> authorization -> persistence | Existing pos_workspace_router.py is mounted by tools/eos/api/server.py at /api/pos; exact tenant IAM, POS entitlement, active location assignment, transaction and M9 sale/evidence persistence are composed through POSWorkspaceService. | Existing canonical API vertical slice; HTTP/runtime certification incomplete | Add positive/negative HTTP-to-real-Mongo certification and prove runtime readiness/provider binding. |
 | Procurement / vendors / POs | Client service calls `/procurement/*`, sends `X-Tenant-ID`, broadcasts telemetry and exposes create/update/delete/approve functions. The inspected API composition does not mount a procurement router. Backend authority and route implementation not established. | Client surface / UNKNOWN backend | Trace server routes and legacy Express routes; establish one authoritative EOS path. |
 | Inventory / stock ledger | Procurement client exposes inventory operations; RetailDashboard reads an unverified `/api/retail/inventory` projection. No canonical append-only stock movement ledger identified in this pass. | UNKNOWN / REQUIRES FORENSICS | Do not decrement stock on POS finalization until stock event contract and transaction boundary are designed. |
 | Product master / barcode | POS line item carries product_id and SKU as strings. No canonical product master, barcode identity registry or price list was established. 500 Meters labels barcode validation as future module on its development site. | Partial identifiers only / UNKNOWN master | Establish product authority and external mapping. |
@@ -31,26 +31,37 @@
 - `tools/eos/saas/billing/pos_commercial_registry.py`: Mongo collection registry. Unique indexes cover tenant/location/sale and tenant/idempotency. Same-fingerprint replay returns existing sale; divergent sale replay fails. Reads are scoped to tenant + location + sale. Caller supplies collection/session.
 - `tools/eos/saas/billing/pos_commercial_orchestration.py`: commercial finalization, tender intent, cash evidence and return/refund intent orchestration.
 
-### Route/authority gap
+### HTTP / authority path now verified on the working branch
 
-- `tools/eos/api/api_server.py` composition inspected imports and mounts tenant, legal operations, legal acceptance, branding and other legal routers. It does **not** import or mount a POS router.
-- Code search did not locate a dedicated POS FastAPI router for M9 sale/tender commands.
-- Therefore this pass cannot evidence HTTP authentication, business-role/IAM permission, location membership, request schema, idempotency propagation, caller-owned Mongo transaction, response readback or audit receipts for a POS command.
-- The existing registry is a persistence primitive, not an HTTP authorization boundary.
-- Do not add a route by merely mounting a new router. First trace existing auth dependencies, command admission patterns, database provider/session ownership, exception mapping, audit evidence and tests.
+- tools/eos/api/pos_workspace_router.py defines /pos routes. tools/eos/api/server.py imports it, mounts it once under /api, initializes app.state.pos_workspace_indexes_ready false, provisions its indexes after database connection and sets readiness true only after successful bootstrap. The inspected tools/eos/api/api_server.py is a separate ASGI composition and is not the runtime composition that mounts this POS router; the earlier statement that the canonical runtime did not mount POS was incorrect.
+- Exact route guards use RequireTenantAuthorization: pos:sale:read / pos_sale_read, pos:sale:create / pos_sale_create, pos:tender:create / pos_tender_create, pos:cash:record / pos_cash_record, pos:return:create / pos_return_create, pos:refund:create / pos_refund_create, pos:payment:authorize / pos_movement_authorize, and pos:location_assignment:manage / pos_location_assignment_manage.
+- tools/eos/auth/permission_namespace.py defines these as exact own-tenant permissions. tools/eos/auth/tenant_authorization.py binds them to exact operations. The unit contract verifies POS_OPERATOR can create sales but cannot manage assignments or authorize payment; location assignment management is reserved to owner-level authority.
+- POSWorkspaceService._admit requires an active POS product entitlement and a current ACTIVE location assignment for the authenticated principal, using the same caller-owned transaction. URL location IDs are selectors only; browser-supplied tenant and actor fields are forbidden by request schemas.
+- The router owns a majority-write, snapshot-read transaction around sale and commercial evidence commands. It reads back sale/evidence through the canonical registries. Return/refund capacity reservation and evidence writes are transaction-bound.
+- tools/eos/api/server.py provisions POS sale, evidence, capacity, location assignment, execution authorization, financial movement and tenant authorization evidence indexes before opening POS route readiness.
+
+### Remaining route/runtime certification gaps
+
+- Existing tests/unit/test_pos_workspace_router.py verifies route declarations, forbidden browser-owned authority fields, exact permission bindings and startup readiness fail-closed behavior. It does not issue HTTP requests through the router.
+- Existing service tests cover missing transaction/dependencies and invalid cash translation. Real-Mongo tests separately cover sale replay/isolation, location assignment, commercial evidence, capacity and financial execution. A positive authenticated HTTP-to-real-Mongo vertical test is not present in the discovered test set.
+- The execution endpoints require request.app.state.pos_financial_movement_orchestrator. The inspected tools/eos/api/server.py contains no assignment to that state key. As inspected, electronic collection/refund execution therefore remains unavailable and correctly fails closed with KENNEL_FINANCIAL_MOVEMENT_PROVIDER_UNBOUND; do not create a fake production provider binding.
+- Provider execution occurs after the POS authorization transaction commits because Kennel's movement orchestrator rejects an active Mongo transaction. Execution truth and settlement truth remain distinct; the settlement observation chain remains separate.
+- The POS router's current API surface is not yet a cashier browser till. The RetailDashboard still cannot be represented as the authenticated checkout UI.
+
+The existing registry is a persistence primitive; the authenticated router and POSWorkspaceService compose it with current IAM, product entitlement and location authority. Do not create a duplicate route. The next implementation is an HTTP-to-real-Mongo certificate and explicit runtime-provider-unbound readiness evidence, not a second API.
 
 ### Required POS connection matrix
 
 | Layer | Current evidence | Required proof |
 |---|---|---|
 | Cashier client | RetailDashboard is an analytics projection, not a checkout till | Authenticated cart, scan/search, price, quantity, discounts, tax, cash tender and receipt UX |
-| API | No M9 router mount established | Explicit request/response contract and authenticated route |
-| Principal / IAM | No POS route guard established | Principal, tenant membership, location membership, cashier permission and device binding |
+| API | /api/pos is mounted in tools/eos/api/server.py; 11 location/sale/tender/cash/return/refund/execute route declarations exist | Positive/negative HTTP requests against real persistence; verify exact response/error semantics |
+| Principal / IAM | Exact RequireTenantAuthorization permission-operation pairs; current principal/membership/role; separate POS location assignment | HTTP-level denial/allow tests against current IAM stores; device binding remains unimplemented/not evidenced |
 | Domain | M9 sale/tender/return/refund contracts | Canonical validations, lifecycle transitions and price snapshot semantics |
-| Persistence | M9 sale registry | Transaction/session owner, indexes, concurrency, idempotency and readback receipt |
+| Persistence | Majority/snapshot transaction, startup indexes, M9 sale registry, commercial evidence and capacity registries | HTTP-to-real-Mongo readback, rollback and concurrent duplicate command certificate |
 | Stock | No canonical stock ledger established | Atomic/transactionally coordinated sale + stock movement or reliable outbox pattern |
 | Audit | Fingerprint/idempotency exist; command audit route not established | Actor/device/location, reason, evidence and immutable command receipt |
-| Payments | Tender intent only | Kennel command lifecycle and provider evidence |
+| Payments | POS execution authorization and Kennel bridge exist; runtime orchestrator binding absent in inspected server | Synthetic provider injection in isolated tests; production provider only after approved credentials and runtime certification |
 | Reporting | RetailDashboard reads legacy/unverified endpoints | Read models from canonical sale and stock ledgers with freshness/source metadata |
 
 ## 3. Procurement and supplier operations
@@ -220,3 +231,15 @@ Do not pre-set target values until baseline and shop conditions are measured.
 **Completion rule:** A work package is DONE only when its complete connection matrix is evidenced and its runtime tests pass. A design note or file search is not certification.
 
 **END OF FORENSIC MAP**
+
+## 11. POS vertical slice — implementation decision
+
+Do not create a second POS router or duplicate IAM vocabulary. The current branch already contains the route, service, exact permission-operation bindings, POS entitlement check, location assignment authority, transaction orchestration and registry composition.
+
+Next certified deliveries, one primary file per delivery:
+1. Add a positive/negative HTTP-to-real-Mongo integration certificate for /api/pos/locations/{location_id}/sales and readback. Use synthetic tenant/principal/location/product fixtures, a real replica set, the canonical RequireTenantAuthorization dependency and explicit current POS entitlement/location assignment. Prove identical replay, divergent replay, cross-tenant/location denial, transaction rollback and persisted readback.
+2. Add/verify HTTP command tests for tender intent and cash evidence; assert no payment/settlement state appears.
+3. Add explicit test-only Kennel provider injection for execution bridge certification; never bind a fake provider in production server.py.
+4. Decide whether an approved real provider adapter and current operator/device execution authority can be made available. Until then the runtime provider remains unbound and execution endpoints remain 503.
+
+CI observation at commit 806f3e8c4d5f591a83867aae618d89e7ea59e8cc: GitHub Actions reported WILSY Repository Integrity success and Deputy device provenance certification success. The latter's job ran Deputy-specific checks, not POS tests. These workflow results do not certify the POS HTTP path. No local pytest, Pyright, compile, frontend build, browser test or real-Mongo POS HTTP certificate was executed by this discovery task.
