@@ -5,7 +5,8 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
 # COLLABORATION / OWNERSHIP: POS domain, POS API, tenant IAM and Kennel integration certification.
 # CERTIFICATION / UPDATE DATE: 2026-12-19
-# CHANGELOG: v1.1.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERTIFICATION adds a full Chromium journey using the canonical disposable EOS cashier identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.\n# HISTORICAL CHANGELOG: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION includes POS HTTP transport, HTTP-to-real-Mongo integration and protected cashier-route tests.
+# CHANGELOG: v1.1.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERTIFICATION adds a full Chromium journey using the canonical disposable EOS cashier identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.
+# HISTORICAL CHANGELOG: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION includes POS HTTP transport, HTTP-to-real-Mongo integration and protected cashier-route tests.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # SECURITY / PRIVACY POSTURE: CI uses synthetic data and an isolated ephemeral Mongo replica set; no provider credentials.
 # TENANT BOUNDARY: Tests use isolated synthetic tenant fixtures and canonical tenant-scoped registries.
@@ -31,7 +32,13 @@ on:
       - "tools/eos/auth/tenant_authorization.py"
       - "tests/unit/test_pos_*.py"
       - "tests/integration/test_pos_*.py"
-      - "tests/e2e/pos-workspace.browser.spec.js"\n      - "tests/e2e/browser_cert_fixture.py"\n      - "tests/e2e/run-browser-cert.mjs"\n      - "tests/e2e/playwright.config.js"\n      - "package.json"\n      - "package-lock.json"\n      - ".github/workflows/pos-workspace-certification.yml"
+      - "tests/e2e/pos-workspace.browser.spec.js"
+      - "tests/e2e/browser_cert_fixture.py"
+      - "tests/e2e/run-browser-cert.mjs"
+      - "tests/e2e/playwright.config.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/pos-workspace-certification.yml"
   workflow_dispatch:
 
 permissions:
