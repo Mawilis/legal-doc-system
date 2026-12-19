@@ -1,13 +1,13 @@
 """Unit contracts for canonical POS retail sale-line snapshot composition.
 
 TITLE: POS Retail Sale Line Resolver Tests
-VERSION: v1.0.0-POS-RETAIL-SALE-LINE-TESTS
+VERSION: v1.1.0-POS-RETAIL-SALE-LINE-TESTS
 AUTHORITY: Test-only; resolver owns cross-snapshot consistency and line arithmetic.
 EPITOME: Proves product/price/tax provenance, inclusive/exclusive calculations and fail-closed scope mismatch.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_retail_sale_line.py
 COLLABORATION / OWNERSHIP: POS retail catalogue, tax domain and sale-line resolver.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-RETAIL-SALE-LINE-TESTS adds synthetic exact-source composition and mismatch rejection scenarios.
+CHANGELOG: v1.1.0-POS-RETAIL-SALE-LINE-TESTS proves exact product ID/barcode input is preserved in immutable sale snapshots.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic product and policy records only.
 TENANT BOUNDARY: Every snapshot must match tenant, location, product revision, currency and jurisdiction.
@@ -89,6 +89,13 @@ def test_resolves_tax_inclusive_product_price_with_exact_provenance():
     assert len(line.tax_snapshot_fingerprint) == 128
 
 
+def test_snapshot_preserves_exact_scanned_barcode_reference():
+    product, price, tax = sources()
+    line = resolve(product, price, tax, product_reference="4006381333931")
+    assert line.product_id == "product-001"
+    assert line.to_dict()["product_reference"] == "4006381333931"
+
+
 def test_resolves_tax_exclusive_product_price():
     product, price, tax = sources(tax_inclusive=False)
     line = resolve(product, price, tax)
@@ -160,7 +167,7 @@ def test_archived_product_rejects():
 
 
 # ARTIFACT: test_pos_retail_sale_line.py
-# VERSION: v1.0.0-POS-RETAIL-SALE-LINE-TESTS
+# VERSION: v1.1.0-POS-RETAIL-SALE-LINE-TESTS
 # AUTHORITY BOUNDARY: Synthetic sale-line composition tests only.
 # TENANT POSTURE: Every test uses explicit synthetic tenant and shop scope.
 # FAIL-CLOSED POSTURE: Product, price, tax and scope mismatches reject.
