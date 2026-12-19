@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
- * VERSION: v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED
+ * VERSION: v1.9.0-POS-READBACK-SEMANTICS-AND-INTEGER-GATES
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
  * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED removes payment and refund execution controls from the cashier workspace; POS records tender/refund intent only and execution remains an independently authorized Kennel EOS operation. v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS gives the return quantity field a distinct accessible name and uses a stable ISO currency display locale so three-decimal currencies retain their fractional minor-unit display. v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
+ * CHANGELOG: v1.9.0-POS-READBACK-SEMANTICS-AND-INTEGER-GATES separates read-only EOS retrieval from persisted-command success, validates all sale/return quantities and minor-unit amounts as safe integers at UI and handler boundaries, and removes unused currency state. v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED removes payment and refund execution controls from the cashier workspace; POS records tender/refund intent only and execution remains an independently authorized Kennel EOS operation. v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS gives the return quantity field a distinct accessible name and uses a stable ISO currency display locale so three-decimal currencies retain their fractional minor-unit display. v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -21,6 +21,7 @@ const fieldStyle = { width: '100%', minWidth: 0, padding: '0.65rem 0.75rem', bor
 const panelStyle = { border: '1px solid var(--border, #dbe2ea)', borderRadius: 14, padding: 18, background: 'var(--surface, #fff)', minWidth: 0 };
 const buttonStyle = { border: 0, borderRadius: 8, padding: '0.7rem 1rem', background: 'var(--primary, #173b67)', color: '#fff', fontWeight: 650, cursor: 'pointer' };
 const newId = (prefix) => `${prefix}_${globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(16).slice(2)}`}`;
+const isWholeNumberAtLeast = (value, minimum) => value !== '' && Number.isSafeInteger(Number(value)) && Number(value) >= minimum;
 const money = (minor, currency = 'ZAR') => {
   const formatter = new Intl.NumberFormat('en', { style: 'currency', currency });
   const fractionDigits = formatter.resolvedOptions().maximumFractionDigits;
@@ -52,7 +53,6 @@ export default function POSWorkspace() {
   const [assignedLocations, setAssignedLocations] = useState([]);
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [saleId, setSaleId] = useState('');
-  const [currency, setCurrency] = useState('ZAR');
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [sale, setSale] = useState(null);
@@ -106,7 +106,7 @@ export default function POSWorkspace() {
     return response.data;
   }, []);
 
-  const run = useCallback(async (operation) => {
+  const run = useCallback(async (operation, { responseKind = 'progress', responseText = 'EOS command response received. Independently verified readback remains the confirmation step; POS does not assert financial execution or settlement.' } = {}) => {
     if (!locationId.trim()) {
       setNotice({ kind: 'attention', text: 'Choose an active location assigned to your authenticated account.' });
       return;
@@ -116,9 +116,11 @@ export default function POSWorkspace() {
       const result = await operation();
       if (result?.sale) setSale(result);
       else if (result?.tenant_id && result?.sale_id) setSale({ sale: result, commercial_evidence: [] });
-      setNotice(result?.execution_truth
-        ? { kind: 'progress', text: 'Kennel EOS returned execution evidence; settlement and paid state are not established.' }
-        : { kind: 'success', text: 'Command persisted by EOS. POS does not assert financial execution or settlement.' });
+      if (result?.execution_truth) {
+        setNotice({ kind: 'progress', text: 'Execution evidence was returned; settlement and paid state are not established.' });
+      } else {
+        setNotice({ kind: responseKind, text: responseText });
+      }
     } catch (error) {
       const code = error?.response?.data?.detail || error?.message || 'POS_COMMAND_UNAVAILABLE';
       setNotice({ kind: 'error', text: String(code) });
@@ -133,6 +135,7 @@ export default function POSWorkspace() {
   const shiftExpected = Number(shift?.expected_drawer_balance_minor ?? 0);
   const shiftVariance = shift?.closing_variance_minor;
   const openShift = () => run(async () => {
+    if (!isWholeNumberAtLeast(openingFloat, 0)) throw new Error('POS_OPENING_FLOAT_MUST_BE_A_NON_NEGATIVE_SAFE_INTEGER');
     const id = shiftId.trim() || newId('shift');
     setShiftId(id);
     const result = await request('post', `${base}/shifts`, {
@@ -148,17 +151,18 @@ export default function POSWorkspace() {
     setShift(result);
     setShiftId(result.shift_id);
     return result;
-  });
+  }, { responseKind: 'info', responseText: 'Shift source retrieved from EOS. Retrieval does not change the shift.' });
   const loadInventory = () => run(async () => {
     const id = productId.trim();
     if (!id) throw new Error('POS_RETAIL_PRODUCT_ID_REQUIRED');
     const result = await request('get', `${base}/inventory/${encodeURIComponent(id)}`);
     setInventoryPosition(result);
     return result;
-  });
+  }, { responseKind: 'info', responseText: 'Inventory source retrieved from EOS. No stock movement was recorded.' });
   const closeShift = () => run(async () => {
     const id = shift?.shift_id;
     if (!id || !activeShift) throw new Error('POS_SHIFT_NOT_OPEN');
+    if (!isWholeNumberAtLeast(closingCount, 0)) throw new Error('POS_CLOSING_COUNT_MUST_BE_A_NON_NEGATIVE_SAFE_INTEGER');
     const result = await request('post', `${base}/shifts/${encodeURIComponent(id)}/close`, {
       closing_counted_cash_minor: Number(closingCount),
     }, `shift-close:${id}`);
@@ -193,7 +197,7 @@ export default function POSWorkspace() {
       </div>
     </header>
 
-    <p role="status" aria-live="polite" data-semantic-status={notice.kind} style={{ margin: 0, color: statusTextColor[notice.kind] || statusTextColor.info }}>
+    <p role="status" aria-live="polite" data-semantic-status={notice.kind} style={{ margin: 0, fontSize: 13, lineHeight: 1.4, color: statusTextColor[notice.kind] || statusTextColor.info }}>
       <strong>{statusLabel[notice.kind] || statusLabel.info}</strong>
       <span> — {notice.text}</span>
     </p>
@@ -203,16 +207,16 @@ export default function POSWorkspace() {
       <p style={{ marginTop: 0, opacity: .72 }}>One cashier, one assigned shop and one auditable drawer record. This is a physical cash count—not bank reconciliation or payment settlement.</p>
       {!activeShift ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
         <Field label="New shift reference" value={shiftId} onChange={setShiftId} placeholder="Generated if blank" />
-        <Field label="Opening float (minor units)" type="number" min="0" value={openingFloat} onChange={setOpeningFloat} />
-        <button type="button" disabled={busy || locationsLoading || !locationId || Number(openingFloat) < 0} style={buttonStyle} onClick={openShift}>Open cashier shift</button>
+        <Field label="Opening float (minor units)" type="number" min="0" step="1" value={openingFloat} onChange={setOpeningFloat} />
+        <button type="button" disabled={busy || locationsLoading || !locationId || !isWholeNumberAtLeast(openingFloat, 0)} style={buttonStyle} onClick={openShift}>Open cashier shift</button>
       </div> : <div style={{ display: 'grid', gap: 8 }}>
         <strong>Active shift: {activeShift.shift_id}</strong>
         <span>Cashier: authenticated operator · Shop: {locationId} · Opened: {activeShift.opened_at}</span>
         <span>Opening float: {money(activeShift.opening_float_minor, activeShift.currency)}</span>
         <span>Expected drawer balance: <strong>{money(shiftExpected, activeShift.currency)}</strong></span>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
-          <Field label="Closing counted cash (minor units)" type="number" min="0" value={closingCount} onChange={setClosingCount} />
-          <button type="button" disabled={busy || closingCount === '' || !Number.isInteger(Number(closingCount)) || Number(closingCount) < 0} style={buttonStyle} onClick={closeShift}>Close shift &amp; record cash-up</button>
+          <Field label="Closing counted cash (minor units)" type="number" min="0" step="1" value={closingCount} onChange={setClosingCount} />
+          <button type="button" disabled={busy || !isWholeNumberAtLeast(closingCount, 0)} style={buttonStyle} onClick={closeShift}>Close shift &amp; record cash-up</button>
         </div>
         <p style={{ margin: 0, fontSize: 12, opacity: .72 }}>Only verified cash retained after change is included. Card, bank, wallet and refund intents are excluded.</p>
       </div>}
@@ -240,12 +244,13 @@ export default function POSWorkspace() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           <Field label="Sale reference" value={saleId} onChange={setSaleId} placeholder="e.g. SALE-10042" />
           <Field label="Product ID or barcode" value={productId} onChange={setProductId} placeholder="Scan GS1 barcode or enter product ID" />
-          <Field label="Quantity" type="number" min="1" value={quantity} onChange={setQuantity} />
+          <Field label="Quantity" type="number" min="1" step="1" value={quantity} onChange={setQuantity} />
         </div>
         <p style={{ fontSize: 13, color: 'var(--muted, #64748b)' }}>
           Product description, SKU, selling price, tax and currency are resolved from the tenant catalogue and the assigned shop profile. The browser cannot set or override a sale price.
         </p>
-        <button type="button" disabled={busy || !productId.trim() || Number(quantity) <= 0} style={buttonStyle} onClick={() => run(async () => {
+        <button type="button" disabled={busy || !productId.trim() || !isWholeNumberAtLeast(quantity, 1)} style={buttonStyle} onClick={() => run(async () => {
+          if (!isWholeNumberAtLeast(quantity, 1)) throw new Error('POS_SALE_QUANTITY_MUST_BE_A_POSITIVE_SAFE_INTEGER');
           const id = saleId.trim() || newId('sale');
           setSaleId(id);
           const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: [{ product_reference: productId.trim(), quantity: Number(quantity) }] }, `sale:${id}`);
@@ -258,7 +263,7 @@ export default function POSWorkspace() {
       <section style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Retrieve a sale</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} placeholder="Enter an existing sale reference" />
-        <button type="button" disabled={busy || !saleId.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => request('get', `${base}/sales/${encodeURIComponent(saleId.trim())}`))}>Load sale and evidence</button>
+        <button type="button" disabled={busy || !saleId.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => request('get', `${base}/sales/${encodeURIComponent(saleId.trim())}`), { responseKind: 'info', responseText: 'Sale and evidence source retrieved from EOS. Retrieval does not record or settle a sale.' })}>Load sale and evidence</button>
         {currentSale ? <div style={{ marginTop: 18, borderTop: '1px solid var(--border, #dbe2ea)', paddingTop: 12 }}>
           <strong>{currentSale.sale_id}</strong><p style={{ margin: '6px 0' }}>{money(currentSale.total_minor, currentSale.currency)} · {currentSale.status}</p>
           <ul>{(currentSale.lines || []).map((line, index) => <li key={line.sku + index}>{line.description} · {line.quantity} × {money(line.unit_price_minor, line.currency)}</li>)}</ul>
@@ -272,18 +277,19 @@ export default function POSWorkspace() {
         <h2 style={{ marginTop: 0 }}>Record tender intent</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} />
         <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>Tender type<select value={tenderType} onChange={(e) => setTenderType(e.target.value)} style={fieldStyle}>{['CARD', 'BANK', 'WALLET', 'VOUCHER', 'STORE_CREDIT', 'CASH'].map((item) => <option key={item}>{item}</option>)}</select></label>
-        <Field label="Amount (minor units)" type="number" min="1" value={tenderAmount} onChange={setTenderAmount} />
-        <button type="button" disabled={busy || !saleId.trim() || Number(tenderAmount) <= 0} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => { const id = tenderEvidenceId || newId('tender'); setTenderEvidenceId(id); return request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/tenders`, { tender_type: tenderType, amount_minor: Number(tenderAmount), evidence_id: id }, `tender:${id}`); })}>Record tender intent</button>
+        <Field label="Amount (minor units)" type="number" min="1" step="1" value={tenderAmount} onChange={setTenderAmount} />
+        <button type="button" disabled={busy || !saleId.trim() || !isWholeNumberAtLeast(tenderAmount, 1)} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => { if (!isWholeNumberAtLeast(tenderAmount, 1)) throw new Error('POS_TENDER_AMOUNT_MUST_BE_A_POSITIVE_SAFE_INTEGER'); const id = tenderEvidenceId || newId('tender'); setTenderEvidenceId(id); return request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/tenders`, { tender_type: tenderType, amount_minor: Number(tenderAmount), evidence_id: id }, `tender:${id}`); })}>Record tender intent</button>
         <p style={{ fontSize: 12, opacity: .65 }}>Tender intent is recorded here only. Payment authorization and execution require a separate Kennel EOS-authorized workflow.</p>
       </section>
 
       <section style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Record cash received</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} />
-        <Field label="Cash received (minor units)" type="number" min="1" value={cashReceived} onChange={setCashReceived} />
-        <button type="button" disabled={busy || !saleId.trim() || Number(cashReceived) <= 0} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(async () => {
+        <Field label="Cash received (minor units)" type="number" min="1" step="1" value={cashReceived} onChange={setCashReceived} />
+        <button type="button" disabled={busy || !saleId.trim() || !isWholeNumberAtLeast(cashReceived, 1)} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(async () => {
           const evidenceId = newId('cash');
-          const result = await request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/cash-tenders`, { cash_received_minor: Number(cashReceived), evidence_id: evidenceId });
+          if (!isWholeNumberAtLeast(cashReceived, 1)) throw new Error('POS_CASH_RECEIVED_MUST_BE_A_POSITIVE_SAFE_INTEGER');
+      const result = await request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/cash-tenders`, { cash_received_minor: Number(cashReceived), evidence_id: evidenceId });
           setCashEvidenceId(evidenceId);
           return result;
         })}>Record cash evidence</button>
@@ -295,17 +301,17 @@ export default function POSWorkspace() {
         <h2 style={{ marginTop: 0 }}>Create a return intent</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} />
         <Field label="SKU" value={returnSku} onChange={setReturnSku} />
-        <Field label="Return quantity" type="number" min="1" value={returnQuantity} onChange={setReturnQuantity} />
+        <Field label="Return quantity" type="number" min="1" step="1" value={returnQuantity} onChange={setReturnQuantity} />
         <Field label="Reason" value={returnReason} onChange={setReturnReason} />
-        <button type="button" disabled={busy || !saleId.trim() || !returnSku.trim() || !returnReason.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/returns`, { sku: returnSku, quantity: Number(returnQuantity), reason: returnReason, return_id: newId('return') }))}>Record return intent</button>
+        <button type="button" disabled={busy || !saleId.trim() || !returnSku.trim() || !returnReason.trim() || !isWholeNumberAtLeast(returnQuantity, 1)} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => { if (!isWholeNumberAtLeast(returnQuantity, 1)) throw new Error('POS_RETURN_QUANTITY_MUST_BE_A_POSITIVE_SAFE_INTEGER'); return request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/returns`, { sku: returnSku.trim(), quantity: Number(returnQuantity), reason: returnReason.trim(), return_id: newId('return') }); })}>Record return intent</button>
       </section>
 
       <section style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Create a refund intent</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} />
-        <Field label="Amount (minor units)" type="number" min="1" value={refundAmount} onChange={setRefundAmount} />
+        <Field label="Amount (minor units)" type="number" min="1" step="1" value={refundAmount} onChange={setRefundAmount} />
         <Field label="Basis" value={refundBasis} onChange={setRefundBasis} />
-        <button type="button" disabled={busy || !saleId.trim() || Number(refundAmount) <= 0 || !refundBasis.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => { const id = refundIntentId || newId('refund'); setRefundIntentId(id); return request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/refund-intents`, { amount_minor: Number(refundAmount), basis: refundBasis, refund_intent_id: id }, `refund:${id}`); })}>Record refund intent</button>
+        <button type="button" disabled={busy || !saleId.trim() || !isWholeNumberAtLeast(refundAmount, 1) || !refundBasis.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => { if (!isWholeNumberAtLeast(refundAmount, 1)) throw new Error('POS_REFUND_AMOUNT_MUST_BE_A_POSITIVE_SAFE_INTEGER'); const id = refundIntentId || newId('refund'); setRefundIntentId(id); return request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/refund-intents`, { amount_minor: Number(refundAmount), basis: refundBasis, refund_intent_id: id }, `refund:${id}`); })}>Record refund intent</button>
         <p style={{ fontSize: 12, opacity: .65 }}>This workspace records refund intent only. Refund authorization, payout and settlement are not available to the cashier.</p>
       </section>
     </div>
@@ -314,7 +320,7 @@ export default function POSWorkspace() {
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED
+ * VERSION: v1.9.0-POS-READBACK-SEMANTICS-AND-INTEGER-GATES
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
