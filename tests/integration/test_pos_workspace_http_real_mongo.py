@@ -1,13 +1,13 @@
 """Real-replica-set HTTP-to-POS persistence certificate.
 
 TITLE: POS Workspace HTTP Real Mongo Certificate
-VERSION: v1.1.0-POS-CASHIER-SHIFT-REAL-MONGO
+VERSION: v1.2.0-POS-AUTHORITATIVE-RETAIL-SALE-REAL-MONGO
 AUTHORITY: Test-only transport/persistence certificate after injected authenticated context.
 EPITOME: Prove HTTP sale create, exact replay, divergent replay, location denial and persisted readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_workspace_http_real_mongo.py
 COLLABORATION / OWNERSHIP: POS API and Mongo transaction certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.1.0-POS-CASHIER-SHIFT-REAL-MONGO proves open shift, sale, cash evidence, shift attachment, expected drawer, close, replay and immutable readback in one disposable replica-set transaction path. v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO adds a synthetic FastAPI-to-real-replica-set POS sale vertical test.
+CHANGELOG: v1.2.0-POS-AUTHORITATIVE-RETAIL-SALE-REAL-MONGO proves open shift, sale, cash evidence, shift attachment, expected drawer, close, replay and immutable readback in one disposable replica-set transaction path. v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO adds a synthetic FastAPI-to-real-replica-set POS sale vertical test.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identifiers only; no external provider or real shop.
 TENANT BOUNDARY: Random per-test tenant; current POS entitlement and location assignment are durable and exact.
@@ -32,6 +32,16 @@ from pymongo.errors import PyMongoError
 
 from tools.eos.api import pos_workspace_router as pos_api
 from tools.eos.saas.domain.pos_commercial import POSStatus
+from tools.eos.saas.domain.pos_retail_catalogue import (
+    POSProductStatus, POSRetailBarcode, POSRetailPriceSnapshot, POSRetailProduct,
+)
+from tools.eos.saas.domain.pos_retail_tax import (
+    POSRetailTaxRounding, POSRetailTaxSnapshot, POSRetailTaxTreatment,
+)
+from tools.eos.saas.domain.pos_retail_location_profile import POSRetailLocationProfile
+from tools.eos.saas.billing.pos_retail_catalogue_registry import POSRetailCatalogueRegistry
+from tools.eos.saas.billing.pos_retail_tax_registry import POSRetailTaxRegistry
+from tools.eos.saas.billing.pos_retail_location_profile_registry import POSRetailLocationProfileRegistry
 from tools.eos.saas.domain.pos_location_assignment import (
     POSLocationAssignment, POSLocationAssignmentStatus,
 )
@@ -137,6 +147,50 @@ def runtime(monkeypatch: Any):
                 assignment, location_history, location_current,
                 session=session,
             )
+            product = POSRetailProduct(
+                tenant_id=tenant, product_id="synthetic-product-001",
+                sku="SYN-001", name="Synthetic bread", base_unit="EACH",
+                tax_category_id="ZA_STANDARD", revision=1,
+                status=POSProductStatus.ACTIVE,
+            )
+            POSRetailCatalogueRegistry.create_product(
+                product, database.get_collection("pos_retail_products"),
+                session=session,
+            )
+            POSRetailCatalogueRegistry.append_price_snapshot(
+                POSRetailPriceSnapshot(
+                    tenant_id=tenant, product_id=product.product_id,
+                    product_revision=1, price_book_id="za-retail",
+                    currency="ZAR", unit_price_minor=1250,
+                    tax_inclusive=True, effective_from="2026-12-01T00:00:00+02:00",
+                ),
+                database.get_collection("pos_retail_products"),
+                database.get_collection("pos_retail_price_snapshots"),
+                session=session,
+            )
+            POSRetailTaxRegistry.append(
+                POSRetailTaxSnapshot(
+                    tenant_id=tenant, tax_policy_id="synthetic-zero-vat",
+                    revision=1, jurisdiction_code="ZA-GP",
+                    tax_category_id="ZA_STANDARD",
+                    treatment=POSRetailTaxTreatment.ZERO_RATED,
+                    rate_basis_points=None, tax_inclusive=True,
+                    rounding=POSRetailTaxRounding.HALF_UP,
+                    effective_from="2026-12-01T00:00:00+02:00",
+                ),
+                database.get_collection("pos_retail_tax_snapshots"),
+                session=session,
+            )
+            POSRetailLocationProfileRegistry.append(
+                POSRetailLocationProfile(
+                    tenant_id=tenant, location_id=location, revision=1,
+                    currency="ZAR", timezone_name="Africa/Johannesburg",
+                    jurisdiction_code="ZA-GP", price_book_id="za-retail",
+                    effective_from="2026-12-01T00:00:00+02:00",
+                ),
+                database.get_collection("pos_retail_location_profiles"),
+                session=session,
+            )
 
         with client.start_session() as session:
             session.with_transaction(seed)
@@ -200,7 +254,7 @@ def test_real_http_create_replay_readback_and_location_denial(runtime: Any) -> N
     assert created.status_code == 201
     assert created.json()["tenant_id"] == tenant
     assert created.json()["location_id"] == location
-    assert created.json()["status"] == POSStatus.COMPLETED_COMMERCIAL.value
+    assert created.json()["status"] == POSStatus.COMPLETED_COMMERCIAL.value\n    assert created.json()["total_minor"] == 2500\n    assert created.json()["lines"][0]["retail_snapshot_json"]
 
     replay = client.post(path, headers=headers, json=_sale_payload())
     assert replay.status_code == 201
@@ -221,7 +275,7 @@ def test_real_http_create_replay_readback_and_location_denial(runtime: Any) -> N
         "sale_id": "synthetic-sale-001",
     }) == 1
 
-    divergent = client.post(path, headers=headers, json=_sale_payload(1299))
+    divergent_payload = _sale_payload()\n    divergent_payload["lines"][0]["quantity"] = 3\n    divergent = client.post(path, headers=headers, json=divergent_payload)
     assert divergent.status_code == 409
 
     denied = client.post(
@@ -335,7 +389,7 @@ def test_real_http_cashier_shift_sale_cash_up_and_immutable_readback(runtime: An
 
 
 # ARTIFACT: test_pos_workspace_http_real_mongo.py
-# VERSION: v1.1.0-POS-CASHIER-SHIFT-REAL-MONGO
+# VERSION: v1.2.0-POS-AUTHORITATIVE-RETAIL-SALE-REAL-MONGO
 # AUTHORITY BOUNDARY: Synthetic HTTP-to-real-replica-set proof after injected authenticated IAM context.
 # TENANT POSTURE: Random disposable tenant, cashier, POS entitlement and assigned shop.
 # FAIL-CLOSED POSTURE: Exact close replay is stable; divergent replay rejects; closed readback is immutable.
