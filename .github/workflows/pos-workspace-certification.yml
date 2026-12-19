@@ -1,11 +1,11 @@
 # TITLE: POS Authenticated Workspace and Evidence Certification Workflow
-# VERSION: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION
+# VERSION: v1.1.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERTIFICATION
 # AUTHORITY: CI certification orchestration only; application and financial authority remain in EOS/Kennel.
 # EPITOME: Compile, test and certify POS domain, IAM boundaries, durable evidence and real replica-set persistence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
 # COLLABORATION / OWNERSHIP: POS domain, POS API, tenant IAM and Kennel integration certification.
 # CERTIFICATION / UPDATE DATE: 2026-12-19
-# CHANGELOG: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION includes POS HTTP transport, HTTP-to-real-Mongo integration and protected cashier-route tests.
+# CHANGELOG: v1.1.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERTIFICATION adds a full Chromium journey using the canonical disposable EOS cashier identity, active POS entitlement and assigned synthetic shop; records sale and cash evidence and verifies persisted readback.\n# HISTORICAL CHANGELOG: v1.0.1-POS-PROTECTED-ROUTE-CERTIFICATION includes POS HTTP transport, HTTP-to-real-Mongo integration and protected cashier-route tests.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # SECURITY / PRIVACY POSTURE: CI uses synthetic data and an isolated ephemeral Mongo replica set; no provider credentials.
 # TENANT BOUNDARY: Tests use isolated synthetic tenant fixtures and canonical tenant-scoped registries.
@@ -31,7 +31,7 @@ on:
       - "tools/eos/auth/tenant_authorization.py"
       - "tests/unit/test_pos_*.py"
       - "tests/integration/test_pos_*.py"
-      - ".github/workflows/pos-workspace-certification.yml"
+      - "tests/e2e/pos-workspace.browser.spec.js"\n      - "tests/e2e/browser_cert_fixture.py"\n      - "tests/e2e/run-browser-cert.mjs"\n      - "tests/e2e/playwright.config.js"\n      - "package.json"\n      - "package-lock.json"\n      - ".github/workflows/pos-workspace-certification.yml"
   workflow_dispatch:
 
 permissions:
@@ -136,6 +136,26 @@ jobs:
             tests/integration/test_pos_commercial_evidence_real_mongo.py \
             tests/integration/test_pos_commercial_capacity_real_mongo.py \
             tests/integration/test_pos_financial_movement_execution_real_mongo.py
+      - name: Install root browser-certification dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Install Chromium for authenticated cashier browser proof
+        run: npx playwright install --with-deps chromium
+      - name: Run authenticated synthetic cashier and shop browser demonstration
+        env:
+          BROWSER_CERT_MONGO_URI: mongodb://127.0.0.1:27017/wilsy_l8_8m_r3_pos_${{ github.run_id }}?replicaSet=wilsyVendorCertRS
+          BROWSER_CERT_EOS_PORT: "19095"
+          CI: "true"
+        run: npm run test:browser:cert -- tests/e2e/pos-workspace.browser.spec.js
+      - name: Preserve synthetic POS browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pos-authenticated-synthetic-cashier-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Stop isolated Mongo replica set
         if: always()
         run: docker rm -f pos-workspace-cert-mongo 2>/dev/null || true
