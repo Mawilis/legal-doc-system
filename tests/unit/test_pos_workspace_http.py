@@ -1,13 +1,13 @@
 """HTTP contract certificate for the authenticated POS workspace transport.
 
 TITLE: POS Workspace HTTP Command Contract Tests
-VERSION: v1.0.0-POS-WORKSPACE-HTTP-CONTRACT
+VERSION: v1.1.0-POS-RETAIL-SALE-TRANSPORT-CONTRACT
 AUTHORITY: Test-only transport contract; canonical IAM and service own runtime authority.
 EPITOME: Exercise HTTP request validation, dependency composition and service delegation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_workspace_http.py
 COLLABORATION / OWNERSHIP: POS API certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-WORKSPACE-HTTP-CONTRACT adds TestClient coverage for synthetic sale create/read transport.
+CHANGELOG: v1.1.0-POS-RETAIL-SALE-TRANSPORT-CONTRACT certifies that the legacy sale transport forwards only canonical product identity and quantity to the retail sale service, while browser prices, tax and currency are not authoritative.  adds TestClient coverage for synthetic sale create/read transport.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic fixtures only; no credentials or external provider.
 TENANT BOUNDARY: Context is injected by the test; handlers must use authenticated context, never body identity.
@@ -62,8 +62,12 @@ class _Service:
             tenant_id=kwargs["tenant_id"],
             location_id=kwargs["location_id"],
             sale_id=kwargs["sale_id"],
-            currency=kwargs["currency"],
-            lines=kwargs["lines"],
+            currency="ZAR",
+            lines=tuple(POSLineItem(
+                product_id=line["product_id"], sku="SYN-001",
+                description="Synthetic bread", quantity=line["quantity"],
+                unit_price_minor=1250, discount_minor=0, tax_minor=0, currency="ZAR",
+            ) for line in kwargs["line_inputs"]),
             status=POSStatus.COMPLETED_COMMERCIAL,
             idempotency_key=kwargs["idempotency_key"],
         )
@@ -92,6 +96,7 @@ def _client(monkeypatch: Any, service: _Service, *, ready: bool = True) -> TestC
     application.dependency_overrides[pos_api._CREATE] = lambda: context
     application.dependency_overrides[pos_api._READ] = lambda: context
     monkeypatch.setattr(pos_api, "_service", lambda _collections: service)
+    monkeypatch.setattr(pos_api, "_retail_sale_service", lambda _collections: service)
     monkeypatch.setattr(
         pos_api,
         "_transaction",
@@ -135,6 +140,10 @@ def test_http_create_and_read_sale_uses_authenticated_context_and_canonical_serv
     assert service.created["principal_id"] == PRINCIPAL
     assert service.created["location_id"] == LOCATION
     assert service.created["idempotency_key"] == "synthetic-sale-command-001"
+    assert service.created["line_inputs"] == ({"product_id": "synthetic-product-001", "quantity": 2},)
+    assert "currency" not in service.created
+    assert "unit_price_minor" not in service.created
+    assert "tax_minor" not in service.created
     assert response.json()["tenant_id"] == TENANT
     assert response.json()["location_id"] == LOCATION
     assert response.json()["status"] == POSStatus.COMPLETED_COMMERCIAL.value
@@ -182,7 +191,7 @@ def test_http_refuses_all_pos_routes_until_startup_indexes_are_ready(
 
 
 # ARTIFACT: test_pos_workspace_http.py
-# VERSION: v1.0.0-POS-WORKSPACE-HTTP-CONTRACT
+# VERSION: v1.1.0-POS-RETAIL-SALE-TRANSPORT-CONTRACT
 # AUTHORITY BOUNDARY: Test-only transport proof; IAM and POS service remain authoritative.
 # TENANT POSTURE: Synthetic exact-tenant context; no browser actor or tenant authority.
 # FAIL-CLOSED POSTURE: Invalid authority fields and unready startup reject.
