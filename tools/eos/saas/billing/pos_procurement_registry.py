@@ -1,13 +1,13 @@
 """Tenant-scoped purchase-order and goods-receipt persistence.
 
 TITLE: WILSY OS POS Procurement Registry
-VERSION: v1.0.2-POS-PROCUREMENT-REGISTRY
+VERSION: v1.0.3-POS-PROCUREMENT-REGISTRY
 AUTHORITY: WILSY OS Core Governance; procurement lifecycle persistence.
 EPITOME: Maker-checker purchase-order transitions and atomic goods receipt to inventory ledger.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_procurement_registry.py
 COLLABORATION / OWNERSHIP: VendorRegistry owns vendor identity; retail catalogue owns products; inventory registry owns stock movements; this registry owns PO/GRN lifecycle.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.2-POS-PROCUREMENT-REGISTRY requires a genuinely active Mongo transaction for every read and mutation. v1.0.1-POS-PROCUREMENT-REGISTRY preserves original creation idempotency evidence across revisions and returns exact PO-create replay without duplicating progress or events. v1.0.0-POS-PROCUREMENT-REGISTRY establishes tenant-fenced PO/GRN and atomic inventory posting.
+CHANGELOG: v1.0.3-POS-PROCUREMENT-REGISTRY makes exact PO-create and maker-checker approval replays stable while rejecting divergent idempotency reuse. v1.0.2-POS-PROCUREMENT-REGISTRY requires a genuinely active Mongo transaction for every read and mutation. v1.0.1-POS-PROCUREMENT-REGISTRY preserves original creation idempotency evidence across revisions and returns exact PO-create replay without duplicating progress or events. v1.0.0-POS-PROCUREMENT-REGISTRY establishes tenant-fenced PO/GRN and atomic inventory posting.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Business procurement data only; no customer or payment destination data.
 TENANT BOUNDARY: All order, event, receipt and received-quantity operations bind tenant_id.
@@ -212,8 +212,7 @@ class POSProcurementRegistry:
             expected_create = POSProcurementRegistry._fingerprint({
                 "order": order.to_dict(), "idempotency_key": idempotency_key,
             })
-            if (persisted.to_dict() != order.to_dict()
-                    or existing.get("create_idempotency_key") != idempotency_key
+            if (existing.get("create_idempotency_key") != idempotency_key
                     or existing.get("create_fingerprint") != expected_create):
                 raise POSProcurementRegistryError("POS_PROCUREMENT_ORDER_REPLAY_CONFLICT")
             return persisted
@@ -270,6 +269,27 @@ class POSProcurementRegistry:
     ) -> POSPurchaseOrder:
         """Approve a DRAFT order with mandatory maker-checker separation."""
         POSProcurementRegistry._require_session(session)
+        existing_event = events.find_one(
+            {"tenant_id": tenant_id, "idempotency_key": idempotency_key},
+            session=session,
+        )
+        if existing_event is not None:
+            event_payload = {
+                key: value for key, value in existing_event.items()
+                if key not in {"_id", "fingerprint"}
+            }
+            if (
+                existing_event.get("purchase_order_id") != purchase_order_id
+                or existing_event.get("event_type") != "APPROVED"
+                or existing_event.get("actor_id") != approver_id
+                or existing_event.get("revision") != expected_revision + 1
+                or existing_event.get("occurred_at") != approved_at
+                or existing_event.get("fingerprint") != POSProcurementRegistry._fingerprint(event_payload)
+            ):
+                raise POSProcurementRegistryError("POS_PROCUREMENT_APPROVAL_REPLAY_CONFLICT")
+            return POSProcurementRegistry.get_order(
+                tenant_id, purchase_order_id, orders, session=session,
+            )
         order = POSProcurementRegistry.get_order(
             tenant_id, purchase_order_id, orders, session=session,
         )
@@ -432,7 +452,7 @@ class POSProcurementRegistry:
 
 
 # ARTIFACT: pos_procurement_registry.py
-# VERSION: v1.0.2-POS-PROCUREMENT-REGISTRY
+# VERSION: v1.0.3-POS-PROCUREMENT-REGISTRY
 # AUTHORITY BOUNDARY: Tenant-fenced PO/GRN lifecycle persistence and inventory posting only.
 # TENANT POSTURE: Every query and mutation binds exact tenant and purchase-order identity.
 # FAIL-CLOSED POSTURE: Stale revisions, over-receipt, divergent replay and inventory conflicts reject.
