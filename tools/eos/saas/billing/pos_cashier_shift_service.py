@@ -88,10 +88,15 @@ class POSCashierShiftService(POSWorkspaceService):
             location_id=location_id, session=session,
         )
         try:
+            opened_at = datetime.now(timezone.utc).isoformat()
+            profile = POSRetailLocationProfileRegistry.resolve(
+                tenant_id, location_id, opened_at, self._retail_profiles,
+                session=session,
+            )
             shift = POSCashierShift(
                 tenant_id=tenant_id, location_id=location_id,
                 shift_id=shift_id, cashier_principal_id=principal_id,
-                currency=currency, opened_at=opened_at,
+                currency=profile.currency, opened_at=opened_at,
                 opening_float_minor=opening_float_minor,
             )
             persisted = POSCashierShiftRegistry.open(
@@ -99,6 +104,8 @@ class POSCashierShiftService(POSWorkspaceService):
                 session=session,
             )
             return persisted.to_dict()
+        except POSRetailLocationProfileRegistryError as error:
+            raise POSCashierShiftServiceError(error.code) from error
         except (ValueError, TypeError) as error:
             raise POSCashierShiftServiceError("POS_SHIFT_OPEN_INVALID") from error
         except POSCashierShiftRegistryError as error:
