@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Protected Application Route Certificate
- * VERSION: v1.0.0-POS-PROTECTED-ROUTE-CERT
+ * VERSION: v1.0.1-POS-PROTECTED-ROUTE-CERT
  * AUTHORITY: WILSY OS frontend route composition governance.
  * EPITOME: Prove POSWorkspace is reachable only inside the authenticated protected application shell.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspaceRoute.test.jsx
  * COLLABORATION / OWNERSHIP: App router, POS workspace and EOS authorization boundary.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.0.0-POS-PROTECTED-ROUTE-CERT verifies the protected /pos route and server-owned location/sale API use.
+ * CHANGELOG: v1.0.1-POS-PROTECTED-ROUTE-CERT verifies the protected /pos route and server-owned location/sale API use; aligns location authority assertion with the current inline guidance.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Source contract assertions only; no session, credential or tenant fixture.
  * TENANT BOUNDARY: Authenticated app shell only; EOS resolves tenant and location authority.
@@ -37,7 +37,7 @@ describe('POS protected application route', () => {
     expect(workspace).toContain('Idempotency-Key');
     expect(workspace).not.toContain('tenant_id:');
     expect(workspace).not.toContain('principal_id:');
-    expect(workspace).toContain('server verifies that assignment');
+    expect(workspace).toContain('Each operation revalidates this authority.');
   });
 
   it('keeps financial execution and settlement with Kennel EOS', () => {
@@ -49,7 +49,7 @@ describe('POS protected application route', () => {
 
 /*
  * ARTIFACT: POSWorkspaceRoute.test.jsx
- * VERSION: v1.0.0-POS-PROTECTED-ROUTE-CERT
+ * VERSION: v1.0.1-POS-PROTECTED-ROUTE-CERT
  * AUTHORITY BOUNDARY: Presentation route only; EOS retains authentication and command authorization.
  * TENANT POSTURE: No client-selected tenant or principal authority.
  * FAIL-CLOSED POSTURE: Unauthenticated and system-services sessions cannot mount POS.
