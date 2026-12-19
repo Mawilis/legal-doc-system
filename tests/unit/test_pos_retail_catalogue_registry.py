@@ -1,13 +1,13 @@
 """Unit contracts for the tenant-fenced POS retail catalogue registry.
 
 TITLE: POS Retail Catalogue Registry Tests
-VERSION: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY-TESTS
+VERSION: v1.0.2-POS-RETAIL-STANDARD-CATEGORY
 AUTHORITY: Test-only; POS retail registry owns tenant-fenced persistence semantics.
 EPITOME: Proves tenant scope, identity uniqueness, record fingerprints and location-aware price resolution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_retail_catalogue_registry.py
 COLLABORATION / OWNERSHIP: POS retail domain, registry and EOS certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY-TESTS adds exact price-snapshot replay and divergent replay assertions. v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY-TESTS adds synthetic registry, uniqueness, corruption and price-resolution tests.
+CHANGELOG: v1.0.2-POS-RETAIL-STANDARD-CATEGORY uses the canonical hyphenated ZA-STANDARD tax-category identifier in the synthetic catalogue product.  adds exact price-snapshot replay and divergent replay assertions. v1.0.0-POS-RETAIL-CATALOGUE-REGISTRY-TESTS adds synthetic registry, uniqueness, corruption and price-resolution tests.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic collections and identities only; no live tenant data.
 TENANT BOUNDARY: All registry operations are asserted against exact tenant selectors.
@@ -85,7 +85,7 @@ def make_product(*, tenant="tenant-a", sku="SKU-001", product_id="product-001"):
         sku=sku,
         name="Synthetic Coffee 250g",
         base_unit="EACH",
-        tax_category_id="ZA_STANDARD",
+        tax_category_id="ZA-STANDARD",
         revision=1,
         status=POSProductStatus.ACTIVE,
         barcodes=(POSRetailBarcode("4006381333931"),),
@@ -222,7 +222,7 @@ def test_missing_price_fails_closed():
 
 
 # ARTIFACT: test_pos_retail_catalogue_registry.py
-# VERSION: v1.0.1-POS-RETAIL-CATALOGUE-REGISTRY-TESTS
+# VERSION: v1.0.2-POS-RETAIL-STANDARD-CATEGORY
 # AUTHORITY BOUNDARY: Synthetic registry contract tests only; real Mongo certification is separate.
 # TENANT POSTURE: Every test binds exact synthetic tenant identifiers.
 # FAIL-CLOSED POSTURE: Corrupt records, cross-tenant reads and stale prices reject.
