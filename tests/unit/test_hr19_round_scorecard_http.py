@@ -163,7 +163,7 @@ def setup(monkeypatch):
                         lambda callback,*,mutate:callback(Session(),object(),object(),object()))
 
 
-def body():
+def body(native=False):
     """Produce strict source revision and protected digest scoring request."""
     return route.RoundScorecardCreate(
         expected_candidate_revision=3,expected_interview_revision=4,
@@ -172,8 +172,10 @@ def body():
             "role_competence":4,"problem_solving":3,
             "communication":4,"professional_conduct":3,
         },
-        evidence_reference="candidate-evidence://ev/one",
-        evidence_fingerprint="b"*128,
+        **({} if native else {
+            "evidence_reference":"candidate-evidence://ev/one",
+            "evidence_fingerprint":"b"*128,
+        }),
     )
 
 
@@ -191,6 +193,17 @@ def test_current_panel_member_can_record_approved_role_assessment(monkeypatch):
     receipt=call()
     assert receipt["scorecard_id"].startswith("IRS-")
     assert Scores.writes==1 and Evidence.gets==1 and PlanRegistry.gets==1
+
+
+def test_native_scorecard_evidence_does_not_require_manual_upload(monkeypatch):
+    """The system rubric can persist its own sealed evidence without a tick sheet."""
+    setup(monkeypatch)
+    receipt=asyncio.run(route.record_interview_round_scorecard(
+        candidate_id=CID,interview_id=IID,body=body(native=True),
+        idempotency_key="round-native",context=CONTEXT,
+    ))
+    assert receipt["scorecard_id"].startswith("IRS-")
+    assert Scores.writes==1 and Evidence.gets==0 and PlanRegistry.gets==1
 
 
 @pytest.mark.parametrize(("status","revision","panel","candidate","code"),[

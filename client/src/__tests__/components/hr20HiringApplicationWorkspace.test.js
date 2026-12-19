@@ -227,7 +227,7 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('What should happen next?');
     expect(source).toContain("{hiringCommand.kind==='candidateTransition' && <>");
     expect(source).toContain("{hiringCommand.kind==='candidateScorecard' && <>");
-    expect(source).toContain('Interview evidence file *');
+    expect(source).toContain('no manual tick sheet or upload is required');
     expect(source).toContain('<HrInterviewScoreInput tenantId={tenantId} principalId={principalId}');
     expect(source).toContain('name="candidate-screening-outcome"');
     expect(source).toContain('candidateEvidenceOperationRef.current=null;');
@@ -301,7 +301,7 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).not.toContain("next:'Record interview outcome'");
     expect(source).toContain("id:'INTERVIEW',label:'Interview stage',count:hiringLocalStageCounts.INTERVIEW||0");
     expect(source).not.toContain("id:'INTERVIEW',label:'Interviews',count:");
-    expect(operations).toContain('setExpanded(page.items.length===0)');
+    expect(operations).toContain('setExpanded(page.items.length === 0)');
     expect(operations).toContain('No interview is booked yet.');
     expect(operations).toContain("record.status==='IN_PROGRESS'");
     expect(operations).toContain("typeof onRecordScorecard==='function'");
@@ -332,8 +332,8 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('Back to applicants');
     expect(source).toContain('(!hiringSchedulerCandidate || hiringSchedulerCandidate.scopeKey!==tenantScopeKey)');
     expect(source).not.toContain("{dossierOpen && item.stage === 'INTERVIEW' && hiringCandidatesVerified");
-    expect(operations).toContain("expanded && status === 'VERIFIED' && plans.length===0");
-    expect(operations).toContain("expanded && status === 'VERIFIED' && plans.length>0");
+    expect(operations).toContain("expanded && status === 'VERIFIED' && planStatus === 'VERIFIED' && plans.length===0");
+    expect(operations).toContain("expanded && status === 'VERIFIED' && planStatus === 'VERIFIED' && plans.length>0");
   });
 
   it('stops at the original PUT failure rather than inventing an unregistered custody GET', () => {

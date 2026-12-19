@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.85.0-NATIVE-SCORECARD-EVIDENCE removes the manual document-upload prerequisite from native interview scoring; EOS derives scorecard evidence from the approved rubric and persisted ratings.
  * CHANGELOG: v4.84.0-SCORECARD-ACTION-PROP-BINDING completes the caller contract for the interactive scorecard editor and preserves the existing governed candidate command.
  * CHANGELOG: v4.83.0-ACTUAL-SCORECARD-CALLER-WIRING passes the existing governed candidate scorecard command into the dossier decision review, so the actual scorecard editor is interactive rather than a static preview.
  * CHANGELOG: v4.82.0-INTERVIEW-OPERATIONS-HANDOFF opens the existing interview operations workspace from the decision review for the exact tenant-scoped candidate, preserving the current EOS and historical evidence gates.
@@ -30,7 +31,7 @@
  * CHANGELOG: v4.73.2-SCREENING-REPORT-TYPOGRAPHY protects screening report title contrast and sentence-case reviewer notice from inherited theme paint, capitalization and tracking; no business or custody changes.
  * CHANGELOG: v4.73.3-SCREENING-PDF-PREVIEW restores exact-scope selected PDF preview with object URL cleanup and status foreground overrides; preview never confirms custody.
  * CHANGELOG: v4.73.5-GOVERNED-BRANDED-SCREENING-PDF loads protected candidate/reviewer identity and authenticated tenant branding before composing the reviewer-authored assessment; removes hardcoded platform identity and principal-ID presentation while preserving local preview and EOS custody.
- * VERSION: v4.84.0-SCORECARD-ACTION-PROP-BINDING
+ * VERSION: v4.85.0-NATIVE-SCORECARD-EVIDENCE
  * CERTIFICATION / UPDATE DATE: 2026-12-15
  * CHANGELOG: v4.81.0-INTERVIEW-SCHEDULING-CONTEXT passes source-verified role and department labels into the focused scheduler so candidate, role and workforce context remain visible without exposing raw panel identities.
  * HISTORICAL CHANGELOG: v4.77.0-HISTORICAL-EVIDENCE-AMENDMENT-BINDING executes readiness hooks before authentication and loading returns.
@@ -3906,7 +3907,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         expected_candidate_revision: item?.revision || 0,
         interview_id: '', expected_interview_revision: 0, plan_id:'',
         scores: {role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
-        evidence_reference: '', evidence_fingerprint: '',
       },
       candidateTransition: {
         expected_revision: item?.revision || 0,
@@ -4352,8 +4352,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           expected_interview_revision: form.expected_interview_revision,
           plan_id: form.plan_id,
           scores: Object.fromEntries(fields.map(field=>[field,Number(scores[field])])),
-          evidence_reference: String(form.evidence_reference||'').trim(),
-          evidence_fingerprint: String(form.evidence_fingerprint||'').trim(),
         };
         aggregateId = item.candidate_id;
         action = 'record interview scorecard';
@@ -4431,7 +4429,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       } else {
         throw Object.assign(new Error('HR_HIRING_COMMAND_UNAVAILABLE'), { code: 'HR_HIRING_COMMAND_UNAVAILABLE' });
       }
-      if (['candidateTransition','candidateScorecard','historicalEvidence'].includes(kind) && (
+      if (['candidateTransition','historicalEvidence'].includes(kind) && (
         candidateEvidenceState.status !== 'VERIFIED'
         || candidateEvidenceState.scopeKey !== requestedScope
         || candidateEvidenceState.candidateId !== item?.candidate_id
@@ -4537,8 +4535,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           || stored.plan_id!==payload.plan_id
           || stored.plan_fingerprint!==acknowledgement.plan_fingerprint
           || JSON.stringify(stored.scores)!==JSON.stringify(payload.scores)
-          || stored.evidence_reference!==payload.evidence_reference
-          || stored.evidence_fingerprint!==payload.evidence_fingerprint) {
+          || !/^interview-scorecard:\/\/IVS-[A-F0-9]{32}\/[1-9][0-9]{0,8}$/.test(stored.evidence_reference||'')
+          || !/^[a-f0-9]{128}$/.test(stored.evidence_fingerprint||'')) {
           setHiringCommandState({status:'ACKNOWLEDGED_READBACK_UNAVAILABLE',detail:'Interview assessment acknowledged but source readback does not verify the rubric, evidence or fingerprint. No success is claimed.'});
           return;
         }
@@ -8458,30 +8456,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 </>}
                 {hiringCommand.kind==='candidateScorecard' && <>
                   <p className="md:col-span-2 text-sm text-slate-700">
-                    Record the approved interview assessment with verified document evidence.
+                    Rate the approved interview rubric in the system. EOS will create and seal the scorecard evidence from these ratings; no manual tick sheet or upload is required.
                   </p>
-                  <label className="md:col-span-2"><span>Interview evidence file *</span>
-                    <input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
-                      disabled={['UPLOADING','VERIFYING','VERIFIED','DENIED'].includes(candidateEvidenceState.status)}
-                      onChange={selectCandidateEvidenceFile}/>
-                  </label>
-                  {candidateEvidenceState.file && <p className="md:col-span-2 text-xs text-slate-700">
-                    Selected: {candidateEvidenceState.file.name}
-                  </p>}
-                  <div className="md:col-span-2 flex flex-wrap items-center gap-3">
-                    <button type="button" disabled={!candidateEvidenceState.file||!['SELECTED','FAILED'].includes(candidateEvidenceState.status)}
-                      onClick={()=>void verifyCandidateEvidence({upload:true})}
-                      className="rounded-lg border px-3 py-2 text-xs">
-                      {candidateEvidenceState.status==='UPLOADING'?'Uploading…':candidateEvidenceState.status==='FAILED'?'Retry upload':'Upload and verify evidence'}
-                    </button>
-                    {candidateEvidenceState.status==='UNVERIFIED' && <button type="button"
-                      onClick={()=>void verifyCandidateEvidence()}>Recheck verification</button>}
-                    {candidateEvidenceState.status==='VERIFIED' && <span role="status" className="text-xs text-emerald-700">
-                      <CheckCircle size={15} aria-hidden/> EOS custody verified
-                    </span>}
-                  </div>
-                  {candidateEvidenceState.detail && <p role={evidencePresentation(candidateEvidenceState.status).failed?'alert':'status'} data-evidence-feedback={candidateEvidenceState.status}
-                    className="md:col-span-2 text-sm" style={{color:evidencePresentation(candidateEvidenceState.status).color,WebkitTextFillColor:evidencePresentation(candidateEvidenceState.status).color}}>{candidateEvidenceState.detail}</p>}
                   <HrInterviewScoreInput tenantId={tenantId} principalId={principalId}
                     scopeKey={tenantScopeKey} candidate={hiringCommand.item}
                     value={hiringForm} onChange={setHiringForm}/>
@@ -8519,7 +8495,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     : 'md:col-span-2 rounded-lg border border-white/10 p-3 text-sm text-amber-100'}>
                   {hiringCommandState.detail}
                 </p>}
-                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (['candidateTransition','candidateScorecard','historicalEvidence'].includes(hiringCommand.kind) && candidateEvidenceState.status !== 'VERIFIED') || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim())) || (hiringCommand.kind==='historicalEvidence' && (!hiringForm.historical_amendment_id || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',historicalEvidence:'Submit for independent authorization',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
+                <footer className="md:col-span-2 flex justify-end gap-2"><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (['candidateTransition','historicalEvidence'].includes(hiringCommand.kind) && candidateEvidenceState.status !== 'VERIFIED') || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim())) || (hiringCommand.kind==='historicalEvidence' && (!hiringForm.historical_amendment_id || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',historicalEvidence:'Submit for independent authorization',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></footer>
               </form>
             </section>
           </div>
@@ -8686,7 +8662,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.84.0-SCORECARD-ACTION-PROP-BINDING
+ * VERSION: v4.85.0-NATIVE-SCORECARD-EVIDENCE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

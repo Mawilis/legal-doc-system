@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS immutable interview-round scorecard registry.
-VERSION: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF
+VERSION: v1.2.0-HR20-NATIVE-SCORECARD-EVIDENCE
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Store one independently verified reviewer rubric per exact interview
     round and approved versioned job-specific scoring policy.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Interview HTTP router, approved assessment plans,
     source interview sessions, KMS-backed applicant evidence and reviewer IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF validates every scorecard against its immutable command event on read, page and replay, refusing orphaned or altered source rows.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROUND-PLAN-BOUND-SCORECARDS creates exact interview
+CHANGELOG: v1.2.0-HR20-NATIVE-SCORECARD-EVIDENCE adds native interview-round scorecard evidence; v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF validates every scorecard against its immutable command event on read, page and replay, refusing orphaned or altered source rows.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROUND-PLAN-BOUND-SCORECARDS creates exact interview
     identity, plan digest, immutable score event, protected evidence reference
     and idempotent tenant-first Mongo persistence without modifying legacy V1.
 COMPLIANCE: AGENTS.md; POPIA section 19; Employment Equity Act, WCAG 2.2 AA.
@@ -37,7 +37,7 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     COMPETENCIES, InterviewPlanError,
 )
 
-VERSION = "v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF"
+VERSION = "v1.2.0-HR20-NATIVE-SCORECARD-EVIDENCE"
 SCHEMA = "wilsy.hr.interview_round_scorecard.v2"
 COLLECTION = "wilsy_hr_interview_round_scorecards"
 EVENT_COLLECTION = "wilsy_hr_interview_round_scorecard_events"
@@ -45,7 +45,7 @@ ID = re.compile(r"^IRS-[A-F0-9]{32}$")
 INTERVIEW = re.compile(r"^IVS-[A-F0-9]{32}$")
 PLAN = re.compile(r"^IAP-[A-F0-9]{32}$")
 EVIDENCE = re.compile(
-    r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$",
+    r"^(?:candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}|interview-scorecard://IVS-[A-F0-9]{32}/[1-9][0-9]{0,8})$",
 )
 HASH = re.compile(r"^[a-f0-9]{128}$")
 
@@ -339,7 +339,7 @@ class InterviewRoundScorecardRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_round_scorecard_registry.py
-# VERSION: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF
+# VERSION: v1.2.0-HR20-NATIVE-SCORECARD-EVIDENCE
 # AUTHORITY BOUNDARY: Only caller-authorized, approved-plan panel assessments.
 # TENANT POSTURE: Exact tenant+interview+revision reviewer uniqueness and events.
 # FAIL-CLOSED POSTURE: No unapproved rubric, counterfeit score or inferred hire.

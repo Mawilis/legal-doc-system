@@ -1,6 +1,6 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.23.0-HISTORICAL-ATTENDANCE-REVIEW
-CHANGELOG: v1.23.0-HISTORICAL-ATTENDANCE-REVIEW exposes bounded, exact-tenant, read-only panel-attendance records in reconciliation diagnostics so historical evidence can be reviewed before a new interview is created; no historical interview or evidence is rebound.
+VERSION: v1.24.0-NATIVE-SCORECARD-EVIDENCE
+CHANGELOG: v1.24.0-NATIVE-SCORECARD-EVIDENCE adds native interview-round scorecard evidence; v1.23.0-HISTORICAL-ATTENDANCE-REVIEW exposes bounded, exact-tenant, read-only panel-attendance records in reconciliation diagnostics so historical evidence can be reviewed before a new interview is created; no historical interview or evidence is rebound.
 HISTORICAL CHANGELOG: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS adds an authenticated, exact-tenant, snapshot-consistent, read-only diagnostic identifying downstream evidence collections that block candidate-source reconciliation without exposing evidence content or reviewer identities.
  * CHANGELOG: v1.22.0-READ-ONLY-RECONCILIATION-EVIDENCE-DIAGNOSTICS Adds recovery-audit validation, panel reservation revision update, CAS reconciliation and stale evidence projections.
 AUTHORITY: Wilsy OS Core Governance.
@@ -133,7 +133,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.23.0-HISTORICAL-ATTENDANCE-REVIEW"
+VERSION = "v1.24.0-NATIVE-SCORECARD-EVIDENCE"
 _RECOVERY_AUDIT_COLLECTION = "wilsy_hr_applicant_profile_recovery_events"
 _RECOVERY_AUDIT_SCHEMA = "WILSY-ENGINEERING-APPLICANT-CUSTODY-RECOVERY/V1"
 router = APIRouter(tags=["Hiring Interviews"])
@@ -219,16 +219,16 @@ class PanelAttendanceBody(StrictBody):
 
 
 class RoundScorecardCreate(StrictBody):
-    """Source-plan-bound per-interview review with protected assessment evidence."""
+    """Source-plan-bound per-interview review with native sealed evidence."""
 
     expected_candidate_revision: int = Field(strict=True, ge=1)
     expected_interview_revision: int = Field(strict=True, ge=1)
     plan_id: str = Field(pattern=r"^IAP-[A-F0-9]{32}$")
     scores: dict[str, Annotated[int, Field(strict=True, ge=1, le=5)]]
-    evidence_reference: str = Field(
-        pattern=r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$",
+    evidence_reference: str | None = Field(default=None,
+        pattern=r"^(?:candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}|interview-scorecard://IVS-[A-F0-9]{32}/[1-9][0-9]{0,8})$",
     )
-    evidence_fingerprint: str = Field(pattern=r"^[a-f0-9]{128}$")
+    evidence_fingerprint: str | None = Field(default=None, pattern=r"^[a-f0-9]{128}$")
 
 
 class InterviewRecommendationBody(StrictBody):
@@ -504,17 +504,36 @@ async def record_interview_round_scorecard(
             entry["code"] for entry in approved["criteria"]
         }:
             raise HTTPException(status_code=409, detail="INTERVIEW_PLAN_COMPETENCIES_MISMATCH")
-        identity = body.evidence_reference.removeprefix("candidate-evidence://")
-        evidence_id,_,evidence_version_id=identity.partition("/")
-        custody=CandidateEvidenceRegistry(
-            db[CANDIDATE_EVIDENCE_COLLECTION],db[CANDIDATE_EVIDENCE_EVENTS],
-        ).get(
-            tenant_id=context.tenant_id,candidate_id=candidate_id,
-            evidence_id=evidence_id,evidence_version_id=evidence_version_id,session=tx,
-        )
-        if (custody.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
-            or custody.content_digest_sha3_512 != body.evidence_fingerprint):
-            raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_EVIDENCE_NOT_VERIFIED")
+        if body.evidence_reference is None and body.evidence_fingerprint is None:
+            evidence_reference = f"interview-scorecard://{interview_id}/{body.expected_interview_revision}"
+            evidence_payload = {
+                "tenant_id": context.tenant_id, "candidate_id": candidate_id,
+                "interview_id": interview_id,
+                "interview_revision": body.expected_interview_revision,
+                "plan_id": approved["plan_id"],
+                "plan_fingerprint": approved["rubric_fingerprint"],
+                "scores": body.scores,
+            }
+            evidence_fingerprint = sha3_512(json.dumps(
+                evidence_payload, sort_keys=True, ensure_ascii=False,
+                separators=(",", ":"),
+            ).encode()).hexdigest()
+        elif body.evidence_reference is not None and body.evidence_fingerprint is not None:
+            identity = body.evidence_reference.removeprefix("candidate-evidence://")
+            evidence_id,_,evidence_version_id=identity.partition("/")
+            custody=CandidateEvidenceRegistry(
+                db[CANDIDATE_EVIDENCE_COLLECTION],db[CANDIDATE_EVIDENCE_EVENTS],
+            ).get(
+                tenant_id=context.tenant_id,candidate_id=candidate_id,
+                evidence_id=evidence_id,evidence_version_id=evidence_version_id,session=tx,
+            )
+            if (custody.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
+                or custody.content_digest_sha3_512 != body.evidence_fingerprint):
+                raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_EVIDENCE_NOT_VERIFIED")
+            evidence_reference = body.evidence_reference
+            evidence_fingerprint = body.evidence_fingerprint
+        else:
+            raise HTTPException(status_code=422, detail="INTERVIEW_ROUND_EVIDENCE_FIELDS_MUST_MATCH")
         return InterviewRoundScorecardRegistry(
             db[ROUND_SCORECARDS],db[ROUND_SCORECARD_EVENTS],
         ).record(
@@ -524,8 +543,8 @@ async def record_interview_round_scorecard(
             interview_id=interview_id,
             interview_revision=body.expected_interview_revision,
             reviewer_principal_id=actor,approved_plan=approved,
-            scores=body.scores,evidence_reference=body.evidence_reference,
-            evidence_fingerprint=body.evidence_fingerprint,
+            scores=body.scores,evidence_reference=evidence_reference,
+            evidence_fingerprint=evidence_fingerprint,
             idempotency_key=idempotency_key,session=tx,
         )
 
@@ -1923,7 +1942,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.23.0-HISTORICAL-ATTENDANCE-REVIEW
+# VERSION: v1.24.0-NATIVE-SCORECARD-EVIDENCE
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
