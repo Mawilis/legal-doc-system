@@ -1,13 +1,13 @@
 """Real-replica-set HTTP-to-POS persistence certificate.
 
 TITLE: POS Workspace HTTP Real Mongo Certificate
-VERSION: v1.2.0-POS-AUTHORITATIVE-RETAIL-SALE-REAL-MONGO
+VERSION: v1.3.0-POS-SALE-STOCK-COMMIT-REAL-MONGO
 AUTHORITY: Test-only transport/persistence certificate after injected authenticated context.
 EPITOME: Prove HTTP sale create, exact replay, divergent replay, location denial and persisted readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_workspace_http_real_mongo.py
 COLLABORATION / OWNERSHIP: POS API and Mongo transaction certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.2.0-POS-AUTHORITATIVE-RETAIL-SALE-REAL-MONGO proves open shift, sale, cash evidence, shift attachment, expected drawer, close, replay and immutable readback in one disposable replica-set transaction path. v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO adds a synthetic FastAPI-to-real-replica-set POS sale vertical test.
+CHANGELOG: v1.3.0-POS-SALE-STOCK-COMMIT-REAL-MONGO proves open shift, sale, cash evidence, shift attachment, expected drawer, close, replay and immutable readback in one disposable replica-set transaction path. v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO adds a synthetic FastAPI-to-real-replica-set POS sale vertical test.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identifiers only; no external provider or real shop.
 TENANT BOUNDARY: Random per-test tenant; current POS entitlement and location assignment are durable and exact.
@@ -32,6 +32,8 @@ from pymongo.errors import PyMongoError
 
 from tools.eos.api import pos_workspace_router as pos_api
 from tools.eos.saas.domain.pos_commercial import POSStatus
+from tools.eos.saas.domain.pos_inventory_movement import POSInventoryMovement, POSInventoryMovementType
+from tools.eos.saas.billing.pos_inventory_movement_registry import POSInventoryMovementRegistry
 from tools.eos.saas.domain.pos_retail_catalogue import (
     POSProductStatus, POSRetailBarcode, POSRetailPriceSnapshot, POSRetailProduct,
 )
@@ -191,6 +193,23 @@ def runtime(monkeypatch: Any):
                 database.get_collection("pos_retail_location_profiles"),
                 session=session,
             )
+            POSInventoryMovementRegistry.append(
+                POSInventoryMovement(
+                    tenant_id=tenant, location_id=location,
+                    movement_id="synthetic-opening-stock-001",
+                    product_id="synthetic-product-001", product_revision=1,
+                    movement_type=POSInventoryMovementType.ADJUSTMENT_INCREASE,
+                    quantity=100, unit="EACH", source_type="SYNTHETIC_OPENING_BALANCE",
+                    source_id="synthetic-opening-stock-001",
+                    idempotency_key="synthetic-opening-stock-key-001",
+                    occurred_at="2026-12-01T00:00:00+02:00",
+                    recorded_by_principal_id="synthetic-inventory-admin",
+                    reason="Disposable real-Mongo POS test opening stock",
+                ),
+                database.get_collection("pos_inventory_movements"),
+                database.get_collection("pos_inventory_positions"),
+                session=session,
+            )
 
         with client.start_session() as session:
             session.with_transaction(seed)
@@ -257,6 +276,9 @@ def test_real_http_create_replay_readback_and_location_denial(runtime: Any) -> N
     assert created.json()["status"] == POSStatus.COMPLETED_COMMERCIAL.value
     assert created.json()["total_minor"] == 2500
     assert created.json()["lines"][0]["retail_snapshot_json"]
+    assert database.get_collection("pos_inventory_positions").find_one({
+        "tenant_id": tenant, "location_id": location, "product_id": "synthetic-product-001",
+    })["on_hand"] == 98
 
     replay = client.post(path, headers=headers, json=_sale_payload())
     assert replay.status_code == 201
@@ -393,7 +415,7 @@ def test_real_http_cashier_shift_sale_cash_up_and_immutable_readback(runtime: An
 
 
 # ARTIFACT: test_pos_workspace_http_real_mongo.py
-# VERSION: v1.2.0-POS-AUTHORITATIVE-RETAIL-SALE-REAL-MONGO
+# VERSION: v1.3.0-POS-SALE-STOCK-COMMIT-REAL-MONGO
 # AUTHORITY BOUNDARY: Synthetic HTTP-to-real-replica-set proof after injected authenticated IAM context.
 # TENANT POSTURE: Random disposable tenant, cashier, POS entitlement and assigned shop.
 # FAIL-CLOSED POSTURE: Exact close replay is stable; divergent replay rejects; closed readback is immutable.
