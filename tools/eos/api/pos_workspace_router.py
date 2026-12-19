@@ -8,7 +8,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/po
 COLLABORATION / OWNERSHIP: Existing POS domain/service and tenant IAM own authority; this router owns transport only.
 AUTHORITY BOUNDARY: No identity, location or financial settlement authority is inferred from caller input.
 CERTIFICATION / UPDATE DATE: 2026-11-22
-CHANGELOG: v1.5.0-SERVER-AUTHORITATIVE-SHIFT-PROFILE wires the tenant-scoped location profile into cashier shift currency resolution; client currency and timestamps are ignored. v1.4.2-ATOMIC-SALE-STOCK-POSTING composes retail sale service with the tenant/location inventory ledger so each sale and its physical stock movements commit or roll back in one Mongo transaction. v1.4.1-IGNORE-BROWSER-PRICING routes both sale transports through canonical product, price, profile and tax resolution and ignores browser pricing. v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE adds the minimal product/quantity sale command. v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES adds authenticated purchase-order, goods-receipt and inventory endpoints. v1.2.0-CASHIER-SHIFT-ROUTES adds exact IAM-bound shift controls. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
+CHANGELOG: v1.5.0-SERVER-AUTHORITATIVE-SHIFT-PROFILE wires the tenant-scoped location profile into cashier shift currency resolution; client currency and timestamps are ignored. v1.4.3-SERVER-OWNED-SHIFT-CURRENCY composes retail sale service with the tenant/location inventory ledger so each sale and its physical stock movements commit or roll back in one Mongo transaction. v1.4.1-IGNORE-BROWSER-PRICING routes both sale transports through canonical product, price, profile and tax resolution and ignores browser pricing. v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE adds the minimal product/quantity sale command. v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES adds authenticated purchase-order, goods-receipt and inventory endpoints. v1.2.0-CASHIER-SHIFT-ROUTES adds exact IAM-bound shift controls. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
            sale-count GET through the same _READ permission, _service._admit
            entitlement and live-location verification used for sale detail.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -231,8 +231,6 @@ class POSGoodsReceiptCreateRequest(BaseModel):
 class POSShiftOpenRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     shift_id: str = Field(min_length=1, max_length=160)
-    currency: str = Field(min_length=3, max_length=3)
-    opened_at: str = Field(min_length=1, max_length=64)
     opening_float_minor: int = Field(ge=0)
 
 
@@ -560,8 +558,8 @@ async def open_cashier_shift(
     """Open a cash drawer shift for the authenticated cashier at this location."""
     return _transaction(lambda collections, session: _service(collections).open_shift(
         tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
-        location_id=location_id, shift_id=body.shift_id, currency=body.currency,
-        opened_at=body.opened_at, opening_float_minor=body.opening_float_minor,
+        location_id=location_id, shift_id=body.shift_id,
+        opening_float_minor=body.opening_float_minor,
         idempotency_key=idempotency_key, session=session,
     ))
 
