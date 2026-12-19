@@ -1,14 +1,14 @@
 """Authenticated tenant POS HTTP authority.
 
 TITLE: WILSY OS POS Workspace HTTP Router
-VERSION: v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES
+VERSION: v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE
 AUTHORITY: Python EOS POS IAM, product entitlement and location assignments.
 EPITOME: Source-backed, location-scoped POS commands and read-only intelligence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pos_workspace_router.py
 COLLABORATION / OWNERSHIP: Existing POS domain/service and tenant IAM own authority; this router owns transport only.
 AUTHORITY BOUNDARY: No identity, location or financial settlement authority is inferred from caller input.
 CERTIFICATION / UPDATE DATE: 2026-11-22
-CHANGELOG: v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES adds exact IAM-bound cashier shift open/read/cash-evidence/close routes and startup shift indexes. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
+CHANGELOG: v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE adds exact IAM-bound cashier shift open/read/cash-evidence/close routes and startup shift indexes. v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
            sale-count GET through the same _READ permission, _service._admit
            entitlement and live-location verification used for sale detail.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -103,6 +103,9 @@ from tools.eos.saas.billing.pos_cashier_shift_service import (
 from tools.eos.saas.billing.pos_procurement_service import (
     POSProcurementService, POSProcurementServiceError,
 )
+from tools.eos.saas.billing.pos_retail_sale_service import (
+    POSRetailSaleService, POSRetailSaleServiceError,
+)
 from tools.eos.saas.billing.pos_retail_catalogue_registry import POSRetailCatalogueRegistry
 from tools.eos.saas.billing.pos_retail_tax_registry import POSRetailTaxRegistry
 from tools.eos.saas.billing.pos_retail_location_profile_registry import POSRetailLocationProfileRegistry
@@ -177,6 +180,18 @@ class POSRefundRequest(BaseModel):
     amount_minor: int = Field(gt=0)
     basis: str = Field(min_length=3, max_length=500)
     refund_intent_id: str = Field(min_length=1, max_length=160)
+
+
+class POSRetailSaleLineRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    product_id: str = Field(min_length=1, max_length=160)
+    quantity: int = Field(gt=0, le=100000)
+
+
+class POSRetailSaleCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sale_id: str = Field(min_length=1, max_length=160)
+    lines: list[POSRetailSaleLineRequest] = Field(min_length=1, max_length=100)
 
 
 class POSPurchaseOrderLineRequest(BaseModel):
@@ -328,6 +343,14 @@ def _service(collections: dict[str, Any]) -> POSWorkspaceService:
     )
 
 
+def _retail_sale_service(collections: dict[str, Any]) -> POSRetailSaleService:
+    return POSRetailSaleService(
+        workspace=_service(collections), products=collections["retail_products"],
+        prices=collections["retail_prices"], taxes=collections["retail_taxes"],
+        profiles=collections["retail_location_profiles"], sales=collections["sales"],
+    )
+
+
 def _procurement_service(collections: dict[str, Any]) -> POSProcurementService:
     return POSProcurementService(
         workspace=_service(collections), vendors=collections["vendors"],
@@ -351,6 +374,10 @@ def _transaction(callback):
                 write_concern=WriteConcern("majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
+    except POSRetailSaleServiceError as error:
+        code = error.code
+        status_code = 403 if code in {"POS_LOCATION_ACCESS_DENIED", "POS_PRODUCT_NOT_ENTITLED"} else 404 if code.endswith("NOT_FOUND") else 409 if "CONFLICT" in code or "REPLAY" in code else 422 if any(token in code for token in ("INVALID", "MISMATCH", "NOT_SELLABLE", "NOT_EFFECTIVE")) else 503
+        raise HTTPException(status_code=status_code, detail=code) from error
     except POSProcurementServiceError as error:
         code = error.code
         status_code = 403 if code in {"POS_LOCATION_ACCESS_DENIED", "POS_PRODUCT_NOT_ENTITLED"} else 404 if code.endswith("NOT_FOUND") else 409 if any(token in code for token in ("CONFLICT", "REPLAY", "OVER_RECEIPT", "MAKER_CHECKER")) else 422 if any(token in code for token in ("INVALID", "MISMATCH", "REQUIRED")) else 503
@@ -653,6 +680,22 @@ async def create_refund(
     ))
 
 
+@router.post("/locations/{location_id}/retail-sales", status_code=status.HTTP_201_CREATED)
+async def create_authoritative_retail_sale(
+    location_id: str,
+    body: POSRetailSaleCreateRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_CREATE),
+):
+    """Create sale lines from canonical product, effective price and tax snapshots."""
+    return _transaction(lambda collections, session: _retail_sale_service(collections).create_sale(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, sale_id=body.sale_id,
+        line_inputs=tuple(line.model_dump() for line in body.lines),
+        idempotency_key=idempotency_key, session=session,
+    ))
+
+
 @router.post("/locations/{location_id}/purchase-orders", status_code=status.HTTP_201_CREATED)
 async def create_purchase_order(
     location_id: str,
@@ -862,7 +905,7 @@ def ensure_pos_workspace_indexes(database: Any) -> None:
 __all__ = ["router", "require_pos_workspace_indexes_ready", "ensure_pos_workspace_indexes"]
 
 # ARTIFACT: tools/eos/api/pos_workspace_router.py
-# VERSION: v1.3.0-PROCUREMENT-AND-INVENTORY-ROUTES
+# VERSION: v1.4.0-AUTHORITATIVE-RETAIL-SALE-ROUTE
 # AUTHORITY BOUNDARY: Tenant IAM, POS entitlement and active location assignment remain sovereign.
 # TENANT POSTURE: Exact authenticated tenant and principal; location selector is untrusted.
 # FAIL-CLOSED POSTURE: Invalid, unavailable, unauthorized or divergent sale evidence refuses.
