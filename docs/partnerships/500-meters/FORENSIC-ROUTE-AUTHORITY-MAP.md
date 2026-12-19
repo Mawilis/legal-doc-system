@@ -282,7 +282,7 @@ Do not wire the existing ProcurementDashboard to /procurement/* until a server-o
 
 ### Correct demo surface
 
-Use client/src/components/pos/POSWorkspace.jsx, not RetailDashboard.jsx. The component retrieves assigned locations from /pos/locations, then submits sale and commercial evidence commands to the authenticated POS API. It does not allow the browser to select tenant or principal identity. Its current UI allows manual product ID/SKU/description and monetary line fields; it has no canonical catalogue lookup, barcode scanner, stock availability or goods-receipt interface.
+Use the protected /pos route in client/src/App.jsx, which mounts client/src/components/pos/POSWorkspace.jsx—not RetailDashboard.jsx. The component retrieves assigned locations from /pos/locations, then submits sale and commercial evidence commands to the authenticated POS API. It does not allow the browser to select tenant or principal identity. Its current UI allows manual product ID/SKU/description and monetary line fields; it has no canonical catalogue lookup, barcode scanner, stock availability or goods-receipt interface. Routine status feedback was converted to compact semantic foreground text using the shared light/dark status tokens; missing assignment is attention, source failure is danger and a persisted command is success without a paid/settled claim.
 
 ### Synthetic demonstration sequence
 
@@ -299,6 +299,13 @@ Use client/src/components/pos/POSWorkspace.jsx, not RetailDashboard.jsx. The com
 
 ### Pilot readiness classification
 
-**Demonstrable now in CI:** authenticated POS API/service contract, location authority, sale persistence/replay/readback, UI component tests, cash/tender/return/refund intent boundaries.
+**Demonstrable now in CI:** protected /pos route contract, POS API/service contract, location authority, sale persistence/replay/readback, UI component tests, semantic status text, cash/tender/return/refund intent boundaries.
 
 **Not yet a partner-ready live pilot:** actual authenticated browser session on the local app has not been independently certified; no retail product master/barcode, stock ledger, purchase-order/goods-receipt lifecycle, offline POS queue or bound payment provider exists. A controlled shop pilot needs these gaps scoped and accepted by 500 Meters, with written approval and a nonproduction deployment budget.
+## 14. Protected cashier route and semantic status delivery
+
+- client/src/App.jsx now mounts POSWorkspace at protected /pos inside the authenticated application shell. It admits only an authenticated user session outside system-services sessions; it does not create or infer POS permissions. EOS location listing and command endpoints remain the sole authority and reject unauthorized users.
+- /pos is included in the application's authenticated protected-path admission list so direct refresh/deep-link does not redirect it to the home route.
+- POSWorkspace routine feedback is no longer rendered as a banner. It uses a compact live status line with shared semantic foreground tokens: neutral guidance, blue loading/progress, amber missing location, red source/command failure and green persisted command. Execution evidence remains separate from settlement and is not styled as a settled/paid claim.
+- Browser tests now assert the protected route contract, missing-location attention state, source-failure danger state and persisted-command success state. The POS workflow includes these tests and the HTTP-to-real-Mongo test.
+- These are component/source contract tests, not a full authenticated browser journey against a running local API. The latter remains a demonstration gate.
