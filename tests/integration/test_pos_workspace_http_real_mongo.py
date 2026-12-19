@@ -4,7 +4,7 @@ TITLE: POS Workspace HTTP Real Mongo Certificate
 VERSION: v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO
 AUTHORITY: Test-only transport/persistence certificate after injected authenticated context.
 EPITOME: Prove HTTP sale create, exact replay, divergent replay, location denial and persisted readback.
-ABSOLUTE CANONICAL PATH: tests/integration/test_pos_workspace_http_real_mongo.py
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_workspace_http_real_mongo.py
 COLLABORATION / OWNERSHIP: POS API and Mongo transaction certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
 CHANGELOG: v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO adds a synthetic FastAPI-to-real-replica-set POS sale vertical test.
