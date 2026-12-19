@@ -5,8 +5,8 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
-VERSION: v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY
-CHANGELOG: v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY admits the candidate session capacity with no tenant business permissions.
+VERSION: v1.81.0-POS-PROCUREMENT-ELIGIBILITY
+CHANGELOG: v1.81.0-POS-PROCUREMENT-ELIGIBILITY adds separately governed POS procurement business eligibility and read-only inventory access for POS operators.
 CHANGELOG: v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY 2026-12-19: Adds distinct cashier shift open/read/close business operations, exact permission mappings and tenant_pos_operator eligibility; no authorization is issued.
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
@@ -1163,9 +1163,13 @@ ELIGIBILITY = MappingProxyType(_agreement_eligibility)
 POS_OPERATIONS = (
     "pos_location_assignment_manage", "pos_sale_read", "pos_sale_create",
     "pos_tender_create", "pos_cash_record", "pos_return_create", "pos_refund_create",
-    "pos_shift_open", "pos_shift_read", "pos_shift_close",
+    "pos_shift_open", "pos_shift_read", "pos_shift_close", "pos_inventory_read",
 )
-OPERATIONS = frozenset((*OPERATIONS, *POS_OPERATIONS))
+POS_PROCUREMENT_OPERATIONS = (
+    "pos_procurement_order_create", "pos_procurement_order_approve",
+    "pos_goods_receipt_post",
+)
+OPERATIONS = frozenset((*OPERATIONS, *POS_OPERATIONS, *POS_PROCUREMENT_OPERATIONS))
 BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     **BUSINESS_ROLE_OPERATION_PERMISSIONS,
     "pos_location_assignment_manage": "pos:location_assignment:manage",
@@ -1178,11 +1182,15 @@ BUSINESS_ROLE_OPERATION_PERMISSIONS = MappingProxyType({
     "pos_shift_open": "pos:shift:open",
     "pos_shift_read": "pos:shift:read",
     "pos_shift_close": "pos:shift:close",
+    "pos_inventory_read": "pos:inventory:read",
+    "pos_procurement_order_create": "pos:procurement:purchase_order:create",
+    "pos_procurement_order_approve": "pos:procurement:purchase_order:approve",
+    "pos_goods_receipt_post": "pos:procurement:goods_receipt:post",
 })
 _pos_eligibility = dict(ELIGIBILITY)
 for _role in ("tenant_owner",):
     _row = dict(_pos_eligibility[_role])
-    _row.update({operation: ELIGIBLE for operation in POS_OPERATIONS})
+    _row.update({operation: ELIGIBLE for operation in (*POS_OPERATIONS, *POS_PROCUREMENT_OPERATIONS)})
     _pos_eligibility[_role] = MappingProxyType(_row)
 ELIGIBILITY = MappingProxyType(_pos_eligibility)
 
@@ -1190,11 +1198,19 @@ ELIGIBILITY = MappingProxyType(_pos_eligibility)
 # A POS operator must hold both the POS_OPERATOR authorization assignment and
 # the explicit tenant_pos_operator business role. Location assignment is a
 # separate per-principal/per-location conjunct.
-TENANT_ROLES = frozenset((*TENANT_ROLES, "tenant_pos_operator"))
+TENANT_ROLES = frozenset((*TENANT_ROLES, "tenant_pos_operator", "tenant_pos_procurement_operator"))
 _pos_eligibility = dict(ELIGIBILITY)
 _pos_eligibility["tenant_pos_operator"] = MappingProxyType({
     **{operation: DENY for operation in OPERATIONS},
     **{operation: ELIGIBLE for operation in POS_OPERATIONS[1:]},
+})
+ELIGIBILITY = MappingProxyType(_pos_eligibility)
+_pos_eligibility = dict(ELIGIBILITY)
+_pos_eligibility["tenant_pos_procurement_operator"] = MappingProxyType({
+    **{operation: DENY for operation in OPERATIONS},
+    "pos_inventory_read": ELIGIBLE,
+    "pos_procurement_order_create": ELIGIBLE,
+    "pos_goods_receipt_post": ELIGIBLE,
 })
 ELIGIBILITY = MappingProxyType(_pos_eligibility)
 
@@ -1635,7 +1651,7 @@ ELIGIBILITY = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authority_policy.py
-# VERSION: v1.80.0-POS-CASHIER-SHIFT-ELIGIBILITY
+# VERSION: v1.81.0-POS-PROCUREMENT-ELIGIBILITY
 # AUTHORITY BOUNDARY: business eligibility facts and exact operation mappings only; no authorization or mutation
 # TENANT POSTURE: platform-employer eligibility is usable only inside the canonical WILSY company tenant; active membership and assigned permission remain mandatory
 # FAIL-CLOSED POSTURE: unknown roles and operations deny; Projects eligibility is tenant_owner only and still requires separately assigned Projects role and active product entitlement
