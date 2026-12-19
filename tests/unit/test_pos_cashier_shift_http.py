@@ -1,13 +1,13 @@
 """Synthetic HTTP and IAM contract tests for POS cashier shift commands.
 
 TITLE: POS Cashier Shift HTTP and IAM Contract Tests
-VERSION: v1.0.0-POS-CASHIER-SHIFT-HTTP-IAM
+VERSION: v1.0.1-POS-CASHIER-SHIFT-HTTP-IAM
 AUTHORITY: Test-only; canonical EOS IAM and POS shift service remain authoritative.
 EPITOME: Proves exact permission/operation pairs, static role possession boundaries and authenticated route delegation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_pos_cashier_shift_http.py
 COLLABORATION / OWNERSHIP: POS API and IAM certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0 adds synthetic route delegation, strict request models and exact cashier shift IAM vocabulary tests.
+CHANGELOG: v1.0.1-POS-CASHIER-SHIFT-HTTP-IAM records the governance metadata correction and preserves the synthetic route delegation, strict request models and exact cashier shift IAM vocabulary tests. v1.0.0-POS-CASHIER-SHIFT-HTTP-IAM adds the original contract tests.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic identities only; no live tenant, secrets or provider access.
 TENANT BOUNDARY: Tenant/principal come only from injected authenticated context; location is an untrusted selector.
@@ -181,7 +181,7 @@ def test_shift_routes_reject_browser_supplied_authority_fields(monkeypatch: Any)
 
 
 # ARTIFACT: test_pos_cashier_shift_http.py
-# VERSION: v1.0.0-POS-CASHIER-SHIFT-HTTP-IAM
+# VERSION: v1.0.1-POS-CASHIER-SHIFT-HTTP-IAM
 # AUTHORITY BOUNDARY: Synthetic route/IAM contract only; runtime authorization remains canonical.
 # TENANT POSTURE: Authenticated context only; no caller-supplied principal or tenant.
 # FAIL-CLOSED POSTURE: Exact permission pairs and strict request validation are asserted.
