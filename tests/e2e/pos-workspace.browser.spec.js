@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION
+ * VERSION: v1.1.0-POS-RETURN-REFUND-INTENT-BROWSER-CERT
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION disables trace capture for the synthetic bearer-bearing browser context; screenshot evidence remains available without persisting Authorization headers.
+ * CHANGELOG: v1.1.0-POS-RETURN-REFUND-INTENT-BROWSER-CERT exercises bounded return and refund intent creation and persisted readback without invoking financial execution.\n * HISTORICAL CHANGELOG: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION disables trace capture for the synthetic bearer-bearing browser context; screenshot evidence remains available without persisting Authorization headers.
  * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable tenant and principal only; access token is loaded in browser memory and never logged or persisted to repository.
@@ -31,7 +31,7 @@ if (!actor?.access_token || !actor?.principal_id || !state.tenant_id) {
 const baseURL = process.env.BROWSER_CERT_BASE_URL || 'http://127.0.0.1:5174';
 const expectedLocation = 'browser-cert-store-01';
 
-test('authenticated synthetic cashier records a sale and reads back durable cash evidence', async ({ browser }, testInfo) => {
+test('authenticated synthetic cashier records a sale, cash evidence, return intent and refund intent', async ({ browser }, testInfo) => {
   const context = await browser.newContext({
     baseURL,
     viewport: { width: 1440, height: 1000 },
@@ -127,6 +127,39 @@ test('authenticated synthetic cashier records a sale and reads back durable cash
     expect(cashEvidence.evidence.amount_due_minor).toBe(2500);
     expect(cashEvidence.evidence.cash_received_minor).toBe(2500);
 
+    await page.getByLabel('SKU').nth(1).fill('SYN-BREAD-001');
+    await page.getByLabel('Quantity').nth(1).fill('1');
+    await page.getByLabel('Reason').fill('Synthetic demonstration return');
+    const returnPromise = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/sales/${saleId}/returns`
+      && response.request().method() === 'POST'
+    ));
+    await page.getByRole('button', { name: 'Record return intent', exact: true }).click();
+    const returnResponse = await returnPromise;
+    expect(returnResponse.status()).toBe(201);
+    const returnEvidence = await returnResponse.json();
+    expect(returnEvidence.tenant_id).toBe(state.tenant_id);
+    expect(returnEvidence.location_id).toBe(expectedLocation);
+    expect(returnEvidence.sale_id).toBe(saleId);
+    expect(returnEvidence.evidence_type).toBe('RETURN_INTENT');
+    expect(returnEvidence.recorded_by_principal_id).toBe(actor.principal_id);
+
+    await page.getByLabel('Amount (minor units)').last().fill('1250');
+    await page.getByLabel('Basis').fill('Synthetic demonstration refund intent');
+    const refundPromise = page.waitForResponse((response) => (
+      new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/sales/${saleId}/refund-intents`
+      && response.request().method() === 'POST'
+    ));
+    await page.getByRole('button', { name: 'Record refund intent', exact: true }).click();
+    const refundResponse = await refundPromise;
+    expect(refundResponse.status()).toBe(201);
+    const refundEvidence = await refundResponse.json();
+    expect(refundEvidence.tenant_id).toBe(state.tenant_id);
+    expect(refundEvidence.location_id).toBe(expectedLocation);
+    expect(refundEvidence.sale_id).toBe(saleId);
+    expect(refundEvidence.evidence_type).toBe('REFUND_INTENT');
+    expect(refundEvidence.recorded_by_principal_id).toBe(actor.principal_id);
+
     const finalReadbackPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/sales/${saleId}`
       && response.request().method() === 'GET'
@@ -143,8 +176,10 @@ test('authenticated synthetic cashier records a sale and reads back durable cash
         evidence_type: 'CASH_TENDER',
         recorded_by_principal_id: actor.principal_id,
       }),
+      expect.objectContaining({ evidence_id: returnEvidence.evidence_id, evidence_type: 'RETURN_INTENT', recorded_by_principal_id: actor.principal_id }),
+      expect.objectContaining({ evidence_id: refundEvidence.evidence_id, evidence_type: 'REFUND_INTENT', recorded_by_principal_id: actor.principal_id }),
     ]));
-    await expect(page.getByText('Commercial evidence (1)', { exact: true })).toBeVisible();
+    await expect(page.getByText('Commercial evidence (3)', { exact: true })).toBeVisible();
     await expect(page.getByText(/Command persisted by EOS/)).toBeVisible();
 
     await page.screenshot({
@@ -159,7 +194,7 @@ test('authenticated synthetic cashier records a sale and reads back durable cash
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION
+ * VERSION: v1.1.0-POS-RETURN-REFUND-INTENT-BROWSER-CERT
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, create, cash and persisted readback must all succeed.
