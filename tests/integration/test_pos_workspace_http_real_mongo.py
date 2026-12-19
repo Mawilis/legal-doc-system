@@ -1,13 +1,13 @@
 """Real-replica-set HTTP-to-POS persistence certificate.
 
 TITLE: POS Workspace HTTP Real Mongo Certificate
-VERSION: v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO
+VERSION: v1.1.0-POS-CASHIER-SHIFT-REAL-MONGO
 AUTHORITY: Test-only transport/persistence certificate after injected authenticated context.
 EPITOME: Prove HTTP sale create, exact replay, divergent replay, location denial and persisted readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_workspace_http_real_mongo.py
 COLLABORATION / OWNERSHIP: POS API and Mongo transaction certification.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO adds a synthetic FastAPI-to-real-replica-set POS sale vertical test.
+CHANGELOG: v1.1.0-POS-CASHIER-SHIFT-REAL-MONGO proves open shift, sale, cash evidence, shift attachment, expected drawer, close, replay and immutable readback in one disposable replica-set transaction path. v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO adds a synthetic FastAPI-to-real-replica-set POS sale vertical test.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic opaque identifiers only; no external provider or real shop.
 TENANT BOUNDARY: Random per-test tenant; current POS entitlement and location assignment are durable and exact.
@@ -157,6 +157,10 @@ def runtime(monkeypatch: Any):
         )
         application.dependency_overrides[pos_api._CREATE] = lambda: context
         application.dependency_overrides[pos_api._READ] = lambda: context
+        application.dependency_overrides[pos_api._CASH] = lambda: context
+        application.dependency_overrides[pos_api._SHIFT_OPEN] = lambda: context
+        application.dependency_overrides[pos_api._SHIFT_READ] = lambda: context
+        application.dependency_overrides[pos_api._SHIFT_CLOSE] = lambda: context
 
         yield TestClient(application), client, database, tenant, principal, location
     finally:
@@ -236,10 +240,105 @@ def test_real_http_create_replay_readback_and_location_denial(runtime: Any) -> N
     ) == 0
 
 
+def test_real_http_cashier_shift_sale_cash_up_and_immutable_readback(runtime: Any) -> None:
+    """Prove the full cashier drawer lifecycle against the disposable replica set."""
+    client, _mongo, database, tenant, principal, location = runtime
+    headers = {"X-Tenant-ID": tenant}
+    shift_id = "synthetic-shift-vertical-001"
+    sale_id = "synthetic-sale-shift-001"
+
+    opened = client.post(
+        f"/api/pos/locations/{location}/shifts",
+        headers={**headers, "Idempotency-Key": "shift-open-vertical-001"},
+        json={
+            "shift_id": shift_id, "currency": "ZAR",
+            "opened_at": "2026-12-19T08:00:00+02:00",
+            "opening_float_minor": 50000,
+        },
+    )
+    assert opened.status_code == 201, opened.text
+    assert opened.json()["status"] == "OPEN"
+    assert opened.json()["cashier_principal_id"] == principal
+    assert opened.json()["expected_drawer_balance_minor"] == 50000
+
+    sale_path = f"/api/pos/locations/{location}/sales"
+    sale = client.post(
+        sale_path,
+        headers={**headers, "Idempotency-Key": "sale-shift-vertical-001"},
+        json=_sale_payload(),
+    )
+    assert sale.status_code == 201, sale.text
+    assert sale.json()["total_minor"] == 2500
+
+    cash = client.post(
+        f"{sale_path}/{sale_id}/cash-tenders",
+        headers={**headers, "Idempotency-Key": "cash-shift-vertical-001"},
+        json={"cash_received_minor": 2500, "evidence_id": "cash-shift-evidence-001"},
+    )
+    assert cash.status_code == 201, cash.text
+    assert cash.json()["evidence_type"] == "CASH_TENDER"
+    assert cash.json()["evidence"]["change_due_minor"] == 0
+
+    attached = client.post(
+        f"/api/pos/locations/{location}/shifts/{shift_id}/cash-evidence",
+        headers=headers,
+        json={"sale_id": sale_id, "evidence_id": "cash-shift-evidence-001"},
+    )
+    assert attached.status_code == 200, attached.text
+    assert attached.json()["expected_drawer_balance_minor"] == 52500
+    assert len(attached.json()["cash_entries"]) == 1
+
+    shift_path = f"/api/pos/locations/{location}/shifts/{shift_id}"
+    open_readback = client.get(shift_path, headers=headers)
+    assert open_readback.status_code == 200
+    assert open_readback.json()["expected_drawer_balance_minor"] == 52500
+
+    close_payload = {
+        "closed_at": "2026-12-19T17:00:00+02:00",
+        "closing_counted_cash_minor": 52400,
+    }
+    close_headers = {**headers, "Idempotency-Key": "shift-close-vertical-001"}
+    closed = client.post(f"{shift_path}/close", headers=close_headers, json=close_payload)
+    assert closed.status_code == 200, closed.text
+    closed_record = closed.json()
+    assert closed_record["status"] == "CLOSED"
+    assert closed_record["expected_drawer_balance_minor"] == 52500
+    assert closed_record["closing_variance_minor"] == -100
+    assert closed_record["closed_by_principal_id"] == principal
+
+    exact_replay = client.post(f"{shift_path}/close", headers=close_headers, json=close_payload)
+    assert exact_replay.status_code == 200
+    assert exact_replay.json() == closed_record
+
+    divergent_replay = client.post(
+        f"{shift_path}/close",
+        headers=close_headers,
+        json={**close_payload, "closing_counted_cash_minor": 53000},
+    )
+    assert divergent_replay.status_code == 409
+
+    historical = client.get(shift_path, headers=headers)
+    assert historical.status_code == 200
+    assert historical.json() == closed_record
+    persisted = database.get_collection("pos_cashier_shifts").find_one({
+        "tenant_id": tenant, "location_id": location, "shift_id": shift_id,
+    })
+    assert persisted is not None
+    assert persisted["status"] == "CLOSED"
+    assert persisted["closing_variance_minor"] == -100
+    assert persisted["cash_up_fingerprint"]
+    assert len(persisted["cash_entries"]) == 1
+    assert persisted["cash_entries"][0]["evidence_id"] == "cash-shift-evidence-001"
+    assert database.get_collection("pos_cashier_shifts").count_documents({
+        "tenant_id": tenant, "location_id": location,
+    }) == 1
+
+
 # ARTIFACT: test_pos_workspace_http_real_mongo.py
-# VERSION: v1.0.0-POS-WORKSPACE-HTTP-REAL-MONGO
-# AUTHORITY BOUNDARY: HTTP-to-persistence proof after injected IAM context; no IAM grant.
-# TENANT POSTURE: Random synthetic tenant; current POS entitlement and location assignment.
-# FAIL-CLOSED POSTURE: Divergent replay and unassigned location reject without extra sale.
-# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no provider execution.
+# VERSION: v1.1.0-POS-CASHIER-SHIFT-REAL-MONGO
+# AUTHORITY BOUNDARY: Synthetic HTTP-to-real-replica-set proof after injected authenticated IAM context.
+# TENANT POSTURE: Random disposable tenant, cashier, POS entitlement and assigned shop.
+# FAIL-CLOSED POSTURE: Exact close replay is stable; divergent replay rejects; closed readback is immutable.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; drawer cash-up does not settle or move funds.
 # END OF WILSY OS SOVEREIGN ARTIFACT
+
