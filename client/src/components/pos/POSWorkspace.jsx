@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
- * VERSION: v1.3.0-STOCK-ON-HAND-WORKSPACE
+ * VERSION: v1.4.0-SERVER-AUTHORITATIVE-SHIFT-CONTROLS
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
  * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.3.0-POS-RETAIL-CASHIER-WORKSPACE sends only shift identity and physical counts; server resolves location currency and audit timestamps. v1.2.0-POS-RETAIL-CASHIER-WORKSPACE uses authoritative product/quantity retail sales and source-backed inventory read.
+ * CHANGELOG: v1.4.0-SERVER-AUTHORITATIVE-SHIFT-CONTROLS sends only shift identity and physical counts; server resolves location currency and audit timestamps. v1.3.0-STOCK-ON-HAND-WORKSPACE adds source-backed inventory position read. v1.2.0-POS-RETAIL-CASHIER-WORKSPACE uses authoritative product/quantity retail sales.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -312,7 +312,7 @@ export default function POSWorkspace() {
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.3.0-STOCK-ON-HAND-WORKSPACE
+ * VERSION: v1.4.0-SERVER-AUTHORITATIVE-SHIFT-CONTROLS
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
