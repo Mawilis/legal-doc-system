@@ -1,5 +1,5 @@
 # TITLE: POS Authenticated Workspace and Evidence Certification Workflow
-# VERSION: v1.2.0-POS-STRICT-TRANSPORT-AND-CASHIER-BROWSER-CERTIFICATION
+# VERSION: v1.3.0-POS-REDACTED-BROWSER-EVIDENCE-CERTIFICATION
 # AUTHORITY: CI certification orchestration only; application and financial authority remain in EOS/Kennel.
 # EPITOME: Compile, test and certify POS domain, IAM boundaries, durable evidence and real replica-set persistence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
@@ -162,8 +162,8 @@ jobs:
         with:
           name: pos-authenticated-synthetic-cashier-evidence
           path: |
-            test-results/
-            playwright-report/
+            test-results/**/*.png
+            test-results/playwright-junit.xml
           if-no-files-found: ignore
           retention-days: 7
       - name: Stop isolated Mongo replica set
