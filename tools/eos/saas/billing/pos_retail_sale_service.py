@@ -1,13 +1,13 @@
 """Authenticated retail sale creation from canonical product, price and tax snapshots.
 
 TITLE: WILSY OS POS Retail Sale Service
-VERSION: v1.3.1-NORMALIZED-BARCODE-REFERENCE
+VERSION: v1.3.2-BOUNDED-INVENTORY-IDENTIFIERS
 AUTHORITY: WILSY OS Core Governance; retail sale pricing and tax snapshot composition.
 EPITOME: Replaces browser-provided prices with tenant product, effective price, location profile and tax policy resolution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_retail_sale_service.py
 COLLABORATION / OWNERSHIP: POSWorkspaceService owns entitlement/location admission; catalogue, location profile and tax registries own source facts; sale registry owns durable commercial sale.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.3.1-NORMALIZED-BARCODE-REFERENCE trims scanner whitespace before tenant product ID or GS1 barcode lookup and immutable snapshot recording. v1.3.0-POS-RETAIL-BARCODE-PROVENANCE-SERVICE persists scanned reference provenance.
+CHANGELOG: v1.3.2-BOUNDED-INVENTORY-IDENTIFIERS derives bounded deterministic movement IDs/idempotency keys from SHA-256 so maximum-length sale/product references cannot exceed ledger identifier limits. v1.3.1-NORMALIZED-BARCODE-REFERENCE trims scanner whitespace.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Browser supplies only product identity and quantity; tenant, location, currency, price, tax and product description are server-resolved.
 TENANT BOUNDARY: Every product, price, tax and location profile lookup binds exact tenant and location/jurisdiction scope.
@@ -22,6 +22,7 @@ The resolved sale line retains a canonical JSON snapshot for later audit and rep
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import json
 from typing import Any
 
@@ -219,10 +220,13 @@ class POSRetailSaleService:
                     product.revision,
                 )
             for product_id, (quantity, unit, revision) in stock_requirements.items():
+                movement_digest = hashlib.sha256(
+                    f"{tenant_id}:{location_id}:{idempotency_key}:{product_id}".encode("utf-8")
+                ).hexdigest()
                 movement = POSInventoryMovement(
                     tenant_id=tenant_id,
                     location_id=location_id,
-                    movement_id=f"{sale_id}:{product_id}",
+                    movement_id=f"sale-{movement_digest}",
                     product_id=product_id,
                     product_revision=revision,
                     movement_type=POSInventoryMovementType.SALE,
@@ -230,7 +234,7 @@ class POSRetailSaleService:
                     unit=unit,
                     source_type="POS_SALE",
                     source_id=sale_id,
-                    idempotency_key=f"pos-sale:{idempotency_key}:{product_id}",
+                    idempotency_key=f"sale-idem-{movement_digest}",
                     occurred_at=at,
                     recorded_by_principal_id=principal_id,
                 )
@@ -257,7 +261,7 @@ class POSRetailSaleService:
 
 
 # ARTIFACT: pos_retail_sale_service.py
-# VERSION: v1.3.1-NORMALIZED-BARCODE-REFERENCE
+# VERSION: v1.3.2-BOUNDED-INVENTORY-IDENTIFIERS
 # AUTHORITY BOUNDARY: Authenticated retail sale source resolution; no IAM or payment execution.
 # TENANT POSTURE: All source registries are queried within exact tenant and location/jurisdiction scope.
 # FAIL-CLOSED POSTURE: Missing or mismatched product, price, tax and location configuration rejects.
