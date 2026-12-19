@@ -1,13 +1,13 @@
 """WILSY OS durable cashier-shift and cash-up registry.
 
 TITLE: POS Cashier Shift Registry
-VERSION: v1.0.0-CASHIER-SHIFT-REGISTRY
+VERSION: v1.1.0-CASHIER-SHIFT-REGISTRY
 AUTHORITY: WILSY OS Core Governance; durable commercial drawer evidence only.
 EPITOME: Tenant/location-scoped cashier shift opening, cash-evidence attachment, closeout and replay reconciliation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_cashier_shift_registry.py
 COLLABORATION / OWNERSHIP: POS domain owns immutable shift contracts; authenticated service owns admission and caller transaction; API owns HTTP transport.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.0-CASHIER-SHIFT-REGISTRY introduces durable cashier shift persistence, one-open-shift enforcement, evidence references, closeout replay and corruption detection.
+CHANGELOG: v1.1.0-CASHIER-SHIFT-REGISTRY introduces durable cashier shift persistence, one-open-shift enforcement, evidence references, closeout replay and corruption detection.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Explicit collections and caller-owned sessions; no credentials, provider secrets or external payment calls.
 TENANT BOUNDARY: Every lookup and mutation binds tenant_id, location_id and shift_id; unique indexes preserve scoped identity.
@@ -152,7 +152,10 @@ class POSCashierShiftRegistry:
         command_fingerprint = _fingerprint({
             "tenant_id": shift.tenant_id,
             "location_id": shift.location_id,
-            "shift": shift.to_dict(),
+            "shift_id": shift.shift_id,
+            "cashier_principal_id": shift.cashier_principal_id,
+            "currency": shift.currency,
+            "opening_float_minor": shift.opening_float_minor,
         })
         scope = {
             "tenant_id": shift.tenant_id,
@@ -297,7 +300,9 @@ class POSCashierShiftRegistry:
             }
             close_fingerprint = _fingerprint({
                 "tenant_id": tenant_id, "location_id": location_id,
-                "shift_id": shift_id, **requested_close,
+                "shift_id": shift_id,
+                "closed_by_principal_id": closed_by_principal_id,
+                "closing_counted_cash_minor": closing_counted_cash_minor,
             })
             if current.status is POSCashierShiftStatus.CLOSED:
                 receipt = document.get("close_command") or {}
@@ -346,7 +351,7 @@ class POSCashierShiftRegistry:
 
 
 # ARTIFACT: tools/eos/saas/billing/pos_cashier_shift_registry.py
-# VERSION: v1.0.0-CASHIER-SHIFT-REGISTRY
+# VERSION: v1.1.0-CASHIER-SHIFT-REGISTRY
 # AUTHORITY BOUNDARY: Persistence only; EOS service and IAM authorize all commands.
 # TENANT POSTURE: Every operation scopes tenant, location and shift; no cross-tenant disclosure.
 # FAIL-CLOSED POSTURE: Unique constraints, replay fingerprints, revision CAS and corruption checks reject ambiguity.
