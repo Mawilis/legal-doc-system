@@ -181,7 +181,7 @@ jobs:
         if: always()
         run: docker rm -f pos-workspace-cert-mongo 2>/dev/null || true
 # ARTIFACT: pos-workspace-certification.yml
-# VERSION: v1.4.0-POS-CASHIER-SHIFT-CERTIFICATION
+# VERSION: v1.5.0-POS-RETAIL-CATALOGUE-CERTIFICATION
 # AUTHORITY BOUNDARY: CI compilation, disposable fixture and browser test execution only.
 # TENANT POSTURE: Isolated synthetic tenant fixtures only; no real tenant records.
 # FAIL-CLOSED POSTURE: Missing dependencies, test failures or unavailable replica set do not certify.
