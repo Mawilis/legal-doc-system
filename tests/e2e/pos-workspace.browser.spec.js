@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT
+ * VERSION: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
+ * CHANGELOG: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION disables trace capture for the synthetic bearer-bearing browser context; screenshot evidence remains available without persisting Authorization headers.
+ * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic disposable tenant and principal only; access token is loaded in browser memory and never logged or persisted to repository.
  * TENANT BOUNDARY: Exact tenant and POS cashier principal are sourced from the fixture state; EOS independently resolves tenant and assigned location.
@@ -16,6 +17,9 @@
 
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
+
+// The disposable bearer is intentionally excluded from Playwright network traces.
+test.use({ trace: 'off' });
 
 const statePath = process.env.BROWSER_CERT_STATE;
 if (!statePath) throw new Error('BROWSER_CERT_STATE_REQUIRED');
@@ -155,7 +159,7 @@ test('authenticated synthetic cashier records a sale and reads back durable cash
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT
+ * VERSION: v1.0.1-POS-BROWSER-EVIDENCE-REDACTION
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, create, cash and persisted readback must all succeed.
