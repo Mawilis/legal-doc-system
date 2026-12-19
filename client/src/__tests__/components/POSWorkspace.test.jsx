@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS
+ * VERSION: v1.8.1-POS-STATUS-TEST-LABEL-FIX
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS asserts stock readback across nested accessible text and verifies disabled commands during unresolved location admission plus successful sale status using a valid catalogue reference. v1.7.1-GS1-BARCODE-UI-ASSERTIONS updates sale contract assertions and form labels to the product-reference barcode lookup. v1.7.0-GS1-BARCODE-SALE-UI-CERT verifies product reference submission.
+ * CHANGELOG: v1.8.1-POS-STATUS-TEST-LABEL-FIX uses the first exact Sale reference control in the successful-command status test, avoiding an ambiguous multi-match query. v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS asserts stock readback across nested accessible text and verifies disabled commands during unresolved location admission plus successful sale status using a valid catalogue reference. v1.7.1-GS1-BARCODE-UI-ASSERTIONS updates sale contract assertions and form labels to the product-reference barcode lookup. v1.7.0-GS1-BARCODE-SALE-UI-CERT verifies product reference submission.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -136,7 +136,7 @@ describe('source-backed semantic status', () => {
   it('shows successful command readback as persisted, without implying financial settlement', async () => {
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
-    fireEvent.change(screen.getByLabelText('Sale reference')[0] || screen.getAllByLabelText('Sale reference')[0], { target: { value: 'sale-status-01' } });
+    fireEvent.change(screen.getAllByLabelText('Sale reference')[0], { target: { value: 'sale-status-01' } });
     fireEvent.change(screen.getByLabelText('Product ID or barcode'), { target: { value: 'product-001' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create and record sale' }));
     const status = await screen.findByText(/Command persisted by EOS/);
@@ -241,7 +241,7 @@ describe('cashier shift and cash-up workspace', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS
+ * VERSION: v1.8.1-POS-STATUS-TEST-LABEL-FIX
  * AUTHORITY BOUNDARY: Synthetic presentation tests only; EOS retains all command authorization.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Shift readback and closeout are source-backed; closed history is presented read-only.
