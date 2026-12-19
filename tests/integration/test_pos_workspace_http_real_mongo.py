@@ -400,6 +400,16 @@ def test_real_http_cashier_shift_sale_cash_up_and_immutable_readback(runtime: An
     assert closed.status_code == 200, closed.text
     closed_record = closed.json()
     assert closed_record["status"] == "CLOSED"
+    assert closed_record["closed_at"]
+    rejected_close = client.post(
+        f"{shift_path}/close",
+        headers={**headers, "Idempotency-Key": "shift-close-forged-001"},
+        json={
+            "closed_at": "2099-12-19T17:00:00+02:00",
+            "closing_counted_cash_minor": 52400,
+        },
+    )
+    assert rejected_close.status_code == 422
     assert closed_record["expected_drawer_balance_minor"] == 52500
     assert closed_record["closing_variance_minor"] == -100
     assert closed_record["closed_by_principal_id"] == principal
