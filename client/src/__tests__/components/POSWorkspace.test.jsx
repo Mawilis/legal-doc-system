@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.1.4-POS-SEMANTIC-STATUS-CERT
+ * VERSION: v1.2.0-POS-CASHIER-SHIFT-UI-CERT
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.1.4-POS-SEMANTIC-STATUS-CERT waits for resolved async location reads, isolates the pre-location guard, verifies shared inverse status-token contrast, and restores the terminal sovereign seal.
+ * CHANGELOG: v1.2.0-POS-CASHIER-SHIFT-UI-CERT adds synthetic open-shift and immutable closed-shift retrieval assertions. v1.1.4-POS-SEMANTIC-STATUS-CERT waits for resolved async location reads, isolates the pre-location guard, verifies shared inverse status-token contrast, and restores the terminal sovereign seal.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
  * TENANT BOUNDARY: No client-selected tenant/principal; assigned locations are server-projected.
@@ -93,6 +93,72 @@ describe('source-backed semantic status', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+
+describe('cashier shift and cash-up workspace', () => {
+  beforeEach(() => {
+    api.get.mockImplementation((url) => {
+      if (url === '/pos/locations') return Promise.resolve({ data: { locations: [{ location_id: 'store-01', assignment_id: 'assignment-01', revision: 0, status: 'ACTIVE' }] } });
+      if (url.endsWith('/shifts/shift-closed-01')) return Promise.resolve({ data: {
+        shift_id: 'shift-closed-01', location_id: 'store-01',
+        cashier_principal_id: 'synthetic-cashier', currency: 'ZAR',
+        status: 'CLOSED', opening_float_minor: 50000,
+        expected_drawer_balance_minor: 72000,
+        closing_counted_cash_minor: 71500, closing_variance_minor: -500,
+        closed_at: '2026-12-19T17:00:00+02:00',
+        closed_by_principal_id: 'synthetic-cashier',
+        cash_up_fingerprint: 'a'.repeat(128), cash_entries: [],
+      } });
+      return Promise.resolve({ data: {} });
+    });
+    api.post.mockResolvedValue({ data: {
+      shift_id: 'shift-open-01', location_id: 'store-01',
+      cashier_principal_id: 'synthetic-cashier', currency: 'ZAR',
+      status: 'OPEN', opening_float_minor: 50000,
+      expected_drawer_balance_minor: 50000, cash_entries: [],
+    } });
+  });
+
+  it('opens a shift with opening float and presents the expected drawer balance', async () => {
+    render(<POSWorkspace />);
+    await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.change(screen.getByLabelText('Opening float (minor units)'), { target: { value: '50000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open cashier shift' }));
+    expect(await screen.findByText(/Active shift: shift-open-01/)).toBeTruthy();
+    expect(screen.getByText(/Expected drawer balance:/)).toBeTruthy();
+    expect(api.post).toHaveBeenCalledWith('/pos/locations/store-01/shifts', expect.objectContaining({
+      shift_id: expect.any(String), currency: 'ZAR', opening_float_minor: 50000,
+    }), expect.objectContaining({ headers: expect.objectContaining({ 'Idempotency-Key': expect.any(String) }) }));
+  });
+
+  it('retrieves a closed shift as read-only closeout with counted cash and variance', async () => {
+    render(<POSWorkspace />);
+    await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.change(screen.getByLabelText('Retrieve shift by reference'), { target: { value: 'shift-closed-01' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Retrieve shift & closeout' }));
+    expect(await screen.findByText('Closed shift — read-only closeout')).toBeTruthy();
+    expect(screen.getByText(/Variance:/).textContent).toContain('short');
+    expect(screen.getByText(/Recorded drawer reconciliation only/)).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith('/pos/locations/store-01/shifts/shift-closed-01');
+  });
+
+  it('labels cash-up as drawer reconciliation and explicitly excludes bank settlement', async () => {
+    render(<POSWorkspace />);
+    await screen.findByRole('option', { name: 'store-01' });
+    expect(screen.getByText(/physical cash count—not bank reconciliation or payment settlement/i)).toBeTruthy();
+    expect(screen.getByText(/Card, bank, wallet and refund intents are excluded/i)).toBeTruthy();
+  });
+});
+
+/*
+ * ARTIFACT: POSWorkspace.test.jsx
+ * VERSION: v1.2.0-POS-CASHIER-SHIFT-UI-CERT
+ * AUTHORITY BOUNDARY: Synthetic presentation tests only; EOS retains all command authorization.
+ * TENANT POSTURE: No browser-created tenant or principal identity.
+ * FAIL-CLOSED POSTURE: Shift readback and closeout are source-backed; closed history is presented read-only.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no settlement or bank reconciliation is asserted.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
