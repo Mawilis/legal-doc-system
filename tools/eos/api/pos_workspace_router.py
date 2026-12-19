@@ -1,7 +1,7 @@
 """Authenticated tenant POS HTTP authority.
 
 TITLE: WILSY OS POS Workspace HTTP Router
-VERSION: v1.4.2-ATOMIC-SALE-STOCK-POSTING
+VERSION: v1.5.2-ATOMIC-SALE-STOCK-POSTING
 AUTHORITY: Python EOS POS IAM, product entitlement and location assignments.
 EPITOME: Source-backed, location-scoped POS commands and read-only intelligence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pos_workspace_router.py
@@ -334,6 +334,7 @@ def _prepare(database: Any, *, provision_indexes: bool = False) -> dict[str, Any
 def _service(collections: dict[str, Any]) -> POSWorkspaceService:
     return POSCashierShiftService(
         shifts_collection=collections["shifts"],
+        retail_location_profiles_collection=collections["retail_location_profiles"],
         sales_collection=collections["sales"],
         evidence_collection=collections["evidence"],
         capacity_collection=collections["capacity"],
