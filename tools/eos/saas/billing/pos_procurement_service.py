@@ -1,13 +1,13 @@
 """Authenticated POS procurement commands using existing EOS admission.
 
 TITLE: WILSY OS POS Procurement Service
-VERSION: v1.0.2-POS-PROCUREMENT-SERVICE
+VERSION: v1.1.0-POS-PROCUREMENT-SERVICE
 AUTHORITY: WILSY OS Core Governance; tenant procurement commands and inventory receipt posting.
 EPITOME: Composes POS entitlement/location admission, vendor/product resolution, maker-checker PO and atomic goods receipt.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/pos_procurement_service.py
 COLLABORATION / OWNERSHIP: POSWorkspaceService owns tenant entitlement/location admission; VendorRegistry owns vendor identity; retail catalogue owns products; procurement registry owns PO/GRN; inventory registry owns stock.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.2-POS-PROCUREMENT-SERVICE maps inventory projection errors through the inventory registry contract. v1.0.1-POS-PROCUREMENT-SERVICE uses explicit canonical imports and maps stable EOS admission/registry errors without broad exception suppression. v1.0.0-POS-PROCUREMENT-SERVICE introduces admitted purchase-order creation/approval, goods receipt posting and inventory read commands.
+CHANGELOG: v1.1.0-POS-PROCUREMENT-SERVICE resolves inventory reads by tenant product ID or GS1 barcode.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No browser-supplied tenant/principal/product description/stock direction; all are server-resolved from authenticated context and canonical registries.
 TENANT BOUNDARY: Every command is admitted against authenticated tenant/principal/location and every registry read binds tenant.
@@ -223,15 +223,25 @@ class POSProcurementService:
         """Read the exact tenant/location on-hand projection after POS admission."""
         self._admit(tenant_id, principal_id, location_id, session)
         try:
+            try:
+                product = POSRetailCatalogueRegistry.get_product(
+                    tenant_id, product_id, self._products, session=session,
+                )
+            except POSRetailCatalogueRegistryError as lookup_error:
+                if lookup_error.code != "POS_RETAIL_PRODUCT_NOT_FOUND":
+                    raise
+                product = POSRetailCatalogueRegistry.resolve_barcode(
+                    tenant_id, product_id, self._products, session=session,
+                )
             return POSInventoryMovementRegistry.read_position(
-                tenant_id, location_id, product_id, self._positions, session=session,
+                tenant_id, location_id, product.product_id, self._positions, session=session,
             )
-        except POSInventoryMovementRegistryError as error:
+        except (POSInventoryMovementRegistryError, POSRetailCatalogueRegistryError) as error:
             raise POSProcurementServiceError(error.code) from error
 
 
 # ARTIFACT: pos_procurement_service.py
-# VERSION: v1.0.2-POS-PROCUREMENT-SERVICE
+# VERSION: v1.1.0-POS-PROCUREMENT-SERVICE
 # AUTHORITY BOUNDARY: Authenticated POS procurement orchestration; no IAM or payment execution.
 # TENANT POSTURE: Every command requires exact tenant, principal and location admission.
 # FAIL-CLOSED POSTURE: Missing vendor/product, mismatched PO line, maker-checker and over-receipt reject.
