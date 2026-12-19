@@ -1,13 +1,13 @@
 """Disposable Mongo replica-set certificate for authoritative retail sale composition.
 
 TITLE: POS Retail Sale Service Real Mongo Certificate
-VERSION: v1.0.1-POS-RETAIL-SALE-SERVICE-REAL-MONGO
+VERSION: v1.0.2-POS-RETAIL-SALE-SERVICE-REAL-MONGO
 AUTHORITY: Test-only; retail sale service owns source resolution and sale-line composition.
 EPITOME: Proves browser-independent product, effective price, location currency/jurisdiction, tax and immutable sale snapshot persistence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integration/test_pos_retail_sale_service_real_mongo.py
 COLLABORATION / OWNERSHIP: POS workspace admission, retail catalogue, location profile, tax policy and commercial sale registry.
 CERTIFICATION / UPDATE DATE: 2026-12-19
-CHANGELOG: v1.0.1-POS-RETAIL-SALE-SERVICE-REAL-MONGO isolates missing-profile rejection from the synthetic admission stub. v1.0.0-POS-RETAIL-SALE-SERVICE-REAL-MONGO adds real-Mongo sale creation from canonical product, price and tax snapshots.
+CHANGELOG: v1.0.2-POS-RETAIL-SALE-SERVICE-REAL-MONGO isolates missing-profile rejection from the synthetic admission stub. v1.0.0-POS-RETAIL-SALE-SERVICE-REAL-MONGO adds real-Mongo sale creation from canonical product, price and tax snapshots.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant/product fixtures only; no customer data or provider credentials.
 TENANT BOUNDARY: All source snapshots and sale records are tenant/location scoped.
@@ -154,6 +154,36 @@ def test_real_mongo_sale_resolves_price_tax_and_persists_immutable_snapshot(runt
     )
     assert persisted.to_dict() == sale
 
+    # Effective retail price changes after the original sale. An exact command
+    # replay must return the persisted original snapshot, not recalculate price.
+    with client.start_session() as session:
+        session.with_transaction(lambda active: POSRetailCatalogueRegistry.append_price_snapshot(
+            POSRetailPriceSnapshot(
+                tenant_id="tenant-a", product_id="coffee-250", product_revision=1,
+                price_book_id="za-retail", currency="ZAR", unit_price_minor=1300,
+                tax_inclusive=True, effective_from="2026-12-19T13:00:00+02:00",
+            ),
+            products, prices, session=active,
+        ))
+    with client.start_session() as session:
+        replay = session.with_transaction(lambda active: service.create_sale(
+            tenant_id="tenant-a", principal_id="cashier-001",
+            location_id="shop-01", sale_id="sale-retail-001",
+            line_inputs=({"product_id": "coffee-250", "quantity": 2},),
+            idempotency_key="sale-retail-key-001",
+            occurred_at="2026-12-19T14:00:00+02:00", session=active,
+        ))
+    assert replay == sale
+    with client.start_session() as session:
+        with pytest.raises(Exception, match="POS_RETAIL_SALE_REPLAY_CONFLICT"):
+            session.with_transaction(lambda active: service.create_sale(
+                tenant_id="tenant-a", principal_id="cashier-001",
+                location_id="shop-01", sale_id="sale-retail-001",
+                line_inputs=({"product_id": "coffee-250", "quantity": 3},),
+                idempotency_key="sale-retail-key-001",
+                occurred_at="2026-12-19T14:00:00+02:00", session=active,
+            ))
+
 
 def test_real_mongo_retail_sale_fails_without_location_profile(runtime):
     client, products, prices, taxes, profiles, sales = runtime
@@ -173,7 +203,7 @@ def test_real_mongo_retail_sale_fails_without_location_profile(runtime):
 
 
 # ARTIFACT: test_pos_retail_sale_service_real_mongo.py
-# VERSION: v1.0.1-POS-RETAIL-SALE-SERVICE-REAL-MONGO
+# VERSION: v1.0.2-POS-RETAIL-SALE-SERVICE-REAL-MONGO
 # AUTHORITY BOUNDARY: Disposable real-Mongo retail sale composition certificate only.
 # TENANT POSTURE: Synthetic tenant/location/product fixtures only.
 # FAIL-CLOSED POSTURE: Missing location profile or source snapshots reject sale creation.
