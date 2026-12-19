@@ -106,7 +106,7 @@ export default function POSWorkspace() {
     return response.data;
   }, []);
 
-  const run = useCallback(async (operation, { responseKind = 'progress', responseText = 'EOS command response received. Independently verified readback remains the confirmation step; POS does not assert financial execution or settlement.' } = {}) => {
+  const run = useCallback(async (operation, { responseKind = 'success', responseText = 'Command persisted by EOS. POS does not assert financial execution or settlement.' } = {}) => {
     if (!locationId.trim()) {
       setNotice({ kind: 'attention', text: 'Choose an active location assigned to your authenticated account.' });
       return;
