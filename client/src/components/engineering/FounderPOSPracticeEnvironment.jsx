@@ -181,7 +181,7 @@ export default function FounderPOSPracticeEnvironment() {
         </div>
         <div style={{ display: 'grid', gap: 6 }}>
           <p role="status" style={neutral}>{sessionReady
-            ? 'Synthetic {selectedRole==='tenant_owner'?'business owner':'POS operator'} session handed off. EOS validates the principal, tenant and permissions during workspace bootstrap.'
+            ? 'Synthetic '+(selectedRole==='tenant_owner'?'business owner':'POS operator')+' session handed off. EOS validates the principal, tenant and permissions during workspace bootstrap.'
             : 'Waiting for the isolated POS workspace to request the selected Founder-authorized practice role…'}</p>
           <iframe ref={frameRef} title={'Disposable POS practice company · '+(selectedRole==='tenant_owner'?'business owner workspace':'POS operator workspace')}
             src={practice.origin + '/__wilsy_pos_practice'}
