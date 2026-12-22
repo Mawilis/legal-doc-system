@@ -127,7 +127,7 @@ describe('authenticated POS daily-use workspace', () => {
     render(<POSWorkspace />);
     fireEvent.click(screen.getByRole('tab', { name: 'Shift & cash-up' }));
     expect(screen.getByRole('button', { name: 'Open cashier shift' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('tab', { name: 'Sale' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Checkout' }));
     expect(screen.getByRole('button', { name: 'Complete sale' })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
