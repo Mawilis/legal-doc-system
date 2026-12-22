@@ -49,7 +49,7 @@ describe('POS protected application route', () => {
 
 /*
  * ARTIFACT: POSWorkspaceRoute.test.jsx
- * VERSION: v1.0.1-POS-PROTECTED-ROUTE-CERT
+ * VERSION: v1.0.2-POS-FINANCIAL-BOUNDARY-ASSERTION
  * AUTHORITY BOUNDARY: Presentation route only; EOS retains authentication and command authorization.
  * TENANT POSTURE: No client-selected tenant or principal authority.
  * FAIL-CLOSED POSTURE: Unauthenticated and system-services sessions cannot mount POS.
