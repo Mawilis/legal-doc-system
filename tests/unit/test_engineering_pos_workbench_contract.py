@@ -23,16 +23,9 @@ def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_veri
     assert "FounderPOSEngineeringVerification" in HQ
     assert "import POSWorkspace from" not in HQ
     assert "<POSWorkspace" not in HQ
-    assert "POS · daily source tests" in HQ
-    assert "['pos-tests','POS source tests']" in HQ
-    assert 'id="engineering-area-pos-tests"' in HQ
-    assert "Separate POS source verification." in HQ
     assert "current tenant scope" not in HQ
     assert "dedicated disposable POS practice-company lifecycle is not yet available" not in HQ
     practice_mount = HQ.index('id="engineering-area-local"')
-    pos_tests_mount = HQ.index('id="engineering-area-pos-tests"')
-    assert practice_mount < pos_tests_mount
-    assert "This panel runs source tests only." in HQ
     assert "FounderPOSPracticeEnvironment" in HQ
     assert "engineeringView==='practice'&&engineeringMounted('local')" in HQ
     practice_ui_mount = HQ.index("{engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment")
@@ -75,7 +68,8 @@ def test_pos_practice_company_is_separate_and_owner_gated():
     assert 'WILSY_ENGINEERING_MANAGED_POS="1"' in POS_ROUTER
     assert 'AWS_SHARED_CREDENTIALS_FILE=os.devnull' in POS_ROUTER
     assert '@router.get("/session/{role}")' in POS_ROUTER
-    assert 'role != "pos_operator"' in POS_ROUTER
+    assert 'role not in {"tenant_owner", "pos_operator"}' in POS_ROUTER
+    assert '"roles": ["tenant_owner", "pos_operator"]' in POS_ROUTER
     assert '@router.post("/stop")' in POS_ROUTER
 
 
@@ -99,7 +93,10 @@ def test_pos_practice_ui_hands_off_only_eos_verified_synthetic_operator_session(
     assert "WILSY_POS_PRACTICE_SESSION" in POS_PRACTICE_UI
     assert "event.source !== frame?.contentWindow" in POS_PRACTICE_UI
     assert "event.origin !== practice.origin" in POS_PRACTICE_UI
-    assert "api.get(ROOT + '/session/pos_operator'" in POS_PRACTICE_UI
+    assert "api.get(ROOT + '/session/' + selectedRole" in POS_PRACTICE_UI
+    assert "Business owner / manager" in POS_PRACTICE_UI
+    assert "POS operator / cashier" in POS_PRACTICE_UI
+    assert "FounderPOSEngineeringVerification" in POS_PRACTICE_UI
     assert "practice.origin + '/__wilsy_pos_practice'" in POS_PRACTICE_UI
     assert "Production certification: No." in POS_PRACTICE_UI
 
