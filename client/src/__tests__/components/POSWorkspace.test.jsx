@@ -53,6 +53,26 @@ describe('authenticated POS daily-use workspace', () => {
     expect(screen.getByText(/Refund authorization, payout and settlement are not available to the cashier/i)).toBeTruthy();
   });
 
+  it('shows EOS-backed business activity for the assigned location without claiming financial settlement', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/pos/locations') return Promise.resolve({ data: { locations: [{ location_id: 'store-01', assignment_id: 'assignment-01', revision: 0, status: 'ACTIVE' }] } });
+      if (url.endsWith('/commercial-summary')) return Promise.resolve({ data: {
+        schema: 'WILSY-POS-COMMERCIAL-SUMMARY/V1',
+        counts: { total: 12, COMPLETED_COMMERCIAL: 10, OPEN: 1, DRAFT: 0, VOIDED: 1 },
+        authority: { source: 'PYTHON_EOS_POS_SALE_REGISTRY', read_only: true, financial_execution: false, settlement_not_asserted: true },
+      } });
+      return Promise.reject(new Error('UNEXPECTED_POS_GET'));
+    });
+    render(<POSWorkspace />);
+    await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Business overview' }));
+    expect(await screen.findByText('Total sales records')).toBeTruthy();
+    expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('Completed commercial')).toBeTruthy();
+    expect(screen.getByText(/not revenue, collections or settlement/i)).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith('/pos/locations/store-01/commercial-summary');
+  });
+
   it('creates a sale using only catalogue product identity and quantity', async () => {
     api.post.mockResolvedValue({
       data: { tenant_id: 'tenant-a', sale_id: 'sale-catalogue-01', total_minor: 2500, lines: [] },
