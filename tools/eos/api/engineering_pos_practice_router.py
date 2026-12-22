@@ -101,7 +101,7 @@ def _status() -> tuple[dict[str, object], dict[str, object] | None]:
 
 
 def _stop(expected: subprocess.Popen | None = None) -> None:
-    global _process, _descriptor, _stopping
+    global _process, _descriptor, _logfile, _stopping
     with _lock:
         process = _process
         if expected is not None and process is not expected:
@@ -110,6 +110,7 @@ def _stop(expected: subprocess.Popen | None = None) -> None:
             return
         _stopping = True
         descriptor = _descriptor
+        logfile = _logfile
     try:
         if process.poll() is None:
             try:
@@ -131,8 +132,11 @@ def _stop(expected: subprocess.Popen | None = None) -> None:
             if _process is process and process.poll() is not None:
                 _process = None
                 _descriptor = None
+                _logfile = None
                 if descriptor:
                     descriptor.unlink(missing_ok=True)
+                if logfile:
+                    logfile.unlink(missing_ok=True)
     finally:
         with _lock:
             _stopping = False
@@ -162,6 +166,14 @@ def start_pos_practice_company(
         if _process is not None and _process.poll() is None:
             status, _ = _status()
             return status
+        if _process is not None:
+            if _descriptor:
+                _descriptor.unlink(missing_ok=True)
+            if _logfile:
+                _logfile.unlink(missing_ok=True)
+            _process = None
+            _descriptor = None
+            _logfile = None
         revision, clean = _source_revision()
         if revision == "UNVERIFIED":
             raise HTTPException(status_code=503, detail="ENGINEERING_SOURCE_REVISION_UNVERIFIED")
