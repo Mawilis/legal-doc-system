@@ -2061,6 +2061,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             <>
               {section === 'engineering' && <section aria-label="Engineering delivery and verification command" data-hq-engineering-desk="true" className="mb-3" style={{display:'grid',gap:10,background:'#fff',borderRadius:10,padding:14}}>
                 <style>{`
+                  [data-hq-engineering-desk="true"] ::selection {
+                    background:#173f75 !important;color:#ffffff !important;
+                    -webkit-text-fill-color:#ffffff !important;text-shadow:none !important;
+                  }
                   [data-hq-engineering-desk="true"] :is(h1,h2,h3,strong,summary,label) {
                     color:#142b49 !important;-webkit-text-fill-color:#142b49 !important;
                     opacity:1 !important;text-shadow:none !important;
