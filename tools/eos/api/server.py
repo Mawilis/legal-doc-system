@@ -160,6 +160,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from .engineering_local_test_router import router as engineering_local_test_router
+from .engineering_pos_practice_router import router as engineering_pos_practice_router
 from .auth_router import router as auth_router
 from .global_principal_auth_router import router as global_principal_auth_router
 from .authority_bridge_router import router as authority_bridge_router
@@ -1418,6 +1419,7 @@ class WilsyAPIServer:
             and str(os.environ.get("WILSY_ENV", "")).lower() in {"development", "test"}
         ):
             app.include_router(engineering_local_test_router, prefix="/api")
+            app.include_router(engineering_pos_practice_router, prefix="/api")
         app.include_router(kernel_router)
         app.include_router(kernel_router, prefix="/api")
         app.include_router(institutional_pki_router, prefix="/api")
