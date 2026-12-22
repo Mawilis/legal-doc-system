@@ -190,6 +190,9 @@ export default function POSWorkspace() {
   return <section data-pos-workspace="true" style={{ display: 'grid', gap: 12, padding: 'clamp(12px, 1.8vw, 20px)', maxWidth: 1320, margin: '0 auto', color: '#142b49', background: '#f5f7fc', minWidth: 0 }}>
     <style>{`
       [data-pos-workspace="true"] { color:#142b49 !important; }
+      [data-pos-workspace="true"] h1 { color:#102a4c !important; -webkit-text-fill-color:#102a4c !important; opacity:1 !important; }
+      [data-pos-workspace="true"] .pos-sale-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+      [data-pos-workspace="true"] .pos-sale-actions button { min-height:40px; margin:0 !important; }
       [data-pos-workspace="true"] ::selection { background:#173b67 !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; text-shadow:none !important; }
       [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="success"] { color:var(--wilsy-status-success-text, #166534) !important; }
       [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="attention"] { color:var(--wilsy-status-attention-text, #854d0e) !important; }
@@ -284,14 +287,16 @@ export default function POSWorkspace() {
         <p style={{ fontSize: 13, color: 'var(--muted, #64748b)' }}>
           Product description, SKU, selling price, tax and currency are resolved from the tenant catalogue and the assigned shop profile. The browser cannot set or override a sale price.
         </p>
-        <button type="button" disabled={busy || !productId.trim() || !isWholeNumberAtLeast(quantity, 1)} style={buttonStyle} onClick={() => run(async () => {
-          if (!isWholeNumberAtLeast(quantity, 1)) throw new Error('POS_SALE_QUANTITY_MUST_BE_A_POSITIVE_SAFE_INTEGER');
-          const id = saleId.trim() || newId('sale');
-          setSaleId(id);
-          const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: [{ product_reference: productId.trim(), quantity: Number(quantity) }] }, `sale:${id}`);
-          return { sale: created, commercial_evidence: [] };
-        })}>Create and record sale</button>
-        <button type="button" disabled={busy || !productId.trim()} style={{ ...buttonStyle, marginTop: 8 }} onClick={loadInventory}>Refresh stock on hand</button>
+        <div className="pos-sale-actions">
+          <button type="button" disabled={busy || !productId.trim() || !isWholeNumberAtLeast(quantity, 1)} style={buttonStyle} onClick={() => run(async () => {
+            if (!isWholeNumberAtLeast(quantity, 1)) throw new Error('POS_SALE_QUANTITY_MUST_BE_A_POSITIVE_SAFE_INTEGER');
+            const id = saleId.trim() || newId('sale');
+            setSaleId(id);
+            const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: [{ product_reference: productId.trim(), quantity: Number(quantity) }] }, `sale:${id}`);
+            return { sale: created, commercial_evidence: [] };
+          })}>Create and record sale</button>
+          <button type="button" disabled={busy || !productId.trim()} style={buttonStyle} onClick={loadInventory}>Refresh stock on hand</button>
+        </div>
         {inventoryPosition ? <p style={{ fontSize: 13, marginBottom: 0 }}>Current on hand: <strong>{inventoryPosition.on_hand} {inventoryPosition.unit || ''}</strong></p> : null}
       </section>
 
