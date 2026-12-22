@@ -317,7 +317,6 @@ export default function POSWorkspace() {
         {cashEvidenceId ? <small>Cash evidence reference: {cashEvidenceId}</small> : null}
       </section>
 
-      </section>
         </div>
       </section>
 
