@@ -94,16 +94,17 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     expect(openedShift.expected_drawer_balance_minor).toBe(50000);
     await expect(page.getByText('Expected drawer balance:')).toBeVisible();
 
-    const saleId = 'POS-BROWSER-' + suffix;
-    await page.getByLabel('Sale reference').first().fill(saleId);
+    const saleId = await page.locator('[data-pos-sale-reference]').getAttribute('data-pos-sale-reference');
+    expect(saleId).toMatch(/^sale_[a-f0-9-]+$/);
     await page.getByLabel('Product ID or barcode').fill('4006381333931');
-    await page.getByLabel('Quantity').first().fill('2');
+    await page.getByLabel('Quantity').fill('2');
+    await page.getByRole('button', { name: 'Add item to sale', exact: true }).click();
 
     const createPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/retail-sales`
       && response.request().method() === 'POST'
     ));
-    await page.getByRole('button', { name: 'Create and record sale', exact: true }).click();
+    await page.getByRole('button', { name: 'Complete sale', exact: true }).click();
     const createdResponse = await createPromise;
     expect(createdResponse.status()).toBe(201);
     const submittedSale = createdResponse.request().postDataJSON();
