@@ -1,10 +1,10 @@
 """
 WILSY Headquarters POS Engineering workbench source contract.
 
-The POS daily operations view is an authenticated tenant projection; it must
-not be described as a disposable practice company. Its separate verification
-panel can execute only the fixed POS source suite through the local EOS
-platform verification endpoint.
+The POS daily operations view remains separate from a disposable practice company.
+The practice-company lifecycle is mounted only in local development and opens
+the existing POS workspace under an isolated synthetic tenant. Source tests
+remain a separate, fixed allowlisted verification panel.
 """
 from pathlib import Path
 
@@ -16,6 +16,7 @@ POS_ROUTER = (ROOT / "tools/eos/api/engineering_pos_practice_router.py").read_te
 POS_LAUNCHER = (ROOT / "tools/eos/engineering/run_isolated_pos_practice.sh").read_text()
 POS_BROWSER_RUNNER = (ROOT / "tests/e2e/run-browser-cert.mjs").read_text()
 POS_PRACTICE_UI = (ROOT / "client/src/components/engineering/FounderPOSPracticeEnvironment.jsx").read_text()
+SERVER = (ROOT / "tools/eos/api/server.py").read_text()
 
 
 def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_verification():
@@ -97,3 +98,13 @@ def test_pos_practice_ui_hands_off_only_eos_verified_synthetic_operator_session(
     assert "api.get(ROOT + '/session/pos_operator'" in POS_PRACTICE_UI
     assert "practice.origin + '/__wilsy_pos_practice'" in POS_PRACTICE_UI
     assert "Production certification: No." in POS_PRACTICE_UI
+
+
+
+def test_pos_practice_router_is_mounted_only_in_local_development():
+    assert "from .engineering_pos_practice_router import router as engineering_pos_practice_router" in SERVER
+    assert "app.include_router(engineering_pos_practice_router, prefix=\"/api\")" in SERVER
+    mount = SERVER.index("app.include_router(engineering_pos_practice_router, prefix=\"/api\")")
+    guard = SERVER.rfind('WILSY_ENGINEERING_LOCAL_TESTS_ENABLED', 0, mount)
+    assert guard >= 0
+    assert 'in {"development", "test"}' in SERVER[guard:mount]
