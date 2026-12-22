@@ -6,7 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.9.10 makes cashier panels readable with an explicit foreground colour against the surface background. v1.9.0-POS-READBACK-SEMANTICS-AND-INTEGER-GATES separates read-only EOS retrieval from persisted-command success, validates all sale/return quantities and minor-unit amounts as safe integers at UI and handler boundaries, and removes unused currency state. v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED removes payment and refund execution controls from the cashier workspace; POS records tender/refund intent only and execution remains an independently authorized Kennel EOS operation. v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS gives the return quantity field a distinct accessible name and uses a stable ISO currency display locale so three-decimal currencies retain their fractional minor-unit display. v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
+ * CHANGELOG: v1.10.0-HQ-CASHIER-TASK-NAV embeds POS as a compact, high-contrast task workspace with focused cashier sub-navigation; EOS location, entitlement and command authority remain unchanged. v1.9.10 makes cashier panels readable with an explicit foreground colour against the surface background. v1.9.0-POS-READBACK-SEMANTICS-AND-INTEGER-GATES separates read-only EOS retrieval from persisted-command success, validates all sale/return quantities and minor-unit amounts as safe integers at UI and handler boundaries, and removes unused currency state. v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED removes payment and refund execution controls from the cashier workspace; POS records tender/refund intent only and execution remains an independently authorized Kennel EOS operation. v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS gives the return quantity field a distinct accessible name and uses a stable ISO currency display locale so three-decimal currencies retain their fractional minor-unit display. v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
  * TENANT BOUNDARY: Assigned locations are server-projected and revalidated on every command.
@@ -17,8 +17,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api.js';
 
-const fieldStyle = { width: '100%', minWidth: 0, padding: '0.65rem 0.75rem', border: '1px solid var(--border, #cbd5e1)', borderRadius: 8, background: 'var(--surface, #fff)', color: 'var(--text, #0f172a)' };
-const panelStyle = { border: '1px solid var(--border, #dbe2ea)', borderRadius: 14, padding: 18, background: 'var(--surface, #fff)', color: 'var(--text, #0f172a)', minWidth: 0 };
+const fieldStyle = { width: '100%', minWidth: 0, padding: '0.65rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', color: '#142b49', fontSize: 14, lineHeight: 1.35 };
+const panelStyle = { border: '1px solid #d8e1f1', borderRadius: 12, padding: 16, background: '#fff', color: '#142b49', minWidth: 0, boxShadow: '0 1px 2px rgba(15, 23, 42, .05)' };
 const buttonStyle = { border: 0, borderRadius: 8, padding: '0.7rem 1rem', background: 'var(--primary, #173b67)', color: '#fff', fontWeight: 650, cursor: 'pointer' };
 const newId = (prefix) => `${prefix}_${globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(16).slice(2)}`}`;
 const isWholeNumberAtLeast = (value, minimum) => value !== '' && Number.isSafeInteger(Number(value)) && Number(value) >= minimum;
@@ -27,13 +27,7 @@ const money = (minor, currency = 'ZAR') => {
   const fractionDigits = formatter.resolvedOptions().maximumFractionDigits;
   return formatter.format(Number(minor || 0) / (10 ** fractionDigits));
 };
-const statusTextColor = {
-  success: 'var(--wilsy-status-success-text-inverse, #86efac)',
-  attention: 'var(--wilsy-status-attention-text-inverse, #fcd34d)',
-  error: 'var(--wilsy-status-danger-text-inverse, #fca5a5)',
-  progress: 'var(--wilsy-status-progress-text-inverse, #93c5fd)',
-  info: 'var(--wilsy-status-neutral-text-inverse, #e2e8f0)',
-};
+const statusTextColor = { success: '#166534', attention: '#854d0e', error: '#991b1b', progress: '#1d4ed8', info: '#334155' };
 const statusLabel = {
   success: 'Recorded',
   attention: 'Action needed',
@@ -43,12 +37,13 @@ const statusLabel = {
 };
 
 function Field({ label, value, onChange, type = 'text', ...props }) {
-  return <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>
+  return <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 650, color: '#142b49', lineHeight: 1.35 }}>
     {label}<input {...props} type={type} value={value} onChange={(event) => onChange(event.target.value)} style={fieldStyle} />
   </label>;
 }
 
 export default function POSWorkspace() {
+  const [activeView, setActiveView] = useState('sale');
   const [locationId, setLocationId] = useState('');
   const [assignedLocations, setAssignedLocations] = useState([]);
   const [locationsLoading, setLocationsLoading] = useState(true);
@@ -178,31 +173,43 @@ export default function POSWorkspace() {
     return result;
   });
 
-  return <section style={{ display: 'grid', gap: 18, padding: 'clamp(16px, 2.5vw, 28px)', maxWidth: 1440, margin: '0 auto' }}>
-    <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', justifyContent: 'space-between', gap: 16 }}>
+  const posViews = [
+    { id: 'sale', label: 'Sale' },
+    { id: 'shift', label: 'Shift & cash-up' },
+    { id: 'lookup', label: 'Sale lookup' },
+    { id: 'evidence', label: 'Tender & cash evidence' },
+    { id: 'returns', label: 'Returns & refunds' },
+  ];
+
+  return <section data-pos-workspace="true" style={{ display: 'grid', gap: 12, padding: 'clamp(12px, 1.8vw, 20px)', maxWidth: 1320, margin: '0 auto', color: '#142b49', background: '#f5f7fc', minWidth: 0 }}>
+    <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '2px 0 8px' }}>
       <div>
-        <p style={{ margin: 0, fontSize: 12, letterSpacing: '0.12em', fontWeight: 750, opacity: .65 }}>BUSINESS OPERATIONS / POS</p>
-        <h1 style={{ margin: '6px 0', fontSize: 'clamp(24px, 3vw, 34px)' }}>Point of Sale</h1>
-        <p style={{ margin: 0, opacity: .72 }}>Sales, tender evidence, returns and refund intent — with Kennel EOS retaining financial execution.</p>
+        <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#475569', letterSpacing: '.04em' }}>HEADQUARTERS / POINT OF SALE</p>
+        <h1 style={{ margin: '3px 0', fontSize: 'clamp(22px, 2vw, 28px)', lineHeight: 1.2, color: '#102a4c' }}>Point of Sale</h1>
+        <p style={{ margin: 0, fontSize: 13, color: '#475569' }}>Cashier operations · Source-authorized by EOS</p>
       </div>
       <div style={{ width: 'min(100%, 320px)' }}>
-        <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>
+        <label style={{ display: 'grid', gap: 5, fontSize: 13, fontWeight: 650, color: '#142b49', minWidth: 'min(100%, 260px)' }}>
           Assigned location
           <select aria-label="Assigned location" value={locationId} onChange={(event) => setLocationId(event.target.value)} disabled={locationsLoading || assignedLocations.length === 0} style={fieldStyle}>
             <option value="">{locationsLoading ? 'Loading assigned locations…' : 'No active assigned locations'}</option>
             {assignedLocations.map((item) => <option key={item.location_id} value={item.location_id}>{item.location_id}</option>)}
           </select>
         </label>
-        <small style={{ display: 'block', marginTop: 5, opacity: .65 }}>Options come from the authenticated EOS assignment registry; this selector is not authority.</small>
+        <small style={{ display: 'block', marginTop: 4, color: '#475569', fontSize: 11 }}>Assigned by the authenticated EOS registry.</small>
       </div>
     </header>
 
-    <p role="status" aria-live="polite" data-semantic-status={notice.kind} style={{ margin: 0, fontSize: 13, lineHeight: 1.4, color: statusTextColor[notice.kind] || statusTextColor.info }}>
+    <nav aria-label="POS work areas" role="tablist" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: 5, border: '1px solid #d8e1f1', borderRadius: 10, background: '#eaf0f8' }}>
+      {posViews.map((view) => <button key={view.id} id={`pos-tab-${view.id}`} type="button" role="tab" aria-selected={activeView === view.id} aria-controls={`pos-panel-${view.id}`} onClick={() => setActiveView(view.id)} style={{ minHeight: 38, padding: '8px 13px', borderRadius: 7, border: activeView === view.id ? '1px solid #173b67' : '1px solid transparent', background: activeView === view.id ? '#173b67' : 'transparent', color: activeView === view.id ? '#fff' : '#173b67', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>{view.label}</button>)}
+    </nav>
+
+    <p role="status" aria-live="polite" data-semantic-status={notice.kind} style={{ margin: 0, padding: '9px 12px', borderRadius: 8, border: '1px solid #d8e1f1', background: '#fff', fontSize: 13, lineHeight: 1.4, color: statusTextColor[notice.kind] || statusTextColor.info }}>
       <strong>{statusLabel[notice.kind] || statusLabel.info}</strong>
       <span> — {notice.text}</span>
     </p>
 
-    <section style={panelStyle} aria-labelledby="cashier-shift-heading">
+    <section id="pos-panel-shift" role="tabpanel" aria-labelledby="pos-tab-shift" hidden={activeView !== 'shift'} style={panelStyle}>
       <h2 id="cashier-shift-heading" style={{ marginTop: 0 }}>Cashier shift &amp; cash-up</h2>
       <p style={{ marginTop: 0, opacity: .72 }}>One cashier, one assigned shop and one auditable drawer record. This is a physical cash count—not bank reconciliation or payment settlement.</p>
       {!activeShift ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
@@ -238,8 +245,8 @@ export default function POSWorkspace() {
       </div> : null}
     </section>
 
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 16 }}>
-      <section style={panelStyle}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 12 }}>
+      <section id="pos-panel-sale" role="tabpanel" aria-labelledby="pos-tab-sale" hidden={activeView !== 'sale'} style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Create a sale</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           <Field label="Sale reference" value={saleId} onChange={setSaleId} placeholder="e.g. SALE-10042" />
@@ -260,7 +267,7 @@ export default function POSWorkspace() {
         {inventoryPosition ? <p style={{ fontSize: 13, marginBottom: 0 }}>Current on hand: <strong>{inventoryPosition.on_hand} {inventoryPosition.unit || ''}</strong></p> : null}
       </section>
 
-      <section style={panelStyle}>
+      <section id="pos-panel-lookup" role="tabpanel" aria-labelledby="pos-tab-lookup" hidden={activeView !== 'lookup'} style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Retrieve a sale</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} placeholder="Enter an existing sale reference" />
         <button type="button" disabled={busy || !saleId.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => request('get', `${base}/sales/${encodeURIComponent(saleId.trim())}`), { responseKind: 'info', responseText: 'Sale and evidence source retrieved from EOS. Retrieval does not record or settle a sale.' })}>Load sale and evidence</button>
@@ -273,7 +280,9 @@ export default function POSWorkspace() {
         </div> : null}
       </section>
 
-      <section style={panelStyle}>
+      <section id="pos-panel-evidence" role="tabpanel" aria-labelledby="pos-tab-evidence" hidden={activeView !== 'evidence'} style={panelStyle}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 14 }}>
+        <section style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Record tender intent</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} />
         <label style={{ display: 'grid', gap: 6, fontSize: 13, fontWeight: 600 }}>Tender type<select value={tenderType} onChange={(e) => setTenderType(e.target.value)} style={fieldStyle}>{['CARD', 'BANK', 'WALLET', 'VOUCHER', 'STORE_CREDIT', 'CASH'].map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -297,7 +306,13 @@ export default function POSWorkspace() {
         {cashEvidenceId ? <small>Cash evidence reference: {cashEvidenceId}</small> : null}
       </section>
 
-      <section style={panelStyle}>
+      </section>
+        </div>
+      </section>
+
+      <section id="pos-panel-returns" role="tabpanel" aria-labelledby="pos-tab-returns" hidden={activeView !== 'returns'} style={panelStyle}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 14 }}>
+        <section style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Create a return intent</h2>
         <Field label="Sale reference" value={saleId} onChange={setSaleId} />
         <Field label="SKU" value={returnSku} onChange={setReturnSku} />
@@ -314,13 +329,15 @@ export default function POSWorkspace() {
         <button type="button" disabled={busy || !saleId.trim() || !isWholeNumberAtLeast(refundAmount, 1) || !refundBasis.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => { if (!isWholeNumberAtLeast(refundAmount, 1)) throw new Error('POS_REFUND_AMOUNT_MUST_BE_A_POSITIVE_SAFE_INTEGER'); const id = refundIntentId || newId('refund'); setRefundIntentId(id); return request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/refund-intents`, { amount_minor: Number(refundAmount), basis: refundBasis, refund_intent_id: id }, `refund:${id}`); })}>Record refund intent</button>
         <p style={{ fontSize: 12, opacity: .65 }}>This workspace records refund intent only. Refund authorization, payout and settlement are not available to the cashier.</p>
       </section>
+        </div>
+      </section>
     </div>
   </section>;
 }
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.9.10
+ * VERSION: v1.10.0-HQ-CASHIER-TASK-NAV
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
