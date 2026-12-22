@@ -49,7 +49,7 @@ from tools.eos.saas.entitlement.product_catalogue import (
 )
 
 
-VERSION: Final[str] = "v1.2.0-PROJECTS-COMMERCIAL-FEATURE"
+VERSION: Final[str] = "v1.3.0-POS-COMMERCIAL-FEATURE"
 SCHEMA: Final[str] = "WILSY-PRODUCT-COMMERCIAL-FEATURE/V1"
 LEGAL_OPERATIONS_COMMERCIAL_FEATURE_ID: Final[str] = "legal.core"
 CRM_COMMERCIAL_FEATURE_ID: Final[str] = "crm.core"
@@ -58,6 +58,7 @@ HR_COMMERCIAL_FEATURE_ID: Final[str] = "hr.core"
 OPERATIONS_COMMERCIAL_FEATURE_ID: Final[str] = "operations.core"
 INTELLIGENCE_COMMERCIAL_FEATURE_ID: Final[str] = "intelligence.core"
 PROJECTS_COMMERCIAL_FEATURE_ID: Final[str] = "projects.core"
+POS_COMMERCIAL_FEATURE_ID: Final[str] = "pos.core"
 
 
 class ProductCommercialFeatureMappingError(ValueError):
@@ -265,7 +266,7 @@ __all__ = [
 ]
 
 # ARTIFACT: product_commercial_feature.py
-# VERSION: v1.2.0-PROJECTS-COMMERCIAL-FEATURE
+# VERSION: v1.3.0-POS-COMMERCIAL-FEATURE
 # AUTHORITY BOUNDARY: static D22A product-to-commercial-feature metadata only; no subscription, entitlement, IAM, route or classification authority
 # TENANT POSTURE: global mapping facts only; no tenant identity is accepted, inferred or mutated
 # FAIL-CLOSED POSTURE: unknown/unmapped products, feature drift, duplicate identities, catalogue drift and fingerprint drift reject
