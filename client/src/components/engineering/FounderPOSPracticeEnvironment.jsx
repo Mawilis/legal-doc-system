@@ -174,7 +174,7 @@ export default function FounderPOSPracticeEnvironment() {
       {practice.status === 'READY' && <>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', padding: 9,
           borderRadius: 7, background: '#f3f7fc', fontSize: 12, color: '#344563' }}>
-          <label style={{display:'flex',alignItems:'center',gap:6}}>Practice role <select aria-label="Practice role" value={selectedRole} onChange={event=>{setSelectedRole(event.target.value);setSessionReady(false);}} style={{...button,minHeight:32}}><option value="tenant_owner">Business owner / manager</option><option value="pos_operator">POS operator / cashier</option></select></label>
+          <label style={{display:'flex',alignItems:'center',gap:6}}>Practice role <select aria-label="Practice role" value={selectedRole} onChange={event=>{setSelectedRole(event.target.value);setSessionReady(false);}} style={{...button,minHeight:32}}><option value="tenant_owner">Business owner</option><option value="pos_operator">POS operator / cashier</option></select></label>
           <span>Shop: <strong>{practice.location_id}</strong></span>
           <span>Tenant: <code>{practice.tenant_id}</code></span>
           <span>Source: <code>{practice.source_revision?.slice(0,12)}</code></span>
