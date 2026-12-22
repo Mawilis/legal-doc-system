@@ -59,6 +59,8 @@ export default function POSWorkspace() {
   const [quantity, setQuantity] = useState('1');
   const [sale, setSale] = useState(null);
   const [inventoryPosition, setInventoryPosition] = useState(null);
+  const [commercialSummary, setCommercialSummary] = useState(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
   const [tenderType, setTenderType] = useState('CARD');
   const [tenderAmount, setTenderAmount] = useState('');
   const [tenderEvidenceId, setTenderEvidenceId] = useState('');
@@ -180,8 +182,27 @@ export default function POSWorkspace() {
     return result;
   });
 
+  const loadCommercialSummary = useCallback(async () => {
+    if (!locationId) return;
+    setSummaryLoading(true);
+    try {
+      const result = await request('get', `/pos/locations/${encodeURIComponent(locationId)}/commercial-summary`);
+      if (result?.authority?.source !== 'PYTHON_EOS_POS_SALE_REGISTRY' || result?.authority?.financial_execution !== false) {
+        throw new Error('POS_COMMERCIAL_SUMMARY_UNVERIFIED');
+      }
+      setCommercialSummary(result);
+    } catch (error) {
+      setCommercialSummary({ error: String(error?.response?.data?.detail || error?.message || 'POS_COMMERCIAL_SUMMARY_UNAVAILABLE') });
+    } finally { setSummaryLoading(false); }
+  }, [locationId, request]);
+
+  useEffect(() => {
+    if (activeView === 'overview' && locationId) void loadCommercialSummary();
+  }, [activeView, locationId, loadCommercialSummary]);
+
   const posViews = [
-    { id: 'sale', label: 'Sale' },
+    { id: 'overview', label: 'Business overview' },
+    { id: 'sale', label: 'Checkout' },
     { id: 'shift', label: 'Shift & cash-up' },
     { id: 'lookup', label: 'Sale lookup' },
     { id: 'evidence', label: 'Tender & cash evidence' },
@@ -244,6 +265,26 @@ export default function POSWorkspace() {
       <strong>{statusLabel[notice.kind] || statusLabel.info}</strong>
       <span> — {notice.text}</span>
     </p>
+
+    <section id="pos-panel-overview" role="tabpanel" aria-labelledby="pos-tab-overview" hidden={activeView !== 'overview'} style={panelStyle}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+        <div><h2 style={{marginTop:0,marginBottom:4}}>Business activity</h2><p style={{margin:0,fontSize:13}}>Commercial sales recorded for this assigned location. These are sale-state counts, not revenue, collections or settlement.</p></div>
+        <button type="button" disabled={summaryLoading || !locationId} style={buttonStyle} onClick={loadCommercialSummary}>{summaryLoading?'Refreshing…':'Refresh overview'}</button>
+      </div>
+      {commercialSummary?.error ? <p role="status" data-semantic-status="error" style={{color:statusTextColor.error}}>{commercialSummary.error}</p>
+        : commercialSummary?.counts ? <>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,150px),1fr))',gap:10,marginTop:14}}>
+            {[
+              ['Total sales records',commercialSummary.counts.total],
+              ['Completed commercial',commercialSummary.counts.COMPLETED_COMMERCIAL],
+              ['Open',commercialSummary.counts.OPEN],
+              ['Draft',commercialSummary.counts.DRAFT],
+              ['Voided',commercialSummary.counts.VOIDED],
+            ].map(([label,value])=><div key={label} style={{padding:14,border:'1px solid #d8e1f1',borderRadius:9,background:'#f8fafc'}}><div style={{fontSize:12,color:'#475569'}}>{label}</div><div style={{fontSize:26,fontWeight:800,color:'#142b49',marginTop:4}}>{Number.isSafeInteger(value)?value:'—'}</div></div>)}
+          </div>
+          <p style={{fontSize:12,color:'#475569',marginBottom:0}}>Source: authenticated Python EOS POS sale registry · Read-only snapshot · Financial execution and settlement are not asserted.</p>
+        </> : <p role="status" style={{fontSize:13,color:'#475569'}}>{summaryLoading?'Loading source-backed business activity…':'Select an assigned location to load business activity.'}</p>}
+    </section>
 
     <section id="pos-panel-shift" role="tabpanel" aria-labelledby="pos-tab-shift" hidden={activeView !== 'shift'} style={panelStyle}>
       <h2 id="cashier-shift-heading" style={{ marginTop: 0 }}>Cashier shift &amp; cash-up</h2>
