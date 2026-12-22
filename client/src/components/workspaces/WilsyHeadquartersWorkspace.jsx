@@ -926,7 +926,7 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
   const employerReference = verifiedEmployer ? workTenantId : null;
 
   const workScope = currentUnifiedMyWorkScope(auth, workTenantId);
-  const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && operatingCapacity === 'tenant_owner');
+  const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && ['tenant_owner', 'owner'].includes(String(operatingCapacity || '').trim().toLowerCase()));
   const engineeringViews = [
     ['work','Assigned work'], ['delivery','Projects, Git & incidents'],
     ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['pos','POS operations'],['competition','Market & competitor comparison']] : []),
