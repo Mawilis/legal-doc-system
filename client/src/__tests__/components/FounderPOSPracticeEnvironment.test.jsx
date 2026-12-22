@@ -39,12 +39,14 @@ describe('Founder POS practice company', () => {
   });
 
   it('opens the isolated POS workspace as the selected business-owner identity', async () => {
-    api.get
-      .mockResolvedValueOnce({ data: ready })
-      .mockResolvedValueOnce({ data: {
+    api.get.mockImplementation((url) => {
+      if (url === ROOT) return Promise.resolve({ data: ready });
+      if (url === ROOT + '/session/tenant_owner') return Promise.resolve({ data: {
         role: 'tenant_owner', origin: ready.origin, tenant_id: ready.tenant_id,
         token: 'synthetic-pos-access-token-' + 'x'.repeat(64), production_certified: false,
       } });
+      return Promise.resolve({ data: { catalog: [], job: { status: 'IDLE', results: [], production_certified: false }, production_certified: false } });
+    });
     render(<FounderPOSPracticeEnvironment />);
     const frame = await screen.findByTitle('Disposable POS practice company · business owner workspace');
     await waitFor(() => expect(frame.getAttribute('src')).toBe(ready.origin + '/__wilsy_pos_practice'));
