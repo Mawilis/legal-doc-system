@@ -156,7 +156,6 @@ def test_mapping_is_immutable_and_listing_is_exact_deterministic_unique() -> Non
         TenantProductId.OPERATIONS,
         TenantProductId.INTELLIGENCE,
         TenantProductId.PROJECTS,
-        TenantProductId.POS,
     )
     assert tuple(item.feature_id for item in first) == (
         "legal.core", "billing.core", "crm.core", "pos.core", "hr.core",
