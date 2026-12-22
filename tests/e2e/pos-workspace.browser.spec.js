@@ -273,7 +273,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
       expect.objectContaining({ evidence_id: refundEvidence.evidence_id, evidence_type: 'REFUND_INTENT', recorded_by_principal_id: actor.principal_id }),
     ]));
     await expect(page.getByText('Commercial evidence (3)', { exact: true })).toBeVisible();
-    await expect(page.getByText(/Command persisted by EOS/)).toBeVisible();
+    await expect(page.getByText('Sale and evidence source retrieved from EOS. Retrieval does not record or settle a sale.', { exact: true })).toBeVisible();
 
     await page.screenshot({
       path: testInfo.outputPath('pos-authenticated-synthetic-cashier.png'),
