@@ -3,7 +3,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS positive tenant-product entitlement composition authority.
 
 TITLE: Tenant Product Entitlement Composer
-VERSION: v1.5.0-FOUNDER-HR-INTERNAL-ENTITLEMENT
+VERSION: v1.6.0-FOUNDER-POS-INTERNAL-ENTITLEMENT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Derive and persist one tenant-product entitlement lineage from an
          exact canonical subscription feature mapping; preserve the exact
@@ -14,6 +14,7 @@ COLLABORATION / OWNERSHIP: SubscriptionRegistry owns subscription truth; D22A
                             owns mapping metadata; D22B1 owns lifecycle; D22B2
                             owns persistence. This composer correlates them only.
 CERTIFICATION / UPDATE DATE: 2026-10-09
+CHANGELOG: v1.6.0-FOUNDER-POS-INTERNAL-ENTITLEMENT extends the exact perpetual-Founder internal-use policy to POS. Ordinary tenants still require pos.core, and IAM remains independently required.
 CHANGELOG: v1.5.0-FOUNDER-HR-INTERNAL-ENTITLEMENT extends the existing exact perpetual-Founder internal-use policy to the HR product. Ordinary tenants still require hr.core, and IAM remains independently required.
            v1.4.0-PROJECTS-INTERNAL-USE-ENTITLEMENT allows audited Projects entitlement composition only when the shared policy identifies the exact canonical Founder subscription; ordinary tenants still require projects.core.
            v1.1.0-D22B3-SUBSCRIPTION-TERM-ENFORCEMENT applies the shared
