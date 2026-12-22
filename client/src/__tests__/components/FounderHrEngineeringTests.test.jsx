@@ -113,6 +113,8 @@ describe('Founder HQ HR practice company',()=>{
       decision:'APPROVE',expected_candidate_revision:3,expected_custody_fingerprint:'f'.repeat(128),
       reason:'Authorized isolated practice recovery.',
     })));
+    const recoveryDisclosure=screen.getByTestId('applicant-custody-recovery');
+    fireEvent.click(within(recoveryDisclosure).getByText('Applicant custody recovery · open only when needed'));
     const receipt=await screen.findByText(/New encrypted synthetic profile and candidate rebind verified/);
     expect(receipt).toBeVisible();
     expect(receipt).toHaveAttribute('data-recovery-tone','success');
