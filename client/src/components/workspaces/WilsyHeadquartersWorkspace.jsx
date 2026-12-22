@@ -929,12 +929,12 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
   const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && ['tenant_owner', 'owner'].includes(String(operatingCapacity || '').trim().toLowerCase()));
   const engineeringViews = [
     ['work','Assigned work'], ['delivery','Projects, Git & incidents'],
-    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['pos-tests','POS source tests'],['competition','Market & competitor comparison']] : []),
+    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['competition','Market & competitor comparison']] : []),
     ['release','Release & recovery'],
     ...(platformOwnerWorkspace ? [['modules','Module catalogue']] : []),
   ];
   const requestedEngineeringView = new URLSearchParams(location.search).get('engineeringView');
-  const engineeringView = engineeringViews.some(([key])=>key===requestedEngineeringView) ? requestedEngineeringView : 'work';
+  const engineeringView = requestedEngineeringView === 'pos-tests' ? 'practice' : engineeringViews.some(([key])=>key===requestedEngineeringView) ? requestedEngineeringView : 'work';
   const openEngineeringView = (view) => {
     if (!engineeringViews.some(([key])=>key===view)) return;
     const params = new URLSearchParams(location.search);
@@ -2186,16 +2186,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
                   {engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment key={'pos-practice:'+workScope} />}
                   {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
-                </div>}
-                {platformOwnerWorkspace && <div id="engineering-area-pos-tests" hidden={engineeringView!=='pos-tests'} style={{display:'grid',gap:8,minWidth:0}}>
-                  {engineeringMounted('pos-tests') && <section aria-label="Engineering POS source verification" style={{display:'grid',gap:8,marginTop:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
-                    <header style={{display:'grid',gap:3}}>
-                      <h2 style={{fontSize:16,fontWeight:800,margin:0,color:'#142b49'}}>POS · daily source tests</h2>
-                      <p style={{fontSize:12,margin:0,color:'#475569'}}>Separate POS source verification. Live cashier practice is available under Practice environments as its own disposable POS company; this panel remains source checks only.</p>
-                    </header>
-                    <FounderPOSEngineeringVerification key={'pos-source-verification:'+workScope} />
-                    <p role="note" style={{fontSize:12,lineHeight:1.45,margin:0,padding:'7px 9px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>This panel runs source tests only. Open Practice environments for the separate authenticated POS practice company and cashier workspace.</p>
-                  </section>}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-competition" hidden={engineeringView!=='competition'} style={{display:'grid',gap:10}}>
                   <section aria-label="South African POS competitive intelligence" style={{display:'grid',gap:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
