@@ -129,7 +129,9 @@ describe('Founder HQ HR practice company',()=>{
       original:{...recoveryProposal.data.original,database_name:'unrelated-database'}}});
     render(<FounderHrEngineeringTests/>);
     expect(await screen.findByTestId('applicant-recovery-error')).toHaveTextContent('ENGINEERING_RECOVERY_SOURCE_UNVERIFIED');
-    expect(screen.getByTestId('applicant-custody-recovery')).toBeVisible();
+    const recoveryDisclosure=screen.getByTestId('applicant-custody-recovery');
+    expect(recoveryDisclosure).toBeInTheDocument();
+    expect(within(recoveryDisclosure).getByText('Applicant custody recovery · open only when needed')).toBeVisible();
     expect(screen.queryByTestId('approve-applicant-custody-recovery')).toBeNull();
     expect(screen.getByTestId('refresh-applicant-recovery')).toBeEnabled();
   });
