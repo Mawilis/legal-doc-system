@@ -21,6 +21,13 @@ on:
   pull_request:
     paths:
       - "tools/eos/saas/domain/pos_*.py"
+      - "tools/eos/saas/entitlement/product_catalogue.py"
+      - "tools/eos/saas/entitlement/product_commercial_feature.py"
+      - "tools/eos/saas/entitlement/tenant_product_entitlement_composer.py"
+      - "tools/eos/saas/entitlement/tenant_product_entitlement_issuance_orchestrator.py"
+      - "tools/eos/saas/billing/reconcile_wilsy_founder_pos_entitlement.py"
+      - "tests/unit/test_product_commercial_feature.py"
+      - "tests/unit/test_tenant_product_entitlement_composer.py"
       - "tools/eos/saas/billing/pos_*.py"
       - "tools/eos/saas/billing/pos_workspace_service.py"
       - "tools/eos/api/pos_workspace_router.py"
@@ -100,6 +107,11 @@ jobs:
       - name: Compile POS authorities
         run: |
           python -m py_compile \
+            tools/eos/saas/entitlement/product_catalogue.py \
+            tools/eos/saas/entitlement/product_commercial_feature.py \
+            tools/eos/saas/entitlement/tenant_product_entitlement_composer.py \
+            tools/eos/saas/entitlement/tenant_product_entitlement_issuance_orchestrator.py \
+            tools/eos/saas/billing/reconcile_wilsy_founder_pos_entitlement.py \
             tools/eos/saas/domain/pos_commercial.py \
             tools/eos/saas/domain/pos_retail_catalogue.py \
             tools/eos/saas/domain/pos_inventory_movement.py \
@@ -145,6 +157,8 @@ jobs:
       - name: Run POS unit and real replica-set certification
         run: |
           python -m pytest -q \
+            tests/unit/test_product_commercial_feature.py \
+            tests/unit/test_tenant_product_entitlement_composer.py \
             tests/unit/test_pos_commercial.py \
             tests/unit/test_pos_retail_catalogue_domain.py \
             tests/unit/test_pos_retail_tax_domain.py \
