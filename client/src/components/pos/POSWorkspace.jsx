@@ -28,11 +28,11 @@ const money = (minor, currency = 'ZAR') => {
   return formatter.format(Number(minor || 0) / (10 ** fractionDigits));
 };
 const statusTextColor = {
-  success: 'var(--wilsy-status-success-text-inverse, #86efac)',
-  attention: 'var(--wilsy-status-attention-text-inverse, #fcd34d)',
-  error: 'var(--wilsy-status-danger-text-inverse, #fca5a5)',
-  progress: 'var(--wilsy-status-progress-text-inverse, #93c5fd)',
-  info: 'var(--wilsy-status-neutral-text-inverse, #e2e8f0)',
+  success: 'var(--wilsy-status-success-text, #166534)',
+  attention: 'var(--wilsy-status-attention-text, #854d0e)',
+  error: 'var(--wilsy-status-danger-text, #991b1b)',
+  progress: 'var(--wilsy-status-progress-text, #1d4ed8)',
+  info: 'var(--wilsy-status-neutral-text, #334155)',
 };
 const statusLabel = {
   success: 'Recorded',
@@ -190,6 +190,17 @@ export default function POSWorkspace() {
   return <section data-pos-workspace="true" style={{ display: 'grid', gap: 12, padding: 'clamp(12px, 1.8vw, 20px)', maxWidth: 1320, margin: '0 auto', color: '#142b49', background: '#f5f7fc', minWidth: 0 }}>
     <style>{`
       [data-pos-workspace="true"] { color:#142b49 !important; }
+      [data-pos-workspace="true"] ::selection { background:#173b67 !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; text-shadow:none !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="success"] { color:var(--wilsy-status-success-text, #166534) !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="attention"] { color:var(--wilsy-status-attention-text, #854d0e) !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="error"] { color:var(--wilsy-status-danger-text, #991b1b) !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="progress"] { color:var(--wilsy-status-progress-text, #1d4ed8) !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="info"] { color:var(--wilsy-status-neutral-text, #334155) !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="dark"][data-semantic-status="success"] { color:var(--wilsy-status-success-text-inverse, #86efac) !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="dark"][data-semantic-status="attention"] { color:var(--wilsy-status-attention-text-inverse, #fcd34d) !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="dark"][data-semantic-status="error"] { color:var(--wilsy-status-danger-text-inverse, #fca5a5) !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="dark"][data-semantic-status="progress"] { color:var(--wilsy-status-progress-text-inverse, #93c5fd) !important; }
+      [data-pos-workspace="true"] [role="status"][data-pos-status-surface="dark"][data-semantic-status="info"] { color:var(--wilsy-status-neutral-text-inverse, #e2e8f0) !important; }
       [data-pos-workspace="true"] :is(h1,h2,h3,label,strong,small,p,span,li) { text-transform:none !important; letter-spacing:normal !important; text-shadow:none !important; }
       [data-pos-workspace="true"] label { color:#142b49 !important; -webkit-text-fill-color:#142b49 !important; font-size:13px !important; font-weight:650 !important; opacity:1 !important; }
       [data-pos-workspace="true"] h2 { color:#142b49 !important; -webkit-text-fill-color:#142b49 !important; font-size:17px !important; font-weight:700 !important; }
@@ -221,7 +232,7 @@ export default function POSWorkspace() {
       {posViews.map((view) => <button key={view.id} id={`pos-tab-${view.id}`} type="button" role="tab" aria-selected={activeView === view.id} aria-controls={`pos-panel-${view.id}`} onClick={() => setActiveView(view.id)} style={{ minHeight: 38, padding: '8px 13px', borderRadius: 7, border: activeView === view.id ? '1px solid #173b67' : '1px solid transparent', background: activeView === view.id ? '#173b67' : 'transparent', color: activeView === view.id ? '#fff' : '#173b67', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>{view.label}</button>)}
     </nav>
 
-    <p role="status" aria-live="polite" data-semantic-status={notice.kind} style={{ margin: 0, padding: '9px 12px', borderRadius: 8, border: '1px solid #d8e1f1', background: '#fff', fontSize: 13, lineHeight: 1.4, color: statusTextColor[notice.kind] || statusTextColor.info }}>
+    <p role="status" aria-live="polite" data-semantic-status={notice.kind} data-pos-status-surface="light" style={{ margin: 0, padding: '9px 12px', borderRadius: 8, border: '1px solid #d8e1f1', background: '#fff', fontSize: 13, lineHeight: 1.4, color: statusTextColor[notice.kind] || statusTextColor.info }}>
       <strong>{statusLabel[notice.kind] || statusLabel.info}</strong>
       <span> — {notice.text}</span>
     </p>
