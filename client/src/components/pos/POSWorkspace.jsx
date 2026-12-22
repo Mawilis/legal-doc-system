@@ -14,7 +14,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns payment execution and settlement.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useState } from 'react';
+import AuthContext from '../../contexts/authContext.jsx';
 import api from '../../services/api.js';
 
 const fieldStyle = { width: '100%', minWidth: 0, padding: '0.65rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', color: '#142b49', fontSize: 14, lineHeight: 1.35 };
@@ -49,7 +50,16 @@ function Field({ label, value, onChange, type = 'text', ...props }) {
 }
 
 export default function POSWorkspace() {
-  const [activeView, setActiveView] = useState('sale');
+  const auth = useContext(AuthContext);
+  const userRole = auth?.userRole || auth?.user?.role || null;
+  const roleHeading = userRole === 'tenant_owner' || userRole === 'owner'
+    ? 'Business owner operations · Source-authorized by EOS'
+    : userRole === 'tenant_pos_operator' || userRole === 'pos_operator'
+      ? 'Cashier operations · Source-authorized by EOS'
+      : userRole === 'tenant_pos_procurement_operator'
+        ? 'Procurement operations · Source-authorized by EOS'
+        : 'Business operations · Source-authorized by EOS';
+  const [activeView, setActiveView] = useState(() => ['tenant_owner', 'owner'].includes(userRole) ? 'overview' : 'sale');
   const [locationId, setLocationId] = useState('');
   const [assignedLocations, setAssignedLocations] = useState([]);
   const [locationsLoading, setLocationsLoading] = useState(true);
@@ -244,7 +254,7 @@ export default function POSWorkspace() {
       <div>
         <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#475569', letterSpacing: '.04em' }}>HEADQUARTERS / POINT OF SALE</p>
         <h1 style={{ margin: '3px 0', fontSize: 'clamp(22px, 2vw, 28px)', lineHeight: 1.2, color: '#102a4c' }}>Point of Sale</h1>
-        <p style={{ margin: 0, fontSize: 13, color: '#475569' }}>Cashier operations · Source-authorized by EOS</p>
+        <p style={{ margin: 0, fontSize: 13, color: '#475569' }}>{roleHeading}</p>
       </div>
       <div style={{ width: 'min(100%, 320px)' }}>
         <label style={{ display: 'grid', gap: 5, fontSize: 13, fontWeight: 650, color: '#142b49', minWidth: 'min(100%, 260px)' }}>
