@@ -27,7 +27,13 @@ const money = (minor, currency = 'ZAR') => {
   const fractionDigits = formatter.resolvedOptions().maximumFractionDigits;
   return formatter.format(Number(minor || 0) / (10 ** fractionDigits));
 };
-const statusTextColor = { success: '#166534', attention: '#854d0e', error: '#991b1b', progress: '#1d4ed8', info: '#334155' };
+const statusTextColor = {
+  success: 'var(--wilsy-status-success-text-inverse, #86efac)',
+  attention: 'var(--wilsy-status-attention-text-inverse, #fcd34d)',
+  error: 'var(--wilsy-status-danger-text-inverse, #fca5a5)',
+  progress: 'var(--wilsy-status-progress-text-inverse, #93c5fd)',
+  info: 'var(--wilsy-status-neutral-text-inverse, #e2e8f0)',
+};
 const statusLabel = {
   success: 'Recorded',
   attention: 'Action needed',
