@@ -2191,7 +2191,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       <p style={{fontSize:12,margin:0,color:'#475569'}}>The POS source suite is available here alongside the HR practice environment. It runs only the fixed POS service and router checks; it does not create sales, move stock or execute payments.</p>
                     </header>
                     <FounderPOSEngineeringVerification key={'pos-practice-verification:'+workScope} />
-                    <p role="note" style={{fontSize:12,lineHeight:1.45,margin:0,padding:'7px 9px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>Source checks are not a disposable POS practice company or authenticated cashier browser certification. Those POS-specific practice and role-journey capabilities remain separate work.</p>
+                    <p role="note" style={{fontSize:12,lineHeight:1.45,margin:0,padding:'7px 9px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>POS source checks are not a disposable POS practice company or authenticated cashier browser certification. They verify only the fixed POS source suite; POS-specific practice-company and cashier role-journey capabilities remain separate work.</p>
                   </section>}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-pos" hidden={engineeringView!=='pos'} style={{display:'grid',gap:8,minWidth:0}}>
