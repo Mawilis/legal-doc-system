@@ -34,11 +34,17 @@ describe('authenticated POS daily-use workspace', () => {
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
     expect(screen.getByRole('heading', { name: 'Point of Sale' })).toBeTruthy();
-    for (const heading of ['Create a sale', 'Record tender intent', 'Record cash received', 'Create a return intent', 'Create a refund intent']) {
-      expect(screen.getByRole('heading', { name: heading })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Create a sale' })).toBeTruthy();
+    for (const [tab, headings] of [
+      ['Tender & cash evidence', ['Record tender intent', 'Record cash received']],
+      ['Returns & refunds', ['Create a return intent', 'Create a refund intent']],
+    ]) {
+      fireEvent.click(screen.getByRole('tab', { name: tab }));
+      for (const heading of headings) {
+        expect(screen.getByRole('heading', { name: heading })).toBeTruthy();
+      }
     }
-    expect(screen.getByText(/Kennel EOS retaining financial execution/i)).toBeTruthy();
-    expect(screen.getByText(/Options come from the authenticated EOS assignment registry/i)).toBeTruthy();
+    expect(screen.getByText(/Assigned by the authenticated EOS registry/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Authorize and send to Kennel EOS/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Authorize and send refund to Kennel EOS/i })).toBeNull();
     expect(screen.getByText(/Payment authorization and execution require a separate Kennel EOS-authorized workflow/i)).toBeTruthy();
@@ -97,7 +103,9 @@ describe('authenticated POS daily-use workspace', () => {
   it('keeps commands unavailable while assigned-location admission is unresolved', () => {
     api.get.mockReturnValue(new Promise(() => {}));
     render(<POSWorkspace />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Shift & cash-up' }));
     expect(screen.getByRole('button', { name: 'Open cashier shift' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('tab', { name: 'Sale' }));
     expect(screen.getByRole('button', { name: 'Create and record sale' })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -178,6 +186,7 @@ describe('cashier shift and cash-up workspace', () => {
   it('opens a shift with opening float and presents the expected drawer balance', async () => {
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Shift & cash-up' }));
     fireEvent.change(screen.getByLabelText('Opening float (minor units)'), { target: { value: '50000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Open cashier shift' }));
     expect(await screen.findByText(/Active shift: shift-open-01/)).toBeTruthy();
@@ -199,6 +208,7 @@ describe('cashier shift and cash-up workspace', () => {
     } });
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Shift & cash-up' }));
     fireEvent.change(screen.getByLabelText('Opening float (minor units)'), { target: { value: '500' } });
     fireEvent.click(screen.getByRole('button', { name: 'Open cashier shift' }));
     expect(await screen.findByText(/Active shift: shift-open-01/)).toBeTruthy();
@@ -214,6 +224,7 @@ describe('cashier shift and cash-up workspace', () => {
     } });
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Shift & cash-up' }));
     fireEvent.change(screen.getByLabelText('Opening float (minor units)'), { target: { value: '500' } });
     fireEvent.click(screen.getByRole('button', { name: 'Open cashier shift' }));
     expect(await screen.findByText(/Active shift: shift-open-01/)).toBeTruthy();
@@ -225,6 +236,7 @@ describe('cashier shift and cash-up workspace', () => {
   it('retrieves a closed shift as read-only closeout with counted cash and variance', async () => {
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Shift & cash-up' }));
     fireEvent.change(screen.getByLabelText('Retrieve shift by reference'), { target: { value: 'shift-closed-01' } });
     fireEvent.click(screen.getByRole('button', { name: 'Retrieve shift & closeout' }));
     expect(await screen.findByText('Closed shift — read-only closeout')).toBeTruthy();
@@ -236,6 +248,7 @@ describe('cashier shift and cash-up workspace', () => {
   it('labels cash-up as drawer reconciliation and explicitly excludes bank settlement', async () => {
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Shift & cash-up' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open cashier shift' }));
     expect(await screen.findByText(/Active shift: shift-open-01/)).toBeTruthy();
     expect(screen.getByText(/physical cash count—not bank reconciliation or payment settlement/i)).toBeTruthy();
