@@ -53,7 +53,8 @@ export default function POSWorkspace() {
   const [locationId, setLocationId] = useState('');
   const [assignedLocations, setAssignedLocations] = useState([]);
   const [locationsLoading, setLocationsLoading] = useState(true);
-  const [saleId, setSaleId] = useState('');
+  const [saleId, setSaleId] = useState(() => newId('sale'));
+  const [cartLines, setCartLines] = useState([]);
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [sale, setSale] = useState(null);
@@ -191,8 +192,12 @@ export default function POSWorkspace() {
     <style>{`
       [data-pos-workspace="true"] { color:#142b49 !important; }
       [data-pos-workspace="true"] header h1 { color:#102a4c !important; -webkit-text-fill-color:#102a4c !important; opacity:1 !important; text-shadow:none !important; }
-      [data-pos-workspace="true"] .pos-sale-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0; margin-top:12px; }
-      [data-pos-workspace="true"] .pos-sale-actions button { min-height:40px; margin:0 !important; }
+      [data-pos-workspace="true"] .pos-sale-actions { display:inline-flex; flex-wrap:nowrap; align-items:stretch; gap:0; margin-top:12px; border:1px solid #173b67; border-radius:8px; overflow:hidden; }
+      [data-pos-workspace="true"] .pos-sale-actions button { min-height:42px; margin:0 !important; border-radius:0 !important; box-shadow:none !important; }
+      [data-pos-workspace="true"] .pos-sale-actions button + button { border-left:1px solid rgba(255,255,255,.45) !important; }
+      [data-pos-workspace="true"] .pos-cart-lines { width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; }
+      [data-pos-workspace="true"] .pos-cart-lines th,[data-pos-workspace="true"] .pos-cart-lines td { padding:9px 10px; border-bottom:1px solid #e2e8f0; text-align:left; }
+      [data-pos-workspace="true"] .pos-cart-lines th { color:#334155; background:#f8fafc; }
       [data-pos-workspace="true"] ::selection { background:#173b67 !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; text-shadow:none !important; }
       [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="success"] { color:var(--wilsy-status-success-text, #166534) !important; }
       [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="attention"] { color:var(--wilsy-status-attention-text, #854d0e) !important; }
@@ -279,23 +284,40 @@ export default function POSWorkspace() {
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 12 }}>
       <section id="pos-panel-sale" role="tabpanel" aria-labelledby="pos-tab-sale" hidden={activeView !== 'sale'} style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Create a sale</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-          <Field label="Sale reference" value={saleId} onChange={setSaleId} placeholder="e.g. SALE-10042" />
-          <Field label="Product ID or barcode" value={productId} onChange={setProductId} placeholder="Scan GS1 barcode or enter product ID" />
+        <div style={{ display:'flex', flexWrap:'wrap', alignItems:'center', justifyContent:'space-between', gap:8, padding:'10px 12px', border:'1px solid #d8e1f1', borderRadius:8, background:'#f8fafc' }}>
+          <div><strong style={{fontSize:12,color:'#334155'}}>Sale reference · generated automatically</strong><div style={{fontSize:13,fontWeight:750,color:'#142b49',fontFamily:'ui-monospace, SFMono-Regular, Menlo, monospace'}}>{saleId}</div></div>
+          <span style={{fontSize:11,color:'#475569'}}>No manual reference entry required</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginTop:10 }}>
+          <Field label="Product ID or barcode" value={productId} onChange={setProductId} placeholder="Scan GS1 barcode or search product ID" />
           <Field label="Quantity" type="number" min="1" step="1" value={quantity} onChange={setQuantity} />
         </div>
+        <button type="button" disabled={busy || !productId.trim() || !isWholeNumberAtLeast(quantity, 1)} style={{ ...buttonStyle, marginTop:10 }} onClick={() => {
+          if (!isWholeNumberAtLeast(quantity, 1)) return;
+          const reference = productId.trim();
+          const amount = Number(quantity);
+          setCartLines((current) => {
+            const existing = current.find((line) => line.product_reference === reference);
+            return existing
+              ? current.map((line) => line.product_reference === reference ? { ...line, quantity: line.quantity + amount } : line)
+              : [...current, { product_reference: reference, quantity: amount }];
+          });
+          setProductId(''); setQuantity('1');
+        }}>Add item to sale</button>
+        <div style={{marginTop:12,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><strong style={{fontSize:14}}>Sale basket</strong><span style={{fontSize:12,color:'#475569'}}>{cartLines.length} product line{cartLines.length===1?'':'s'}</span></div>
+        {cartLines.length ? <table className="pos-cart-lines"><thead><tr><th>Product / barcode</th><th>Quantity</th><th>Action</th></tr></thead><tbody>{cartLines.map((line) => <tr key={line.product_reference}><td>{line.product_reference}</td><td>{line.quantity}</td><td><button type="button" disabled={busy} onClick={() => setCartLines((current) => current.filter((item) => item.product_reference !== line.product_reference))} style={{...buttonStyle,padding:'5px 9px',fontSize:12}}>Remove</button></td></tr>)}</tbody></table> : <p style={{fontSize:13,color:'#64748b',margin:'8px 0'}}>Scan or enter products, then add them to the basket. Prices and tax are resolved by EOS.</p>}
         <p style={{ fontSize: 13, color: 'var(--muted, #64748b)' }}>
           Product description, SKU, selling price, tax and currency are resolved from the tenant catalogue and the assigned shop profile. The browser cannot set or override a sale price.
         </p>
         <div className="pos-sale-actions">
-          <button type="button" disabled={busy || !productId.trim() || !isWholeNumberAtLeast(quantity, 1)} style={buttonStyle} onClick={() => run(async () => {
-            if (!isWholeNumberAtLeast(quantity, 1)) throw new Error('POS_SALE_QUANTITY_MUST_BE_A_POSITIVE_SAFE_INTEGER');
+          <button type="button" disabled={busy || cartLines.length===0} style={buttonStyle} onClick={() => run(async () => {
+            if (!cartLines.length) throw new Error('POS_SALE_BASKET_EMPTY');
             const id = saleId.trim() || newId('sale');
-            setSaleId(id);
-            const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: [{ product_reference: productId.trim(), quantity: Number(quantity) }] }, `sale:${id}`);
+            const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: cartLines }, `sale:${id}`);
+            setSaleId(id); setCartLines([]);
             return { sale: created, commercial_evidence: [] };
-          })}>Create and record sale</button>
-          <button type="button" disabled={busy || !productId.trim()} style={buttonStyle} onClick={loadInventory}>Refresh stock on hand</button>
+          })}>Complete sale</button>
+          <button type="button" disabled={busy || !productId.trim()} style={buttonStyle} onClick={loadInventory}>Check stock</button>
         </div>
         {inventoryPosition ? <p style={{ fontSize: 13, marginBottom: 0 }}>Current on hand: <strong>{inventoryPosition.on_hand} {inventoryPosition.unit || ''}</strong></p> : null}
       </section>
