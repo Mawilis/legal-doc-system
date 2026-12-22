@@ -277,7 +277,6 @@ import {
 import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
-import FounderPOSEngineeringVerification from '../engineering/FounderPOSEngineeringVerification.jsx';
 import FounderPOSPracticeEnvironment from '../engineering/FounderPOSPracticeEnvironment.jsx';
  import TenantEngineeringWork from '../engineering/TenantEngineeringWork.jsx';
 import EngineeringDepartmentSettings from '../engineering/EngineeringDepartmentSettings.jsx';
