@@ -27,7 +27,8 @@ command -v node >/dev/null || { echo "ENGINEERING_DENIED: Node missing" >&2; exi
    -x "$repo/node_modules/.bin/playwright" ]] ||
   { echo "ENGINEERING_DENIED: POS browser verification dependencies missing" >&2; exit 2; }
 descriptor="${WILSY_ENGINEERING_POS_PRACTICE_STATE_FILE}"
-[[ "$descriptor" == /tmp/wilsy-pos-practice-*.json ]] ||
+tmp_root="${TMPDIR:-/tmp}"
+[[ "$descriptor" == "$tmp_root"/wilsy-pos-practice-*.json ]] ||
   { echo "ENGINEERING_DENIED: POS practice descriptor path denied" >&2; exit 2; }
 project="wilsy-pos-practice-$("$python" -c 'import secrets; print(secrets.token_hex(5))')"
 database="wilsy_l8_8m_r3_pos_$( "$python" -c 'import secrets; print(secrets.token_hex(10))' )"
