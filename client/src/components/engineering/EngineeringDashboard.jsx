@@ -6,7 +6,6 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/EngineeringDashboard.jsx
  * COLLABORATION / OWNERSHIP: FounderDashboard lazy route, engineeringService and canonical Headquarters release desk.
  * CERTIFICATION / UPDATE DATE: 2026-12-15
- * CHANGELOG: 1.5.0-ENGINEERING-POS-OPERATIONS mounts the authenticated POS workspace and evidence-based competitor review as first-class Engineering tabs; no EOS authority or financial boundary changes.
  * CHANGELOG: 1.4.0-SOURCE-OBSERVATION-ONLY removes fabricated release metrics; source observations are required.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Tenant context remains source-scoped; no credentials or provider secrets are rendered.
@@ -36,7 +35,6 @@ import { useTelemetryFeed } from '../../hooks/useTelemetryFeed';
 import { exportCSV } from '../../utils/exportHelpers';
 import * as engineeringService from '../../services/engineeringService';
 import styles from '../sovereign/FounderDashboard.module.css';
-const POSWorkspace = React.lazy(() => import('../pos/POSWorkspace'));
 
 const TAB_TO_MODAL_MAP = Object.freeze({
   pipelines: 'pipeline',
@@ -512,36 +510,6 @@ const renderContent = () => {
             </td>
           </tr>
         ), 'deployments', deployments.total);
-      case 'pos':
-        return <React.Suspense fallback={<p role="status" style={{ color: '#334155' }}>Loading POS operations workspace…</p>}><POSWorkspace /></React.Suspense>;
-      case 'pos-competition':
-        return <section aria-labelledby="pos-competition-heading" style={{ background: '#fff', color: '#142b49', border: '1px solid #d8e1f1', borderRadius: 12, padding: 20, overflowX: 'auto' }}>
-          <h2 id="pos-competition-heading" style={{ margin: '0 0 6px', color: '#142b49', fontSize: 22 }}>WILSY POS — competitive capability review</h2>
-          <p style={{ margin: '0 0 16px', color: '#475569', fontSize: 13 }}>Evidence-based product comparison. “Not yet evidenced” means the current WILSY POS certification does not prove the capability; it is not a claim that no code exists.</p>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 780 }}>
-            <thead><tr style={{ background: '#edf2f8', textAlign: 'left' }}>{['Capability','WILSY POS (certified scope)','Yoco POS','Lightspeed Retail','Shopify POS'].map(x => <th key={x} style={{ padding: 10, borderBottom: '1px solid #cbd5e1' }}>{x}</th>)}</tr></thead>
-            <tbody>{[
-              ['In-store sale and checkout','Certified sale command with tenant catalogue price/tax snapshot','Orders and payments','In-store checkout, barcode scanning','In-store checkout and payments'],
-              ['Inventory deduction','Atomic sale-to-stock deduction certified','Sales decrement stock','Real-time inventory across outlets/channels','Real-time inventory sync'],
-              ['Stock receiving / purchasing','Maker-checker procurement receiving certified; broader lifecycle not yet certified','Stock control in Pro','Purchase orders, receiving, suppliers','Inventory management and transfers'],
-              ['Multi-location operations','Not yet evidenced in current POS certification','Pro multi-location add-on','Multiple outlets and cross-location stock','Centralized multi-location support'],
-              ['Staff and permissions','Authenticated cashier/tenant authorization; advanced staff management not yet evidenced','Staff management and reports','Staff management','Custom staff permissions'],
-              ['Reporting and analytics','Sale, shift and immutable closeout evidence; advanced analytics not yet evidenced','Real-time sales, stock and staff reports','Reporting, analytics and location comparison','Reporting and analytics'],
-              ['Returns and refunds','Return/refund intent only; no cashier payout or stock-return execution','Refund management','Returns and supplier returns','Refunds, exchanges and inventory sync'],
-              ['Omnichannel / online','Not yet evidenced in current POS certification','Orders and appointments; ecommerce/payment tools','Online, in-store, click-and-collect and local delivery','Unified in-store and online commerce'],
-              ['Financial execution boundary','Kennel EOS owns payment authorization, execution and settlement','Yoco payment ecosystem','Integrated payment options','Shopify Payments / additional providers'],
-            ].map((row) => <tr key={row[0]}>{row.map((cell,i) => <td key={i} style={{ padding: 10, borderBottom: '1px solid #e2e8f0', verticalAlign: 'top', color: i===0 ? '#142b49' : '#334155', fontWeight: i===0 ? 700 : 400 }}>{cell}</td>)}</tr>)}</tbody>
-          </table>
-          <h3 style={{ color: '#142b49', margin: '20px 0 8px', fontSize: 16 }}>Primary competitive references</h3>
-          <ul style={{ color: '#334155', paddingLeft: 20, lineHeight: 1.9 }}>
-            <li><a href="https://www.yoco.com/za/point-of-sale/" target="_blank" rel="noreferrer">Yoco POS — South African product and feature overview</a></li>
-            <li><a href="https://www.yoco.com/za/pricing/" target="_blank" rel="noreferrer">Yoco plans and pricing</a></li>
-            <li><a href="https://www.lightspeedhq.com/pos/retail/features/" target="_blank" rel="noreferrer">Lightspeed Retail — feature catalogue</a></li>
-            <li><a href="https://www.lightspeedhq.com/pos/retail/inventory-management-software/" target="_blank" rel="noreferrer">Lightspeed Retail — inventory and supplier workflows</a></li>
-            <li><a href="https://www.shopify.com/za/pos/features" target="_blank" rel="noreferrer">Shopify POS — feature catalogue</a></li>
-          </ul>
-          <p style={{ color: '#64748b', fontSize: 11, marginBottom: 0 }}>Research checked 22 December 2026. Vendor feature descriptions are vendor-published; availability may depend on plan, country, device and payment provider.</p>
-        </section>;
       case 'documentation':
         return renderTable(documentation.items, ['Document', 'Version', 'Last Updated', 'Author', 'Status'], (item) => (
           <tr key={item.id} className="border-b border-gray-900 hover:bg-gray-900/40">
@@ -593,7 +561,7 @@ const renderContent = () => {
       </div>
 
       {/* Metrics Banner */}
-      {activeTab !== 'pos' && activeTab !== 'pos-competition' && <div className="grid grid-cols-3 gap-4 mb-6 font-mono border-b border-gray-900 pb-6">
+      <div className="grid grid-cols-3 gap-4 mb-6 font-mono border-b border-gray-900 pb-6">
         <div className="bg-black border border-gray-900 p-4">
           <div className="text-[10px] text-gray-500 uppercase tracking-widest">PIPELINE SUCCESS RATE</div>
           <div className="text-sm font-semibold text-amber-300 mt-1" role="status">Unavailable — source observation required</div>
@@ -606,7 +574,7 @@ const renderContent = () => {
           <div className="text-[10px] text-gray-500 uppercase tracking-widest">TEST COVERAGE</div>
           <div className="text-sm font-semibold text-amber-300 mt-1" role="status">Unavailable — source observation required</div>
         </div>
-      </div>}
+      </div>
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-1 border-b border-gray-900 mb-6 font-mono">
@@ -616,9 +584,7 @@ const renderContent = () => {
           { id: 'tests', label: 'TESTS', icon: <TestTube size={12} /> },
           { id: 'artifacts', label: 'ARTIFACTS', icon: <Package size={12} /> },
           { id: 'deployments', label: 'DEPLOYMENTS', icon: <CloudUpload size={12} /> },
-          { id: 'documentation', label: 'DOCS', icon: <BookOpen size={12} /> },
-          { id: 'pos', label: 'POS OPERATIONS', icon: <Package size={12} /> },
-          { id: 'pos-competition', label: 'POS COMPETITIVE REVIEW', icon: <Search size={12} /> }
+          { id: 'documentation', label: 'DOCS', icon: <BookOpen size={12} /> }
         ].map((tab) => (
           <button
             key={tab.id}
@@ -646,7 +612,7 @@ const renderContent = () => {
       {renderContent()}
 
       {/* Telemetry Stream */}
-      {activeTab !== 'pos' && activeTab !== 'pos-competition' && <div className="mt-12 border-t border-gray-900 pt-6">
+      <div className="mt-12 border-t border-gray-900 pt-6">
         <h3 className="text-xs font-bold text-[#D4AF37] mb-3 flex items-center gap-2 font-mono tracking-widest">
           <RefreshCw size={12} className="animate-spin-slow" /> ENGINEERING TELEMETRY STREAM
         </h3>
@@ -661,7 +627,7 @@ const renderContent = () => {
             </div>
           ))}
         </div>
-      </div>}
+      </div>
 
       {/* Modal */}
       {showModal && (
