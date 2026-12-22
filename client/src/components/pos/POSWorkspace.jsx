@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
- * VERSION: v1.9.0-POS-READBACK-SEMANTICS-AND-INTEGER-GATES
+ * VERSION: v1.9.1-POS-PANEL-CONTRAST
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
  * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
@@ -18,7 +18,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api.js';
 
 const fieldStyle = { width: '100%', minWidth: 0, padding: '0.65rem 0.75rem', border: '1px solid var(--border, #cbd5e1)', borderRadius: 8, background: 'var(--surface, #fff)', color: 'var(--text, #0f172a)' };
-const panelStyle = { border: '1px solid var(--border, #dbe2ea)', borderRadius: 14, padding: 18, background: 'var(--surface, #fff)', minWidth: 0 };
+const panelStyle = { border: '1px solid var(--border, #dbe2ea)', borderRadius: 14, padding: 18, background: 'var(--surface, #fff)', color: 'var(--text, #0f172a)', minWidth: 0 };
 const buttonStyle = { border: 0, borderRadius: 8, padding: '0.7rem 1rem', background: 'var(--primary, #173b67)', color: '#fff', fontWeight: 650, cursor: 'pointer' };
 const newId = (prefix) => `${prefix}_${globalThis.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(16).slice(2)}`}`;
 const isWholeNumberAtLeast = (value, minimum) => value !== '' && Number.isSafeInteger(Number(value)) && Number(value) >= minimum;
