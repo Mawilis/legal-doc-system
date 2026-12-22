@@ -22,6 +22,12 @@ def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_veri
     assert "dedicated disposable POS practice-company lifecycle is not yet available" in HQ
 
 
+def test_canonical_platform_owner_capacity_can_reach_pos_engineering_navigation_without_granting_api_authority():
+    assert "isWilsyPlatformTenant(workTenantId)" in HQ
+    assert "['tenant_owner', 'owner'].includes(String(operatingCapacity || '').trim().toLowerCase())" in HQ
+    # The source endpoint independently enforces local Founder IAM; navigation is not authority.
+    assert "EOS denied local Founder verification authority." in PANEL
+
 def test_pos_verification_is_fixed_allowlisted_and_never_claims_production_certification():
     assert "SUITE = 'pos-operations'" in PANEL
     assert "LOCAL_PLATFORM_SYNTHETIC_TESTS_ONLY" in PANEL
