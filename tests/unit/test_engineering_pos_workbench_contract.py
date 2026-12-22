@@ -35,6 +35,9 @@ def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_veri
     assert "This panel runs source tests only." in HQ
     assert "FounderPOSPracticeEnvironment" in HQ
     assert "engineeringView==='practice'&&engineeringMounted('local')" in HQ
+    practice_ui_mount = HQ.index("{engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment")
+    hr_console_mount = HQ.index("{engineeringMounted('local')&&<FounderHrEngineeringTests")
+    assert practice_ui_mount < hr_console_mount
     assert "POS operations workbench" not in HQ
     assert "POS operations workbench" not in HQ
 
