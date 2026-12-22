@@ -2184,8 +2184,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </section>
                 </div>
                 {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
-                  {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
                   {engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment key={'pos-practice:'+workScope} />}
+                  {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-pos-tests" hidden={engineeringView!=='pos-tests'} style={{display:'grid',gap:8,minWidth:0}}>
                   {engineeringMounted('pos-tests') && <section aria-label="Engineering POS source verification" style={{display:'grid',gap:8,marginTop:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
