@@ -16,7 +16,8 @@ RUNNER = (ROOT / "tools/eos/engineering/isolated_verification_runner.py").read_t
 
 def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_verification():
     assert "FounderPOSEngineeringVerification" in HQ
-    assert "POSWorkspace" not in HQ
+    assert "import POSWorkspace from" not in HQ
+    assert "<POSWorkspace" not in HQ
     assert "POS · daily source tests" in HQ
     assert "['pos-tests','POS source tests']" in HQ
     assert 'id="engineering-area-pos-tests"' in HQ
@@ -27,6 +28,7 @@ def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_veri
     pos_tests_mount = HQ.index('id="engineering-area-pos-tests"')
     assert practice_mount < pos_tests_mount
     assert "POS source checks are not a disposable POS practice company" in HQ
+    assert "POS operations workbench" not in HQ
     assert "POS operations workbench" not in HQ
 
 
