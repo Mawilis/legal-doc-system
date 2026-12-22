@@ -179,7 +179,7 @@ export default function FounderPOSPracticeEnvironment() {
         </div>
         <div style={{ display: 'grid', gap: 6 }}>
           <p role="status" style={neutral}>{sessionReady
-            ? 'Authenticated synthetic POS operator session established. POS commands remain scoped to this disposable company.'
+            ? 'Synthetic POS operator session handed off. EOS validates the principal, tenant and permissions during workspace bootstrap.'
             : 'Waiting for the isolated POS workspace to request its Founder-authorized synthetic operator session…'}</p>
           <iframe ref={frameRef} title="Disposable POS practice company · authenticated cashier workspace"
             src={practice.origin + '/__wilsy_pos_practice'}
