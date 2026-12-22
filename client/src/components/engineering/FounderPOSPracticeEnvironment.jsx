@@ -7,6 +7,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../services/api.js';
+import FounderPOSEngineeringVerification from './FounderPOSEngineeringVerification.jsx';
 
 const ROOT = '/engineering/local-tests/pos-company';
 const button = { minHeight: 38, padding: '7px 12px', border: '1px solid #8295af',
@@ -20,7 +21,7 @@ function validStatus(data) {
     && (data.status !== 'READY' || (
       data.scope === 'DISPOSABLE_POS_BUSINESS_ONLY'
       && /^browser-tenant-[a-f0-9]{32}$/.test(data.tenant_id || '')
-      && data.roles?.includes('pos_operator')
+      && data.roles?.includes('pos_operator') && data.roles?.includes('tenant_owner')
       && data.location_id === 'browser-cert-store-01'
       && /^http:\/\/127\.0\.0\.1:\d+$/.test(data.origin || '')
       && /^[a-f0-9]{40}$/.test(data.source_revision || '')
@@ -33,6 +34,7 @@ export default function FounderPOSPracticeEnvironment() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [sessionReady, setSessionReady] = useState(false);
+  const [selectedRole, setSelectedRole] = useState('tenant_owner');
   const frameRef = useRef(null);
   const lock = useRef(false);
   const sessionLock = useRef(false);
@@ -108,11 +110,11 @@ export default function FounderPOSPracticeEnvironment() {
           || event.data?.type !== 'WILSY_POS_PRACTICE_READY' || sessionLock.current) return;
       sessionLock.current = true;
       try {
-        const { data } = await api.get(ROOT + '/session/pos_operator', {
+        const { data } = await api.get(ROOT + '/session/' + selectedRole, {
           headers: { 'Cache-Control': 'no-store' },
           forceNetworkRetry: true,
         });
-        if (data?.production_certified !== false || data.role !== 'pos_operator'
+        if (data?.production_certified !== false || data.role !== selectedRole
             || data.origin !== practice.origin || data.tenant_id !== practice.tenant_id
             || typeof data.token !== 'string' || data.token.length < 50) {
           throw new Error('POS_PRACTICE_SESSION_UNVERIFIED');
@@ -129,7 +131,7 @@ export default function FounderPOSPracticeEnvironment() {
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
-  }, [practice.status, practice.origin, practice.tenant_id]);
+  }, [practice.status, practice.origin, practice.tenant_id, selectedRole]);
 
   return (
     <section aria-label="POS practice company" data-engineering-pos-practice="true"
@@ -139,7 +141,7 @@ export default function FounderPOSPracticeEnvironment() {
         <h2 style={{ margin: 0, fontSize: 18, lineHeight: 1.3, color: '#142b49' }}>
           POS practice company · Retail operations
         </h2>
-        <p style={neutral}>A separate synthetic company with its own POS operator, shop assignment, catalogue, opening stock and disposable database. It does not use the authenticated live tenant's POS data.</p>
+        <p style={neutral}>A separate synthetic company with its own business-owner and POS-operator identities, shop assignment, catalogue, opening stock and disposable database. It does not use the authenticated live tenant's POS data.</p>
       </header>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <strong data-pos-practice-state={practice.status} style={{ fontSize: 13, color:
@@ -172,22 +174,26 @@ export default function FounderPOSPracticeEnvironment() {
       {practice.status === 'READY' && <>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', padding: 9,
           borderRadius: 7, background: '#f3f7fc', fontSize: 12, color: '#344563' }}>
-          <span>Role: <strong>POS Operator</strong></span>
+          <label style={{display:'flex',alignItems:'center',gap:6}}>Practice role <select aria-label="Practice role" value={selectedRole} onChange={event=>{setSelectedRole(event.target.value);setSessionReady(false);}} style={{...button,minHeight:32}}><option value="tenant_owner">Business owner / manager</option><option value="pos_operator">POS operator / cashier</option></select></label>
           <span>Shop: <strong>{practice.location_id}</strong></span>
           <span>Tenant: <code>{practice.tenant_id}</code></span>
           <span>Source: <code>{practice.source_revision?.slice(0,12)}</code></span>
         </div>
         <div style={{ display: 'grid', gap: 6 }}>
           <p role="status" style={neutral}>{sessionReady
-            ? 'Synthetic POS operator session handed off. EOS validates the principal, tenant and permissions during workspace bootstrap.'
-            : 'Waiting for the isolated POS workspace to request its Founder-authorized synthetic operator session…'}</p>
-          <iframe ref={frameRef} title="Disposable POS practice company · authenticated cashier workspace"
+            ? 'Synthetic {selectedRole==='tenant_owner'?'business owner':'POS operator'} session handed off. EOS validates the principal, tenant and permissions during workspace bootstrap.'
+            : 'Waiting for the isolated POS workspace to request the selected Founder-authorized practice role…'}</p>
+          <iframe ref={frameRef} title={'Disposable POS practice company · '+(selectedRole==='tenant_owner'?'business owner workspace':'POS operator workspace')}
             src={practice.origin + '/__wilsy_pos_practice'}
             referrerPolicy="no-referrer"
             style={{ width: '100%', height: 820, border: '1px solid #b8c8dc',
               borderRadius: 8, background: '#f7f9fc' }} />
         </div>
       </>}
+      <details>
+        <summary style={{ cursor: 'pointer', fontSize: 12, color: '#173c70', fontWeight: 750 }}>POS source verification · fixed allowlisted suite</summary>
+        <div style={{paddingTop:8}}><FounderPOSEngineeringVerification /></div>
+      </details>
       <details>
         <summary style={{ cursor: 'pointer', fontSize: 12, color: '#173c70', fontWeight: 750 }}>
           Practice scope and safeguards
