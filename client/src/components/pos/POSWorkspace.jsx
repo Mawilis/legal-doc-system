@@ -325,7 +325,7 @@ export default function POSWorkspace() {
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 12 }}>
       <section id="pos-panel-sale" role="tabpanel" aria-labelledby="pos-tab-sale" hidden={activeView !== 'sale'} style={panelStyle}>
         <h2 style={{ marginTop: 0 }}>Create a sale</h2>
-        <div style={{ display:'flex', flexWrap:'wrap', alignItems:'center', justifyContent:'space-between', gap:8, padding:'10px 12px', border:'1px solid #d8e1f1', borderRadius:8, background:'#f8fafc' }}>
+        <div data-pos-sale-reference={saleId} style={{ display:'flex', flexWrap:'wrap', alignItems:'center', justifyContent:'space-between', gap:8, padding:'10px 12px', border:'1px solid #d8e1f1', borderRadius:8, background:'#f8fafc' }}>
           <div><strong style={{fontSize:12,color:'#334155'}}>Sale reference · generated automatically</strong><div style={{fontSize:13,fontWeight:750,color:'#142b49',fontFamily:'ui-monospace, SFMono-Regular, Menlo, monospace'}}>{saleId}</div></div>
           <span style={{fontSize:11,color:'#475569'}}>No manual reference entry required</span>
         </div>
@@ -358,7 +358,7 @@ export default function POSWorkspace() {
             setSaleId(id); setCartLines([]);
             return { sale: created, commercial_evidence: [] };
           })}>Complete sale</button>
-          <button type="button" disabled={busy || !productId.trim()} style={buttonStyle} onClick={loadInventory}>Check stock</button>
+          <button type="button" disabled={busy || !productId.trim()} style={buttonStyle} onClick={loadInventory}>Refresh stock on hand</button>
         </div>
         {inventoryPosition ? <p style={{ fontSize: 13, marginBottom: 0 }}>Current on hand: <strong>{inventoryPosition.on_hand} {inventoryPosition.unit || ''}</strong></p> : null}
       </section>
