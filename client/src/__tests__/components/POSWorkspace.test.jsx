@@ -47,7 +47,9 @@ describe('authenticated POS daily-use workspace', () => {
     expect(screen.getByText(/Assigned by the authenticated EOS registry/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Authorize and send to Kennel EOS/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Authorize and send refund to Kennel EOS/i })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Tender & cash evidence' }));
     expect(screen.getByText(/Payment authorization and execution require a separate Kennel EOS-authorized workflow/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Returns & refunds' }));
     expect(screen.getByText(/Refund authorization, payout and settlement are not available to the cashier/i)).toBeTruthy();
   });
 
