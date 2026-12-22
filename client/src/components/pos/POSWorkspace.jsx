@@ -55,6 +55,7 @@ export default function POSWorkspace() {
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [saleId, setSaleId] = useState(() => newId('sale'));
   const [cartLines, setCartLines] = useState([]);
+  const [saleRecorded, setSaleRecorded] = useState(false);
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [sale, setSale] = useState(null);
@@ -337,13 +338,14 @@ export default function POSWorkspace() {
           if (!isWholeNumberAtLeast(quantity, 1)) return;
           const reference = productId.trim();
           const amount = Number(quantity);
+          if (saleRecorded) { setSaleId(newId('sale')); setSaleRecorded(false); }
           setCartLines((current) => {
             const existing = current.find((line) => line.product_reference === reference);
             return existing
               ? current.map((line) => line.product_reference === reference ? { ...line, quantity: line.quantity + amount } : line)
               : [...current, { product_reference: reference, quantity: amount }];
           });
-          setProductId(''); setQuantity('1');
+          setQuantity('1');
         }}>Add item to sale</button>
         <div style={{marginTop:12,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><strong style={{fontSize:14}}>Sale basket</strong><span style={{fontSize:12,color:'#475569'}}>{cartLines.length} product line{cartLines.length===1?'':'s'}</span></div>
         {cartLines.length ? <table className="pos-cart-lines"><thead><tr><th>Product / barcode</th><th>Quantity</th><th>Action</th></tr></thead><tbody>{cartLines.map((line) => <tr key={line.product_reference}><td>{line.product_reference}</td><td>{line.quantity}</td><td><button type="button" disabled={busy} onClick={() => setCartLines((current) => current.filter((item) => item.product_reference !== line.product_reference))} style={{...buttonStyle,padding:'5px 9px',fontSize:12}}>Remove</button></td></tr>)}</tbody></table> : <p style={{fontSize:13,color:'#64748b',margin:'8px 0'}}>Scan or enter products, then add them to the basket. Prices and tax are resolved by EOS.</p>}
@@ -355,7 +357,7 @@ export default function POSWorkspace() {
             if (!cartLines.length) throw new Error('POS_SALE_BASKET_EMPTY');
             const id = saleId.trim() || newId('sale');
             const created = await request('post', `${base}/retail-sales`, { sale_id: id, lines: cartLines }, `sale:${id}`);
-            setSaleId(id); setCartLines([]);
+            setSaleId(id); setCartLines([]); setSaleRecorded(true);
             return { sale: created, commercial_evidence: [] };
           })}>Complete sale</button>
           <button type="button" disabled={busy || !productId.trim()} style={buttonStyle} onClick={loadInventory}>Refresh stock on hand</button>
