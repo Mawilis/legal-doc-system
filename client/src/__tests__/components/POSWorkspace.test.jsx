@@ -81,7 +81,7 @@ describe('authenticated POS daily-use workspace', () => {
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
     expect(screen.getByText(/Sale reference · generated automatically/i)).toBeTruthy();
-    expect(screen.getByRole('tabpanel', { name: 'Checkout' }).textContent).not.toMatch(/Sale reference/);
+    expect(screen.getByRole('tabpanel', { name: 'Checkout' }).textContent).toMatch(/Sale reference · generated automaticallysale_[0-9a-f-]+/i);
     fireEvent.change(screen.getByLabelText('Product ID or barcode'), {
       target: { value: 'product-001' },
     });
