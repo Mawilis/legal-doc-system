@@ -277,7 +277,6 @@ import {
 import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
-import POSWorkspace from '../pos/POSWorkspace.jsx';
 import FounderPOSEngineeringVerification from '../engineering/FounderPOSEngineeringVerification.jsx';
  import TenantEngineeringWork from '../engineering/TenantEngineeringWork.jsx';
 import EngineeringDepartmentSettings from '../engineering/EngineeringDepartmentSettings.jsx';
@@ -929,7 +928,7 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
   const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && ['tenant_owner', 'owner'].includes(String(operatingCapacity || '').trim().toLowerCase()));
   const engineeringViews = [
     ['work','Assigned work'], ['delivery','Projects, Git & incidents'],
-    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['pos-tests','POS source tests'],['pos','POS operations'],['competition','Market & competitor comparison']] : []),
+    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['pos-tests','POS source tests'],['competition','Market & competitor comparison']] : []),
     ['release','Release & recovery'],
     ...(platformOwnerWorkspace ? [['modules','Module catalogue']] : []),
   ];
@@ -2194,18 +2193,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     </header>
                     <FounderPOSEngineeringVerification key={'pos-source-verification:'+workScope} />
                     <p role="note" style={{fontSize:12,lineHeight:1.45,margin:0,padding:'7px 9px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>POS source checks are not a disposable POS practice company or authenticated cashier browser certification. They verify only the fixed POS source suite; POS-specific practice-company and cashier role-journey capabilities remain separate work.</p>
-                  </section>}
-                </div>}
-                {platformOwnerWorkspace && <div id="engineering-area-pos" hidden={engineeringView!=='pos'} style={{display:'grid',gap:8,minWidth:0}}>
-                  {engineeringMounted('pos') && <section aria-label="Engineering POS daily operations" style={{display:'grid',gap:8,minWidth:0,background:'#fff',border:'1px solid #cbd5e1',borderRadius:9,padding:8}}>
-                    <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',padding:'2px 4px'}}>
-                      <div><h2 style={{fontSize:16,fontWeight:800,margin:0,color:'#142b49'}}>POS operations workbench</h2><p style={{fontSize:12,margin:'3px 0 0',color:'#475569'}}>Authenticated POS operations · current tenant scope · EOS-authorized commands</p></div>
-                      <span style={{fontSize:11,fontWeight:700,color:'#334155',background:'#eef2f7',padding:'5px 8px',borderRadius:6}}>No production activation</span>
-                    </header>
-                    <POSWorkspace />
-                    <p role="note" style={{fontSize:12,lineHeight:1.5,margin:'0 4px',padding:'8px 10px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>
-                      This workspace uses the currently authenticated tenant and its assigned POS locations. Use only an approved non-production test location. A dedicated disposable POS practice-company lifecycle is not yet available; this view must not be treated as an isolated synthetic tenant.
-                    </p>
                   </section>}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-competition" hidden={engineeringView!=='competition'} style={{display:'grid',gap:10}}>
