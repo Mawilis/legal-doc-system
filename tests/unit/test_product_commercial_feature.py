@@ -151,6 +151,7 @@ def test_mapping_is_immutable_and_listing_is_exact_deterministic_unique() -> Non
         TenantProductId.LEGAL_OPERATIONS,
         TenantProductId.BILLING,
         TenantProductId.CRM,
+        TenantProductId.POS,
         TenantProductId.HR,
         TenantProductId.OPERATIONS,
         TenantProductId.INTELLIGENCE,
@@ -158,8 +159,8 @@ def test_mapping_is_immutable_and_listing_is_exact_deterministic_unique() -> Non
         TenantProductId.POS,
     )
     assert tuple(item.feature_id for item in first) == (
-        "legal.core", "billing.core", "crm.core", "hr.core",
-        "operations.core", "intelligence.core", "projects.core", "pos.core"
+        "legal.core", "billing.core", "crm.core", "pos.core", "hr.core",
+        "operations.core", "intelligence.core", "projects.core"
     )
     assert len({item.product_id for item in first}) == len(first)
     assert len({item.feature_id for item in first}) == len(first)
