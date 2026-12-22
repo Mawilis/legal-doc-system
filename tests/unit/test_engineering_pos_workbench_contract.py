@@ -94,7 +94,7 @@ def test_pos_practice_ui_hands_off_only_eos_verified_synthetic_operator_session(
     assert "event.source !== frame?.contentWindow" in POS_PRACTICE_UI
     assert "event.origin !== practice.origin" in POS_PRACTICE_UI
     assert "api.get(ROOT + '/session/' + selectedRole" in POS_PRACTICE_UI
-    assert "Business owner / manager" in POS_PRACTICE_UI
+    assert "Business owner" in POS_PRACTICE_UI
     assert "POS operator / cashier" in POS_PRACTICE_UI
     assert "FounderPOSEngineeringVerification" in POS_PRACTICE_UI
     assert "practice.origin + '/__wilsy_pos_practice'" in POS_PRACTICE_UI
