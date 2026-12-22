@@ -10,7 +10,8 @@ COLLABORATION / OWNERSHIP: Direct pure-domain certificate for D22B3 metadata;
                             D22A remains product authority and later composition
                             must obtain authoritative subscription truth.
 CERTIFICATION / UPDATE DATE: 2026-10-09
-CHANGELOG: v1.2.0-PROJECTS-COMMERCIAL-FEATURE-CERT adds exact Projects-to-projects.core mapping evidence without entitlement authority.
+CHANGELOG: v1.3.0-POS-COMMERCIAL-FEATURE-CERT adds exact POS-to-pos.core mapping evidence without entitlement authority.
+           v1.2.0-PROJECTS-COMMERCIAL-FEATURE-CERT adds exact Projects-to-projects.core mapping evidence without entitlement authority.
            v1.0.0-D22B3-PRODUCT-COMMERCIAL-FEATURE-CERT establishes adversarial
            evidence for exact six-product mappings and unknown failures,
            immutability, uniqueness, catalogue binding and authority absence.
@@ -205,7 +206,7 @@ def test_source_has_no_runtime_authority_dependencies_or_mutation_surface() -> N
 
 
 # ARTIFACT: test_product_commercial_feature.py
-# VERSION: v1.2.0-PROJECTS-COMMERCIAL-FEATURE-CERT
+# VERSION: v1.3.0-POS-COMMERCIAL-FEATURE-CERT
 # AUTHORITY BOUNDARY: direct pure mapping evidence only; no subscription, entitlement, IAM, route or classification authority
 # TENANT POSTURE: no tenant identity or tenant commercial decision
 # FAIL-CLOSED POSTURE: exact mappings, catalogue binding, uniqueness and authority absence are mandatory
