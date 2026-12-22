@@ -17,9 +17,14 @@ RUNNER = (ROOT / "tools/eos/engineering/isolated_verification_runner.py").read_t
 def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_verification():
     assert "FounderPOSEngineeringVerification" in HQ
     assert "POSWorkspace" in HQ
-    assert "POS EOS source verification" in HQ
+    assert "POS · daily source tests" in HQ
+    assert "POS source verification in Engineering practice environments" in HQ
     assert "current tenant scope" in HQ
     assert "dedicated disposable POS practice-company lifecycle is not yet available" in HQ
+    practice_mount = HQ.index('id="engineering-area-local"')
+    pos_operations_mount = HQ.index('id="engineering-area-pos"')
+    assert practice_mount < HQ.index("POS · daily source tests") < pos_operations_mount
+    assert "POS source checks are not a disposable POS practice company" in HQ
 
 
 def test_canonical_platform_owner_capacity_can_reach_pos_engineering_navigation_without_granting_api_authority():
