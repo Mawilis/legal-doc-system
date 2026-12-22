@@ -195,6 +195,7 @@ export default function FounderPOSPracticeEnvironment() {
         <ul style={{ ...neutral, marginTop: 7, paddingLeft: 19 }}>
           <li>Start creates a fresh UUID-scoped synthetic tenant and isolated Mongo database.</li>
           <li>POS operator identity, entitlement, assigned location, catalogue, tax, price and opening stock are seeded by the existing canonical browser fixture.</li>
+          <li>Startup runs the authenticated cashier browser certificate against this same disposable database; it records synthetic sale, cash-up, return-intent and refund-intent evidence before manual practice opens.</li>
           <li>Ending the practice stops its owned EOS, Vite and disposable Mongo services; it does not touch other Mongo containers or ports.</li>
           <li>Cash evidence and return/refund intents do not execute payments, refunds or settlement.</li>
           <li>Production certification: No.</li>
