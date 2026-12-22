@@ -16,7 +16,7 @@ const ready = {
   status: 'READY',
   scope: 'DISPOSABLE_POS_BUSINESS_ONLY',
   tenant_id: 'browser-tenant-' + 'a'.repeat(32),
-  roles: ['pos_operator'],
+  roles: ['tenant_owner', 'pos_operator'],
   location_id: 'browser-cert-store-01',
   origin: 'http://127.0.0.1:43123',
   source_revision: 'b'.repeat(40),
@@ -38,23 +38,23 @@ describe('Founder POS practice company', () => {
     expect(screen.getByText(/does not use the authenticated live tenant's POS data/)).toBeTruthy();
   });
 
-  it('opens the isolated POS workspace only after EOS returns a verified synthetic operator session', async () => {
+  it('opens the isolated POS workspace as the selected business-owner identity', async () => {
     api.get
       .mockResolvedValueOnce({ data: ready })
       .mockResolvedValueOnce({ data: {
-        role: 'pos_operator', origin: ready.origin, tenant_id: ready.tenant_id,
+        role: 'tenant_owner', origin: ready.origin, tenant_id: ready.tenant_id,
         token: 'synthetic-pos-access-token-' + 'x'.repeat(64), production_certified: false,
       } });
     render(<FounderPOSPracticeEnvironment />);
-    const frame = await screen.findByTitle('Disposable POS practice company · authenticated cashier workspace');
+    const frame = await screen.findByTitle('Disposable POS practice company · business owner workspace');
     await waitFor(() => expect(frame.getAttribute('src')).toBe(ready.origin + '/__wilsy_pos_practice'));
     window.dispatchEvent(new MessageEvent('message', {
       data: { type: 'WILSY_POS_PRACTICE_READY' },
       origin: ready.origin,
       source: frame.contentWindow,
     }));
-    expect(await screen.findByText(/Synthetic POS operator session handed off/)).toBeTruthy();
-    expect(api.get).toHaveBeenCalledWith('/engineering/local-tests/pos-company/session/pos_operator', expect.any(Object));
+    expect(await screen.findByText(/Synthetic business owner session handed off/)).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith('/engineering/local-tests/pos-company/session/tenant_owner', expect.any(Object));
   });
 
   it('fails closed when EOS reports an invalid practice tenant', async () => {
