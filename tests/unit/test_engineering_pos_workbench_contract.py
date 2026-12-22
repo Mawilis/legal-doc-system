@@ -20,7 +20,7 @@ SERVER = (ROOT / "tools/eos/api/server.py").read_text()
 
 
 def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_verification():
-    assert "FounderPOSEngineeringVerification" in HQ
+    assert "FounderPOSEngineeringVerification" in POS_PRACTICE_UI
     assert "import POSWorkspace from" not in HQ
     assert "<POSWorkspace" not in HQ
     assert "current tenant scope" not in HQ
