@@ -268,6 +268,19 @@ describe('cashier shift and cash-up workspace', () => {
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
 
+
+describe('POS presentation contrast and action spacing', () => {
+  it('forces a dark readable title and keeps Create and Refresh buttons adjacent', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/components/pos/POSWorkspace.jsx'),
+      'utf8',
+    );
+    expect(source).toContain('[data-pos-workspace="true"] header h1 { color:#102a4c !important;');
+    expect(source).toContain('[data-pos-workspace="true"] .pos-sale-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0;');
+    expect(source).toContain('[data-pos-workspace="true"] .pos-sale-actions button { min-height:40px; margin:0 !important; }');
+  });
+});
+
 describe('semantic status contrast', () => {
   const theme = readFileSync(
     resolve(process.cwd(), 'src/styles/tokens/wilsy-theme-authority.css'),
