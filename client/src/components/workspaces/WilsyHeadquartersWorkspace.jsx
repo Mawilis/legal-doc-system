@@ -278,6 +278,7 @@ import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
 import POSWorkspace from '../pos/POSWorkspace.jsx';
+import FounderPOSEngineeringVerification from '../engineering/FounderPOSEngineeringVerification.jsx';
  import TenantEngineeringWork from '../engineering/TenantEngineeringWork.jsx';
 import EngineeringDepartmentSettings from '../engineering/EngineeringDepartmentSettings.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
@@ -2184,10 +2185,20 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 {platformOwnerWorkspace && <div id="engineering-area-pos" hidden={engineeringView!=='pos'} style={{display:'grid',gap:8,minWidth:0}}>
                   {engineeringMounted('pos') && <section aria-label="Engineering POS daily operations" style={{display:'grid',gap:8,minWidth:0,background:'#fff',border:'1px solid #cbd5e1',borderRadius:9,padding:8}}>
                     <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',padding:'2px 4px'}}>
-                      <div><h2 style={{fontSize:16,fontWeight:800,margin:0,color:'#142b49'}}>POS operations workbench</h2><p style={{fontSize:12,margin:'3px 0 0',color:'#475569'}}>Daily Engineering practice · authenticated EOS source · synthetic certification only</p></div>
+                      <div><h2 style={{fontSize:16,fontWeight:800,margin:0,color:'#142b49'}}>POS operations workbench</h2><p style={{fontSize:12,margin:'3px 0 0',color:'#475569'}}>Authenticated POS operations · current tenant scope · EOS-authorized commands</p></div>
                       <span style={{fontSize:11,fontWeight:700,color:'#334155',background:'#eef2f7',padding:'5px 8px',borderRadius:6}}>No production activation</span>
                     </header>
                     <POSWorkspace />
+                    <p role="note" style={{fontSize:12,lineHeight:1.5,margin:'0 4px',padding:'8px 10px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>
+                      This workspace uses the currently authenticated tenant and its assigned POS locations. Use only an approved non-production test location. A dedicated disposable POS practice-company lifecycle is not yet available; this view must not be treated as an isolated synthetic tenant.
+                    </p>
+                    <section aria-label="POS EOS source verification" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',borderRadius:8,padding:10,background:'#f8fafc'}}>
+                      <header style={{display:'grid',gap:3}}>
+                        <h3 style={{fontSize:14,fontWeight:800,margin:0,color:'#142b49'}}>POS Engineering verification</h3>
+                        <p style={{fontSize:12,margin:0,color:'#475569'}}>Run the fixed, allowlisted POS workspace-service and router checks against this exact local source revision. These checks do not create sales, change stock or execute payments.</p>
+                      </header>
+                      <FounderPOSEngineeringVerification key={'pos-verification:'+workScope} />
+                    </section>
                   </section>}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-competition" hidden={engineeringView!=='competition'} style={{display:'grid',gap:10}}>
