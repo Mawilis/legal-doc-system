@@ -22,7 +22,7 @@ function validStatus(data) {
       && /^browser-tenant-[a-f0-9]{32}$/.test(data.tenant_id || '')
       && data.roles?.includes('pos_operator')
       && data.location_id === 'browser-cert-store-01'
-      && /^http:\/\/127\.0\.0\.1:\\d+$/.test(data.origin || '')
+      && /^http:\/\/127\.0\.0\.1:\d+$/.test(data.origin || '')
       && /^[a-f0-9]{40}$/.test(data.source_revision || '')
     )));
 }
