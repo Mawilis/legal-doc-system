@@ -1,7 +1,7 @@
 """WILSY OS canonical product-to-commercial-feature mapping.
 
 TITLE: Product Commercial Feature Mapping Domain
-VERSION: v1.2.0-PROJECTS-COMMERCIAL-FEATURE
+VERSION: v1.3.0-POS-COMMERCIAL-FEATURE
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Bind selected D22A tenant-product identities to exact commercial
          subscription feature identities without deciding tenant ownership.
@@ -11,6 +11,7 @@ COLLABORATION / OWNERSHIP: D22A owns product identity and catalogue integrity;
                             SubscriptionRegistry remains subscription authority;
                             D22B1 owns lifecycle and D22B2 owns persistence.
 CERTIFICATION / UPDATE DATE: 2026-10-09
+CHANGELOG: v1.3.0-POS-COMMERCIAL-FEATURE binds the canonical POS product to the distinct pos.core subscription feature. Mapping remains non-authorizing and does not issue entitlements.
 CHANGELOG: v1.2.0-PROJECTS-COMMERCIAL-FEATURE binds the canonical Projects product to the distinct projects.core subscription feature. Mapping remains non-authorizing and does not issue entitlements.
            v1.1.0-D22B3-ALL-CATALOGUED-PRODUCT-MAPPINGS adds exact Billing
            <-> billing.core and HR <-> hr.core mappings alongside Operations
@@ -76,6 +77,7 @@ _FEATURE_BY_PRODUCT: Final[dict[TenantProductId, str]] = {
     TenantProductId.OPERATIONS: OPERATIONS_COMMERCIAL_FEATURE_ID,
     TenantProductId.INTELLIGENCE: INTELLIGENCE_COMMERCIAL_FEATURE_ID,
     TenantProductId.PROJECTS: PROJECTS_COMMERCIAL_FEATURE_ID,
+    TenantProductId.POS: POS_COMMERCIAL_FEATURE_ID,
 }
 
 
@@ -252,6 +254,7 @@ __all__ = [
     "OPERATIONS_COMMERCIAL_FEATURE_ID",
     "INTELLIGENCE_COMMERCIAL_FEATURE_ID",
     "PROJECTS_COMMERCIAL_FEATURE_ID",
+    "POS_COMMERCIAL_FEATURE_ID",
     "LEGAL_OPERATIONS_COMMERCIAL_FEATURE_ID",
     "ProductCommercialFeatureDescriptor",
     "ProductCommercialFeatureMappingError",
