@@ -2181,6 +2181,14 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </div>
                 {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
                   {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
+                  {engineeringView==='practice' && <section aria-label="POS source verification in Engineering practice environments" style={{display:'grid',gap:8,marginTop:12,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
+                    <header style={{display:'grid',gap:3}}>
+                      <h2 style={{fontSize:15,fontWeight:800,margin:0,color:'#142b49'}}>POS · daily source tests</h2>
+                      <p style={{fontSize:12,margin:0,color:'#475569'}}>The POS source suite is available here alongside the HR practice environment. It runs only the fixed POS service and router checks; it does not create sales, move stock or execute payments.</p>
+                    </header>
+                    <FounderPOSEngineeringVerification key={'pos-practice-verification:'+workScope} />
+                    <p role="note" style={{fontSize:12,lineHeight:1.45,margin:0,padding:'7px 9px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>Source checks are not a disposable POS practice company or authenticated cashier browser certification. Those POS-specific practice and role-journey capabilities remain separate work.</p>
+                  </section>}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-pos" hidden={engineeringView!=='pos'} style={{display:'grid',gap:8,minWidth:0}}>
                   {engineeringMounted('pos') && <section aria-label="Engineering POS daily operations" style={{display:'grid',gap:8,minWidth:0,background:'#fff',border:'1px solid #cbd5e1',borderRadius:9,padding:8}}>
@@ -2192,13 +2200,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <p role="note" style={{fontSize:12,lineHeight:1.5,margin:'0 4px',padding:'8px 10px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>
                       This workspace uses the currently authenticated tenant and its assigned POS locations. Use only an approved non-production test location. A dedicated disposable POS practice-company lifecycle is not yet available; this view must not be treated as an isolated synthetic tenant.
                     </p>
-                    <section aria-label="POS EOS source verification" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',borderRadius:8,padding:10,background:'#f8fafc'}}>
-                      <header style={{display:'grid',gap:3}}>
-                        <h3 style={{fontSize:14,fontWeight:800,margin:0,color:'#142b49'}}>POS Engineering verification</h3>
-                        <p style={{fontSize:12,margin:0,color:'#475569'}}>Run the fixed, allowlisted POS workspace-service and router checks against this exact local source revision. These checks do not create sales, change stock or execute payments.</p>
-                      </header>
-                      <FounderPOSEngineeringVerification key={'pos-verification:'+workScope} />
-                    </section>
                   </section>}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-competition" hidden={engineeringView!=='competition'} style={{display:'grid',gap:10}}>
