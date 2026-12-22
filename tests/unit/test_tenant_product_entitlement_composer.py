@@ -10,7 +10,8 @@ COLLABORATION / OWNERSHIP: Bounded dependency doubles exercise D22B3 composition
                             real Mongo is certified separately.
 CERTIFICATION / UPDATE DATE: 2026-10-09
 CHANGELOG: v1.3.0-FOUNDER-POS-ENTITLEMENT-CERT certifies exact Founder POS internal-use exception, ordinary pos.core feature gate, and non-Founder denial.
-CHANGELOG: v1.2.0-FOUNDER-HR-ENTITLEMENT-CERT certifies exact Founder HR exception, ordinary HR feature gate, and non-Founder denial.
+CHANGELOG: v1.3.0-FOUNDER-POS-ENTITLEMENT-CERT certifies exact Founder POS exception, ordinary POS feature gate, and non-Founder denial.
+           v1.2.0-FOUNDER-HR-ENTITLEMENT-CERT certifies exact Founder HR exception, ordinary HR feature gate, and non-Founder denial.
            v1.1.0-PROJECTS-FOUNDER-INTERNAL-ENTITLEMENT-CERT proves exact-Founder-only Projects internal-use entitlement composition and ordinary tenant feature enforcement.
            v1.0.0-D22B3-TENANT-PRODUCT-ENTITLEMENT-COMPOSER-CERT establishes
            adversarial coverage for all positive, replay and fail-closed paths.
@@ -729,7 +730,7 @@ def test_source_imports_exclude_forbidden_authorities_and_result_is_immutable() 
 
 
 # ARTIFACT: test_tenant_product_entitlement_composer.py
-# VERSION: v1.2.0-FOUNDER-HR-ENTITLEMENT-CERT
+# VERSION: v1.3.0-FOUNDER-POS-ENTITLEMENT-CERT
 # AUTHORITY BOUNDARY: direct composer behavior only; no external commercial, IAM, route or financial authority
 # TENANT POSTURE: synthetic exact-tenant dependency calls only
 # FAIL-CLOSED POSTURE: cardinality, proof, evidence divergence, terminal lifecycle and transaction absence reject
