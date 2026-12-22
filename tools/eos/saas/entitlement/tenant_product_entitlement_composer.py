@@ -474,17 +474,23 @@ def compose_tenant_product_entitlement(
         product is TenantProductId.HR
         and exact_platform_founder_term
     )
+    founder_pos_internal_use = (
+        product is TenantProductId.POS
+        and exact_platform_founder_term
+    )
     founder_exception = (
         founder_legal_perpetual
         or founder_projects_internal_use
         or founder_hr_internal_use
+        or founder_pos_internal_use
     )
     if mapping.feature_id not in subscription.plan_features and not founder_exception:
         _raise(
             TenantProductEntitlementComposerCommercialError,
             "D22B3_COMMERCIAL_FEATURE_ABSENT",
         )
-    if founder_projects_internal_use or founder_hr_internal_use:
+    if (founder_projects_internal_use or founder_hr_internal_use
+            or founder_pos_internal_use):
         commercial_authority_kind = "PLATFORM_FOUNDER_INTERNAL_USE"
     elif founder_legal_perpetual:
         commercial_authority_kind = "PLATFORM_FOUNDER_PERPETUAL"
