@@ -60,9 +60,9 @@ describe('Founder POS practice company', () => {
   });
 
   it('fails closed when EOS reports an invalid practice tenant', async () => {
-    api.get.mockResolvedValueOnce({ data: {
-      ...ready, tenant_id: 'real-tenant-id',
-    } });
+    api.get.mockImplementation((url) => url === ROOT
+      ? Promise.resolve({ data: { ...ready, tenant_id: 'real-tenant-id' } })
+      : Promise.resolve({ data: { catalog: [], job: { status: 'IDLE', results: [], production_certified: false }, production_certified: false } }));
     render(<FounderPOSPracticeEnvironment />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be verified/);
     expect(screen.getByRole('button', { name: 'Start POS practice' })).toBeDisabled();
