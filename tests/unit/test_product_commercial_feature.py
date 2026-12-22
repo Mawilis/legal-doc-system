@@ -1,7 +1,7 @@
 """Direct certificate for the D22B3 product commercial feature mapping.
 
 TITLE: Product Commercial Feature Mapping Direct Certificate
-VERSION: v1.2.0-PROJECTS-COMMERCIAL-FEATURE-CERT
+VERSION: v1.3.0-POS-COMMERCIAL-FEATURE-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Prove exact immutable product/feature mappings, D22A catalogue binding,
          deterministic integrity, uniqueness and absence of runtime authority.
@@ -48,6 +48,7 @@ def test_all_mapped_catalogued_products_have_exact_d22a_bound_mappings() -> None
         TenantProductId.OPERATIONS: "operations.core",
         TenantProductId.INTELLIGENCE: "intelligence.core",
         TenantProductId.PROJECTS: "projects.core",
+        TenantProductId.POS: "pos.core",
     }
     for product_id, feature_id in expected.items():
         descriptor = mapping.get_product_commercial_feature(product_id)
@@ -153,10 +154,11 @@ def test_mapping_is_immutable_and_listing_is_exact_deterministic_unique() -> Non
         TenantProductId.OPERATIONS,
         TenantProductId.INTELLIGENCE,
         TenantProductId.PROJECTS,
+        TenantProductId.POS,
     )
     assert tuple(item.feature_id for item in first) == (
         "legal.core", "billing.core", "crm.core", "hr.core",
-        "operations.core", "intelligence.core", "projects.core"
+        "operations.core", "intelligence.core", "projects.core", "pos.core"
     )
     assert len({item.product_id for item in first}) == len(first)
     assert len({item.feature_id for item in first}) == len(first)
