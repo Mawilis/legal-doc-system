@@ -25,7 +25,7 @@ def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_veri
     assert "POS · daily source tests" in HQ
     assert "['pos-tests','POS source tests']" in HQ
     assert 'id="engineering-area-pos-tests"' in HQ
-    assert "Dedicated POS verification area, separate from the HR practice company" in HQ
+    assert "Separate POS source verification." in HQ
     assert "current tenant scope" not in HQ
     assert "dedicated disposable POS practice-company lifecycle is not yet available" not in HQ
     practice_mount = HQ.index('id="engineering-area-local"')
