@@ -79,6 +79,8 @@ describe('Founder HQ HR practice company',()=>{
     render(<FounderHrEngineeringTests/>);
     const section=await screen.findByTestId('applicant-custody-recovery');
     expect(section).toBeVisible();
+    expect(section.tagName.toLowerCase()).toBe('details');
+    expect(section.open).toBe(false);
     expect(await screen.findByTestId('applicant-recovery-error')).toHaveTextContent('EOS code: ENGINEERING_SYNTHETIC_RECOVERY_SOURCE_UNAVAILABLE');
     expect(screen.getByTestId('refresh-applicant-recovery')).toBeEnabled();
     api.post.mockResolvedValueOnce(recoveryProposal);
