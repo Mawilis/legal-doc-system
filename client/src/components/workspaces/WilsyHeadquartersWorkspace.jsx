@@ -278,6 +278,7 @@ import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
 import FounderPOSEngineeringVerification from '../engineering/FounderPOSEngineeringVerification.jsx';
+import FounderPOSPracticeEnvironment from '../engineering/FounderPOSPracticeEnvironment.jsx';
  import TenantEngineeringWork from '../engineering/TenantEngineeringWork.jsx';
 import EngineeringDepartmentSettings from '../engineering/EngineeringDepartmentSettings.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
@@ -2184,15 +2185,16 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </div>
                 {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
                   {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
+                  {engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment key={'pos-practice:'+workScope} />}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-pos-tests" hidden={engineeringView!=='pos-tests'} style={{display:'grid',gap:8,minWidth:0}}>
                   {engineeringMounted('pos-tests') && <section aria-label="Engineering POS source verification" style={{display:'grid',gap:8,marginTop:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
                     <header style={{display:'grid',gap:3}}>
                       <h2 style={{fontSize:16,fontWeight:800,margin:0,color:'#142b49'}}>POS · daily source tests</h2>
-                      <p style={{fontSize:12,margin:0,color:'#475569'}}>Dedicated POS verification area, separate from the HR practice company and the standalone POS product. Runs only the fixed POS service and router checks; it does not create sales, move stock or execute payments.</p>
+                      <p style={{fontSize:12,margin:0,color:'#475569'}}>Separate POS source verification. Live cashier practice is available under Practice environments as its own disposable POS company; this panel remains source checks only.</p>
                     </header>
                     <FounderPOSEngineeringVerification key={'pos-source-verification:'+workScope} />
-                    <p role="note" style={{fontSize:12,lineHeight:1.45,margin:0,padding:'7px 9px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>POS source checks are not a disposable POS practice company or authenticated cashier browser certification. They verify only the fixed POS source suite; POS-specific practice-company and cashier role-journey capabilities remain separate work.</p>
+                    <p role="note" style={{fontSize:12,lineHeight:1.45,margin:0,padding:'7px 9px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>This panel runs source tests only. Open Practice environments for the separate authenticated POS practice company and cashier workspace.</p>
                   </section>}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-competition" hidden={engineeringView!=='competition'} style={{display:'grid',gap:10}}>
