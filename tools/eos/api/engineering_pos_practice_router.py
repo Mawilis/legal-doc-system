@@ -70,6 +70,7 @@ def _status() -> tuple[dict[str, object], dict[str, object] | None]:
         data = json.loads(descriptor.read_text(encoding="utf-8"))
         origin = urlsplit(str(data.get("origin", "")))
         actor = data.get("actors", {}).get("pos_operator")
+        owner_actor = data.get("actors", {}).get("tenant_owner")
         if (
             data.get("schema") != "WILSY-ENGINEERING-ISOLATED-POS-PRACTICE/V1"
             or data.get("scope") != "DISPOSABLE_POS_BUSINESS_ONLY"
@@ -83,6 +84,10 @@ def _status() -> tuple[dict[str, object], dict[str, object] | None]:
             or len(str(actor.get("access_token", ""))) < 50
             or not actor.get("principal_id")
             or actor.get("business_role") != "tenant_pos_operator"
+            or not isinstance(owner_actor, dict)
+            or len(str(owner_actor.get("access_token", ""))) < 50
+            or not owner_actor.get("principal_id")
+            or owner_actor.get("business_role") != "tenant_owner"
         ):
             raise ValueError("POS_PRACTICE_DESCRIPTOR_UNTRUSTED")
     except (OSError, ValueError, TypeError, AttributeError):
@@ -95,7 +100,7 @@ def _status() -> tuple[dict[str, object], dict[str, object] | None]:
     return {
         "status": "READY", "origin": data["origin"], "scope": data["scope"],
         "tenant_id": data["tenant_id"], "source_revision": revision,
-        "roles": ["pos_operator"], "location_id": "browser-cert-store-01",
+        "roles": ["tenant_owner", "pos_operator"], "location_id": "browser-cert-store-01",
         "production_certified": False,
     }, data
 
@@ -217,7 +222,7 @@ def read_pos_practice_session(
     context: TenantAuthorizationContext = Depends(_PLATFORM_READ),
 ) -> dict[str, object]:
     _admit(request, context)
-    if role != "pos_operator":
+    if role not in {"tenant_owner", "pos_operator"}:
         raise HTTPException(status_code=404, detail="ENGINEERING_POS_PRACTICE_ROLE_UNKNOWN")
     status, data = _status()
     if status.get("status") != "READY" or data is None:
