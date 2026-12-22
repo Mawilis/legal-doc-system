@@ -12,6 +12,8 @@ import api from '../../services/api.js';
 
 vi.mock('../../services/api.js', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
+const ROOT = '/engineering/local-tests/pos-company';
+
 const ready = {
   status: 'READY',
   scope: 'DISPOSABLE_POS_BUSINESS_ONLY',
