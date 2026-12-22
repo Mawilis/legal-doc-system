@@ -182,6 +182,17 @@ export default function POSWorkspace() {
   ];
 
   return <section data-pos-workspace="true" style={{ display: 'grid', gap: 12, padding: 'clamp(12px, 1.8vw, 20px)', maxWidth: 1320, margin: '0 auto', color: '#142b49', background: '#f5f7fc', minWidth: 0 }}>
+    <style>{`
+      [data-pos-workspace="true"] { color:#142b49 !important; }
+      [data-pos-workspace="true"] :is(h1,h2,h3,label,strong,small,p,span,li) { text-transform:none !important; letter-spacing:normal !important; text-shadow:none !important; }
+      [data-pos-workspace="true"] label { color:#142b49 !important; -webkit-text-fill-color:#142b49 !important; font-size:13px !important; font-weight:650 !important; opacity:1 !important; }
+      [data-pos-workspace="true"] h2 { color:#142b49 !important; -webkit-text-fill-color:#142b49 !important; font-size:17px !important; font-weight:700 !important; }
+      [data-pos-workspace="true"] p,[data-pos-workspace="true"] small,[data-pos-workspace="true"] li { color:#475569; -webkit-text-fill-color:#475569; opacity:1 !important; }
+      [data-pos-workspace="true"] input,[data-pos-workspace="true"] select { color:#142b49 !important; -webkit-text-fill-color:#142b49 !important; background:#fff !important; font-size:14px !important; }
+      [data-pos-workspace="true"] button:focus-visible,[data-pos-workspace="true"] input:focus-visible,[data-pos-workspace="true"] select:focus-visible { outline:3px solid #2563eb !important; outline-offset:2px !important; }
+      [data-pos-workspace="true"] [hidden] { display:none !important; }
+      @media (max-width:640px) { [data-pos-workspace="true"] nav[role="tablist"] { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); } [data-pos-workspace="true"] nav[role="tablist"] button { width:100%; } }
+    `}</style>
     <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '2px 0 8px' }}>
       <div>
         <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#475569', letterSpacing: '.04em' }}>HEADQUARTERS / POINT OF SALE</p>
