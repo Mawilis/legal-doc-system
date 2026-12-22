@@ -80,7 +80,7 @@ describe('authenticated POS daily-use workspace', () => {
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
     expect(screen.getByText(/Sale reference · generated automatically/i)).toBeTruthy();
-    expect(screen.queryByLabelText('Sale reference')).toBeNull();
+    expect(screen.getByRole('tabpanel', { name: 'Checkout' }).textContent).not.toMatch(/Sale reference/);
     fireEvent.change(screen.getByLabelText('Product ID or barcode'), {
       target: { value: 'product-001' },
     });
@@ -128,7 +128,7 @@ describe('authenticated POS daily-use workspace', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Shift & cash-up' }));
     expect(screen.getByRole('button', { name: 'Open cashier shift' })).toBeDisabled();
     fireEvent.click(screen.getByRole('tab', { name: 'Sale' }));
-    expect(screen.getByRole('button', { name: 'Create and record sale' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Complete sale' })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
 });
