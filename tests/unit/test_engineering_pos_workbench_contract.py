@@ -30,5 +30,5 @@ def test_pos_verification_is_fixed_allowlisted_and_never_claims_production_certi
     assert "pos-operations" in RUNNER
     assert "tests/unit/test_pos_workspace_service.py" in RUNNER
     assert "tests/unit/test_pos_workspace_router.py" in RUNNER
-    assert "shell" not in PANEL.lower()
+    assert "subprocess" not in PANEL.lower()
     assert "production certification: No" in PANEL

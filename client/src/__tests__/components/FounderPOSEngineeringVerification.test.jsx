@@ -30,6 +30,7 @@ describe('Headquarters POS Engineering verification', () => {
   it('runs only the allowlisted POS source suite and reports EOS readback', async () => {
     render(<FounderPOSEngineeringVerification />);
     const run = await screen.findByRole('button', { name: 'Run POS source checks' });
+    await waitFor(() => expect(run).toBeEnabled());
     fireEvent.click(run);
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/engineering/local-tests/verification?suite=pos-operations', {}));
     expect(await screen.findByText(/POS source checks accepted by EOS/)).toBeTruthy();
