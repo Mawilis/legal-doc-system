@@ -18,12 +18,15 @@ def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_veri
     assert "FounderPOSEngineeringVerification" in HQ
     assert "POSWorkspace" in HQ
     assert "POS · daily source tests" in HQ
-    assert "POS source verification in Engineering practice environments" in HQ
+    assert "['pos-tests','POS source tests']" in HQ
+    assert 'id="engineering-area-pos-tests"' in HQ
+    assert "Dedicated POS verification area, separate from the HR practice company" in HQ
     assert "current tenant scope" in HQ
     assert "dedicated disposable POS practice-company lifecycle is not yet available" in HQ
     practice_mount = HQ.index('id="engineering-area-local"')
+    pos_tests_mount = HQ.index('id="engineering-area-pos-tests"')
     pos_operations_mount = HQ.index('id="engineering-area-pos"')
-    assert practice_mount < HQ.index("POS · daily source tests") < pos_operations_mount
+    assert practice_mount < pos_tests_mount < pos_operations_mount
     assert "POS source checks are not a disposable POS practice company" in HQ
 
 
