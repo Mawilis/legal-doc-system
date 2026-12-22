@@ -190,8 +190,8 @@ export default function POSWorkspace() {
   return <section data-pos-workspace="true" style={{ display: 'grid', gap: 12, padding: 'clamp(12px, 1.8vw, 20px)', maxWidth: 1320, margin: '0 auto', color: '#142b49', background: '#f5f7fc', minWidth: 0 }}>
     <style>{`
       [data-pos-workspace="true"] { color:#142b49 !important; }
-      [data-pos-workspace="true"] h1 { color:#102a4c !important; -webkit-text-fill-color:#102a4c !important; opacity:1 !important; }
-      [data-pos-workspace="true"] .pos-sale-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+      [data-pos-workspace="true"] header h1 { color:#102a4c !important; -webkit-text-fill-color:#102a4c !important; opacity:1 !important; text-shadow:none !important; }
+      [data-pos-workspace="true"] .pos-sale-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0; margin-top:12px; }
       [data-pos-workspace="true"] .pos-sale-actions button { min-height:40px; margin:0 !important; }
       [data-pos-workspace="true"] ::selection { background:#173b67 !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; text-shadow:none !important; }
       [data-pos-workspace="true"] [role="status"][data-pos-status-surface="light"][data-semantic-status="success"] { color:var(--wilsy-status-success-text, #166534) !important; }
