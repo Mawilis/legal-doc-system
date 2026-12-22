@@ -59,21 +59,21 @@ describe('authenticated POS daily-use workspace', () => {
     });
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
-    fireEvent.change(screen.getAllByLabelText('Sale reference')[0], {
-      target: { value: 'sale-catalogue-01' },
-    });
+    expect(screen.getByText(/Sale reference · generated automatically/i)).toBeTruthy();
+    expect(screen.queryByLabelText('Sale reference')).toBeNull();
     fireEvent.change(screen.getByLabelText('Product ID or barcode'), {
       target: { value: 'product-001' },
     });
     fireEvent.change(screen.getByLabelText('Quantity', { selector: 'input' }), {
       target: { value: '2' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Create and record sale' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add item to sale' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Complete sale' }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     const saleCall = api.post.mock.calls.find(([url]) => url.endsWith('/retail-sales'));
     expect(saleCall).toBeTruthy();
     expect(saleCall[1]).toEqual({
-      sale_id: 'sale-catalogue-01',
+      sale_id: expect.stringMatching(/^sale_/),
       lines: [{ product_reference: 'product-001', quantity: 2 }],
     });
     expect(saleCall[1]).not.toHaveProperty('currency');
@@ -150,9 +150,9 @@ describe('source-backed semantic status', () => {
   it('shows successful command readback as persisted, without implying financial settlement', async () => {
     render(<POSWorkspace />);
     await screen.findByRole('option', { name: 'store-01' });
-    fireEvent.change(screen.getAllByLabelText('Sale reference')[0], { target: { value: 'sale-status-01' } });
     fireEvent.change(screen.getByLabelText('Product ID or barcode'), { target: { value: 'product-001' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create and record sale' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add item to sale' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Complete sale' }));
     const status = await screen.findByText(/Command persisted by EOS/);
     expect(status.closest('[role="status"]')?.getAttribute('data-semantic-status')).toBe('success');
     expect(status.textContent).toContain('does not assert financial execution or settlement');
@@ -276,8 +276,9 @@ describe('POS presentation contrast and action spacing', () => {
       'utf8',
     );
     expect(source).toContain('[data-pos-workspace="true"] header h1 { color:#102a4c !important;');
-    expect(source).toContain('[data-pos-workspace="true"] .pos-sale-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0;');
-    expect(source).toContain('[data-pos-workspace="true"] .pos-sale-actions button { min-height:40px; margin:0 !important; }');
+    expect(source).toContain('[data-pos-workspace="true"] .pos-sale-actions { display:inline-flex; flex-wrap:nowrap; align-items:stretch; gap:0;');
+    expect(source).toContain('[data-pos-workspace="true"] .pos-sale-actions button { min-height:42px; margin:0 !important; border-radius:0 !important;');
+    expect(source).toContain('[data-pos-workspace="true"] .pos-sale-actions button + button { border-left:1px solid rgba(255,255,255,.45) !important; }');
   });
 });
 
