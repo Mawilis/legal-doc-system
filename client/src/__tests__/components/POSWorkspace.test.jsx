@@ -305,6 +305,19 @@ describe('semantic status contrast', () => {
       expect(contrast(value, '#000000')).toBeGreaterThanOrEqual(4.5);
       expect(contrast(value, '#020306')).toBeGreaterThanOrEqual(4.5);
     }
+    const lightTokens = [
+      '--wilsy-status-success-text',
+      '--wilsy-status-attention-text',
+      '--wilsy-status-danger-text',
+      '--wilsy-status-progress-text',
+      '--wilsy-status-neutral-text',
+    ];
+    for (const token of lightTokens) {
+      expect(component).toContain('var(' + token);
+    }
+    expect(component).toContain('[data-pos-workspace="true"] ::selection');
+    expect(component).toContain('background:#173b67 !important; color:#ffffff !important;');
+    expect(component).toContain('data-pos-status-surface="light"');
   });
 });
 
