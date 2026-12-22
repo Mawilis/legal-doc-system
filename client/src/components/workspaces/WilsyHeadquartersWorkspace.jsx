@@ -929,7 +929,7 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
   const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && ['tenant_owner', 'owner'].includes(String(operatingCapacity || '').trim().toLowerCase()));
   const engineeringViews = [
     ['work','Assigned work'], ['delivery','Projects, Git & incidents'],
-    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['pos','POS operations'],['competition','Market & competitor comparison']] : []),
+    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['pos-tests','POS source tests'],['pos','POS operations'],['competition','Market & competitor comparison']] : []),
     ['release','Release & recovery'],
     ...(platformOwnerWorkspace ? [['modules','Module catalogue']] : []),
   ];
@@ -2185,12 +2185,14 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </div>
                 {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
                   {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
-                  {engineeringView==='practice' && <section aria-label="POS source verification in Engineering practice environments" style={{display:'grid',gap:8,marginTop:12,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
+                </div>}
+                {platformOwnerWorkspace && <div id="engineering-area-pos-tests" hidden={engineeringView!=='pos-tests'} style={{display:'grid',gap:8,minWidth:0}}>
+                  {engineeringMounted('pos-tests') && <section aria-label="Engineering POS source verification" style={{display:'grid',gap:8,marginTop:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
                     <header style={{display:'grid',gap:3}}>
-                      <h2 style={{fontSize:15,fontWeight:800,margin:0,color:'#142b49'}}>POS · daily source tests</h2>
-                      <p style={{fontSize:12,margin:0,color:'#475569'}}>The POS source suite is available here alongside the HR practice environment. It runs only the fixed POS service and router checks; it does not create sales, move stock or execute payments.</p>
+                      <h2 style={{fontSize:16,fontWeight:800,margin:0,color:'#142b49'}}>POS · daily source tests</h2>
+                      <p style={{fontSize:12,margin:0,color:'#475569'}}>Dedicated POS verification area, separate from the HR practice company and POS operations workbench. Runs only the fixed POS service and router checks; it does not create sales, move stock or execute payments.</p>
                     </header>
-                    <FounderPOSEngineeringVerification key={'pos-practice-verification:'+workScope} />
+                    <FounderPOSEngineeringVerification key={'pos-source-verification:'+workScope} />
                     <p role="note" style={{fontSize:12,lineHeight:1.45,margin:0,padding:'7px 9px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>POS source checks are not a disposable POS practice company or authenticated cashier browser certification. They verify only the fixed POS source suite; POS-specific practice-company and cashier role-journey capabilities remain separate work.</p>
                   </section>}
                 </div>}
