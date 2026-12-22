@@ -19,6 +19,7 @@ import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import POSWorkspace from '../../components/pos/POSWorkspace.jsx';
+import AuthContext from '../../contexts/authContext.jsx';
 import api from '../../services/api.js';
 
 vi.mock('../../services/api.js', () => ({
@@ -353,6 +354,13 @@ describe('semantic status contrast', () => {
     expect(component).toContain('background:#173b67 !important; color:#ffffff !important;');
     expect(component).toContain('data-pos-status-surface="light"');
   });
+  it('presents the business-owner workspace from the authenticated EOS business role', async () => {
+    render(<AuthContext.Provider value={{ userRole: 'tenant_owner' }}><POSWorkspace /></AuthContext.Provider>);
+    await screen.findByRole('option', { name: 'store-01' });
+    expect(screen.getByText('Business owner operations · Source-authorized by EOS')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Business overview' }).getAttribute('aria-selected')).toBe('true');
+  });
+
 });
 
 /*
