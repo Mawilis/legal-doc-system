@@ -244,7 +244,8 @@ class InterviewRoundScorecardRegistry:
         key = _text(idempotency_key, "INTERVIEW_ROUND_IDEMPOTENCY_REQUIRED", 160)
         if INTERVIEW.fullmatch(interview) is None:
             raise InterviewRoundScorecardError("INTERVIEW_ROUND_SESSION_ID_INVALID")
-        if interview_status_at_recording not in {"IN_PROGRESS", "COMPLETED"}:
+        if (not isinstance(interview_status_at_recording, str)
+            or interview_status_at_recording not in {"IN_PROGRESS", "COMPLETED"}):
             raise InterviewRoundScorecardError("INTERVIEW_ROUND_RECORDING_STATUS_INVALID")
         source_plan = _plan(approved_plan, tenant=tenant, requisition=requisition)
         checked_scores = _scores(scores)
