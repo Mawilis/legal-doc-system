@@ -1,5 +1,6 @@
 """TITLE: WILSY HR19 approved-plan round scorecard HTTP contracts.
 VERSION: v1.3.0-HR21-NATIVE-OBSERVATION-SCORECARD
+CHANGELOG: v1.3.0-HR21-NATIVE-OBSERVATION-SCORECARD verifies structured criterion observations and no-upload scorecard persistence; optional external evidence remains custody-checked.
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Deny non-panel, stale and unapproved interview scoring before custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_round_scorecard_http.py
