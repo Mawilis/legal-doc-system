@@ -37,7 +37,7 @@ EMPLOYER = "employer-http-A"
 ACTIVATION_TOKEN = "activation-token-" + "a" * 48
 MFA_TOKEN = "mfa-enrollment-token-" + "b" * 48
 PASSWORD_HASH = "$2b$12$" + "a" * 53
-NOW = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+NOW = datetime.now(timezone.utc)
 
 
 def _context(tenant: str, principal: str):
