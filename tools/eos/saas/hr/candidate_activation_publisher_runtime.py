@@ -5,7 +5,7 @@ EPITOME: Run one bounded, role-verified publication pass over the canonical encr
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_publisher_runtime.py
 COLLABORATION / OWNERSHIP: EOS kernel database lifecycle, candidate activation outbox and AWS publisher role owners.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.0.2 verifies the ambient STS role before MongoDB access; v1.0.1 removes broad exception masking; v1.0.0 establishes an explicit non-API ECS process entrypoint with exact production account, region, role and dispatch-queue guards.
+CHANGELOG: v1.0.2-CANDIDATE-ACTIVATION-PUBLISHER-RUNTIME verifies the ambient STS role before MongoDB access; v1.0.1 removes broad exception masking; v1.0.0 establishes an explicit non-API ECS process entrypoint with exact production account, region, role and dispatch-queue guards.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM/SQS least privilege.
 SECURITY / PRIVACY POSTURE: No PII, activation token, ciphertext or provider response body is logged or transported; queue messages contain tenant and opaque outbox ID only.
 TENANT BOUNDARY: Publisher queries only the canonical WILSY tenant and exact encrypted activation outbox.
