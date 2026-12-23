@@ -37,7 +37,8 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     COMPETENCIES, InterviewPlanError,
 )
 
-VERSION = "v1.3.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION"\nPREVIOUS_VERSION = "v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER"
+VERSION = "v1.3.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION"
+PREVIOUS_VERSION = "v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER"
 LEGACY_SCHEMA = "wilsy.hr.interview_round_scorecard.v2"
 SCHEMA = "wilsy.hr.interview_round_scorecard.v3"
 COLLECTION = "wilsy_hr_interview_round_scorecards"

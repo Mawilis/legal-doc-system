@@ -293,7 +293,7 @@ export default function HrInterviewScoreInput({
        </p>}
        
         {sessions.length===0&&<p role="status" style={{margin:0,padding:12,border:'1px solid #e6cf9d',borderRadius:8,background:'#fffaf0',color:'#815313',fontSize:12,fontWeight:650}}>
-          No current interview assigned to your current principal. Confirm participation and start the interview before recording a scorecard.
+          No active interview assigned to your current principal. Confirm participation and start the interview before recording a scorecard.
         </p>}
         {current&&compatiblePlans.length===0&&<p role="status" style={{margin:0,padding:12,border:'1px solid #e6cf9d',borderRadius:8,background:'#fffaf0',color:'#815313',fontSize:12,fontWeight:650}}>
           No approved assessment plan matches this interview. An authorized HR Manager must prepare a job-related plan, and an independent HR Director must approve it.

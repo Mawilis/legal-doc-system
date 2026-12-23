@@ -256,7 +256,7 @@ describe('HR21 actionable calendar collision and capacity error semantics',()=>{
     })).toContain('could not be verified');
     expect(describeInterviewSchedulingFailure({response:{status:409}})).toContain('Refresh');
     expect(describeInterviewSchedulingFailure({response:{status:409,data:{detail:'INTERVIEW_PANEL_RECOMMENDATIONS_REQUIRED'}}}))
-      .toContain('Every assigned panel member must submit an independent recommendation');
+      .toContain('Every assigned interviewer must submit an independent recommendation');
     expect(describeInterviewSchedulingFailure({response:{status:409,data:{detail:'INTERVIEW_SESSION_STALE_REVISION'}}}))
       .toContain('This interview changed after it was displayed');
   });
