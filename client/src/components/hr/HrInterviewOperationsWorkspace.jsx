@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS
- * CHANGELOG: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS loads source scorecard evidence with the interview register, suppresses repeat scoring for the same assigned reviewer and exact interview revision after verified readback, and clarifies completion/cancellation actions.
+ * VERSION: v1.51.0-INTERVIEW-CONFLICT-RECOVERY
+ * CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
+ * HISTORICAL CHANGELOG: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS loads source scorecard evidence with the interview register, suppresses repeat scoring for the same assigned reviewer and exact interview revision after verified readback, and clarifies completion/cancellation actions.
  * CHANGELOG: v1.49.0-SCORECARD-ACTION-SELECTOR-REPAIR removes a non-existent ancestor selector so the high-contrast rules actually match the rendered assigned-interviewer button; preserves the active-panel and callback authority gates.
  * CHANGELOG: v1.48.0-SCORECARD-ACTION-STATE-CONTRAST hardens scorecard action foreground/background through hover, active, focus and disabled states, including nested label elements; preserves interviewer authorization and scorecard callback semantics.
  * AUTHORITY: Wilsy OS Core Governance
@@ -166,6 +167,15 @@ export const describeInterviewSchedulingFailure = error => {
   if (code === 'INTERVIEW_PANEL_SLOT_SOURCE_UNAVAILABLE') {
     return 'Interviewer availability could not be verified. Refresh the booking before trying again; no appointment has been changed.';
   }
+  const conflictMessages = {
+    INTERVIEW_PANEL_RECOMMENDATIONS_REQUIRED: 'The interview cannot be completed yet. Every assigned panel member must submit an independent recommendation against their verified assessment. The interview remains in progress.',
+    INTERVIEW_PANEL_SCORECARD_PROOF_INVALID: 'Completion is blocked because an assigned panel assessment could not be verified against its immutable EOS record. Refresh the interview and resolve the missing or invalid panel evidence; no completion was recorded.',
+    INTERVIEW_PANEL_SCORECARD_MISMATCH: 'Completion is blocked because panel recommendation and assessment evidence do not match this interview revision. Refresh the interview and review the source records; no completion was recorded.',
+    INTERVIEW_SESSION_STALE_REVISION: 'This interview changed after it was displayed. The latest EOS record is being refreshed; review its current status before taking another action. No transition was recorded by this request.',
+    INTERVIEW_CANDIDATE_SOURCE_NOT_CURRENT: 'The candidate stage or revision has changed. Refresh the candidate record before continuing; no interview transition was recorded.',
+    INTERVIEW_APPROVED_REQUISITION_REQUIRED: 'The linked requisition is no longer in an approved state. Resolve the requisition source before continuing; no interview transition was recorded.',
+  };
+  if (conflictMessages[code]) return conflictMessages[code];
   if (error?.response?.status === 403) {
     return 'EOS denied this interview action. Select an authorized HR capacity or assigned interviewer; no booking was changed.';
   }
@@ -533,8 +543,28 @@ export default function HrInterviewOperationsWorkspace({
       setMessage('');
     } catch (error) {
       if (generation === fence.current) {
+        let refreshDetail = '';
+        if (error?.response?.status === 409) {
+          try {
+            const latest = await hrService.getHiringInterviewSession(
+              candidateId, record.interview_id, tenantId,
+            );
+            if (generation !== fence.current) return;
+            if (validReceipt(latest, tenantId, candidateId, record.interview_id)) {
+              setRecords(previous => [
+                latest, ...previous.filter(item => item.interview_id !== latest.interview_id),
+              ]);
+              refreshDetail = ' Latest interview revision '+latest.revision+' was read from EOS; review it before retrying.';
+            } else {
+              refreshDetail = ' The exact interview could not be verified; use Refresh interviews before retrying.';
+            }
+          } catch {
+            if (generation !== fence.current) return;
+            refreshDetail = ' The exact interview could not be refreshed; use Refresh interviews before retrying.';
+          }
+        }
         setCommandError(true);
-        setMessage(describeInterviewSchedulingFailure(error));
+        setMessage(describeInterviewSchedulingFailure(error)+refreshDetail);
       }
     } finally {
       if (generation === fence.current) setBusy(false);
@@ -1366,7 +1396,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.49.0-SCORECARD-ACTION-SELECTOR-REPAIR
+ * VERSION: v1.51.0-INTERVIEW-CONFLICT-RECOVERY
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
