@@ -890,7 +890,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT
+ * VERSION: v1.22.9-ORGANIZATION-COUNTS-ORDER-CERT
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.

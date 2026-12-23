@@ -327,7 +327,7 @@ describe('First HR independent headcount decision', () => {
 });
 
 /* ARTIFACT: client/src/__tests__/components/FounderHeadcountStart.test.jsx
- * VERSION: v3.2.2-APPROVED-POSITION-HANDOFF-CERT
+ * VERSION: v3.2.3-OPTIONAL-ROLE-CATEGORY-HANDOFF-CERT
  * AUTHORITY BOUNDARY: Synthetic browser UI/transport tests only.
  * TENANT POSTURE: Exact tenant scoped request and response.
  * FAIL-CLOSED POSTURE: Unverified, denied and foreign source results never succeed.

@@ -138,7 +138,7 @@ def test_static_role_grants_are_narrow_and_nonpossessory():
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_authority.py
-# VERSION: v1.7.0-CUSTOMER-SUCCESS-OWNER-STATIC-GRANT-CERT
+# VERSION: v1.8.0-POS-PROCUREMENT-OWNER-STATIC-GRANT-CERT
 # AUTHORITY BOUNDARY: Test evidence only; runtime authorization remains EOS-owned.
 # TENANT POSTURE: Canonical tenant permissions require active runtime scope.
 # FAIL-CLOSED POSTURE: Specialized roles retain no CRM work-item grants.

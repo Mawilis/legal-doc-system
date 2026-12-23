@@ -109,7 +109,7 @@ describe('HR04 governed position title selection',()=>{
 
 /*
  * ARTIFACT: hrPositionCatalog.test.js
- * VERSION: v1.0.2-EXACT-TITLE-ONE-STEP-CERT
+ * VERSION: v1.0.3-OPTIONAL-POSITION-REFERENCE-CERT
  * AUTHORITY BOUNDARY: Tests do not issue grants, create staff or prove external classifications.
  * TENANT POSTURE: Collision inputs are synthetic and scope-separated.
  * FAIL-CLOSED POSTURE: EOS retains real identifier uniqueness and maker/checker authority.
