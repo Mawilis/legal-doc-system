@@ -8128,7 +8128,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 [data-wilsy-scorecard-modal="true"] footer button[data-primary="true"] {background:#173c70 !important;border:1px solid #173c70 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;opacity:1 !important;text-transform:none !important;letter-spacing:normal !important}
                 [data-wilsy-scorecard-modal="true"] footer button:not([data-primary="true"]) {background:#fff !important;color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;border:1px solid #9bb0c8 !important}
                 [data-wilsy-scorecard-modal="true"] button:focus-visible,[data-wilsy-scorecard-modal="true"] textarea:focus-visible,[data-wilsy-scorecard-modal="true"] select:focus-visible {outline:3px solid #2563eb !important;outline-offset:2px !important}
-              `}</style>
+              `}</style>}
               <header>
                 <div>
                   <span><ShieldCheck size={16} /> People · Hiring</span>
