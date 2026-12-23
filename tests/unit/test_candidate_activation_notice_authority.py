@@ -1,4 +1,19 @@
-"""Synthetic tests for purpose-specific candidate activation notice authority."""
+"""TITLE: Candidate activation notice authority registry unit certification.
+VERSION: v1.0.1-CANDIDATE-ACTIVATION-NOTICE-AUTHORITY-TEST
+AUTHORITY: Synthetic authorization and sender-policy records only.
+EPITOME: Prove missing, revoked, expired and mismatched authority cannot pass the notice gate.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_notice_authority.py
+COLLABORATION / OWNERSHIP: WILSY EOS candidate activation, IAM and privacy owners.
+CERTIFICATION / UPDATE DATE: 2026-12-24.
+CHANGELOG: v1.0.1 adds sender-policy production-access and Mongo UTC timestamp cases.
+COMPLIANCE: POPIA section 19; GDPR Article 32; AWS SES/KMS.
+SECURITY / PRIVACY POSTURE: Synthetic records only; no live sender or recipient data.
+TENANT BOUNDARY: Exact tenant/candidate/principal/profile and policy version binding.
+TENANT BOUNDARY / POSTURE: No cross-tenant or stale authority is accepted.
+FINANCIAL AUTHORITY BOUNDARY: None.
+FINANCIAL EXECUTION AUTHORITY: None.
+"""
+
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock
