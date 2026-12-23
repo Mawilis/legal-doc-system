@@ -80,4 +80,5 @@ describe('saved interview scorecard viewer',()=>{
  * TENANT POSTURE: Exact tenant/candidate/reviewer/interview revision.
  * FAIL-CLOSED POSTURE: Mismatched sealed scorecard or rubric is not rendered.
  * FINANCIAL EXECUTION AUTHORITY: None.
- * END OF WILSY OS SOVEREIGN ARTIFACT */
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
