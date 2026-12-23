@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.48.0-SCORECARD-ACTION-STATE-CONTRAST
+ * VERSION: v1.49.0-SCORECARD-ACTION-SELECTOR-REPAIR
+ * CHANGELOG: v1.49.0-SCORECARD-ACTION-SELECTOR-REPAIR removes a non-existent ancestor selector so the high-contrast rules actually match the rendered assigned-interviewer button; preserves the active-panel and callback authority gates.
  * CHANGELOG: v1.48.0-SCORECARD-ACTION-STATE-CONTRAST hardens scorecard action foreground/background through hover, active, focus and disabled states, including nested label elements; preserves interviewer authorization and scorecard callback semantics.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
@@ -1245,9 +1246,9 @@ export default function HrInterviewOperationsWorkspace({
           {record.status==='IN_PROGRESS' && record.booking?.panel_principal_ids?.includes(principalId)
             && typeof onRecordScorecard==='function' && <>
             <style>{`
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:not(:disabled),
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:not(:disabled) *,
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:not(:disabled):visited {
+              button.wilsyInterviewScorecardPrimary:not(:disabled),
+              button.wilsyInterviewScorecardPrimary:not(:disabled) *,
+              button.wilsyInterviewScorecardPrimary:not(:disabled):visited {
                 color:#fff !important;
                 -webkit-text-fill-color:#fff !important;
                 background:#173c70 !important;
@@ -1257,21 +1258,21 @@ export default function HrInterviewOperationsWorkspace({
                 text-shadow:none !important;
                 opacity:1 !important;
               }
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:not(:disabled):hover,
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:not(:disabled):hover * {
+              button.wilsyInterviewScorecardPrimary:not(:disabled):hover,
+              button.wilsyInterviewScorecardPrimary:not(:disabled):hover * {
                 color:#fff !important;-webkit-text-fill-color:#fff !important;
                 background:#12345f !important;border-color:#12345f !important;
               }
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:not(:disabled):active,
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:not(:disabled):active * {
+              button.wilsyInterviewScorecardPrimary:not(:disabled):active,
+              button.wilsyInterviewScorecardPrimary:not(:disabled):active * {
                 color:#fff !important;-webkit-text-fill-color:#fff !important;
                 background:#0e2d53 !important;border-color:#0e2d53 !important;
               }
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:focus-visible {
+              button.wilsyInterviewScorecardPrimary:focus-visible {
                 outline:3px solid #f59e0b !important;outline-offset:3px !important;
               }
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:disabled,
-              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:disabled * {
+              button.wilsyInterviewScorecardPrimary:disabled,
+              button.wilsyInterviewScorecardPrimary:disabled * {
                 color:#334155 !important;-webkit-text-fill-color:#334155 !important;
                 background:#e2e8f0 !important;border-color:#94a3b8 !important;
                 opacity:1 !important;cursor:not-allowed !important;
@@ -1345,7 +1346,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.48.0-SCORECARD-ACTION-STATE-CONTRAST
+ * VERSION: v1.49.0-SCORECARD-ACTION-SELECTOR-REPAIR
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
