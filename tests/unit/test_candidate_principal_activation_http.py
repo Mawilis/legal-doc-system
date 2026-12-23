@@ -146,7 +146,7 @@ def test_provisioning_requires_same_authenticated_tenant_and_principal(http, mon
     monkeypatch.setattr(api, "_activation_transaction", lambda callback: transactions.append(True))
     response = client.post(
         f"/api/hr/candidate-principal-activation/candidates/{CANDIDATE}/provision",
-        json={"proof": _proof()},
+        json={"proof": _proof(), **_notice_authority_payload()},
     )
     assert response.status_code == 403
     assert response.json()["detail"] == "CANDIDATE_PROVISIONING_AUTHORITY_CONTEXT_MISMATCH"
@@ -170,7 +170,7 @@ def test_untrusted_expired_or_mismatched_identity_proof_denies_before_iam_writes
     monkeypatch.setattr(api, "provision_candidate_principal", lambda **kwargs: writes.append(kwargs))
     response = client.post(
         f"/api/hr/candidate-principal-activation/candidates/{CANDIDATE}/provision",
-        json={"proof": _proof()},
+        json={"proof": _proof(), **_notice_authority_payload()},
     )
     assert response.status_code == 409
     assert response.json()["detail"] == reason
@@ -230,7 +230,7 @@ def test_approved_enrollment_provisions_suspended_iam_and_encrypted_outbox_recei
 
     response = client.post(
         f"/api/hr/candidate-principal-activation/candidates/{CANDIDATE}/provision",
-        json={"proof": _proof()},
+        json={"proof": _proof(), **_notice_authority_payload()},
     )
     assert response.status_code == 201
     body = response.json()
