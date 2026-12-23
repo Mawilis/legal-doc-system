@@ -8,6 +8,7 @@ WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
 VERSION: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE
+CHANGELOG: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
 CHANGELOG: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT records the authenticated candidate enrollment controller composition without granting principal issuance, activation, employee admission or production certification.
 CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
@@ -1290,8 +1291,7 @@ class WilsyAPIServer:
             if stop_event is not None:
                 stop_event.set()
             if task is not None:
-                task.cancel()
-                with suppress(asyncio.CancelledError):
+                with suppress(Exception):
                     await task
             app.state.hr21_calendar_worker_status = "STOPPED"
 
