@@ -76,6 +76,8 @@ vi.mock('../../services/hrService.js',()=>({
   queueHiringInterviewInvitation:vi.fn(),
   getHiringInterviewPanelAttendance:vi.fn(),
   acknowledgeHiringInterviewPanelAttendance:vi.fn(),
+  getHiringInterviewRecommendations:vi.fn(),
+  recordHiringInterviewRecommendation:vi.fn(),
   getHiringInterviewPlans:vi.fn(),
   listHiringInterviewPanelOptions:vi.fn(),
   createHiringInterviewSession:vi.fn(),
