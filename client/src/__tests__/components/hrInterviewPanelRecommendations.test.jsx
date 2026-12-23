@@ -85,7 +85,9 @@ describe('EOS panel-wide recommendations',()=>{
       .not.toHaveProperty('other');
   });
   it('does not offer another reviewer action and fails closed when the own scorecard is absent',async()=>{
-    mount();
+    render(<HrInterviewPanelRecommendations tenantId={tenant}
+      candidateId={candidate} principalId={principal} scopeKey="scope-A"
+      interview={interview} scorecards={scorecards.filter(row=>row.reviewer_principal_id!==principal)}/>);
     const panel=await screen.findByRole('region',{name:'Assigned panel recommendations'});
     expect(within(panel).getByText('Bea Reviewer')).toBeInTheDocument();
     expect(within(panel).getByText('Complete and save your own approved assessment before submitting a recommendation.')).toBeInTheDocument();
