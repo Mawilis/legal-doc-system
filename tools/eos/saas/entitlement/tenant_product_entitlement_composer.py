@@ -15,7 +15,7 @@ COLLABORATION / OWNERSHIP: SubscriptionRegistry owns subscription truth; D22A
                             owns persistence. This composer correlates them only.
 CERTIFICATION / UPDATE DATE: 2026-10-09
 CHANGELOG: v1.6.0-FOUNDER-POS-INTERNAL-ENTITLEMENT extends the exact perpetual-Founder internal-use policy to POS. Ordinary tenants still require pos.core, and IAM remains independently required.
-CHANGELOG: v1.6.0-FOUNDER-POS-INTERNAL-ENTITLEMENT extends the existing exact perpetual-Founder internal-use policy to the HR product. Ordinary tenants still require hr.core, and IAM remains independently required.
+CHANGELOG: v1.5.0-FOUNDER-HR-INTERNAL-ENTITLEMENT extends the existing exact perpetual-Founder internal-use policy to the HR product. Ordinary tenants still require hr.core, and IAM remains independently required.
            v1.4.0-PROJECTS-INTERNAL-USE-ENTITLEMENT allows audited Projects entitlement composition only when the shared policy identifies the exact canonical Founder subscription; ordinary tenants still require projects.core.
            v1.1.0-D22B3-SUBSCRIPTION-TERM-ENFORCEMENT applies the shared
            Founder-perpetual versus ordinary finite billing-period decision
@@ -82,7 +82,7 @@ from tools.eos.saas.entitlement.tenant_product_entitlement_registry import (
 )
 
 
-VERSION: Final[str] = "v1.6.0-FOUNDER-POS-INTERNAL-ENTITLEMENT"
+VERSION: Final[str] = "v1.5.0-FOUNDER-HR-INTERNAL-ENTITLEMENT"
 ENTITLEMENT_ID_NAMESPACE: Final[str] = "WILSY-TENANT-PRODUCT-ENTITLEMENT-ID/V1"
 SOURCE_EVIDENCE_SCHEMA: Final[str] = "WILSY-TENANT-PRODUCT-ENTITLEMENT-SOURCE/V1"
 ACTIVATION_EVIDENCE_SCHEMA: Final[str] = (
@@ -676,7 +676,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tenant_product_entitlement_composer.py
-# VERSION: v1.6.0-FOUNDER-POS-INTERNAL-ENTITLEMENT
+# VERSION: v1.5.0-FOUNDER-HR-INTERNAL-ENTITLEMENT
 # AUTHORITY BOUNDARY: positive catalogue-mapped subscription-to-entitlement composition only; no commercial mutation, reconciliation, IAM, route or classification authority
 # TENANT POSTURE: exact tenant-scoped subscription read and entitlement lineage inside one caller-owned transaction
 # FAIL-CLOSED POSTURE: invalid/ambiguous commercial proof, divergent evidence, terminal lifecycle, stale CAS and persistence failures reject

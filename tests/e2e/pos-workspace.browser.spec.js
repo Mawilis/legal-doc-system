@@ -75,6 +75,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     expect(locationBody.locations.map((item) => item.location_id)).toContain(expectedLocation);
     expect(locationBody.locations.every((item) => item.tenant_id === undefined || item.tenant_id === state.tenant_id)).toBe(true);
     await expect(page.getByRole('combobox', { name: 'Assigned location' })).toHaveValue(expectedLocation);
+    await page.getByRole('tab', { name: 'Shift & cash-up' }).click();
 
     const suffix = testInfo.workerIndex + '-' + Date.now();
     const shiftId = 'POS-SHIFT-BROWSER-' + suffix;
@@ -93,6 +94,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     expect(openedShift.cashier_principal_id).toBe(actor.principal_id);
     expect(openedShift.expected_drawer_balance_minor).toBe(50000);
     await expect(page.getByText('Expected drawer balance:')).toBeVisible();
+    await page.getByRole('tab', { name: 'Checkout' }).click();
 
     const saleId = await page.locator('[data-pos-sale-reference]').getAttribute('data-pos-sale-reference');
     expect(saleId).toMatch(/^sale_[a-f0-9-]+$/);
@@ -122,6 +124,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
 
     await page.getByRole('button', { name: 'Refresh stock on hand', exact: true }).click();
     await expect(page.getByText('Current on hand: 98 EACH')).toBeVisible();
+    await page.getByRole('tab', { name: 'Sale lookup' }).click();
 
     const initialReadbackPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/sales/${saleId}`
@@ -135,6 +138,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     expect(initialReadback.sale.total_minor).toBe(2500);
     expect(initialReadback.financial_state).toBe('NOT_ASSERTED_BY_POS');
 
+    await page.getByRole('tab', { name: 'Tender & cash evidence' }).click();
     await page.getByLabel('Cash received (minor units)').fill('3000');
     const cashPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/sales/${saleId}/cash-tenders`
@@ -164,6 +168,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     expect(shiftAfterCash.cash_entries).toHaveLength(1);
     await expect(page.getByText(/Expected drawer balance:/)).toBeVisible();
 
+    await page.getByRole('tab', { name: 'Shift & cash-up' }).click();
     await page.getByLabel('Closing counted cash (minor units)').fill('52400');
     const closePromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/shifts/${shiftId}/close`
@@ -221,6 +226,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     await expect(page.getByText(/Variance:/)).toContainText('short');
     await expect(page.getByText(/Recorded drawer reconciliation only/)).toBeVisible();
 
+    await page.getByRole('tab', { name: 'Returns & refunds' }).click();
     await page.getByLabel('SKU').fill('SYN-BREAD-001');
     await page.getByLabel('Return quantity').fill('1');
     await page.getByLabel('Reason').fill('Synthetic demonstration return');
@@ -254,6 +260,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     expect(refundEvidence.evidence_type).toBe('REFUND_INTENT');
     expect(refundEvidence.recorded_by_principal_id).toBe(actor.principal_id);
 
+    await page.getByRole('tab', { name: 'Sale lookup' }).click();
     const finalReadbackPromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/sales/${saleId}`
       && response.request().method() === 'GET'
