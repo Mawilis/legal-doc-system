@@ -7,6 +7,7 @@
  * COMPLIANCE: AGENTS.md; POPIA Section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic test evidence only; no candidate PII or live source writes.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution.
+ * CHANGELOG: v1.1.0-EXACT-IMMUTABLE-SCORECARD-READBACK verifies the exact sealed scorecard and approved rubric are fetched before evidence is rendered.
  * CHANGELOG: v1.0.0-IMMUTABLE-ROUND-SCORECARD-READBACK verifies an assigned reviewer can open the exact saved scorecard, view recorded ratings and observations, and cannot mutate the record.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Ensure saved interview evidence is viewable after submission without reopening scoring.
