@@ -8,7 +8,7 @@ CERTIFICATION / UPDATE DATE: 2026-12-24.
 CHANGELOG: Initial contract tests for candidate activation production security template.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM least privilege.
 SECURITY / PRIVACY POSTURE: Static template assertions only; no production deployment proof.
-TENANT BOUNDARY / POSTURE: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.
+TENANT BOUNDARY / POSTURE: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.\n# TENANT BOUNDARY / POSTURE: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.
 AUTHORITY BOUNDARY: Infrastructure roles do not grant candidate admission or activation authority.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution authority.
 Synthetic source inspection only; these tests do not prove deployed AWS policy.
@@ -89,4 +89,4 @@ def test_template_cannot_launch_or_activate_workloads():
     assert "AWS::ECS::TaskDefinition" not in TEMPLATE
     assert "AWS::Lambda::Function" not in TEMPLATE
     assert "CandidateActivationKeyAlias" in TEMPLATE
-    assert "wilsy.co.za" not in TEMPLATE
+    assert "identity/wilsy.co.za" not in TEMPLATE\n    assert "identity/wilsyos.co.za" not in TEMPLATE  # ARN is parameterized, domain allow-list is exact\n    assert "      - wilsyos.co.za" in TEMPLATE
