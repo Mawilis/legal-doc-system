@@ -13,7 +13,7 @@ import {render,screen,fireEvent,waitFor} from '@testing-library/react';
 import HrInterviewSavedScorecard from '../../components/hr/HrInterviewSavedScorecard.jsx';
 import * as hrService from '../../services/hrService.js';
 
-vi.mock('../../services/hrService.js',()=>({getHiringInterviewPlans:vi.fn()}));
+vi.mock('../../services/hrService.js',()=>({getHiringInterviewPlans:vi.fn(),getHiringInterviewRoundScorecard:vi.fn()}));
 const tenantId='TENANT-A';
 const candidateId='CND-A';
 const requisitionId='REQ-A';
@@ -24,6 +24,8 @@ const scorecard={
   interview_id:interview.interview_id,interview_revision:4,candidate_revision:3,
   reviewer_principal_id:principalId,plan_id:'IAP-'+'B'.repeat(32),
   plan_version:2,plan_fingerprint:'a'.repeat(128),
+  schema:'wilsy.hr.interview_round_scorecard.v3',
+  version:'v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER',
   scorecard_id:'IRS-'+'C'.repeat(32),fingerprint:'d'.repeat(128),
   created_at:'2026-12-23T18:00:00Z',
   scores:{architecture:4,communication:5},
@@ -40,7 +42,7 @@ const plan={tenant_id:tenantId,requisition_id:requisitionId,status:'APPROVED',
   ]};
 
 describe('saved interview scorecard viewer',()=>{
-  beforeEach(()=>{vi.clearAllMocks();hrService.getHiringInterviewPlans.mockResolvedValue([plan]);});
+  beforeEach(()=>{vi.clearAllMocks();hrService.getHiringInterviewPlans.mockResolvedValue([plan]);hrService.getHiringInterviewRoundScorecard.mockResolvedValue(scorecard);});
   it('shows the saved ratings and observations read-only against the exact approved plan',async()=>{
     render(<HrInterviewSavedScorecard tenantId={tenantId} candidateId={candidateId}
       requisitionId={requisitionId} principalId={principalId} scopeKey="scope-A"
