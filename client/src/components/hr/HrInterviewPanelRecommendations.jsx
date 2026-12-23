@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Panel-Wide Recommendation Workflow
- * VERSION: v1.0.3-STATUS-CONTRAST-AND-ACTION-READABILITY
+ * VERSION: v1.0.4-STATE-RESILIENT-CONTRAST
  * CHANGELOG: v1.0.3-STATUS-CONTRAST-AND-ACTION-READABILITY applies explicit high-contrast semantic status treatments and forces readable primary-action text, including disabled-state rendering; retains fail-closed transport handling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Display every assigned reviewer and exact-revision scorecard /
@@ -17,6 +17,7 @@
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import * as hrService from '../../services/hrService';
+import './HrInterviewPanelRecommendations.css';
 
 const button={minHeight:40,padding:'8px 14px',border:'1px solid #12345a',
   borderRadius:7,backgroundColor:'#12345a',color:'#ffffff',WebkitTextFillColor:'#ffffff',
@@ -187,9 +188,9 @@ export default function HrInterviewPanelRecommendations({
       <strong style={{fontSize:14}}>Panel assessments and recommendations</strong>
       <span role="status" data-testid="panel-overall-status" style={{fontSize:12,fontWeight:750,
         padding:'4px 8px',borderRadius:6,border:'1px solid',
-        backgroundColor:readState==='VERIFIED'?(complete?'#ecfdf3':'#fff7ed'):'#fef2f2',
-        borderColor:readState==='VERIFIED'?(complete?'#86c99a':'#fdba74'):'#fca5a5',
-        color:readState==='VERIFIED'?(complete?'#166534':'#9a3412'):'#991b1b'}}>
+        backgroundColor:readState==='VERIFIED'?(complete?'#ecfdf5':'#fff7ed'):'#fef2f2',
+        borderColor:readState==='VERIFIED'?(complete?'#10b981':'#fdba74'):'#fca5a5',
+        color:readState==='VERIFIED'?(complete?'#047857':'#9a3412'):'#991b1b'}}>
         {readState==='PENDING'?'Checking EOS panel evidence…'
           :readState==='DENIED'?'Access denied'
           :readState==='UNAVAILABLE'?'Panel evidence unavailable'
@@ -203,7 +204,7 @@ export default function HrInterviewPanelRecommendations({
         &&recommendation.interview_revision===revision);
       const own=reviewer===principalId;
       const rowTone=recommendationMatches
-        ?{color:'#166534',backgroundColor:'#ecfdf3',borderColor:'#86c99a'}
+        ?{color:'#047857',backgroundColor:'#ecfdf5',borderColor:'#10b981'}
         :own&&scorecard&&canRecommend
           ?{color:'#1d4ed8',backgroundColor:'#eff6ff',borderColor:'#93c5fd'}
           :scorecard
@@ -227,7 +228,7 @@ export default function HrInterviewPanelRecommendations({
         <div style={{fontSize:12,color:'#425b73'}}>
           Verified scorecard: {scorecard?'Yes · '+scorecard.scorecard_id:'Not verified for this interview revision'}
         </div>
-        {recommendationMatches&&<div style={{fontSize:12,color:'#166534'}}>
+        {recommendationMatches&&<div data-testid={'panel-recommendation-value-'+index} style={{fontSize:12,color:recommendation.recommendation==='ADVANCE'?'#047857':recommendation.recommendation==='HOLD'?'#9a3412':'#991b1b',fontWeight:700}}>
           Independent recommendation: {recommendation.recommendation}
         </div>}
         {own&&!recommendationMatches&&interview.status==='IN_PROGRESS'&&
@@ -245,7 +246,7 @@ export default function HrInterviewPanelRecommendations({
                   <option value="DECLINE">Decline</option>
                 </select>
               </label>
-              <button type="button" data-testid="panel-recommendation-submit" style={button} disabled={!canRecommend||busy}
+              <button type="button" data-testid="panel-recommendation-submit" className="hr-panel-primary-action" style={button} disabled={!canRecommend||busy}
                 onClick={()=>void submit()}>
                 {busy?'Submitting…':recommendationAction[choice]||'Submit recommendation'}
               </button>
@@ -260,7 +261,7 @@ export default function HrInterviewPanelRecommendations({
     {message&&<p role="status" style={{fontSize:12,color:message.includes('verified')?'#166534':'#991b1b'}}>{message}</p>}
     <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
       <span style={{fontSize:11,color:'#526780'}}>Each reviewer must submit from their own authenticated panel identity. You cannot submit for another reviewer.</span>
-      <button type="button" style={{...button,background:'#fff',color:'#173c70'}}
+      <button type="button" className="hr-panel-refresh-action" style={{...button,background:'#fff',color:'#173c70',WebkitTextFillColor:'#173c70'}}
         disabled={readState==='PENDING'} onClick={()=>void refresh().catch(()=>{
           setReadState('UNAVAILABLE');setMessage('Panel evidence refresh failed.');
         })}>Refresh panel evidence</button>
