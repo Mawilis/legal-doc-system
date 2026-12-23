@@ -1,12 +1,12 @@
 # TITLE: WILSY EOS Production ECS Fargate Foundation
-# VERSION: v1.0.4-ECS-CANDIDATE-ACTIVATION-KMS-ENV
+# VERSION: v1.0.5-ECS-CANDIDATE-ACTIVATION-PUBLISHER-TASK
 # AUTHORITY: Wilsy OS Core Governance; production infrastructure definition only.
 # EPITOME: Define the isolated ECS runtime identity, purpose-scoped MFA KMS key, cluster, logs and immutable Python EOS task definition without launching a service or task.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/eos-production-ecs-foundation.yaml
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS owns application, identity, tenant and business truth.
 # CERTIFICATION OR UPDATE DATE: 2026-11-09
 # CHANGELOG:
-#   v1.0.4-ECS-CANDIDATE-ACTIVATION-KMS-ENV conditionally injects the dedicated candidate-activation KMS key ARN and region into the EOS API task only after the key exists. An empty parameter keeps activation outbox encryption unconfigured.
+#   v1.0.5-ECS-CANDIDATE-ACTIVATION-PUBLISHER-TASK conditionally registers a separate one-shot publisher task definition only when the dedicated key, publisher role and dispatch queue are supplied; it overrides the API image command with the source-owned publisher process.\n#   v1.0.4-ECS-CANDIDATE-ACTIVATION-KMS-ENV conditionally injects the dedicated candidate-activation KMS key ARN and region into the EOS API task only after the key exists. An empty parameter keeps activation outbox encryption unconfigured.
 #   v1.0.3-ECS-PRODUCTION-IDENTITY-VERIFIER injects the exact expected task-role
 #   ARN into the container environment for the independent in-task identity probe.
 #   It does not create a service, launch a task or change runtime permissions.
@@ -73,6 +73,597 @@ Parameters:
     Default: ''
     AllowedPattern: '^$|^arn:aws[a-z-]*:kms:af-south-1:121014832643:key/[A-Za-z0-9-]+$'
     Description: Optional dedicated candidate activation KMS key ARN. Leave empty until the candidate activation security stack creates the key.
+  CandidateActivationPublisherRoleArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:aws:iam::121014832643:role/wilsy-candidate-activation-publisher-production    Type: String
+    Default: '1024'
+    AllowedValues: ['512', '1024']
+    Description: Fargate task CPU units; task memory is fixed at 2048 MiB for the initial definition.
+
+Conditions:
+  CandidateActivationKmsConfigured: !Not [!Equals [!Ref CandidateActivationKmsKeyArn, '']]
+  CandidateActivationPublisherConfigured: !And
+    - !Not [!Equals [!Ref CandidateActivationKmsKeyArn, '']]
+    - !Not [!Equals [!Ref CandidateActivationPublisherRoleArn, '']]
+    - !Not [!Equals [!Ref CandidateActivationDispatchQueueUrl, '']]
+
+Resources:
+  EosProductionCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: wilsy-eos-production
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  EosProductionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /wilsy/eos/production/api
+      RetentionInDays: 90
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+
+  # The KMS key policy below grants this role directly. No IAM-side KMS policy
+  # is attached, avoiding a circular dependency and account-wide delegation.
+  EosProductionTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wilsy-eos-production-task-role
+      Description: Runtime identity for the Python EOS production task; MFA KMS data-plane access only.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EcsTasksOnly
+            Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+
+  EosProductionExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wilsy-eos-production-execution-role
+      Description: ECS agent identity for private GHCR image pull, Secrets Manager injection and CloudWatch logging.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EcsTasksOnly
+            Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadOnlyEosStartupSecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadOnlyApprovedSecretValues
+                Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref GhcrCredentialsSecretArn
+                  - !Ref MongoDbUriSecretArn
+
+  EosProductionMfaKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: WILSY EOS production Global Principal TOTP envelope encryption
+      Enabled: true
+      EnableKeyRotation: true
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      MultiRegion: false
+      PendingWindowInDays: 30
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: Purpose
+          Value: GLOBAL_PRINCIPAL_TOTP
+        - Key: DataClassification
+          Value: AuthenticationSecret
+        - Key: ManagedBy
+          Value: CloudFormation
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EnableSeparateKeyAdministrator
+            Effect: Allow
+            Principal:
+              AWS: !Ref KeyAdministratorRoleArn
+            Action:
+              - kms:CancelKeyDeletion
+              - kms:DisableKey
+              - kms:EnableKey
+              - kms:GetKeyPolicy
+              - kms:GetKeyRotationStatus
+              - kms:ListResourceTags
+              - kms:PutKeyPolicy
+              - kms:ScheduleKeyDeletion
+              - kms:TagResource
+              - kms:UntagResource
+              - kms:UpdateKeyDescription
+            Resource: '*'
+          - Sid: AllowOnlyEosProductionTaskDataPlane
+            Effect: Allow
+            Principal:
+              AWS: !GetAtt EosProductionTaskRole.Arn
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+            Resource: '*'
+            Condition:
+              StringEquals:
+                kms:EncryptionContext:purpose: GLOBAL_PRINCIPAL_TOTP
+
+  EosProductionMfaKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/wilsy/production/global-principal-mfa
+      TargetKeyId: !Ref EosProductionMfaKey
+
+  # No ECS::Service or desired count is defined: this stack cannot launch tasks.
+  EosProductionTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: wilsy-eos-production-api
+      Cpu: !Ref EosDesiredTaskCpu
+      Memory: '2048'
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Volumes:
+        - Name: eos-data
+        - Name: eos-reports
+        - Name: eos-logs
+        - Name: eos-tmp
+      RuntimePlatform:
+        OperatingSystemFamily: LINUX
+        CpuArchitecture: X86_64
+      ExecutionRoleArn: !GetAtt EosProductionExecutionRole.Arn
+      TaskRoleArn: !GetAtt EosProductionTaskRole.Arn
+      ContainerDefinitions:
+        - Name: wilsy-eos-api
+          Image: !Ref EosImageUri
+          Essential: true
+          ReadonlyRootFilesystem: true
+          User: '10001'
+          MountPoints:
+            - SourceVolume: eos-data
+              ContainerPath: /app/data
+              ReadOnly: false
+            - SourceVolume: eos-reports
+              ContainerPath: /app/reports
+              ReadOnly: false
+            - SourceVolume: eos-logs
+              ContainerPath: /var/log/wilsy-os
+              ReadOnly: false
+            - SourceVolume: eos-tmp
+              ContainerPath: /tmp
+              ReadOnly: false
+          PortMappings:
+            - ContainerPort: 9095
+              Protocol: tcp
+          Environment:
+            - Name: WILSY_ENV
+              Value: production
+            - Name: ENV
+              Value: production
+            - Name: AWS_REGION
+              Value: !Ref AWS::Region
+            - Name: WILSY_ECS_EXPECTED_TASK_ROLE_ARN
+              Value: !GetAtt EosProductionTaskRole.Arn
+            - Name: WILSY_GLOBAL_MFA_KMS_PROVIDER
+              Value: AWS_KMS
+            - Name: WILSY_GLOBAL_MFA_KMS_KEY_ID
+              Value: !GetAtt EosProductionMfaKey.Arn
+            - Name: WILSY_GLOBAL_MFA_KMS_REGION
+              Value: !Ref AWS::Region
+            - !If
+              - CandidateActivationKmsConfigured
+              - Name: WILSY_HR_ACTIVATION_KMS_KEY_ID
+                Value: !Ref CandidateActivationKmsKeyArn
+              - !Ref AWS::NoValue
+            - !If
+              - CandidateActivationKmsConfigured
+              - Name: WILSY_HR_ACTIVATION_KMS_REGION
+                Value: !Ref AWS::Region
+              - !Ref AWS::NoValue
+            - Name: PORT
+              Value: '9095'
+            - Name: HOST
+              Value: 0.0.0.0
+          Secrets:
+            - Name: MONGODB_URI
+              ValueFrom: !Ref MongoDbUriSecretArn
+          RepositoryCredentials:
+            CredentialsParameter: !Ref GhcrCredentialsSecretArn
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref EosProductionLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: eos-api
+          HealthCheck:
+            Command:
+              - CMD-SHELL
+              - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9095/', timeout=3).read()" || exit 1
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 45
+          StopTimeout: 30
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+
+  CandidateActivationPublisherTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Condition: CandidateActivationPublisherConfigured
+    Properties:
+      Family: wilsy-candidate-activation-publisher-production
+      Cpu: '256'
+      Memory: '512'
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      RuntimePlatform:
+        OperatingSystemFamily: LINUX
+        CpuArchitecture: X86_64
+      ExecutionRoleArn: !GetAtt EosProductionExecutionRole.Arn
+      TaskRoleArn: !Ref CandidateActivationPublisherRoleArn
+      ContainerDefinitions:
+        - Name: candidate-activation-publisher
+          Image: !Ref EosImageUri
+          Essential: true
+          ReadonlyRootFilesystem: true
+          User: '10001'
+          Command:
+            - python
+            - -m
+            - tools.eos.saas.hr.candidate_activation_publisher_runtime
+          Environment:
+            - Name: WILSY_ENV
+              Value: production
+            - Name: ENV
+              Value: production
+            - Name: AWS_REGION
+              Value: !Ref AWS::Region
+            - Name: WILSY_CANDIDATE_ACTIVATION_PUBLISHER_EXPECTED_ROLE_ARN
+              Value: !Ref CandidateActivationPublisherRoleArn
+            - Name: WILSY_CANDIDATE_ACTIVATION_DISPATCH_QUEUE_URL
+              Value: !Ref CandidateActivationDispatchQueueUrl
+          Secrets:
+            - Name: MONGODB_URI
+              ValueFrom: !Ref MongoDbUriSecretArn
+          RepositoryCredentials:
+            CredentialsParameter: !Ref GhcrCredentialsSecretArn
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref EosProductionLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: candidate-activation-publisher
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: Purpose
+          Value: CANDIDATE_ACTIVATION_PUBLISHER
+
+Outputs:
+  EosProductionClusterArn:
+    Description: ECS cluster ARN; no service or task is started by this stack.
+    Value: !GetAtt EosProductionCluster.Arn
+  EosProductionTaskDefinitionArn:
+    Description: Registered task definition pinned to the supplied immutable image digest.
+    Value: !Ref EosProductionTaskDefinition
+  EosProductionTaskRoleArn:
+    Description: Ambient AWS workload identity to verify from an actual ECS task before KMS certification.
+    Value: !GetAtt EosProductionTaskRole.Arn
+  EosProductionExecutionRoleArn:
+    Description: ECS agent role; not the application workload identity.
+    Value: !GetAtt EosProductionExecutionRole.Arn
+  EosProductionMfaKeyArn:
+    Value: !GetAtt EosProductionMfaKey.Arn
+  EosProductionMfaKeyAlias:
+    Value: !Ref EosProductionMfaKeyAlias
+  EosProductionLogGroupName:
+    Value: !Ref EosProductionLogGroup
+  CandidateActivationPublisherTaskDefinitionArn:
+    Condition: CandidateActivationPublisherConfigured
+    Description: Inactive one-shot publisher task definition; no task is launched by this stack.
+    Value: !Ref CandidateActivationPublisherTaskDefinition
+
+# ARTIFACT: infra/aws/eos-production-ecs-foundation.yaml
+# VERSION: v1.0.5-ECS-CANDIDATE-ACTIVATION-PUBLISHER-TASK
+# AUTHORITY BOUNDARY: Inactive ECS production foundation definition only; no task or service activation.
+# TENANT POSTURE: No tenant, identity, session or database records are created or mutated.
+# FAIL-CLOSED POSTURE: Account/region, immutable image and exact task-role identity constraints remain mandatory; provisioning requires separate approval.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
+    Description: Optional exact publisher task role output by the candidate activation security stack.
+  CandidateActivationDispatchQueueUrl:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^https://sqs\\.af-south-1\\.amazonaws\\.com/121014832643/wilsy-candidate-activation-production-dispatch    Type: String
+    Default: '1024'
+    AllowedValues: ['512', '1024']
+    Description: Fargate task CPU units; task memory is fixed at 2048 MiB for the initial definition.
+
+Conditions:
+  CandidateActivationKmsConfigured: !Not [!Equals [!Ref CandidateActivationKmsKeyArn, '']]
+
+Resources:
+  EosProductionCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: wilsy-eos-production
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  EosProductionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /wilsy/eos/production/api
+      RetentionInDays: 90
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+
+  # The KMS key policy below grants this role directly. No IAM-side KMS policy
+  # is attached, avoiding a circular dependency and account-wide delegation.
+  EosProductionTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wilsy-eos-production-task-role
+      Description: Runtime identity for the Python EOS production task; MFA KMS data-plane access only.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EcsTasksOnly
+            Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+
+  EosProductionExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wilsy-eos-production-execution-role
+      Description: ECS agent identity for private GHCR image pull, Secrets Manager injection and CloudWatch logging.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EcsTasksOnly
+            Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadOnlyEosStartupSecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ReadOnlyApprovedSecretValues
+                Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref GhcrCredentialsSecretArn
+                  - !Ref MongoDbUriSecretArn
+
+  EosProductionMfaKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: WILSY EOS production Global Principal TOTP envelope encryption
+      Enabled: true
+      EnableKeyRotation: true
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      MultiRegion: false
+      PendingWindowInDays: 30
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: Purpose
+          Value: GLOBAL_PRINCIPAL_TOTP
+        - Key: DataClassification
+          Value: AuthenticationSecret
+        - Key: ManagedBy
+          Value: CloudFormation
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EnableSeparateKeyAdministrator
+            Effect: Allow
+            Principal:
+              AWS: !Ref KeyAdministratorRoleArn
+            Action:
+              - kms:CancelKeyDeletion
+              - kms:DisableKey
+              - kms:EnableKey
+              - kms:GetKeyPolicy
+              - kms:GetKeyRotationStatus
+              - kms:ListResourceTags
+              - kms:PutKeyPolicy
+              - kms:ScheduleKeyDeletion
+              - kms:TagResource
+              - kms:UntagResource
+              - kms:UpdateKeyDescription
+            Resource: '*'
+          - Sid: AllowOnlyEosProductionTaskDataPlane
+            Effect: Allow
+            Principal:
+              AWS: !GetAtt EosProductionTaskRole.Arn
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+            Resource: '*'
+            Condition:
+              StringEquals:
+                kms:EncryptionContext:purpose: GLOBAL_PRINCIPAL_TOTP
+
+  EosProductionMfaKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/wilsy/production/global-principal-mfa
+      TargetKeyId: !Ref EosProductionMfaKey
+
+  # No ECS::Service or desired count is defined: this stack cannot launch tasks.
+  EosProductionTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: wilsy-eos-production-api
+      Cpu: !Ref EosDesiredTaskCpu
+      Memory: '2048'
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Volumes:
+        - Name: eos-data
+        - Name: eos-reports
+        - Name: eos-logs
+        - Name: eos-tmp
+      RuntimePlatform:
+        OperatingSystemFamily: LINUX
+        CpuArchitecture: X86_64
+      ExecutionRoleArn: !GetAtt EosProductionExecutionRole.Arn
+      TaskRoleArn: !GetAtt EosProductionTaskRole.Arn
+      ContainerDefinitions:
+        - Name: wilsy-eos-api
+          Image: !Ref EosImageUri
+          Essential: true
+          ReadonlyRootFilesystem: true
+          User: '10001'
+          MountPoints:
+            - SourceVolume: eos-data
+              ContainerPath: /app/data
+              ReadOnly: false
+            - SourceVolume: eos-reports
+              ContainerPath: /app/reports
+              ReadOnly: false
+            - SourceVolume: eos-logs
+              ContainerPath: /var/log/wilsy-os
+              ReadOnly: false
+            - SourceVolume: eos-tmp
+              ContainerPath: /tmp
+              ReadOnly: false
+          PortMappings:
+            - ContainerPort: 9095
+              Protocol: tcp
+          Environment:
+            - Name: WILSY_ENV
+              Value: production
+            - Name: ENV
+              Value: production
+            - Name: AWS_REGION
+              Value: !Ref AWS::Region
+            - Name: WILSY_ECS_EXPECTED_TASK_ROLE_ARN
+              Value: !GetAtt EosProductionTaskRole.Arn
+            - Name: WILSY_GLOBAL_MFA_KMS_PROVIDER
+              Value: AWS_KMS
+            - Name: WILSY_GLOBAL_MFA_KMS_KEY_ID
+              Value: !GetAtt EosProductionMfaKey.Arn
+            - Name: WILSY_GLOBAL_MFA_KMS_REGION
+              Value: !Ref AWS::Region
+            - !If
+              - CandidateActivationKmsConfigured
+              - Name: WILSY_HR_ACTIVATION_KMS_KEY_ID
+                Value: !Ref CandidateActivationKmsKeyArn
+              - !Ref AWS::NoValue
+            - !If
+              - CandidateActivationKmsConfigured
+              - Name: WILSY_HR_ACTIVATION_KMS_REGION
+                Value: !Ref AWS::Region
+              - !Ref AWS::NoValue
+            - Name: PORT
+              Value: '9095'
+            - Name: HOST
+              Value: 0.0.0.0
+          Secrets:
+            - Name: MONGODB_URI
+              ValueFrom: !Ref MongoDbUriSecretArn
+          RepositoryCredentials:
+            CredentialsParameter: !Ref GhcrCredentialsSecretArn
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref EosProductionLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: eos-api
+          HealthCheck:
+            Command:
+              - CMD-SHELL
+              - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9095/', timeout=3).read()" || exit 1
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 45
+          StopTimeout: 30
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+
+Outputs:
+  EosProductionClusterArn:
+    Description: ECS cluster ARN; no service or task is started by this stack.
+    Value: !GetAtt EosProductionCluster.Arn
+  EosProductionTaskDefinitionArn:
+    Description: Registered task definition pinned to the supplied immutable image digest.
+    Value: !Ref EosProductionTaskDefinition
+  EosProductionTaskRoleArn:
+    Description: Ambient AWS workload identity to verify from an actual ECS task before KMS certification.
+    Value: !GetAtt EosProductionTaskRole.Arn
+  EosProductionExecutionRoleArn:
+    Description: ECS agent role; not the application workload identity.
+    Value: !GetAtt EosProductionExecutionRole.Arn
+  EosProductionMfaKeyArn:
+    Value: !GetAtt EosProductionMfaKey.Arn
+  EosProductionMfaKeyAlias:
+    Value: !Ref EosProductionMfaKeyAlias
+  EosProductionLogGroupName:
+    Value: !Ref EosProductionLogGroup
+
+# ARTIFACT: infra/aws/eos-production-ecs-foundation.yaml
+# VERSION: v1.0.4-ECS-CANDIDATE-ACTIVATION-KMS-ENV
+# AUTHORITY BOUNDARY: Inactive ECS production foundation definition only; no task or service activation.
+# TENANT POSTURE: No tenant, identity, session or database records are created or mutated.
+# FAIL-CLOSED POSTURE: Account/region, immutable image and exact task-role identity constraints remain mandatory; provisioning requires separate approval.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
+    Description: Optional exact outbound dispatch queue URL output by the candidate activation security stack.
   EosDesiredTaskCpu:
     Type: String
     Default: '1024'
