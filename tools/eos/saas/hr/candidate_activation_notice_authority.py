@@ -18,6 +18,7 @@ FINANCIAL EXECUTION AUTHORITY: None.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 from datetime import datetime, timezone
 import re
 from typing import Any, Mapping
@@ -107,7 +108,7 @@ class CandidateActivationNoticeAuthorityRegistry:
         principal = _required(principal_id, "PRINCIPAL")
         profile = _required(profile_reference, "PROFILE_REFERENCE")
         recipient = _required(recipient_email, "RECIPIENT_EMAIL", 254)
-        recipient_digest = __import__("hashlib").sha3_512(recipient.lower().encode("utf-8")).hexdigest()
+        recipient_digest = hashlib.sha3_512(recipient.lower().encode("utf-8")).hexdigest()
         auth_id = _required(authorization_id, "AUTHORIZATION_ID")
         policy_id = _required(sender_policy_id, "SENDER_POLICY_ID")
         instant = _instant(now, "CLOCK")
