@@ -26,7 +26,7 @@ _SESSION_NAME = re.compile(r"[^A-Za-z0-9_+=,.@-]")
 
 
 def _enabled() -> bool:
-    return os.environ.get("WILSY_HR21_CALENDAR_WORKER_ENABLED", "").strip().lower() == "true"
+    return os.environ.get("WILSY_HR21_CALENDAR_WORKER_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _assume_worker_role(*, role_arn: str, region: str, worker_id: str):
