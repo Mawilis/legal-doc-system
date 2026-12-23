@@ -653,6 +653,36 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(service.createHiringInterviewSession).not.toHaveBeenCalled();
   });
 
+  it('refreshes the exact interview after a 409 and creates a new idempotency key for a reviewed retry',async()=>{
+    const active={...sourceRecord,created_by_principal_id:'manager-A',status:'IN_PROGRESS',revision:2};
+    const latest={...active,revision:3};
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[active],total:1,limit:20,offset:0,hasMore:false,
+    });
+    service.transitionHiringInterviewSession.mockRejectedValue({
+      response:{status:409,data:{detail:'INTERVIEW_SESSION_STALE_REVISION'}},
+    });
+    service.getHiringInterviewSession.mockResolvedValue(latest);
+    mount();
+    fireEvent.click(await screen.findByRole('button',{name:'Manage interview'}));
+    const task=screen.getByRole('region',{name:'Conduct and assess interview'});
+    fireEvent.change(within(task).getByRole('textbox',{name:'Action reason'}),{
+      target:{value:'The interview has ended; reviewing the current close-out record.'},
+    });
+    const complete=within(task).getByRole('button',{name:'Complete interview'});
+    fireEvent.click(complete);
+    await waitFor(()=>expect(screen.getByText(/This interview changed after it was displayed/))
+      .toBeInTheDocument());
+    expect(service.getHiringInterviewSession).toHaveBeenCalledWith('CND-A',id,tenant);
+    expect(screen.getByText(/Latest interview revision 3 was read from EOS/)).toBeInTheDocument();
+    fireEvent.click(within(task).getByRole('button',{name:'Complete interview'}));
+    await waitFor(()=>expect(service.transitionHiringInterviewSession).toHaveBeenCalledTimes(2));
+    const firstKey=service.transitionHiringInterviewSession.mock.calls[0][4];
+    const secondKey=service.transitionHiringInterviewSession.mock.calls[1][4];
+    expect(firstKey).not.toBe(secondKey);
+    expect(service.transitionHiringInterviewSession.mock.calls[1][2].expected_revision).toBe(3);
+  });
+
   it('opens the governed reason immediately below Manage interview, not beneath invitation and calendar',async()=>{
     service.getHiringInterviewSessions.mockResolvedValue({
       items:[{...sourceRecord,status:'SCHEDULED',revision:2}],
