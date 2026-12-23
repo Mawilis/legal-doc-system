@@ -1,9 +1,9 @@
 /**
- * TITLE: WILSY OS Interview Panel-Wide Recommendation Workflow
- * VERSION: v1.0.4-STATE-RESILIENT-CONTRAST
- * CHANGELOG: v1.0.4-STATE-RESILIENT-CONTRAST adds component-scoped forced-colour button states, explicit disabled contrast, stronger verified-state badges and semantic recommendation values; retains fail-closed transport handling.
+ * TITLE: WILSY OS Interviewer and Panel Recommendation Workflow
+ * VERSION: v1.1.0-SINGLE-INTERVIEWER-LIFECYCLE
+ * CHANGELOG: v1.1.0-SINGLE-INTERVIEWER-LIFECYCLE distinguishes one assigned interviewer from a true panel, uses singular workflow language, and reports completed records missing exact-revision evidence as non-actionable EOS reconciliation exceptions; retains own-identity and immutable readback gates.
  * AUTHORITY: Wilsy OS Core Governance
- * EPITOME: Display every assigned reviewer and exact-revision scorecard /
+ * EPITOME: Display each assigned interviewer and exact-revision scorecard /
  *          recommendation state; allow only the authenticated reviewer to act.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPanelRecommendations.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService.
@@ -34,7 +34,7 @@ const recommendationAction={
 };
 
 /**
- * @description Source-backed panel roster and per-reviewer evidence workflow.
+ * @description Source-backed single-interviewer or multi-reviewer evidence workflow.
  * @param {Object} props - Exact tenant, candidate, interview and sealed scorecards.
  * @returns {React.ReactElement} Panel evidence rows and own-review action only.
  */
@@ -174,18 +174,32 @@ export default function HrInterviewPanelRecommendations({
       row?.reviewer_principal_id===reviewer&&row?.interview_revision===revision);
     return {reviewer,index,scorecard,recommendation};
   });
+  const singleReviewer=panel.length===1;
   const complete=readState==='VERIFIED'&&rows.every(row=>row.scorecard&&row.recommendation
     &&row.recommendation.scorecard_id===row.scorecard.scorecard_id
     &&row.recommendation.scorecard_fingerprint===row.scorecard.fingerprint);
+  // A legacy or externally repaired COMPLETED record can predate the current
+  // source gate. Never present it as an actionable recommendation workflow:
+  // EOS only accepts scorecard/recommendation writes while IN_PROGRESS.
+  const completedEvidenceException=readState==='VERIFIED'
+    &&interview.status==='COMPLETED'&&!complete;
+  const workflowLabel=singleReviewer
+    ?'Assigned interviewer evidence':'Assigned panel recommendations';
+  const heading=singleReviewer
+    ?'Interviewer assessment and recommendation'
+    :'Panel assessments and recommendations';
+  const outstandingLabel=singleReviewer
+    ?'Your assessment and recommendation outstanding'
+    :'Panel action outstanding';
   const tone=readState==='VERIFIED'&&complete
     ?{background:'#effaf2',border:'#15803d',color:'#14532d'}
     :{background:'#fffbeb',border:'#a16207',color:'#713f12'};
-  return <section aria-label="Assigned panel recommendations"
+  return <section aria-label={workflowLabel}
     data-testid="interview-panel-recommendation-workflow"
     style={{marginTop:12,padding:12,border:'1px solid #cbd5e1',borderRadius:9,
       background:'#fff',color:'#173451',display:'grid',gap:10}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
-      <strong style={{fontSize:14}}>Panel assessments and recommendations</strong>
+      <strong style={{fontSize:14}}>{heading}</strong>
       <span role="status" data-testid="panel-overall-status" style={{fontSize:12,fontWeight:750,
         padding:'4px 8px',borderRadius:6,border:'1px solid',
         backgroundColor:readState==='VERIFIED'?(complete?'#ecfdf5':'#fff7ed'):'#fef2f2',
@@ -194,7 +208,8 @@ export default function HrInterviewPanelRecommendations({
         {readState==='PENDING'?'Checking EOS panel evidence…'
           :readState==='DENIED'?'Access denied'
           :readState==='UNAVAILABLE'?'Panel evidence unavailable'
-          :complete?'All assigned reviewers verified':'Panel action outstanding'}
+          :complete?(singleReviewer?'Interviewer assessment verified':'All assigned reviewers verified')
+          :completedEvidenceException?'Completed interview evidence exception':outstandingLabel}
       </span>
     </div>
     {readState==='VERIFIED'&&rows.map(({reviewer,index,scorecard,recommendation})=>{
@@ -222,7 +237,7 @@ export default function HrInterviewPanelRecommendations({
             {recommendationMatches?'Recommendation verified'
               :recommendation?'Recommendation does not match current scorecard'
               :own&&scorecard&&canRecommend?'Your recommendation ready to submit'
-              :'Recommendation outstanding'}
+              :singleReviewer?'Your recommendation outstanding':'Recommendation outstanding'}
           </span>
         </div>
         <div style={{fontSize:12,color:'#425b73'}}>
@@ -254,17 +269,26 @@ export default function HrInterviewPanelRecommendations({
           </div>}
       </div>;
     })}
-    {readState==='PENDING'&&<p role="status" style={{fontSize:12}}>Loading assigned panel members and their EOS evidence.</p>}
+    {completedEvidenceException&&<div role="alert" data-testid="completed-interview-evidence-exception"
+      style={{padding:'9px 10px',border:'1px solid #fca5a5',borderRadius:7,
+        background:'#fef2f2',color:'#991b1b',fontSize:12}}>
+      This interview is marked Completed, but its exact-revision {singleReviewer?'assessment and recommendation are':'reviewer assessments and recommendations are'} not verified here.
+      EOS does not accept new scorecards or recommendations against a completed revision. No retrospective evidence has been created.
+      This record requires an authorized, audited EOS reconciliation before the hiring process can rely on it.
+    </div>}
+    {readState==='PENDING'&&<p role="status" style={{fontSize:12}}>Loading assigned {singleReviewer?'interviewer':'panel members'} and their EOS evidence.</p>}
     {readState==='DENIED'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>EOS denied access to panel recommendation records. No panel status is inferred.</p>}
     {readState==='UNAVAILABLE'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>The EOS recommendation source could not be verified. Refresh before taking action.</p>}
     {nameState==='UNAVAILABLE'&&<p style={{fontSize:11,color:'#526780'}}>Some assigned reviewer names could not be resolved from the authorized directory; their panel entries remain visible and no identity is guessed.</p>}
     {message&&<p role="status" style={{fontSize:12,color:message.includes('verified')?'#166534':'#991b1b'}}>{message}</p>}
     <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
-      <span style={{fontSize:11,color:'#526780'}}>Each reviewer must submit from their own authenticated panel identity. You cannot submit for another reviewer.</span>
+      <span style={{fontSize:11,color:'#526780'}}>{singleReviewer
+        ?'The assigned interviewer submits from their own authenticated identity. No delegated submission is permitted.'
+        :'Each reviewer must submit from their own authenticated panel identity. You cannot submit for another reviewer.'}</span>
       <button type="button" className="hr-panel-refresh-action" style={{...button,background:'#fff',color:'#173c70',WebkitTextFillColor:'#173c70'}}
         disabled={readState==='PENDING'} onClick={()=>void refresh().catch(()=>{
           setReadState('UNAVAILABLE');setMessage('Panel evidence refresh failed.');
-        })}>Refresh panel evidence</button>
+        })}>Refresh {singleReviewer?'interviewer':'panel'} evidence</button>
     </div>
   </section>;
 }
