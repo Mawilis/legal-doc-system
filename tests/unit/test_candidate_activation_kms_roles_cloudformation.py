@@ -1,11 +1,11 @@
 """TITLE: Candidate activation KMS and IAM CloudFormation contract tests.
-VERSION: v1.0.5-CANDIDATE-ACTIVATION-KMS-IAM-TEST
+VERSION: v1.0.6-CANDIDATE-ACTIVATION-KMS-IAM-TEST
 AUTHORITY: Source-level CloudFormation contract; no deployed AWS authority.
 EPITOME: Enforce split publisher/worker roles, KMS purpose boundary and queue isolation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_kms_roles_cloudformation.py
 COLLABORATION / OWNERSHIP: WILSY EOS platform and candidate activation owners.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.0.5-CANDIDATE-ACTIVATION-KMS-IAM-TEST asserts unmasked process failures; v1.0.4-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds executable publisher runtime preflight tests; v1.0.3-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds the conditional publisher task-definition contract; v1.0.2-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds publisher process assertions; v1.0.1-CANDIDATE-ACTIVATION-KMS-IAM-TEST added source assertions for conditional candidate activation KMS environment injection into the production EOS API task.
+CHANGELOG: v1.0.6-CANDIDATE-ACTIVATION-KMS-IAM-TEST asserts stable AWS client failure mapping; v1.0.5-CANDIDATE-ACTIVATION-KMS-IAM-TEST asserts unmasked process failures; v1.0.4-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds executable publisher runtime preflight tests; v1.0.3-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds the conditional publisher task-definition contract; v1.0.2-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds publisher process assertions; v1.0.1-CANDIDATE-ACTIVATION-KMS-IAM-TEST added source assertions for conditional candidate activation KMS environment injection into the production EOS API task.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM least privilege.
 SECURITY / PRIVACY POSTURE: Static template assertions only; no production deployment proof.
 TENANT BOUNDARY: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.
@@ -120,6 +120,8 @@ def test_publisher_process_fails_closed_before_database_access():
     assert "recipient_email" not in PUBLISHER_RUNTIME
     assert "activation_token" not in PUBLISHER_RUNTIME
     assert "except Exception" not in PUBLISHER_RUNTIME
+    assert "CANDIDATE_ACTIVATION_PUBLISHER_RUNTIME_STS_UNAVAILABLE" in PUBLISHER_RUNTIME
+    assert "CANDIDATE_ACTIVATION_PUBLISHER_RUNTIME_SQS_UNAVAILABLE" in PUBLISHER_RUNTIME
 
 
 def test_publisher_task_definition_is_optional_and_uses_source_owned_entrypoint():
@@ -187,7 +189,7 @@ def test_publisher_runtime_rejects_naive_clock_before_database_access():
     assert raised.value.code == "CANDIDATE_ACTIVATION_PUBLISHER_RUNTIME_CLOCK_INVALID"
 
 # ARTIFACT: tests/unit/test_candidate_activation_kms_roles_cloudformation.py
-# VERSION: v1.0.5-CANDIDATE-ACTIVATION-KMS-IAM-TEST
+# VERSION: v1.0.6-CANDIDATE-ACTIVATION-KMS-IAM-TEST
 # AUTHORITY BOUNDARY: Static source and process-preflight contracts only; no AWS deployment or runtime certification.
 # TENANT POSTURE: Exact tenant authority remains EOS-owned and is not inferred by these tests.
 # FAIL-CLOSED POSTURE: Source contract failures block integration; tests do not grant runtime authority.
