@@ -82,7 +82,7 @@ Parameters:
   CandidateActivationDispatchQueueUrl:
     Type: String
     Default: ''
-    AllowedPattern: '^$|^https://sqs\\.af-south-1\\.amazonaws\\.com/121014832643/wilsy-candidate-activation-production-dispatch$'
+    AllowedPattern: '^$|^https://sqs[.]af-south-1[.]amazonaws[.]com/121014832643/wilsy-candidate-activation-production-dispatch$'
     Description: Optional exact outbound dispatch queue URL output by the candidate activation security stack.
   EosDesiredTaskCpu:
     Type: String
