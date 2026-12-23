@@ -15,6 +15,7 @@ FINANCIAL EXECUTION AUTHORITY: None.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from hashlib import sha3_512
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -178,6 +179,12 @@ def test_approved_enrollment_provisions_suspended_iam_and_encrypted_outbox_recei
     monkeypatch.setattr(api, "_profile_registry", lambda *a, **k: SimpleNamespace(
         read_profile=lambda **kwargs: {"contact_email": "candidate@example.test"}))
     monkeypatch.setattr(api, "verify_principal_initial_status_authority", lambda **kwargs: object())
+    principal_readback = Mock(return_value=SimpleNamespace(status=PrincipalStatus.SUSPENDED))
+    membership_readback = Mock(return_value=SimpleNamespace(status=TenantMembershipStatus.SUSPENDED))
+    credential_absent = Mock(side_effect=PrincipalCredentialNotFoundError("not provisioned"))
+    monkeypatch.setattr(api.PrincipalAuthorityRepository, "get", principal_readback)
+    monkeypatch.setattr(api.TenantMembershipRepository, "resolve", membership_readback)
+    monkeypatch.setattr(api.PrincipalCredentialRepository, "get_by_principal", credential_absent)
 
     provision_calls = []
     challenge = SimpleNamespace(
@@ -273,8 +280,23 @@ def test_candidate_mfa_setup_issues_password_and_mfa_challenge_only_for_current_
                         lambda *a, **k: SimpleNamespace(status=PrincipalStatus.SUSPENDED))
     monkeypatch.setattr(api.TenantMembershipRepository, "resolve",
                         lambda *a, **k: SimpleNamespace(status=TenantMembershipStatus.SUSPENDED))
-    monkeypatch.setattr(api.PrincipalCredentialRepository, "get_by_principal",
-                        lambda *a, **k: (_ for _ in ()).throw(PrincipalCredentialNotFoundError("missing")))
+    credential = SimpleNamespace(
+        principal_id=PRINCIPAL, normalized_email="candidate@example.test",
+        mfa_enabled=False, credential_revision=0,
+        password_hash="hashed-password",
+    )
+    credential_reader = Mock(side_effect=[
+        PrincipalCredentialNotFoundError("missing"),
+        credential,
+    ])
+    monkeypatch.setattr(api.PrincipalCredentialRepository, "get_by_principal", credential_reader)
+    db[api.MFA_CHALLENGE_COLLECTION] = _Collection({
+        "purpose": "GLOBAL_MFA_ENROLLMENT", "principal_id": PRINCIPAL,
+        "credential_revision": 0,
+        "challenge_digest": sha3_512(MFA_TOKEN.encode("utf-8")).hexdigest(),
+        "status": "PENDING",
+        "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
+    })
     credential_writes = []
     monkeypatch.setattr(api.PrincipalCredentialRepository, "insert",
                         lambda value, collection, session=None: credential_writes.append(value))
@@ -287,7 +309,7 @@ def test_candidate_mfa_setup_issues_password_and_mfa_challenge_only_for_current_
             return SimpleNamespace(
                 provisioning_uri="otpauth://totp/WILSY:test",
                 secret="synthetic-totp-secret",
-                challenge_token=MFA_TOKEN,
+                challenge_token=MFA_TOKEN, credential_revision=0,
                 expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
             )
 
@@ -306,6 +328,7 @@ def test_candidate_mfa_setup_issues_password_and_mfa_challenge_only_for_current_
     assert body["mfa_challenge_token"] == MFA_TOKEN
     assert len(credential_writes) == 1
     assert credential_writes[0].password_hash == "hashed-password"
+    assert credential_reader.call_count == 2
 
 
 @pytest.mark.parametrize("challenge_state", ["missing", "consumed", "expired", "cross_scope"])
