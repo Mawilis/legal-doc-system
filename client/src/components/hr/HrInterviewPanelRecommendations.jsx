@@ -208,7 +208,8 @@ export default function HrInterviewPanelRecommendations({
           <span style={{fontSize:12,fontWeight:750,color:rowTone}}>
             {recommendationMatches?'Recommendation verified'
               :recommendation?'Recommendation does not match current scorecard'
-              :own&&scorecard&&canRecommend?'Your recommendation ready to submit'\n              :'Recommendation outstanding'}
+              :own&&scorecard&&canRecommend?'Your recommendation ready to submit'
+              :'Recommendation outstanding'}
           </span>
         </div>
         <div style={{fontSize:12,color:'#425b73'}}>
