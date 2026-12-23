@@ -60,6 +60,17 @@ def test_kms_key_is_purpose_scoped_and_retained():
     assert "SeparateKeyAdministrator" in key
 
 
+def test_dispatch_queue_is_distinct_from_ses_event_queue_and_has_dlq():
+    assert "CandidateActivationDispatchQueue:" in TEMPLATE
+    assert "CandidateActivationDispatchDeadLetterQueue:" in TEMPLATE
+    assert "wilsy-candidate-activation-production-dispatch" in TEMPLATE
+    assert "wilsy-candidate-activation-production-dispatch-dlq" in TEMPLATE
+    assert "SqsManagedSseEnabled: true" in TEMPLATE
+    assert "VisibilityTimeout: 300" in TEMPLATE
+    assert "maxReceiveCount: 5" in TEMPLATE
+    assert "wilsy-candidate-activation-production-events" not in TEMPLATE
+
+
 def test_template_cannot_launch_or_activate_workloads():
     assert "AWS::ECS::Service" not in TEMPLATE
     assert "AWS::ECS::TaskDefinition" not in TEMPLATE
