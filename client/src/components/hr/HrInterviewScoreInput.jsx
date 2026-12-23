@@ -144,7 +144,8 @@ export default function HrInterviewScoreInput({
         <small style={{color:'#435b76'}}>Scores are recorded against {current.interview_id} (revision {current.revision}). Use job-related evidence; do not rate accent, appearance or other unrelated characteristics.</small>
         {selectedPlan.criteria.map((c)=>{
           const code=c.code;
-          const title=c.title || c.label || code.replaceAll('_',' ').replace(/\b\w/g,x=>x.toUpperCase());
+          const label=code.replaceAll('_',' ');
+          const title=c.title || c.label || label.charAt(0).toUpperCase()+label.slice(1);
           const n = Number(value.scores?.[code]||0);
           const observation=String(value.observations?.[code]||'');
           return <fieldset key={code} style={{margin:0,padding:'12px',border:'1px solid #c5d5e7',
