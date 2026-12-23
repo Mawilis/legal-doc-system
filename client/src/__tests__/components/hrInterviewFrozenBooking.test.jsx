@@ -66,7 +66,7 @@ import * as service from '../../services/hrService.js';
 vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewSessions:vi.fn(),
   getHiringInterviewRoundScorecards:vi.fn(),
-  getHiringInterviewCalendarEvents:vi.fn(),
+  getHiringInterviewCalendarEvents:vi.fn(),\n  listHiringCalendarConnections:vi.fn(),\n  queueHiringInterviewCalendarEvent:vi.fn(),
   getHiringInterviewInvitation:vi.fn(),
   getHiringInterviewInvitationReadiness:vi.fn(),
   getHiringCandidatePortalAccess:vi.fn(),
@@ -741,6 +741,39 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(screen.getByText(/Provider event verification does not establish candidate invitation delivery/))
       .toBeInTheDocument();
     expect(screen.queryByText('Candidate response verified')).not.toBeInTheDocument();
+  });
+
+  it('queues one exact-revision Google Calendar event only after explicit operator action and own-connection readback',async()=>{
+    const scheduled={...sourceRecord,status:'SCHEDULED',revision:2};
+    const connection={tenant_id:tenant,principal_id:'manager-A',
+      connection_id:'CCN-'+'B'.repeat(32),provider:'GOOGLE',
+      status:'ACTIVE',revision:1,calendar_id:'primary'};
+    service.getHiringInterviewSessions.mockResolvedValue({
+      items:[scheduled],total:1,limit:20,offset:0,hasMore:false,
+    });
+    service.getHiringInterviewCalendarEvents.mockResolvedValue({
+      scope:'CURRENT_INTERVIEW_EVENT_JOBS',limit:20,has_more:false,items:[],
+    });
+    service.listHiringCalendarConnections.mockResolvedValue({
+      scope:'OWN_CURRENT_TENANT_CALENDARS',limit:20,has_more:false,items:[connection],
+    });
+    service.queueHiringInterviewCalendarEvent.mockResolvedValue({
+      tenant_id:tenant,job_id:'CJ-'+'C'.repeat(32),interview_id:id,
+      interview_revision:2,connection_id:connection.connection_id,
+      connection_revision:1,provider:'GOOGLE',action:'CREATE',
+      status:'QUEUED',revision:1,
+    });
+    mount();
+    const support=await screen.findByTestId('interview-calendar-support');
+    fireEvent.click(within(support).getByText(/Calendar provider synchronization/));
+    const create=await within(support).findByRole('button',{name:'Create Google Calendar event'});
+    expect(service.queueHiringInterviewCalendarEvent).not.toHaveBeenCalled();
+    fireEvent.click(create);
+    await waitFor(()=>expect(service.queueHiringInterviewCalendarEvent).toHaveBeenCalledWith(
+      'CND-A',id,2,connection,tenant,'hr21-'+'A'.repeat(32)+'-2'));
+    expect(await within(support).findByText(/request accepted by EOS/)).toBeInTheDocument();
+    expect(within(support).getByText(/pending worker execution and exact event readback/)).toBeInTheDocument();
+    expect(within(support).queryByText('Calendar event verified')).not.toBeInTheDocument();
   });
 
   it('does not suppress EOS calendar access denials',async()=>{
