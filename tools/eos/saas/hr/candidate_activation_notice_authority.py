@@ -157,7 +157,9 @@ class CandidateActivationNoticeAuthorityRegistry:
             raise CandidateActivationNoticeAuthorityError(
                 "CANDIDATE_ACTIVATION_NOTICE_SENDER_POLICY_INACTIVE"
             )
-        if policy.get("ses_identity_verified") is not True or policy.get("approval_verified") is not True:
+        if (policy.get("ses_identity_verified") is not True
+            or policy.get("approval_verified") is not True
+            or policy.get("production_access_approved") is not True):
             raise CandidateActivationNoticeAuthorityError(
                 "CANDIDATE_ACTIVATION_NOTICE_SENDER_POLICY_NOT_VERIFIED"
             )
@@ -173,11 +175,15 @@ class CandidateActivationNoticeAuthorityRegistry:
                 "CANDIDATE_ACTIVATION_NOTICE_SENDER_DOMAIN_DENIED"
             )
         identity_arn = _required(policy.get("ses_identity_arn"), "SES_IDENTITY_ARN", 512)
-        if not identity_arn.endswith(":identity/wilsyos.co.za"):
+        if identity_arn != "arn:aws:ses:af-south-1:121014832643:identity/wilsyos.co.za":
             raise CandidateActivationNoticeAuthorityError(
                 "CANDIDATE_ACTIVATION_NOTICE_SES_IDENTITY_MISMATCH"
             )
         config = _required(policy.get("configuration_set"), "CONFIGURATION_SET", 64)
+        if config != "wilsy-candidate-activation-production":
+            raise CandidateActivationNoticeAuthorityError(
+                "CANDIDATE_ACTIVATION_NOTICE_CONFIGURATION_SET_MISMATCH"
+            )
         hostname = _required(policy.get("activation_hostname"), "ACTIVATION_HOSTNAME", 255).lower()
         if hostname != "wilsyos.co.za" and not hostname.endswith(".wilsyos.co.za"):
             raise CandidateActivationNoticeAuthorityError(
