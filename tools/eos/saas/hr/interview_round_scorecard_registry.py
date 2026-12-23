@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS immutable interview-round scorecard registry.
-VERSION: v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER
+VERSION: v1.3.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Store one independently verified reviewer rubric per exact interview
     round and approved versioned job-specific scoring policy.
