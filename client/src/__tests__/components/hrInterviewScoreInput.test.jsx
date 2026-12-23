@@ -161,7 +161,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewScoreInput.test.jsx
- * VERSION: v1.5.0-ROUND-SCORECARD-READBACK-GUARD-TEST
+ * VERSION: v1.6.0-REQUIRED-PLAN-LABEL-ACCESSIBILITY
  * AUTHORITY BOUNDARY: No panel authority inferred from client state.
  * TENANT POSTURE: Exact source-scoped assigned reviewer tests.
  * FAIL-CLOSED POSTURE: Missing/denied source renders no rating operation.
