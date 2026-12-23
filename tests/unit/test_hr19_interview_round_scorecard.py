@@ -1,5 +1,5 @@
 """TITLE: WILSY HR19 multi-round scorecard registry regression.
-VERSION: v1.2.0-HR21-OBSERVATION-LEDGER-TEST
+VERSION: v1.3.0-COMPLETED-EVIDENCE-RECONCILIATION
 CHANGELOG: v1.2.0-HR21-OBSERVATION-LEDGER-TEST verifies native structured observations and that no external file is required for scorecard persistence.
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Test independent interview rounds, immutable approved-plan evidence and replay.
@@ -152,6 +152,25 @@ def test_two_distinct_rounds_same_reviewer_and_candidate_revision():
     with pytest.raises(InterviewRoundScorecardNotFound):
         source.get(tenant_id="TENANT-OTHER",candidate_id="CND-A",
                    scorecard_id=first["scorecard_id"],session=tx)
+
+
+
+def test_completed_interview_reconciliation_status_is_immutable_and_event_proven():
+    """Late scorecards retain their completed-at-write provenance in both sealed row and event."""
+    source,records,events,tx=registry()
+    card=create(source,tx,interview_status_at_recording="COMPLETED")
+    assert card["interview_status_at_recording"]=="COMPLETED"
+    assert events.rows[0]["interview_status_at_recording"]=="COMPLETED"
+    assert source.get(
+        tenant_id="TENANT-A",candidate_id="CND-A",
+        scorecard_id=card["scorecard_id"],session=tx,
+    )["interview_status_at_recording"]=="COMPLETED"
+    events.rows[0]["interview_status_at_recording"]="IN_PROGRESS"
+    with pytest.raises(InterviewRoundScorecardError,match="EVENT_PROOF_INVALID"):
+        source.get(
+            tenant_id="TENANT-A",candidate_id="CND-A",
+            scorecard_id=card["scorecard_id"],session=tx,
+        )
 
 
 def test_optional_external_evidence_is_not_required_for_native_scorecard():
