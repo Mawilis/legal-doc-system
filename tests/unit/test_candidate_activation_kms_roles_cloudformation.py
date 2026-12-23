@@ -1,11 +1,11 @@
 """TITLE: Candidate activation KMS and IAM CloudFormation contract tests.
-VERSION: v1.0.3-CANDIDATE-ACTIVATION-KMS-IAM-TEST
+VERSION: v1.0.4-CANDIDATE-ACTIVATION-KMS-IAM-TEST
 AUTHORITY: Source-level CloudFormation contract; no deployed AWS authority.
 EPITOME: Enforce split publisher/worker roles, KMS purpose boundary and queue isolation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_kms_roles_cloudformation.py
 COLLABORATION / OWNERSHIP: WILSY EOS platform and candidate activation owners.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.0.3-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds the conditional publisher task-definition contract; v1.0.2-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds publisher process assertions; v1.0.1-CANDIDATE-ACTIVATION-KMS-IAM-TEST added source assertions for conditional candidate activation KMS environment injection into the production EOS API task.
+CHANGELOG: v1.0.4-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds executable publisher runtime preflight tests; v1.0.3-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds the conditional publisher task-definition contract; v1.0.2-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds publisher process assertions; v1.0.1-CANDIDATE-ACTIVATION-KMS-IAM-TEST added source assertions for conditional candidate activation KMS environment injection into the production EOS API task.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM least privilege.
 SECURITY / PRIVACY POSTURE: Static template assertions only; no production deployment proof.
 TENANT BOUNDARY: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.
@@ -14,7 +14,9 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution authority.
 Synthetic source inspection only; these tests do not prove deployed AWS policy.
 """
 from pathlib import Path
+from datetime import datetime, timezone
 import re
+import pytest
 
 TEMPLATE = Path("infra/aws/candidate-activation-kms-roles.yaml").read_text()
 FOUNDATION = Path("infra/aws/eos-production-ecs-foundation.yaml").read_text()
@@ -105,7 +107,7 @@ def test_production_api_task_receives_activation_kms_configuration_only_after_ke
     assert "Default: ''" in FOUNDATION
     assert "WILSY_HR_ACTIVATION_KMS_KEY_ID" not in TEMPLATE
 # ARTIFACT: tests/unit/test_candidate_activation_kms_roles_cloudformation.py
-# VERSION: v1.0.3-CANDIDATE-ACTIVATION-KMS-IAM-TEST
+# VERSION: v1.0.4-CANDIDATE-ACTIVATION-KMS-IAM-TEST
 # AUTHORITY BOUNDARY: Static source contract only; no AWS deployment or runtime certification.
 # TENANT POSTURE: Exact tenant authority remains EOS-owned and is not inferred by these tests.
 # FAIL-CLOSED POSTURE: Source contract failures block integration; tests do not grant runtime authority.
@@ -145,6 +147,68 @@ def test_publisher_task_definition_is_optional_and_uses_source_owned_entrypoint(
 # ARTIFACT: tests/unit/test_candidate_activation_kms_roles_cloudformation.py
 # VERSION: v1.0.3-CANDIDATE-ACTIVATION-KMS-IAM-TEST
 # AUTHORITY BOUNDARY: Static source contract only; no AWS deployment or runtime certification.
+# TENANT POSTURE: Exact tenant authority remains EOS-owned and is not inferred by these tests.
+# FAIL-CLOSED POSTURE: Source contract failures block integration; tests do not grant runtime authority.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT
+
+
+def test_publisher_runtime_rejects_nonproduction_before_importing_runtime_dependencies():
+    from tools.eos.saas.hr.candidate_activation_publisher_runtime import (
+        CandidateActivationPublisherRuntimeError,
+        run_once,
+    )
+    with pytest.raises(CandidateActivationPublisherRuntimeError) as raised:
+        run_once(env={"WILSY_ENV": "development"})
+    assert raised.value.code == "CANDIDATE_ACTIVATION_PUBLISHER_RUNTIME_SCOPE_DENIED"
+
+
+def test_publisher_runtime_rejects_role_and_queue_overrides_before_database_access():
+    from tools.eos.saas.hr.candidate_activation_publisher_runtime import (
+        CandidateActivationPublisherRuntimeError,
+        EXPECTED_QUEUE_URL,
+        EXPECTED_ROLE_ARN,
+        run_once,
+    )
+    valid = {
+        "WILSY_ENV": "production",
+        "ENV": "production",
+        "AWS_REGION": "af-south-1",
+        "WILSY_CANDIDATE_ACTIVATION_PUBLISHER_EXPECTED_ROLE_ARN": EXPECTED_ROLE_ARN,
+        "WILSY_CANDIDATE_ACTIVATION_DISPATCH_QUEUE_URL": EXPECTED_QUEUE_URL,
+    }
+    for key, value in (
+        ("WILSY_CANDIDATE_ACTIVATION_PUBLISHER_EXPECTED_ROLE_ARN", "arn:aws:iam::121014832643:role/wrong"),
+        ("WILSY_CANDIDATE_ACTIVATION_DISPATCH_QUEUE_URL", "https://sqs.af-south-1.amazonaws.com/121014832643/other"),
+    ):
+        candidate = dict(valid)
+        candidate[key] = value
+        with pytest.raises(CandidateActivationPublisherRuntimeError) as raised:
+            run_once(env=candidate)
+        assert raised.value.code == "CANDIDATE_ACTIVATION_PUBLISHER_RUNTIME_SCOPE_DENIED"
+
+
+def test_publisher_runtime_rejects_naive_clock_before_database_access():
+    from tools.eos.saas.hr.candidate_activation_publisher_runtime import (
+        CandidateActivationPublisherRuntimeError,
+        EXPECTED_QUEUE_URL,
+        EXPECTED_ROLE_ARN,
+        run_once,
+    )
+    valid = {
+        "WILSY_ENV": "production",
+        "ENV": "production",
+        "AWS_REGION": "af-south-1",
+        "WILSY_CANDIDATE_ACTIVATION_PUBLISHER_EXPECTED_ROLE_ARN": EXPECTED_ROLE_ARN,
+        "WILSY_CANDIDATE_ACTIVATION_DISPATCH_QUEUE_URL": EXPECTED_QUEUE_URL,
+    }
+    with pytest.raises(CandidateActivationPublisherRuntimeError) as raised:
+        run_once(env=valid, now=datetime(2026, 12, 24))
+    assert raised.value.code == "CANDIDATE_ACTIVATION_PUBLISHER_RUNTIME_CLOCK_INVALID"
+
+# ARTIFACT: tests/unit/test_candidate_activation_kms_roles_cloudformation.py
+# VERSION: v1.0.4-CANDIDATE-ACTIVATION-KMS-IAM-TEST
+# AUTHORITY BOUNDARY: Static source and process-preflight contracts only; no AWS deployment or runtime certification.
 # TENANT POSTURE: Exact tenant authority remains EOS-owned and is not inferred by these tests.
 # FAIL-CLOSED POSTURE: Source contract failures block integration; tests do not grant runtime authority.
 # FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
