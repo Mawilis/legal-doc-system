@@ -70,6 +70,7 @@ def submit_candidate_activation_notice_to_ses(*, claim:dict[str,Any],
         _text(value,name,180)
     if (claim.get("tenant_id")!=source.tenant_id or claim.get("candidate_id")!=source.candidate_id
         or claim.get("principal_id")!=source.principal_id or claim.get("outbox_id")!=source.outbox_id
+        or claim.get("sender_policy_id")!=source.sender_policy_reference
         or claim.get("state")!="IN_FLIGHT"):
         raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_OUTBOX_SOURCE_MISMATCH")
     if source.activation_token!=claim.get("challenge_token"):
