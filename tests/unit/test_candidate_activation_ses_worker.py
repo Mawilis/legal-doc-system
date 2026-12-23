@@ -24,13 +24,13 @@ def clients():
         expected_role_arn="arn:aws:iam::123456789012:role/WilsyCandidateActivationWorker",
         expected_region="af-south-1",worker_id="candidate-activation-worker")
 
-def test_worker_requires_protected_source_resolver():
-    with pytest.raises(CandidateActivationSesWorkerError,match="SOURCE_RESOLVER_REQUIRED"):
-        CandidateActivationSesDispatchWorker(**clients())
+def test_worker_does_not_require_or_receive_applicant_profile_resolver():
+    worker = CandidateActivationSesDispatchWorker(**clients())
+    assert worker.database is not None
+    assert not hasattr(worker, "resolve_source")
 
 def test_worker_rejects_wrong_queue_account():
     args=clients();args["queue_url"]="https://sqs.af-south-1.amazonaws.com/999999999999/wrong"
-    args["resolve_notice_source"]=lambda **kwargs:None
     with pytest.raises(CandidateActivationSesWorkerError,match="QUEUE_SCOPE_MISMATCH"):
         CandidateActivationSesDispatchWorker(**args)
 
@@ -41,9 +41,7 @@ def _worker_with_ses_account(account, identity):
         get_account=lambda: account,
         get_email_identity=lambda **kwargs: identity,
     )
-    return CandidateActivationSesDispatchWorker(
-        **args, resolve_notice_source=lambda **kwargs: None,
-    )
+    return CandidateActivationSesDispatchWorker(**args)
 
 
 def test_worker_requires_live_ses_production_access_before_dispatch():
@@ -72,8 +70,6 @@ def test_worker_fails_closed_when_ses_authority_cannot_be_read():
         meta=SimpleNamespace(region_name="af-south-1"),
         get_account=lambda: (_ for _ in ()).throw(RuntimeError("unavailable")),
     )
-    worker = CandidateActivationSesDispatchWorker(
-        **args, resolve_notice_source=lambda **kwargs: None,
-    )
+    worker = CandidateActivationSesDispatchWorker(**args)
     with pytest.raises(CandidateActivationSesWorkerError, match="SES_AUTHORITY_UNAVAILABLE"):
         worker._verify_live_ses_authority()
