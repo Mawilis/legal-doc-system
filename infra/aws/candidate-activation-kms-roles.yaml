@@ -1,9 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   WILSY candidate activation delivery security boundary. Creates separate ECS
-  publisher and SES worker task roles plus a dedicated envelope-encryption KMS
-  key. Does not create queues, ECS services, task definitions, send email, or
-  activate candidates.
+  publisher and SES worker task roles, a dedicated outbound dispatch queue and
+  DLQ, and a dedicated envelope-encryption KMS key. Does not create ECS services
+  or task definitions, send email, or activate candidates.
 Metadata:
   AWSToolsMetrics:
     AWSAgentToolkit: aws-cloudformation@3
@@ -15,7 +15,7 @@ Metadata:
       - Publisher can encrypt but cannot decrypt candidate activation challenges.
       - Worker can decrypt but cannot encrypt candidate activation challenges.
       - Key administration is a separately supplied role, not either workload.
-      - Both workload roles trust ECS tasks only in the approved account and production cluster.
+      - Both workload roles trust ECS tasks only from the approved account and region.
       - No ECS service or task is launched by this stack.
 Rules:
   ApprovedAccountAndRegion:
