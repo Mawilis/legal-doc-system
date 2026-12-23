@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 saved interview scorecard viewer acceptance
- * VERSION: v1.4.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION
+ * VERSION: v1.4.1-REPEATED-EVIDENCE-QUALITY-ASSERTION
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewSavedScorecard and immutable round-scorecard transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
  * COMPLIANCE: AGENTS.md; POPIA Section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic test evidence only; no candidate PII or live source writes.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution.
+ * CHANGELOG: v1.4.1-REPEATED-EVIDENCE-QUALITY-ASSERTION uses an all-matches assertion because each criterion independently renders its evidence-quality cue.
  * CHANGELOG: v1.4.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION verifies the approved-weight summary, text-based evidence coaching, rating-anchor comparison and immutable receipt.\n * CHANGELOG: v1.3.0-READONLY-CONTROL-ASSERTION distinguishes the viewer's hide control from prohibited scorecard mutation actions.\n * CHANGELOG: v1.2.0-FOUR-CRITERION-READBACK-TEST verifies all four canonical competencies and handles repeated ratings in the rendered immutable ledger.\n * CHANGELOG: v1.1.0-EXACT-IMMUTABLE-SCORECARD-READBACK verifies the exact sealed scorecard and approved rubric are fetched before evidence is rendered.
  * CHANGELOG: v1.0.0-IMMUTABLE-ROUND-SCORECARD-READBACK verifies an assigned reviewer can open the exact saved scorecard, view recorded ratings and observations, and cannot mutate the record.
  * AUTHORITY: WILSY OS Core Governance
@@ -68,7 +69,7 @@ describe('saved interview scorecard viewer',()=>{
     expect(screen.getByTestId('scorecard-score-summary')).toHaveTextContent('4.00');
     expect(screen.getByTestId('scorecard-immutable-receipt')).toHaveTextContent('Verified · Immutable');
     expect(screen.getByTestId('scorecard-immutable-receipt')).toHaveTextContent(principalId);
-    expect(screen.getByText('Thin · needs strengthening')).toBeInTheDocument();
+    expect(screen.getAllByText('Thin · needs strengthening')).toHaveLength(2);
     expect(screen.getByText('Compare with approved rating anchors')).toBeInTheDocument();
     expect(screen.getByText('The scorecard itself does not shortlist, request another interview, compare candidates or create an offer.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
@@ -87,7 +88,7 @@ describe('saved interview scorecard viewer',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
- * VERSION: v1.4.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION
+ * VERSION: v1.4.1-REPEATED-EVIDENCE-QUALITY-ASSERTION
  * AUTHORITY BOUNDARY: Synthetic acceptance test; no live scorecard writes.
  * TENANT POSTURE: Exact tenant/candidate/reviewer/interview revision.
  * FAIL-CLOSED POSTURE: Mismatched sealed scorecard or rubric is not rendered.
