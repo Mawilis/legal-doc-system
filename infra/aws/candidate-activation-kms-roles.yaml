@@ -297,3 +297,11 @@ Outputs:
   CandidateActivationWorkerRoleArn:
     Description: SES worker ECS task role ARN.
     Value: !GetAtt CandidateActivationWorkerRole.Arn
+
+# ARTIFACT: infra/aws/candidate-activation-kms-roles.yaml
+# VERSION: v1.0.1-CANDIDATE-ACTIVATION-KMS-ROLES
+# AUTHORITY BOUNDARY: Inactive production KMS, queue and workload role definition only.
+# TENANT POSTURE: Application-owned tenant authorization; opaque tenant/outbox identifiers only in queue payloads.
+# FAIL-CLOSED POSTURE: Approved account, region, key administrator, EOS API role and OS-only SES identity are mandatory.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT
