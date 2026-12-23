@@ -1,3 +1,17 @@
+# TITLE: WILSY Candidate Activation Production Security Boundary
+# VERSION: v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
+# AUTHORITY: WILSY EOS Core Governance; source design and evidence register only.
+# EPITOME: Record the KMS, IAM, queue, task-runtime, SES and independent issuer gates for candidate activation delivery.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/operations/candidate-activation-production-security-boundary.md
+# COLLABORATION / OWNERSHIP: WILSY EOS platform, HR candidate activation, AWS security and operations owners.
+# CERTIFICATION / UPDATE DATE: 2026-12-24.
+# CHANGELOG: v1.0.1 distinguishes EOS API encryption from publisher transport, records the production task-entrypoint gate, and documents exact external evidence boundaries.
+# COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM/KMS/SQS/SES least privilege.
+# SECURITY / PRIVACY POSTURE: No production resources deployed, email sent, candidate activated or personal data copied into queue payloads.
+# TENANT BOUNDARY: Candidate activation remains tenant-scoped and EOS-authorized; queue messages carry only tenant and opaque outbox identifiers.
+# AUTHORITY BOUNDARY: Infrastructure transport roles do not admit candidates, issue identities, or prove delivery.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution, payment, settlement or accounting authority.
+# FAIL-CLOSED POSTURE: Missing production dependencies, independent approvals or provider evidence block deployment and activation.
 # Candidate activation production KMS and workload identity boundary
 
 **Status:** source definition added for review; not deployed.  
@@ -65,3 +79,12 @@ A database trust record or a self-issued WILSY record is not independent accredi
 | Independent issuer accreditation | External evidence required |
 
 This document is a source design and evidence register, not proof of deployed resources or production certification.
+
+
+<!-- ARTIFACT: docs/operations/candidate-activation-production-security-boundary.md
+VERSION: v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
+AUTHORITY BOUNDARY: Source design and evidence register only; no deployment authority.
+TENANT POSTURE: Tenant authorization remains EOS-owned; no candidate or employee state is changed.
+FAIL-CLOSED POSTURE: Production deployment and delivery remain blocked pending independent evidence.
+FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+END OF WILSY OS SOVEREIGN ARTIFACT -->
