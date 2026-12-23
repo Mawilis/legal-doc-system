@@ -10,7 +10,7 @@
 
 - A dedicated symmetric KMS key with automatic rotation, a retained deletion posture, and alias `alias/wilsy/production/candidate-activation`.
 - A separately supplied key-administrator role. The administrator is not either workload.
-- A dedicated outbound dispatch queue and DLQ, separate from the inbound SES event queue, with SSE-SQS, a five-minute visibility timeout, fourteen-day retention and redrive after five receives.\n- A publisher ECS task role with SQS `SendMessage` to that dispatch queue and KMS `Encrypt` only.
+- A dedicated outbound dispatch queue and DLQ, separate from the inbound SES event queue, with SSE-SQS, a five-minute visibility timeout, fourteen-day retention and redrive after five receives.\n- A publisher ECS task role with SQS `SendMessage` to that dispatch queue and no KMS permission.
 - A worker ECS task role with SQS consume/acknowledgement, KMS `Decrypt` only, and SES send permission scoped to the `wilsyos.co.za` identity.
 - Purpose restriction on KMS operations through encryption context `purpose=WILSY_CANDIDATE_ACTIVATION`.
 - ECS task service trust constrained to the approved AWS account and ECS service ARN namespace.
@@ -54,7 +54,7 @@ A database trust record or a self-issued WILSY record is not independent accredi
 
 | Gate | State |
 |---|---|
-| Source KMS/role/dispatch queue template | Added; CloudFormation syntax validation passed |
+| Source KMS/role/dispatch queue template | Added; duplicate block removed; CloudFormation syntax validation pending rerun |
 | Source boundary tests | Added; CI pending |
 | Production deployment | Not deployed |
 | Production ECS task runtime | Not present; worker/publisher process entrypoints still need source implementation |
