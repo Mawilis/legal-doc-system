@@ -302,6 +302,20 @@ export default function HrInterviewDecisionWorkspace({
         opacity:1 !important;text-shadow:none !important;
         text-transform:none !important;letter-spacing:normal !important;
       }
+      [data-wilsy-interview-review="true"] label,
+      [data-wilsy-interview-review="true"] label span,
+      [data-wilsy-interview-review="true"] label strong {
+        color:#143654 !important;-webkit-text-fill-color:#143654 !important;
+        opacity:1 !important;text-transform:none !important;letter-spacing:normal !important;
+        font-size:13px !important;font-weight:650 !important;
+      }
+      [data-wilsy-interview-review="true"] input,
+      [data-wilsy-interview-review="true"] select,
+      [data-wilsy-interview-review="true"] textarea {
+        color:#143654 !important;-webkit-text-fill-color:#143654 !important;
+        background:#fff !important;border:1px solid #9eb4cd !important;
+        text-transform:none !important;letter-spacing:normal !important;
+      }
       [data-wilsy-interview-review="true"] [data-review-session-picker="true"] {
         color:#143654 !important;-webkit-text-fill-color:#143654 !important;
         background:#fff !important;text-transform:none !important;
