@@ -23,7 +23,8 @@ const button={minHeight:36,padding:'7px 11px',border:'1px solid #a9bdd3',
   cursor:'pointer'};
 const field={minHeight:36,padding:'7px 9px',border:'1px solid #9fb4ca',
   borderRadius:7,background:'#fff',color:'#173451',fontSize:12};
-const validHash=value=>typeof value==='string'&&/^[a-f0-9]{128}$/.test(value);\nconst recommendationAction={\n  ADVANCE:'Advance candidate',\n  HOLD:'Request further interview',\n  DECLINE:'Do not advance',\n};
+const validHash=value=>typeof value==='string'&&/^[a-f0-9]{128}$/.test(value);
+const recommendationAction={\n  ADVANCE:'Advance candidate',\n  HOLD:'Request further interview',\n  DECLINE:'Do not advance',\n};
 
 /**
  * @description Source-backed panel roster and per-reviewer evidence workflow.
