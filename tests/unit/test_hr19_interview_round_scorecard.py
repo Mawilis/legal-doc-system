@@ -1,5 +1,5 @@
 """TITLE: WILSY HR19 multi-round scorecard registry regression.
-VERSION: v1.3.0-COMPLETED-EVIDENCE-RECONCILIATION
+VERSION: v1.4.0-COMPLETED-EVIDENCE-RECONCILIATION
 CHANGELOG: v1.2.0-HR21-OBSERVATION-LEDGER-TEST verifies native structured observations and that no external file is required for scorecard persistence.
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Test independent interview rounds, immutable approved-plan evidence and replay.
@@ -171,6 +171,20 @@ def test_completed_interview_reconciliation_status_is_immutable_and_event_proven
             tenant_id="TENANT-A",candidate_id="CND-A",
             scorecard_id=card["scorecard_id"],session=tx,
         )
+
+
+
+def test_scorecard_retry_after_completion_returns_original_audited_receipt():
+    """A retry after interview completion replays the original evidence without changing provenance."""
+    source,records,events,tx=registry()
+    first=create(source,tx,idempotency_key="retry-across-completion")
+    replay=create(
+        source,tx,idempotency_key="retry-across-completion",
+        interview_status_at_recording="COMPLETED",
+    )
+    assert replay==first
+    assert replay["interview_status_at_recording"]=="IN_PROGRESS"
+    assert len(records.rows)==len(events.rows)==1
 
 
 def test_optional_external_evidence_is_not_required_for_native_scorecard():
