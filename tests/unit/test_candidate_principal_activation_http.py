@@ -139,6 +139,18 @@ def test_employer_authorization_is_required_before_any_provisioning(http, monkey
     assert writes == []
 
 
+def test_provisioning_requires_notice_authorization_and_sender_policy_references(http, monkeypatch):
+    _app, client = http
+    transactions = []
+    monkeypatch.setattr(api, "_activation_transaction", lambda callback: transactions.append(True))
+    response = client.post(
+        f"/api/hr/candidate-principal-activation/candidates/{CANDIDATE}/provision",
+        json={"proof": _proof()},
+    )
+    assert response.status_code == 422
+    assert transactions == []
+
+
 def test_provisioning_requires_same_authenticated_tenant_and_principal(http, monkeypatch):
     app, client = http
     app.dependency_overrides[api._PROFILE_READER] = lambda: _context(OTHER_TENANT, EMPLOYER)
