@@ -81,7 +81,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     });
     const group=screen.getByRole('radiogroup',{name:'Role competence rating'});
     fireEvent.click(within(group).getByRole('radio',{name:'4'}));
-    fireEvent.change(screen.getByLabelText('Observed evidence supporting this rating *'),{target:{value:'Explained an architecture decision and its trade-offs.'}});
+    fireEvent.change(screen.getByRole('textbox',{name:'Observed evidence supporting this rating'}),{target:{value:'Explained an architecture decision and its trade-offs.'}});
     expect(within(group).getByRole('radio',{name:'4'})).toBeChecked();
     expect(screen.getByText(/Unsaved ratings · 1 of 4 evidenced criteria/)).toBeInTheDocument();
     expect(screen.getByText('4 / 5 · Strong evidence')).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     const group=screen.getByRole('radiogroup',{name:'Role competence rating'});
     const radio=within(group).getByRole('radio',{name:String(rating)});
     fireEvent.click(radio);
-    fireEvent.change(screen.getByLabelText('Observed evidence supporting this rating *'),{target:{value:'Explained a specific relevant example with clear reasoning.'}});
+    fireEvent.change(screen.getByRole('textbox',{name:'Observed evidence supporting this rating'}),{target:{value:'Explained a specific relevant example with clear reasoning.'}});
     expect(radio).toBeChecked();
     expect(screen.getByText(rating+' / 5 · '+meaning)).toBeInTheDocument();
     const result=JSON.parse(screen.getByTestId('source-body').textContent);
