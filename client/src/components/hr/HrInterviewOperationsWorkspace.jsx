@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS
- * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
+ * VERSION: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER
+ * CHANGELOG: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER adds a read-only, exact-plan-bound view of the signed-in reviewer’s immutable saved ratings and observations; no rescore or write path.\n * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
  * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
  * HISTORICAL CHANGELOG: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS loads source scorecard evidence with the interview register, suppresses repeat scoring for the same assigned reviewer and exact interview revision after verified readback, and clarifies completion/cancellation actions.
@@ -82,6 +82,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as hrService from '../../services/hrService';
 import HrInterviewPanelAttendance from './HrInterviewPanelAttendance.jsx';
+import HrInterviewSavedScorecard from './HrInterviewSavedScorecard.jsx';
 import HrInterviewInvitationStatus from './HrInterviewInvitationStatus.jsx';
 import HrInterviewCalendarStatus from './HrInterviewCalendarStatus.jsx';
 
@@ -1338,6 +1339,9 @@ export default function HrInterviewOperationsWorkspace({
               style={{marginTop:8,padding:'10px 12px',border:'1px solid #a7d6b5',borderRadius:8,background:'#effaf2',color:'#166534',fontSize:13,lineHeight:1.5}}>
               <strong style={{display:'block'}}>Your assessment is already recorded</strong>
               <span>EOS readback verified · {myVerifiedScorecard.scorecard_id}. This interview revision cannot be scored again by the same reviewer.</span>
+              <HrInterviewSavedScorecard tenantId={tenantId} candidateId={candidateId}
+                requisitionId={candidate?.requisition_id} principalId={principalId}
+                scopeKey={scopeKey} interview={record} scorecard={myVerifiedScorecard}/>
             </div> : <button type="button" className="wilsyInterviewScorecardPrimary" onClick={onRecordScorecard}
               style={{...button,marginTop:8,minHeight:44,padding:'10px 16px',background:'#173c70',border:'1px solid #173c70',color:'#fff',WebkitTextFillColor:'#fff',fontSize:14,fontWeight:800}}>
               Record your interview assessment

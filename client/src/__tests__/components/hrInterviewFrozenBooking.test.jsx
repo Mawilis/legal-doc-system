@@ -1,7 +1,6 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.36.0-PANEL-RECOMMENDATION-WORKFLOW-ACCEPTANCE
- * CHANGELOG: v1.36.0-PANEL-RECOMMENDATION-WORKFLOW-ACCEPTANCE supplies EOS recommendation read mocks for the assigned panel recommendation workbench while retaining existing interview lifecycle contracts.
+ * VERSION: v1.35.0-REQUIRED-CALENDAR-STATUS-COLOUR-ACCEPTANCE
  * CHANGELOG: v1.34.0-DRAFT-HANDOFF verifies compact draft handoff and editable scheduling reasons without automatic transition.
  * HISTORICAL CHANGELOG: v1.33.0-COMPACT-SCHEDULER verifies compact verified assessment status and actionable draft validation while retaining booking authority.
  * HISTORICAL CHANGELOG: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH verifies source-backed missing-plan guidance and approved-plan refresh without a booking write.
@@ -76,8 +75,6 @@ vi.mock('../../services/hrService.js',()=>({
   requestHiringCandidatePortalAccess:vi.fn(),
   queueHiringInterviewInvitation:vi.fn(),
   getHiringInterviewPanelAttendance:vi.fn(),
-  getHiringInterviewRecommendations:vi.fn(),
-  recordHiringInterviewRecommendation:vi.fn(),
   acknowledgeHiringInterviewPanelAttendance:vi.fn(),
   getHiringInterviewPlans:vi.fn(),
   listHiringInterviewPanelOptions:vi.fn(),
@@ -118,7 +115,6 @@ describe('HR21 source-owned invitation warning resolution',()=>{
   };
   beforeEach(()=>{
     vi.clearAllMocks();
-    service.getHiringInterviewRecommendations.mockResolvedValue({items:[]});
     service.getHiringInterviewInvitationReadiness.mockResolvedValue({
       tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
       interview_revision:2,status:'READY',can_queue:true,
