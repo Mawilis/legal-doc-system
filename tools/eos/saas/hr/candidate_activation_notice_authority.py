@@ -1,9 +1,20 @@
 """TITLE: WILSY EOS candidate activation notice authority registry.
-VERSION: v1.0.0-CANDIDATE-ACTIVATION-NOTICE-AUTHORITY
-AUTHORITY: Purpose-specific notice authorization and independently approved sender policy.
+VERSION: v1.0.1-CANDIDATE-ACTIVATION-NOTICE-AUTHORITY
+AUTHORITY: Purpose-specific activation notice authorization and approved OS sender-policy resolution.
 EPITOME: Resolve current, tenant-bound notice authority without granting the worker applicant-profile decryption.
-SECURITY: Missing, revoked, expired, mismatched or unverified records deny dispatch.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_notice_authority.py
+COLLABORATION / OWNERSHIP: WILSY EOS HR candidate activation, privacy, IAM and AWS security owners.
+CERTIFICATION / UPDATE DATE: 2026-12-24.
+CHANGELOG: v1.0.1 normalizes Mongo UTC timestamps and requires verified OS SES production-sending approval.
+COMPLIANCE: POPIA section 19; GDPR Article 32; AWS SES/KMS.
+SECURITY / PRIVACY POSTURE: Missing, revoked, expired, mismatched or unverified records deny dispatch.
+TENANT BOUNDARY: Exact tenant/candidate/principal/profile and versioned sender-policy binding.
+TENANT BOUNDARY / POSTURE: No cross-tenant, stale or unapproved authority is accepted.
+AUTHORITY BOUNDARY: Read-only resolver; record creation and approval remain separately governed.
+FINANCIAL AUTHORITY BOUNDARY: None.
+FINANCIAL EXECUTION AUTHORITY: None.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
