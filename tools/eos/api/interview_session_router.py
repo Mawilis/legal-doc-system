@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.20.0-HR21-DEDICATED-CALENDAR-IAM
+VERSION: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.20.0-HR21-DEDICATED-CALENDAR-IAM gates calendar event queue/readback with separate least-privilege permissions; candidate interview lifecycle retains its existing authority.\nHISTORICAL CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
+CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS gates calendar event queue/readback with separate least-privilege permissions; candidate interview lifecycle retains its existing authority.\nHISTORICAL CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
 CHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES requires exact candidate INTERVIEW stage and approved source requisition even for named reviewer discovery; no loose HR directory enumeration.\nCHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES permits genuinely unscheduled EOS drafts without a fabricated provider reference, preserving durable state gate at scheduling.
 CHANGELOG: v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER exposes bounded exact-tenant named reviewer choices through current panel authority and user-profile readback without inferring employment, invitation or grant.
 CHANGELOG: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW exposes bounded candidate+interview authorized calendar event custody with EOS source checks, no token or RSVP claims.
@@ -125,7 +125,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.20.0-HR21-DEDICATED-CALENDAR-IAM"
+VERSION = "v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -220,16 +220,15 @@ class PanelAttendanceBody(StrictBody):
 
 
 class RoundScorecardCreate(StrictBody):
-    """Source-plan-bound per-interview review with protected assessment evidence."""
+    """Source-plan-bound reviewer assessment with first-class observations."""
 
     expected_candidate_revision: int = Field(strict=True, ge=1)
     expected_interview_revision: int = Field(strict=True, ge=1)
     plan_id: str = Field(pattern=r"^IAP-[A-F0-9]{32}$")
     scores: dict[str, Annotated[int, Field(strict=True, ge=1, le=5)]]
-    evidence_reference: str = Field(
-        pattern=r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$",
-    )
-    evidence_fingerprint: str = Field(pattern=r"^[a-f0-9]{128}$")
+    observations: dict[str, str]
+    evidence_reference: str | None = Field(default=None, pattern=r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$")
+    evidence_fingerprint: str | None = Field(default=None, pattern=r"^[a-f0-9]{128}$")
 
 
 class InterviewRecommendationBody(StrictBody):
@@ -496,17 +495,20 @@ async def record_interview_round_scorecard(
             entry["code"] for entry in approved["criteria"]
         }:
             raise HTTPException(status_code=409, detail="INTERVIEW_PLAN_COMPETENCIES_MISMATCH")
-        identity = body.evidence_reference.removeprefix("candidate-evidence://")
-        evidence_id,_,evidence_version_id=identity.partition("/")
-        custody=CandidateEvidenceRegistry(
-            db[CANDIDATE_EVIDENCE_COLLECTION],db[CANDIDATE_EVIDENCE_EVENTS],
-        ).get(
-            tenant_id=context.tenant_id,candidate_id=candidate_id,
-            evidence_id=evidence_id,evidence_version_id=evidence_version_id,session=tx,
-        )
-        if (custody.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
-            or custody.content_digest_sha3_512 != body.evidence_fingerprint):
-            raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_EVIDENCE_NOT_VERIFIED")
+        if body.evidence_reference is not None or body.evidence_fingerprint is not None:
+            if body.evidence_reference is None or body.evidence_fingerprint is None:
+                raise HTTPException(status_code=422, detail="INTERVIEW_ROUND_EVIDENCE_INVALID")
+            identity = body.evidence_reference.removeprefix("candidate-evidence://")
+            evidence_id, _, evidence_version_id = identity.partition("/")
+            custody = CandidateEvidenceRegistry(
+                db[CANDIDATE_EVIDENCE_COLLECTION], db[CANDIDATE_EVIDENCE_EVENTS],
+            ).get(
+                tenant_id=context.tenant_id, candidate_id=candidate_id,
+                evidence_id=evidence_id, evidence_version_id=evidence_version_id, session=tx,
+            )
+            if (custody.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
+                or custody.content_digest_sha3_512 != body.evidence_fingerprint):
+                raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_EVIDENCE_NOT_VERIFIED")
         return InterviewRoundScorecardRegistry(
             db[ROUND_SCORECARDS],db[ROUND_SCORECARD_EVENTS],
         ).record(
@@ -516,7 +518,8 @@ async def record_interview_round_scorecard(
             interview_id=interview_id,
             interview_revision=body.expected_interview_revision,
             reviewer_principal_id=actor,approved_plan=approved,
-            scores=body.scores,evidence_reference=body.evidence_reference,
+            scores=body.scores, observations=body.observations,
+            evidence_reference=body.evidence_reference,
             evidence_fingerprint=body.evidence_fingerprint,
             idempotency_key=idempotency_key,session=tx,
         )
@@ -1571,7 +1574,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.20.0-HR21-DEDICATED-CALENDAR-IAM
+# VERSION: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.

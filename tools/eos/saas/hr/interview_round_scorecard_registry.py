@@ -37,8 +37,9 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     COMPETENCIES, InterviewPlanError,
 )
 
-VERSION = "v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF"
-SCHEMA = "wilsy.hr.interview_round_scorecard.v2"
+VERSION = "v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER"
+LEGACY_SCHEMA = "wilsy.hr.interview_round_scorecard.v2"
+SCHEMA = "wilsy.hr.interview_round_scorecard.v3"
 COLLECTION = "wilsy_hr_interview_round_scorecards"
 EVENT_COLLECTION = "wilsy_hr_interview_round_scorecard_events"
 ID = re.compile(r"^IRS-[A-F0-9]{32}$")
@@ -104,6 +105,21 @@ def _scores(raw: object) -> dict[str, int]:
     return {code: raw[code] for code in COMPETENCIES}
 
 
+def _observations(raw: object) -> dict[str, str]:
+    """Require a concise, job-related factual observation for each rubric criterion."""
+    if not isinstance(raw, dict) or set(raw) != set(COMPETENCIES):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_OBSERVATIONS_INCOMPLETE")
+    checked: dict[str, str] = {}
+    for code in COMPETENCIES:
+        value = raw[code]
+        if (not isinstance(value, str) or value != value.strip()
+            or len(value) < 20 or len(value) > 2000
+            or any(ord(char) < 32 and char not in "\\n\\t" for char in value)):
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_OBSERVATION_INVALID")
+        checked[code] = value
+    return checked
+
+
 def _plan(plan: Mapping[str, object], *, tenant: str, requisition: str) -> dict[str, object]:
     """Require exactly approved source-frozen scoring plan as assessment basis."""
     if not isinstance(plan, Mapping):
@@ -127,14 +143,19 @@ def _plan(plan: Mapping[str, object], *, tenant: str, requisition: str) -> dict[
 
 def _public(row: Mapping[str, object]) -> dict[str, object]:
     """Reject altered source score facts and project a sealed candidate record."""
+    legacy = row.get("schema") == LEGACY_SCHEMA
     fields = (
         "tenant_id", "requisition_id", "candidate_id", "candidate_revision",
         "interview_id", "interview_revision", "reviewer_principal_id",
-        "plan_id", "plan_version", "plan_fingerprint",
-        "scores", "evidence_reference", "evidence_fingerprint",
+        "plan_id", "plan_version", "plan_fingerprint", "scores",
+        *(("evidence_reference", "evidence_fingerprint") if legacy else
+          ("observations", "evidence_reference", "evidence_fingerprint")),
         "scorecard_id", "created_at", "schema", "version", "fingerprint",
     )
-    if any(name not in row for name in fields) or row.get("schema") != SCHEMA or row.get("version") != VERSION:
+    expected_version = "v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF" if legacy else VERSION
+    if (any(name not in row for name in fields)
+        or row.get("schema") not in {SCHEMA, LEGACY_SCHEMA}
+        or row.get("version") != expected_version):
         raise InterviewRoundScorecardError("INTERVIEW_ROUND_SOURCE_CORRUPT")
     if not isinstance(row.get("scorecard_id"), str) or ID.fullmatch(row["scorecard_id"]) is None:
         raise InterviewRoundScorecardError("INTERVIEW_ROUND_SOURCE_CORRUPT")
@@ -144,6 +165,8 @@ def _public(row: Mapping[str, object]) -> dict[str, object]:
     at = stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc)
     record = {name: row[name] for name in fields}
     record["scores"] = _scores(record["scores"])
+    if not legacy:
+        record["observations"] = _observations(record["observations"])
     record["created_at"] = at.isoformat()
     expected = _fingerprint({name: record[name] for name in fields if name != "fingerprint"})
     if not isinstance(record["fingerprint"], str) or not hmac.compare_digest(expected, record["fingerprint"]):
@@ -193,8 +216,10 @@ class InterviewRoundScorecardRegistry:
         self, *, tenant_id: str, candidate_id: str, requisition_id: str,
         candidate_revision: int, interview_id: str, interview_revision: int,
         reviewer_principal_id: str, approved_plan: Mapping[str, object],
-        scores: dict[str, int], evidence_reference: str,
-        evidence_fingerprint: str, idempotency_key: str, session: object,
+        scores: dict[str, int], observations: dict[str, str],
+        evidence_reference: str | None = None,
+        evidence_fingerprint: str | None = None,
+        idempotency_key: str, session: object,
     ) -> dict[str, object]:
         """Persist one approved-plan-bound interview assessment and immutable event.
 
@@ -215,10 +240,13 @@ class InterviewRoundScorecardRegistry:
             raise InterviewRoundScorecardError("INTERVIEW_ROUND_SESSION_ID_INVALID")
         source_plan = _plan(approved_plan, tenant=tenant, requisition=requisition)
         checked_scores = _scores(scores)
-        if (not isinstance(evidence_reference, str)
-            or EVIDENCE.fullmatch(evidence_reference) is None
-            or not isinstance(evidence_fingerprint, str)
-            or HASH.fullmatch(evidence_fingerprint) is None):
+        checked_observations = _observations(observations)
+        if (evidence_reference is None) != (evidence_fingerprint is None):
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_EVIDENCE_INVALID")
+        if evidence_reference is not None and (
+            not isinstance(evidence_reference, str) or EVIDENCE.fullmatch(evidence_reference) is None
+            or not isinstance(evidence_fingerprint, str) or HASH.fullmatch(evidence_fingerprint) is None
+        ):
             raise InterviewRoundScorecardError("INTERVIEW_ROUND_EVIDENCE_INVALID")
         facts = {
             "tenant_id": tenant, "candidate_id": candidate, "requisition_id": requisition,
@@ -226,7 +254,8 @@ class InterviewRoundScorecardRegistry:
             "interview_id": interview,
             "interview_revision": _num(interview_revision, "INTERVIEW_ROUND_REVISION_INVALID"),
             "reviewer_principal_id": reviewer, **source_plan,
-            "scores": checked_scores, "evidence_reference": evidence_reference,
+            "scores": checked_scores, "observations": checked_observations,
+            "evidence_reference": evidence_reference,
             "evidence_fingerprint": evidence_fingerprint,
         }
         digest = _fingerprint(facts)
@@ -339,7 +368,7 @@ class InterviewRoundScorecardRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_round_scorecard_registry.py
-# VERSION: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF
+# VERSION: v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER
 # AUTHORITY BOUNDARY: Only caller-authorized, approved-plan panel assessments.
 # TENANT POSTURE: Exact tenant+interview+revision reviewer uniqueness and events.
 # FAIL-CLOSED POSTURE: No unapproved rubric, counterfeit score or inferred hire.

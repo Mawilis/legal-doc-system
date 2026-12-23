@@ -1,5 +1,5 @@
 """TITLE: WILSY HR19 approved-plan round scorecard HTTP contracts.
-VERSION: v1.2.0-HR19-NO-POSTHOC-RUBRIC-SUBSTITUTION
+VERSION: v1.3.0-HR21-NATIVE-OBSERVATION-SCORECARD
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Deny non-panel, stale and unapproved interview scoring before custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_round_scorecard_http.py
@@ -172,8 +172,12 @@ def body():
             "role_competence":4,"problem_solving":3,
             "communication":4,"professional_conduct":3,
         },
-        evidence_reference="candidate-evidence://ev/one",
-        evidence_fingerprint="b"*128,
+        observations={
+            "role_competence":"Explained an architecture decision and its trade-offs.",
+            "problem_solving":"Worked through the scenario and tested two viable approaches.",
+            "communication":"Clarified assumptions and communicated the reasoning clearly.",
+            "professional_conduct":"Acknowledged uncertainty and identified validation steps.",
+        },
     )
 
 
@@ -190,7 +194,7 @@ def test_current_panel_member_can_record_approved_role_assessment(monkeypatch):
     setup(monkeypatch)
     receipt=call()
     assert receipt["scorecard_id"].startswith("IRS-")
-    assert Scores.writes==1 and Evidence.gets==1 and PlanRegistry.gets==1
+    assert Scores.writes==1 and Evidence.gets==0 and PlanRegistry.gets==1
 
 
 @pytest.mark.parametrize(("status","revision","panel","candidate","code"),[
@@ -241,7 +245,7 @@ def test_unapproved_role_plan_fails_before_private_custody(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr19_round_scorecard_http.py
-# VERSION: v1.2.0-HR19-NO-POSTHOC-RUBRIC-SUBSTITUTION
+# VERSION: v1.3.0-HR21-NATIVE-OBSERVATION-SCORECARD
 # AUTHORITY BOUNDARY: Source and panel bound before scoring; real IAM separate.
 # TENANT POSTURE: Exact session/requisition/reviewer and source proof.
 # FAIL-CLOSED POSTURE: No stale, foreign, inactive or draft-plan write.

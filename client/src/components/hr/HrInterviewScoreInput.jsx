@@ -1,17 +1,18 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.3.1-HR20-UNSAVED-RATINGS-CLARITY
+ * VERSION: v1.4.0-HR21-PLAN-DRIVEN-OBSERVATIONS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Operative five-point competency scoring tied to an authorized current interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewScoreInput.jsx
  * COLLABORATION / OWNERSHIP: Hiring candidate evidence modal, source-backed interview service.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.1-HR20-UNSAVED-RATINGS-CLARITY distinguishes local 1–5 selections from a persisted EOS scorecard, with a live criteria-completion count.
+ * CHANGELOG: v1.4.0-HR21-PLAN-DRIVEN-OBSERVATIONS renders frozen approved-plan criteria and captures reviewer-authored observations directly in EOS; no upload prerequisite.
+ * HISTORICAL CHANGELOG: v1.3.1-HR20-UNSAVED-RATINGS-CLARITY distinguishes local 1–5 selections from a persisted EOS scorecard, with a live criteria-completion count.
  * HISTORICAL CHANGELOG: v1.3.0-HR20-GUIDED-REVIEWER-SCORING gives assigned interviewers labeled accessible 1–5 evidence ratings and color cues.
  * HISTORICAL CHANGELOG: v1.2.0-HR19-BOOKING-LOCKED-ROLE-RUBRIC displays only the independently approved assessment plan frozen to the exact interview at scheduling; rejects late rubric substitutions.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-FROZEN-ROLE-PLAN-REVIEWER-UX requires an independently approved role-specific plan and shows its exact questions, weight and observable 1/3/5 behaviour anchors for each score.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-ROUND-SCORING-INPUT adds source-bound interview selection,
  *   keyboard-operable 1–5 score controls and accessible status / score visualizations.
  * COMPLIANCE: AGENTS.md; POPIA Section 19; WCAG 2.2 AA.
- * SECURITY / PRIVACY POSTURE: No candidate PII or notes; no simulated scores or reviewer grants.
+ * SECURITY / PRIVACY POSTURE: Captures job-related reviewer observations only; no candidate PII, simulated scores or reviewer grants.
  * TENANT BOUNDARY: Current tenant/candidate/actor source read; no client-authorized scoring.
  * AUTHORITY BOUNDARY: Server validates interview, current reviewer and scorecard custody.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution.
@@ -84,6 +85,7 @@ export default function HrInterviewScoreInput({
       expected_interview_revision: session?.revision || 0,
       plan_id:'',
       scores:{role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
+      observations:{role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
     }));
   };
 
@@ -121,6 +123,7 @@ export default function HrInterviewScoreInput({
             onChange={event=>onChange(previous=>({...previous,
               plan_id:event.target.value,
               scores:{role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
+              observations:{role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
             }))}>
             <option value="">Choose approved role assessment plan</option>
             {compatiblePlans.map(plan=><option key={plan.plan_id} value={plan.plan_id}>
@@ -135,16 +138,19 @@ export default function HrInterviewScoreInput({
       </>}
       {current&&selectedPlan&&<div style={{display:'grid',gap:14}}>
         <div role="status" aria-live="polite" style={{background:'#eff6ff',border:'1px solid #bfd5f0',borderRadius:8,padding:'8px 11px',color:'#173c70',fontSize:12}}>
-          <strong>Unsaved ratings · {criteria.filter(([code])=>/^[1-5]$/.test(String(value.scores?.[code]||''))).length} of 4 criteria</strong>
+          <strong>Unsaved ratings · {selectedPlan.criteria.filter(x=>/^[1-5]$/.test(String(value.scores?.[x.code]||'')) && String(value.observations?.[x.code]||'').trim().length>=20).length} of 4 evidenced criteria</strong>
           <span> · Submit the full assessment and verify its EOS scorecard receipt before treating any score as recorded.</span>
         </div>
         <small style={{color:'#435b76'}}>Scores are recorded against {current.interview_id} (revision {current.revision}). Use job-related evidence; do not rate accent, appearance or other unrelated characteristics.</small>
-        {criteria.map(([code,title])=>{
+        {selectedPlan.criteria.map((c)=>{
+          const code=c.code;
+          const title=c.title || c.label || code.replaceAll('_',' ').replace(/\\b\\w/g,x=>x.toUpperCase());
           const n = Number(value.scores?.[code]||0);
+          const observation=String(value.observations?.[code]||'');
           return <fieldset key={code} style={{margin:0,padding:'12px',border:'1px solid #c5d5e7',
             borderRadius:10,background:'#fff',display:'grid',gap:9}}>
             <legend style={{fontSize:13,fontWeight:750,padding:'0 4px',color:ink}}>{title} *</legend>
-            {selectedPlan.criteria.filter(c=>c.code===code).map(c=><div key={c.code}
+            {<div key={c.code}
               style={{display:'grid',gap:7}}>
               <strong style={{fontSize:12,color:ink}}>{c.question}</strong>
               <small style={{fontSize:11,color:'#52677d'}}>Approved weight: {c.weight_basis_points/100}%</small>
@@ -154,7 +160,7 @@ export default function HrInterviewScoreInput({
                   <strong style={{color:shade(Number(key)),WebkitTextFillColor:shade(Number(key))}}>{key}/5</strong><span>{c.anchors[key]}</span>
                 </span>)}
               </div>
-            </div>)}
+            </div>}
             <div role="radiogroup" aria-label={title+' rating'} style={{display:'flex',gap:7,flexWrap:'wrap'}}>
               {[1,2,3,4,5].map(v=><label key={v} style={{
                 display:'inline-flex',alignItems:'center',justifyContent:'center',gap:5,
@@ -173,6 +179,13 @@ export default function HrInterviewScoreInput({
               {[1,2,3,4,5].map(v=><span key={v} style={{flex:1,
                 background:v<=n?shade(n):'#dce5ef',borderRadius:3}}/>)}
             </div>
+            <label style={{display:'grid',gap:5,fontSize:12,fontWeight:700,color:ink}}>Observed evidence supporting this rating *
+              <textarea required minLength={20} maxLength={2000} rows={3} value={observation}
+                placeholder="Describe specific answers, examples or behaviours observed against this criterion."
+                onChange={event=>onChange(previous=>({...previous,observations:{...previous.observations,[code]:event.target.value}}))}
+                style={{width:'100%',padding:9,border:'1px solid #9eb4cd',borderRadius:7,color:ink,background:'#fff',fontWeight:400}}/>
+              <small style={{fontWeight:400,color:'#52677d'}}>{observation.trim().length}/2000 characters · at least 20 required</small>
+            </label>
             <small style={{color:'#435b76'}}>
               {n ? `${n} / 5 · ${n===1?'Not demonstrated':n===2?'Limited evidence':n===3?'Evidence demonstrated':n===4?'Strong evidence':'Consistently demonstrated'}`
                 :'Choose a score based on the verified interview evidence.'}
@@ -186,7 +199,7 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.3.1-HR20-UNSAVED-RATINGS-CLARITY
+ * VERSION: v1.4.0-HR21-PLAN-DRIVEN-OBSERVATIONS
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
  * FAIL-CLOSED POSTURE: Denied, stale, or missing interview blocks scoring.
