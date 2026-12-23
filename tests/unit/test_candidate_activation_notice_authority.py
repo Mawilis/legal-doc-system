@@ -25,7 +25,8 @@ POLICY = {
     "valid_until": NOW + timedelta(days=1), "ses_identity_verified": True,
     "approval_verified": True, "sender_email": "approved-sender@wilsyos.co.za",
     "ses_identity_arn": "arn:aws:ses:af-south-1:121014832643:identity/wilsyos.co.za",
-    "configuration_set": "wilsy-candidate-activation-production",\n    "production_access_approved": True,
+    "configuration_set": "wilsy-candidate-activation-production",
+    "production_access_approved": True,
     "activation_hostname": "activate.wilsyos.co.za",
     "approval_evidence_reference": "evidence://sender-policy/456",
 }
