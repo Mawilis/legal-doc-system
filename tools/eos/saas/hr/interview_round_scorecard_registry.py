@@ -37,7 +37,7 @@ from tools.eos.saas.hr.interview_assessment_plan_registry import (
     COMPETENCIES, InterviewPlanError,
 )
 
-VERSION = "v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER"
+VERSION = "v1.3.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION"\nPREVIOUS_VERSION = "v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER"
 LEGACY_SCHEMA = "wilsy.hr.interview_round_scorecard.v2"
 SCHEMA = "wilsy.hr.interview_round_scorecard.v3"
 COLLECTION = "wilsy_hr_interview_round_scorecards"
@@ -152,7 +152,11 @@ def _public(row: Mapping[str, object]) -> dict[str, object]:
           ("observations", "evidence_reference", "evidence_fingerprint")),
         "scorecard_id", "created_at", "schema", "version", "fingerprint",
     )
-    expected_version = "v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF" if legacy else VERSION
+    expected_version = (
+        "v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF" if legacy
+        else VERSION if "interview_status_at_recording" in row
+        else PREVIOUS_VERSION
+    )
     if (any(name not in row for name in fields)
         or row.get("schema") not in {SCHEMA, LEGACY_SCHEMA}
         or row.get("version") != expected_version):
@@ -238,6 +242,8 @@ class InterviewRoundScorecardRegistry:
         key = _text(idempotency_key, "INTERVIEW_ROUND_IDEMPOTENCY_REQUIRED", 160)
         if INTERVIEW.fullmatch(interview) is None:
             raise InterviewRoundScorecardError("INTERVIEW_ROUND_SESSION_ID_INVALID")
+        if interview_status_at_recording not in {"IN_PROGRESS", "COMPLETED"}:
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_RECORDING_STATUS_INVALID")
         source_plan = _plan(approved_plan, tenant=tenant, requisition=requisition)
         checked_scores = _scores(scores)
         checked_observations = _observations(observations)
@@ -253,7 +259,9 @@ class InterviewRoundScorecardRegistry:
             "candidate_revision": _num(candidate_revision, "INTERVIEW_ROUND_CANDIDATE_REVISION_INVALID"),
             "interview_id": interview,
             "interview_revision": _num(interview_revision, "INTERVIEW_ROUND_REVISION_INVALID"),
-            "reviewer_principal_id": reviewer, **source_plan,
+            "reviewer_principal_id": reviewer,
+            "interview_status_at_recording": interview_status_at_recording,
+            **source_plan,
             "scores": checked_scores, "observations": checked_observations,
             "evidence_reference": evidence_reference,
             "evidence_fingerprint": evidence_fingerprint,
@@ -313,7 +321,9 @@ class InterviewRoundScorecardRegistry:
             or event.get("candidate_id") != verified["candidate_id"]
             or event.get("interview_id") != verified["interview_id"]
             or event.get("interview_revision") != verified["interview_revision"]
-            or event.get("reviewer_principal_id") != verified["reviewer_principal_id"]):
+            or event.get("reviewer_principal_id") != verified["reviewer_principal_id"]
+            or (("interview_status_at_recording" in verified)
+                and event.get("interview_status_at_recording") != verified["interview_status_at_recording"])):
             raise InterviewRoundScorecardError("INTERVIEW_ROUND_EVENT_PROOF_INVALID")
         return verified
 
