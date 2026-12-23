@@ -1,4 +1,4 @@
-""""TITLE: WILSY EOS encrypted candidate activation delivery outbox.
+"""TITLE: WILSY EOS encrypted candidate activation delivery outbox.
 VERSION: v1.0.0-CANDIDATE-ACTIVATION-KMS-OUTBOX
 AUTHORITY: Encrypted activation-message intent only; no email delivery truth.
 EPITOME: Persist KMS-encrypted one-use challenge material and decrypt only for an admitted delivery worker.
