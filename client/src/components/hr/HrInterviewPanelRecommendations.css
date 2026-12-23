@@ -1,0 +1,45 @@
+/* WILSY HR panel action and status contrast authority. Component-scoped to avoid global button regressions. */
+.hr-panel-primary-action,
+.hr-panel-primary-action:link,
+.hr-panel-primary-action:visited {
+  background-color: #12345a !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  border-color: #12345a !important;
+}
+.hr-panel-primary-action:hover,
+.hr-panel-primary-action:focus-visible,
+.hr-panel-primary-action:active {
+  background-color: #0b2746 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  border-color: #0b2746 !important;
+}
+.hr-panel-primary-action:disabled,
+.hr-panel-primary-action[aria-disabled="true"] {
+  background-color: #40546b !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+  border-color: #40546b !important;
+}
+.hr-panel-refresh-action,
+.hr-panel-refresh-action:hover,
+.hr-panel-refresh-action:focus-visible,
+.hr-panel-refresh-action:active {
+  background-color: #ffffff !important;
+  color: #173c70 !important;
+  -webkit-text-fill-color: #173c70 !important;
+  opacity: 1 !important;
+}
+.hr-panel-refresh-action:disabled {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  -webkit-text-fill-color: #334155 !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+}
