@@ -73,7 +73,9 @@ A database trust record or a self-issued WILSY record is not independent accredi
 | Source KMS/role/dispatch queue template | Added; single canonical template; AWS CloudFormation ValidateTemplate passed |
 | Source boundary tests | Added; exact-head CI pending |
 | Production deployment | Not deployed |
-| Publisher process entrypoint | Added; not yet executed in ECS |\n| Publisher task definition | Conditionally wired in source; not registered in AWS |\n| Worker process entrypoint/resolver | Outstanding; protected activation contact source not yet established |
+| Publisher process entrypoint | Added; not yet executed in ECS |
+| Publisher task definition | Conditionally wired in source; not registered in AWS |
+| Worker process entrypoint/resolver | Outstanding; protected activation contact source not yet established |
 | Dedicated key administrator ARN | Not supplied/verified |
 | EventBridge-to-SQS synthetic receipt | Not proven |
 | SES public DNS verification | Pending domain purchase |
