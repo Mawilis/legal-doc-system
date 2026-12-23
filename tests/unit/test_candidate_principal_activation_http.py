@@ -243,31 +243,33 @@ def test_candidate_mfa_setup_rejects_revoked_or_noncurrent_enrollment(http, monk
     assert response.json()["detail"] == "CANDIDATE_ENROLLMENT_NOT_CURRENT"
 
 
-@pytest.mark.parametrize("challenge", [
-    None,
-    {"tenant_id": TENANT, "candidate_id": CANDIDATE, "principal_id": PRINCIPAL,
-     "status": "CONSUMED", "expires_at": NOW + timedelta(minutes=5)},
-    {"tenant_id": TENANT, "candidate_id": CANDIDATE, "principal_id": PRINCIPAL,
-     "status": "PENDING", "expires_at": NOW - timedelta(seconds=1)},
-    {"tenant_id": OTHER_TENANT, "candidate_id": OTHER_CANDIDATE, "principal_id": PRINCIPAL,
-     "status": "PENDING", "expires_at": NOW + timedelta(minutes=5)},
-])
+@pytest.mark.parametrize("challenge_state", ["missing", "consumed", "expired", "cross_scope"])
 def test_replayed_expired_and_cross_scope_activation_challenges_are_rejected(
-    http, monkeypatch, challenge
+    http, monkeypatch, challenge_state
 ):
     _app, client = http
     db = _Database()
     monkeypatch.setattr(api, "get_client", lambda: _Client())
     monkeypatch.setattr(api, "get_database", lambda: db)
 
+    challenge = {
+        "tenant_id": TENANT, "candidate_id": CANDIDATE, "principal_id": PRINCIPAL,
+        "status": "PENDING", "expires_at": datetime.now(timezone.utc) + timedelta(minutes=5),
+    }
+    if challenge_state == "missing":
+        challenge = None
+    elif challenge_state == "consumed":
+        challenge["status"] = "CONSUMED"
+    elif challenge_state == "expired":
+        challenge["expires_at"] = datetime.now(timezone.utc) - timedelta(seconds=1)
+    elif challenge_state == "cross_scope":
+        challenge.update(tenant_id=OTHER_TENANT, candidate_id=OTHER_CANDIDATE)
+
     def preflight(database, candidate_id, token, session):
-        if challenge is None:
-            raise HTTPException(status_code=404, detail="CANDIDATE_ACTIVATION_CHALLENGE_INVALID_OR_EXPIRED")
-        if (challenge["candidate_id"] != candidate_id
+        if (challenge is None or challenge["candidate_id"] != candidate_id
             or challenge["status"] != "PENDING"
-            or challenge["expires_at"] <= datetime.now(timezone.utc)):
-            raise HTTPException(status_code=404, detail="CANDIDATE_ACTIVATION_CHALLENGE_INVALID_OR_EXPIRED")
-        if challenge["tenant_id"] != TENANT:
+            or challenge["expires_at"] <= datetime.now(timezone.utc)
+            or challenge["tenant_id"] != TENANT):
             raise HTTPException(status_code=404, detail="CANDIDATE_ACTIVATION_CHALLENGE_INVALID_OR_EXPIRED")
         return {"tenant_id": TENANT, "principal_id": PRINCIPAL,
                 "normalized_email": "candidate@example.test", "credential_exists": False}
@@ -312,6 +314,10 @@ def test_mfa_confirmation_consumes_activation_and_returns_canonical_iam_receipt(
 
     monkeypatch.setattr(api, "GlobalPrincipalMfaEnrollmentService", MfaService)
     monkeypatch.setattr(api, "activate_candidate_principal", activate)
+    principal_readback = Mock(return_value=SimpleNamespace(status=PrincipalStatus.ACTIVE, revision=4))
+    membership_readback = Mock(return_value=SimpleNamespace(status=TenantMembershipStatus.ACTIVE, revision=7))
+    monkeypatch.setattr(api.PrincipalAuthorityRepository, "get", principal_readback)
+    monkeypatch.setattr(api.TenantMembershipRepository, "resolve", membership_readback)
     monkeypatch.setattr(api, "_activation_transaction",
                         lambda callback: callback(db, SimpleNamespace(), _Session()))
     response = client.post(
@@ -325,6 +331,8 @@ def test_mfa_confirmation_consumes_activation_and_returns_canonical_iam_receipt(
     assert body["principal_revision"] == 4
     assert body["membership_revision"] == 7
     assert [event[0] for event in events] == ["mfa-confirmed", "activation-consumed"]
+    principal_readback.assert_called_once()
+    membership_readback.assert_called_once()
 
 
 # ARTIFACT: tests/unit/test_candidate_principal_activation_http.py
