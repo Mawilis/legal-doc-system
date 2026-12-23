@@ -86,6 +86,25 @@ def test_revoked_or_missing_panel_authority_denies(monkeypatch, revoked):
         )
 
 
+def test_reviewer_capacity_is_derived_from_canonical_operation_policy():
+    """No module-local role allowlist; only centrally eligible capacities pass."""
+    assert policy._eligible_capacity_for_role(
+        "HR_MANAGER", platform_employer=False,
+    ) == "tenant_hr_manager"
+    assert policy._eligible_capacity_for_role(
+        "HR_DIRECTOR", platform_employer=False,
+    ) is None
+    assert policy._eligible_capacity_for_role(
+        "HR_MANAGER", platform_employer=True,
+    ) == "tenant_hr_manager"
+    assert policy._eligible_capacity_for_role(
+        "HR_DIRECTOR", platform_employer=True,
+    ) is None
+    assert policy._eligible_capacity_for_role(
+        "UNREGISTERED_ROLE", platform_employer=False,
+    ) is None
+
+
 def test_invalid_scope_and_duplicate_principals_deny_without_read():
     """Untrusted duplicate or missing tenant cannot hit IAM stores."""
     for tenant, panel in (("", ["reviewer-A"]), ("tenant-A", ["reviewer-A", "reviewer-A"])):
