@@ -4476,7 +4476,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           || JSON.stringify(stored.observations)!==JSON.stringify(payload.observations)
           || stored.evidence_reference!==(payload.evidence_reference||null)
           || stored.evidence_fingerprint!==(payload.evidence_fingerprint||null)) {
-          setHiringCommandState({status:'ACKNOWLEDGED_READBACK_UNAVAILABLE',detail:'Interview assessment acknowledged but source readback does not verify the rubric, evidence or fingerprint. No success is claimed.'});
+          setHiringCommandState({status:'ACKNOWLEDGED_READBACK_UNAVAILABLE',detail:'Interview assessment acknowledged but source readback does not verify the rubric, observations or fingerprint. No success is claimed.'});
           return;
         }
         hiringCommandKeysRef.current.delete(intent);
@@ -4486,7 +4486,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         setHiringForm({});
         candidateEvidenceOperationRef.current=null;
         setCandidateEvidenceState(createEmptyCandidateEvidenceState());
-        pushFeedback({tone:'ready',title:'Interview scorecard verified',detail:'EOS readback matched scorecard '+acknowledgement.scorecard_id+' and the submitted scores, plan and evidence.'});
+        pushFeedback({tone:'ready',title:'Interview scorecard verified',detail:'EOS readback matched scorecard '+acknowledgement.scorecard_id+' and the submitted ratings, observations and frozen plan.'});
         return;
       }
       const identityField = isCandidate ? 'candidate_id' : 'offer_id';
