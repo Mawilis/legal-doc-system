@@ -17,7 +17,8 @@ from pathlib import Path
 import re
 
 TEMPLATE = Path("infra/aws/candidate-activation-kms-roles.yaml").read_text()
-FOUNDATION = Path("infra/aws/eos-production-ecs-foundation.yaml").read_text()\nPUBLISHER_RUNTIME = Path("tools/eos/saas/hr/candidate_activation_publisher_runtime.py").read_text()
+FOUNDATION = Path("infra/aws/eos-production-ecs-foundation.yaml").read_text()
+PUBLISHER_RUNTIME = Path("tools/eos/saas/hr/candidate_activation_publisher_runtime.py").read_text()
 
 
 def _section(name: str, next_name: str) -> str:
