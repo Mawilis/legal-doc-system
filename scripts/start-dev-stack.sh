@@ -73,6 +73,17 @@ is_ready() {
   curl --silent --show-error --fail --max-time 2 "$1" >/dev/null 2>&1
 }
 
+# Reuse EOS only when it inherited the governed AWS/KMS and custody environment.
+# Inspect the process environment in-memory; never print credentials or values.
+mfa_runtime_configured() {
+  local process_id="$1"
+  local process_environment
+  process_environment="$(ps eww -p "$process_id" -o command= 2>/dev/null || true)"
+  [[ "$process_environment" == *"WILSY_GLOBAL_MFA_KMS_PROVIDER=AWS_KMS"* ]] &&
+    [[ "$process_environment" == *"AWS_PROFILE=wilsy-eos-mfa-local"* ]] &&
+    [[ "$process_environment" == *"WILSY_FOUNDER_CIPC_EVIDENCE_AWS_PROFILE=wilsy-eos-cipc-custody"* ]]
+}
+
 founder_route_registered() {
   curl --silent --show-error --fail --max-time 8 "http://${LOOPBACK}:9095/openapi.json" |
     "$PYTHON" -c 'import json,sys; routes=json.load(sys.stdin).get("paths",{}); sys.exit(0 if sys.argv[1] in routes else 1)' "$REQUIRED_EOS_ROUTE" 2>/dev/null
@@ -80,8 +91,13 @@ founder_route_registered() {
 
 start_eos() {
   echo "[WILSY] Starting Python EOS from $ROOT_DIR with live source reload."
-  "$PYTHON" -m dotenv run -- "$PYTHON" -m uvicorn tools.eos.api.server:app \
-    --host "$LOOPBACK" --port 9095 --reload --reload-dir tools/eos &
+  WILSY_EOS_PYTHON="$PYTHON" "$PYTHON" -m dotenv run -- bash -c '
+    set -euo pipefail
+    PYTHON="$WILSY_EOS_PYTHON"
+    source scripts/lib/prepare-eos-local-aws-runtime.sh
+    exec "$PYTHON" -m uvicorn tools.eos.api.server:app \
+      --host 127.0.0.1 --port 9095 --reload --reload-dir tools/eos
+  ' &
   EOS_PID=$!
   ready=0
   for ((second=0; second<READY_TIMEOUT_SECONDS*3; second++)); do
@@ -118,8 +134,8 @@ if [[ -n "$EOS_LISTENER" ]]; then
     exit 1
   fi
   EOS_COMMAND="$(ps -p "$EOS_LISTENER" -o command= 2>/dev/null || true)"
-  if founder_route_registered && [[ "$EOS_COMMAND" == *"--reload"* ]]; then
-    echo "[WILSY] Existing Python EOS has the current Founder route and live source reload."
+  if founder_route_registered && [[ "$EOS_COMMAND" == *"--reload"* ]] && mfa_runtime_configured "$EOS_LISTENER"; then
+    echo "[WILSY] Existing Python EOS has the current Founder route, live source reload and governed local AWS/KMS runtime."
   else
     # An old non-reloading server can expose yesterday's routes while silently
     # serving yesterday's Python policy. Always replace it, even if healthy.
@@ -129,7 +145,7 @@ if [[ -n "$EOS_LISTENER" ]]; then
       echo "[WILSY] Stop the old backend manually and run npm run dev again." >&2
       exit 1
     fi
-    echo "[WILSY] Existing local EOS is stale (missing route or no source reload); stopping only this checkout's verified Uvicorn listener."
+    echo "[WILSY] Existing local EOS is stale (missing route, source reload or governed AWS/KMS runtime); stopping only this checkout's verified Uvicorn listener."
     kill -TERM "$EOS_LISTENER"
     for ((attempt=0; attempt<50; attempt++)); do
       if [[ -z "$(listener_pid 9095)" ]]; then break; fi
