@@ -7,7 +7,7 @@
  * COLLABORATION / OWNERSHIP: HrInterviewScoreInput, exact tenant HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * CHANGELOG: v1.4.0-HR21-OBSERVATION-SCORECARD-TEST verifies plan-driven competency labels, per-criterion observations and rating capture without an upload dependency.
- * HISTORICAL CHANGELOG: v1.3.0-HR20-FIVE-RATING-MATRIX verifies every actual 1–5 reviewer choice, intermediate ratings, and unchanged bound interview and plan identity.
+ * HISTORICAL CHANGELOG: v1.4.0-HR21-OBSERVATION-SCORECARD-TEST verifies every actual 1–5 reviewer choice, intermediate ratings, and unchanged bound interview and plan identity.
  * HISTORICAL CHANGELOG: v1.2.1-HR19-ABSENT-LABEL-QUERY uses a nonthrowing absent-text query to verify the obsolete static disclaimer is not rendered.
  * HISTORICAL CHANGELOG: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK ensures interactive scoring is bound to the approved plan fingerprint frozen in scheduled interview source.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST verifies source-approved job plan selection and anchored questions precede actual round scoring controls.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST exercises authorized active
  *   interview selection, accessible score controls and no-unverified-session state.
@@ -139,7 +139,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewScoreInput.test.jsx
- * VERSION: v1.3.0-HR20-FIVE-RATING-MATRIX
+ * VERSION: v1.4.0-HR21-OBSERVATION-SCORECARD-TEST
  * AUTHORITY BOUNDARY: No panel authority inferred from client state.
  * TENANT POSTURE: Exact source-scoped assigned reviewer tests.
  * FAIL-CLOSED POSTURE: Missing/denied source renders no rating operation.
