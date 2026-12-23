@@ -144,7 +144,7 @@ def test_denied_authority_never_reaches_ses_call(
     with pytest.raises(CandidateActivationNoticeAuthorityError):
         resolved = source_registry.resolve(
             tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
-            profile_reference="profile-A", authorization_id="auth-A", authorization_version=2,
+            profile_reference="profile-A", recipient_email="candidate@example.com", authorization_id="auth-A", authorization_version=2,
             sender_policy_id="sender-A", sender_policy_version=4, now=NOW, session=object(),
         )
         # The transport invocation is deliberately sequenced after successful resolution.
@@ -159,7 +159,7 @@ def test_absent_authorization_record_never_reaches_ses_call():
     with pytest.raises(CandidateActivationNoticeAuthorityError, match="AUTHORIZATION_NOT_FOUND"):
         resolved = source_registry.resolve(
             tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
-            profile_reference="profile-A", authorization_id="auth-A", authorization_version=2,
+            profile_reference="profile-A", recipient_email="candidate@example.com", authorization_id="auth-A", authorization_version=2,
             sender_policy_id="sender-A", sender_policy_version=4, now=NOW, session=object(),
         )
         ses.send_email(FromEmailAddress=resolved.sender_email)
@@ -171,7 +171,7 @@ def test_absent_sender_policy_denies_before_any_provider_action():
     with pytest.raises(CandidateActivationNoticeAuthorityError, match="SENDER_POLICY_NOT_FOUND"):
         source_registry.resolve(
             tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
-            profile_reference="profile-A", authorization_id="auth-A", authorization_version=2,
+            profile_reference="profile-A", recipient_email="candidate@example.com", authorization_id="auth-A", authorization_version=2,
             sender_policy_id="sender-A", sender_policy_version=4, now=NOW, session=object(),
         )
 
