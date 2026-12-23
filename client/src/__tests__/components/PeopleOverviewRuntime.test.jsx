@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.16.7-ORGANIZATION-DRAFT-ACCESSIBLE-LABELS
+ * VERSION: v1.16.8-ORGANIZATION-DRAFT-RECORD-PRESENTATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.16.8-ORGANIZATION-DRAFT-RECORD-PRESENTATION asserts the current compact organization record label with human-readable status and revision text after exact EOS readback.
  * CHANGELOG: v1.16.7-ORGANIZATION-DRAFT-ACCESSIBLE-LABELS aligns organization draft tests with the current Create department heading and Department name accessible label; source-backed creation and approval assertions remain intact.
  * CHANGELOG: v1.16.6-P0-HIRING-OFFERS-NAV-CERT verifies the current Offers navigation name inside the independently source-verified Hiring workspaces, retaining interview read-state and no-synthetic-write assertions.
  * HISTORICAL CHANGELOG: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT verifies the actual Interviews route heading and source-verified empty interview state without inventing an interview queue or candidate.
@@ -414,7 +415,7 @@ describe('production People Overview source contracts', () => {
     await waitFor(() => expect(
       mockState.apiPost.mock.calls.filter(([path]) => path === '/hr/workforce/structure/departments')
     ).toHaveLength(1));
-    expect(await screen.findByText(/DEP-OPS · DRAFT · Revision 1/)).toBeInTheDocument();
+    expect(await screen.findByText(/Department · DEP-OPS · Draft · Revision 1/)).toBeInTheDocument();
     expect(screen.getByText('EOS record verified')).toBeInTheDocument();
     expect(screen.getByText('Draft saved. EOS verified revision 1.')).toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Submit for approval'})).toBeInTheDocument();
@@ -810,7 +811,7 @@ describe('production People Overview source contracts', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
- * VERSION: v1.16.7-ORGANIZATION-DRAFT-ACCESSIBLE-LABELS
+ * VERSION: v1.16.8-ORGANIZATION-DRAFT-RECORD-PRESENTATION
  * AUTHORITY BOUNDARY: Source-read regression; Python EOS owns IAM and workforce truth.
  * TENANT POSTURE: Synthetic tenant and employee examples only.
  * FAIL-CLOSED POSTURE: Denied source never materializes false workforce counts.
