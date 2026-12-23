@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW
- * Changelog:      v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
+ * Version:        v2.18.4-COMMAND-FEEDBACK-TEXT-PAINT
+ * Changelog:      v2.18.4-COMMAND-FEEDBACK-TEXT-PAINT pins People command feedback text and WebKit text fill to its semantic contrast palette so error headings/details are readable without selection; source handling is unchanged.\n * Historical Changelog: v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
  * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
@@ -3125,4 +3125,49 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   text-transform: none !important;
   letter-spacing: normal !important;
   text-shadow: none !important;
+}
+
+
+/* People command feedback: inherited legacy WebKit text-fill rules must not
+   make the error title/details invisible until text selection. The inline
+   semantic colors remain the source of tone; this scoped final-render guard
+   makes every text node render with that same explicit high-contrast ink. */
+.peopleSurface [data-testid="people-command-feedback"] {
+  opacity: 1 !important;
+  -webkit-text-fill-color: inherit !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+.peopleSurface [data-testid="people-command-feedback"][data-tone="warning"],
+.peopleSurface [data-testid="people-command-feedback"][data-tone="warning"] :is(strong, span, p) {
+  color: #78350f !important;
+  -webkit-text-fill-color: #78350f !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+.peopleSurface [data-testid="people-command-feedback"][data-tone="risk"],
+.peopleSurface [data-testid="people-command-feedback"][data-tone="risk"] :is(strong, span, p) {
+  color: #881337 !important;
+  -webkit-text-fill-color: #881337 !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+.peopleSurface [data-testid="people-command-feedback"][data-tone="ready"],
+.peopleSurface [data-testid="people-command-feedback"][data-tone="ready"] :is(strong, span, p) {
+  color: #14532d !important;
+  -webkit-text-fill-color: #14532d !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+.peopleSurface [data-testid="people-command-feedback"] button {
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+  opacity: 1 !important;
+}
+.peopleSurface [data-testid="people-command-feedback"] button:focus-visible {
+  outline: 3px solid #1d4ed8 !important;
+  outline-offset: 2px !important;
 }
