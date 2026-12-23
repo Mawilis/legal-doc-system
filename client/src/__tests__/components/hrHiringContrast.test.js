@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.32.0-INTERVIEW-NEXT-ACTION-CONTRACT
+ * VERSION: v1.33.0-ROUND-SCORECARD-CALLBACK-CONTRACT
  * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-CONTRACT aligns the regression assertion with the deliberate existing-interview handoff label; preserves the stage gate, scorecard authority and evidence assertions.
  * CHANGELOG: v1.31.0-EMPTY-HIRING-HEADING-LEGIBILITY guards verified Hiring empty-state heading color and WebKit text fill on white against inherited gold; applies to both candidates and interviews.
  * HISTORICAL CHANGELOG: v1.30.0-FOCUSED-HIRING-REGION-TRUTH verifies focused candidate execution has its own accessible name, while regular Hiring keeps the original labelled queue and unchanged color-contrast thresholds.
@@ -620,7 +620,7 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("candidateEvidenceState.status !== 'VERIFIED'");
     expect(scoreInput).toContain("const label=code.replaceAll('_',' ')");
     expect(scoreInput).toContain("const title=criterion.title||criterion.label||label.charAt(0).toUpperCase()+label.slice(1)");
-    expect(scoreInput).toContain("selectedPlan.criteria.map(criterion=>");
+    expect(scoreInput).toContain("selectedPlan.criteria.map((criterion,index)=>{");
     expect(scoreInput).toContain("aria-label={title+' rating'}");
     expect(scoreInput).toContain('Scores alone never decide hiring.');
   });
@@ -670,10 +670,11 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.32.0-INTERVIEW-NEXT-ACTION-CONTRACT
+ * VERSION: v1.33.0-ROUND-SCORECARD-CALLBACK-CONTRACT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * CHANGELOG: v1.33.0-ROUND-SCORECARD-CALLBACK-CONTRACT asserts the current indexed rubric callback signature.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
