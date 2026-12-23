@@ -8,7 +8,7 @@ CERTIFICATION / UPDATE DATE: 2026-12-24.
 CHANGELOG: Initial contract tests for candidate activation production security template.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM least privilege.
 SECURITY / PRIVACY POSTURE: Static template assertions only; no production deployment proof.
-TENANT BOUNDARY / POSTURE: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.\n# TENANT BOUNDARY / POSTURE: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.
+TENANT BOUNDARY: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.
 AUTHORITY BOUNDARY: Infrastructure roles do not grant candidate admission or activation authority.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution authority.
 Synthetic source inspection only; these tests do not prove deployed AWS policy.
