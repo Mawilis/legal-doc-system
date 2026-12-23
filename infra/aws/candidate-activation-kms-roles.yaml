@@ -8,7 +8,7 @@
 # CHANGELOG: v1.0.1 assigns KMS Encrypt to the production EOS API task role that creates encrypted outbox records; publisher remains opaque SQS transport only.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM/KMS/SQS/SES least privilege.
 # SECURITY / PRIVACY POSTURE: No deployment, task launch, email send, PII queue payload, or local-development role/key reuse.
-# TENANT BOUNDARY / POSTURE: Canonical EOS tenant authorization remains application-owned; queue carries tenant and opaque outbox ID only.
+# TENANT BOUNDARY: Canonical EOS tenant authorization remains application-owned; queue carries tenant and opaque outbox ID only.
 # AUTHORITY BOUNDARY: Publisher transports only; worker transports email only; EOS API owns outbox creation; none of these roles admits or activates a candidate.
 # FINANCIAL AUTHORITY BOUNDARY: No financial execution, payment, settlement or accounting authority.
 # FAIL-CLOSED DECLARATION: Approved account/region, separately governed key administrator, exact EOS API task role and OS-only SES identity are mandatory.
