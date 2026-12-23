@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.12.3-POS-RETAIL-WORKSPACE-CERT
+ * VERSION: v1.12.4-RETAIL-OPERATIONS-PRESENTATION-CERT
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.12.4-RETAIL-OPERATIONS-PRESENTATION-CERT asserts the authenticated POS operator is presented with product-wide retail-operations language, not a cashier-only product description.
  * CHANGELOG: v1.12.3-POS-RETAIL-WORKSPACE-CERT verifies the authenticated POS exposes business overview, checkout, shifts, sale lookup, tender evidence and returns/refunds as distinct retail-operation workspaces.
  * CHANGELOG: v1.12.2-POS-TASK-NAVIGATION-CERT navigates the authenticated browser journey through the dedicated shift, checkout, sale lookup, tender evidence and returns workspaces before interacting with their source-owned controls.
  * CHANGELOG: v1.12.1-POS-READBACK-VISIBILITY asserts the visible non-settlement financial-state readback after retrieving the sale and evidence. v1.12.0-POS-CASHIER-EXECUTION-BOUNDARY verifies no direct payment or refund execution controls are exposed in the authenticated cashier workspace; retains intent-only evidence and Kennel EOS financial execution separation. v1.11.0-POS-RETURN-FIELD-LOCATORS uses the current single return SKU and distinct Return quantity labels in the authenticated browser flow; preserves the authenticated tenant selector when replaying the close command outside the UI request interceptor and asserts that the replay remains scoped to the fixture tenant.  proves over-tender change is excluded from net drawer movement: R3000 received, R500 change returned, R2500 added to expected drawer. v1.8.0-GS1-BARCODE-SNAPSHOT-PROVENANCE proves barcode provenance.
@@ -68,6 +69,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     ));
     await page.goto('/pos');
     await expect(page.getByRole('heading', { name: 'Point of Sale', exact: true })).toBeVisible();
+    await expect(page.getByText('Retail operations · Source-authorized by EOS')).toBeVisible();
     await expect(page.getByRole('button', { name: /Authorize and send to Kennel EOS/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Authorize and send refund to Kennel EOS/i })).toHaveCount(0);
     // Attach the observer before navigation so the first authoritative request cannot be missed.
@@ -300,7 +302,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.12.3-POS-RETAIL-WORKSPACE-CERT
+ * VERSION: v1.12.4-RETAIL-OPERATIONS-PRESENTATION-CERT
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, shift open, sale, cash evidence, drawer arithmetic, close, replay-safe readback and persisted closeout must all succeed.

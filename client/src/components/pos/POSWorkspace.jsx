@@ -2,10 +2,11 @@
  * TITLE: WILSY OS Authenticated Point of Sale Workspace
  * VERSION: v1.9.10
  * AUTHORITY: POS API and tenant IAM remain authoritative; this component is presentation only.
- * EPITOME: Render assigned-location cashier commands with source-backed, accessible status text.
+ * EPITOME: Render the WILSY POS retail-operations workspace with source-backed, accessible status text.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.10.1-RETAIL-OPERATIONS-PRESENTATION uses product-wide retail operations language for operator and procurement views while preserving the authenticated POS role and command boundaries.
  * CHANGELOG: v1.10.0-HQ-CASHIER-TASK-NAV embeds POS as a compact, high-contrast task workspace with focused cashier sub-navigation; EOS location, entitlement and command authority remain unchanged. v1.9.10 makes cashier panels readable with an explicit foreground colour against the surface background. v1.9.0-POS-READBACK-SEMANTICS-AND-INTEGER-GATES separates read-only EOS retrieval from persisted-command success, validates all sale/return quantities and minor-unit amounts as safe integers at UI and handler boundaries, and removes unused currency state. v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED removes payment and refund execution controls from the cashier workspace; POS records tender/refund intent only and execution remains an independently authorized Kennel EOS operation. v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS gives the return quantity field a distinct accessible name and uses a stable ISO currency display locale so three-decimal currencies retain their fractional minor-unit display. v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Tenant and principal identity are never supplied by the browser; every command is re-authorized by EOS.
@@ -55,10 +56,10 @@ export default function POSWorkspace() {
   const roleHeading = userRole === 'tenant_owner' || userRole === 'owner'
     ? 'Business owner operations · Source-authorized by EOS'
     : userRole === 'tenant_pos_operator' || userRole === 'pos_operator'
-      ? 'Cashier operations · Source-authorized by EOS'
+      ? 'Retail operations · Source-authorized by EOS'
       : userRole === 'tenant_pos_procurement_operator'
-        ? 'Procurement operations · Source-authorized by EOS'
-        : 'Business operations · Source-authorized by EOS';
+        ? 'Retail operations · Procurement & inventory · Source-authorized by EOS'
+        : 'Retail operations · Source-authorized by EOS';
   const [activeView, setActiveView] = useState(() => ['tenant_owner', 'owner'].includes(userRole) ? 'overview' : 'sale');
   const [locationId, setLocationId] = useState('');
   const [assignedLocations, setAssignedLocations] = useState([]);
