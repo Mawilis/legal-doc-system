@@ -1,5 +1,6 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS
+VERSION: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION
+CHANGELOG: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION permits a narrowly scoped assigned-reviewer repair for legacy completed interviews with missing exact-revision scorecard and recommendation evidence; late scorecards seal their completion-time provenance.
 CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
