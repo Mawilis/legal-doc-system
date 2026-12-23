@@ -1,12 +1,12 @@
 # TITLE: WILSY HR19 Interview Operations Exact-Head Certification
-# VERSION: v1.38.0-CANDIDATE-ACCESS-WORK-CI
+# VERSION: v1.39.0-SAVED-SCORECARD-READBACK-CI
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Compile HR19 API and registry, exercise session registry unit contracts
 #   and certify the exact mounted hiring client with production Vite build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr19-interview-operations-certification.yml
 # COLLABORATION / OWNERSHIP: HR19 interview-session registry, API, Hiring React and transport owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.38.0-CANDIDATE-ACCESS-WORK-CI compiles source-owned candidate portal access request registry and certifies request-only Python and mounted React UX against exact-head source; candidate identity and email sending remain independently gated.
+# CHANGELOG: v1.39.0-SAVED-SCORECARD-READBACK-CI includes exact immutable saved-scorecard readback component and its mounted workspace acceptance test in path filters and the exact-head client test command.\n# CHANGELOG: v1.38.0-CANDIDATE-ACCESS-WORK-CI compiles source-owned candidate portal access request registry and certifies request-only Python and mounted React UX against exact-head source; candidate identity and email sending remain independently gated.
 # HISTORICAL CHANGELOG: v1.37.1-CANONICAL-CANDIDATE-ROUTER-CI certifies the already mounted interview candidate portal, not the separate protected-offer portal; prevents overlapping consent routes.
 # CHANGELOG: v1.38.0-CANDIDATE-ACCESS-WORK-CI compiles and runs authenticated candidate-only consent and RSVP HTTP tests plus the candidate portal React consent UX; exact-head coverage retains HR19 registry and interview tests.
 # CHANGELOG: v1.38.0-CANDIDATE-ACCESS-WORK-CI executes mounted type-specific booking/panel selection plus source regression in exact-head HR19 client build.
@@ -130,6 +130,8 @@ on:
       - client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
       - client/src/__tests__/components/InterviewScheduleFirstContract.test.js
       - client/src/__tests__/components/hrInterviewScoreInput.test.jsx
+      - client/src/components/hr/HrInterviewSavedScorecard.jsx
+      - client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
       - client/src/components/hr/HrInterviewPanelAttendance.jsx
       - client/src/components/hr/HrInterviewInvitationStatus.jsx
       - client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
@@ -370,12 +372,12 @@ jobs:
       - name: Install reproducible client dependencies
         run: npm ci --no-audit --no-fund
       - name: Test reviewer/checker task-first React source and denial states
-        run: npm run test:run -- src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx src/__tests__/components/hrCalendarOAuthCallback.test.js src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx src/__tests__/components/hrInterviewPanelAttendance.test.jsx src/__tests__/components/hrInterviewScoreInput.test.jsx src/__tests__/components/hrInterviewPlanWorkbench.test.jsx src/__tests__/components/hrInterviewPlanTemplates.test.jsx src/__tests__/components/hrInterviewTemplateLibrary.test.js src/__tests__/components/hrInterviewFrozenBooking.test.jsx src/__tests__/components/hrCandidateInterviewConsentPortal.test.jsx src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx src/__tests__/components/InterviewScheduleFirstContract.test.js src/__tests__/components/hrApplicantPhoneField.test.jsx src/__tests__/components/hrHiringStrictBodyTransport.test.js src/__tests__/components/hrHiringContrast.test.js src/services/hrService.test.js
+        run: npm run test:run -- src/__tests__/components/hrCalendarConnectionEnrollment.test.jsx src/__tests__/components/hrCalendarOAuthCallback.test.js src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx src/__tests__/components/hrInterviewPanelAttendance.test.jsx src/__tests__/components/hrInterviewScoreInput.test.jsx src/__tests__/components/hrInterviewSavedScorecard.test.jsx src/__tests__/components/hrInterviewPlanWorkbench.test.jsx src/__tests__/components/hrInterviewPlanTemplates.test.jsx src/__tests__/components/hrInterviewTemplateLibrary.test.js src/__tests__/components/hrInterviewFrozenBooking.test.jsx src/__tests__/components/hrCandidateInterviewConsentPortal.test.jsx src/__tests__/components/hrCandidatePortalAccessRequest.test.jsx src/__tests__/components/InterviewScheduleFirstContract.test.js src/__tests__/components/hrApplicantPhoneField.test.jsx src/__tests__/components/hrHiringStrictBodyTransport.test.js src/__tests__/components/hrHiringContrast.test.js src/services/hrService.test.js
       - name: Build exact-head React interview workspace
         run: npm run build
 
 # ARTIFACT: .github/workflows/hr19-interview-operations-certification.yml
-# VERSION: v1.38.0-CANDIDATE-ACCESS-WORK-CI
+# VERSION: v1.39.0-SAVED-SCORECARD-READBACK-CI
 # AUTHORITY BOUNDARY: Static compile, unit contracts and production build only.
 # TENANT POSTURE: Synthetic, no authenticated real-tenant browser acceptance.
 # FAIL-CLOSED POSTURE: A failed job blocks claim of HR19 exact-head certification.
