@@ -16,7 +16,7 @@
 - ECS task service trust constrained to the approved AWS account and ECS service ARN namespace.
 - No ECS service, task definition, task launch, email send, or candidate activation.
 
-The outbox implementation supplies additional per-record context (tenant, candidate, principal and challenge digest). The KMS/IAM policy deliberately enforces the stable purpose key without hard-coding tenant record values into IAM. Application code remains responsible for exact record-level context matching and tenant authorization.
+The outbox implementation supplies additional per-record context (tenant, candidate, principal and challenge digest). The EOS API task role performs KMS Encrypt because the EOS API creates and persists the encrypted outbox record. The publisher role is deliberately SQS SendMessage only; it transports the tenant ID and opaque outbox ID, never challenge material. The worker role performs KMS Decrypt. The KMS/IAM policy enforces the stable purpose key without hard-coding tenant record values into IAM. Application code remains responsible for exact record-level context matching and tenant authorization.
 
 ## Runtime integration contract
 
@@ -27,9 +27,9 @@ Before creating production task definitions:
 1. Confirm the production cluster, VPC/subnets, security groups, durable database connectivity and secrets.
 2. Supply a separately governed key-administrator role ARN.
 3. Deploy this security-boundary stack only after cfn-lint, cfn-guard, template tests and change-set review pass.
-4. Create separate publisher and worker task definitions referencing the exact role ARNs output by this stack.
-5. Give the ECS execution role only the required image-pull, log and explicitly approved secret-injection permissions; it receives no KMS data-plane permission.
-6. Verify each task's STS identity from inside the actual production task before any provider action.
+4. Implement and test explicit publisher and worker process entrypoints first. The current repository exposes Python worker/publisher classes but no verified production container command/entrypoint contract. Do not invent a `python -m` command or register task definitions until that is source-owned and tested.\n5. Create separate publisher and worker task definitions referencing the exact role ARNs output by this stack.
+6. Give the ECS execution role only the required image-pull, log and explicitly approved secret-injection permissions; it receives no KMS data-plane permission.
+7. Verify each task's STS identity from inside the actual production task before any provider action.
 
 ## Queue and event route
 
@@ -54,10 +54,10 @@ A database trust record or a self-issued WILSY record is not independent accredi
 
 | Gate | State |
 |---|---|
-| Source KMS/role/dispatch queue template | Added; CloudFormation syntax validation pending |
+| Source KMS/role/dispatch queue template | Added; CloudFormation syntax validation passed |
 | Source boundary tests | Added; CI pending |
 | Production deployment | Not deployed |
-| Production ECS task runtime | Not present in live account inventory |
+| Production ECS task runtime | Not present; worker/publisher process entrypoints still need source implementation |
 | Dedicated key administrator ARN | Not supplied/verified |
 | EventBridge-to-SQS synthetic receipt | Not proven |
 | SES public DNS verification | Pending domain purchase |
