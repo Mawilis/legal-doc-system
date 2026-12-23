@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS production candidate activation SQS publisher process.
-VERSION: v1.0.0-CANDIDATE-ACTIVATION-PUBLISHER-RUNTIME
+VERSION: v1.0.1-CANDIDATE-ACTIVATION-PUBLISHER-RUNTIME
 AUTHORITY: Dedicated production publisher task; opaque queue transport only.
 EPITOME: Run one bounded, role-verified publication pass over the canonical encrypted activation outbox.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_publisher_runtime.py
 COLLABORATION / OWNERSHIP: EOS kernel database lifecycle, candidate activation outbox and AWS publisher role owners.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.0.0 establishes an explicit non-API ECS process entrypoint with exact production account, region, role and dispatch-queue guards.
+CHANGELOG: v1.0.1 removes broad exception masking; v1.0.0 establishes an explicit non-API ECS process entrypoint with exact production account, region, role and dispatch-queue guards.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM/SQS least privilege.
 SECURITY / PRIVACY POSTURE: No PII, activation token, ciphertext or provider response body is logged or transported; queue messages contain tenant and opaque outbox ID only.
 TENANT BOUNDARY: Publisher queries only the canonical WILSY tenant and exact encrypted activation outbox.
@@ -170,7 +170,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/saas/hr/candidate_activation_publisher_runtime.py
-# VERSION: v1.0.0-CANDIDATE-ACTIVATION-PUBLISHER-RUNTIME
+# VERSION: v1.0.1-CANDIDATE-ACTIVATION-PUBLISHER-RUNTIME
 # AUTHORITY BOUNDARY: Exact production publisher process; opaque SQS transport only.
 # TENANT POSTURE: Canonical WILSY tenant and immutable encrypted outbox only.
 # FAIL-CLOSED POSTURE: Wrong environment, account role, region, queue, database or provider result denies.
