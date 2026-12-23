@@ -1,8 +1,16 @@
-"""Dry-run-first reconciliation of the canonical Founder POS entitlement.
-
-This command never creates a tenant, principal, role, membership, plan or
-subscription. It validates the exact existing WILSY Founder subscription and
-uses the generic authorized product-entitlement issuance path for POS.
+"""TITLE: WILSY Founder POS Entitlement Reconciliation.
+VERSION: v1.0.0-FOUNDER-POS-ENTITLEMENT-RECONCILIATION
+AUTHORITY: Canonical Founder subscription and tenant entitlement issuance orchestrator.
+EPITOME: Dry-run-first reconciliation of the existing Founder POS entitlement; no tenant, principal, role, membership, plan or subscription is created.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/billing/reconcile_wilsy_founder_pos_entitlement.py
+COLLABORATION / OWNERSHIP: WILSY OS SaaS entitlement, Founder IAM and POS product billing.
+CERTIFICATION / UPDATE DATE: 2026-12-23.
+CHANGELOG: v1.0.0-FOUNDER-POS-ENTITLEMENT-RECONCILIATION validates the exact existing WILSY Founder subscription and uses the generic authorized product-entitlement issuance path for POS; dry-run remains the default and --apply is explicit.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Source-verified canonical identity and membership, transaction-bound issuance and no credential output.
+TENANT BOUNDARY: Fixed canonical WILSY tenant and principal; no caller-selected identity or tenant.
+AUTHORITY BOUNDARY: Existing Founder subscription and active tenant IAM are mandatory; no new principal, role or membership is granted.
+FINANCIAL AUTHORITY BOUNDARY: Entitlement issuance only; no payment execution or settlement; Kennel EOS exclusively.
 Dry-run is the default; pass --apply to issue only the POS entitlement.
 """
 from __future__ import annotations
