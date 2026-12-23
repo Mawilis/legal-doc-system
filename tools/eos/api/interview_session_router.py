@@ -1072,6 +1072,18 @@ async def record_interview_recommendation(
             _verify_panel_current(
                 InterviewBooking.model_validate(current["booking"]),context.tenant_id,tx,
             )
+            attendance = _attendance().list_panel(
+                tenant_id=context.tenant_id,interview_id=interview_id,session=tx,
+            )
+            if not any(
+                row.get("principal_id") == context.identity.identity_id
+                and row.get("interview_revision") == current["revision"]
+                and row.get("status") == "ATTENDED"
+                for row in attendance
+            ):
+                raise HTTPException(
+                    status_code=409,detail="INTERVIEW_RECOMMENDATION_RECONCILIATION_ATTENDANCE_REQUIRED",
+                )
             # The immutable outcome registry enforces one recommendation per
             # reviewer and exact-key replay; no existing judgment is replaced.
         _admit_candidate(
