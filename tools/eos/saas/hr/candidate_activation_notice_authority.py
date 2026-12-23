@@ -63,6 +63,8 @@ class ResolvedCandidateActivationNoticeAuthority:
     authorization_version: int
     legal_basis: str
     authorization_evidence_reference: str
+    recipient_email_sha3_512: str
+    contact_source_reference: str
     sender_policy_id: str
     sender_policy_version: int
     sender_email: str
@@ -95,7 +97,8 @@ class CandidateActivationNoticeAuthorityRegistry:
 
     def resolve(
         self, *, tenant_id: str, candidate_id: str, principal_id: str,
-        profile_reference: str, authorization_id: str, authorization_version: int,
+        profile_reference: str, recipient_email: str,
+        authorization_id: str, authorization_version: int,
         sender_policy_id: str, sender_policy_version: int, now: datetime,
         session: Any,
     ) -> ResolvedCandidateActivationNoticeAuthority:
@@ -103,6 +106,8 @@ class CandidateActivationNoticeAuthorityRegistry:
         candidate = _required(candidate_id, "CANDIDATE")
         principal = _required(principal_id, "PRINCIPAL")
         profile = _required(profile_reference, "PROFILE_REFERENCE")
+        recipient = _required(recipient_email, "RECIPIENT_EMAIL", 254)
+        recipient_digest = __import__("hashlib").sha3_512(recipient.lower().encode("utf-8")).hexdigest()
         auth_id = _required(authorization_id, "AUTHORIZATION_ID")
         policy_id = _required(sender_policy_id, "SENDER_POLICY_ID")
         instant = _instant(now, "CLOCK")
@@ -156,6 +161,20 @@ class CandidateActivationNoticeAuthorityRegistry:
             authorization.get("evidence_reference"), "AUTHORIZATION_EVIDENCE", 240
         )
         _required(authorization.get("authorized_by"), "AUTHORIZED_BY", 180)
+        recorded_recipient_digest = _required(
+            authorization.get("recipient_email_sha3_512"), "RECIPIENT_BINDING", 128
+        )
+        if recorded_recipient_digest != recipient_digest:
+            raise CandidateActivationNoticeAuthorityError(
+                "CANDIDATE_ACTIVATION_NOTICE_RECIPIENT_BINDING_MISMATCH"
+            )
+        contact_source_reference = _required(
+            authorization.get("contact_source_reference"), "CONTACT_SOURCE_REFERENCE", 240
+        )
+        if authorization.get("contact_source_verified") is not True:
+            raise CandidateActivationNoticeAuthorityError(
+                "CANDIDATE_ACTIVATION_NOTICE_CONTACT_SOURCE_NOT_VERIFIED"
+            )
         if (
             policy.get("tenant_id") != tenant
             or policy.get("sender_policy_id") != policy_id
@@ -203,8 +222,8 @@ class CandidateActivationNoticeAuthorityRegistry:
         _required(policy.get("approval_evidence_reference"), "SENDER_APPROVAL_EVIDENCE", 240)
         return ResolvedCandidateActivationNoticeAuthority(
             tenant, candidate, principal, profile, auth_id, authorization_version,
-            legal_basis, evidence, policy_id, sender_policy_version, sender,
-            identity_arn, config, hostname,
+            legal_basis, evidence, recorded_recipient_digest, contact_source_reference,
+            policy_id, sender_policy_version, sender, identity_arn, config, hostname,
         )
 
 
