@@ -1,5 +1,16 @@
-"""Candidate activation KMS/IAM CloudFormation security contract tests.
-
+"""TITLE: Candidate activation KMS and IAM CloudFormation contract tests.
+VERSION: v1.0.0-CANDIDATE-ACTIVATION-KMS-IAM-TEST
+AUTHORITY: Source-level CloudFormation contract; no deployed AWS authority.
+EPITOME: Enforce split publisher/worker roles, KMS purpose boundary and queue isolation.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_kms_roles_cloudformation.py
+COLLABORATION / OWNERSHIP: WILSY EOS platform and candidate activation owners.
+CERTIFICATION / UPDATE DATE: 2026-12-24.
+CHANGELOG: Initial contract tests for candidate activation production security template.
+COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM least privilege.
+SECURITY / PRIVACY POSTURE: Static template assertions only; no production deployment proof.
+TENANT BOUNDARY / POSTURE: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.
+AUTHORITY BOUNDARY: Infrastructure roles do not grant candidate admission or activation authority.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution authority.
 Synthetic source inspection only; these tests do not prove deployed AWS policy.
 """
 from pathlib import Path
