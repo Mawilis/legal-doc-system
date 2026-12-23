@@ -1,11 +1,13 @@
 """TITLE: WILSY EOS candidate principal activation HTTP boundary.
-VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION-ROUTER
+VERSION: v1.2.0-CANDIDATE-IAM-TRANSITION-READBACK
 AUTHORITY: Employer-governed suspended principal provisioning and candidate proof-of-possession activation.
 EPITOME: Provision from approved enrollment, then require activation token, candidate password and KMS-backed MFA before principal/membership activation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/candidate_principal_activation_router.py
 COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, candidate identity, IAM and security owners.
-CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: Adds authenticated principal provisioning and candidate self-service password/MFA activation using the encrypted activation outbox.
+CERTIFICATION / UPDATE DATE: 2026-12-23.
+CHANGELOG: v1.2.0-CANDIDATE-IAM-TRANSITION-READBACK reads back suspended principal/membership after provisioning and the credential plus pending MFA challenge after setup, in addition to active IAM readback after confirmation.
+CHANGELOG: v1.1.0 verifies canonical principal and tenant-membership readback inside the activation transaction before returning ACTIVE.
+CHANGELOG: v1.0.0 adds authenticated principal provisioning and candidate self-service password/MFA activation using the encrypted activation outbox.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No raw password, TOTP secret or activation token is persisted; MFA secret is KMS-enveloped.
 TENANT BOUNDARY: Exact WILSY employer tenant, candidate, principal and protected profile.
@@ -180,6 +182,22 @@ def provision_principal(candidate_id:str,body:ProvisionRequest,
             principal_collection=db["principal_authorities"],
             credential_collection=db["principal_credentials"],
             membership_collection=db["tenant_memberships"],session=tx)
+        principal_authority=PrincipalAuthorityRepository.get(
+            principal_id,db["principal_authorities"],session=tx)
+        membership_authority=TenantMembershipRepository.resolve(
+            principal_id,tenant,db["tenant_memberships"],session=tx)
+        if (principal_authority.status is not PrincipalStatus.SUSPENDED
+            or membership_authority.status is not TenantMembershipStatus.SUSPENDED
+            or receipt.principal_status != PrincipalStatus.SUSPENDED.value
+            or receipt.membership_status != TenantMembershipStatus.SUSPENDED.value):
+            raise HTTPException(status_code=409,detail="CANDIDATE_IAM_PROVISIONING_READBACK_MISMATCH")
+        try:
+            PrincipalCredentialRepository.get_by_principal(
+                principal_id,db["principal_credentials"],session=tx)
+        except PrincipalCredentialNotFoundError:
+            pass
+        else:
+            raise HTTPException(status_code=409,detail="CANDIDATE_CREDENTIAL_PREMATURELY_PROVISIONED")
         challenge=issue_candidate_activation_challenge(
             tenant_id=tenant,candidate_id=candidate_id,principal_id=principal_id,
             actor_principal_id=actor,enrollment_registry=enrollment_registry,
@@ -255,6 +273,19 @@ def begin_mfa_setup(candidate_id:str,body:MfaSetupRequest)->dict[str,Any]:
             legacy_factor_collection=db["otp_secrets"],
             credential_collection=db["principal_credentials"])
         receipt=service.issue(principal_id=principal,credential_revision=credential.credential_revision,session=tx)
+        credential_readback=PrincipalCredentialRepository.get_by_principal(
+            principal,db["principal_credentials"],session=tx)
+        challenge_digest=sha3_512(receipt.challenge_token.encode("utf-8")).hexdigest()
+        mfa_challenge=db[MFA_CHALLENGE_COLLECTION].find_one({
+            "purpose":"GLOBAL_MFA_ENROLLMENT","principal_id":principal,
+            "credential_revision":receipt.credential_revision,
+            "challenge_digest":challenge_digest,"status":"PENDING",
+            "expires_at":{"$gt":datetime.now(timezone.utc)}},session=tx)
+        if (credential_readback.normalized_email != email
+            or credential_readback.mfa_enabled is not False
+            or credential_readback.credential_revision != receipt.credential_revision
+            or not isinstance(mfa_challenge,dict)):
+            raise HTTPException(status_code=409,detail="CANDIDATE_MFA_SETUP_READBACK_MISMATCH")
         return {"principal_id":principal,"provisioning_uri":receipt.provisioning_uri,
             "secret":receipt.secret,"mfa_challenge_token":receipt.challenge_token,
             "expires_at":receipt.expires_at.isoformat()}
@@ -305,16 +336,28 @@ def confirm_mfa_and_activate(candidate_id:str,body:MfaConfirmRequest)->dict[str,
             credential_collection=db["principal_credentials"],
             membership_collection=db["tenant_memberships"],
             challenge_collection=db[CHALLENGE_COLLECTION],session=tx)
+        # Read back both canonical IAM authorities in the same transaction.
+        # A command receipt alone is not sufficient to project ACTIVE.
+        principal_authority=PrincipalAuthorityRepository.get(
+            principal,db["principal_authorities"],session=tx)
+        membership_authority=TenantMembershipRepository.resolve(
+            principal,tenant,db["tenant_memberships"],session=tx)
+        if (principal_authority.status is not PrincipalStatus.ACTIVE
+            or membership_authority.status is not TenantMembershipStatus.ACTIVE
+            or principal_authority.revision != receipt.principal_revision
+            or membership_authority.revision != receipt.membership_revision):
+            raise HTTPException(status_code=409,detail="CANDIDATE_IAM_ACTIVATION_READBACK_MISMATCH")
         return {"candidate_id":candidate_id,"principal_id":principal,
-            "principal_status":"ACTIVE","membership_status":"ACTIVE",
-            "principal_revision":receipt.principal_revision,
-            "membership_revision":receipt.membership_revision,
+            "principal_status":principal_authority.status.value,
+            "membership_status":membership_authority.status.value,
+            "principal_revision":principal_authority.revision,
+            "membership_revision":membership_authority.revision,
             "activated_at":receipt.activated_at.isoformat()}
     return _activation_transaction(command)
 
 __all__=["router","provision_principal","begin_mfa_setup","confirm_mfa_and_activate"]
 # ARTIFACT: tools/eos/api/candidate_principal_activation_router.py
-# VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION-ROUTER
+# VERSION: v1.2.0-CANDIDATE-IAM-TRANSITION-READBACK
 # AUTHORITY BOUNDARY: Employer provisioning and candidate proof-of-possession activation only.
 # TENANT POSTURE: Exact candidate, principal and protected profile.
 # FAIL-CLOSED POSTURE: Missing issuer, capacity, outbox, password policy or KMS evidence denies.
