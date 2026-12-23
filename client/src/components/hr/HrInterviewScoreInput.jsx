@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS
- * CHANGELOG: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
+ * VERSION: v1.13.0-ROUND-SCORECARD-READBACK-GUARD
+ * CHANGELOG: v1.13.0-ROUND-SCORECARD-READBACK-GUARD loads the immutable round-scorecard register and suppresses a new blank assessment when this reviewer already has a verified scorecard for the exact interview revision.
+ * HISTORICAL CHANGELOG: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * CHANGELOG: v1.8.0-SCORECARD-THEME-CONTRAST-ISOLATION opts the scorecard into the shared light operating-surface contract and explicitly neutralizes authenticated night-shell gold, uppercase, tracking and heading overrides across all assessment text; preserves semantic status colors and score selection.
  * CHANGELOG: v1.7.0-ENTERPRISE-ASSESSMENT-WORKSPACE restructures the assigned interview scorecard into a responsive competency workspace with anchored rating choices, evidence completion, accessible progress and explicit source/plan context; preserves frozen approved rubric and EOS submission contract.
@@ -42,11 +43,13 @@ export default function HrInterviewScoreInput({
   const [read, setRead] = useState('PENDING');
   const [sessions, setSessions] = useState([]);
   const [plans, setPlans] = useState([]);
+  const [roundScorecards, setRoundScorecards] = useState([]);
   useEffect(() => {
     let active = true;
     setRead('PENDING');
     setSessions([]);
     setPlans([]);
+    setRoundScorecards([]);
     const id = candidate?.candidate_id;
     if (!tenantId || !id || !scopeKey || !principalId || candidate?.stage !== 'INTERVIEW') {
       setRead('DENIED');
@@ -55,12 +58,14 @@ export default function HrInterviewScoreInput({
     Promise.all([
       hrService.getHiringInterviewSessions(id, tenantId, {limit:100,offset:0}),
       hrService.getHiringInterviewPlans(candidate.requisition_id, tenantId),
-    ]).then(([page, plans]) => {
+      hrService.getHiringInterviewRoundScorecards(id, tenantId, {limit:100,offset:0}),
+    ]).then(([page, plans, scorecardPage]) => {
         if (!active) return;
         setSessions(page.items.filter(row => row.candidate_revision === candidate.revision
           && row.status === 'IN_PROGRESS' && row.booking?.panel_principal_ids?.includes(principalId)));
         setPlans(plans.filter(plan => plan.status === 'APPROVED'
           && plan.requisition_id === candidate.requisition_id));
+        setRoundScorecards(scorecardPage.items);
         setRead('VERIFIED');
       })
       .catch(error => {
@@ -71,6 +76,13 @@ export default function HrInterviewScoreInput({
   }, [tenantId,candidate?.candidate_id,candidate?.requisition_id,candidate?.revision,candidate?.stage,principalId,scopeKey]);
 
   const current = sessions.find(row => row.interview_id === value.interview_id);
+  const existingScorecard = current && roundScorecards.find(row =>
+    row.tenant_id === tenantId && row.candidate_id === candidate?.candidate_id
+    && row.interview_id === current.interview_id
+    && row.interview_revision === current.revision
+    && row.reviewer_principal_id === principalId
+    && /^IRS-[A-F0-9]{32}$/.test(row.scorecard_id || '')
+    && /^[a-f0-9]{128}$/.test(row.fingerprint || ''));
   const compatiblePlans = plans.filter(plan => current &&
     current.booking?.assessment_plan_id === plan.plan_id &&
     current.booking?.assessment_plan_fingerprint === plan.rubric_fingerprint &&
@@ -272,7 +284,11 @@ export default function HrInterviewScoreInput({
           No approved assessment plan matches this interview. An authorized HR Manager must prepare a job-related plan, and an independent HR Director must approve it.
         </p>}
 
-        {current&&selectedPlan&&<div style={{display:'grid',gap:16}}>
+        {current&&existingScorecard&&<div role="status" data-testid="scorecard-already-recorded" style={{padding:12,border:'1px solid #86c5a0',borderRadius:8,background:'#e8f6ed',color:'#17613b',fontSize:13,lineHeight:1.5}}>
+          <strong style={{display:'block'}}>Your assessment is already recorded</strong>
+          <span>EOS readback verified · {existingScorecard.scorecard_id}. This interview revision cannot be scored again by the same reviewer.</span>
+        </div>}
+        {current&&selectedPlan&&!existingScorecard&&<div style={{display:'grid',gap:16}}>
           <section aria-label="Assessment progress" style={{padding:'15px 16px',border:'1px solid #d6c18a',borderRadius:12,background:'linear-gradient(115deg,#102846,#173b63 72%,#23476b)',display:'grid',gap:11,boxShadow:'0 5px 18px rgba(16,40,70,.12)'}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
               <div style={{display:'grid',gap:3}}><strong className="wilsy-progress-title" data-score-foreground style={{fontSize:15,color:'#fff',WebkitTextFillColor:'#fff'}}>Your assessment</strong><span className="wilsy-progress-detail" data-score-foreground style={{fontSize:12,color:'#e4edf7',WebkitTextFillColor:'#e4edf7'}}>Unsaved ratings · {evidencedCount} of {totalCriteria} evidenced criteria</span></div>
@@ -375,8 +391,8 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS
- * CHANGELOG: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
+ * VERSION: v1.13.0-ROUND-SCORECARD-READBACK-GUARD
+ * CHANGELOG: v1.13.0-ROUND-SCORECARD-READBACK-GUARD loads immutable scorecard readback before offering a new assessment.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
