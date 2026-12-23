@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Panel-Wide Recommendation Workflow
  * VERSION: v1.0.4-STATE-RESILIENT-CONTRAST
- * CHANGELOG: v1.0.3-STATUS-CONTRAST-AND-ACTION-READABILITY applies explicit high-contrast semantic status treatments and forces readable primary-action text, including disabled-state rendering; retains fail-closed transport handling.
+ * CHANGELOG: v1.0.4-STATE-RESILIENT-CONTRAST adds component-scoped forced-colour button states, explicit disabled contrast, stronger verified-state badges and semantic recommendation values; retains fail-closed transport handling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Display every assigned reviewer and exact-revision scorecard /
  *          recommendation state; allow only the authenticated reviewer to act.
@@ -270,7 +270,7 @@ export default function HrInterviewPanelRecommendations({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelRecommendations.jsx
- * VERSION: v1.0.3-STATUS-CONTRAST-AND-ACTION-READABILITY
+ * VERSION: v1.0.4-STATE-RESILIENT-CONTRAST
  * AUTHORITY BOUNDARY: Own-principal recommendation command only; EOS owns all writes.
  * TENANT POSTURE: Exact tenant/candidate/interview/revision evidence.
  * FAIL-CLOSED POSTURE: Missing scorecard or recommendation readback remains outstanding.
