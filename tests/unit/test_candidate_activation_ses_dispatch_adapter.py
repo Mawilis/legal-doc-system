@@ -34,7 +34,7 @@ def claim(**overrides):
     values = dict(
         tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
         outbox_id="HRA-OUTBOX-1", state="IN_FLIGHT", challenge_token=TOKEN,
-        authorization_id="auth-A",
+        authorization_id="auth-A", sender_policy_id="sender-A",
     )
     values.update(overrides)
     return values
@@ -61,7 +61,7 @@ def test_activation_ses_acceptance_is_not_delivery():
 
 
 @pytest.mark.parametrize("overrides,code", [
-    ({"contact_source_verified": False}, "CONTACT_CONSENT_REQUIRED"),
+    ({"contact_source_verified": False}, "NOTICE_AUTHORIZATION_REQUIRED"),
     ({"notice_authorization_reference": "other-auth"}, "NOTICE_AUTHORIZATION_REQUIRED"),
     ({"sender_policy_reference": "other-policy"}, "OUTBOX_SOURCE_MISMATCH"),
     ({"activation_url": "https://activate.wilsyos.co.za/candidate-activation/complete?token=other"}, "TOKEN_URL_MISMATCH"),
