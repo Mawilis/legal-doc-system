@@ -1,0 +1,99 @@
+"""Synthetic tests for purpose-specific candidate activation notice authority."""
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+from unittest.mock import Mock
+
+import pytest
+
+from tools.eos.saas.hr.candidate_activation_notice_authority import (
+    CandidateActivationNoticeAuthorityError,
+    CandidateActivationNoticeAuthorityRegistry,
+)
+
+NOW = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+AUTH = {
+    "tenant_id": "tenant-A", "authorization_id": "auth-A", "version": 2,
+    "purpose": "CANDIDATE_ACCOUNT_ACTIVATION", "candidate_id": "candidate-A",
+    "principal_id": "principal-A", "profile_reference": "profile-A",
+    "state": "ACTIVE", "revoked_at": None, "valid_from": NOW - timedelta(days=1),
+    "valid_until": NOW + timedelta(days=1), "legal_basis": "RECORDED_BASIS",
+    "evidence_reference": "evidence://authorization/123", "authorized_by": "principal-actor",
+}
+POLICY = {
+    "tenant_id": "tenant-A", "sender_policy_id": "sender-A", "version": 4,
+    "state": "ACTIVE", "revoked_at": None, "valid_from": NOW - timedelta(days=1),
+    "valid_until": NOW + timedelta(days=1), "ses_identity_verified": True,
+    "approval_verified": True, "sender_email": "approved-sender@wilsyos.co.za",
+    "ses_identity_arn": "arn:aws:ses:af-south-1:121014832643:identity/wilsyos.co.za",
+    "configuration_set": "candidate-activation-delivery",
+    "activation_hostname": "activate.wilsyos.co.za",
+    "approval_evidence_reference": "evidence://sender-policy/456",
+}
+
+
+def registry(auth=None, policy=None):
+    a, p = Mock(), Mock()
+    a.find_one.return_value = deepcopy(AUTH if auth is None else auth)
+    p.find_one.return_value = deepcopy(POLICY if policy is None else policy)
+    return CandidateActivationNoticeAuthorityRegistry(a, p)
+
+
+def resolve(subject=None, policy=None):
+    return registry(subject, policy).resolve(
+        tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
+        profile_reference="profile-A", authorization_id="auth-A", authorization_version=2,
+        sender_policy_id="sender-A", sender_policy_version=4, now=NOW, session=object(),
+    )
+
+
+def test_resolves_only_exact_current_authority_and_sender_policy():
+    result = resolve()
+    assert result.legal_basis == "RECORDED_BASIS"
+    assert result.authorization_version == 2
+    assert result.sender_policy_version == 4
+    assert result.sender_email == "approved-sender@wilsyos.co.za"
+    assert result.activation_hostname == "activate.wilsyos.co.za"
+
+
+@pytest.mark.parametrize("field,value,code", [
+    ("state", "REVOKED", "AUTHORIZATION_REVOKED_OR_INACTIVE"),
+    ("revoked_at", NOW, "AUTHORIZATION_REVOKED_OR_INACTIVE"),
+    ("candidate_id", "other-candidate", "AUTHORIZATION_BINDING_MISMATCH"),
+    ("principal_id", "other-principal", "AUTHORIZATION_BINDING_MISMATCH"),
+    ("profile_reference", "other-profile", "AUTHORIZATION_BINDING_MISMATCH"),
+    ("valid_until", NOW - timedelta(seconds=1), "AUTHORIZATION_EXPIRED_OR_NOT_YET_VALID"),
+    ("legal_basis", "", "LEGAL_BASIS_INVALID"),
+    ("evidence_reference", "", "AUTHORIZATION_EVIDENCE_INVALID"),
+])
+def test_missing_revoked_expired_or_mismatched_authority_denies(field, value, code):
+    record = deepcopy(AUTH)
+    record[field] = value
+    with pytest.raises(CandidateActivationNoticeAuthorityError, match=code):
+        resolve(subject=record)
+
+
+@pytest.mark.parametrize("field,value,code", [
+    ("state", "REVOKED", "SENDER_POLICY_INACTIVE"),
+    ("revoked_at", NOW, "SENDER_POLICY_INACTIVE"),
+    ("ses_identity_verified", False, "SENDER_POLICY_NOT_VERIFIED"),
+    ("approval_verified", False, "SENDER_POLICY_NOT_VERIFIED"),
+    ("valid_until", NOW - timedelta(seconds=1), "SENDER_POLICY_EXPIRED_OR_NOT_YET_VALID"),
+    ("sender_email", "no-reply@wilsy.co.za", "SENDER_DOMAIN_DENIED"),
+    ("activation_hostname", "wilsy.co.za.attacker.example", "HOSTNAME_DENIED"),
+])
+def test_missing_revoked_expired_or_unverified_sender_policy_denies(field, value, code):
+    record = deepcopy(POLICY)
+    record[field] = value
+    with pytest.raises(CandidateActivationNoticeAuthorityError, match=code):
+        resolve(policy=record)
+
+
+def test_registry_requires_both_authoritative_sources():
+    with pytest.raises(CandidateActivationNoticeAuthorityError, match="SOURCE_REQUIRED"):
+        CandidateActivationNoticeAuthorityRegistry(None, Mock())
+
+
+# ARTIFACT: tests/unit/test_candidate_activation_notice_authority.py
+# AUTHORITY BOUNDARY: Synthetic authority records only; no production sender approval.
+# FAIL-CLOSED POSTURE: No SES dispatch is performed by these tests.
+# END OF WILSY OS SOVEREIGN ARTIFACT
