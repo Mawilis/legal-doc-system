@@ -1,15 +1,18 @@
 """TITLE: Candidate principal activation authenticated HTTP-boundary certification.
-VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION-HTTP-TEST
+VERSION: v1.0.1-CANDIDATE-PRINCIPAL-ACTIVATION-HTTP-TEST
 AUTHORITY: Synthetic HTTP dependencies and persistence adapters; no production identity claim.
 EPITOME: Exercise employer authorization, exact tenant binding, approved proof gates,
          suspended provisioning, one-use candidate activation, MFA and IAM readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_principal_activation_http.py
 CERTIFICATION / UPDATE DATE: 2026-12-23.
+CHANGELOG: v1.0.1 adds required ownership and financial authority governance fields.
 CHANGELOG: v1.0.0 adds HTTP-level regressions for candidate principal provisioning and MFA activation.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic principals and deterministic test secrets only.
 TENANT BOUNDARY: Exact tenant/candidate/principal binding; cross-candidate and cross-tenant replay denied.
 AUTHORITY BOUNDARY: Employer provisioning requires both independent IAM contexts; candidate activation requires a one-use proof and MFA.
+COLLABORATION / OWNERSHIP: WILSY OS Engineering; test contract maintained with candidate principal activation router.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution or payroll authority is exercised by this test.
 FINANCIAL EXECUTION AUTHORITY: None.
 """
 from __future__ import annotations
@@ -439,7 +442,7 @@ def test_mfa_confirmation_consumes_activation_and_returns_canonical_iam_receipt(
 
 
 # ARTIFACT: tests/unit/test_candidate_principal_activation_http.py
-# VERSION: v1.0.0-CANDIDATE-PRINCIPAL-ACTIVATION-HTTP-TEST
+# VERSION: v1.0.1-CANDIDATE-PRINCIPAL-ACTIVATION-HTTP-TEST
 # AUTHORITY BOUNDARY: Synthetic HTTP and persistence adapters only; no production identity claim.
 # TENANT POSTURE: Exact tenant/candidate/principal binding.
 # FAIL-CLOSED POSTURE: Missing, stale, revoked, replayed, expired or mismatched proof denies.
