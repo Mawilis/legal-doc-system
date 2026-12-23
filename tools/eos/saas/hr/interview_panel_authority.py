@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS interview panel current-authority preflight.
-VERSION: v1.2.0-HR19-SCORER-ROLE-CURRENTNESS
+VERSION: v1.3.0-OPERATION-DERIVED-CAPACITY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify each panel principal's current exact-tenant global principal,
     membership, business capacity, and independently held read-grant assignment.
@@ -8,7 +8,7 @@ COLLABORATION / OWNERSHIP: Interview HTTP router within the same source Mongo
     transaction; canonical principal, membership, business-capacity and role
     assignment repositories remain read-only institutional authorities.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR19-SCORER-ROLE-CURRENTNESS admits only current HR Manager reviewers who actually hold the existing candidate-interview transition permission; HR Director remains independent checker, not implicitly a scorer.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CAPACITY-GRANT-CONJUNCTION links compatible current capacity to the corresponding active granting role, refusing cross-capacity leakage.\nHISTORICAL CHANGELOG: v1.0.0-HR19-PANEL-IAM-ADMISSION adds exact tenant and source
+CHANGELOG: v1.3.0-OPERATION-DERIVED-CAPACITY derives reviewer business-capacity eligibility from the canonical hiring-transition operation policy and separately held candidate-read permission; removes the module-local HR Manager role/capacity allowlist without expanding HR Director authority.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CAPACITY-GRANT-CONJUNCTION links compatible current capacity to the corresponding active granting role, refusing cross-capacity leakage.\nHISTORICAL CHANGELOG: v1.0.0-HR19-PANEL-IAM-ADMISSION adds exact tenant and source
     capacity/assignment validation for admitted HR reviewer assignments without
     inventing tenant_interviewer IAM grants or broadening current permissions.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -46,16 +46,38 @@ from tools.eos.auth.role_assignment_repository import (
 )
 from tools.eos.auth.role_assignment import RoleAssignmentStatus
 from tools.eos.auth.roles import get_roles_granting_permission
+from tools.eos.auth.tenant_authority_policy import ELIGIBILITY, ELIGIBLE, TENANT_ROLES
 
-VERSION = "v1.2.0-HR19-SCORER-ROLE-CURRENTNESS"
-_ROLE_CAPACITY = {
-    "HR_MANAGER": frozenset({"tenant_hr_manager"}),
-}
-# Only currently defined static roles with an explicit candidate read grant
-# may be considered. New interviewer role capabilities require separate IAM
-# policy/capacity certification; the business role string alone is never enough.
+VERSION = "v1.3.0-OPERATION-DERIVED-CAPACITY"
+# Read visibility and reviewer business eligibility are independent conjuncts.
+# The transition operation is used only to derive which current business
+# capacities may serve as assigned assessors; it does not grant that permission.
 _REVIEW_PERMISSION = "hr:hiring_candidate:read"
 _EMPLOYER_REVIEW_PERMISSION = "platform_employer:hiring_candidate:read"
+_REVIEW_CAPACITY_OPERATION = "hr_hiring_candidate_transition"
+_EMPLOYER_REVIEW_CAPACITY_OPERATION = "platform_employer_hiring_candidate_transition"
+
+
+def _eligible_capacity_for_role(role_id: object, *, platform_employer: bool) -> str | None:
+    """Resolve the canonical business capacity paired with an IAM role.
+
+    Static IAM role possession and business capacity remain separate sources.
+    The canonical role naming convention links HR_MANAGER to tenant_hr_manager;
+    eligibility is then read from the central operation matrix. This module
+    contains no job-title or per-role allowlist and cannot create either fact.
+    """
+    if not isinstance(role_id, str) or not role_id or role_id != role_id.strip():
+        return None
+    capacity = "tenant_" + role_id.lower()
+    if capacity not in TENANT_ROLES:
+        return None
+    operation = (
+        _EMPLOYER_REVIEW_CAPACITY_OPERATION if platform_employer
+        else _REVIEW_CAPACITY_OPERATION
+    )
+    if ELIGIBILITY.get(capacity, {}).get(operation) != ELIGIBLE:
+        return None
+    return capacity
 
 
 class InterviewPanelDenied(RuntimeError):
@@ -115,9 +137,12 @@ def verify_interview_panel(
                 or not any(
                     a.status is RoleAssignmentStatus.ACTIVE
                     and a.role_id in granting
+                    and (eligible_capacity := _eligible_capacity_for_role(
+                        a.role_id, platform_employer=platform_employer,
+                    )) is not None
                     and any(
                         c.status is TenantBusinessRoleStatus.ACTIVE
-                        and c.business_role in _ROLE_CAPACITY.get(a.role_id, frozenset())
+                        and c.business_role == eligible_capacity
                         for c in capacities
                     )
                     for a in assignments
@@ -135,8 +160,8 @@ def verify_interview_panel(
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_panel_authority.py
-# VERSION: v1.2.0-HR19-SCORER-ROLE-CURRENTNESS
-# AUTHORITY BOUNDARY: Read-only current role/capacity/assignment preflight, no grants.
+# VERSION: v1.3.0-OPERATION-DERIVED-CAPACITY
+# AUTHORITY BOUNDARY: Read-only operation-policy capacity and IAM conjunction, no grants.
 # TENANT POSTURE: Exact-tenant current source lookups and caller transaction.
 # FAIL-CLOSED POSTURE: Missing/revoked/foreign reviewer denies without disclosure.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
