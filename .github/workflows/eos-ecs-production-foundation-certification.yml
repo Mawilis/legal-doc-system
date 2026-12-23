@@ -1,12 +1,12 @@
 # TITLE: WILSY EOS ECS Fargate Production Foundation Certification Workflow
-# VERSION: v1.0.5-EOS-ECS-PREREQUISITE-DISCOVERY-CERTIFICATION
+# VERSION: v1.0.6-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
 # AUTHORITY: Repository CI certification only; no infrastructure provisioning or deployment authority.
 # EPITOME: Lint the ECS CloudFormation, build the canonical Python EOS image, test the task identity and writable-volume contract, validate read-only discovery syntax, and verify exact-diff whitespace.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/eos-ecs-production-foundation-certification.yml
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS and infrastructure governance.
 # CERTIFICATION OR UPDATE DATE: 2026-11-09
 # CHANGELOG:
-#   v1.0.5 includes the read-only production discovery script in PR/push
+#   v1.0.6 includes candidate activation KMS/IAM and publisher runtime source,\n#   lints both inactive production templates, and runs the dedicated activation\n#   role, queue, task-definition and publisher process contract tests.\n#   v1.0.5 includes the read-only production discovery script in PR/push
 #   triggers and whitespace validation and runs bash -n before image build.
 #   v1.0.4 adds the production ECS metadata/STS/KMS identity probe and its
 #   unit tests, plus the provisioning evidence register, to PR/push triggers,
@@ -33,6 +33,10 @@ on:
   pull_request:
     paths:
       - "infra/aws/eos-production-ecs-foundation.yaml"
+      - "infra/aws/candidate-activation-kms-roles.yaml"
+      - "docs/operations/candidate-activation-production-security-boundary.md"
+      - "tools/eos/saas/hr/candidate_activation_publisher_runtime.py"
+      - "tests/unit/test_candidate_activation_kms_roles_cloudformation.py"
       - "infra/aws/README-global-principal-mfa-kms.md"
       - "infra/docker/Dockerfile.eos"
       - "scripts/discover-eos-production-runtime.sh"
@@ -81,7 +85,7 @@ jobs:
       - name: Lint ECS Fargate CloudFormation
         run: |
           cfn-lint --version
-          cfn-lint --template infra/aws/eos-production-ecs-foundation.yaml
+          cfn-lint --template infra/aws/eos-production-ecs-foundation.yaml infra/aws/candidate-activation-kms-roles.yaml
       - name: Run ECS production foundation and workload identity contracts
         run: python -m pytest -q tests/unit/test_eos_production_ecs_foundation.py tests/unit/test_ecs_production_workload_identity_probe.py
       - name: Validate read-only production discovery script syntax
@@ -93,6 +97,10 @@ jobs:
           if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
             git diff --check "origin/${GITHUB_BASE_REF}...HEAD" -- \
               infra/aws/eos-production-ecs-foundation.yaml \
+              infra/aws/candidate-activation-kms-roles.yaml \
+              tools/eos/saas/hr/candidate_activation_publisher_runtime.py \
+              tests/unit/test_candidate_activation_kms_roles_cloudformation.py \
+              docs/operations/candidate-activation-production-security-boundary.md \
               infra/aws/README-global-principal-mfa-kms.md \
               infra/docker/Dockerfile.eos \
               scripts/discover-eos-production-runtime.sh \
@@ -118,7 +126,7 @@ jobs:
           fi
 
 # ARTIFACT: .github/workflows/eos-ecs-production-foundation-certification.yml
-# VERSION: v1.0.5-EOS-ECS-PREREQUISITE-DISCOVERY-CERTIFICATION
+# VERSION: v1.0.6-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
 # AUTHORITY BOUNDARY: Source-level lint, test and local image-build certification only; no AWS mutation or image publication.
 # TENANT POSTURE: No tenant, identity, session or database records are accessed or mutated.
 # FAIL-CLOSED POSTURE: CloudFormation lint, static contract tests, image build or whitespace failure fails the job.
