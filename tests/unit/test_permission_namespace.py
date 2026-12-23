@@ -400,7 +400,7 @@ def test_participant_permissions_are_separately_owned_and_nonpossessory(
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.77.0-HR21-CALENDAR-PERMISSIONS"
+    assert POLICY_VERSION == "v1.78.0-HR-PRACTICE-RECOVERY-PERMISSION"
 
 
 def test_practitioner_binding_provision_permission_is_exact_and_bounded() -> None:
@@ -544,9 +544,9 @@ def test_permission_canon_properties() -> None:
             for row in rows
             if row["disposition"] == "CANONICAL"
         ]
-    ) == 240
+    ) == 241
 
-    assert len(rows) == 243
+    assert len(rows) == 244
 
     for org_permission in (
         "hr:organization:read", "hr:organization:create", "hr:organization:decide",

@@ -197,7 +197,7 @@ def test_project_participant_roles_never_inherit_owner_privileges() -> None:
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.80.0-HR21-CALENDAR-ROLE-GRANTS"
+    assert POLICY_VERSION == "v1.81.0-HR-PRACTICE-RECOVERY-ROLE"
 
 def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     """Verify exact HR, owner-signing, and dedicated admission-role grants."""

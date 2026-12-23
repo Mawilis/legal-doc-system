@@ -136,8 +136,12 @@ def test_plan_checker_and_round_source_real_replica_set():
                 "role_competence":4,"problem_solving":3,
                 "communication":4,"professional_conduct":3,
             },
-            "evidence_reference":"candidate-evidence://ev/one",
-            "evidence_fingerprint":"b"*128,
+            "observations":{
+                "role_competence":"Explained an architecture decision and its trade-offs.",
+                "problem_solving":"Worked through the scenario and tested two viable approaches.",
+                "communication":"Clarified assumptions and communicated the reasoning clearly.",
+                "professional_conduct":"Acknowledged uncertainty and identified validation steps.",
+            },
         }
         first=tx(lambda session:scores.record(
             **basis,interview_id="IVS-"+"A"*32,
