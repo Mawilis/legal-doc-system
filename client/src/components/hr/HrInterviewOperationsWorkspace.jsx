@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.59.0-SINGLE-INTERVIEWER-LIFECYCLE
- * CHANGELOG: v1.59.0-SINGLE-INTERVIEWER-LIFECYCLE renders singular attendance and recommendation language for one assigned interviewer, while retaining panel-wide collection only for multiple assigned reviewers and preserving EOS identity/revision gates.\n * HISTORICAL CHANGELOG: v1.58.0-PANEL-WIDE-RECOMMENDATION-WORKFLOW mounts the EOS-backed assigned-panel roster on each active interview card, correlates exact-revision verified scorecards and immutable recommendations, and permits only the signed-in reviewer to submit their own recommendation.
+ * VERSION: v1.60.0-COMPLETED-EVIDENCE-RECONCILIATION
+ * CHANGELOG: v1.60.0-COMPLETED-EVIDENCE-RECONCILIATION restores the missing-assessment action for an assigned reviewer on a legacy completed interview when exact-revision scorecard evidence is absent; EOS records reconciliation immutably.\n * HISTORICAL CHANGELOG: v1.58.0-PANEL-WIDE-RECOMMENDATION-WORKFLOW mounts the EOS-backed assigned-panel roster on each active interview card, correlates exact-revision verified scorecards and immutable recommendations, and permits only the signed-in reviewer to submit their own recommendation.
  * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
  * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
@@ -1302,7 +1302,9 @@ export default function HrInterviewOperationsWorkspace({
             <HrInterviewInvitationStatus key={'invitation:'+record.interview_id+':'+record.revision}
               tenantId={tenantId} candidateId={candidateId}
               principalId={principalId} scopeKey={scopeKey} interview={record}/>}
-          {record.status==='IN_PROGRESS' && record.booking?.panel_principal_ids?.includes(principalId)
+          {['IN_PROGRESS','COMPLETED'].includes(record.status)
+            && record.booking?.panel_principal_ids?.includes(principalId)
+            && (!myVerifiedScorecard || record.status==='IN_PROGRESS')
             && typeof onRecordScorecard==='function' && <>
             <style>{`
               button.wilsyInterviewScorecardPrimary:not(:disabled),
@@ -1347,7 +1349,9 @@ export default function HrInterviewOperationsWorkspace({
                 scopeKey={scopeKey} interview={record} scorecard={myVerifiedScorecard}/>
             </div> : <button type="button" className="wilsyInterviewScorecardPrimary" onClick={onRecordScorecard}
               style={{...button,marginTop:8,minHeight:44,padding:'10px 16px',background:'#173c70',border:'1px solid #173c70',color:'#fff',WebkitTextFillColor:'#fff',fontSize:14,fontWeight:800}}>
-              Record your interview assessment
+              {record.status==='COMPLETED'
+                ?'Complete missing interview assessment'
+                :'Record your interview assessment'}
             </button>}
           </>}
           {['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
