@@ -1019,6 +1019,43 @@ export const revokeHiringCalendarConnection = async (
   return row;
 };
 
+/**
+ * @description Queue one explicit Google Calendar CREATE for the exact scheduled
+ *   interview revision and an active own-principal connection. Provider writes
+ *   remain worker-only; this receipt proves queue admission, not event creation.
+ */
+export const queueHiringInterviewCalendarEvent = async (
+  candidateId,interviewId,expectedInterviewRevision,connection,tenantId,idempotencyKey,
+) => {
+  const tenant=requireTenantScope(tenantId);
+  if(!candidateId || !/^IVS-[A-F0-9]{32}$/.test(interviewId||'')
+    || !Number.isSafeInteger(expectedInterviewRevision) || expectedInterviewRevision<1
+    || !connection || !/^CCN-[A-F0-9]{32}$/.test(connection.connection_id||'')
+    || connection.tenant_id!==tenant || connection.status!=='ACTIVE'
+    || connection.provider!=='GOOGLE' || !Number.isSafeInteger(connection.revision)
+    || connection.revision<1
+    || typeof idempotencyKey!=='string' || !/^hr21-[A-F0-9-]{20,100}$/.test(idempotencyKey)) {
+    throw createHrTransportError('HR_CALENDAR_EVENT_QUEUE_INVALID',422);
+  }
+  const response=await api.post(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/calendar-events`,
+    {expected_interview_revision:expectedInterviewRevision,
+      connection_id:connection.connection_id,connection_revision:connection.revision},
+    {headers:{'X-Tenant-ID':tenant,'Idempotency-Key':idempotencyKey}},
+  );
+  const row=response?.data;
+  if(!row || row.tenant_id!==tenant || row.interview_id!==interviewId
+    || row.interview_revision!==expectedInterviewRevision
+    || row.connection_id!==connection.connection_id
+    || row.connection_revision!==connection.revision || row.provider!=='GOOGLE'
+    || row.action!=='CREATE' || !['QUEUED','IN_FLIGHT','PROVIDER_VERIFIED','UNCERTAIN'].includes(row.status)
+    || typeof row.job_id!=='string' || !/^CJ-[A-F0-9]{32}$/.test(row.job_id)
+    || !Number.isSafeInteger(row.revision) || row.revision<1) {
+    throw createHrTransportError('HR_CALENDAR_EVENT_QUEUE_UNVERIFIED',502);
+  }
+  return row;
+};
+
 export const getHiringInterviewCalendarEvents = async (candidateId, interviewId, tenantId) => {
   const tenant = requireTenantScope(tenantId);
   if (!/^IVS-[A-F0-9]{32}$/.test(interviewId || '') || !candidateId) {
