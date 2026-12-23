@@ -250,7 +250,7 @@ Resources:
               - sqs:DeleteMessage
               - sqs:GetQueueAttributes
               - sqs:ChangeMessageVisibility
-            Resource: !Sub arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${DeliveryQueueName}
+            Resource: !GetAtt CandidateActivationDispatchQueue.Arn
           - Sid: DecryptActivationChallenges
             Effect: Allow
             Action:
