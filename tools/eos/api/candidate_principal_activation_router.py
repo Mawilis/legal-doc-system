@@ -61,6 +61,10 @@ from tools.eos.saas.hr.candidate_capacity_registry import CandidateCapacityRegis
 from tools.eos.saas.hr.candidate_activation_delivery_outbox import (
     CandidateActivationDeliveryOutbox, CandidateActivationOutboxError,
 )
+from tools.eos.saas.hr.candidate_activation_notice_authority import (
+    AUTHORIZATION_COLLECTION, SENDER_POLICY_COLLECTION,
+    CandidateActivationNoticeAuthorityRegistry, CandidateActivationNoticeAuthorityError,
+)
 
 router=APIRouter(prefix="/hr/candidate-principal-activation",tags=["Candidate Principal Activation"])
 _PROVISION=RequireTenantAuthorization(
@@ -77,6 +81,10 @@ _PROFILE_READER=RequireTenantAuthorization(
 class ProvisionRequest(BaseModel):
     model_config=ConfigDict(extra="forbid")
     proof:IdentityProof
+    activation_notice_authorization_id:str=Field(min_length=3,max_length=180)
+    activation_notice_authorization_version:int=Field(ge=1)
+    activation_sender_policy_id:str=Field(min_length=3,max_length=180)
+    activation_sender_policy_version:int=Field(ge=1)
 
 class MfaSetupRequest(BaseModel):
     model_config=ConfigDict(extra="forbid")
@@ -105,6 +113,8 @@ def _activation_transaction(callback:Any)->Any:
         CandidateActivationDeliveryOutbox.ensure_indexes(
             db[CandidateActivationDeliveryOutbox.COLLECTION],db[CandidateActivationDeliveryOutbox.EVENTS])
         GlobalPrincipalMfaEnrollmentService.ensure_indexes(db[MFA_CHALLENGE_COLLECTION])
+        CandidateActivationNoticeAuthorityRegistry.ensure_indexes(
+            db[AUTHORIZATION_COLLECTION],db[SENDER_POLICY_COLLECTION])
         with client.start_session() as session:
             return session.with_transaction(
                 lambda tx:callback(db,enrollment,tx),
@@ -113,7 +123,7 @@ def _activation_transaction(callback:Any)->Any:
                 read_preference=ReadPreference.PRIMARY)
     except HTTPException: raise
     except (CandidatePrincipalActivationError,CandidateCapacityError,CandidateActivationOutboxError,
-            GlobalPrincipalMfaEnrollmentError) as error:
+            CandidateActivationNoticeAuthorityError,GlobalPrincipalMfaEnrollmentError) as error:
         code=getattr(error,"code",str(error))
         raise HTTPException(status_code=409 if "CONFLICT" in code or "ALREADY" in code else 422,detail=code) from error
     except Exception as error:
@@ -158,6 +168,15 @@ def provision_principal(candidate_id:str,body:ProvisionRequest,
             expected_requisition_id=candidate.requisition_id,session=tx)
         email=normalize_principal_email(profile.get("contact_email"))
         principal_id=proof["candidate_principal_id"]
+        notice_authority=CandidateActivationNoticeAuthorityRegistry(
+            db[AUTHORIZATION_COLLECTION],db[SENDER_POLICY_COLLECTION]).resolve(
+                tenant_id=tenant,candidate_id=candidate_id,principal_id=principal_id,
+                profile_reference=candidate.candidate_profile_reference,
+                authorization_id=body.activation_notice_authorization_id,
+                authorization_version=body.activation_notice_authorization_version,
+                sender_policy_id=body.activation_sender_policy_id,
+                sender_policy_version=body.activation_sender_policy_version,
+                now=datetime.now(timezone.utc),session=tx)
         evidence={
             "tenant_id":tenant,"candidate_id":candidate_id,
             "candidate_principal_id":principal_id,
@@ -205,7 +224,8 @@ def provision_principal(candidate_id:str,body:ProvisionRequest,
             credential_collection=db["principal_credentials"],
             membership_collection=db["tenant_memberships"],
             challenge_collection=db[CHALLENGE_COLLECTION],
-            activation_outbox=outbox,notice_authority=notice_authority,\n            recipient_email=email,session=tx)
+            activation_outbox=outbox,notice_authority=notice_authority,
+            recipient_email=email,session=tx)
         return {"candidate_id":candidate_id,"principal_id":principal_id,
             "principal_status":receipt.principal_status,"membership_status":receipt.membership_status,
             "activation_outbox_id":challenge.delivery_outbox_id,
