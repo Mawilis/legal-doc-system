@@ -156,6 +156,16 @@ class Scores:
         }
 
 
+class Attendance:
+    """Expose only the authenticated interviewer's exact-revision self attendance."""
+
+    rows=[{"principal_id":ACTOR,"interview_revision":4,"status":"ATTENDED"}]
+
+    def list_panel(self,*,tenant_id,interview_id,session):
+        assert tenant_id==TENANT and interview_id==IID and session is not None
+        return self.rows
+
+
 class Outcomes:
     """Expose immutable recommendation history for the completed-record repair gate."""
 
@@ -191,6 +201,8 @@ def setup(monkeypatch):
     Collection.existing=None
     Outcomes.rows=[]
     Outcomes.recommendation_writes=0
+    Attendance.rows=[{"principal_id":ACTOR,"interview_revision":4,"status":"ATTENDED"}]
+    monkeypatch.setattr(route,"_attendance",lambda:Attendance())
     monkeypatch.setattr(route,"_outcomes",lambda:Outcomes())
     monkeypatch.setattr(route,"get_database",lambda:DB())
     monkeypatch.setattr(route,"InterviewAssessmentPlanRegistry",PlanRegistry)
@@ -244,6 +256,18 @@ def test_completed_legacy_interview_allows_only_missing_exact_reviewer_evidence(
     receipt=call()
     assert receipt["scorecard_id"].startswith("IRS-")
     assert Scores.writes==1 and Scores.recording_status=="COMPLETED"
+
+
+
+def test_completed_interview_assessment_repair_requires_own_exact_revision_attendance(monkeypatch):
+    """No reviewer may backfill a completed interview they did not acknowledge attending."""
+    setup(monkeypatch)
+    Session.status="COMPLETED"
+    Attendance.rows=[]
+    with pytest.raises(HTTPException) as error:
+        call()
+    assert error.value.detail=="INTERVIEW_ROUND_RECONCILIATION_ATTENDANCE_REQUIRED"
+    assert Scores.writes==0
 
 
 def test_completed_interview_reconciliation_refuses_to_replace_existing_scorecard(monkeypatch):
