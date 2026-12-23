@@ -82,6 +82,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
   });
 
   it('opens the native scorecard directly from the interview review when none is recorded',async()=>{
+    service.getHiringInterviewRoundScorecards.mockResolvedValue({items:[],total:0,limit:100,offset:0,hasMore:false});
     const onOpenScorecard=vi.fn();
     mount({onOpenScorecard});
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
@@ -99,7 +100,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     mount();
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
     await screen.findByText(/EOS source read verified · This does not confirm attendance/);
-    fireEvent.change(screen.getByLabelText('My verified scorecard'),{
+    fireEvent.change(screen.getByLabelText('Verified scorecard'),{
       target:{value:scorecard.scorecard_id},
     });
     fireEvent.click(screen.getByRole('button',{name:'Record my recommendation'}));
