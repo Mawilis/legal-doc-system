@@ -29,18 +29,6 @@ Parameters:
     Type: String
     Description: Existing separately governed key-administrator IAM role ARN.
     AllowedPattern: '^arn:aws:iam::121014832643:role/[A-Za-z0-9+=,.@_/-]+$'
-  ProductionEcsClusterName:
-    Type: String
-    Default: wilsy-eos-production
-    AllowedValues:
-      - wilsy-eos-production
-    Description: Exact production ECS cluster whose tasks may assume these workload roles.
-  DeliveryQueueName:
-    Type: String
-    Default: wilsy-candidate-activation-production-events
-    AllowedValues:
-      - wilsy-candidate-activation-production-events
-    Description: Existing private candidate activation delivery queue.
   SesIdentityDomain:
     Type: String
     Default: wilsyos.co.za
@@ -101,6 +89,54 @@ Resources:
                 aws:SourceAccount: !Ref AWS::AccountId
               ArnLike:
                 aws:SourceArn: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*
+  CandidateActivationDispatchDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Isolates poison or repeatedly failing outbound activation dispatch messages.
+        must:
+          - Server-side encryption is enabled.
+          - Retain failed messages for fourteen days for controlled investigation.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      QueueName: wilsy-candidate-activation-production-dispatch-dlq
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: Purpose
+          Value: CANDIDATE_ACTIVATION_DISPATCH_DLQ
+  CandidateActivationDispatchQueue:
+    Type: AWS::SQS::Queue
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Carries opaque outbox identifiers from the publisher to the private SES worker; separate from inbound SES event notifications.
+        must:
+          - Server-side encryption is enabled.
+          - Visibility timeout is five minutes.
+          - Failed messages redrive to the dedicated DLQ after five receives.
+          - Queue bodies contain no recipient PII or activation token.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      QueueName: wilsy-candidate-activation-production-dispatch
+      MessageRetentionPeriod: 1209600
+      VisibilityTimeout: 300
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt CandidateActivationDispatchDeadLetterQueue.Arn
+        maxReceiveCount: 5
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: Purpose
+          Value: CANDIDATE_ACTIVATION_DISPATCH
   CandidateActivationKey:
     Type: AWS::KMS::Key
     Metadata:
@@ -189,7 +225,7 @@ Resources:
             Effect: Allow
             Action:
               - sqs:SendMessage
-            Resource: !Sub arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${DeliveryQueueName}
+            Resource: !GetAtt CandidateActivationDispatchQueue.Arn
           - Sid: EncryptActivationChallenges
             Effect: Allow
             Action:
@@ -230,6 +266,15 @@ Resources:
               - ses:SendRawEmail
             Resource: !Sub arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${SesIdentityDomain}
 Outputs:
+  CandidateActivationDispatchQueueArn:
+    Description: Private outbound activation dispatch queue ARN; separate from the SES event queue.
+    Value: !GetAtt CandidateActivationDispatchQueue.Arn
+  CandidateActivationDispatchQueueUrl:
+    Description: Private outbound activation dispatch queue URL.
+    Value: !Ref CandidateActivationDispatchQueue
+  CandidateActivationDispatchDeadLetterQueueArn:
+    Description: Outbound activation dispatch dead-letter queue ARN.
+    Value: !GetAtt CandidateActivationDispatchDeadLetterQueue.Arn
   CandidateActivationKeyArn:
     Description: Dedicated candidate activation KMS key ARN.
     Value: !GetAtt CandidateActivationKey.Arn
