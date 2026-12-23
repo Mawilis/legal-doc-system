@@ -34,11 +34,12 @@ def _required(value: Any, label: str, maximum: int = 240) -> str:
 
 
 def _instant(value: Any, label: str) -> datetime:
-    if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
+    if not isinstance(value, datetime):
         raise CandidateActivationNoticeAuthorityError(
             f"CANDIDATE_ACTIVATION_NOTICE_{label}_INVALID"
         )
-    return value.astimezone(timezone.utc)
+    # PyMongo's default BSON decoder returns naive UTC datetimes.
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
 @dataclass(frozen=True, slots=True)
