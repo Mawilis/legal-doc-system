@@ -1,5 +1,6 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
 VERSION: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS
+CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
