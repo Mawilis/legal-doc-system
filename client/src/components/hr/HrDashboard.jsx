@@ -4,6 +4,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
+ * CHANGELOG: v4.81.21-INTERVIEW-QUEUE-GUIDANCE-RESTORE restores explicit interview-stage guidance beneath the existing primary queue action; no scheduling, attendance or interview outcome is inferred.
  * CHANGELOG: v4.81.20-VERIFIED-SCORECARD-RETURN clears the focused interview workspace only after exact EOS scorecard readback, returning the user to the applicant queue without changing interview lifecycle state.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER pins scorecard to a light surface and restores high-contrast modal actions and focus.
  * CHANGELOG: v4.81.16-INTERVIEW-STATE-ACTION-ALIGNMENT opens the existing interview workspace from INTERVIEW-stage applicants instead of offering duplicate scheduling.
@@ -46,7 +47,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER
+ * VERSION: v4.81.21-INTERVIEW-QUEUE-GUIDANCE-RESTORE
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER mounts existing HR command feedback as a visible, dismissible live-region banner, so verified scorecard readback and command failures remain visible after modal close; no business authority or persistence contract changes.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER styles the People · Hiring modal context label as a soft-navy module badge, distinct from green verified status and gold action readiness; scorecard authority and persistence unchanged.
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
@@ -7015,6 +7016,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           ...(item.stage==='INTERVIEW'?{background:'#173c70',borderColor:'#173c70',fontWeight:600}: {})}}>
                         {stagePresentation.next}
                       </button>}
+                    {item.stage==='INTERVIEW' && <p className="wilsyInterviewQueueGuidance" style={{margin:'4px 0 0',fontSize:12,lineHeight:1.45}}>Schedule and conduct the interview before recording an assessment.</p>}
                     {item.stage==='SELECTED' && <button type="button"
                       disabled={hiringCommandState.status==='PENDING'}
                       onClick={()=>beginHiringCommand('offerCreate',item)}
@@ -8664,7 +8666,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF
+ * VERSION: v4.81.21-INTERVIEW-QUEUE-GUIDANCE-RESTORE
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
