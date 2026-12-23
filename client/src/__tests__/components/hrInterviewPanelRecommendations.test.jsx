@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR19 panel-wide recommendations mounted workflow acceptance
- * VERSION: v1.1.0-SELECTED-ACTION-CONSISTENCY
+ * VERSION: v1.2.0-STATUS-CONTRAST-AND-ACTION-READABILITY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify every assigned reviewer, exact-revision scorecard status,
  *          own-principal recommendation and immutable EOS readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPanelRecommendations and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
- * CHANGELOG: v1.1.0-SELECTED-ACTION-CONSISTENCY verifies the own-row pending language and selected recommendation action labels, in addition to panel roster and immutable readback.
+ * CHANGELOG: v1.2.0-STATUS-CONTRAST-AND-ACTION-READABILITY verifies semantic status foreground/background contrast and high-contrast primary action rendering, alongside selection-matched labels and immutable readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic reviewer identities only.
  * TENANT BOUNDARY: Exact tenant/candidate/interview/revision.
@@ -58,8 +58,12 @@ describe('EOS panel-wide recommendations',()=>{
     expect(within(panel).getAllByText(/Verified scorecard: Yes/)).toHaveLength(2);
     expect(within(panel).getByText('Your recommendation ready to submit')).toBeInTheDocument();
     expect(within(panel).getByText('Recommendation outstanding')).toBeInTheDocument();
+    expect(within(panel).getByTestId('panel-overall-status')).toHaveStyle({color:'#9a3412',backgroundColor:'#fff7ed'});
+    expect(within(panel).getByTestId('panel-reviewer-status-0')).toHaveStyle({color:'#1d4ed8',backgroundColor:'#eff6ff'});
+    expect(within(panel).getByTestId('panel-reviewer-status-1')).toHaveStyle({color:'#9a3412',backgroundColor:'#fff7ed'});
     const action=within(panel).getByRole('button',{name:'Advance candidate'});
     expect(action).toBeEnabled();
+    expect(action).toHaveStyle({backgroundColor:'#12345a',color:'#ffffff',WebkitTextFillColor:'#ffffff',opacity:'1'});
     const recommendation=within(panel).getByRole('combobox',{name:'Your independent recommendation'});
     fireEvent.change(recommendation,{target:{value:'HOLD'}});
     expect(within(panel).getByRole('button',{name:'Request further interview'})).toBeEnabled();
@@ -105,7 +109,7 @@ describe('EOS panel-wide recommendations',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
- * VERSION: v1.1.0-SELECTED-ACTION-CONSISTENCY
+ * VERSION: v1.2.0-STATUS-CONTRAST-AND-ACTION-READABILITY
  * AUTHORITY BOUNDARY: Synthetic reviewer test identities; no delegated actions.
  * TENANT POSTURE: Exact synthetic tenant and interview revision.
  * FAIL-CLOSED POSTURE: Missing own scorecard or mismatched readback cannot submit.
