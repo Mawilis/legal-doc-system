@@ -1,11 +1,11 @@
 """TITLE: Candidate activation KMS and IAM CloudFormation contract tests.
-VERSION: v1.0.0-CANDIDATE-ACTIVATION-KMS-IAM-TEST
+VERSION: v1.0.1-CANDIDATE-ACTIVATION-KMS-IAM-TEST
 AUTHORITY: Source-level CloudFormation contract; no deployed AWS authority.
 EPITOME: Enforce split publisher/worker roles, KMS purpose boundary and queue isolation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_kms_roles_cloudformation.py
 COLLABORATION / OWNERSHIP: WILSY EOS platform and candidate activation owners.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: Initial contract tests for candidate activation production security template.
+CHANGELOG: v1.0.1 adds source assertions for conditional candidate activation KMS environment injection into the production EOS API task.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM least privilege.
 SECURITY / PRIVACY POSTURE: Static template assertions only; no production deployment proof.
 TENANT BOUNDARY: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.
@@ -16,7 +16,7 @@ Synthetic source inspection only; these tests do not prove deployed AWS policy.
 from pathlib import Path
 import re
 
-TEMPLATE = Path("infra/aws/candidate-activation-kms-roles.yaml").read_text()
+TEMPLATE = Path("infra/aws/candidate-activation-kms-roles.yaml").read_text()\nFOUNDATION = Path("infra/aws/eos-production-ecs-foundation.yaml").read_text()
 
 
 def _section(name: str, next_name: str) -> str:
@@ -90,3 +90,20 @@ def test_template_cannot_launch_or_activate_workloads():
     assert "AWS::Lambda::Function" not in TEMPLATE
     assert "CandidateActivationKeyAlias" in TEMPLATE
     assert "identity/wilsy.co.za" not in TEMPLATE\n    assert "identity/wilsyos.co.za" not in TEMPLATE  # ARN is parameterized, domain allow-list is exact\n    assert "      - wilsyos.co.za" in TEMPLATE
+
+
+def test_production_api_task_receives_activation_kms_configuration_only_after_key_exists():
+    assert "CandidateActivationKmsKeyArn:" in FOUNDATION
+    assert "CandidateActivationKmsConfigured:" in FOUNDATION
+    assert "WILSY_HR_ACTIVATION_KMS_KEY_ID" in FOUNDATION
+    assert "WILSY_HR_ACTIVATION_KMS_REGION" in FOUNDATION
+    assert "CandidateActivationKmsConfigured" in FOUNDATION
+    assert "Default: ''" in FOUNDATION
+    assert "WILSY_HR_ACTIVATION_KMS_KEY_ID" not in TEMPLATE
+# ARTIFACT: tests/unit/test_candidate_activation_kms_roles_cloudformation.py
+# VERSION: v1.0.1-CANDIDATE-ACTIVATION-KMS-IAM-TEST
+# AUTHORITY BOUNDARY: Static source contract only; no AWS deployment or runtime certification.
+# TENANT POSTURE: Exact tenant authority remains EOS-owned and is not inferred by these tests.
+# FAIL-CLOSED POSTURE: Source contract failures block integration; tests do not grant runtime authority.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT
