@@ -449,7 +449,7 @@ describe('production People Overview source contracts', () => {
     fireEvent.click(screen.getByRole('button', {name: 'Organization', exact: true}));
     fireEvent.click(await screen.findByRole('button', {name: 'Create position'}));
     const form = screen.getByRole('form', {name: 'Organization draft form'});
-    fireEvent.change(within(form).getByLabelText('Department name'), {target: {value: 'Clinical coordinator'}});
+    fireEvent.change(within(form).getByLabelText('Position title'), {target: {value: 'Clinical coordinator'}});
     fireEvent.click(within(form).getByRole('button', {name: 'Suggest code'}));
     expect(within(form).getByLabelText('Unique code')).toHaveValue('POS-CLINICAL-COORDINATOR');
     expect(within(form).queryByText(/Editable suggestion, not a reserved code/)).not.toBeInTheDocument();
