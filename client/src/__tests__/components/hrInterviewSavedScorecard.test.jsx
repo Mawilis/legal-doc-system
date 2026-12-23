@@ -1,0 +1,66 @@
+/**
+ * TITLE: WILSY HR19 saved interview scorecard viewer acceptance
+ * VERSION: v1.0.0-IMMUTABLE-ROUND-SCORECARD-READBACK
+ * CHANGELOG: v1.0.0-IMMUTABLE-ROUND-SCORECARD-READBACK verifies an assigned reviewer can open the exact saved scorecard, view recorded ratings and observations, and cannot mutate the record.
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Ensure saved interview evidence is viewable after submission without reopening scoring.
+ * TENANT BOUNDARY: Exact tenant, candidate, interview, reviewer and revision.
+ * AUTHORITY BOUNDARY: Read-only client surface; no command transport.
+ */
+import React from 'react';
+import {describe,it,expect,vi,beforeEach} from 'vitest';
+import {render,screen,fireEvent,waitFor} from '@testing-library/react';
+import HrInterviewSavedScorecard from '../../components/hr/HrInterviewSavedScorecard.jsx';
+import * as hrService from '../../services/hrService.js';
+
+vi.mock('../../services/hrService.js',()=>({getHiringInterviewPlans:vi.fn()}));
+const tenantId='TENANT-A';
+const candidateId='CND-A';
+const requisitionId='REQ-A';
+const principalId='reviewer-A';
+const interview={interview_id:'IVS-'+'A'.repeat(32),revision:4};
+const scorecard={
+  tenant_id:tenantId,candidate_id:candidateId,requisition_id:requisitionId,
+  interview_id:interview.interview_id,interview_revision:4,candidate_revision:3,
+  reviewer_principal_id:principalId,plan_id:'IAP-'+'B'.repeat(32),
+  plan_version:2,plan_fingerprint:'a'.repeat(128),
+  scorecard_id:'IRS-'+'C'.repeat(32),fingerprint:'d'.repeat(128),
+  created_at:'2026-12-23T18:00:00Z',
+  scores:{architecture:4,communication:5},
+  observations:{architecture:'Explained the design trade-offs clearly.',
+    communication:'Communicated the constraints and outcome clearly.'},
+};
+const plan={tenant_id:tenantId,requisition_id:requisitionId,status:'APPROVED',
+  plan_id:scorecard.plan_id,plan_version:2,rubric_fingerprint:scorecard.plan_fingerprint,
+  criteria:[
+    {code:'architecture',title:'Architecture',question:'Explain a design decision.',
+      weight_basis_points:5000,anchors:{'1':'Weak','3':'Adequate','5':'Strong'}},
+    {code:'communication',title:'Communication',question:'Explain how you communicated.',
+      weight_basis_points:5000,anchors:{'1':'Weak','3':'Adequate','5':'Strong'}},
+  ]};
+
+describe('saved interview scorecard viewer',()=>{
+  beforeEach(()=>{vi.clearAllMocks();hrService.getHiringInterviewPlans.mockResolvedValue([plan]);});
+  it('shows the saved ratings and observations read-only against the exact approved plan',async()=>{
+    render(<HrInterviewSavedScorecard tenantId={tenantId} candidateId={candidateId}
+      requisitionId={requisitionId} principalId={principalId} scopeKey="scope-A"
+      interview={interview} scorecard={scorecard}/>);
+    fireEvent.click(screen.getByRole('button',{name:'View saved scorecard'}));
+    expect(await screen.findByText('Explained the design trade-offs clearly.')).toBeInTheDocument();
+    expect(screen.getByText('4 / 5')).toBeInTheDocument();
+    expect(screen.getByText('5 / 5')).toBeInTheDocument();
+    expect(screen.getByText('Saved interview scorecard')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:/save|submit|record/i})).not.toBeInTheDocument();
+    expect(hrService.getHiringInterviewPlans).toHaveBeenCalledWith(requisitionId,tenantId);
+  });
+  it('fails closed when the approved rubric fingerprint does not match',async()=>{
+    hrService.getHiringInterviewPlans.mockResolvedValue([{...plan,rubric_fingerprint:'b'.repeat(128)}]);
+    render(<HrInterviewSavedScorecard tenantId={tenantId} candidateId={candidateId}
+      requisitionId={requisitionId} principalId={principalId} scopeKey="scope-A"
+      interview={interview} scorecard={scorecard}/>);
+    fireEvent.click(screen.getByRole('button',{name:'View saved scorecard'}));
+    expect(await screen.findByRole('alert')).toHaveTextContent('exact approved assessment plan');
+    expect(screen.queryByText('Explained the design trade-offs clearly.')).not.toBeInTheDocument();
+  });
+});
