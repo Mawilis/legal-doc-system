@@ -239,7 +239,7 @@ export default function HrInterviewScoreInput({
         {current&&selectedPlan&&<div style={{display:'grid',gap:16}}>
           <section aria-label="Assessment progress" style={{padding:'15px 16px',border:'1px solid #d6c18a',borderRadius:12,background:'linear-gradient(115deg,#102846,#173b63 72%,#23476b)',display:'grid',gap:11,boxShadow:'0 5px 18px rgba(16,40,70,.12)'}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-              <div style={{display:'grid',gap:3}}><strong style={{fontSize:15,color:'#fff',WebkitTextFillColor:'#fff'}}>Your assessment</strong><span style={{fontSize:12,color:'#e4edf7',WebkitTextFillColor:'#e4edf7'}}>{evidencedCount} of {totalCriteria} criteria evidenced</span></div>
+              <div style={{display:'grid',gap:3}}><strong style={{fontSize:15,color:'#fff',WebkitTextFillColor:'#fff'}}>Your assessment</strong><span style={{fontSize:12,color:'#e4edf7',WebkitTextFillColor:'#e4edf7'}}>Unsaved ratings · {evidencedCount} of {totalCriteria} evidenced criteria</span></div>
               <strong style={{fontSize:22,color:'#f2cf78',WebkitTextFillColor:'#f2cf78',fontVariantNumeric:'tabular-nums'}}>{completionPercent}%</strong>
             </div>
             <div role="progressbar" aria-label="Evidenced criteria completion" aria-valuemin={0} aria-valuemax={totalCriteria} aria-valuenow={evidencedCount} style={{display:'grid',gridTemplateColumns:'repeat('+Math.max(totalCriteria,1)+',minmax(0,1fr))',gap:5,height:9}}>
@@ -308,7 +308,7 @@ export default function HrInterviewScoreInput({
                       </span>
                     </label>)}
                   </div>
-                  <div aria-live="polite" style={{minHeight:18,fontSize:12,fontWeight:750,color:score?ratingTone(score).ink:'#52677d'}}>{score?score+' / 5 · '+({1:'Below expectations',2:'Developing evidence',3:'Meets expectations',4:'Strong evidence',5:'Exceptional evidence'}[score]):'Choose the rating that best matches the evidence.'}</div>
+                  <div aria-live="polite" style={{minHeight:18,fontSize:12,fontWeight:750,color:score?ratingTone(score).ink:'#52677d'}}>{score?score+' / 5 · '+({1:'Not demonstrated',2:'Limited evidence',3:'Evidence demonstrated',4:'Strong evidence',5:'Consistently demonstrated'}[score]):'Choose the rating that best matches the evidence.'}</div>
                 </div>
 
                 <label className={score&&!evidenceReady?'wilsy-evidence-prompt':''} style={{display:'grid',gap:6,fontSize:12,fontWeight:750,color:'#17324f',padding:score?'12px':'0',border:score?'1px solid #d6b75f':'1px solid transparent',borderRadius:10,background:score?'#fffaf0':'transparent',transition:'background .2s,border-color .2s'}}>
@@ -327,7 +327,7 @@ export default function HrInterviewScoreInput({
           })}
 
           <div style={{padding:'11px 13px',border:'1px solid #d6e0eb',borderRadius:9,background:'#f8fafc',fontSize:11,lineHeight:1.5,color:'#52677d'}}>
-            Use the approved role criteria consistently. Your assessment records your professional judgement; the hiring decision remains a separate step.
+            Use the approved role criteria consistently. Scores alone never decide hiring; your assessment informs a separate governed decision.
           </div>
         </div>}
       </>}
