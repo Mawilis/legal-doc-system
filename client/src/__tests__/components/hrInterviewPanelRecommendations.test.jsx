@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 interviewer and panel recommendations mounted workflow acceptance
- * VERSION: v1.4.0-SINGLE-INTERVIEWER-LIFECYCLE
+ * VERSION: v1.5.0-COMPLETED-EVIDENCE-RECONCILIATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify every assigned reviewer, exact-revision scorecard status,
  *          own-principal recommendation and immutable EOS readback.
@@ -119,14 +119,44 @@ describe('EOS panel-wide recommendations',()=>{
     const region=await screen.findByRole('region',{name:'Assigned interviewer evidence'});
     expect(within(region).getByText('Interviewer assessment and recommendation')).toBeInTheDocument();
     expect(within(region).getByTestId('completed-interview-evidence-exception')).toHaveTextContent(
-      'This record requires an authorized, audited EOS reconciliation',
+      'EOS records the late assessment and recommendation as immutable, auditable evidence',
     );
     expect(within(region).getByTestId('panel-overall-status')).toHaveTextContent(
-      'Completed interview evidence exception',
+      'Completed · evidence reconciliation required',
     );
     expect(within(region).queryByRole('button',{name:'Advance candidate'})).not.toBeInTheDocument();
     expect(within(region).queryByText('Panel action outstanding')).not.toBeInTheDocument();
   });
+
+  it('allows the assigned interviewer to submit a missing recommendation for a completed exact revision',async()=>{
+    const singleCompleted={...interview,status:'COMPLETED',booking:{panel_principal_ids:[principal]}};
+    service.recordHiringInterviewRecommendation.mockResolvedValue({fingerprint:'c'.repeat(128)});
+    service.getHiringInterviewRecommendations
+      .mockResolvedValueOnce({items:[]})
+      .mockResolvedValueOnce({items:[{
+        tenant_id:tenant,candidate_id:candidate,interview_id:interviewId,
+        interview_revision:6,reviewer_principal_id:principal,
+        scorecard_id:scorecards[0].scorecard_id,scorecard_fingerprint:digest,
+        recommendation:'ADVANCE',fingerprint:'c'.repeat(128),
+      }]});
+    render(<HrInterviewPanelRecommendations tenantId={tenant}
+      candidateId={candidate} principalId={principal} scopeKey="scope-A"
+      interview={singleCompleted} scorecards={[scorecards[0]]}/>);
+    const region=await screen.findByRole('region',{name:'Assigned interviewer evidence'});
+    expect(within(region).getByTestId('completed-interview-evidence-exception'))
+      .toHaveTextContent('The assigned reviewer can complete only their missing evidence');
+    const action=within(region).getByRole('button',{name:'Advance candidate'});
+    expect(action).toBeEnabled();
+    fireEvent.click(action);
+    await waitFor(()=>expect(service.recordHiringInterviewRecommendation).toHaveBeenCalledWith(
+      candidate,interviewId,{
+        scorecard_id:scorecards[0].scorecard_id,
+        recommendation:'ADVANCE',reason_code:'INDEPENDENT_ASSESSMENT_REVIEWED',
+      },tenant,expect.any(String),
+    ));
+    expect(await within(region).findByText('Your independent recommendation is recorded and verified.')).toBeInTheDocument();
+  });
+
   it('does not offer another reviewer action and fails closed when the own scorecard is absent',async()=>{
     render(<HrInterviewPanelRecommendations tenantId={tenant}
       candidateId={candidate} principalId={principal} scopeKey="scope-A"
