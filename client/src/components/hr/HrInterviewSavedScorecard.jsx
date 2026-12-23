@@ -19,11 +19,11 @@ import * as hrService from '../../services/hrService';
 
 const ink='#17324f';
 const panel={border:'1px solid #cbd7e4',borderRadius:9,background:'#fff',padding:12};
-const titleFor=criterion=>criterion.title||criterion.code.replaceAll('_',' ').replace(/\\b\\w/g,char=>char.toUpperCase());
+const titleFor=criterion=>criterion.title||criterion.code.replaceAll('_',' ').replace(/\b\w/g,char=>char.toUpperCase());
 const evidenceQuality=value=>{
   const text=String(value||'').trim();
-  const action=/\\b(led|built|designed|implemented|resolved|analysed|analyzed|tested|measured|reduced|improved|delivered|coordinated|identified|compared|prioritised|prioritized|validated|created|negotiated|presented|explained|managed|reviewed|deployed|recovered|established)\\b/i.test(text);
-  const outcome=/\\b(result|outcome|impact|because|therefore|which led|reduced|increased|improved|delivered|measured|from \\w+ to|\\d+%|\\d+\\s+(users|days|weeks|months|systems|teams))\\b/i.test(text);
+  const action=/\b(led|built|designed|implemented|resolved|analysed|analyzed|tested|measured|reduced|improved|delivered|coordinated|identified|compared|prioritised|prioritized|validated|created|negotiated|presented|explained|managed|reviewed|deployed|recovered|established)\b/i.test(text);
+  const outcome=/\b(result|outcome|impact|because|therefore|which led|reduced|increased|improved|delivered|measured|from \w+ to|\d+%|\d+\s+(users|days|weeks|months|systems|teams))\b/i.test(text);
   if(text.length<55)return {label:'Thin · needs strengthening',tone:'#9a3412',detail:'The recorded note is brief. Consider capturing the action taken and its observable result in future interviews.'};
   if(action&&outcome)return {label:'Specific & behavioural',tone:'#166534',detail:'The note includes an action and an outcome signal. This is a text-based coaching cue, not a judgement of evidence truth.'};
   return {label:'Somewhat general',tone:'#475569',detail:'The note contains some context but could be more explicit about the reviewer-observed action or outcome.'};
