@@ -1,11 +1,11 @@
 # TITLE: WILSY Candidate Activation Production Security Boundary
-# VERSION: v1.0.2-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
+# VERSION: v1.0.3-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
 # AUTHORITY: WILSY EOS Core Governance; source design and evidence register only.
 # EPITOME: Record the KMS, IAM, queue, task-runtime, SES and independent issuer gates for candidate activation delivery.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/operations/candidate-activation-production-security-boundary.md
 # COLLABORATION / OWNERSHIP: WILSY EOS platform, HR candidate activation, AWS security and operations owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-24.
-# CHANGELOG: v1.0.2-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY records the publisher process and optional task definition, conditional EOS API key injection, and the still-blocked protected contact resolver; v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY distinguishes EOS API encryption from publisher transport and documents external evidence boundaries.
+# CHANGELOG: v1.0.3-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY removes Markdown trailing whitespace identified by exact-diff CI; v1.0.2-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY records the publisher process and optional task definition, conditional EOS API key injection, and the still-blocked protected contact resolver; v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY distinguishes EOS API encryption from publisher transport and documents external evidence boundaries.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM/KMS/SQS/SES least privilege.
 # SECURITY / PRIVACY POSTURE: No production resources deployed, email sent, candidate activated or personal data copied into queue payloads.
 # TENANT BOUNDARY: Candidate activation remains tenant-scoped and EOS-authorized; queue messages carry only tenant and opaque outbox identifiers.
@@ -14,8 +14,8 @@
 # FAIL-CLOSED POSTURE: Missing production dependencies, independent approvals or provider evidence block deployment and activation.
 # Candidate activation production KMS and workload identity boundary
 
-**Status:** source definition added for review; not deployed.  
-**Scope:** AWS account `121014832643`, region `af-south-1`, WILSY OS identity `wilsyos.co.za`.  
+**Status:** source definition added for review; not deployed.
+**Scope:** AWS account `121014832643`, region `af-south-1`, WILSY OS identity `wilsyos.co.za`.
 **Explicit exclusions:** corporate `wilsy.co.za`, local-development identities, HR20 evidence keys, candidate admission, and email delivery.
 
 ## Design
@@ -86,7 +86,7 @@ This document is a source design and evidence register, not proof of deployed re
 
 
 <!-- ARTIFACT: docs/operations/candidate-activation-production-security-boundary.md
-VERSION: v1.0.2-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
+VERSION: v1.0.3-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
 AUTHORITY BOUNDARY: Source design and evidence register only; no deployment authority.
 TENANT POSTURE: Tenant authorization remains EOS-owned; no candidate or employee state is changed.
 FAIL-CLOSED POSTURE: Production deployment and delivery remain blocked pending independent evidence.
