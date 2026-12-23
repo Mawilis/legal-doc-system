@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.49.0-SCORECARD-ACTION-SELECTOR-REPAIR
+ * VERSION: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS
+ * CHANGELOG: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS loads source scorecard evidence with the interview register, suppresses repeat scoring for the same assigned reviewer and exact interview revision after verified readback, and clarifies completion/cancellation actions.
  * CHANGELOG: v1.49.0-SCORECARD-ACTION-SELECTOR-REPAIR removes a non-existent ancestor selector so the high-contrast rules actually match the rendered assigned-interviewer button; preserves the active-panel and callback authority gates.
  * CHANGELOG: v1.48.0-SCORECARD-ACTION-STATE-CONTRAST hardens scorecard action foreground/background through hover, active, focus and disabled states, including nested label elements; preserves interviewer authorization and scorecard callback semantics.
  * AUTHORITY: Wilsy OS Core Governance
@@ -240,6 +241,7 @@ export default function HrInterviewOperationsWorkspace({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [records, setRecords] = useState([]);
+  const [roundScorecards, setRoundScorecards] = useState([]);
   const [plans, setPlans] = useState([]);
   const [panelOptions,setPanelOptions] = useState([]);
   const [panelOptionsStatus,setPanelOptionsStatus] = useState('IDLE');
@@ -268,6 +270,7 @@ export default function HrInterviewOperationsWorkspace({
   useEffect(() => {
     const generation = ++fence.current;
     setRecords([]);
+    setRoundScorecards([]);
     setPlans([]);
     setMessage('');setCommandError(false);
     setStatus(allowed ? 'PENDING' : 'BLOCKED');
@@ -280,9 +283,11 @@ export default function HrInterviewOperationsWorkspace({
     Promise.all([
       hrService.getHiringInterviewSessions(candidateId, tenantId),
       hrService.getHiringInterviewPlans(candidate.requisition_id, tenantId),
-    ]).then(([page, plans]) => {
+      hrService.getHiringInterviewRoundScorecards(candidateId, tenantId, {limit:100,offset:0}),
+    ]).then(([page, plans, scorecardPage]) => {
         if (generation !== fence.current) return;
         setRecords(page.items);
+        setRoundScorecards(scorecardPage.items);
         setExpanded(page.items.length===0);
         const approved=plans.filter(plan => plan.status==='APPROVED'
           && plan.requisition_id===candidate.requisition_id);
@@ -361,14 +366,16 @@ export default function HrInterviewOperationsWorkspace({
 
   const reload = async () => {
     const generation = fence.current;
-    const [page, planRecords] = await Promise.all([
+    const [page, planRecords, scorecardPage] = await Promise.all([
       hrService.getHiringInterviewSessions(candidateId, tenantId),
       hrService.getHiringInterviewPlans(candidate.requisition_id, tenantId),
+      hrService.getHiringInterviewRoundScorecards(candidateId, tenantId, {limit:100,offset:0}),
     ]);
     if (generation !== fence.current) return;
     const approved=planRecords.filter(plan=>plan.status==='APPROVED'
       && plan.requisition_id===candidate.requisition_id);
     setRecords(page.items);
+    setRoundScorecards(scorecardPage.items);
     setPlans(approved);
     setForm(current=>{
       const selected=approved.find(plan=>plan.plan_id===current.assessment_plan_id)
@@ -1081,6 +1088,13 @@ export default function HrInterviewOperationsWorkspace({
         <p role="status" style={{fontSize:13,color:'#5b21b6',fontWeight:700}}>No interview is booked yet. Save the first governed draft using the scheduler.</p>}
       {status === 'VERIFIED' && records.map(record => {
         const pair = tones[record.status] || ['#e2e8f0','#334155'];
+        const myVerifiedScorecard = roundScorecards.find(row =>
+          row.tenant_id===tenantId && row.candidate_id===candidateId
+          && row.interview_id===record.interview_id
+          && row.interview_revision===record.revision
+          && row.reviewer_principal_id===principalId
+          && /^IRS-[A-F0-9]{32}$/.test(row.scorecard_id||'')
+          && /^[a-f0-9]{128}$/.test(row.fingerprint||''));
         const needsLocation = record.status==='DRAFT'
           && !(form.location_reference.trim() || record.booking?.location_reference);
         const needsReason = record.status==='DRAFT' && !reason.trim();
@@ -1181,12 +1195,13 @@ export default function HrInterviewOperationsWorkspace({
               <span data-draft-tone="attention">Use a reason only if it reflects your review. Scheduling does not confirm attendance or invitation delivery.</span>
             </div>}
             <label style={{fontSize:13,fontWeight:650,color:ink}}>
-              Reason for this interview action *
+              {record.status==='IN_PROGRESS' && !editMode ? 'Reason for completing or cancelling this interview *' : 'Reason for this interview action *'}
               <input ref={nextActionRef} required maxLength={120} style={field}
                 aria-label="Action reason"
                 placeholder={record.status==='DRAFT'
                   ? 'Why is this interview ready to schedule?'
                   : editMode ? 'Why is the interview being rescheduled?'
+                  : record.status==='IN_PROGRESS' ? 'Confirm the interview has ended and note relevant close-out context.'
                   : 'Describe the verified reason for this action'}
                 value={reason}
                 onChange={e => {setReason(e.target.value);commandKey.current=null;}}/>
@@ -1234,6 +1249,7 @@ export default function HrInterviewOperationsWorkspace({
                     : next === 'SCHEDULED' ? 'Confirm interview schedule'
                     : next === 'CONFIRMED' ? 'Record internal confirmation'
                     : next === 'CANCELLED' ? (record.status==='DRAFT' ? 'Cancel draft' : 'Cancel interview')
+                    : next === 'COMPLETED' ? 'Complete interview'
                     : next.replaceAll('_',' ')}
                 </button>)}
             </div>
@@ -1278,10 +1294,14 @@ export default function HrInterviewOperationsWorkspace({
                 opacity:1 !important;cursor:not-allowed !important;
               }
             `}</style>
-            <button type="button" className="wilsyInterviewScorecardPrimary" onClick={onRecordScorecard}
+            {myVerifiedScorecard ? <div role="status" data-testid="interview-scorecard-already-recorded"
+              style={{marginTop:8,padding:'10px 12px',border:'1px solid #a7d6b5',borderRadius:8,background:'#effaf2',color:'#166534',fontSize:13,lineHeight:1.5}}>
+              <strong style={{display:'block'}}>Your assessment is already recorded</strong>
+              <span>EOS readback verified · {myVerifiedScorecard.scorecard_id}. This interview revision cannot be scored again by the same reviewer.</span>
+            </div> : <button type="button" className="wilsyInterviewScorecardPrimary" onClick={onRecordScorecard}
               style={{...button,marginTop:8,minHeight:44,padding:'10px 16px',background:'#173c70',border:'1px solid #173c70',color:'#fff',WebkitTextFillColor:'#fff',fontSize:14,fontWeight:800}}>
-              Open interview scorecard
-            </button>
+              Record your interview assessment
+            </button>}
           </>}
           {['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
             <details data-testid="interview-calendar-support" style={{marginTop:12,
