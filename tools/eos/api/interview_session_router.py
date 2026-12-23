@@ -487,6 +487,20 @@ async def record_interview_round_scorecard(
         if db is None:
             raise HTTPException(status_code=503, detail="INTERVIEW_ROUND_SOURCE_UNAVAILABLE")
         if reconciliation:
+            # A late assessment is accepted only when this same assigned
+            # principal already recorded ATTENDED for this exact revision.
+            attendance = _attendance().list_panel(
+                tenant_id=context.tenant_id,interview_id=interview_id,session=tx,
+            )
+            if not any(
+                row.get("principal_id") == actor
+                and row.get("interview_revision") == interview["revision"]
+                and row.get("status") == "ATTENDED"
+                for row in attendance
+            ):
+                raise HTTPException(
+                    status_code=409,detail="INTERVIEW_ROUND_RECONCILIATION_ATTENDANCE_REQUIRED",
+                )
             # The immutable scorecard registry enforces one record per exact
             # interview revision/reviewer and supports exact-key replay. A new
             # key cannot replace existing evidence; a replay returns its receipt.
