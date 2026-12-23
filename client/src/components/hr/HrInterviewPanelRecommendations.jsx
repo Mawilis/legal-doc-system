@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Panel-Wide Recommendation Workflow
- * VERSION: v1.0.0-EOS-PANEL-RECOMMENDATION-READBACK
+ * VERSION: v1.0.1-ASYNC-SERVICE-FAIL-CLOSED
+ * CHANGELOG: v1.0.1-ASYNC-SERVICE-FAIL-CLOSED wraps optional mocked/unavailable transport calls so absent service promises render an unavailable state rather than causing an unhandled React exception.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Display every assigned reviewer and exact-revision scorecard /
  *          recommendation state; allow only the authenticated reviewer to act.
@@ -69,7 +70,7 @@ export default function HrInterviewPanelRecommendations({
     setMessage('');
     key.current=null;
     if(!current)return ()=>{fence.current+=1;};
-    hrService.getHiringInterviewRecommendations(candidateId,interviewId,tenantId)
+    Promise.resolve().then(()=>hrService.getHiringInterviewRecommendations(candidateId,interviewId,tenantId))
       .then(source=>{
         if(generation!==fence.current)return;
         setRecommendations(source.items);
@@ -81,7 +82,7 @@ export default function HrInterviewPanelRecommendations({
       });
     // Names are disclosed only by the existing EOS-authorized directory.
     // Missing names never remove an assigned reviewer from the panel roster.
-    hrService.listHiringInterviewPanelOptions(candidateId,tenantId,principalId)
+    Promise.resolve().then(()=>hrService.listHiringInterviewPanelOptions(candidateId,tenantId,principalId))
       .then(page=>{
         if(generation!==fence.current)return;
         const resolved={};
@@ -250,7 +251,7 @@ export default function HrInterviewPanelRecommendations({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelRecommendations.jsx
- * VERSION: v1.0.0-EOS-PANEL-RECOMMENDATION-READBACK
+ * VERSION: v1.0.1-ASYNC-SERVICE-FAIL-CLOSED
  * AUTHORITY BOUNDARY: Own-principal recommendation command only; EOS owns all writes.
  * TENANT POSTURE: Exact tenant/candidate/interview/revision evidence.
  * FAIL-CLOSED POSTURE: Missing scorecard or recommendation readback remains outstanding.
