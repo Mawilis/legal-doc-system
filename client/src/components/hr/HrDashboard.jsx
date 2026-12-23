@@ -4,7 +4,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.18-NAVY-MODULE-CONTEXT-BADGE pins scorecard to a light surface and restores high-contrast modal actions and focus.
+ * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER pins scorecard to a light surface and restores high-contrast modal actions and focus.
  * CHANGELOG: v4.81.16-INTERVIEW-STATE-ACTION-ALIGNMENT opens the existing interview workspace from INTERVIEW-stage applicants instead of offering duplicate scheduling.
  * HISTORICAL CHANGELOG: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF invalidates the Director pending queue after verified decision completion and hides empty routine panels without losing source failure visibility.
  * HISTORICAL CHANGELOG: v4.81.14-DIRECTOR-DECISION-CONTRAST ensures readable Director decision headings, role labels and controls on an explicit light surface, including text-fill overrides.
@@ -45,8 +45,9 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.18-NAVY-MODULE-CONTEXT-BADGE
- * CHANGELOG: v4.81.18-NAVY-MODULE-CONTEXT-BADGE styles the People · Hiring modal context label as a soft-navy module badge, distinct from green verified status and gold action readiness; scorecard authority and persistence unchanged.
+ * VERSION: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER
+ * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER mounts existing HR command feedback as a visible, dismissible live-region banner, so verified scorecard readback and command failures remain visible after modal close; no business authority or persistence contract changes.
+ * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER styles the People · Hiring modal context label as a soft-navy module badge, distinct from green verified status and gold action readiness; scorecard authority and persistence unchanged.
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
@@ -5617,6 +5618,30 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   return (
     <React.Fragment>
       <div className={styles.peopleSurface} data-testid="people-os-workspace" data-source="PYTHON_EOS">
+        {feedback.title !== 'HR Ready' && feedback.detail && (
+          <div role={['risk','warning'].includes(feedback.tone) ? 'alert' : 'status'}
+            aria-live={['risk','warning'].includes(feedback.tone) ? 'assertive' : 'polite'}
+            data-testid="people-command-feedback"
+            data-tone={feedback.tone}
+            style={{
+              display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:12,
+              margin:'10px clamp(12px, 2vw, 28px) 0',padding:'10px 13px',
+              borderRadius:8,border:'1px solid '+(feedback.tone==='ready'?'#a8cfb5':feedback.tone==='risk'?'#e3b0b0':'#e2c98e'),
+              background:feedback.tone==='ready'?'#edf7f0':feedback.tone==='risk'?'#fff2f2':'#fff9eb',
+              color:feedback.tone==='ready'?'#14532d':feedback.tone==='risk'?'#8f2424':'#80530d',
+              fontSize:13,lineHeight:1.45
+            }}>
+            <div style={{display:'grid',gap:2,minWidth:0}}>
+              <strong style={{fontWeight:800}}>{feedback.title}</strong>
+              <span>{feedback.detail}</span>
+            </div>
+            <button type="button" aria-label="Dismiss People command feedback"
+              onClick={()=>setFeedback({tone:'ready',title:'HR Ready',detail:'People operating system is listening.'})}
+              style={{flex:'0 0 auto',border:'1px solid currentColor',borderRadius:6,padding:'3px 8px',fontSize:11,fontWeight:700}}>
+              Dismiss
+            </button>
+          </div>
+        )}
         <header className={styles.peopleAppHeader}>
           <div className={styles.peopleToolbar}>
             <div className={styles.peopleHeaderIdentity}>
