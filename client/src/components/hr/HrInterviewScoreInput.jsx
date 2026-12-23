@@ -263,7 +263,7 @@ export default function HrInterviewScoreInput({
             <span className="wilsy-required-label">Assigned interview <span className="wilsy-required-marker" aria-hidden="true">*</span></span>
             <select aria-label="Assigned interview *" required value={current?.interview_id||''} onChange={event=>choose(event.target.value)}
               style={{width:'100%',minHeight:42,padding:'9px 11px',fontSize:13}}>
-              <option value="">Choose your active interview</option>
+              <option value="">Choose your assigned interview</option>
               {sessions.map(row=><option key={row.interview_id} value={row.interview_id}>
                 {row.booking.interview_type} · {new Date(row.booking.starts_at).toLocaleString()} · Revision {row.revision}
               </option>)}
@@ -286,7 +286,12 @@ export default function HrInterviewScoreInput({
           </label>}
         </div>
 
-        {sessions.length===0&&<p role="status" style={{margin:0,padding:12,border:'1px solid #e6cf9d',borderRadius:8,background:'#fffaf0',color:'#815313',fontSize:12,fontWeight:650}}>
+        {current?.status==='COMPLETED'&&<p role="status" data-testid="completed-interview-assessment-reconciliation"
+         style={{margin:0,padding:11,border:'1px solid #fdba74',borderRadius:8,
+           background:'#fff7ed',color:'#9a3412',fontSize:12,lineHeight:1.5}}>
+         This interview is already marked Completed. You are recording the missing assessment against its original revision. EOS preserves the completion record and audits this late evidence separately.
+       </p>}
+       {sessions.length===0&&<p role="status" style={{margin:0,padding:12,border:'1px solid #e6cf9d',borderRadius:8,background:'#fffaf0',color:'#815313',fontSize:12,fontWeight:650}}>
           No active interview assigned to your current principal. Confirm participation and start the interview before recording a scorecard.
         </p>}
         {current&&compatiblePlans.length===0&&<p role="status" style={{margin:0,padding:12,border:'1px solid #e6cf9d',borderRadius:8,background:'#fffaf0',color:'#815313',fontSize:12,fontWeight:650}}>
