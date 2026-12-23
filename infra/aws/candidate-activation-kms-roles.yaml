@@ -5,7 +5,7 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/candidate-activation-kms-roles.yaml
 # COLLABORATION / OWNERSHIP: WILSY EOS platform, HR candidate activation, AWS security and operations owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-24.
-# CHANGELOG: v1.0.1 assigns KMS Encrypt to the production EOS API task role that creates encrypted outbox records; publisher remains opaque SQS transport only.
+# CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-KMS-ROLES assigns KMS Encrypt to the production EOS API task role that creates encrypted outbox records; publisher remains opaque SQS transport only.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM/KMS/SQS/SES least privilege.
 # SECURITY / PRIVACY POSTURE: No deployment, task launch, email send, PII queue payload, or local-development role/key reuse.
 # TENANT BOUNDARY: Canonical EOS tenant authorization remains application-owned; queue carries tenant and opaque outbox ID only.
