@@ -1,6 +1,6 @@
 """TITLE: WILSY HR19 approved-plan round scorecard HTTP contracts.
 VERSION: v1.4.0-COMPLETED-EVIDENCE-RECONCILIATION
-CHANGELOG: v1.3.0-HR21-NATIVE-OBSERVATION-SCORECARD verifies structured criterion observations and no-upload scorecard persistence; optional external evidence remains custody-checked.
+CHANGELOG: v1.4.0-COMPLETED-EVIDENCE-RECONCILIATION verifies exact-revision scorecard and recommendation repair for legacy completed interviews, including own attendance, non-overwrite, idempotent replay and authenticated identity.
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Deny non-panel, stale and unapproved interview scoring before custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_round_scorecard_http.py
@@ -409,7 +409,7 @@ def test_unapproved_role_plan_fails_before_private_custody(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr19_round_scorecard_http.py
-# VERSION: v1.3.0-HR21-NATIVE-OBSERVATION-SCORECARD
+# VERSION: v1.4.0-COMPLETED-EVIDENCE-RECONCILIATION
 # AUTHORITY BOUNDARY: Source and panel bound before scoring; real IAM separate.
 # TENANT POSTURE: Exact session/requisition/reviewer and source proof.
 # FAIL-CLOSED POSTURE: No stale, foreign, inactive or draft-plan write.
