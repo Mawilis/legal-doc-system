@@ -256,7 +256,7 @@ export default function HrInterviewPanelRecommendations({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelRecommendations.jsx
- * VERSION: v1.0.1-ASYNC-SERVICE-FAIL-CLOSED
+ * VERSION: v1.0.2-DYNAMIC-RECOMMENDATION-ACTION
  * AUTHORITY BOUNDARY: Own-principal recommendation command only; EOS owns all writes.
  * TENANT POSTURE: Exact tenant/candidate/interview/revision evidence.
  * FAIL-CLOSED POSTURE: Missing scorecard or recommendation readback remains outstanding.
