@@ -29,6 +29,10 @@ from tools.eos.saas.hr.candidate_activation_delivery_outbox import (
 from tools.eos.saas.hr.candidate_activation_ses_dispatch_adapter import (
     VerifiedCandidateActivationNoticeSource,submit_candidate_activation_notice_to_ses,
     CandidateActivationSesDispatchError)
+from tools.eos.saas.hr.candidate_activation_notice_authority import (
+    AUTHORIZATION_COLLECTION, SENDER_POLICY_COLLECTION,
+    CandidateActivationNoticeAuthorityRegistry, CandidateActivationNoticeAuthorityError,
+)
 
 class CandidateActivationSesWorkerError(RuntimeError):
     def __init__(self,code:str):
@@ -39,9 +43,9 @@ class CandidateActivationSesDispatchWorker:
     """Private SQS consumer. The resolver is the only PII/consent boundary.
 
     Resolver signature: resolve_notice_source(claim=claim, session=tx)
-    It MUST re-read the protected candidate profile, current contact consent,
-    verified sender policy, and exact activation hostname under the caller's
-    transaction. Missing source means no SES request.
+    It revalidates current enrollment/contact-purpose authority without decrypting
+    the applicant profile. The worker independently re-reads versioned notice
+    authorization and sender policy immediately before SES.
     """
     def __init__(self,*,mongo_client:Any,database:Any,sqs_client:Any,sts_client:Any,
         ses_client:Any,queue_url:str,expected_role_arn:str,expected_region:str,
@@ -119,11 +123,36 @@ class CandidateActivationSesDispatchWorker:
         # a queue body can never supply an email address or sender identity.
         try:
             with self.client.start_session() as session:
-                source=session.with_transaction(lambda tx:self.resolve_source(claim=claim,session=tx),
+                def resolve_current_authority(tx):
+                    source=self.resolve_source(claim=claim,session=tx)
+                    authority=CandidateActivationNoticeAuthorityRegistry(
+                        self.database[AUTHORIZATION_COLLECTION],
+                        self.database[SENDER_POLICY_COLLECTION]).resolve(
+                            tenant_id=claim["tenant_id"],candidate_id=claim["candidate_id"],
+                            principal_id=claim["principal_id"],profile_reference=claim["profile_reference"],
+                            authorization_id=claim["authorization_id"],
+                            authorization_version=claim["authorization_version"],
+                            sender_policy_id=claim["sender_policy_id"],
+                            sender_policy_version=claim["sender_policy_version"],
+                            now=now,session=tx)
+                    if (not isinstance(source,VerifiedCandidateActivationNoticeSource)
+                        or source.recipient_email!=claim["recipient_email"]
+                        or source.activation_token!=claim["challenge_token"]
+                        or source.sender_email!=authority.sender_email
+                        or source.sender_policy_reference!=authority.sender_policy_id
+                        or source.configuration_set!=authority.configuration_set
+                        or source.activation_hostname.lower()!=authority.activation_hostname.lower()):
+                        raise CandidateActivationNoticeAuthorityError(
+                            "CANDIDATE_ACTIVATION_NOTICE_CURRENT_SOURCE_MISMATCH")
+                    return source
+                source=session.with_transaction(resolve_current_authority,
                     read_concern=ReadConcern("snapshot"),write_concern=WriteConcern(w="majority",j=True),
                     read_preference=ReadPreference.PRIMARY)
         except Exception as error:
-            raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_PROTECTED_SOURCE_DENIED") from error
+            # Current authorization or sender-policy failure occurs before the
+            # SES adapter is called; never downgrade it to an unverified send.
+            raise CandidateActivationSesWorkerError(
+                getattr(error,"code","CANDIDATE_ACTIVATION_WORKER_PROTECTED_SOURCE_DENIED")) from error
         if not isinstance(source,VerifiedCandidateActivationNoticeSource):
             raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_PROTECTED_SOURCE_INVALID")
         try:
