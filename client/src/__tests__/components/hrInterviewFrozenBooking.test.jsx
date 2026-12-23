@@ -65,6 +65,7 @@ import * as service from '../../services/hrService.js';
 
 vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewSessions:vi.fn(),
+  getHiringInterviewRoundScorecards:vi.fn(),
   getHiringInterviewCalendarEvents:vi.fn(),
   getHiringInterviewInvitation:vi.fn(),
   getHiringInterviewInvitationReadiness:vi.fn(),
@@ -250,6 +251,10 @@ describe('HR21 actionable calendar collision and capacity error semantics',()=>{
       response:{status:503,data:{detail:'INTERVIEW_PANEL_SLOT_SOURCE_UNAVAILABLE'}},
     })).toContain('could not be verified');
     expect(describeInterviewSchedulingFailure({response:{status:409}})).toContain('Refresh');
+    expect(describeInterviewSchedulingFailure({response:{status:409,data:{detail:'INTERVIEW_PANEL_RECOMMENDATIONS_REQUIRED'}}}))
+      .toContain('Every assigned panel member must submit an independent recommendation');
+    expect(describeInterviewSchedulingFailure({response:{status:409,data:{detail:'INTERVIEW_SESSION_STALE_REVISION'}}}))
+      .toContain('This interview changed after it was displayed');
   });
 });
 
@@ -258,6 +263,9 @@ describe('HR19 frozen source-assessment booking',()=>{
     vi.clearAllMocks();
     service.getHiringInterviewSessions.mockResolvedValue({
       items:[],total:0,limit:20,offset:0,hasMore:false,
+    });
+    service.getHiringInterviewRoundScorecards.mockResolvedValue({
+      items:[],total:0,limit:100,offset:0,hasMore:false,
     });
     service.getHiringInterviewPlans.mockResolvedValue([plan]);
     service.listHiringInterviewPanelOptions.mockResolvedValue({
