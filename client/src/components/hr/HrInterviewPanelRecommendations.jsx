@@ -294,7 +294,7 @@ export default function HrInterviewPanelRecommendations({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelRecommendations.jsx
- * VERSION: v1.1.0-SINGLE-INTERVIEWER-LIFECYCLE
+ * VERSION: v1.2.0-COMPLETED-EVIDENCE-RECONCILIATION
  * AUTHORITY BOUNDARY: Own-principal recommendation command only; EOS owns all writes.
  * TENANT POSTURE: Exact tenant/candidate/interview/revision evidence.
  * FAIL-CLOSED POSTURE: Missing scorecard or recommendation readback remains outstanding.

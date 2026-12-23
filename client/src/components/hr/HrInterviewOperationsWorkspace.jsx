@@ -1427,7 +1427,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.59.0-SINGLE-INTERVIEWER-LIFECYCLE
+ * VERSION: v1.60.0-COMPLETED-EVIDENCE-RECONCILIATION
  * CHANGELOG: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER mounts the exact immutable scorecard viewer beneath the saved receipt.
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.

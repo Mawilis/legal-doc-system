@@ -406,7 +406,7 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.13.0-ROUND-SCORECARD-READBACK-GUARD
+ * VERSION: v1.14.0-COMPLETED-EVIDENCE-RECONCILIATION
  * CHANGELOG: v1.13.0-ROUND-SCORECARD-READBACK-GUARD loads immutable scorecard readback before offering a new assessment.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
