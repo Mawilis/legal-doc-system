@@ -81,6 +81,16 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     service.getHiringInterviewSelection.mockRejectedValue({response:{status:404}});
   });
 
+  it('opens the native scorecard directly from the interview review when none is recorded',async()=>{
+    const onOpenScorecard=vi.fn();
+    mount({onOpenScorecard});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText(/No scorecard has been recorded for this interview round/);
+    fireEvent.click(screen.getByRole('button',{name:'Complete interview scorecard'}));
+    expect(onOpenScorecard).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('My verified scorecard')).not.toBeInTheDocument();
+  });
+
   it('records scorecard-linked reviewer work and verifies exact EOS readback',async()=>{
     service.recordHiringInterviewRecommendation.mockResolvedValue(review);
     service.getHiringInterviewRecommendations

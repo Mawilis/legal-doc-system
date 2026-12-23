@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT
+ * VERSION: v1.6.0-HR21-SCORECARD-FIRST-REVIEW
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -55,7 +55,7 @@ const scoped = (row, tenantId, candidateId, interviewId) =>
  * @returns {React.ReactElement | null} Evidence-backed task-first controls.
  */
 export default function HrInterviewDecisionWorkspace({
-  tenantId, principalId, scopeKey, candidate, capacity,
+  tenantId, principalId, scopeKey, candidate, capacity, onOpenScorecard,
 }) {
   const candidateId = candidate?.candidate_id;
   const eligible = Boolean(tenantId && principalId && scopeKey && candidateId
@@ -423,39 +423,51 @@ export default function HrInterviewDecisionWorkspace({
           </div>)}
         </div>
         {isReviewer&&!currentReviewerRecommendation&&
-          <form onSubmit={submitRecommendation} style={{display:'grid',gap:9}}>
-            <label style={{fontSize:12,color:ink}}>My verified scorecard
-              <select required style={base} value={scorecardId}
-                onChange={e=>{setScorecardId(e.target.value);commandKey.current=null;}}>
-                <option value="">Select recorded scorecard</option>
-                {scored.map(row=><option key={row.scorecard_id} value={row.scorecard_id}>
-                  {row.scorecard_id} {row.plan_id?'· Approved plan v'+row.plan_version:''}
-                </option>)}
-              </select>
-            </label>
-            {scored.length===0&&<p style={{fontSize:12,color:tones.pending.color}}>
-              Record and verify your interview scorecard before recommending.
+          <section aria-label="Your interview assessment and recommendation" style={{display:'grid',gap:12,
+            padding:14,border:'1px solid #b8cbe0',borderRadius:10,background:'#f8fbff'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
+              <div style={{display:'grid',gap:3}}>
+                <strong style={{fontSize:15,color:ink}}>Your interview scorecard</strong>
+                <span style={{fontSize:12,color:'#435b76'}}>Complete the approved competency assessment before recording your recommendation.</span>
+              </div>
+              {!scored.length&&<button type="button" data-review-open-scorecard="true" style={{...action,
+                background:'#173c70',color:'#fff',borderColor:'#173c70',minHeight:44,padding:'10px 16px'}}
+                onClick={()=>onOpenScorecard?.()}>Complete interview scorecard</button>}
+            </div>
+            {scored.length===0&&<p role="status" style={{margin:0,fontSize:12,color:'#435b76'}}>
+              No scorecard has been recorded for this interview round. Open the scorecard to rate the approved competencies and record observed evidence. You do not need to upload a document.
             </p>}
-            <label style={{fontSize:12,color:ink}}>Recommendation
-              <select style={base} value={recommendation}
-                onChange={e=>{setRecommendation(e.target.value);commandKey.current=null;}}>
-                {Object.entries(choices).map(([value,label])=><option value={value} key={value}>{label}</option>)}
-              </select>
-            </label>
-            <label style={{fontSize:12,color:ink}}>Reason basis
-              <select style={base} value={reviewReason}
-                onChange={e=>{setReviewReason(e.target.value);commandKey.current=null;}}>
-                <option value="ROLE_COMPETENCIES_ASSESSED">Role competencies assessed</option>
-                <option value="TECHNICAL_EVIDENCE_REVIEWED">Technical evidence reviewed</option>
-                <option value="FURTHER_ASSESSMENT_NEEDED">Further assessment needed</option>
-                <option value="ROLE_REQUIREMENTS_NOT_MET">Role requirements not met</option>
-              </select>
-            </label>
-            <button type="submit" style={{...action,background:'#173c70',color:'#fff',
-              justifySelf:'start'}} disabled={busy||!scorecardId}>
-              {busy?'Recording…':'Record my recommendation'}
-            </button>
-          </form>}
+            {scored.length>0&&<form data-review-recommendation-form="true" onSubmit={submitRecommendation} style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:10,alignItems:'end'}}>
+              <label style={{display:'grid',gap:5,fontSize:13,fontWeight:650,color:ink}}>Verified scorecard
+                <select required style={base} value={scorecardId}
+                  onChange={e=>{setScorecardId(e.target.value);commandKey.current=null;}}>
+                  <option value="">Choose your recorded scorecard</option>
+                  {scored.map(row=><option key={row.scorecard_id} value={row.scorecard_id}>
+                    {row.scorecard_id} {row.plan_id?'· Approved plan v'+row.plan_version:''}
+                  </option>)}
+                </select>
+              </label>
+              <label style={{display:'grid',gap:5,fontSize:13,fontWeight:650,color:ink}}>Recommendation
+                <select style={base} value={recommendation}
+                  onChange={e=>{setRecommendation(e.target.value);commandKey.current=null;}}>
+                  {Object.entries(choices).map(([value,label])=><option value={value} key={value}>{label}</option>)}
+                </select>
+              </label>
+              <label style={{display:'grid',gap:5,fontSize:13,fontWeight:650,color:ink}}>Reason basis
+                <select style={base} value={reviewReason}
+                  onChange={e=>{setReviewReason(e.target.value);commandKey.current=null;}}>
+                  <option value="ROLE_COMPETENCIES_ASSESSED">Role competencies assessed</option>
+                  <option value="TECHNICAL_EVIDENCE_REVIEWED">Technical evidence reviewed</option>
+                  <option value="FURTHER_ASSESSMENT_NEEDED">Further assessment needed</option>
+                  <option value="ROLE_REQUIREMENTS_NOT_MET">Role requirements not met</option>
+                </select>
+              </label>
+              <button type="submit" style={{...action,background:'#173c70',color:'#fff',
+                justifySelf:'start',minHeight:44}} disabled={busy||!scorecardId}>
+                {busy?'Recording…':'Record my recommendation'}
+              </button>
+            </form>}
+          </section>}
         {isChecker&&!selection&&<form onSubmit={submitSelection}
           style={{display:'grid',gap:10,borderTop:'1px solid #d6e1ec',paddingTop:12}}>
           <strong style={{fontSize:13,color:ink}}>Independent selection decision</strong>
