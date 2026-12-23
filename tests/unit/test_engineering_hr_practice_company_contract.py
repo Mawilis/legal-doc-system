@@ -118,7 +118,7 @@ def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert 'docker compose -p "$project" -f "$compose" down --remove-orphans' in SHELL
     assert "const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'" in RUNNER
     assert "const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE" in RUNNER
-    assert "const isolatedHrPracticeBootstrap" in RUNNER
+    assert "const isolatedPracticeBootstrap = {" in RUNNER
     assert "!allowedParentOrigins.includes(event.origin)" in RUNNER
     assert "event.source!==window.parent" in RUNNER
     assert "document.referrer" not in RUNNER
@@ -160,7 +160,8 @@ def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
     assert "event.origin !== practice.origin" in HQ
     assert "event.source !== frameRef.current?.contentWindow" in HQ
     assert 'Production certified: No.' in HQ
-    assert "location.replace('/people/hiring')" in RUNNER
+    assert "const practiceDestination = managedPosPractice ? '/pos' : '/people/hiring';" in RUNNER
+    assert "location.replace('${practiceDestination}');" in RUNNER
     assert "fullPage:false" in BROWSER
 
 

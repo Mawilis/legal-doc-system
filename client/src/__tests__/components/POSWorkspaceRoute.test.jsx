@@ -41,7 +41,7 @@ describe('POS protected application route', () => {
   });
 
   it('keeps financial execution and settlement with Kennel EOS', () => {
-    expect(workspace).toContain('Kennel EOS retaining financial execution');
+    expect(workspace).toContain('FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns payment execution and settlement.');
     expect(workspace).toContain('POS does not assert financial execution or settlement');
     expect(workspace).toContain('Refund authorization, payout and settlement are not available to the cashier.');
   });
