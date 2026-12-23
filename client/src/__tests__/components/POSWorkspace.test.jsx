@@ -366,6 +366,7 @@ describe('semantic status contrast', () => {
     render(<AuthContext.Provider value={{ userRole: 'tenant_pos_operator' }}><POSWorkspace /></AuthContext.Provider>);
     await screen.findByRole('option', { name: 'store-01' });
     expect(screen.getByText('Retail operations · Source-authorized by EOS')).toBeTruthy();
+    expect(screen.queryByText(/Cashier operations/)).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Checkout' }).getAttribute('aria-selected')).toBe('true');
   });
 
@@ -379,7 +380,7 @@ describe('semantic status contrast', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.9.0-POS-NO-CASHIER-FINANCIAL-EXECUTION
+ * VERSION: v1.10.0-RETAIL-OPERATIONS-LANGUAGE-CERT
  * AUTHORITY BOUNDARY: Synthetic browser contract tests only; EOS retains authorization and business truth.
  * TENANT POSTURE: No browser-created tenant or principal identity; synthetic assigned-location fixtures only.
  * FAIL-CLOSED POSTURE: Missing location, failed source, divergent replay and unauthorized access must never appear as success.
