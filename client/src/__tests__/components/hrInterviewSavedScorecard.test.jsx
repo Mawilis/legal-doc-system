@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR19 saved interview scorecard viewer acceptance
- * VERSION: v1.2.0-FOUR-CRITERION-READBACK-TEST
+ * VERSION: v1.3.0-READONLY-CONTROL-ASSERTION
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewSavedScorecard and immutable round-scorecard transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
  * COMPLIANCE: AGENTS.md; POPIA Section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic test evidence only; no candidate PII or live source writes.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution.
- * CHANGELOG: v1.2.0-FOUR-CRITERION-READBACK-TEST verifies all four canonical competencies and handles repeated ratings in the rendered immutable ledger.\n * CHANGELOG: v1.1.0-EXACT-IMMUTABLE-SCORECARD-READBACK verifies the exact sealed scorecard and approved rubric are fetched before evidence is rendered.
+ * CHANGELOG: v1.3.0-READONLY-CONTROL-ASSERTION distinguishes the viewer's hide control from prohibited scorecard mutation actions.\n * CHANGELOG: v1.2.0-FOUR-CRITERION-READBACK-TEST verifies all four canonical competencies and handles repeated ratings in the rendered immutable ledger.\n * CHANGELOG: v1.1.0-EXACT-IMMUTABLE-SCORECARD-READBACK verifies the exact sealed scorecard and approved rubric are fetched before evidence is rendered.
  * CHANGELOG: v1.0.0-IMMUTABLE-ROUND-SCORECARD-READBACK verifies an assigned reviewer can open the exact saved scorecard, view recorded ratings and observations, and cannot mutate the record.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Ensure saved interview evidence is viewable after submission without reopening scoring.
@@ -66,7 +66,7 @@ describe('saved interview scorecard viewer',()=>{
     expect(screen.getByText('5 / 5')).toBeInTheDocument();
     expect(screen.getByText('Saved interview scorecard')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button',{name:/save|submit|record/i})).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:/^(save|submit|record|edit)\b/i})).not.toBeInTheDocument();
     expect(hrService.getHiringInterviewPlans).toHaveBeenCalledWith(requisitionId,tenantId);
   });
   it('fails closed when the approved rubric fingerprint does not match',async()=>{
@@ -81,7 +81,7 @@ describe('saved interview scorecard viewer',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
- * VERSION: v1.2.0-FOUR-CRITERION-READBACK-TEST
+ * VERSION: v1.3.0-READONLY-CONTROL-ASSERTION
  * AUTHORITY BOUNDARY: Synthetic acceptance test; no live scorecard writes.
  * TENANT POSTURE: Exact tenant/candidate/reviewer/interview revision.
  * FAIL-CLOSED POSTURE: Mismatched sealed scorecard or rubric is not rendered.
