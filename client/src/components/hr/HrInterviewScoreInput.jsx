@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.11.0-SEMANTIC-FOREGROUND-REPAIR
- * CHANGELOG: v1.11.0-SEMANTIC-FOREGROUND-REPAIR gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
+ * VERSION: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS
+ * CHANGELOG: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * CHANGELOG: v1.8.0-SCORECARD-THEME-CONTRAST-ISOLATION opts the scorecard into the shared light operating-surface contract and explicitly neutralizes authenticated night-shell gold, uppercase, tracking and heading overrides across all assessment text; preserves semantic status colors and score selection.
  * CHANGELOG: v1.7.0-ENTERPRISE-ASSESSMENT-WORKSPACE restructures the assigned interview scorecard into a responsive competency workspace with anchored rating choices, evidence completion, accessible progress and explicit source/plan context; preserves frozen approved rubric and EOS submission contract.
@@ -283,7 +283,7 @@ export default function HrInterviewScoreInput({
             </div>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
               <span className="wilsy-progress-message" data-score-foreground style={{fontSize:12,fontWeight:700,color:evidencedCount===totalCriteria?'#f8df9b':'#e4edf7',WebkitTextFillColor:evidencedCount===totalCriteria?'#f8df9b':'#e4edf7'}}>{evidencedCount===totalCriteria?'Scorecard ready to record':'Keep going — each completed criterion moves you forward'}</span>
-              <span className="wilsy-progress-context" data-score-foreground style={{fontSize:11,color:'#c4d2e1',WebkitTextFillColor:'#c4d2e1'}}>Interview · {current.interview_id.slice(0,12)}…</span>
+              <span className="wilsy-progress-context" data-score-foreground title={'Candidate: '+(candidate.full_name||candidate.display_name||candidate.name||[candidate.first_name,candidate.last_name].filter(Boolean).join(' ')||'Candidate')+' · Interview ID: '+current.interview_id} aria-label={'Candidate '+(candidate.full_name||candidate.display_name||candidate.name||[candidate.first_name,candidate.last_name].filter(Boolean).join(' ')||'Candidate')+'; full interview ID '+current.interview_id} style={{fontSize:11,color:'#c4d2e1',WebkitTextFillColor:'#c4d2e1',cursor:'help',textDecoration:'underline',textDecorationStyle:'dotted',textUnderlineOffset:3}}>Interview · {current.interview_id.slice(0,12)}…</span>
             </div>
           </section>
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
@@ -314,7 +314,7 @@ export default function HrInterviewScoreInput({
                     <span style={{fontSize:11,color:'#52677d'}}>Approved weight · {criterion.weight_basis_points/100}%</span>
                   </div>
                 </div>
-                <span style={{flex:'0 0 auto',fontSize:11,fontWeight:800,color:evidenceReady?'#f2cf78':'#64748b',background:evidenceReady?'#173b63':'#eef2f6',padding:'6px 9px',borderRadius:20,transition:'background .2s,color .2s'}}>{evidenceReady?'✓ Evidenced':'Evidence required'}</span>
+                <span role="status" data-evidence-state={evidenceReady?'evidenced':'required'} style={{flex:'0 0 auto',fontSize:11,fontWeight:800,color:evidenceReady?'#17613b':'#475569',WebkitTextFillColor:evidenceReady?'#17613b':'#475569',background:evidenceReady?'#e7f4eb':'#eef2f6',border:evidenceReady?'1px solid #9bc9a9':'1px solid #cbd5e1',padding:'6px 9px',borderRadius:20,transition:'background .2s,color .2s,border-color .2s'}}>{evidenceReady?'✓ Evidenced':'Evidence required'}</span>
               </div>
               <div style={{padding:'13px 15px',display:'grid',gap:12}}>
                 <div style={{display:'grid',gap:5}}>
@@ -375,8 +375,8 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.11.0-SEMANTIC-FOREGROUND-REPAIR
- * CHANGELOG: v1.11.0-SEMANTIC-FOREGROUND-REPAIR gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
+ * VERSION: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS
+ * CHANGELOG: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
