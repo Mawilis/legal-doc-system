@@ -1,11 +1,11 @@
 # TITLE: WILSY Candidate Activation Production Security Boundary
-# VERSION: v1.0.4-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
+# VERSION: v1.0.5-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
 # AUTHORITY: WILSY EOS Core Governance; source design and evidence register only.
 # EPITOME: Record the KMS, IAM, queue, task-runtime, SES and independent issuer gates for candidate activation delivery.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/operations/candidate-activation-production-security-boundary.md
 # COLLABORATION / OWNERSHIP: WILSY EOS platform, HR candidate activation, AWS security and operations owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-24.
-# CHANGELOG: v1.0.3-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY removes Markdown trailing whitespace identified by exact-diff CI; v1.0.2-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY records the publisher process and optional task definition, conditional EOS API key injection, and the still-blocked protected contact resolver; v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY distinguishes EOS API encryption from publisher transport and documents external evidence boundaries.
+# CHANGELOG: v1.0.5-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY wires required notice authority into provisioning, encrypts the complete recipient/challenge/authority envelope, and adds worker pre-send authority revalidation; v1.0.3-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY removes Markdown trailing whitespace identified by exact-diff CI; v1.0.2-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY records the publisher process and optional task definition, conditional EOS API key injection, and the still-blocked protected contact resolver; v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY distinguishes EOS API encryption from publisher transport and documents external evidence boundaries.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM/KMS/SQS/SES least privilege.
 # SECURITY / PRIVACY POSTURE: No production resources deployed, email sent, candidate activated or personal data copied into queue payloads.
 # TENANT BOUNDARY: Candidate activation remains tenant-scoped and EOS-authorized; queue messages carry only tenant and opaque outbox identifiers.
@@ -43,7 +43,7 @@ Before creating production task definitions:
 2. Supply a separately governed key-administrator role ARN.
 3. Deploy this security-boundary stack only after cfn-lint, cfn-guard, template tests and change-set review pass.
 4. The publisher process entrypoint is now source-owned at `tools/eos/saas/hr/candidate_activation_publisher_runtime.py`. It verifies the exact STS role before opening MongoDB and performs one bounded publish pass. Its optional Fargate task definition is source-wired in the production foundation and remains inactive until the exact KMS key, publisher role, queue URL, image digest, secrets and network dependencies are supplied.
-5. The worker class still requires a protected contact/consent resolver. The existing applicant profile is KMS-protected, and interview-contact consent is a distinct purpose; do not treat it as activation consent or grant the worker unrelated profile-key access. Implement and independently test the correct activation contact source before creating a worker process entrypoint or task definition.
+5. The worker class requires an injected current contact-source verifier, but it does not receive or decrypt the applicant-profile KMS key. The recipient and challenge are delivered only inside the encrypted activation notice envelope. The worker independently re-reads purpose-specific authorization and sender policy in the same pre-send snapshot transaction; interview-contact consent is not reused.
 6. Deploy the security-boundary stack only after cfn-lint, cfn-guard, template tests, key-administrator verification and change-set review pass. Then update the foundation with the exact activation KMS key ARN, publisher role ARN and queue URL. CloudFormation registers definitions only; it does not launch tasks.
 7. Give the ECS execution role only the required image-pull, log and approved MongoDB secret-injection permissions; it receives no KMS data-plane permission. Verify each task's STS identity from inside the actual production task before any provider action.
 
@@ -56,9 +56,11 @@ The source now includes `tools/eos/saas/hr/candidate_activation_notice_authority
 
 The accompanying synthetic unit tests cover missing source, revoked/expired/mismatched authorization, and inactive/unverified/expired or domain-mismatched sender policy. They do not establish that a production authorization or sender policy exists.
 
-**Integration remains outstanding:** the provision API does not yet require and resolve these record IDs, the outbox still encrypts the challenge token rather than the complete recipient/notice envelope, and the worker is not yet wired to re-resolve these records immediately before SES. Until those changes and their exact-head tests are complete, the new resolver is a fail-closed source component only; no activation email is authorized.
+**Source integration now exists; exact-head certification remains pending.** The provisioning request requires authorization and sender-policy IDs plus versions, and the API resolves them against current tenant/candidate/principal/profile bindings before provisioning. It reads the protected profile under the existing API authority and passes the recipient with the resolved authority into the challenge issuance transaction. The outbox KMS-encrypts one envelope containing recipient, challenge, profile reference, authorization and sender-policy references/versions, legal-basis evidence reference, sender identity, configuration set and activation hostname.
 
-The worker must not receive applicant-profile KMS decrypt permission. The API must read the protected profile under its existing authorized boundary, bind the profile reference/digest and recipient into a purpose-scoped encrypted notice envelope, and persist that envelope with the outbox intent in the same Mongo transaction. The worker may decrypt only that envelope, then must re-read the current authorization and sender policy before any SES call. Any missing, revoked, expired, tenant/candidate/principal/profile/policy mismatch must terminate before SES is invoked.
+The worker decrypts only this envelope with the dedicated candidate-activation key; it has no applicant-profile key permission and does not read/decrypt the protected applicant profile. Immediately before SES, it re-resolves current authorization and sender policy and compares the injected current contact-source verification with the encrypted recipient and authority bindings. Missing, revoked, expired, tenant/candidate/principal/profile/policy mismatch or sender verification failure exits before the SES adapter is called. Interview-contact consent is not reused as activation authorization.
+
+The source does not create legal-basis or sender-policy records. Production sending remains denied until independently governed authorization and sender-policy records exist, SES identity/DKIM and production access are verified, and an explicitly authorized test recipient is approved.
 
 ## Queue and event route
 
@@ -84,11 +86,11 @@ A database trust record or a self-issued WILSY record is not independent accredi
 | Gate | State |
 |---|---|
 | Source KMS/role/dispatch queue template | Added; single canonical template; AWS CloudFormation ValidateTemplate passed |
-| Source boundary tests | Added; exact-head CI pending |
+| Source boundary tests | Added/updated; exact-head CI pending |
 | Production deployment | Not deployed |
 | Publisher process entrypoint | Added; not yet executed in ECS |
 | Publisher task definition | Conditionally wired in source; not registered in AWS |
-| Purpose-specific authorization/sender-policy resolver | Source added; synthetic tests added; API/outbox/worker integration and exact-head CI pending |\n| Encrypted recipient/notice envelope | Outstanding; outbox currently encrypts challenge only |\n| Worker pre-send authority revalidation | Outstanding; no SES call is authorized until wired and tested |\n| Worker process entrypoint/resolver | Outstanding; protected activation contact source not yet established |
+| Purpose-specific authorization/sender-policy resolver | Wired into API and worker pre-send path; synthetic tests added; exact-head CI pending |\n| Encrypted recipient/notice envelope | Source implemented; complete envelope KMS-encrypted in outbox; exact-head tests pending |\n| Worker pre-send authority revalidation | Source implemented; exact-head tests pending; no production SES call authorized |\n| Worker process entrypoint/resolver | Injected contact-source verifier remains an explicit runtime dependency; worker has no applicant-profile decrypt access |
 | Dedicated key administrator ARN | Not supplied/verified |
 | EventBridge-to-SQS synthetic receipt | Not proven |
 | SES public DNS verification | Pending domain purchase |
