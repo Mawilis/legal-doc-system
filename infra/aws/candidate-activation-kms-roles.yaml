@@ -29,6 +29,259 @@ Parameters:
     Type: String
     Description: Existing separately governed key-administrator IAM role ARN.
     AllowedPattern: '^arn:aws:iam::121014832643:role/[A-Za-z0-9+=,.@_/-]+$'
+  EosApiTaskRoleArn:
+    Type: String
+    Description: Exact production EOS API task role that creates and KMS-encrypts candidate activation outbox records.
+    AllowedPattern: '^arn:aws:iam::121014832643:role/wilsy-eos-production-task-role    Type: String
+    Default: wilsyos.co.za
+    AllowedValues:
+      - wilsyos.co.za
+    Description: WILSY OS SES identity; corporate wilsy.co.za is deliberately excluded.
+Resources:
+  CandidateActivationPublisherRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Publishes opaque, tenant-bound outbox identifiers to the private queue.
+        must:
+          - No SES send permission.
+          - No KMS encrypt or decrypt permission.
+          - No database or candidate-contact permission.
+    Properties:
+      RoleName: wilsy-candidate-activation-publisher-production
+      Description: Candidate activation publisher; opaque SQS transport only.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ProductionEcsTasksOnly
+            Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*
+  CandidateActivationWorkerRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Decrypts admitted activation outbox items and dispatches through the OS SES identity.
+        must:
+          - No KMS encrypt permission.
+          - No SQS send permission.
+          - SES sending is limited to the WILSY OS identity ARN.
+          - Does not grant candidate admission or activation authority.
+    Properties:
+      RoleName: wilsy-candidate-activation-ses-worker-production
+      Description: Candidate activation SES worker; SQS consume, KMS decrypt and scoped SES send only.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ProductionEcsTasksOnly
+            Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*
+  CandidateActivationDispatchDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Isolates poison or repeatedly failing outbound activation dispatch messages.
+        must:
+          - Server-side encryption is enabled.
+          - Retain failed messages for fourteen days for controlled investigation.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      QueueName: wilsy-candidate-activation-production-dispatch-dlq
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: Purpose
+          Value: CANDIDATE_ACTIVATION_DISPATCH_DLQ
+  CandidateActivationDispatchQueue:
+    Type: AWS::SQS::Queue
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Carries opaque outbox identifiers from the publisher to the private SES worker; separate from inbound SES event notifications.
+        must:
+          - Server-side encryption is enabled.
+          - Visibility timeout is five minutes.
+          - Failed messages redrive to the dedicated DLQ after five receives.
+          - Queue bodies contain no recipient PII or activation token.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      QueueName: wilsy-candidate-activation-production-dispatch
+      MessageRetentionPeriod: 1209600
+      VisibilityTimeout: 300
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt CandidateActivationDispatchDeadLetterQueue.Arn
+        maxReceiveCount: 5
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: Purpose
+          Value: CANDIDATE_ACTIVATION_DISPATCH
+  CandidateActivationKey:
+    Type: AWS::KMS::Key
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Encrypts one-use candidate activation challenges separately from HR20 evidence and MFA secrets.
+        must:
+          - Symmetric encryption only with automatic annual rotation.
+          - Publisher may Encrypt only with WILSY_CANDIDATE_ACTIVATION purpose context.
+          - Worker may Decrypt only with WILSY_CANDIDATE_ACTIVATION purpose context.
+          - Key administration belongs to the separately supplied administrator role.
+          - Retain the key if this stack is removed.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: WILSY production candidate activation challenge envelope encryption
+      Enabled: true
+      EnableKeyRotation: true
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      MultiRegion: false
+      PendingWindowInDays: 30
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: Purpose
+          Value: WILSY_CANDIDATE_ACTIVATION
+        - Key: ManagedBy
+          Value: CloudFormation
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: SeparateKeyAdministrator
+            Effect: Allow
+            Principal:
+              AWS: !Ref KeyAdministratorRoleArn
+            Action:
+              - kms:CancelKeyDeletion
+              - kms:DisableKey
+              - kms:EnableKey
+              - kms:GetKeyPolicy
+              - kms:GetKeyRotationStatus
+              - kms:ListResourceTags
+              - kms:PutKeyPolicy
+              - kms:ScheduleKeyDeletion
+              - kms:TagResource
+              - kms:UntagResource
+              - kms:UpdateKeyDescription
+            Resource: '*'
+          - Sid: EosApiOutboxEncryptOnly
+            Effect: Allow
+            Principal:
+              AWS: !Ref EosApiTaskRoleArn
+            Action:
+              - kms:Encrypt
+            Resource: '*'
+            Condition:
+              StringEquals:
+                kms:EncryptionContext:purpose: WILSY_CANDIDATE_ACTIVATION
+          - Sid: WorkerDecryptOnly
+            Effect: Allow
+            Principal:
+              AWS: !GetAtt CandidateActivationWorkerRole.Arn
+            Action:
+              - kms:Decrypt
+            Resource: '*'
+            Condition:
+              StringEquals:
+                kms:EncryptionContext:purpose: WILSY_CANDIDATE_ACTIVATION
+  CandidateActivationKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/wilsy/production/candidate-activation
+      TargetKeyId: !Ref CandidateActivationKey
+  CandidateActivationPublisherPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: CandidateActivationPublisherTransport
+      Roles:
+        - !Ref CandidateActivationPublisherRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: PublishOpaqueOutboxMessages
+            Effect: Allow
+            Action:
+              - sqs:SendMessage
+            Resource: !GetAtt CandidateActivationDispatchQueue.Arn
+  CandidateActivationWorkerPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: CandidateActivationSesWorkerTransport
+      Roles:
+        - !Ref CandidateActivationWorkerRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ConsumePrivateDeliveryQueue
+            Effect: Allow
+            Action:
+              - sqs:ReceiveMessage
+              - sqs:DeleteMessage
+              - sqs:GetQueueAttributes
+              - sqs:ChangeMessageVisibility
+            Resource: !GetAtt CandidateActivationDispatchQueue.Arn
+          - Sid: DecryptActivationChallenges
+            Effect: Allow
+            Action:
+              - kms:Decrypt
+            Resource: !GetAtt CandidateActivationKey.Arn
+            Condition:
+              StringEquals:
+                kms:EncryptionContext:purpose: WILSY_CANDIDATE_ACTIVATION
+          - Sid: SendOnlyFromWilsyOsIdentity
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+              - ses:SendRawEmail
+            Resource: !Sub arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${SesIdentityDomain}
+Outputs:
+  CandidateActivationDispatchQueueArn:
+    Description: Private outbound activation dispatch queue ARN; separate from the SES event queue.
+    Value: !GetAtt CandidateActivationDispatchQueue.Arn
+  CandidateActivationDispatchQueueUrl:
+    Description: Private outbound activation dispatch queue URL.
+    Value: !Ref CandidateActivationDispatchQueue
+  CandidateActivationDispatchDeadLetterQueueArn:
+    Description: Outbound activation dispatch dead-letter queue ARN.
+    Value: !GetAtt CandidateActivationDispatchDeadLetterQueue.Arn
+  CandidateActivationKeyArn:
+    Description: Dedicated candidate activation KMS key ARN.
+    Value: !GetAtt CandidateActivationKey.Arn
+  CandidateActivationKeyAlias:
+    Description: Dedicated candidate activation KMS alias.
+    Value: !Ref CandidateActivationKeyAlias
+  CandidateActivationPublisherRoleArn:
+    Description: Publisher ECS task role ARN.
+    Value: !GetAtt CandidateActivationPublisherRole.Arn
+  CandidateActivationWorkerRoleArn:
+    Description: SES worker ECS task role ARN.
+    Value: !GetAtt CandidateActivationWorkerRole.Arn
+
   SesIdentityDomain:
     Type: String
     Default: wilsyos.co.za
