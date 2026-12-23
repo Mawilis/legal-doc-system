@@ -298,7 +298,7 @@ export default function HrInterviewScoreInput({
                   </div>
                   <div className="wilsy-score-grid" role="radiogroup" aria-label={title+' rating'}
                     style={{display:'grid',gridTemplateColumns:'repeat(5,minmax(0,1fr))',gap:7}}>
-                    {[1,2,3,4,5].map(number=><label key={number} className={'wilsy-score-choice'+(score===number?' is-selected':'')} data-rating={number} style={score===number?{background:ratingTone(number).bg,borderColor:ratingTone(number).border,boxShadow:'0 0 0 2px '+ratingTone(number).glow+', inset 0 0 0 1px '+ratingTone(number).border,transform:'translateY(-2px)'}:{}>
+                    {[1,2,3,4,5].map(number=><label key={number} className={'wilsy-score-choice'+(score===number?' is-selected':'')} data-rating={number} style={score===number?{background:ratingTone(number).bg,borderColor:ratingTone(number).border,boxShadow:'0 0 0 2px '+ratingTone(number).glow+', inset 0 0 0 1px '+ratingTone(number).border,transform:'translateY(-2px)'}:{}}>
                       <input type="radio" aria-label={String(number)} name={'hr-score-'+code} value={number}
                         required checked={score===number}
                         onChange={()=>onChange(previous=>({...previous,scores:{...previous.scores,[code]:String(number)}}))}/>
