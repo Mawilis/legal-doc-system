@@ -162,7 +162,7 @@ Resources:
         why: Encrypts one-use candidate activation challenges separately from HR20 evidence and MFA secrets.
         must:
           - Symmetric encryption only with automatic annual rotation.
-          - Publisher may Encrypt only with WILSY_CANDIDATE_ACTIVATION purpose context.
+          - EOS API task may Encrypt only with WILSY_CANDIDATE_ACTIVATION purpose context.
           - Worker may Decrypt only with WILSY_CANDIDATE_ACTIVATION purpose context.
           - Key administration belongs to the separately supplied administrator role.
           - Retain the key if this stack is removed.
