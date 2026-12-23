@@ -173,9 +173,9 @@ export const describeInterviewSchedulingFailure = error => {
     return 'Interviewer availability could not be verified. Refresh the booking before trying again; no appointment has been changed.';
   }
   const conflictMessages = {
-    INTERVIEW_PANEL_RECOMMENDATIONS_REQUIRED: 'The interview cannot be completed yet. Every assigned panel member must submit an independent recommendation against their verified assessment. The interview remains in progress.',
-    INTERVIEW_PANEL_SCORECARD_PROOF_INVALID: 'Completion is blocked because an assigned panel assessment could not be verified against its immutable EOS record. Refresh the interview and resolve the missing or invalid panel evidence; no completion was recorded.',
-    INTERVIEW_PANEL_SCORECARD_MISMATCH: 'Completion is blocked because panel recommendation and assessment evidence do not match this interview revision. Refresh the interview and review the source records; no completion was recorded.',
+    INTERVIEW_PANEL_RECOMMENDATIONS_REQUIRED: 'The interview cannot be completed yet. Every assigned interviewer must submit an independent recommendation against their own verified assessment. For a single-interviewer interview, only that assigned interviewer must submit; for a panel, every assigned reviewer must submit. The interview remains in progress.',
+    INTERVIEW_PANEL_SCORECARD_PROOF_INVALID: 'Completion is blocked because an assigned interviewer assessment could not be verified against its immutable EOS record. Refresh the interview and resolve the missing or invalid assessment evidence; no completion was recorded.',
+    INTERVIEW_PANEL_SCORECARD_MISMATCH: 'Completion is blocked because an interviewer recommendation and assessment do not match this interview revision. Refresh the interview and review the source records; no completion was recorded.',
     INTERVIEW_SESSION_STALE_REVISION: 'This interview changed after it was displayed. The latest EOS record is being refreshed; review its current status before taking another action. No transition was recorded by this request.',
     INTERVIEW_CANDIDATE_SOURCE_NOT_CURRENT: 'The candidate stage or revision has changed. Refresh the candidate record before continuing; no interview transition was recorded.',
     INTERVIEW_APPROVED_REQUISITION_REQUIRED: 'The linked requisition is no longer in an approved state. Resolve the requisition source before continuing; no interview transition was recorded.',
