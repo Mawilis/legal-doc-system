@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
  * VERSION: v1.6.0-HR21-SCORECARD-FIRST-REVIEW
+ * CHANGELOG: v1.6.0-HR21-SCORECARD-FIRST-REVIEW launches the existing approved-plan scorecard directly from reviewer next action and enforces readable navy controls against inherited gold styling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -518,7 +519,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT
+ * VERSION: v1.6.0-HR21-SCORECARD-FIRST-REVIEW
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
