@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Panel-Wide Recommendation Workflow
- * VERSION: v1.0.1-ASYNC-SERVICE-FAIL-CLOSED
- * CHANGELOG: v1.0.1-ASYNC-SERVICE-FAIL-CLOSED wraps optional mocked/unavailable transport calls so absent service promises render an unavailable state rather than causing an unhandled React exception.
+ * VERSION: v1.0.2-DYNAMIC-RECOMMENDATION-ACTION
+ * CHANGELOG: v1.0.2-DYNAMIC-RECOMMENDATION-ACTION aligns the primary action and own-row status with the selected independent recommendation; retains fail-closed transport handling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Display every assigned reviewer and exact-revision scorecard /
  *          recommendation state; allow only the authenticated reviewer to act.
@@ -23,7 +23,7 @@ const button={minHeight:36,padding:'7px 11px',border:'1px solid #a9bdd3',
   cursor:'pointer'};
 const field={minHeight:36,padding:'7px 9px',border:'1px solid #9fb4ca',
   borderRadius:7,background:'#fff',color:'#173451',fontSize:12};
-const validHash=value=>typeof value==='string'&&/^[a-f0-9]{128}$/.test(value);
+const validHash=value=>typeof value==='string'&&/^[a-f0-9]{128}$/.test(value);\nconst recommendationAction={\n  ADVANCE:'Advance candidate',\n  HOLD:'Request further interview',\n  DECLINE:'Do not advance',\n};
 
 /**
  * @description Source-backed panel roster and per-reviewer evidence workflow.
@@ -203,7 +203,7 @@ export default function HrInterviewPanelRecommendations({
           <span style={{fontSize:12,fontWeight:750,color:rowTone}}>
             {recommendationMatches?'Recommendation verified'
               :recommendation?'Recommendation does not match current scorecard'
-              :'Recommendation outstanding'}
+              :own&&scorecard&&canRecommend?'Your recommendation ready to submit'\n              :'Recommendation outstanding'}
           </span>
         </div>
         <div style={{fontSize:12,color:'#425b73'}}>
@@ -229,7 +229,7 @@ export default function HrInterviewPanelRecommendations({
               </label>
               <button type="button" style={button} disabled={!canRecommend||busy}
                 onClick={()=>void submit()}>
-                {busy?'Submitting…':'Submit my recommendation'}
+                {busy?'Submitting…':recommendationAction[choice]||'Submit recommendation'}
               </button>
             </div>}
           </div>}
