@@ -291,13 +291,9 @@ export default function HrInterviewScoreInput({
            background:'#fff7ed',color:'#9a3412',fontSize:12,lineHeight:1.5}}>
          This interview is already marked Completed. You are recording the missing assessment against its original revision. EOS preserves the completion record and audits this late evidence separately.
        </p>}
-       {current?.status==='COMPLETED'&&<p role="status" data-testid="completed-interview-assessment-reconciliation"
-          style={{margin:0,padding:11,border:'1px solid #fdba74',borderRadius:8,
-            background:'#fff7ed',color:'#9a3412',fontSize:12,lineHeight:1.5}}>
-          This interview is already marked Completed. You are recording the missing assessment against its original revision. EOS preserves the completion record and audits this late evidence separately.
-        </p>}
+       
         {sessions.length===0&&<p role="status" style={{margin:0,padding:12,border:'1px solid #e6cf9d',borderRadius:8,background:'#fffaf0',color:'#815313',fontSize:12,fontWeight:650}}>
-          No active interview assigned to your current principal. Confirm participation and start the interview before recording a scorecard.
+          No current interview assigned to your current principal. Confirm participation and start the interview before recording a scorecard.
         </p>}
         {current&&compatiblePlans.length===0&&<p role="status" style={{margin:0,padding:12,border:'1px solid #e6cf9d',borderRadius:8,background:'#fffaf0',color:'#815313',fontSize:12,fontWeight:650}}>
           No approved assessment plan matches this interview. An authorized HR Manager must prepare a job-related plan, and an independent HR Director must approve it.
