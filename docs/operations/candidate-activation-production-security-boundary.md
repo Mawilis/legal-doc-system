@@ -1,11 +1,11 @@
 # TITLE: WILSY Candidate Activation Production Security Boundary
-# VERSION: v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
+# VERSION: v1.0.2-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
 # AUTHORITY: WILSY EOS Core Governance; source design and evidence register only.
 # EPITOME: Record the KMS, IAM, queue, task-runtime, SES and independent issuer gates for candidate activation delivery.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/operations/candidate-activation-production-security-boundary.md
 # COLLABORATION / OWNERSHIP: WILSY EOS platform, HR candidate activation, AWS security and operations owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-24.
-# CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY distinguishes EOS API encryption from publisher transport, records the production task-entrypoint gate, and documents exact external evidence boundaries.
+# CHANGELOG: v1.0.2-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY records the publisher process and optional task definition, conditional EOS API key injection, and the still-blocked protected contact resolver; v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY distinguishes EOS API encryption from publisher transport and documents external evidence boundaries.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM/KMS/SQS/SES least privilege.
 # SECURITY / PRIVACY POSTURE: No production resources deployed, email sent, candidate activated or personal data copied into queue payloads.
 # TENANT BOUNDARY: Candidate activation remains tenant-scoped and EOS-authorized; queue messages carry only tenant and opaque outbox identifiers.
@@ -24,26 +24,28 @@
 
 - A dedicated symmetric KMS key with automatic rotation, a retained deletion posture, and alias `alias/wilsy/production/candidate-activation`.
 - A separately supplied key-administrator role. The administrator is not either workload.
-- A dedicated outbound dispatch queue and DLQ, separate from the inbound SES event queue, with SSE-SQS, a five-minute visibility timeout, fourteen-day retention and redrive after five receives.\n- A publisher ECS task role with SQS `SendMessage` to that dispatch queue and no KMS permission.
+- A dedicated outbound dispatch queue and DLQ, separate from the inbound SES event queue, with SSE-SQS, a five-minute visibility timeout, fourteen-day retention and redrive after five receives.
+- A publisher ECS task role with SQS `SendMessage` to that dispatch queue and no KMS permission.
 - A worker ECS task role with SQS consume/acknowledgement, KMS `Decrypt` only, and SES send permission scoped to the `wilsyos.co.za` identity.
 - Purpose restriction on KMS operations through encryption context `purpose=WILSY_CANDIDATE_ACTIVATION`.
 - ECS task service trust constrained to the approved AWS account and ECS service ARN namespace.
-- No ECS service, task definition, task launch, email send, or candidate activation.
+- The separate `infra/aws/eos-production-ecs-foundation.yaml` can conditionally register an API task definition with the activation KMS key ARN and a one-shot publisher task definition. Neither is launched by CloudFormation.
 
 The outbox implementation supplies additional per-record context (tenant, candidate, principal and challenge digest). The EOS API task role performs KMS Encrypt because the EOS API creates and persists the encrypted outbox record. The publisher role is deliberately SQS SendMessage only; it transports the tenant ID and opaque outbox ID, never challenge material. The worker role performs KMS Decrypt. The KMS/IAM policy enforces the stable purpose key without hard-coding tenant record values into IAM. Application code remains responsible for exact record-level context matching and tenant authorization.
 
 ## Runtime integration contract
 
-The existing source foundation `infra/aws/eos-production-ecs-foundation.yaml` defines the production cluster and separate general EOS API task/execution roles, but the live account inventory currently shows only the MWT12 non-production cluster/service and non-production task roles. Do not attach candidate-activation permissions to the non-production task role.
+The existing source foundation defines the production cluster, EOS API task/execution roles and API task definition. The live account inventory still shows only the MWT12 non-production cluster/service and non-production task roles; no production cluster or task runtime is deployed. Do not attach candidate-activation permissions to the non-production task role.
 
 Before creating production task definitions:
 
 1. Confirm the production cluster, VPC/subnets, security groups, durable database connectivity and secrets.
 2. Supply a separately governed key-administrator role ARN.
 3. Deploy this security-boundary stack only after cfn-lint, cfn-guard, template tests and change-set review pass.
-4. Implement and test explicit publisher and worker process entrypoints first. The current repository exposes Python worker/publisher classes but no verified production container command/entrypoint contract. Do not invent a `python -m` command or register task definitions until that is source-owned and tested.\n5. Create separate publisher and worker task definitions referencing the exact role ARNs output by this stack.
-6. Give the ECS execution role only the required image-pull, log and explicitly approved secret-injection permissions; it receives no KMS data-plane permission.
-7. Verify each task's STS identity from inside the actual production task before any provider action.
+4. The publisher process entrypoint is now source-owned at `tools/eos/saas/hr/candidate_activation_publisher_runtime.py`. It verifies the exact STS role before opening MongoDB and performs one bounded publish pass. Its optional Fargate task definition is source-wired in the production foundation and remains inactive until the exact KMS key, publisher role, queue URL, image digest, secrets and network dependencies are supplied.
+5. The worker class still requires a protected contact/consent resolver. The existing applicant profile is KMS-protected, and interview-contact consent is a distinct purpose; do not treat it as activation consent or grant the worker unrelated profile-key access. Implement and independently test the correct activation contact source before creating a worker process entrypoint or task definition.
+6. Deploy the security-boundary stack only after cfn-lint, cfn-guard, template tests, key-administrator verification and change-set review pass. Then update the foundation with the exact activation KMS key ARN, publisher role ARN and queue URL. CloudFormation registers definitions only; it does not launch tasks.
+7. Give the ECS execution role only the required image-pull, log and approved MongoDB secret-injection permissions; it receives no KMS data-plane permission. Verify each task's STS identity from inside the actual production task before any provider action.
 
 ## Queue and event route
 
@@ -68,10 +70,10 @@ A database trust record or a self-issued WILSY record is not independent accredi
 
 | Gate | State |
 |---|---|
-| Source KMS/role/dispatch queue template | Added; duplicate block removed; CloudFormation syntax validation pending rerun |
-| Source boundary tests | Added; CI pending |
+| Source KMS/role/dispatch queue template | Added; single canonical template; AWS CloudFormation ValidateTemplate passed |
+| Source boundary tests | Added; exact-head CI pending |
 | Production deployment | Not deployed |
-| Production ECS task runtime | Not present; worker/publisher process entrypoints still need source implementation |
+| Publisher process entrypoint | Added; not yet executed in ECS |\n| Publisher task definition | Conditionally wired in source; not registered in AWS |\n| Worker process entrypoint/resolver | Outstanding; protected activation contact source not yet established |
 | Dedicated key administrator ARN | Not supplied/verified |
 | EventBridge-to-SQS synthetic receipt | Not proven |
 | SES public DNS verification | Pending domain purchase |
@@ -82,7 +84,7 @@ This document is a source design and evidence register, not proof of deployed re
 
 
 <!-- ARTIFACT: docs/operations/candidate-activation-production-security-boundary.md
-VERSION: v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
+VERSION: v1.0.2-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
 AUTHORITY BOUNDARY: Source design and evidence register only; no deployment authority.
 TENANT POSTURE: Tenant authorization remains EOS-owned; no candidate or employee state is changed.
 FAIL-CLOSED POSTURE: Production deployment and delivery remain blocked pending independent evidence.
