@@ -1,11 +1,11 @@
 """TITLE: Candidate activation private SES worker boundary tests.
-VERSION: v1.0.0-CANDIDATE-ACTIVATION-SES-WORKER-TEST
+VERSION: v1.0.1-CANDIDATE-ACTIVATION-SES-WORKER-TEST
 AUTHORITY: Synthetic transport clients only.
-EPITOME: Verify private worker refuses missing protected source and role configuration.
+EPITOME: Verify worker revalidates notice authority and live SES gates without applicant-profile decryption.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_ses_worker.py
 COLLABORATION / OWNERSHIP: Candidate activation SES worker and AWS IAM owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: Adds fail-closed worker construction tests; no production AWS evidence.
+CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-SES-WORKER-TEST removes the applicant-profile resolver dependency and tests live SES identity and production access gates.
 COMPLIANCE: Synthetic data only.
 SECURITY / PRIVACY POSTURE: No PII, tokens or credentials.
 TENANT BOUNDARY: Exact WILSY tenant enforced at runtime.
