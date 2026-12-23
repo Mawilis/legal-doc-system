@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.31.0-EMPTY-HIRING-HEADING-LEGIBILITY
+ * VERSION: v1.32.0-INTERVIEW-NEXT-ACTION-CONTRACT
+ * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-CONTRACT aligns the regression assertion with the deliberate existing-interview handoff label; preserves the stage gate, scorecard authority and evidence assertions.
  * CHANGELOG: v1.31.0-EMPTY-HIRING-HEADING-LEGIBILITY guards verified Hiring empty-state heading color and WebKit text fill on white against inherited gold; applies to both candidates and interviews.
  * HISTORICAL CHANGELOG: v1.30.0-FOCUSED-HIRING-REGION-TRUTH verifies focused candidate execution has its own accessible name, while regular Hiring keeps the original labelled queue and unchanged color-contrast thresholds.
  * AUTHORITY: WILSY OS Core Governance
@@ -8,7 +9,7 @@
  *          governance-safe candidate workflow copy on white workspace surfaces.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrHiringContrast.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.module.css, HrDashboard.jsx, WCAG 2.2.
- * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CERTIFICATION / UPDATE DATE: 2026-12-23
  * HISTORICAL CHANGELOG: v1.26.0-HR20-COMPACT-HIRING-CERT preserved previous compact Hiring test expectations.
  * CHANGELOG: v1.30.0-FOCUSED-HIRING-REGION-TRUTH protects the current verified focused candidate variable in scorecard command assertions; no permissive source or IAM change.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-FOCUSED-INTERVIEW-SOURCE-TRUTH certifies the source-resolved candidate in focused scheduling owns the governed interview scorecard action; no outdated candidate-row binding.
@@ -603,7 +604,7 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("source?.source !== 'EOS_HEADCOUNT_REQUISITIONS'");
   });
   it('shows source-backed interview rubrics only at INTERVIEW and keeps evidence verified',()=>{
-    expect(dashboard).toContain("INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Schedule interview'}");
+    expect(dashboard).toContain("INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Open interview'}");
     expect(dashboard).toContain("onRecordScorecard={()=>beginHiringCommand('candidateScorecard',candidate)}");
     expect(dashboard).toContain('data-testid="focused-interview-scheduler"');
     expect(dashboard).toContain("row.stage==='INTERVIEW'");
@@ -668,7 +669,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.30.0-FOCUSED-HIRING-REGION-TRUTH
+ * VERSION: v1.32.0-INTERVIEW-NEXT-ACTION-CONTRACT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
