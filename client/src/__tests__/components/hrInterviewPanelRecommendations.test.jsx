@@ -56,8 +56,17 @@ describe('EOS panel-wide recommendations',()=>{
     expect(await within(panel).findByText('Alex Reviewer · You')).toBeInTheDocument();
     expect(within(panel).getByText('Bea Reviewer')).toBeInTheDocument();
     expect(within(panel).getAllByText(/Verified scorecard: Yes/)).toHaveLength(2);
-    expect(within(panel).getAllByText('Recommendation outstanding')).toHaveLength(2);
-    expect(within(panel).getByRole('button',{name:'Submit my recommendation'})).toBeEnabled();
+    expect(within(panel).getByText('Your recommendation ready to submit')).toBeInTheDocument();
+    expect(within(panel).getByText('Recommendation outstanding')).toBeInTheDocument();
+    const action=within(panel).getByRole('button',{name:'Advance candidate'});
+    expect(action).toBeEnabled();
+    const recommendation=within(panel).getByRole('combobox',{name:'Your independent recommendation'});
+    fireEvent.change(recommendation,{target:{value:'HOLD'}});
+    expect(within(panel).getByRole('button',{name:'Request further interview'})).toBeEnabled();
+    expect(within(panel).getByText('Your recommendation ready to submit')).toBeInTheDocument();
+    fireEvent.change(recommendation,{target:{value:'DECLINE'}});
+    expect(within(panel).getByRole('button',{name:'Do not advance'})).toBeEnabled();
+    fireEvent.change(recommendation,{target:{value:'ADVANCE'}});
   });
   it('submits only the signed-in reviewer and verifies exact immutable readback',async()=>{
     service.recordHiringInterviewRecommendation.mockResolvedValue({fingerprint:'c'.repeat(128)});
