@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interviewer and Panel Recommendation Workflow
- * VERSION: v1.1.0-SINGLE-INTERVIEWER-LIFECYCLE
- * CHANGELOG: v1.1.0-SINGLE-INTERVIEWER-LIFECYCLE distinguishes one assigned interviewer from a true panel, uses singular workflow language, and reports completed records missing exact-revision evidence as non-actionable EOS reconciliation exceptions; retains own-identity and immutable readback gates.
+ * VERSION: v1.2.0-COMPLETED-EVIDENCE-RECONCILIATION
+ * CHANGELOG: v1.2.0-COMPLETED-EVIDENCE-RECONCILIATION restores the assigned reviewer's exact-revision recommendation action for legacy completed sessions with missing scorecard evidence; EOS remains the immutable audit/readback authority.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Display each assigned interviewer and exact-revision scorecard /
  *          recommendation state; allow only the authenticated reviewer to act.
@@ -119,7 +119,8 @@ export default function HrInterviewPanelRecommendations({
   const ownRecommendation=recommendations.find(row=>
     row?.reviewer_principal_id===principalId
     &&row?.interview_revision===revision);
-  const canRecommend=readState==='VERIFIED'&&interview?.status==='IN_PROGRESS'
+  const canRecommend=readState==='VERIFIED'
+    &&['IN_PROGRESS','COMPLETED'].includes(interview?.status)
     &&panel.includes(principalId)&&Boolean(ownScorecard)&&!ownRecommendation;
 
   const submit=async()=>{
@@ -178,9 +179,8 @@ export default function HrInterviewPanelRecommendations({
   const complete=readState==='VERIFIED'&&rows.every(row=>row.scorecard&&row.recommendation
     &&row.recommendation.scorecard_id===row.scorecard.scorecard_id
     &&row.recommendation.scorecard_fingerprint===row.scorecard.fingerprint);
-  // A legacy or externally repaired COMPLETED record can predate the current
-  // source gate. Never present it as an actionable recommendation workflow:
-  // EOS only accepts scorecard/recommendation writes while IN_PROGRESS.
+  // Completed legacy records may enter a narrowly scoped evidence-reconciliation
+  // path. EOS records each late write against this exact immutable revision.
   const completedEvidenceException=readState==='VERIFIED'
     &&interview.status==='COMPLETED'&&!complete;
   const workflowLabel=singleReviewer
@@ -188,9 +188,10 @@ export default function HrInterviewPanelRecommendations({
   const heading=singleReviewer
     ?'Interviewer assessment and recommendation'
     :'Panel assessments and recommendations';
-  const outstandingLabel=singleReviewer
-    ?'Your assessment and recommendation outstanding'
-    :'Panel action outstanding';
+  const outstandingLabel=interview.status==='COMPLETED'
+    ?'Completed · evidence reconciliation required'
+    :singleReviewer?'Your assessment and recommendation outstanding'
+      :'Panel action outstanding';
   const tone=readState==='VERIFIED'&&complete
     ?{background:'#effaf2',border:'#15803d',color:'#14532d'}
     :{background:'#fffbeb',border:'#a16207',color:'#713f12'};
@@ -246,7 +247,7 @@ export default function HrInterviewPanelRecommendations({
         {recommendationMatches&&<div data-testid={'panel-recommendation-value-'+index} style={{fontSize:12,color:recommendation.recommendation==='ADVANCE'?'#047857':recommendation.recommendation==='HOLD'?'#9a3412':'#991b1b',fontWeight:700}}>
           Independent recommendation: {recommendation.recommendation}
         </div>}
-        {own&&!recommendationMatches&&interview.status==='IN_PROGRESS'&&
+        {own&&!recommendationMatches&&['IN_PROGRESS','COMPLETED'].includes(interview.status)&&
           <div style={{display:'grid',gap:7,marginTop:3}}>
             {!scorecard&&<p style={{fontSize:12,color:'#92400e',margin:0}}>
               Complete and save your own approved assessment before submitting a recommendation.
@@ -269,12 +270,11 @@ export default function HrInterviewPanelRecommendations({
           </div>}
       </div>;
     })}
-    {completedEvidenceException&&<div role="alert" data-testid="completed-interview-evidence-exception"
-      style={{padding:'9px 10px',border:'1px solid #fca5a5',borderRadius:7,
-        background:'#fef2f2',color:'#991b1b',fontSize:12}}>
-      This interview is marked Completed, but its exact-revision {singleReviewer?'assessment and recommendation are':'reviewer assessments and recommendations are'} not verified here.
-      EOS does not accept new scorecards or recommendations against a completed revision. No retrospective evidence has been created.
-      This record requires an authorized, audited EOS reconciliation before the hiring process can rely on it.
+    {completedEvidenceException&&<div role="status" data-testid="completed-interview-evidence-exception"
+      style={{padding:'9px 10px',border:'1px solid #fdba74',borderRadius:7,
+        background:'#fff7ed',color:'#9a3412',fontSize:12}}>
+      This interview is marked Completed, but its exact-revision {singleReviewer?'assessment and recommendation are':'reviewer assessments and recommendations are'} not yet verified.
+      The assigned reviewer can complete only their missing evidence for this original revision. EOS records the late assessment and recommendation as immutable, auditable evidence; the completed interview record is not rewritten.
     </div>}
     {readState==='PENDING'&&<p role="status" style={{fontSize:12}}>Loading assigned {singleReviewer?'interviewer':'panel members'} and their EOS evidence.</p>}
     {readState==='DENIED'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>EOS denied access to assigned interviewer recommendation records. No recommendation status is inferred.</p>}
