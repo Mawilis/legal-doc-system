@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.58.0-PANEL-WIDE-RECOMMENDATION-WORKFLOW
- * CHANGELOG: v1.58.0-PANEL-WIDE-RECOMMENDATION-WORKFLOW mounts the EOS-backed assigned-panel roster on each active interview card, correlates exact-revision verified scorecards and immutable recommendations, and permits only the signed-in reviewer to submit their own recommendation.
+ * VERSION: v1.59.0-SINGLE-INTERVIEWER-LIFECYCLE
+ * CHANGELOG: v1.59.0-SINGLE-INTERVIEWER-LIFECYCLE renders singular attendance and recommendation language for one assigned interviewer, while retaining panel-wide collection only for multiple assigned reviewers and preserving EOS identity/revision gates.\n * HISTORICAL CHANGELOG: v1.58.0-PANEL-WIDE-RECOMMENDATION-WORKFLOW mounts the EOS-backed assigned-panel roster on each active interview card, correlates exact-revision verified scorecards and immutable recommendations, and permits only the signed-in reviewer to submit their own recommendation.
  * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
  * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
@@ -1423,7 +1423,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER
+ * VERSION: v1.59.0-SINGLE-INTERVIEWER-LIFECYCLE
  * CHANGELOG: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER mounts the exact immutable scorecard viewer beneath the saved receipt.
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
