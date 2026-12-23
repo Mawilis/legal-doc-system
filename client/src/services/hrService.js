@@ -792,7 +792,9 @@ export const getHiringInterviewRoundScorecard = async (candidateId,scorecardId,t
     ||row.scorecard_id!==scorecardId||!/^IRS-[A-F0-9]{32}$/.test(row.scorecard_id)
     ||!/^IAP-[A-F0-9]{32}$/.test(row.plan_id||'')
     ||!/^[a-f0-9]{128}$/.test(row.fingerprint||'')
-    ||!Number.isSafeInteger(row.interview_revision)) {
+    ||!Number.isSafeInteger(row.interview_revision)
+    ||(row.interview_status_at_recording!==undefined
+      &&!['IN_PROGRESS','COMPLETED'].includes(row.interview_status_at_recording))) {
     throw createHrTransportError('HR_INTERVIEW_ROUND_READBACK_INVALID',502);
   }
   return row;
