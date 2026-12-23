@@ -205,7 +205,7 @@ def provision_principal(candidate_id:str,body:ProvisionRequest,
             credential_collection=db["principal_credentials"],
             membership_collection=db["tenant_memberships"],
             challenge_collection=db[CHALLENGE_COLLECTION],
-            activation_outbox=outbox,session=tx)
+            activation_outbox=outbox,notice_authority=notice_authority,\n            recipient_email=email,session=tx)
         return {"candidate_id":candidate_id,"principal_id":principal_id,
             "principal_status":receipt.principal_status,"membership_status":receipt.membership_status,
             "activation_outbox_id":challenge.delivery_outbox_id,
