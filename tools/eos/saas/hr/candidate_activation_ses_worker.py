@@ -138,6 +138,7 @@ class CandidateActivationSesDispatchWorker:
                     if (not isinstance(source,VerifiedCandidateActivationNoticeSource)
                         or source.recipient_email!=claim["recipient_email"]
                         or source.activation_token!=claim["challenge_token"]
+                        or source.notice_authorization_reference!=claim["authorization_id"]
                         or source.sender_email!=authority.sender_email
                         or source.sender_policy_reference!=authority.sender_policy_id
                         or source.configuration_set!=authority.configuration_set
