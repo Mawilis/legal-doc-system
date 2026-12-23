@@ -2,7 +2,7 @@
  * TITLE: WILSY OS Interview Calendar Provider Status
  * VERSION: v1.3.0-CALENDAR-STATUS-SEMANTIC-FOREGROUND
  * CHANGELOG: v1.3.0-CALENDAR-STATUS-SEMANTIC-FOREGROUND labels pending, unavailable, denied and neutral calendar copy with the shared semantic status families so the parent scheduler's legacy !important text rules cannot erase the status colours.
- * CHANGELOG: v1.2.0-HR21-EXPLICIT-GOOGLE-EVENT-QUEUE discovers the signed-in principal's active Google consent, exposes one explicit idempotent event queue action only for the assigned interviewer and exact SCHEDULED revision, and displays queued receipt separately from provider verification.
+ * CHANGELOG: v1.1.2-QUEUED-RECEIPT-PERSISTENCE keeps the successful EOS queue receipt visible after the exact job readback suppresses duplicate queue controls.\n * CHANGELOG: v1.2.0-HR21-EXPLICIT-GOOGLE-EVENT-QUEUE discovers the signed-in principal's active Google consent, exposes one explicit idempotent event queue action only for the assigned interviewer and exact SCHEDULED revision, and displays queued receipt separately from provider verification.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
@@ -174,8 +174,8 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
         {queueEligible && connections.items.length>0 && <button type="button" onClick={queue} disabled={!selected||queueState.status==='PENDING'} style={{justifySelf:'start',background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',border:0,borderRadius:7,padding:'8px 12px',minHeight:38,fontSize:12,fontWeight:750}}>
           {queueState.status==='PENDING'?'Queueing…':'Create Google Calendar event'}
         </button>}
-        {queueState.message && <p role={queueState.status==='ERROR'?'alert':'status'} style={{margin:0,fontSize:12,lineHeight:1.45,color:queueState.status==='ERROR'?'#991b1b':'#14532d'}}>{queueState.message}</p>}
       </div>}
+    {state.status==='VERIFIED' && queueState.message && <p role={queueState.status==='ERROR'?'alert':'status'} style={{margin:0,fontSize:12,lineHeight:1.45,color:queueState.status==='ERROR'?'#991b1b':'#14532d'}}>{queueState.message}</p>}
     {state.status==='VERIFIED' && state.hasMore &&
       <p style={{fontSize:12,color:'#475569'}}>More historical calendar jobs exist; this view shows the latest 20.</p>}
     <small data-wilsy-status-family="neutral" style={{fontSize:12,color:'#51647d'}}>
@@ -184,7 +184,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
   </section>;
 }
 /* ARTIFACT: client/src/components/hr/HrInterviewCalendarStatus.jsx
- * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
+ * VERSION: v1.1.2-QUEUED-RECEIPT-PERSISTENCE
  * AUTHORITY BOUNDARY: EOS independently verifies every calendar read.
  * TENANT POSTURE: Exact current scope and interview identity.
  * FAIL-CLOSED POSTURE: No provider event becomes invitation or RSVP proof.
