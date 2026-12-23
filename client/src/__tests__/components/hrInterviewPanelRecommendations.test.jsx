@@ -111,7 +111,7 @@ describe('EOS panel-wide recommendations',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
- * VERSION: v1.2.0-STATUS-CONTRAST-AND-ACTION-READABILITY
+ * VERSION: v1.3.0-STATE-RESILIENT-CONTRAST
  * AUTHORITY BOUNDARY: Synthetic reviewer test identities; no delegated actions.
  * TENANT POSTURE: Exact synthetic tenant and interview revision.
  * FAIL-CLOSED POSTURE: Missing own scorecard or mismatched readback cannot submit.
