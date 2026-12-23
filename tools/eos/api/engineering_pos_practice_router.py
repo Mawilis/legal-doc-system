@@ -255,9 +255,10 @@ def stop_pos_practice_company(
     return {"status": "STOPPING", "production_certified": False}
 
 
-# ARTIFACT: engineering_pos_practice_router.py
+# ARTIFACT: tools/eos/api/engineering_pos_practice_router.py
 # VERSION: v1.0.0-DISPOSABLE-POS-PRACTICE
-# AUTHORITY BOUNDARY: Local Founder launch only; synthetic POS operator session.
-# TENANT POSTURE: Disposable UUID-scoped POS fixture; no real tenant writes.
-# FINANCIAL AUTHORITY: No payment execution or settlement.
+# AUTHORITY BOUNDARY: Local Founder-IAM-gated practice lifecycle only; synthetic POS actor sessions.
+# TENANT POSTURE: Disposable UUID-scoped POS practice company; authenticated live-tenant data is excluded.
+# FAIL-CLOSED POSTURE: Loopback-only process, exact source revision, bounded startup and verified actor session are required before READY.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no payment execution, refund execution or settlement.
 # END OF WILSY OS SOVEREIGN ARTIFACT
