@@ -3848,7 +3848,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
    * @returns {void}
    * @collaboration HR mutations need real fields, not an empty placeholder commit.
    */
-  const beginHiringCommand = (kind, item = null) => {
+  const beginHiringCommand = (kind, item = null, interviewContext = null) => {
     if (!tenantScopeKey || !tenantId || hiringCommandInFlightRef.current) return;
     if (kind === 'candidateCreate' && currentCapacity !== 'tenant_hr_manager') {
       pushFeedback({
@@ -3891,7 +3891,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       candidateCreate: { requisition_id: '', source: '', legal_given_name: '', legal_family_name: '', contact_email: '', contact_phone_country: 'ZA', contact_phone: '' },
       candidateScorecard: {
         expected_candidate_revision: item?.revision || 0,
-        interview_id: '', expected_interview_revision: 0, plan_id:'',
+        interview_id: interviewContext?.interview_id || '',
+        expected_interview_revision: interviewContext?.revision || 0,
+        plan_id: interviewContext?.booking?.assessment_plan_id || '',
         scores: {role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
         observations: {role_competence:'',problem_solving:'',communication:'',professional_conduct:''},
         evidence_reference: '', evidence_fingerprint: '',
@@ -7031,7 +7033,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       key={'decision:' + tenantScopeKey + ':' + item.candidate_id}
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item} capacity={currentCapacity}
-                       onOpenScorecard={()=>beginHiringCommand('candidateScorecard',item)}
+                       onOpenScorecard={(interview)=>beginHiringCommand('candidateScorecard',item,interview)}
                     />
                   )}
                 </article>;

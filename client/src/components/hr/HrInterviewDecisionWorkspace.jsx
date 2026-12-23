@@ -447,7 +447,7 @@ export default function HrInterviewDecisionWorkspace({
               </div>
               {!scored.length&&<button type="button" data-review-open-scorecard="true" style={{...action,
                 background:'#173c70',color:'#fff',borderColor:'#173c70',minHeight:44,padding:'10px 16px'}}
-                onClick={()=>onOpenScorecard?.()}>Complete interview scorecard</button>}
+                onClick={()=>onOpenScorecard?.(selected)}>Complete interview scorecard</button>}
             </div>
             {scored.length===0&&<p role="status" style={{margin:0,fontSize:12,color:'#435b76'}}>
               No scorecard has been recorded for this interview round. Open the scorecard to rate the approved competencies and record observed evidence. You do not need to upload a document.

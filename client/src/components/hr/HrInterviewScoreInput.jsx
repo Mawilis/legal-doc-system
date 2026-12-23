@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.4.0-HR21-PLAN-DRIVEN-OBSERVATIONS
+ * VERSION: v1.5.0-HR21-SCORECARD-CONTRAST
+ * CHANGELOG: v1.5.0-HR21-SCORECARD-CONTRAST enforces WCAG-oriented high-contrast text and controls on the native competency scorecard surface.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Operative five-point competency scoring tied to an authorized current interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewScoreInput.jsx
@@ -89,10 +90,27 @@ export default function HrInterviewScoreInput({
     }));
   };
 
-  return <section aria-label="Interview scoring" style={{
+  return <section aria-label="Interview scoring" data-wilsy-interview-scorecard="true" style={{
     gridColumn:'1 / -1',padding:'16px',background:'#f8fbff',border:'1px solid #b9cce1',
     borderRadius:12,display:'grid',gap:14,color:ink,
   }}>
+    <style>{`
+      [data-wilsy-interview-scorecard="true"] label,
+      [data-wilsy-interview-scorecard="true"] label span,
+      [data-wilsy-interview-scorecard="true"] label strong,
+      [data-wilsy-interview-scorecard="true"] legend {
+        color:#143654 !important;-webkit-text-fill-color:#143654 !important;
+        opacity:1 !important;text-transform:none !important;letter-spacing:normal !important;
+      }
+      [data-wilsy-interview-scorecard="true"] input,
+      [data-wilsy-interview-scorecard="true"] select,
+      [data-wilsy-interview-scorecard="true"] textarea {
+        color:#143654 !important;-webkit-text-fill-color:#143654 !important;
+        background:#fff !important;border-color:#8fa8c2 !important;
+        text-transform:none !important;letter-spacing:normal !important;
+      }
+      [data-wilsy-interview-scorecard="true"] input[type="radio"] { accent-color:#173c70 !important; }
+    `}</style>
     <div style={{display:'grid',gap:3}}>
       <strong style={{fontSize:16,color:ink}}>Interview assessment</strong>
       <span style={{fontSize:12,color:'#435b76'}}>Choose your assigned interview and rate each criterion from 1–5 using observed evidence. The approved anchors define 1, 3 and 5; use 2 and 4 for intermediate evidence. Scores alone never decide hiring.</span>
@@ -199,7 +217,7 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.4.0-HR21-PLAN-DRIVEN-OBSERVATIONS
+ * VERSION: v1.5.0-HR21-SCORECARD-CONTRAST
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
  * FAIL-CLOSED POSTURE: Denied, stale, or missing interview blocks scoring.

@@ -87,7 +87,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
     await screen.findByText(/No scorecard has been recorded for this interview round/);
     fireEvent.click(screen.getByRole('button',{name:'Complete interview scorecard'}));
-    expect(onOpenScorecard).toHaveBeenCalledTimes(1);
+    expect(onOpenScorecard).toHaveBeenCalledWith(interview);
     expect(screen.queryByLabelText('My verified scorecard')).not.toBeInTheDocument();
   });
 
