@@ -62,7 +62,16 @@ export default function HrInterviewScoreInput({
     ]).then(([page, plans, scorecardPage]) => {
         if (!active) return;
         setSessions(page.items.filter(row => row.candidate_revision === candidate.revision
-          && row.status === 'IN_PROGRESS' && row.booking?.panel_principal_ids?.includes(principalId)));
+          && (row.status === 'IN_PROGRESS'
+            || (row.status === 'COMPLETED' && !scorecardPage.items.some(scorecard =>
+              scorecard.tenant_id === tenantId
+              && scorecard.candidate_id === id
+              && scorecard.interview_id === row.interview_id
+              && scorecard.interview_revision === row.revision
+              && scorecard.reviewer_principal_id === principalId
+              && /^IRS-[A-F0-9]{32}$/.test(scorecard.scorecard_id || '')
+              && /^[a-f0-9]{128}$/.test(scorecard.fingerprint || ''))))
+          && row.booking?.panel_principal_ids?.includes(principalId)));
         setPlans(plans.filter(plan => plan.status === 'APPROVED'
           && plan.requisition_id === candidate.requisition_id));
         setRoundScorecards(scorecardPage.items);
