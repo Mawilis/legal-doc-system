@@ -97,3 +97,46 @@ def test_registry_requires_both_authoritative_sources():
 # AUTHORITY BOUNDARY: Synthetic authority records only; no production sender approval.
 # FAIL-CLOSED POSTURE: No SES dispatch is performed by these tests.
 # END OF WILSY OS SOVEREIGN ARTIFACT
+
+@pytest.mark.parametrize("authority_field,authority_value,policy_field,policy_value", [
+    ("state", "REVOKED", None, None),
+    ("valid_until", NOW - timedelta(seconds=1), None, None),
+    ("candidate_id", "different-candidate", None, None),
+    (None, None, "approval_verified", False),
+    (None, None, "ses_identity_verified", False),
+    (None, None, "valid_until", NOW - timedelta(seconds=1)),
+])
+def test_denied_authority_never_reaches_ses_call(
+    authority_field, authority_value, policy_field, policy_value,
+):
+    authority = deepcopy(AUTH)
+    sender_policy = deepcopy(POLICY)
+    if authority_field:
+        authority[authority_field] = authority_value
+    if policy_field:
+        sender_policy[policy_field] = policy_value
+    ses = Mock()
+    source_registry = registry(authority, sender_policy)
+    with pytest.raises(CandidateActivationNoticeAuthorityError):
+        resolved = source_registry.resolve(
+            tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
+            profile_reference="profile-A", authorization_id="auth-A", authorization_version=2,
+            sender_policy_id="sender-A", sender_policy_version=4, now=NOW, session=object(),
+        )
+        # The transport invocation is deliberately sequenced after successful resolution.
+        ses.send_email(FromEmailAddress=resolved.sender_email)
+    ses.send_email.assert_not_called()
+
+
+def test_absent_authorization_record_never_reaches_ses_call():
+    source_registry = registry()
+    source_registry.authorizations.find_one.return_value = None
+    ses = Mock()
+    with pytest.raises(CandidateActivationNoticeAuthorityError, match="AUTHORIZATION_NOT_FOUND"):
+        resolved = source_registry.resolve(
+            tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
+            profile_reference="profile-A", authorization_id="auth-A", authorization_version=2,
+            sender_policy_id="sender-A", sender_policy_version=4, now=NOW, session=object(),
+        )
+        ses.send_email(FromEmailAddress=resolved.sender_email)
+    ses.send_email.assert_not_called()
