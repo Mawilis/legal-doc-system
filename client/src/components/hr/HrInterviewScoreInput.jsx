@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT
+ * VERSION: v1.10.0-STATUS-ANCHOR-LEGIBILITY
+ * CHANGELOG: v1.10.0-STATUS-ANCHOR-LEGIBILITY gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * CHANGELOG: v1.8.0-SCORECARD-THEME-CONTRAST-ISOLATION opts the scorecard into the shared light operating-surface contract and explicitly neutralizes authenticated night-shell gold, uppercase, tracking and heading overrides across all assessment text; preserves semantic status colors and score selection.
  * CHANGELOG: v1.7.0-ENTERPRISE-ASSESSMENT-WORKSPACE restructures the assigned interview scorecard into a responsive competency workspace with anchored rating choices, evidence completion, accessible progress and explicit source/plan context; preserves frozen approved rubric and EOS submission contract.
@@ -164,6 +165,24 @@ export default function HrInterviewScoreInput({
         outline:3px solid #2563eb;outline-offset:3px;
       }
       [data-wilsy-interview-scorecard="true"] .wilsy-score-choice:hover { border-color:#315f91;background:#f5f8fc; }
+      [data-wilsy-interview-scorecard="true"] [aria-label="Assessment progress"] * {
+        -webkit-text-fill-color:currentColor !important;
+      }
+      [data-wilsy-interview-scorecard="true"] .wilsy-anchor-row {
+        display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:stretch;
+      }
+      [data-wilsy-interview-scorecard="true"] .wilsy-anchor-score {
+        display:flex;align-items:center;justify-content:center;border-radius:7px;
+        background:#e8eef6;color:#173c70 !important;font-weight:850;
+        border:1px solid #c6d3e2;padding:7px 3px;
+      }
+      [data-wilsy-interview-scorecard="true"] .wilsy-anchor-description {
+        display:flex;align-items:center;padding:8px 10px;border-left:3px solid #b58a36;
+        border-radius:0 7px 7px 0;background:#fff;color:#263f59 !important;
+      }
+      [data-wilsy-interview-scorecard="true"] .wilsy-required-label {
+        display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap;
+      }
       [data-wilsy-interview-scorecard="true"] .wilsy-score-choice { transition:background .16s,border-color .16s,box-shadow .16s,transform .16s; }
       [data-wilsy-interview-scorecard="true"] .wilsy-evidence-prompt { animation:wilsyEvidenceNudge .35s ease-out 1; }
       @keyframes wilsyEvidenceNudge { 0%{box-shadow:0 0 0 0 rgba(196,154,54,0)} 55%{box-shadow:0 0 0 4px rgba(196,154,54,.18)} 100%{box-shadow:0 0 0 0 rgba(196,154,54,0)} }
@@ -184,8 +203,15 @@ export default function HrInterviewScoreInput({
           <span style={{fontSize:11,fontWeight:800,color:'#526b86',letterSpacing:'.06em'}}>INTERVIEW EVALUATION</span>
           <h3 style={{margin:0,fontSize:19,fontWeight:800,lineHeight:1.25,color:'#142e4a'}}>Structured assessment</h3>
         </div>
-        <span style={{padding:'5px 9px',border:'1px solid #b9c9da',borderRadius:20,
-          background:'#fff',fontSize:11,fontWeight:750,color:'#24496f'}}>
+        <span role="status" style={{
+          display:'inline-flex',alignItems:'center',gap:6,padding:'6px 10px',borderRadius:20,
+          border:'1px solid '+(read==='VERIFIED'?'#86c5a0':read==='DENIED'?'#e2a8a8':'#c6d3e2'),
+          background:read==='VERIFIED'?'#e8f6ed':read==='DENIED'?'#fff0f0':'#edf3f9',
+          fontSize:11,fontWeight:800,
+          color:read==='VERIFIED'?'#17613b':read==='DENIED'?'#9b2929':'#24496f',
+          WebkitTextFillColor:read==='VERIFIED'?'#17613b':read==='DENIED'?'#9b2929':'#24496f'
+        }}>
+          <span aria-hidden="true" style={{width:7,height:7,borderRadius:9,background:read==='VERIFIED'?'#23834d':read==='DENIED'?'#bd3838':'#58718d'}}/>
           {read==='VERIFIED'?'Verified':read==='PENDING'?'Checking…':read==='DENIED'?'Access denied':'Source unavailable'}
         </span>
       </div>
@@ -203,7 +229,7 @@ export default function HrInterviewScoreInput({
       {read==='VERIFIED'&&<>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:12}}>
           <label style={{display:'grid',gap:6,fontSize:12,fontWeight:750,color:ink}}>
-            Assigned interview <span style={{color:'#a12626'}}>*</span>
+            <span className="wilsy-required-label">Assigned interview <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span>
             <select required value={current?.interview_id||''} onChange={event=>choose(event.target.value)}
               style={{width:'100%',minHeight:42,padding:'9px 11px',fontSize:13}}>
               <option value="">Choose your active interview</option>
@@ -214,7 +240,7 @@ export default function HrInterviewScoreInput({
             <small style={{fontSize:11,fontWeight:450,color:'#5a6e83'}}>Your assigned interviews appear here.</small>
           </label>
           {current&&<label style={{display:'grid',gap:6,fontSize:12,fontWeight:750,color:ink}}>
-            Approved role assessment plan <span style={{color:'#a12626'}}>*</span>
+            <span className="wilsy-required-label">Approved role assessment plan <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span>
             <select required value={selectedPlan?.plan_id||''}
               onChange={event=>onChange(previous=>({...previous,plan_id:event.target.value,
                 scores:{},
@@ -274,7 +300,7 @@ export default function HrInterviewScoreInput({
                 <div style={{display:'flex',alignItems:'flex-start',gap:10,minWidth:0}}>
                   <span style={{display:'inline-flex',alignItems:'center',justifyContent:'center',flex:'0 0 28px',height:28,borderRadius:8,background:'#eaf0f7',color:'#24496f',fontSize:12,fontWeight:800}}>{index+1}</span>
                   <div style={{display:'grid',gap:4,minWidth:0}}>
-                    <strong style={{fontSize:14,color:'#142e4a'}}>{title} <span style={{color:'#a12626'}}>*</span></strong>
+                    <strong style={{fontSize:14,color:'#142e4a'}}><span className="wilsy-required-label">{title} <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span></strong>
                     <span style={{fontSize:11,color:'#52677d'}}>Approved weight · {criterion.weight_basis_points/100}%</span>
                   </div>
                 </div>
@@ -287,13 +313,16 @@ export default function HrInterviewScoreInput({
                 </div>
                 <div style={{padding:'11px 12px',border:'1px solid #d9e2ec',borderRadius:9,background:'#f8fafc',display:'grid',gap:8}}>
                   <strong style={{fontSize:11,color:'#24496f'}}>APPROVED BEHAVIOURAL ANCHORS</strong>
-                  {['1','3','5'].map(key=><div key={key} style={{display:'grid',gridTemplateColumns:'36px 1fr',gap:9,alignItems:'start',fontSize:12,lineHeight:1.45}}><strong style={{color:shade(Number(key))}}>{key} / 5</strong><span style={{color:'#354c64'}}>{criterion.anchors[key]}</span></div>)}
+                  {['1','3','5'].map(key=><div key={key} className="wilsy-anchor-row" style={{fontSize:12,lineHeight:1.5}}>
+                    <strong className="wilsy-anchor-score">{key} / 5</strong>
+                    <span className="wilsy-anchor-description">{criterion.anchors[key]}</span>
+                  </div>)}
                   {score>0&&<div aria-live="polite" style={{padding:'8px 10px',borderRadius:7,background:ratingTone(score).bg,border:'1px solid '+ratingTone(score).border,color:ratingTone(score).ink,fontSize:12,fontWeight:700}}>{score===1||score===3||score===5?criterion.anchors[String(score)]:'Your rating of '+score+' sits between the approved '+(score===2?'1 and 3':'3 and 5')+' anchors. Use your judgement against the evidence above.'}</div>}
                 </div>
 
                 <div style={{display:'grid',gap:7}}>
                   <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,flexWrap:'wrap'}}>
-                    <strong style={{fontSize:12,color:'#17324f'}}>Your rating <span style={{color:'#a12626'}}>*</span></strong>
+                    <strong style={{fontSize:12,color:'#17324f'}}><span className="wilsy-required-label">Your rating <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span></strong>
                     <span style={{fontSize:11,color:'#52677d'}}>Choose the rating that best matches the evidence</span>
                   </div>
                   <div className="wilsy-score-grid" role="radiogroup" aria-label={title+' rating'}
@@ -312,7 +341,7 @@ export default function HrInterviewScoreInput({
                 </div>
 
                 <label className={score&&!evidenceReady?'wilsy-evidence-prompt':''} style={{display:'grid',gap:6,fontSize:12,fontWeight:750,color:'#17324f',padding:score?'12px':'0',border:score?'1px solid #d6b75f':'1px solid transparent',borderRadius:10,background:score?'#fffaf0':'transparent',transition:'background .2s,border-color .2s'}}>
-                  Observed evidence supporting this rating <span style={{color:'#a12626'}}>*</span>
+                  <span className="wilsy-required-label">Observed evidence supporting this rating <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span>
                   <span style={{fontSize:11,fontWeight:450,color:'#52677d'}}>Capture specific answers, actions, examples and outcomes. Avoid impressions unrelated to the role.</span>
                   <textarea aria-label={'Observed evidence supporting '+title} required minLength={20} maxLength={2000} rows={4}
                     value={observation} placeholder="What did the candidate actually say or do? Quote or describe the specific evidence."
@@ -336,7 +365,8 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT
+ * VERSION: v1.10.0-STATUS-ANCHOR-LEGIBILITY
+ * CHANGELOG: v1.10.0-STATUS-ANCHOR-LEGIBILITY gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
