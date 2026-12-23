@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR14 Headcount Request Source and Navigation Certification
- * VERSION: v3.2.2-APPROVED-POSITION-HANDOFF-CERT
+ * VERSION: v3.2.3-OPTIONAL-ROLE-CATEGORY-HANDOFF-CERT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test task-first request, verified department picker, user-selected
  *          context help, protected drafts and two-command approval submission.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/FounderHeadcountStart.test.jsx
  * COLLABORATION / OWNERSHIP: EOS organization source, HR create and submit.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v3.2.3-OPTIONAL-ROLE-CATEGORY-HANDOFF-CERT verifies approved position and department prefill while leaving optional role category selection to the user.
  * CHANGELOG: v3.2.2-APPROVED-POSITION-HANDOFF-CERT ensures a position deep link prefills only after exact-tenant approved source readback and never mutates headcount on its own.
  * CHANGELOG: v3.2.1-DECISION-REASON-DRAFT-CERT verifies bracketed evidence instructions cannot be submitted and completed rationale is accepted.
  * CHANGELOG: v3.2.0-HR16-ROLE-CATEGORY-AND-MOCK-RESET replaces retired
@@ -90,7 +91,7 @@ describe('HR14 task-first requisition',()=>{
     render(<FounderHeadcountStart tenantId={TENANT} admitted/>);
     await waitFor(()=>expect(screen.getByRole('combobox',{name:'Position title'})).toHaveValue('Senior Architect'));
     expect(screen.getByRole('combobox',{name:'Department'})).toHaveValue('DEP-ENGINEERING');
-    expect(screen.getByRole('combobox',{name:'Role category'})).toHaveValue('TECH');
+    expect(screen.getByRole('combobox',{name:'Role category'})).toHaveValue('');
     expect(api.get).toHaveBeenCalledWith('/hr/workforce/structure',expect.objectContaining({
       headers:{'X-Tenant-ID':TENANT},
     }));
