@@ -47,6 +47,15 @@ def _context(tenant: str, principal: str):
     return SimpleNamespace(tenant_id=tenant, identity=SimpleNamespace(identity_id=principal))
 
 
+def _notice_authority_payload():
+    return {
+        "activation_notice_authorization_id": "auth-http-A",
+        "activation_notice_authorization_version": 2,
+        "activation_sender_policy_id": "sender-http-A",
+        "activation_sender_policy_version": 4,
+    }
+
+
 def _proof():
     return {
         "attestation": {
@@ -124,7 +133,7 @@ def test_employer_authorization_is_required_before_any_provisioning(http, monkey
     monkeypatch.setattr(api, "_activation_transaction", lambda callback: writes.append("transaction"))
     response = client.post(
         f"/api/hr/candidate-principal-activation/candidates/{CANDIDATE}/provision",
-        json={"proof": _proof()},
+        json={"proof": _proof(), **_notice_authority_payload()},
     )
     assert response.status_code == 403
     assert writes == []
@@ -182,6 +191,17 @@ def test_approved_enrollment_provisions_suspended_iam_and_encrypted_outbox_recei
         candidate_profile_reference="profile-http-A", requisition_id="req-http-A"))
     monkeypatch.setattr(api, "_profile_registry", lambda *a, **k: SimpleNamespace(
         read_profile=lambda **kwargs: {"contact_email": "candidate@example.test"}))
+    notice_authority = SimpleNamespace(
+        tenant_id=TENANT, candidate_id=CANDIDATE, principal_id=PRINCIPAL,
+        profile_reference="profile-http-A", authorization_id="auth-http-A",
+        authorization_version=2, legal_basis="RECORDED_BASIS",
+        authorization_evidence_reference="evidence-http-A", sender_policy_id="sender-http-A",
+        sender_policy_version=4, sender_email="approved@wilsyos.co.za",
+        ses_identity_arn="arn:aws:ses:af-south-1:121014832643:identity/wilsyos.co.za",
+        configuration_set="wilsy-candidate-activation-production",
+        activation_hostname="activate.wilsyos.co.za")
+    monkeypatch.setattr(api, "CandidateActivationNoticeAuthorityRegistry",
+        lambda *a, **k: SimpleNamespace(resolve=lambda **kwargs: notice_authority))
     monkeypatch.setattr(api, "verify_principal_initial_status_authority", lambda **kwargs: object())
     principal_readback = Mock(return_value=SimpleNamespace(status=PrincipalStatus.SUSPENDED))
     membership_readback = Mock(return_value=SimpleNamespace(status=TenantMembershipStatus.SUSPENDED))
@@ -229,6 +249,8 @@ def test_approved_enrollment_provisions_suspended_iam_and_encrypted_outbox_recei
     membership_readback.assert_called_once()
     credential_absent.assert_called_once()
     assert challenge_calls[0]["activation_outbox"] is delivery_outbox
+    assert challenge_calls[0]["notice_authority"] is notice_authority
+    assert challenge_calls[0]["recipient_email"] == "candidate@example.test"
     assert challenge_calls[0]["session"] is not None
 
 
