@@ -465,10 +465,11 @@ async def record_interview_round_scorecard(
         )
         if interview["candidate_id"] != candidate_id:
             raise HTTPException(status_code=404, detail="INTERVIEW_ROUND_SESSION_NOT_FOUND")
-        if (interview["status"] != "IN_PROGRESS"
+        if (interview["status"] not in {"IN_PROGRESS", "COMPLETED"}
             or interview["candidate_revision"] != body.expected_candidate_revision
             or interview["revision"] != body.expected_interview_revision):
             raise HTTPException(status_code=409, detail="INTERVIEW_ROUND_SOURCE_NOT_CURRENT")
+        reconciliation = interview["status"] == "COMPLETED"
         actor = context.identity.identity_id
         if actor not in interview["booking"]["panel_principal_ids"]:
             raise HTTPException(status_code=403, detail="INTERVIEW_ROUND_REVIEWER_NOT_ASSIGNED")
@@ -484,6 +485,26 @@ async def record_interview_round_scorecard(
         db = get_database()
         if db is None:
             raise HTTPException(status_code=503, detail="INTERVIEW_ROUND_SOURCE_UNAVAILABLE")
+        if reconciliation:
+            # Narrow legacy repair: only the original assigned reviewer may
+            # add their missing immutable assessment to this exact completed
+            # revision. Existing evidence is never overwritten or replaced.
+            prior_scorecard = db[ROUND_SCORECARDS].find_one({
+                "tenant_id": context.tenant_id,
+                "candidate_id": candidate_id,
+                "interview_id": interview_id,
+                "interview_revision": interview["revision"],
+                "reviewer_principal_id": actor,
+            }, session=tx)
+            prior_recommendation = next((
+                row for row in _outcomes().panel(
+                    tenant_id=context.tenant_id,interview_id=interview_id,session=tx,
+                ) if row.get("reviewer_principal_id") == actor
+            ), None)
+            if prior_scorecard is not None or prior_recommendation is not None:
+                raise HTTPException(
+                    status_code=409,detail="INTERVIEW_ROUND_RECONCILIATION_NOT_REQUIRED",
+                )
         approved = InterviewAssessmentPlanRegistry(
             db[ASSESSMENT_PLANS],db[ASSESSMENT_PLAN_EVENTS],
         ).get(tenant_id=context.tenant_id,plan_id=body.plan_id,session=tx)
@@ -523,6 +544,7 @@ async def record_interview_round_scorecard(
             evidence_reference=body.evidence_reference,
             evidence_fingerprint=body.evidence_fingerprint,
             idempotency_key=idempotency_key,session=tx,
+            interview_status_at_recording=interview["status"],
         )
 
     return _source_transaction(command, mutate=True)
@@ -1043,9 +1065,21 @@ async def record_interview_recommendation(
         )
         if current["candidate_id"] != candidate_id:
             raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
-        if (current["status"] != "IN_PROGRESS"
+        if (current["status"] not in {"IN_PROGRESS", "COMPLETED"}
             or context.identity.identity_id not in current["booking"]["panel_principal_ids"]):
             raise HTTPException(status_code=403, detail="INTERVIEW_REVIEWER_NOT_ASSIGNED_OR_ACTIVE")
+        reconciliation = current["status"] == "COMPLETED"
+        if reconciliation:
+            _verify_panel_current(
+                InterviewBooking.model_validate(current["booking"]),context.tenant_id,tx,
+            )
+            if any(row.get("reviewer_principal_id") == context.identity.identity_id
+                for row in _outcomes().panel(
+                    tenant_id=context.tenant_id,interview_id=interview_id,session=tx,
+                )):
+                raise HTTPException(
+                    status_code=409,detail="INTERVIEW_RECOMMENDATION_RECONCILIATION_NOT_REQUIRED",
+                )
         _admit_candidate(
             hiring, requisitions, tenant=context.tenant_id, candidate_id=candidate_id,
             expected_revision=current["candidate_revision"],
