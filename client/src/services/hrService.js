@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.36.2-DURABLE-SCREENING-REVIEWER-TRANSPORT
+ * VERSION: v1.37.0-HR21-GOOGLE-EVENT-QUEUE-TRANSPORT
+ * CHANGELOG: v1.37.0-HR21-GOOGLE-EVENT-QUEUE-TRANSPORT queues one exact scheduled interview revision against an active own-principal Google connection with idempotent request identity and strict EOS receipt validation; queue acceptance is not provider event proof.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
  *          failures as errors and reserving all business authority for Python EOS.
