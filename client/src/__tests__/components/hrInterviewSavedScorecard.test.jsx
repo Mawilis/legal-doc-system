@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 saved interview scorecard viewer acceptance
- * VERSION: v1.3.0-READONLY-CONTROL-ASSERTION
+ * VERSION: v1.4.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewSavedScorecard and immutable round-scorecard transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
@@ -65,6 +65,12 @@ describe('saved interview scorecard viewer',()=>{
     expect(screen.getAllByText('4 / 5')).toHaveLength(2);
     expect(screen.getByText('5 / 5')).toBeInTheDocument();
     expect(screen.getByText('Saved interview scorecard')).toBeInTheDocument();
+    expect(screen.getByTestId('scorecard-score-summary')).toHaveTextContent('4.00');
+    expect(screen.getByTestId('scorecard-immutable-receipt')).toHaveTextContent('Verified · Immutable');
+    expect(screen.getByTestId('scorecard-immutable-receipt')).toHaveTextContent(principalId);
+    expect(screen.getByText('Thin · needs strengthening')).toBeInTheDocument();
+    expect(screen.getByText('Compare with approved rating anchors')).toBeInTheDocument();
+    expect(screen.getByText('The scorecard itself does not shortlist, request another interview, compare candidates or create an offer.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:/^(save|submit|record|edit)\b/i})).not.toBeInTheDocument();
     expect(hrService.getHiringInterviewPlans).toHaveBeenCalledWith(requisitionId,tenantId);
@@ -81,7 +87,7 @@ describe('saved interview scorecard viewer',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
- * VERSION: v1.3.0-READONLY-CONTROL-ASSERTION
+ * VERSION: v1.4.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION
  * AUTHORITY BOUNDARY: Synthetic acceptance test; no live scorecard writes.
  * TENANT POSTURE: Exact tenant/candidate/reviewer/interview revision.
  * FAIL-CLOSED POSTURE: Mismatched sealed scorecard or rubric is not rendered.
