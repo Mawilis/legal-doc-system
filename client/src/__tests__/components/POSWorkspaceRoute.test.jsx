@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS POS Protected Application Route Certificate
- * VERSION: v1.0.2-POS-FINANCIAL-BOUNDARY-ASSERTION
+ * VERSION: v1.0.3-POS-OPERATOR-FINANCIAL-BOUNDARY
  * AUTHORITY: WILSY OS frontend route composition governance.
  * EPITOME: Prove POSWorkspace is reachable only inside the authenticated protected application shell.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspaceRoute.test.jsx
  * COLLABORATION / OWNERSHIP: App router, POS workspace and EOS authorization boundary.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.0.3-POS-OPERATOR-FINANCIAL-BOUNDARY aligns the protected-route financial authority assertion with POS operator-facing retail operations language.
  * CHANGELOG: v1.0.2-POS-FINANCIAL-BOUNDARY-ASSERTION aligns the refund authority contract with the current cashier wording: refund intent only; authorization, payout and settlement are unavailable to the cashier. v1.0.1-POS-PROTECTED-ROUTE-CERT verifies the protected /pos route and server-owned location/sale API use.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Source contract assertions only; no session, credential or tenant fixture.
@@ -43,13 +44,13 @@ describe('POS protected application route', () => {
   it('keeps financial execution and settlement with Kennel EOS', () => {
     expect(workspace).toContain('FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns payment execution and settlement.');
     expect(workspace).toContain('POS does not assert financial execution or settlement');
-    expect(workspace).toContain('Refund authorization, payout and settlement are not available to the cashier.');
+    expect(workspace).toContain('Refund authorization, payout and settlement are not available to the POS operator.');
   });
 });
 
 /*
  * ARTIFACT: POSWorkspaceRoute.test.jsx
- * VERSION: v1.0.2-POS-FINANCIAL-BOUNDARY-ASSERTION
+ * VERSION: v1.0.3-POS-OPERATOR-FINANCIAL-BOUNDARY
  * AUTHORITY BOUNDARY: Presentation route only; EOS retains authentication and command authorization.
  * TENANT POSTURE: No client-selected tenant or principal authority.
  * FAIL-CLOSED POSTURE: Unauthenticated and system-services sessions cannot mount POS.
