@@ -618,9 +618,10 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("hrService.recordHiringInterviewRoundScorecard(");
     expect(dashboard).toContain("hrService.getHiringInterviewRoundScorecard(");
     expect(dashboard).toContain("candidateEvidenceState.status !== 'VERIFIED'");
-    for(const label of ['Role competence','Problem solving','Communication','Professional conduct']){
-      expect(scoreInput).toContain(label);
-    }
+    expect(scoreInput).toContain("const label=code.replaceAll('_',' ')");
+    expect(scoreInput).toContain("const title=criterion.title||criterion.label||label.charAt(0).toUpperCase()+label.slice(1)");
+    expect(scoreInput).toContain("selectedPlan.criteria.map(criterion=>");
+    expect(scoreInput).toContain("aria-label={title+' rating'}");
     expect(scoreInput).toContain('Scores alone never decide hiring.');
   });
   it('uses governed encrypted applicant intake without manufacturing identities or accepting manual record IDs',()=>{
