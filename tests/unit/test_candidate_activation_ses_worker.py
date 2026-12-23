@@ -33,3 +33,47 @@ def test_worker_rejects_wrong_queue_account():
     args["resolve_notice_source"]=lambda **kwargs:None
     with pytest.raises(CandidateActivationSesWorkerError,match="QUEUE_SCOPE_MISMATCH"):
         CandidateActivationSesDispatchWorker(**args)
+
+def _worker_with_ses_account(account, identity):
+    args = clients()
+    args["ses_client"] = SimpleNamespace(
+        meta=SimpleNamespace(region_name="af-south-1"),
+        get_account=lambda: account,
+        get_email_identity=lambda **kwargs: identity,
+    )
+    return CandidateActivationSesDispatchWorker(
+        **args, resolve_notice_source=lambda **kwargs: None,
+    )
+
+
+def test_worker_requires_live_ses_production_access_before_dispatch():
+    worker = _worker_with_ses_account(
+        {"ProductionAccessEnabled": False, "SendingEnabled": True},
+        {"VerificationStatus": "SUCCESS", "VerifiedForSendingStatus": True,
+         "DkimAttributes": {"Status": "SUCCESS"}},
+    )
+    with pytest.raises(CandidateActivationSesWorkerError, match="PRODUCTION_SENDING_NOT_ENABLED"):
+        worker._verify_live_ses_authority()
+
+
+def test_worker_requires_verified_os_identity_and_dkim_before_dispatch():
+    worker = _worker_with_ses_account(
+        {"ProductionAccessEnabled": True, "SendingEnabled": True},
+        {"VerificationStatus": "PENDING", "VerifiedForSendingStatus": False,
+         "DkimAttributes": {"Status": "PENDING"}},
+    )
+    with pytest.raises(CandidateActivationSesWorkerError, match="IDENTITY_NOT_VERIFIED"):
+        worker._verify_live_ses_authority()
+
+
+def test_worker_fails_closed_when_ses_authority_cannot_be_read():
+    args = clients()
+    args["ses_client"] = SimpleNamespace(
+        meta=SimpleNamespace(region_name="af-south-1"),
+        get_account=lambda: (_ for _ in ()).throw(RuntimeError("unavailable")),
+    )
+    worker = CandidateActivationSesDispatchWorker(
+        **args, resolve_notice_source=lambda **kwargs: None,
+    )
+    with pytest.raises(CandidateActivationSesWorkerError, match="SES_AUTHORITY_UNAVAILABLE"):
+        worker._verify_live_ses_authority()
