@@ -1,7 +1,7 @@
 """TITLE: WILSY EOS candidate activation AWS SES dispatch adapter.
 VERSION: v1.0.0-CANDIDATE-ACTIVATION-SES-DISPATCH
 AUTHORITY: Provider transport only; no identity, activation or delivery authority.
-EPITOME: Send an activation notice only from independently verified contact, consent, sender and KMS-released challenge sources.
+EPITOME: Send an activation notice only from independently verified contact-source verification, purpose-specific notice authorization, sender and KMS-released challenge sources.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_ses_dispatch_adapter.py
 COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, candidate identity, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
@@ -33,7 +33,7 @@ class VerifiedCandidateActivationNoticeSource:
     outbox_id:str
     recipient_email:str
     contact_source_verified:bool
-    contact_consent_reference:str
+    notice_authorization_reference:str
     sender_email:str
     sender_policy_reference:str
     configuration_set:str
@@ -74,11 +74,11 @@ def submit_candidate_activation_notice_to_ses(*, claim:dict[str,Any],
         raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_OUTBOX_SOURCE_MISMATCH")
     if source.activation_token!=claim.get("challenge_token"):
         raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_OUTBOX_TOKEN_MISMATCH")
-    if source.contact_source_verified is not True or not source.contact_consent_reference:
-        raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_CONTACT_CONSENT_REQUIRED")
+    if source.contact_source_verified is not True or source.notice_authorization_reference != claim.get("authorization_id"):
+        raise CandidateActivationSesDispatchError("CANDIDATE_ACTIVATION_SES_NOTICE_AUTHORIZATION_REQUIRED")
     sender=_email(source.sender_email,"SENDER_EMAIL")
     recipient=_email(source.recipient_email,"RECIPIENT_EMAIL")
-    _text(source.contact_consent_reference,"CONTACT_CONSENT")
+    _text(source.notice_authorization_reference,"NOTICE_AUTHORIZATION")
     _text(source.sender_policy_reference,"SENDER_POLICY")
     config=_text(source.configuration_set,"CONFIGURATION_SET",64)
     if re.fullmatch(r"[A-Za-z0-9_-]+",config) is None:
