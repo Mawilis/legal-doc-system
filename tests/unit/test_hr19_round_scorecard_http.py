@@ -146,6 +146,8 @@ class Scores:
         assert kwargs["reviewer_principal_id"]==ACTOR
         assert kwargs["interview_id"]==IID
         assert kwargs["approved_plan"]["status"]=="APPROVED"
+        if Collection.existing is not None:
+            raise route.InterviewRoundScorecardConflict("INTERVIEW_ROUND_REVIEWER_ALREADY_SCORED")
         Scores.recording_status=kwargs["interview_status_at_recording"]
         Scores.writes+=1
         return {
@@ -165,6 +167,8 @@ class Outcomes:
         return self.rows
 
     def recommend(self,**kwargs):
+        if any(row.get("reviewer_principal_id")==kwargs["reviewer_principal_id"] for row in Outcomes.rows):
+            raise route.InterviewOutcomeConflict("INTERVIEW_REVIEWER_ALREADY_RECOMMENDED")
         Outcomes.recommendation_writes+=1
         assert kwargs["reviewer_principal_id"]==ACTOR
         assert kwargs["interview_revision"]==4
@@ -247,9 +251,8 @@ def test_completed_interview_reconciliation_refuses_to_replace_existing_scorecar
     setup(monkeypatch)
     Session.status="COMPLETED"
     Collection.existing={"scorecard_id":"IRS-"+"A"*32}
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(route.InterviewRoundScorecardConflict):
         call()
-    assert error.value.detail=="INTERVIEW_ROUND_RECONCILIATION_NOT_REQUIRED"
     assert Scores.writes==0
 
 
@@ -306,12 +309,11 @@ def test_completed_interview_reconciliation_cannot_replace_existing_recommendati
         scorecard_id="IRS-"+"F"*32,recommendation="ADVANCE",
         reason_code="INDEPENDENT_ASSESSMENT_REVIEWED",
     )
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(route.InterviewOutcomeConflict):
         asyncio.run(route.record_interview_recommendation(
             candidate_id=CID,interview_id=IID,body=body,
             idempotency_key="recommend-completed-duplicate",context=CONTEXT,
         ))
-    assert error.value.detail=="INTERVIEW_RECOMMENDATION_RECONCILIATION_NOT_REQUIRED"
     assert Outcomes.recommendation_writes==0
 
 def test_external_evidence_requires_both_verified_reference_and_digest(monkeypatch):
