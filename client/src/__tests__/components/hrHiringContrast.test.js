@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
  * VERSION: v1.34.0-SCORECARD-INDEPENDENT-DECISION-COPY
+ * CHANGELOG: v1.34.0-SCORECARD-INDEPENDENT-DECISION-COPY asserts the current rubric callback and independent hiring-decision copy.
  * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-CONTRACT aligns the regression assertion with the deliberate existing-interview handoff label; preserves the stage gate, scorecard authority and evidence assertions.
  * CHANGELOG: v1.31.0-EMPTY-HIRING-HEADING-LEGIBILITY guards verified Hiring empty-state heading color and WebKit text fill on white against inherited gold; applies to both candidates and interviews.
  * HISTORICAL CHANGELOG: v1.30.0-FOCUSED-HIRING-REGION-TRUTH verifies focused candidate execution has its own accessible name, while regular Hiring keeps the original labelled queue and unchanged color-contrast thresholds.
