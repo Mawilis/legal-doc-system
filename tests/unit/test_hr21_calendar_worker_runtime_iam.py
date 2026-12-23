@@ -52,6 +52,20 @@ def make_worker(*, sts=None, region="af-south-1", kms_region="af-south-1", datab
     )
 
 
+@pytest.mark.parametrize("value", ["1", "true", "yes", "on", "TRUE"])
+def test_calendar_worker_explicit_opt_in_accepts_canonical_truthy_values(monkeypatch, value):
+    from tools.eos.runtime.hr21_calendar_worker_service import _enabled
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_WORKER_ENABLED", value)
+    assert _enabled() is True
+
+
+@pytest.mark.parametrize("value", ["", "false", "0", "no", "off"])
+def test_calendar_worker_remains_inert_without_explicit_opt_in(monkeypatch, value):
+    from tools.eos.runtime.hr21_calendar_worker_service import _enabled
+    monkeypatch.setenv("WILSY_HR21_CALENDAR_WORKER_ENABLED", value)
+    assert _enabled() is False
+
+
 def test_worker_requires_exact_assumed_role_before_database_access():
     wrong = STS(arn="arn:aws:sts::123456789012:assumed-role/OtherRole/session-A")
     worker = make_worker(sts=wrong)
