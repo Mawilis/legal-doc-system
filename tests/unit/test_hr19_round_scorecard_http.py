@@ -348,6 +348,11 @@ def test_completed_interview_reconciliation_cannot_replace_existing_recommendati
     setup(monkeypatch)
     Session.status="COMPLETED"
     Outcomes.rows=[{"reviewer_principal_id":ACTOR}]
+    monkeypatch.setattr(route,"_verified_scorecard",lambda **kwargs:{
+        "candidate_revision":3,"reviewer_principal_id":ACTOR,
+        "interview_id":IID,"interview_revision":4,"requisition_id":"REQ-A",
+        "fingerprint":"f"*128,
+    })
     body=route.InterviewRecommendationBody(
         scorecard_id="IRS-"+"F"*32,recommendation="ADVANCE",
         reason_code="INDEPENDENT_ASSESSMENT_REVIEWED",
