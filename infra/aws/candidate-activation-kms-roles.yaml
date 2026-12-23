@@ -32,7 +32,9 @@ Parameters:
   EosApiTaskRoleArn:
     Type: String
     Description: Exact production EOS API task role that creates and KMS-encrypts candidate activation outbox records.
-    AllowedPattern: '^arn:aws:iam::121014832643:role/wilsy-eos-production-task-role    Type: String
+    AllowedPattern: '^arn:aws:iam::121014832643:role/wilsy-eos-production-task-role$'
+  SesIdentityDomain:
+    Type: String
     Default: wilsyos.co.za
     AllowedValues:
       - wilsyos.co.za
