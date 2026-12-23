@@ -6,6 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/pos/POSWorkspace.jsx
  * COLLABORATION / OWNERSHIP: POS workspace, authenticated API client and EOS POS command router.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.10.2-RETAIL-OPERATIONS-LANGUAGE removes cashier-only user-facing labels in favour of POS operator and shift language; POS version v1.9.10 and all EOS command boundaries remain unchanged.
  * CHANGELOG: v1.10.1-RETAIL-OPERATIONS-PRESENTATION uses product-wide retail operations language for operator and procurement views while preserving the authenticated POS role and command boundaries.
  * CHANGELOG: v1.10.0-HQ-CASHIER-TASK-NAV embeds POS as a compact, high-contrast task workspace with focused cashier sub-navigation; EOS location, entitlement and command authority remain unchanged. v1.9.10 makes cashier panels readable with an explicit foreground colour against the surface background. v1.9.0-POS-READBACK-SEMANTICS-AND-INTEGER-GATES separates read-only EOS retrieval from persisted-command success, validates all sale/return quantities and minor-unit amounts as safe integers at UI and handler boundaries, and removes unused currency state. v1.8.0-POS-FINANCIAL-EXECUTION-CONTROLS-REMOVED removes payment and refund execution controls from the cashier workspace; POS records tender/refund intent only and execution remains an independently authorized Kennel EOS operation. v1.7.0-POS-ACCESSIBLE-FORMAT-CORRECTIONS gives the return quantity field a distinct accessible name and uses a stable ISO currency display locale so three-decimal currencies retain their fractional minor-unit display. v1.6.1-NORMALIZED-GS1-BARCODE-INPUT trims scanner whitespace before product sale and inventory read requests. v1.6.0-GS1-BARCODE-CASHIER-LOOKUP accepts tenant product IDs or GS1 barcodes.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
@@ -299,15 +300,15 @@ export default function POSWorkspace() {
     </section>
 
     <section id="pos-panel-shift" role="tabpanel" aria-labelledby="pos-tab-shift" hidden={activeView !== 'shift'} style={panelStyle}>
-      <h2 id="cashier-shift-heading" style={{ marginTop: 0 }}>Cashier shift &amp; cash-up</h2>
-      <p style={{ marginTop: 0, opacity: .72 }}>One cashier, one assigned shop and one auditable drawer record. This is a physical cash count—not bank reconciliation or payment settlement.</p>
+      <h2 id="cashier-shift-heading" style={{ marginTop: 0 }}>Shift &amp; cash-up</h2>
+      <p style={{ marginTop: 0, opacity: .72 }}>One POS operator, one assigned shop and one auditable drawer record. This is a physical cash count—not bank reconciliation or payment settlement.</p>
       {!activeShift ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
         <Field label="New shift reference" value={shiftId} onChange={setShiftId} placeholder="Generated if blank" />
         <Field label="Opening float (minor units)" type="number" min="0" step="1" value={openingFloat} onChange={setOpeningFloat} />
-        <button type="button" disabled={busy || locationsLoading || !locationId || !isWholeNumberAtLeast(openingFloat, 0)} style={buttonStyle} onClick={openShift}>Open cashier shift</button>
+        <button type="button" disabled={busy || locationsLoading || !locationId || !isWholeNumberAtLeast(openingFloat, 0)} style={buttonStyle} onClick={openShift}>Open shift</button>
       </div> : <div style={{ display: 'grid', gap: 8 }}>
         <strong>Active shift: {activeShift.shift_id}</strong>
-        <span>Cashier: authenticated operator · Shop: {locationId} · Opened: {activeShift.opened_at}</span>
+        <span>POS operator: authenticated operator · Shop: {locationId} · Opened: {activeShift.opened_at}</span>
         <span>Opening float: {money(activeShift.opening_float_minor, activeShift.currency)}</span>
         <span>Expected drawer balance: <strong>{money(shiftExpected, activeShift.currency)}</strong></span>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
@@ -435,7 +436,7 @@ export default function POSWorkspace() {
         <Field label="Amount (minor units)" type="number" min="1" step="1" value={refundAmount} onChange={setRefundAmount} />
         <Field label="Basis" value={refundBasis} onChange={setRefundBasis} />
         <button type="button" disabled={busy || !saleId.trim() || !isWholeNumberAtLeast(refundAmount, 1) || !refundBasis.trim()} style={{ ...buttonStyle, marginTop: 12 }} onClick={() => run(() => { if (!isWholeNumberAtLeast(refundAmount, 1)) throw new Error('POS_REFUND_AMOUNT_MUST_BE_A_POSITIVE_SAFE_INTEGER'); const id = refundIntentId || newId('refund'); setRefundIntentId(id); return request('post', `${base}/sales/${encodeURIComponent(saleId.trim())}/refund-intents`, { amount_minor: Number(refundAmount), basis: refundBasis, refund_intent_id: id }, `refund:${id}`); })}>Record refund intent</button>
-        <p style={{ fontSize: 12, opacity: .65 }}>This workspace records refund intent only. Refund authorization, payout and settlement are not available to the cashier.</p>
+        <p style={{ fontSize: 12, opacity: .65 }}>This workspace records refund intent only. Refund authorization, payout and settlement are not available to the POS operator.</p>
       </section>
         </div>
       </section>
@@ -445,7 +446,7 @@ export default function POSWorkspace() {
 
 /*
  * ARTIFACT: POSWorkspace.jsx
- * VERSION: v1.10.0-HQ-CASHIER-TASK-NAV
+ * VERSION: v1.9.10
  * AUTHORITY BOUNDARY: POS client presentation only; EOS revalidates each command and location assignment.
  * TENANT POSTURE: No client-selected tenant or principal; assigned location comes from EOS.
  * FAIL-CLOSED POSTURE: Missing assignment, unavailable source and denied commands remain visible and never become success.
