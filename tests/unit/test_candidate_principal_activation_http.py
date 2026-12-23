@@ -243,6 +243,67 @@ def test_candidate_mfa_setup_rejects_revoked_or_noncurrent_enrollment(http, monk
     assert response.json()["detail"] == "CANDIDATE_ENROLLMENT_NOT_CURRENT"
 
 
+def test_candidate_mfa_setup_issues_password_and_mfa_challenge_only_for_current_enrollment(
+    http, monkeypatch
+):
+    _app, client = http
+    db = _Database()
+    db[api.CandidateEnrollmentRegistry.COLLECTION] = _Collection({
+        "tenant_id": TENANT, "candidate_id": CANDIDATE, "principal_id": PRINCIPAL,
+        "role": "CANDIDATE", "state": "ACTIVE", "approval_state": "APPROVED",
+        "revoked_at": None, "valid_until": datetime.now(timezone.utc) + timedelta(days=2),
+    })
+    monkeypatch.setattr(api, "get_client", lambda: _Client())
+    monkeypatch.setattr(api, "get_database", lambda: db)
+    monkeypatch.setattr(api, "_activation_preflight", lambda *a, **k: {
+        "tenant_id": TENANT, "principal_id": PRINCIPAL,
+        "normalized_email": "candidate@example.test", "credential_exists": False,
+    })
+    monkeypatch.setattr(api, "_activation_challenge", lambda *a, **k: {
+        "tenant_id": TENANT, "candidate_id": CANDIDATE, "principal_id": PRINCIPAL,
+    })
+    monkeypatch.setattr(api, "_mfa_kms", lambda: object())
+    monkeypatch.setattr(api, "validate_password", lambda *a, **k: None)
+    monkeypatch.setattr(api, "AuthRegistry", lambda: SimpleNamespace(hash_password=lambda value: "hashed-password"))
+    monkeypatch.setattr(api.PrincipalAuthorityRepository, "get",
+                        lambda *a, **k: SimpleNamespace(status=PrincipalStatus.SUSPENDED))
+    monkeypatch.setattr(api.TenantMembershipRepository, "resolve",
+                        lambda *a, **k: SimpleNamespace(status=TenantMembershipStatus.SUSPENDED))
+    monkeypatch.setattr(api.PrincipalCredentialRepository, "get_by_principal",
+                        lambda *a, **k: (_ for _ in ()).throw(PrincipalCredentialNotFoundError("missing")))
+    credential_writes = []
+    monkeypatch.setattr(api.PrincipalCredentialRepository, "insert",
+                        lambda value, collection, session=None: credential_writes.append(value))
+
+    class MfaService:
+        def __init__(self, **kwargs):
+            pass
+
+        def issue(self, **kwargs):
+            return SimpleNamespace(
+                provisioning_uri="otpauth://totp/WILSY:test",
+                secret="synthetic-totp-secret",
+                challenge_token=MFA_TOKEN,
+                expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
+            )
+
+    monkeypatch.setattr(api, "GlobalPrincipalMfaEnrollmentService", MfaService)
+    monkeypatch.setattr(api, "_activation_transaction",
+                        lambda callback: callback(db, SimpleNamespace(), _Session()))
+    response = client.post(
+        f"/api/hr/candidate-principal-activation/candidates/{CANDIDATE}/mfa-setup",
+        json={"activation_token": ACTIVATION_TOKEN, "password": "Long-Unique-Password-2026!"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["principal_id"] == PRINCIPAL
+    assert body["provisioning_uri"].startswith("otpauth://")
+    assert body["secret"] == "synthetic-totp-secret"
+    assert body["mfa_challenge_token"] == MFA_TOKEN
+    assert len(credential_writes) == 1
+    assert credential_writes[0].password_hash == "hashed-password"
+
+
 @pytest.mark.parametrize("challenge_state", ["missing", "consumed", "expired", "cross_scope"])
 def test_replayed_expired_and_cross_scope_activation_challenges_are_rejected(
     http, monkeypatch, challenge_state
