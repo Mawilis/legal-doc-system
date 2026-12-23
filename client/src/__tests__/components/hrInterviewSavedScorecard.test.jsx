@@ -2,16 +2,10 @@
  * TITLE: WILSY HR19 saved interview scorecard viewer acceptance
  * VERSION: v1.0.0-IMMUTABLE-ROUND-SCORECARD-READBACK
  * CHANGELOG: v1.0.0-IMMUTABLE-ROUND-SCORECARD-READBACK verifies an assigned reviewer can open the exact saved scorecard, view recorded ratings and observations, and cannot mutate the record.
- * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
- * COLLABORATION / OWNERSHIP: HrInterviewSavedScorecard and exact-tenant HR transport.
- * CERTIFICATION / UPDATE DATE: 2026-12-23
- * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA Section 19.
- * SECURITY / PRIVACY POSTURE: Synthetic IDs and evidence only; no applicant data.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Ensure saved interview evidence is viewable after submission without reopening scoring.
  * TENANT BOUNDARY: Exact tenant, candidate, interview, reviewer and revision.
  * AUTHORITY BOUNDARY: Read-only client surface; no command transport.
- * FINANCIAL AUTHORITY BOUNDARY: No financial execution.
  */
 import React from 'react';
 import {describe,it,expect,vi,beforeEach} from 'vitest';

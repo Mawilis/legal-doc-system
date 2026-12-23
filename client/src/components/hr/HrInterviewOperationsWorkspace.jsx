@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS
+ * VERSION: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER
+ * CHANGELOG: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER adds a read-only, exact-plan-bound view of the signed-in reviewer’s immutable saved ratings and observations; no rescore or write path.
  * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
  * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
@@ -1406,7 +1407,8 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET
+ * VERSION: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER
+ * CHANGELOG: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER adds an immutable read-only scorecard viewer.
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
