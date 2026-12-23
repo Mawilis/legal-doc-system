@@ -12,6 +12,7 @@ TENANT BOUNDARY: Exact tenant/candidate/principal source binding in ciphertext c
 AUTHORITY BOUNDARY: No SES dispatch, delivery, bounce or complaint claim.
 TRANSACTION BOUNDARY: Caller-owned transaction required.
 FINANCIAL EXECUTION AUTHORITY: None.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution or payment authority; this artifact persists encrypted candidate-notice intent only.
 """
 from __future__ import annotations
 import base64, hashlib, json, os, re
