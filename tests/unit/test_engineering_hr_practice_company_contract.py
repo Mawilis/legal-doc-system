@@ -126,13 +126,13 @@ def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert "allowedParentOrigins.forEach" in RUNNER
     assert 'referrerPolicy="no-referrer"' in HQ
     assert "frame-ancestors http://localhost:5173 http://127.0.0.1:5173" in RUNNER
-    assert "postMessage({type:'WILSY_HR_PRACTICE_READY'},origin)" in RUNNER
+    assert "window.parent.postMessage({type:'${practiceReadyType}'},origin)" in RUNNER
     assert "/api/hr/hiring/requisitions" not in RUNNER
     assert "['REQUISITIONS', '/api/hr/headcount-requisitions']" in RUNNER
     assert "['CANDIDATES', '/api/hr/hiring/candidates?limit=50&offset=0']" in RUNNER
     assert "item?.tenant_id !== state.tenant_id" in RUNNER
     assert "state.actors.hr_manager.principal_id === state.actors.hr_director.principal_id" in RUNNER
-    assert "window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'}" in RUNNER
+    assert "window.parent.postMessage({type:'${practiceReadyType}'},origin)" in RUNNER
     assert "await rename(pendingDescriptor, managedDescriptor)" in RUNNER
     assert "await new Promise(resolve => process.stdin.once('data', resolve))" in RUNNER
     assert "setPhase('fixture_cleanup', 'owned_uuid_database_only')" in RUNNER

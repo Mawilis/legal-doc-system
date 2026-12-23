@@ -195,7 +195,7 @@ def test_project_participant_roles_never_inherit_owner_privileges() -> None:
 
 
 def test_runtime_version_source_is_canonical() -> None:
-    assert POLICY_VERSION == "v1.77.0-CUSTOMER-SUCCESS-INDEPENDENT-CASE-ROLES"
+    assert POLICY_VERSION == "v1.79.0-POS-PROCUREMENT-ROLE-BOUNDARIES"
 
 def test_platform_employer_role_grants_are_exact_and_nonpossessory() -> None:
     """Verify exact HR, owner-signing, and dedicated admission-role grants."""
