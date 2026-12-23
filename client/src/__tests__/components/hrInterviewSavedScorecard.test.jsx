@@ -73,3 +73,11 @@ describe('saved interview scorecard viewer',()=>{
     expect(screen.queryByText('Explained the design trade-offs clearly.')).not.toBeInTheDocument();
   });
 });
+
+/* ARTIFACT: client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
+ * VERSION: v1.1.0-EXACT-IMMUTABLE-SCORECARD-READBACK
+ * AUTHORITY BOUNDARY: Synthetic acceptance test; no live scorecard writes.
+ * TENANT POSTURE: Exact tenant/candidate/reviewer/interview revision.
+ * FAIL-CLOSED POSTURE: Mismatched sealed scorecard or rubric is not rendered.
+ * FINANCIAL EXECUTION AUTHORITY: None.
+ * END OF WILSY OS SOVEREIGN ARTIFACT */
