@@ -1,11 +1,13 @@
 # TITLE: WILSY EOS ECS Fargate Production Foundation Certification Workflow
-# VERSION: v1.0.7-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
+# VERSION: v1.0.8-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
 # AUTHORITY: Repository CI certification only; no infrastructure provisioning or deployment authority.
 # EPITOME: Lint the ECS CloudFormation, build the canonical Python EOS image, test the task identity and writable-volume contract, validate read-only discovery syntax, and verify exact-diff whitespace.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/eos-ecs-production-foundation-certification.yml
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS and infrastructure governance.
 # CERTIFICATION OR UPDATE DATE: 2026-11-09
 # CHANGELOG:
+#   v1.0.8-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION installs the pinned
+#   PyMongo and boto3 runtime dependencies required by activation source tests.
 #   v1.0.7-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION runs the existing
 #   activation outbox, SQS publisher, SES worker and SES adapter unit suites
 #   alongside the new process and CloudFormation boundary tests.
@@ -91,7 +93,7 @@ jobs:
           python-version: "3.12"
       - name: Install pinned test and infrastructure validators
         run: |
-          python -m pip install --disable-pip-version-check pytest==9.1.1 cfn-lint==1.60.0
+          python -m pip install --disable-pip-version-check pytest==9.1.1 cfn-lint==1.60.0 pymongo==4.18.2 boto3==1.43.104
       - name: Lint ECS Fargate CloudFormation
         run: |
           cfn-lint --version
@@ -136,7 +138,7 @@ jobs:
           fi
 
 # ARTIFACT: .github/workflows/eos-ecs-production-foundation-certification.yml
-# VERSION: v1.0.7-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
+# VERSION: v1.0.8-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
 # AUTHORITY BOUNDARY: Source-level lint, test and local image-build certification only; no AWS mutation or image publication.
 # TENANT POSTURE: No tenant, identity, session or database records are accessed or mutated.
 # FAIL-CLOSED POSTURE: CloudFormation lint, static contract tests, image build or whitespace failure fails the job.
