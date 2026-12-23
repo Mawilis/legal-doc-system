@@ -1,3 +1,17 @@
+"""TITLE: WILSY POS Engineering Workbench Source Contract.
+VERSION: v1.0.0-RETAIL-OPERATIONS-PRACTICE-CONTRACT
+AUTHORITY: Static source contract for local Engineering practice wiring.
+EPITOME: Certifies isolated retail operations practice company lifecycle and fixed source-verification surface.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_pos_workbench_contract.py
+COLLABORATION / OWNERSHIP: WILSY OS Engineering, Python EOS and POS workspace owners.
+CERTIFICATION / UPDATE DATE: 2026-12-23.
+CHANGELOG: v1.0.0-RETAIL-OPERATIONS-PRACTICE-CONTRACT certifies product-wide POS practice-company wiring and source-owned synthetic verification without live tenant access.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Repository source assertions only; no credentials or tenant records.
+TENANT BOUNDARY: Disposable POS practice tenant; live tenant POS data is excluded.
+AUTHORITY BOUNDARY: Static wiring contract only; no business or production authority.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution or settlement; Kennel EOS exclusively.
+"""
 """
 WILSY Headquarters POS Engineering workbench source contract.
 
@@ -95,7 +109,9 @@ def test_pos_practice_ui_hands_off_only_eos_verified_synthetic_operator_session(
     assert "event.origin !== practice.origin" in POS_PRACTICE_UI
     assert "api.get(ROOT + '/session/' + selectedRole" in POS_PRACTICE_UI
     assert "Business owner" in POS_PRACTICE_UI
-    assert "POS operator / cashier" in POS_PRACTICE_UI
+    assert "POS operator" in POS_PRACTICE_UI
+    assert "POS operator / cashier" not in POS_PRACTICE_UI
+    assert "POS retail-operations browser certification" in POS_PRACTICE_UI
     assert "FounderPOSEngineeringVerification" in POS_PRACTICE_UI
     assert "practice.origin + '/__wilsy_pos_practice'" in POS_PRACTICE_UI
     assert "Production certification: No." in POS_PRACTICE_UI
@@ -109,3 +125,11 @@ def test_pos_practice_router_is_mounted_only_in_local_development():
     guard = SERVER.rfind('WILSY_ENGINEERING_LOCAL_TESTS_ENABLED', 0, mount)
     assert guard >= 0
     assert 'in {"development", "test"}' in SERVER[guard:mount]
+
+# ARTIFACT: tests/unit/test_engineering_pos_workbench_contract.py
+# VERSION: v1.0.0-RETAIL-OPERATIONS-PRACTICE-CONTRACT
+# AUTHORITY BOUNDARY: Source contract only; no runtime or business authority.
+# TENANT POSTURE: Synthetic practice tenant only.
+# FAIL-CLOSED POSTURE: Production and live-tenant paths remain excluded.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

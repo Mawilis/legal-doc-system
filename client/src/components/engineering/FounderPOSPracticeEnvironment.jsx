@@ -1,6 +1,16 @@
 /**
  * TITLE: WILSY Headquarters POS disposable practice company
- * VERSION: v1.0.0-ISOLATED-POS-PRACTICE
+ * VERSION: v1.0.1-RETAIL-OPERATIONS-PRACTICE
+ * EPITOME: Start an isolated retail operations practice company with owner and POS operator identities, assigned shop, catalogue and disposable data.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/FounderPOSPracticeEnvironment.jsx
+ * COLLABORATION / OWNERSHIP: WILSY OS Engineering and Python EOS local practice lifecycle.
+ * CERTIFICATION / UPDATE DATE: 2026-12-23.
+ * CHANGELOG: v1.0.1-RETAIL-OPERATIONS-PRACTICE presents the practice operator as a POS operator and describes the browser certification as retail operations coverage, not a cashier-only product.
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Synthetic UUID-scoped practice tenant and opaque session handoff; no live tenant records.
+ * TENANT BOUNDARY: Disposable POS practice company only.
+ * AUTHORITY BOUNDARY: Founder-IAM-gated local runtime; no production or live partner authority.
+ * FINANCIAL AUTHORITY BOUNDARY: No payment execution or settlement; Kennel EOS exclusively.
  * AUTHORITY: Founder HQ starts/stops the local EOS-owned synthetic POS runtime.
  * TENANT: Separate UUID-scoped disposable company; no current-tenant POS data.
  * FINANCIAL AUTHORITY: Cash evidence and POS intents only; no payment execution or settlement.
@@ -174,7 +184,7 @@ export default function FounderPOSPracticeEnvironment() {
       {practice.status === 'READY' && <>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', padding: 9,
           borderRadius: 7, background: '#f3f7fc', fontSize: 12, color: '#344563' }}>
-          <label style={{display:'flex',alignItems:'center',gap:6}}>Practice role <select aria-label="Practice role" value={selectedRole} onChange={event=>{setSelectedRole(event.target.value);setSessionReady(false);}} style={{...button,minHeight:32}}><option value="tenant_owner">Business owner</option><option value="pos_operator">POS operator / cashier</option></select></label>
+          <label style={{display:'flex',alignItems:'center',gap:6}}>Practice role <select aria-label="Practice role" value={selectedRole} onChange={event=>{setSelectedRole(event.target.value);setSessionReady(false);}} style={{...button,minHeight:32}}><option value="tenant_owner">Business owner</option><option value="pos_operator">POS operator</option></select></label>
           <span>Shop: <strong>{practice.location_id}</strong></span>
           <span>Tenant: <code>{practice.tenant_id}</code></span>
           <span>Source: <code>{practice.source_revision?.slice(0,12)}</code></span>
@@ -201,7 +211,7 @@ export default function FounderPOSPracticeEnvironment() {
         <ul style={{ ...neutral, marginTop: 7, paddingLeft: 19 }}>
           <li>Start creates a fresh UUID-scoped synthetic tenant and isolated Mongo database.</li>
           <li>POS operator identity, entitlement, assigned location, catalogue, tax, price and opening stock are seeded by the existing canonical browser fixture.</li>
-          <li>Startup runs the authenticated cashier browser certificate against this same disposable database; it records synthetic sale, cash-up, return-intent and refund-intent evidence before manual practice opens.</li>
+          <li>Startup runs the authenticated POS retail-operations browser certification against this same disposable database; it verifies catalogue, sale, stock, cash evidence, shift closeout, return intent and refund intent before manual practice opens.</li>
           <li>Ending the practice stops its owned EOS, Vite and disposable Mongo services; it does not touch other Mongo containers or ports.</li>
           <li>Cash evidence and return/refund intents do not execute payments, refunds or settlement.</li>
           <li>Production certification: No.</li>
