@@ -42,7 +42,7 @@ on:
       - "infra/aws/candidate-activation-kms-roles.yaml"
       - "docs/operations/candidate-activation-production-security-boundary.md"
       - "tools/eos/saas/hr/candidate_activation_publisher_runtime.py"
-      - "tests/unit/test_candidate_activation_kms_roles_cloudformation.py tests/unit/test_candidate_activation_delivery_outbox.py tests/unit/test_candidate_activation_sqs_publisher.py tests/unit/test_candidate_activation_ses_worker.py tests/unit/test_candidate_activation_ses_dispatch_adapter.py"
+      - "tests/unit/test_candidate_activation_kms_roles_cloudformation.py"
       - "tests/unit/test_candidate_activation_delivery_outbox.py"
       - "tests/unit/test_candidate_activation_sqs_publisher.py"
       - "tests/unit/test_candidate_activation_ses_worker.py"
@@ -97,7 +97,7 @@ jobs:
           cfn-lint --version
           cfn-lint --template infra/aws/eos-production-ecs-foundation.yaml infra/aws/candidate-activation-kms-roles.yaml
       - name: Run ECS production foundation and workload identity contracts
-        run: python -m pytest -q tests/unit/test_eos_production_ecs_foundation.py tests/unit/test_ecs_production_workload_identity_probe.py
+        run: python -m pytest -q tests/unit/test_eos_production_ecs_foundation.py tests/unit/test_ecs_production_workload_identity_probe.py tests/unit/test_candidate_activation_kms_roles_cloudformation.py tests/unit/test_candidate_activation_delivery_outbox.py tests/unit/test_candidate_activation_sqs_publisher.py tests/unit/test_candidate_activation_ses_worker.py tests/unit/test_candidate_activation_ses_dispatch_adapter.py
       - name: Validate read-only production discovery script syntax
         run: bash -n scripts/discover-eos-production-runtime.sh
       - name: Build the canonical Python EOS production image
