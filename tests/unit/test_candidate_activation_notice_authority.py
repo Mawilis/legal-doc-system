@@ -5,7 +5,7 @@ EPITOME: Prove missing, revoked, expired and mismatched authority cannot pass th
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_notice_authority.py
 COLLABORATION / OWNERSHIP: WILSY EOS candidate activation, IAM and privacy owners.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.0.1 adds sender-policy production-access and Mongo UTC timestamp cases.
+CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-NOTICE-AUTHORITY-TEST adds sender-policy production-access, recipient/contact binding and Mongo UTC timestamp cases.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS SES/KMS.
 SECURITY / PRIVACY POSTURE: Synthetic records only; no live sender or recipient data.
 TENANT BOUNDARY: Exact tenant/candidate/principal/profile and policy version binding.
