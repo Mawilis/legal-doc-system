@@ -142,3 +142,24 @@ def test_absent_authorization_record_never_reaches_ses_call():
         )
         ses.send_email(FromEmailAddress=resolved.sender_email)
     ses.send_email.assert_not_called()
+
+def test_absent_sender_policy_denies_before_any_provider_action():
+    source_registry = registry()
+    source_registry.sender_policies.find_one.return_value = None
+    with pytest.raises(CandidateActivationNoticeAuthorityError, match="SENDER_POLICY_NOT_FOUND"):
+        source_registry.resolve(
+            tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
+            profile_reference="profile-A", authorization_id="auth-A", authorization_version=2,
+            sender_policy_id="sender-A", sender_policy_version=4, now=NOW, session=object(),
+        )
+
+
+def test_mongodb_naive_utc_validity_timestamps_are_interpreted_as_utc():
+    authorization = deepcopy(AUTH)
+    sender_policy = deepcopy(POLICY)
+    for record in (authorization, sender_policy):
+        record["valid_from"] = (NOW - timedelta(days=1)).replace(tzinfo=None)
+        record["valid_until"] = (NOW + timedelta(days=1)).replace(tzinfo=None)
+    result = resolve(subject=authorization, policy=sender_policy)
+    assert result.authorization_id == "auth-A"
+    assert result.sender_policy_id == "sender-A"
