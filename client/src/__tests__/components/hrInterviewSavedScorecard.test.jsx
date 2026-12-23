@@ -35,17 +35,23 @@ const scorecard={
   version:'v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER',
   scorecard_id:'IRS-'+'C'.repeat(32),fingerprint:'d'.repeat(128),
   created_at:'2026-12-23T18:00:00Z',
-  scores:{architecture:4,communication:5},
+  scores:{architecture:4,problem_solving:3,communication:5,professional_conduct:4},
   observations:{architecture:'Explained the design trade-offs clearly.',
-    communication:'Communicated the constraints and outcome clearly.'},
+    problem_solving:'Identified the main constraint and compared workable alternatives.',
+    communication:'Communicated the constraints and outcome clearly.',
+    professional_conduct:'Explained the professional responsibilities and safeguards.'},
 };
 const plan={tenant_id:tenantId,requisition_id:requisitionId,status:'APPROVED',
   plan_id:scorecard.plan_id,plan_version:2,rubric_fingerprint:scorecard.plan_fingerprint,
   criteria:[
     {code:'architecture',title:'Architecture',question:'Explain a design decision.',
-      weight_basis_points:5000,anchors:{'1':'Weak','3':'Adequate','5':'Strong'}},
+      weight_basis_points:2500,anchors:{'1':'Weak','3':'Adequate','5':'Strong'}},
+    {code:'problem_solving',title:'Problem solving',question:'Explain your approach to a problem.',
+      weight_basis_points:2500,anchors:{'1':'Weak','3':'Adequate','5':'Strong'}},
     {code:'communication',title:'Communication',question:'Explain how you communicated.',
-      weight_basis_points:5000,anchors:{'1':'Weak','3':'Adequate','5':'Strong'}},
+      weight_basis_points:2500,anchors:{'1':'Weak','3':'Adequate','5':'Strong'}},
+    {code:'professional_conduct',title:'Professional conduct',question:'Explain professional safeguards.',
+      weight_basis_points:2500,anchors:{'1':'Weak','3':'Adequate','5':'Strong'}},
   ]};
 
 describe('saved interview scorecard viewer',()=>{
