@@ -324,6 +324,25 @@ def test_completed_legacy_interview_allows_assigned_reviewer_recommendation(monk
     assert Outcomes.recommendation_writes==1
 
 
+
+def test_completed_interview_recommendation_repair_requires_own_exact_revision_attendance(monkeypatch):
+    """A recommendation cannot be backfilled by an assigned reviewer without recorded attendance."""
+    setup(monkeypatch)
+    Session.status="COMPLETED"
+    Attendance.rows=[]
+    body=route.InterviewRecommendationBody(
+        scorecard_id="IRS-"+"F"*32,recommendation="ADVANCE",
+        reason_code="INDEPENDENT_ASSESSMENT_REVIEWED",
+    )
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(route.record_interview_recommendation(
+            candidate_id=CID,interview_id=IID,body=body,
+            idempotency_key="recommend-completed-no-attendance",context=CONTEXT,
+        ))
+    assert error.value.detail=="INTERVIEW_RECOMMENDATION_RECONCILIATION_ATTENDANCE_REQUIRED"
+    assert Outcomes.recommendation_writes==0
+
+
 def test_completed_interview_reconciliation_cannot_replace_existing_recommendation(monkeypatch):
     """A reviewer who already recommended cannot use repair to overwrite their judgment."""
     setup(monkeypatch)
