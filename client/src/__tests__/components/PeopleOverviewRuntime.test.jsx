@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.16.6-P0-HIRING-OFFERS-NAV-CERT
+ * VERSION: v1.16.7-ORGANIZATION-DRAFT-ACCESSIBLE-LABELS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.16.7-ORGANIZATION-DRAFT-ACCESSIBLE-LABELS aligns organization draft tests with the current Create department heading and Department name accessible label; source-backed creation and approval assertions remain intact.
  * CHANGELOG: v1.16.6-P0-HIRING-OFFERS-NAV-CERT verifies the current Offers navigation name inside the independently source-verified Hiring workspaces, retaining interview read-state and no-synthetic-write assertions.
  * HISTORICAL CHANGELOG: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT verifies the actual Interviews route heading and source-verified empty interview state without inventing an interview queue or candidate.
  * HISTORICAL CHANGELOG: v1.16.4-P0-TASK-FIRST-HIRING-HEADING-CERT checks task-first Hiring heading instead of obsolete pipeline-page title; source routing and admission assertions are unchanged.
@@ -349,15 +350,15 @@ describe('production People Overview source contracts', () => {
     const suggestions = within(form).getByRole('combobox', {name: 'Select a department reference'});
     expect(within(suggestions).queryByRole('option', {name: /^Litigation( ·|$)/})).not.toBeInTheDocument();
     fireEvent.change(suggestions, {target: {value: 'Legal Practice'}});
-    expect(within(form).getByLabelText('Name')).toHaveValue('Legal Practice');
+    expect(within(form).getByLabelText('Department name')).toHaveValue('Legal Practice');
     expect(within(form).getByLabelText('Unique code')).toHaveValue('DEP-LEGAL-PRACTICE');
     expect(within(form).getByLabelText('Effective from (YYYY-MM-DD)').value).toMatch(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/);
     expect(mockState.apiPost).not.toHaveBeenCalled();
     fireEvent.change(activity, {target: {value: 'agriculture'}});
-    expect(within(form).getByLabelText('Name')).toHaveValue('Legal Practice');
+    expect(within(form).getByLabelText('Department name')).toHaveValue('Legal Practice');
     expect(within(form).getByRole('option', {name: /^Crop Production · Agriculture & farming$/})).toBeInTheDocument();
-    fireEvent.change(within(form).getByLabelText('Name'), {target: {value: 'Our custom department'}});
-    expect(within(form).getByLabelText('Name')).toHaveValue('Our custom department');
+    fireEvent.change(within(form).getByLabelText('Department name'), {target: {value: 'Our custom department'}});
+    expect(within(form).getByLabelText('Department name')).toHaveValue('Our custom department');
     expect(mockState.apiPost).not.toHaveBeenCalled();
   });
 
@@ -401,13 +402,13 @@ describe('production People Overview source contracts', () => {
     fireEvent.click(await screen.findByRole('button',{name:'Workforce',exact:true}));
     fireEvent.click(screen.getByRole('button',{name:'Organization',exact:true}));
     fireEvent.click(await screen.findByRole('button',{name:'Create department'}));
-    expect(screen.getByRole('heading',{name:'New department draft',level:2})).toBeInTheDocument();
+    expect(screen.getByRole('heading',{name:'Create department',level:2})).toBeInTheDocument();
     expect(screen.queryByRole('heading',{name:'Governed structure'})).not.toBeInTheDocument();
     expect(screen.queryByText(/No department or position proposals yet/)).not.toBeInTheDocument();
     expect(screen.getByRole('button',{name:'Back to organization'})).toBeInTheDocument();
     const form = screen.getByRole('form',{name:'Organization draft form'});
     fireEvent.change(within(form).getByLabelText('Unique code'),{target:{value:'DEP-OPS'}});
-    fireEvent.change(within(form).getByLabelText('Name'),{target:{value:'Operations'}});
+    fireEvent.change(within(form).getByLabelText('Department name'),{target:{value:'Operations'}});
     fireEvent.change(within(form).getByLabelText('Effective from (YYYY-MM-DD)'),{target:{value:'2026-12-01'}});
     fireEvent.click(within(form).getByRole('button',{name:'Save draft'}));
     await waitFor(() => expect(
@@ -448,7 +449,7 @@ describe('production People Overview source contracts', () => {
     fireEvent.click(screen.getByRole('button', {name: 'Organization', exact: true}));
     fireEvent.click(await screen.findByRole('button', {name: 'Create position'}));
     const form = screen.getByRole('form', {name: 'Organization draft form'});
-    fireEvent.change(within(form).getByLabelText('Name'), {target: {value: 'Clinical coordinator'}});
+    fireEvent.change(within(form).getByLabelText('Department name'), {target: {value: 'Clinical coordinator'}});
     fireEvent.click(within(form).getByRole('button', {name: 'Suggest code'}));
     expect(within(form).getByLabelText('Unique code')).toHaveValue('POS-CLINICAL-COORDINATOR');
     expect(within(form).queryByText(/Editable suggestion, not a reserved code/)).not.toBeInTheDocument();
@@ -492,7 +493,7 @@ describe('production People Overview source contracts', () => {
     fireEvent.click(await screen.findByRole('button',{name:'Create department'}));
     const form = screen.getByRole('form',{name:'Organization draft form'});
     fireEvent.change(within(form).getByLabelText('Unique code'),{target:{value:'DEP-TEST'}});
-    fireEvent.change(within(form).getByLabelText('Name'),{target:{value:'Test department'}});
+    fireEvent.change(within(form).getByLabelText('Department name'),{target:{value:'Test department'}});
     fireEvent.change(within(form).getByLabelText('Effective from (YYYY-MM-DD)'),{target:{value:'2026-12-01'}});
     fireEvent.click(within(form).getByRole('button',{name:'Save draft'}));
     expect(await screen.findByText(/EOS denied this capacity the required organization command permission/)).toBeInTheDocument();

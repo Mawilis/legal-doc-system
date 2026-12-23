@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.12.1-POS-READBACK-VISIBILITY
+ * VERSION: v1.12.2-POS-TASK-NAVIGATION-CERT
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.12.2-POS-TASK-NAVIGATION-CERT navigates the authenticated browser journey through the dedicated shift, checkout, sale lookup, tender evidence and returns workspaces before interacting with their source-owned controls.
  * CHANGELOG: v1.12.1-POS-READBACK-VISIBILITY asserts the visible non-settlement financial-state readback after retrieving the sale and evidence. v1.12.0-POS-CASHIER-EXECUTION-BOUNDARY verifies no direct payment or refund execution controls are exposed in the authenticated cashier workspace; retains intent-only evidence and Kennel EOS financial execution separation. v1.11.0-POS-RETURN-FIELD-LOCATORS uses the current single return SKU and distinct Return quantity labels in the authenticated browser flow; preserves the authenticated tenant selector when replaying the close command outside the UI request interceptor and asserts that the replay remains scoped to the fixture tenant.  proves over-tender change is excluded from net drawer movement: R3000 received, R500 change returned, R2500 added to expected drawer. v1.8.0-GS1-BARCODE-SNAPSHOT-PROVENANCE proves barcode provenance.
  * HISTORICAL CHANGELOG: v1.0.0-POS-AUTHENTICATED-CASHIER-BROWSER-CERT uses the existing UUID-disposable browser-cert fixture's POS_OPERATOR, ACTIVE POS entitlement and ACTIVE assigned shop; no test-only auth bypass.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
@@ -295,7 +296,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.12.1-POS-READBACK-VISIBILITY
+ * VERSION: v1.12.2-POS-TASK-NAVIGATION-CERT
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, shift open, sale, cash evidence, drawer arithmetic, close, replay-safe readback and persisted closeout must all succeed.
