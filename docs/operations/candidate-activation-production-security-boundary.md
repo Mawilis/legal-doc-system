@@ -5,7 +5,7 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/operations/candidate-activation-production-security-boundary.md
 # COLLABORATION / OWNERSHIP: WILSY EOS platform, HR candidate activation, AWS security and operations owners.
 # CERTIFICATION / UPDATE DATE: 2026-12-24.
-# CHANGELOG: v1.0.1 distinguishes EOS API encryption from publisher transport, records the production task-entrypoint gate, and documents exact external evidence boundaries.
+# CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY distinguishes EOS API encryption from publisher transport, records the production task-entrypoint gate, and documents exact external evidence boundaries.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM/KMS/SQS/SES least privilege.
 # SECURITY / PRIVACY POSTURE: No production resources deployed, email sent, candidate activated or personal data copied into queue payloads.
 # TENANT BOUNDARY: Candidate activation remains tenant-scoped and EOS-authorized; queue messages carry only tenant and opaque outbox identifiers.
