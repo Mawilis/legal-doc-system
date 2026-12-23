@@ -6,7 +6,8 @@
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS owns application, identity, tenant and business truth.
 # CERTIFICATION OR UPDATE DATE: 2026-11-09
 # CHANGELOG:
-#   v1.0.4-ECS-CANDIDATE-ACTIVATION-KMS-ENV conditionally injects the dedicated candidate-activation KMS key ARN and region into the EOS API task only after the key exists. An empty parameter keeps activation outbox encryption unconfigured.\n#   v1.0.3-ECS-PRODUCTION-IDENTITY-VERIFIER injects the exact expected task-role
+#   v1.0.4-ECS-CANDIDATE-ACTIVATION-KMS-ENV conditionally injects the dedicated candidate-activation KMS key ARN and region into the EOS API task only after the key exists. An empty parameter keeps activation outbox encryption unconfigured.
+#   v1.0.3-ECS-PRODUCTION-IDENTITY-VERIFIER injects the exact expected task-role
 #   ARN into the container environment for the independent in-task identity probe.
 #   It does not create a service, launch a task or change runtime permissions.
 #   v1.0.2-ECS-PRODUCTION-WRITABLE-TASK-VOLUMES adds a task-scoped /tmp
