@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.2.0-HR21-EXPLICIT-GOOGLE-EVENT-QUEUE
+ * VERSION: v1.3.0-CALENDAR-STATUS-SEMANTIC-FOREGROUND
+ * CHANGELOG: v1.3.0-CALENDAR-STATUS-SEMANTIC-FOREGROUND labels pending, unavailable, denied and neutral calendar copy with the shared semantic status families so the parent scheduler's legacy !important text rules cannot erase the status colours.
  * CHANGELOG: v1.2.0-HR21-EXPLICIT-GOOGLE-EVENT-QUEUE discovers the signed-in principal's active Google consent, exposes one explicit idempotent event queue action only for the assigned interviewer and exact SCHEDULED revision, and displays queued receipt separately from provider verification.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
@@ -128,16 +129,16 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
         {state.status==='PENDING'?'Verifying…':'Refresh calendar status'}
       </button>
     </div>
-    {state.status==='DENIED' ? <p role="alert" style={{color:'#991b1b',fontSize:13}}>
+    {state.status==='DENIED' ? <p role="alert" data-wilsy-status-family="danger" style={{color:'#991b1b',fontSize:13}}>
       Calendar source access denied by EOS for this operating capacity.</p>
-    : state.status==='UNAVAILABLE' ? <p role="status" style={{color:'#92400e',fontSize:13}}>
+    : state.status==='UNAVAILABLE' ? <p role="status" data-wilsy-status-family="attention" style={{color:'#92400e',fontSize:13}}>
       Calendar source unavailable. No provider state can be confirmed.</p>
-    : state.status==='STALE' ? <p role="alert" style={{color:'#991b1b',fontSize:13}}>
+    : state.status==='STALE' ? <p role="alert" data-wilsy-status-family="danger" style={{color:'#991b1b',fontSize:13}}>
       The interview record changed after this page loaded. Refresh the exact
       interview before relying on provider event status.</p>
-    : state.status==='PENDING' ? <p role="status" style={{color:'#475569',fontSize:13}}>
+    : state.status==='PENDING' ? <p role="status" data-wilsy-status-family="neutral" style={{color:'#475569',fontSize:13}}>
       Checking authorized calendar event custody…</p>
-    : state.items.length===0 ? <p role="status" style={{color:'#475569',fontSize:13}}>
+    : state.items.length===0 ? <p role="status" data-wilsy-status-family="attention" style={{color:'#92400e',fontSize:13}}>
       No calendar provider event is recorded. The EOS interview schedule is not a
       provider calendar invitation; verify the provider connection separately.</p>
     : state.items.map(item=>{
@@ -153,7 +154,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
       <div style={{display:'grid',gap:7,paddingTop:8,borderTop:'1px solid #dbe4f0'}}>
         <strong style={{fontSize:13,color:'#173c70',WebkitTextFillColor:'#173c70'}}>Create the provider calendar event</strong>
         {!assignedInterviewer
-          ? <p role="status" style={{margin:0,fontSize:12,color:'#713f12'}}>Only an interviewer assigned to this exact interview revision can queue its provider event using their own verified Google Calendar connection.</p>
+          ? <p role="status" data-wilsy-status-family="attention" style={{margin:0,fontSize:12,color:'#713f12'}}>Only an interviewer assigned to this exact interview revision can queue its provider event using their own verified Google Calendar connection.</p>
           : interview?.status!=='SCHEDULED'
             ? <p role="status" style={{margin:0,fontSize:12,color:'#713f12'}}>A provider event can only be queued while this interview is in the scheduled state. No new event request was submitted.</p>
             : connections.status==='VERIFIED' && connections.items.length===0
@@ -177,7 +178,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
       </div>}
     {state.status==='VERIFIED' && state.hasMore &&
       <p style={{fontSize:12,color:'#475569'}}>More historical calendar jobs exist; this view shows the latest 20.</p>}
-    <small style={{fontSize:12,color:'#51647d'}}>
+    <small data-wilsy-status-family="neutral" style={{fontSize:12,color:'#51647d'}}>
       Provider event verification does not establish candidate invitation delivery, RSVP or attendance.
     </small>
   </section>;
