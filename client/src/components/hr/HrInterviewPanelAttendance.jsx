@@ -1,13 +1,13 @@
 /**
- * TITLE: WILSY OS Interview Panel Attendance Workbench
- * VERSION: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS
+ * TITLE: WILSY OS Assigned Interviewer Attendance Workbench
+ * VERSION: v1.2.0-SINGLE-INTERVIEWER-LANGUAGE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Let only the authenticated assigned interviewer confirm/decline
  *          and report their own participation for a current EOS session.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPanelAttendance.jsx
  * COLLABORATION / OWNERSHIP: Candidate-bound Hiring interview workspace and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS distinguishes source-verified own participation (green), pending signed-in reviewer response (amber) and denial/decline/unavailable (red); no candidate RSVP inferred.
+ * CHANGELOG: v1.2.0-SINGLE-INTERVIEWER-LANGUAGE uses singular attendance labels for one assigned interviewer while preserving the authenticated own-principal command and exact-revision readback.
  * CHANGELOG: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS enables exact-source
  *            personal attendance action with revision/CAS readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
@@ -26,7 +26,7 @@ const button = {
 };
 
 /**
- * @description Render exact-source panel attendance with own-principal actions.
+ * @description Render exact-source assigned interviewer attendance with own-principal actions.
  * @param {Object} props - Exact tenant, candidate, source interview and session.
  * @returns {React.ReactElement|null} Real operational attendance controls.
  */
@@ -42,6 +42,7 @@ export default function HrInterviewPanelAttendance({
   const key = useRef(null);
   const assigned = Boolean(tenantId && candidateId && principalId && scopeKey
     && interview?.interview_id && interview.booking?.panel_principal_ids?.includes(principalId));
+  const singleReviewer=(interview?.booking?.panel_principal_ids||[]).length===1;
   const attendance = records.find(row => row.principal_id===principalId
     && row.interview_revision===interview.revision);
 
@@ -122,7 +123,9 @@ export default function HrInterviewPanelAttendance({
         throw new Error('Panel attendance has not passed EOS readback.');
       setRecords(verified.items);
       setReadState('VERIFIED');
-      setMessage('My panel attendance response persisted in EOS.');
+      setMessage(singleReviewer
+        ?'My interviewer attendance response persisted in EOS.'
+        :'My panel attendance response persisted in EOS.');
       key.current=null;
     } catch(error) {
       if (generation===fence.current) setMessage(
@@ -142,7 +145,7 @@ export default function HrInterviewPanelAttendance({
     : attendanceVerified
       ? {background:'#ecfdf3',border:'#15803d',color:'#14532d'}
       : {background:'#fffbeb',border:'#a16207',color:'#713f12'};
-  return <section aria-label="My interview panel attendance"
+  return <section aria-label={singleReviewer?'My interviewer attendance':'My interview panel attendance'}
     data-wilsy-panel-attendance-tone={attendanceException?'exception':attendanceVerified?'verified':'action-required'}
     style={{gridColumn:'1 / -1',marginTop:8,padding:12,borderRadius:9,
       border:'1px solid '+attendanceTone.border,background:attendanceTone.background,
@@ -150,7 +153,7 @@ export default function HrInterviewPanelAttendance({
       display:'grid',gap:8}}>
     <div style={{display:'flex',gap:10,justifyContent:'space-between',flexWrap:'wrap'}}>
       <strong style={{color:attendanceTone.color,WebkitTextFillColor:attendanceTone.color,
-        fontSize:14}}>My panel participation · {attendanceException?'Attention required'
+        fontSize:14}}>{singleReviewer?'My interviewer participation':'My panel participation'} · {attendanceException?'Attention required'
         :attendanceVerified?'Verified':'Response needed'}</strong>
       <span style={{fontSize:12,color:attendance?.status==='CONFIRMED'||attendance?.status==='ATTENDED'
         ?'#166534':readState==='DENIED'||readState==='UNAVAILABLE'?'#991b1b':'#92400e'}}>
@@ -182,7 +185,9 @@ export default function HrInterviewPanelAttendance({
     {message&&<p role="status" style={{fontSize:12,color:'#173c58'}}>{message}</p>}
     {readState==='VERIFIED'&&<button type="button" disabled={busy} style={{...button,justifySelf:'start'}}
       onClick={()=>{void refresh().catch(()=>setReadState('UNAVAILABLE'));}}>Refresh attendance</button>}
-    <p style={{fontSize:11,color:'#526780'}}>Only your signed-in panel identity can respond. This is not the candidate’s RSVP or independent proof of physical presence.</p>
+    <p style={{fontSize:11,color:'#526780'}}>{singleReviewer
+      ?'Only the assigned interviewer can respond from their signed-in identity. This is not the candidate’s RSVP or independent proof of physical presence.'
+      :'Only your signed-in panel identity can respond. This is not the candidate’s RSVP or independent proof of physical presence.'}</p>
   </section>;
 }
 
