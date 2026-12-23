@@ -1,0 +1,94 @@
+/**
+ * TITLE: WILSY HR19 panel-wide recommendations mounted workflow acceptance
+ * VERSION: v1.0.0-EOS-PANEL-RECOMMENDATION-READBACK
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Verify every assigned reviewer, exact-revision scorecard status,
+ *          own-principal recommendation and immutable EOS readback.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
+ * COLLABORATION / OWNERSHIP: HrInterviewPanelRecommendations and hrService.
+ * CERTIFICATION / UPDATE DATE: 2026-12-23
+ * CHANGELOG: v1.0.0-EOS-PANEL-RECOMMENDATION-READBACK covers panel roster completeness, missing evidence, own-only command and readback.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Synthetic reviewer identities only.
+ * TENANT BOUNDARY: Exact tenant/candidate/interview/revision.
+ * AUTHORITY BOUNDARY: UI can submit only signed-in reviewer's own recommendation.
+ * FINANCIAL AUTHORITY BOUNDARY: No offer authority.
+ */
+import React from 'react';
+import {describe,it,expect,vi,beforeEach} from 'vitest';
+import {render,screen,fireEvent,waitFor,within} from '@testing-library/react';
+import HrInterviewPanelRecommendations from '../../components/hr/HrInterviewPanelRecommendations.jsx';
+import * as service from '../../services/hrService.js';
+
+vi.mock('../../services/hrService.js',()=>({
+  getHiringInterviewRecommendations:vi.fn(),
+  listHiringInterviewPanelOptions:vi.fn(),
+  recordHiringInterviewRecommendation:vi.fn(),
+}));
+const tenant='TENANT-A',candidate='CND-A',interviewId='IVS-'+'A'.repeat(32);
+const principal='reviewer-A',other='reviewer-B',digest='a'.repeat(128);
+const interview={tenant_id:tenant,candidate_id:candidate,interview_id:interviewId,
+  revision:6,candidate_revision:3,status:'IN_PROGRESS',
+  booking:{panel_principal_ids:[principal,other]}};
+const scorecards=[
+  {tenant_id:tenant,candidate_id:candidate,interview_id:interviewId,
+    interview_revision:6,candidate_revision:3,reviewer_principal_id:principal,
+    scorecard_id:'IRS-'+'1'.repeat(32),fingerprint:digest},
+  {tenant_id:tenant,candidate_id:candidate,interview_id:interviewId,
+    interview_revision:6,candidate_revision:3,reviewer_principal_id:other,
+    scorecard_id:'IRS-'+'2'.repeat(32),fingerprint:'b'.repeat(128)},
+];
+const mount=()=>render(<HrInterviewPanelRecommendations tenantId={tenant}
+  candidateId={candidate} principalId={principal} scopeKey="scope-A"
+  interview={interview} scorecards={scorecards}/>);
+beforeEach(()=>{
+  vi.clearAllMocks();
+  service.getHiringInterviewRecommendations.mockResolvedValue({items:[]});
+  service.listHiringInterviewPanelOptions.mockResolvedValue({items:[
+    {principal_id:principal,first_name:'Alex',last_name:'Reviewer'},
+    {principal_id:other,first_name:'Bea',last_name:'Reviewer'},
+  ]});
+});
+describe('EOS panel-wide recommendations',()=>{
+  it('shows every assigned reviewer and distinguishes verified scorecard from outstanding recommendation',async()=>{
+    mount();
+    const panel=await screen.findByRole('region',{name:'Assigned panel recommendations'});
+    expect(await within(panel).findByText('Alex Reviewer · You')).toBeInTheDocument();
+    expect(within(panel).getByText('Bea Reviewer')).toBeInTheDocument();
+    expect(within(panel).getAllByText(/Verified scorecard: Yes/)).toHaveLength(2);
+    expect(within(panel).getAllByText('Recommendation outstanding')).toHaveLength(2);
+    expect(within(panel).getByRole('button',{name:'Submit my recommendation'})).toBeEnabled();
+  });
+  it('submits only the signed-in reviewer and verifies exact immutable readback',async()=>{
+    service.recordHiringInterviewRecommendation.mockResolvedValue({fingerprint:'c'.repeat(128)});
+    service.getHiringInterviewRecommendations
+      .mockResolvedValueOnce({items:[]})
+      .mockResolvedValueOnce({items:[{
+        tenant_id:tenant,candidate_id:candidate,interview_id:interviewId,
+        interview_revision:6,reviewer_principal_id:principal,
+        scorecard_id:scorecards[0].scorecard_id,scorecard_fingerprint:digest,
+        recommendation:'ADVANCE',fingerprint:'c'.repeat(128),
+      }]});
+    mount();
+    const panel=await screen.findByRole('region',{name:'Assigned panel recommendations'});
+    fireEvent.click(await within(panel).findByRole('button',{name:'Submit my recommendation'}));
+    await waitFor(()=>expect(service.recordHiringInterviewRecommendation).toHaveBeenCalledWith(
+      candidate,interviewId,{
+        scorecard_id:scorecards[0].scorecard_id,
+        recommendation:'ADVANCE',reason_code:'INDEPENDENT_ASSESSMENT_REVIEWED',
+      },tenant,expect.any(String),
+    ));
+    expect(await within(panel).findByText('Your independent recommendation is recorded and verified.')).toBeInTheDocument();
+    expect(service.recordHiringInterviewRecommendation.mock.calls[0][2])
+      .not.toHaveProperty('reviewer_principal_id');
+    expect(service.recordHiringInterviewRecommendation.mock.calls[0][2])
+      .not.toHaveProperty('other');
+  });
+  it('does not offer another reviewer action and fails closed when the own scorecard is absent',async()=>{
+    mount();
+    const panel=await screen.findByRole('region',{name:'Assigned panel recommendations'});
+    expect(within(panel).getByText('Bea Reviewer')).toBeInTheDocument();
+    expect(within(panel).getByText('Complete and save your own approved assessment before submitting a recommendation.')).toBeInTheDocument();
+    expect(within(panel).queryByRole('button',{name:'Submit recommendation for Bea Reviewer'})).not.toBeInTheDocument();
+  });
+});

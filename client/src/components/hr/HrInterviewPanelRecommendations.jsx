@@ -174,7 +174,7 @@ export default function HrInterviewPanelRecommendations({
   return <section aria-label="Assigned panel recommendations"
     data-testid="interview-panel-recommendation-workflow"
     style={{marginTop:12,padding:12,border:'1px solid #cbd5e1',borderRadius:9,
-      background:'#fff',color:'#173451,',display:'grid',gap:10}}>
+      background:'#fff',color:'#173451',display:'grid',gap:10}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
       <strong style={{fontSize:14}}>Panel assessments and recommendations</strong>
       <span role="status" style={{fontSize:12,fontWeight:750,
