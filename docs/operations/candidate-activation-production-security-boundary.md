@@ -10,7 +10,7 @@
 
 - A dedicated symmetric KMS key with automatic rotation, a retained deletion posture, and alias `alias/wilsy/production/candidate-activation`.
 - A separately supplied key-administrator role. The administrator is not either workload.
-- A publisher ECS task role with SQS `SendMessage` and KMS `Encrypt` only.
+- A dedicated outbound dispatch queue and DLQ, separate from the inbound SES event queue, with SSE-SQS, a five-minute visibility timeout, fourteen-day retention and redrive after five receives.\n- A publisher ECS task role with SQS `SendMessage` to that dispatch queue and KMS `Encrypt` only.
 - A worker ECS task role with SQS consume/acknowledgement, KMS `Decrypt` only, and SES send permission scoped to the `wilsyos.co.za` identity.
 - Purpose restriction on KMS operations through encryption context `purpose=WILSY_CANDIDATE_ACTIVATION`.
 - ECS task service trust constrained to the approved AWS account and ECS service ARN namespace.
@@ -33,7 +33,7 @@ Before creating production task definitions:
 
 ## Queue and event route
 
-The existing queue/configuration-set/EventBridge route is configured in AWS, but a synthetic EventBridge probe has not produced a confirmed SQS receipt. Required test sequence remains:
+The existing inbound SES event queue/configuration-set/EventBridge route is configured in AWS. It is deliberately separate from the new outbound activation dispatch queue and DLQ defined by this template. A synthetic EventBridge probe has not produced a confirmed SQS receipt. Required test sequence remains:
 
 1. Publish a synthetic EventBridge event matching the exact SES event pattern.
 2. Read the exact queue and confirm one matching message arrives.
@@ -54,7 +54,7 @@ A database trust record or a self-issued WILSY record is not independent accredi
 
 | Gate | State |
 |---|---|
-| Source KMS/role template | Added; review and validation pending |
+| Source KMS/role/dispatch queue template | Added; CloudFormation syntax validation pending |
 | Source boundary tests | Added; CI pending |
 | Production deployment | Not deployed |
 | Production ECS task runtime | Not present in live account inventory |
