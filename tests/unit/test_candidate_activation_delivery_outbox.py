@@ -18,7 +18,8 @@ AUTHORITY = SimpleNamespace(
     tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
     profile_reference="profile-A", authorization_id="auth-A", authorization_version=2,
     legal_basis="RECORDED_BASIS", authorization_evidence_reference="evidence-auth",
-    sender_policy_id="sender-A", sender_policy_version=4,
+    recipient_email_sha3_512=hashlib.sha3_512(b"candidate@example.com").hexdigest(),
+    contact_source_reference="contact-source-A", sender_policy_id="sender-A", sender_policy_version=4,
     sender_email="approved@wilsyos.co.za",
     ses_identity_arn="arn:aws:ses:af-south-1:123456789012:identity/wilsyos.co.za",
     configuration_set="candidate-activation-delivery",
@@ -54,6 +55,8 @@ def test_activation_outbox_encrypts_recipient_challenge_and_authority_together()
     assert envelope["recipient_email"] == "candidate@example.com"
     assert envelope["challenge_token"] == token
     assert envelope["authorization_version"] == 2
+    assert envelope["recipient_email_sha3_512"] == hashlib.sha3_512(b"candidate@example.com").hexdigest()
+    assert envelope["contact_source_reference"] == "contact-source-A"
     assert envelope["sender_policy_version"] == 4
     assert kms.encrypt.call_args.kwargs["EncryptionContext"]["purpose"] == "WILSY_CANDIDATE_ACTIVATION"
     events.insert_one.assert_called_once()
@@ -87,7 +90,8 @@ def test_activation_outbox_leases_and_decrypts_complete_notice_envelope():
         "challenge_token": token, "expires_at": (NOW + timedelta(minutes=15)).isoformat(),
         "authorization_id": "auth-A", "authorization_version": 2,
         "legal_basis": "RECORDED_BASIS", "authorization_evidence_reference": "evidence-auth",
-        "sender_policy_id": "sender-A", "sender_policy_version": 4,
+        "recipient_email_sha3_512": hashlib.sha3_512(b"candidate@example.com").hexdigest(),
+        "contact_source_reference": "contact-source-A", "sender_policy_id": "sender-A", "sender_policy_version": 4,
         "sender_email": "approved@wilsyos.co.za",
         "ses_identity_arn": "arn:aws:ses:af-south-1:123456789012:identity/wilsyos.co.za",
         "configuration_set": "candidate-activation-delivery",
@@ -123,6 +127,8 @@ def test_activation_outbox_leases_and_decrypts_complete_notice_envelope():
     assert receipt["challenge_token"] == token
     assert receipt["recipient_email"] == "candidate@example.com"
     assert receipt["authorization_id"] == "auth-A"
+    assert receipt["recipient_email_sha3_512"] == hashlib.sha3_512(b"candidate@example.com").hexdigest()
+    assert receipt["contact_source_reference"] == "contact-source-A"
     assert receipt["sender_policy_id"] == "sender-A"
     assert receipt["state"] == "IN_FLIGHT"
     assert receipt["outbox_id"] == "HRA-OUTBOX-1"
