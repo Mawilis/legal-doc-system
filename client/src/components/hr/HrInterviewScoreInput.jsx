@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.10.0-STATUS-ANCHOR-LEGIBILITY
- * CHANGELOG: v1.10.0-STATUS-ANCHOR-LEGIBILITY gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
+ * VERSION: v1.11.0-SEMANTIC-FOREGROUND-REPAIR
+ * CHANGELOG: v1.11.0-SEMANTIC-FOREGROUND-REPAIR gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * CHANGELOG: v1.8.0-SCORECARD-THEME-CONTRAST-ISOLATION opts the scorecard into the shared light operating-surface contract and explicitly neutralizes authenticated night-shell gold, uppercase, tracking and heading overrides across all assessment text; preserves semantic status colors and score selection.
  * CHANGELOG: v1.7.0-ENTERPRISE-ASSESSMENT-WORKSPACE restructures the assigned interview scorecard into a responsive competency workspace with anchored rating choices, evidence completion, accessible progress and explicit source/plan context; preserves frozen approved rubric and EOS submission contract.
@@ -103,7 +103,7 @@ export default function HrInterviewScoreInput({
     <style>{`
       /* Explicit light-surface contract defeats the authenticated night-shell gold/uppercase rules. */
       [data-wilsy-interview-scorecard="true"],
-      [data-wilsy-interview-scorecard="true"] :is(h1,h2,h3,h4,p,label,legend,strong,small,span,summary,div) {
+      [data-wilsy-interview-scorecard="true"] :is(h1,h2,h3,h4,p,label,legend,strong,small,span,summary,div):not([data-score-foreground]):not(.wilsy-score-status):not(.wilsy-required-marker) {
         color:#17324f !important;
         -webkit-text-fill-color:#17324f !important;
         text-transform:none !important;
@@ -111,6 +111,16 @@ export default function HrInterviewScoreInput({
         opacity:1 !important;
         text-shadow:none !important;
       }
+      [data-wilsy-interview-scorecard="true"] .wilsy-score-status[data-status="verified"] { color:#17613b !important;-webkit-text-fill-color:#17613b !important; }
+      [data-wilsy-interview-scorecard="true"] .wilsy-score-status[data-status="pending"] { color:#8a4b08 !important;-webkit-text-fill-color:#8a4b08 !important; }
+      [data-wilsy-interview-scorecard="true"] .wilsy-score-status[data-status="denied"],
+      [data-wilsy-interview-scorecard="true"] .wilsy-score-status[data-status="unavailable"] { color:#a12626 !important;-webkit-text-fill-color:#a12626 !important; }
+      [data-wilsy-interview-scorecard="true"] .wilsy-required-marker { color:#b42318 !important;-webkit-text-fill-color:#b42318 !important;font-weight:850 !important; }
+      [data-wilsy-interview-scorecard="true"] [aria-label="Assessment progress"] .wilsy-progress-title { color:#fff !important;-webkit-text-fill-color:#fff !important; }
+      [data-wilsy-interview-scorecard="true"] [aria-label="Assessment progress"] .wilsy-progress-detail { color:#e4edf7 !important;-webkit-text-fill-color:#e4edf7 !important; }
+      [data-wilsy-interview-scorecard="true"] [aria-label="Assessment progress"] .wilsy-progress-percent { color:#f2cf78 !important;-webkit-text-fill-color:#f2cf78 !important; }
+      [data-wilsy-interview-scorecard="true"] [aria-label="Assessment progress"] .wilsy-progress-message { color:#f8df9b !important;-webkit-text-fill-color:#f8df9b !important; }
+      [data-wilsy-interview-scorecard="true"] [aria-label="Assessment progress"] .wilsy-progress-context { color:#e4edf7 !important;-webkit-text-fill-color:#e4edf7 !important; }
       [data-wilsy-interview-scorecard="true"] :is(h3,h4) {
         line-height:1.3 !important;
       }
@@ -203,7 +213,7 @@ export default function HrInterviewScoreInput({
           <span style={{fontSize:11,fontWeight:800,color:'#526b86',letterSpacing:'.06em'}}>INTERVIEW EVALUATION</span>
           <h3 style={{margin:0,fontSize:19,fontWeight:800,lineHeight:1.25,color:'#142e4a'}}>Structured assessment</h3>
         </div>
-        <span role="status" style={{
+        <span role="status" className="wilsy-score-status" data-status={read==='VERIFIED'?'verified':read==='DENIED'?'denied':read==='PENDING'?'pending':'unavailable'} style={{
           display:'inline-flex',alignItems:'center',gap:6,padding:'6px 10px',borderRadius:20,
           border:'1px solid '+(read==='VERIFIED'?'#86c5a0':read==='DENIED'?'#e2a8a8':'#c6d3e2'),
           background:read==='VERIFIED'?'#e8f6ed':read==='DENIED'?'#fff0f0':'#edf3f9',
@@ -229,7 +239,7 @@ export default function HrInterviewScoreInput({
       {read==='VERIFIED'&&<>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:12}}>
           <label style={{display:'grid',gap:6,fontSize:12,fontWeight:750,color:ink}}>
-            <span className="wilsy-required-label">Assigned interview <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span>
+            <span className="wilsy-required-label">Assigned interview <span className="wilsy-required-marker" aria-hidden="true">*</span></span>
             <select required value={current?.interview_id||''} onChange={event=>choose(event.target.value)}
               style={{width:'100%',minHeight:42,padding:'9px 11px',fontSize:13}}>
               <option value="">Choose your active interview</option>
@@ -240,7 +250,7 @@ export default function HrInterviewScoreInput({
             <small style={{fontSize:11,fontWeight:450,color:'#5a6e83'}}>Your assigned interviews appear here.</small>
           </label>
           {current&&<label style={{display:'grid',gap:6,fontSize:12,fontWeight:750,color:ink}}>
-            <span className="wilsy-required-label">Approved role assessment plan <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span>
+            <span className="wilsy-required-label">Approved role assessment plan <span className="wilsy-required-marker" aria-hidden="true">*</span></span>
             <select required value={selectedPlan?.plan_id||''}
               onChange={event=>onChange(previous=>({...previous,plan_id:event.target.value,
                 scores:{},
@@ -265,15 +275,15 @@ export default function HrInterviewScoreInput({
         {current&&selectedPlan&&<div style={{display:'grid',gap:16}}>
           <section aria-label="Assessment progress" style={{padding:'15px 16px',border:'1px solid #d6c18a',borderRadius:12,background:'linear-gradient(115deg,#102846,#173b63 72%,#23476b)',display:'grid',gap:11,boxShadow:'0 5px 18px rgba(16,40,70,.12)'}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-              <div style={{display:'grid',gap:3}}><strong style={{fontSize:15,color:'#fff',WebkitTextFillColor:'#fff'}}>Your assessment</strong><span style={{fontSize:12,color:'#e4edf7',WebkitTextFillColor:'#e4edf7'}}>Unsaved ratings · {evidencedCount} of {totalCriteria} evidenced criteria</span></div>
-              <strong style={{fontSize:22,color:'#f2cf78',WebkitTextFillColor:'#f2cf78',fontVariantNumeric:'tabular-nums'}}>{completionPercent}%</strong>
+              <div style={{display:'grid',gap:3}}><strong className="wilsy-progress-title" data-score-foreground style={{fontSize:15,color:'#fff',WebkitTextFillColor:'#fff'}}>Your assessment</strong><span className="wilsy-progress-detail" data-score-foreground style={{fontSize:12,color:'#e4edf7',WebkitTextFillColor:'#e4edf7'}}>Unsaved ratings · {evidencedCount} of {totalCriteria} evidenced criteria</span></div>
+              <strong className="wilsy-progress-percent" data-score-foreground style={{fontSize:22,color:'#f2cf78',WebkitTextFillColor:'#f2cf78',fontVariantNumeric:'tabular-nums'}}>{completionPercent}%</strong>
             </div>
             <div role="progressbar" aria-label="Evidenced criteria completion" aria-valuemin={0} aria-valuemax={totalCriteria} aria-valuenow={evidencedCount} style={{display:'grid',gridTemplateColumns:'repeat('+Math.max(totalCriteria,1)+',minmax(0,1fr))',gap:5,height:9}}>
               {selectedPlan.criteria.map(item=>{const complete=/^[1-5]$/.test(String(value.scores?.[item.code]||''))&&String(value.observations?.[item.code]||'').trim().length>=20;return <span key={item.code} aria-label={(item.title||item.label||item.code)+(complete?' complete':' incomplete')} style={{display:'block',borderRadius:8,background:complete?'#e9c66d':'rgba(255,255,255,.2)',boxShadow:complete?'0 0 10px rgba(233,198,109,.4)':'none',transition:'background .2s,box-shadow .2s'}}/>;})}
             </div>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-              <span style={{fontSize:12,fontWeight:700,color:evidencedCount===totalCriteria?'#f8df9b':'#e4edf7',WebkitTextFillColor:evidencedCount===totalCriteria?'#f8df9b':'#e4edf7'}}>{evidencedCount===totalCriteria?'Scorecard ready to record':'Keep going — each completed criterion moves you forward'}</span>
-              <span style={{fontSize:11,color:'#c4d2e1',WebkitTextFillColor:'#c4d2e1'}}>Interview · {current.interview_id.slice(0,12)}…</span>
+              <span className="wilsy-progress-message" data-score-foreground style={{fontSize:12,fontWeight:700,color:evidencedCount===totalCriteria?'#f8df9b':'#e4edf7',WebkitTextFillColor:evidencedCount===totalCriteria?'#f8df9b':'#e4edf7'}}>{evidencedCount===totalCriteria?'Scorecard ready to record':'Keep going — each completed criterion moves you forward'}</span>
+              <span className="wilsy-progress-context" data-score-foreground style={{fontSize:11,color:'#c4d2e1',WebkitTextFillColor:'#c4d2e1'}}>Interview · {current.interview_id.slice(0,12)}…</span>
             </div>
           </section>
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
@@ -300,7 +310,7 @@ export default function HrInterviewScoreInput({
                 <div style={{display:'flex',alignItems:'flex-start',gap:10,minWidth:0}}>
                   <span style={{display:'inline-flex',alignItems:'center',justifyContent:'center',flex:'0 0 28px',height:28,borderRadius:8,background:'#eaf0f7',color:'#24496f',fontSize:12,fontWeight:800}}>{index+1}</span>
                   <div style={{display:'grid',gap:4,minWidth:0}}>
-                    <strong style={{fontSize:14,color:'#142e4a'}}><span className="wilsy-required-label">{title} <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span></strong>
+                    <strong style={{fontSize:14,color:'#142e4a'}}><span className="wilsy-required-label">{title} <span className="wilsy-required-marker" aria-hidden="true">*</span></span></strong>
                     <span style={{fontSize:11,color:'#52677d'}}>Approved weight · {criterion.weight_basis_points/100}%</span>
                   </div>
                 </div>
@@ -322,7 +332,7 @@ export default function HrInterviewScoreInput({
 
                 <div style={{display:'grid',gap:7}}>
                   <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,flexWrap:'wrap'}}>
-                    <strong style={{fontSize:12,color:'#17324f'}}><span className="wilsy-required-label">Your rating <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span></strong>
+                    <strong style={{fontSize:12,color:'#17324f'}}><span className="wilsy-required-label">Your rating <span className="wilsy-required-marker" aria-hidden="true">*</span></span></strong>
                     <span style={{fontSize:11,color:'#52677d'}}>Choose the rating that best matches the evidence</span>
                   </div>
                   <div className="wilsy-score-grid" role="radiogroup" aria-label={title+' rating'}
@@ -341,7 +351,7 @@ export default function HrInterviewScoreInput({
                 </div>
 
                 <label className={score&&!evidenceReady?'wilsy-evidence-prompt':''} style={{display:'grid',gap:6,fontSize:12,fontWeight:750,color:'#17324f',padding:score?'12px':'0',border:score?'1px solid #d6b75f':'1px solid transparent',borderRadius:10,background:score?'#fffaf0':'transparent',transition:'background .2s,border-color .2s'}}>
-                  <span className="wilsy-required-label">Observed evidence supporting this rating <span aria-hidden="true" style={{color:'#a12626'}}>*</span></span>
+                  <span className="wilsy-required-label">Observed evidence supporting this rating <span className="wilsy-required-marker" aria-hidden="true">*</span></span>
                   <span style={{fontSize:11,fontWeight:450,color:'#52677d'}}>Capture specific answers, actions, examples and outcomes. Avoid impressions unrelated to the role.</span>
                   <textarea aria-label={'Observed evidence supporting '+title} required minLength={20} maxLength={2000} rows={4}
                     value={observation} placeholder="What did the candidate actually say or do? Quote or describe the specific evidence."
@@ -365,8 +375,8 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.10.0-STATUS-ANCHOR-LEGIBILITY
- * CHANGELOG: v1.10.0-STATUS-ANCHOR-LEGIBILITY gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
+ * VERSION: v1.11.0-SEMANTIC-FOREGROUND-REPAIR
+ * CHANGELOG: v1.11.0-SEMANTIC-FOREGROUND-REPAIR gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
