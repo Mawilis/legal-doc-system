@@ -1,13 +1,13 @@
 /**
- * TITLE: WILSY HR19 panel-wide recommendations mounted workflow acceptance
- * VERSION: v1.3.0-STATE-RESILIENT-CONTRAST
+ * TITLE: WILSY HR19 interviewer and panel recommendations mounted workflow acceptance
+ * VERSION: v1.4.0-SINGLE-INTERVIEWER-LIFECYCLE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify every assigned reviewer, exact-revision scorecard status,
  *          own-principal recommendation and immutable EOS readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPanelRecommendations and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
- * CHANGELOG: v1.3.0-STATE-RESILIENT-CONTRAST verifies strong success badge tokens, professional ADVANCE value colour, and explicit primary/refresh action state classes alongside immutable readback.
+ * CHANGELOG: v1.4.0-SINGLE-INTERVIEWER-LIFECYCLE covers singular interviewer rendering and fail-closed completed-record evidence reconciliation alongside immutable readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic reviewer identities only.
  * TENANT BOUNDARY: Exact tenant/candidate/interview/revision.
@@ -98,6 +98,34 @@ describe('EOS panel-wide recommendations',()=>{
       .not.toHaveProperty('reviewer_principal_id');
     expect(service.recordHiringInterviewRecommendation.mock.calls[0][2])
       .not.toHaveProperty('other');
+  });
+  it('renders a one-person assignment as an interviewer workflow, not a panel',async()=>{
+    const single={...interview,booking:{panel_principal_ids:[principal]}};
+    render(<HrInterviewPanelRecommendations tenantId={tenant}
+      candidateId={candidate} principalId={principal} scopeKey="scope-A"
+      interview={single} scorecards={scorecards}/>);
+    const region=await screen.findByRole('region',{name:'Assigned interviewer evidence'});
+    expect(within(region).getByText('Interviewer assessment and recommendation')).toBeInTheDocument();
+    expect(within(region).getByText('Your recommendation ready to submit')).toBeInTheDocument();
+    expect(within(region).queryByText('Panel assessments and recommendations')).not.toBeInTheDocument();
+    expect(within(region).getByRole('button',{name:'Advance candidate'})).toBeEnabled();
+    expect(within(region).getByText(/assigned interviewer submits from their own authenticated identity/i)).toBeInTheDocument();
+  });
+  it('surfaces a completed single-interviewer record with missing evidence as an EOS reconciliation exception',async()=>{
+    const singleCompleted={...interview,status:'COMPLETED',booking:{panel_principal_ids:[principal]}};
+    render(<HrInterviewPanelRecommendations tenantId={tenant}
+      candidateId={candidate} principalId={principal} scopeKey="scope-A"
+      interview={singleCompleted} scorecards={[]}/>);
+    const region=await screen.findByRole('region',{name:'Assigned interviewer evidence'});
+    expect(within(region).getByText('Interviewer assessment and recommendation')).toBeInTheDocument();
+    expect(within(region).getByTestId('completed-interview-evidence-exception')).toHaveTextContent(
+      'This record requires an authorized, audited EOS reconciliation',
+    );
+    expect(within(region).getByTestId('panel-overall-status')).toHaveTextContent(
+      'Completed interview evidence exception',
+    );
+    expect(within(region).queryByRole('button',{name:'Advance candidate'})).not.toBeInTheDocument();
+    expect(within(region).queryByText('Panel action outstanding')).not.toBeInTheDocument();
   });
   it('does not offer another reviewer action and fails closed when the own scorecard is absent',async()=>{
     render(<HrInterviewPanelRecommendations tenantId={tenant}
