@@ -301,7 +301,7 @@ if [[ "$ready" != 1 ]]; then
   exit 1
 fi
 if ! curl -fsS --max-time 15 "$EOS_URL/openapi.json" |
-  "$PYTHON" -c 'import json,sys; paths=json.load(sys.stdin).get("paths",{}); required={"/api/hr/hiring/founder-interview-plans/pending-decisions","/api/engineering/local-tests/verification","/api/engineering/local-tests/hr-company","/api/engineering/local-tests/git"}; sys.exit(0 if required <= paths.keys() else 1)'; then
+  "$PYTHON" -c 'import json,sys; paths=json.load(sys.stdin).get("paths",{}); required={"/api/hr/hiring/founder-interview-plans/pending-decisions","/api/engineering/local-tests/verification","/api/engineering/local-tests/hr-company","/api/engineering/local-tests/pos-company","/api/engineering/local-tests/git"}; sys.exit(0 if required <= paths.keys() else 1)'; then
   echo "WILSY_LOCAL_STACK_DENIED=ENGINEERING_OR_FOUNDER_ROUTE_MISSING" >&2
   exit 1
 fi

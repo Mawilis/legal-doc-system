@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT
+ * VERSION: v1.22.9-ORGANIZATION-COUNTS-ORDER-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.22.9-ORGANIZATION-COUNTS-ORDER-CERT aligns the read-state assertion with the current submitted-for-decision, department, position summary order.
  * CHANGELOG: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT verifies the canonical sanitized evidence upload filename while preserving exact custody readback and objective screening decision prerequisites.
  * HISTORICAL CHANGELOG: v1.22.7-P0-SCREENING-DUAL-PREREQUISITE-CERT requires both independently verified custody and nonblank objective decision notes before screening transition may be enabled; prior note-absent stage remains disabled.
  * HISTORICAL CHANGELOG: v1.22.6-P0-SCREENING-CUSTODY-LABEL-CERT verifies actual applicant-filter empty/clear controls and protected screening 'Document verified' state without inventing EOS custody or changing candidate advancement policy.
@@ -343,7 +344,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
     });
     render(<HrDashboard/>);
     expect(await screen.findByText('Executive Leadership')).toBeInTheDocument();
-    expect(screen.getByText(/2 departments · 1 positions · 1 submitted for decision/)).toBeInTheDocument();
+    expect(screen.getByText(/1 submitted for decision · 2 departments · 1 positions/)).toBeInTheDocument();
     const search=screen.getByRole('searchbox',{name:'Find organization records'});
     const filter=screen.getByRole('combobox',{name:'Organization record filter'});
     fireEvent.change(filter,{target:{value:'POSITION'}});
@@ -889,7 +890,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardReadState.test.jsx
- * VERSION: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT
+ * VERSION: v1.22.9-ORGANIZATION-COUNTS-ORDER-CERT
  * AUTHORITY BOUNDARY: Mounted UI behavior only; Python EOS owns source and authorization truth.
  * TENANT POSTURE: Synthetic exact tenant/principal scopes; no cross-tenant source data is persisted.
  * FAIL-CLOSED POSTURE: A 401 clears retained HR rows, superseded tenant responses are ignored, and failed readback is not reported as verified success.

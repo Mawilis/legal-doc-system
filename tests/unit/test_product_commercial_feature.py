@@ -1,7 +1,7 @@
 """Direct certificate for the D22B3 product commercial feature mapping.
 
 TITLE: Product Commercial Feature Mapping Direct Certificate
-VERSION: v1.2.0-PROJECTS-COMMERCIAL-FEATURE-CERT
+VERSION: v1.3.0-POS-COMMERCIAL-FEATURE-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Prove exact immutable product/feature mappings, D22A catalogue binding,
          deterministic integrity, uniqueness and absence of runtime authority.
@@ -10,7 +10,8 @@ COLLABORATION / OWNERSHIP: Direct pure-domain certificate for D22B3 metadata;
                             D22A remains product authority and later composition
                             must obtain authoritative subscription truth.
 CERTIFICATION / UPDATE DATE: 2026-10-09
-CHANGELOG: v1.2.0-PROJECTS-COMMERCIAL-FEATURE-CERT adds exact Projects-to-projects.core mapping evidence without entitlement authority.
+CHANGELOG: v1.3.0-POS-COMMERCIAL-FEATURE-CERT adds exact POS-to-pos.core mapping evidence without entitlement authority.
+           v1.2.0-PROJECTS-COMMERCIAL-FEATURE-CERT adds exact Projects-to-projects.core mapping evidence without entitlement authority.
            v1.0.0-D22B3-PRODUCT-COMMERCIAL-FEATURE-CERT establishes adversarial
            evidence for exact six-product mappings and unknown failures,
            immutability, uniqueness, catalogue binding and authority absence.
@@ -48,6 +49,7 @@ def test_all_mapped_catalogued_products_have_exact_d22a_bound_mappings() -> None
         TenantProductId.OPERATIONS: "operations.core",
         TenantProductId.INTELLIGENCE: "intelligence.core",
         TenantProductId.PROJECTS: "projects.core",
+        TenantProductId.POS: "pos.core",
     }
     for product_id, feature_id in expected.items():
         descriptor = mapping.get_product_commercial_feature(product_id)
@@ -149,13 +151,14 @@ def test_mapping_is_immutable_and_listing_is_exact_deterministic_unique() -> Non
         TenantProductId.LEGAL_OPERATIONS,
         TenantProductId.BILLING,
         TenantProductId.CRM,
+        TenantProductId.POS,
         TenantProductId.HR,
         TenantProductId.OPERATIONS,
         TenantProductId.INTELLIGENCE,
         TenantProductId.PROJECTS,
     )
     assert tuple(item.feature_id for item in first) == (
-        "legal.core", "billing.core", "crm.core", "hr.core",
+        "legal.core", "billing.core", "crm.core", "pos.core", "hr.core",
         "operations.core", "intelligence.core", "projects.core"
     )
     assert len({item.product_id for item in first}) == len(first)
@@ -203,7 +206,7 @@ def test_source_has_no_runtime_authority_dependencies_or_mutation_surface() -> N
 
 
 # ARTIFACT: test_product_commercial_feature.py
-# VERSION: v1.2.0-PROJECTS-COMMERCIAL-FEATURE-CERT
+# VERSION: v1.3.0-POS-COMMERCIAL-FEATURE-CERT
 # AUTHORITY BOUNDARY: direct pure mapping evidence only; no subscription, entitlement, IAM, route or classification authority
 # TENANT POSTURE: no tenant identity or tenant commercial decision
 # FAIL-CLOSED POSTURE: exact mappings, catalogue binding, uniqueness and authority absence are mandatory

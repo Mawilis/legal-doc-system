@@ -340,7 +340,9 @@ def test_vite_application_api_proxy_uses_canonical_eos_and_test_owned_isolation(
     assert "process.env.WILSY_VITE_PORT" not in source
     targets = re.findall(r"target\s*:\s*['\"](https?://[^'\"]+)['\"]", source)
     assert len(targets) >= 10
-    assert set(targets) == {"http://127.0.0.1:9095"}
+    assert set(targets) == {"http://127.0.0.1:9095", "http://127.0.0.1:9096"}
+    assert "'/api/__hr_calendar_sidecar'" in source
+    assert source.index("'/api/__hr_calendar_sidecar'") < source.index("'/api'")
     assert not any(value in source for value in ("localhost:4000", "127.0.0.1:4000"))
     assert "replaceAll('http://127.0.0.1:9095', eosBaseUrl)" in runner
 

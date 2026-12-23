@@ -1,7 +1,8 @@
 /**
  * HISTORICAL CHANGELOG: v1.48.0-CALENDAR-PRINCIPAL-BINDING passes authenticated principal to the calendar operation surface.
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.67.0-SCORECARD-ACTION-CONTRAST
+ * VERSION: v1.68.0-SCORECARD-ACTION-UX-CONTRAST
+ * CHANGELOG: v1.68.0-SCORECARD-ACTION-UX-CONTRAST uses an unambiguous Open interview scorecard action and pins its foreground on the button and descendants across default, hover, active, focus and disabled states; no interview lifecycle or EOS authority changes.
  * CHANGELOG: v1.67.0-SCORECARD-ACTION-CONTRAST scopes an explicit readable
  * enabled/disabled foreground pair to the authorized scorecard action after
  * shared People button rules made its label visually disappear.
@@ -1229,15 +1230,41 @@ export default function HrInterviewOperationsWorkspace({
         }
         /* The scorecard action sits inside the shared People surface, whose
            legacy button text-fill rules can override the local inline style. */
-        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:not(:disabled) {
-          background:#174078 !important;color:#ffffff !important;
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:not(:disabled),
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:not(:disabled) * {
+          background:#174078 !important;
+          color:#ffffff !important;
           -webkit-text-fill-color:#ffffff !important;
-          border:2px solid #174078 !important;opacity:1 !important;
+          text-shadow:none !important;
+          border-color:#174078 !important;
+          opacity:1 !important;
         }
-        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:disabled {
-          background:#e2e8f0 !important;color:#334155 !important;
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:not(:disabled):hover,
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:not(:disabled):hover * {
+          background:#12345f !important;
+          color:#ffffff !important;
+          -webkit-text-fill-color:#ffffff !important;
+          border-color:#12345f !important;
+        }
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:not(:disabled):active,
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:not(:disabled):active * {
+          background:#0e2d53 !important;
+          color:#ffffff !important;
+          -webkit-text-fill-color:#ffffff !important;
+          border-color:#0e2d53 !important;
+        }
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:focus-visible {
+          outline:3px solid #2563eb !important;
+          outline-offset:3px !important;
+        }
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:disabled,
+        [data-wilsy-interview-scheduler] button.wilsyInterviewScorecardAction:disabled * {
+          background:#e2e8f0 !important;
+          color:#334155 !important;
           -webkit-text-fill-color:#334155 !important;
-          border:2px solid #94a3b8 !important;opacity:1 !important;
+          border:2px solid #94a3b8 !important;
+          opacity:1 !important;
+          cursor:not-allowed !important;
         }
         /* The audited source-reconciliation action must remain readable under legacy shell button overrides. */
         [data-wilsy-interview-scheduler] button.wilsyInterviewReconcileAction:not(:disabled) {
@@ -1827,7 +1854,7 @@ export default function HrInterviewOperationsWorkspace({
             <button type="button" className="wilsyInterviewScorecardAction" onClick={onRecordScorecard}
               style={{...button,marginTop:10,background:'#174078',
                 color:'#fff',WebkitTextFillColor:'#fff'}}>
-              Record interview scorecard
+              Open interview scorecard
             </button>}
           {!candidateSourceMismatch && ['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
             <details data-testid="interview-calendar-support" style={{marginTop:12,
@@ -1892,7 +1919,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.67.0-SCORECARD-ACTION-CONTRAST
+ * VERSION: v1.68.0-SCORECARD-ACTION-UX-CONTRAST
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.

@@ -591,8 +591,10 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
         {Object.hasOwn(PRACTICE_PHASES,practice.phase)?' · '+PRACTICE_PHASES[practice.phase]:''}
         {Number.isInteger(practice.exit_code)?' · Exit '+practice.exit_code:''}</p>
       {practiceError&&<p role="alert" style={{...neutral,color:'#94321d'}}>{practiceError}</p>}
-      {(practiceProfile==='restored'&&['READY','FAILED','STOPPED'].includes(practice.status))&&<section aria-label="Applicant custody recovery" data-testid="applicant-custody-recovery"
-        style={{display:'grid',gap:7,padding:9,border:'1px solid #cbd5e1',borderRadius:7,background:'#fff'}}>
+      {(practiceProfile==='restored'&&['READY','FAILED','STOPPED'].includes(practice.status))&&<details aria-label="Applicant custody recovery" data-testid="applicant-custody-recovery"
+        style={{padding:9,border:'1px solid #cbd5e1',borderRadius:7,background:'#fff'}}>
+        <summary style={{cursor:'pointer',fontSize:13,fontWeight:750,color:'#173c70'}}>Applicant custody recovery · open only when needed</summary>
+        <div style={{display:'grid',gap:7,paddingTop:8}}>
         <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap',alignItems:'baseline'}}>
           <h3 style={{fontSize:14,margin:0,color:'#173c70'}}>Applicant custody recovery</h3>
           <strong data-recovery-read-state={recoveryReadState}
@@ -659,7 +661,8 @@ export default function FounderHrEngineeringTests({allComponents=false,area='all
           {recovery.interview_reconciliation_required&&<p data-recovery-tone="attention" style={{...neutral,color:'#9a3412',WebkitTextFillColor:'#9a3412'}}>Interview reconciliation is required through the interview lifecycle authority before enrollment continues.</p>}
         </>}
         {recoveryMessage&&recoveryReadState!=='error'&&recovery?.status!=='SYNTHETIC_REPLACEMENT_AND_REBIND_VERIFIED'&&<p role="status" data-recovery-tone="danger" style={{...neutral,color:'#991b1b',WebkitTextFillColor:'#991b1b'}}>{recoveryMessage}</p>}
-      </section>}
+        </div>
+      </details>}
       {practice.status==='READY'&&practice.origin&&
         <div aria-label="Isolated real HR practice application" style={{display:'grid',gap:7}}>
           <label style={{fontSize:12,fontWeight:700,color:'#172b46'}}>

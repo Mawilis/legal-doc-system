@@ -112,9 +112,14 @@ const scopeVerifier = join(repo, 'tests/e2e/browser_cert_scope_verify.py');
 const interactiveEngineering = process.env.WILSY_ENGINEERING_INTERACTIVE === '1';
 const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
   && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated';
+const managedPosPractice = process.env.WILSY_ENGINEERING_MANAGED_POS === '1'
+  && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated';
 const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE || '';
+const managedPosDescriptor = process.env.WILSY_ENGINEERING_POS_PRACTICE_STATE_FILE || '';
 const companyDocumentSuite = process.argv.slice(2).length === 1
   && process.argv[2] === 'tests/e2e/company-operating-documents.browser.spec.js';
+const posWorkspaceSuite = process.argv.slice(2).length === 1
+  && process.argv[2] === 'tests/e2e/pos-workspace.browser.spec.js';
 const playwright = join(repo, 'node_modules/.bin/playwright');
 const clientDirectory = join(repo, 'client');
 const chrome = process.env.WILSY_BROWSER_EXECUTABLE
@@ -144,7 +149,8 @@ const viteConfigPath = join(clientDirectory, '.wilsy-browser-cert-vite-' + proce
 // Engineering must never reuse a stale browser certificate's fixed EOS port.
 const isolatedEngineering = process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated'
   && (process.env.WILSY_ENGINEERING_INTERACTIVE === '1'
-      || process.env.WILSY_ENGINEERING_MANAGED_HR === '1');
+      || process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
+      || process.env.WILSY_ENGINEERING_MANAGED_POS === '1');
 const configuredEosPort = process.env.BROWSER_CERT_EOS_PORT;
 let eosPort = Number.parseInt(
   configuredEosPort || (isolatedEngineering ? '0' : '19095'), 10,
@@ -962,14 +968,19 @@ if (managedEvidenceSuite || durableHr) {
   let configuredVite = baseViteConfig
     .replaceAll('http://localhost:9095', eosBaseUrl)
     .replaceAll('http://127.0.0.1:9095', eosBaseUrl);
-  if (durableHr) {
+  if (durableHr || managedPosPractice) {
+    const practiceMode = managedPosPractice ? 'POS' : 'HR';
+    const practiceBootstrapPath = managedPosPractice ? '/__wilsy_pos_practice' : '/__wilsy_hr_practice';
+    const practiceReadyType = managedPosPractice ? 'WILSY_POS_PRACTICE_READY' : 'WILSY_HR_PRACTICE_READY';
+    const practiceSessionType = managedPosPractice ? 'WILSY_POS_PRACTICE_SESSION' : 'WILSY_HR_PRACTICE_SESSION';
+    const practiceDestination = managedPosPractice ? '/pos' : '/people/hiring';
     // This bootstrapping endpoint exists only in a throwaway Vite config, never
     // the normal or deployed frontend. Tokens arrive only via origin-checked
     // postMessage from the authenticated local Founder HQ.
     const html = `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WILSY HR practice company</title></head><body>
-<p>Connecting isolated HR practice company...</p>
+<title>WILSY ${practiceMode} practice company</title></head><body>
+<p>Connecting isolated ${practiceMode} practice company...</p>
 <script>
 if(window.parent===window){
   document.body.textContent='This isolated test company opens inside WILSY Headquarters > Engineering. Return to the existing Headquarters tab; do not sign in here.';
@@ -983,17 +994,17 @@ if(window.parent===window){
   function requestFounderHandoff(){
     if(++readyAttempts>30){
       clearInterval(readyTimer);
-      document.body.textContent='HR test session handoff not received. Return to Headquarters > Engineering and refresh the test company.';
+      document.body.textContent='${practiceMode} test session handoff not received. Return to Headquarters > Engineering > Practice environments and refresh the test company.';
       return;
     }
     allowedParentOrigins.forEach(function(origin){
-      window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'},origin);
+      window.parent.postMessage({type:'${practiceReadyType}'},origin);
     });
   }
   window.addEventListener('message',function(event){
     if(event.source!==window.parent||!allowedParentOrigins.includes(event.origin))return;
     var data=event.data;
-    if(!data||data.type!=='WILSY_HR_PRACTICE_SESSION'
+    if(!data||data.type!=='${practiceSessionType}'
       ||typeof data.token!=='string'||data.token.length<50)return;
     clearInterval(readyTimer);
     // HR Manager and HR Director share this *disposable* Vite origin, not
@@ -1010,17 +1021,17 @@ if(window.parent===window){
     sessionStorage.removeItem('token');
     localStorage.setItem('wilsy_auth_token',data.token);
     localStorage.setItem('token',data.token);
-    location.replace('/people/hiring');
+    location.replace('${practiceDestination}');
   });
   readyTimer=setInterval(requestFounderHandoff,750);
   requestFounderHandoff();
 }
 </script></body></html>`;
-    const plugin = `const isolatedHrPracticeBootstrap = {
-      name:'wilsy-isolated-hr-practice-only',
+    const plugin = `const isolatedPracticeBootstrap = {
+      name:'wilsy-isolated-'+practiceMode.toLowerCase()+'-practice-only',
       configureServer(server) {
         server.middlewares.use((req,res,next)=>{
-          if(req.url?.split('?')[0]!=='/__wilsy_hr_practice') return next();
+          if(req.url?.split('?')[0]!==practiceBootstrapPath) return next();
           res.setHeader('Content-Type','text/html; charset=utf-8');
           res.setHeader('Cache-Control','no-store');
           res.setHeader('Content-Security-Policy',
@@ -1033,7 +1044,7 @@ if(window.parent===window){
       throw new Error('ENGINEERING_HR_PRACTICE_VITE_PLUGIN_POINT_MISSING');
     }
     configuredVite = plugin + configuredVite.replace(
-      'plugins: [react()],','plugins: [react(), isolatedHrPracticeBootstrap],'
+      'plugins: [react()],','plugins: [react(), isolatedPracticeBootstrap],'
     );
   }
   await writeFile(viteConfigPath, configuredVite, { encoding: 'utf-8', mode: 0o600 });
@@ -1134,10 +1145,13 @@ if(window.parent===window){
     && (browserTestArguments[0] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
       || browserTestArguments[0] === 'tests/e2e/historical-recruitment-evidence.browser.spec.js'
       || browserTestArguments[0] === 'tests/e2e/historical-recruitment-evidence-ux.browser.spec.js');
-  const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : (hrDashboardSuite || navigationReadOnlySuite || interviewApprovalSuite) ? 'hr'
+  const verificationScope = posWorkspaceSuite ? 'pos' : engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : (hrDashboardSuite || navigationReadOnlySuite || interviewApprovalSuite) ? 'hr'
     : dailySuite ? 'daily'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
-  if (!resumeDurable && !restoredHr) await runAndWait(
+  // The POS browser spec performs authoritative EOS HTTP readback of both
+  // sale and cash evidence. It must not inherit unrelated Legal-review
+  // cardinality assertions from the broad combined browser fixture.
+  if (!resumeDurable && !restoredHr && !posWorkspaceSuite) await runAndWait(
     python,
     [scopeVerifier, '--state', statePath, '--scope', verificationScope],
     { env: playwrightEnvironment, stdio: ['ignore', 'pipe', 'pipe'] },
@@ -1146,43 +1160,44 @@ if(window.parent===window){
   if (engineeringDepartmentSuite) await runAndWait(python,
     [engineeringDepartmentFixture, 'verify', '--state', statePath],
     { stdio: ['ignore', 'pipe', 'pipe'] }, 'FIXTURE_ENGINEERING_DEPARTMENT_READ_ONLY_VERIFY');
-  if (!resumeDurable && !restoredHr) console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
+  if (!resumeDurable && !restoredHr && !posWorkspaceSuite) console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
+  else if (posWorkspaceSuite) console.info('[BROWSER-CERT-DURABLE] scope=pos status=verified-by-authoritative-http-readback');
   else console.info('[ENGINEERING-HR-PRACTICE] existing fixture resumed; browser certificate not rerun');
-  if (durableHr) {
-    if (!managedDescriptor.startsWith(join(tmpdir(), 'wilsy-hr-practice-'))
-      || !managedDescriptor.endsWith('.json')
-      || browserTestArguments.length !== 1
-      || browserTestArguments[0] !== 'tests/e2e/engineering-tenant-isolation.browser.spec.js') {
-      throw new Error('ENGINEERING_MANAGED_HR_SCOPE_DENIED');
+  if (durableHr || managedPosPractice) {
+    const posMode = managedPosPractice;
+    const descriptorPath = posMode ? managedPosDescriptor : managedDescriptor;
+    const requiredPrefix = posMode ? 'wilsy-pos-practice-' : 'wilsy-hr-practice-';
+    const requiredSpec = posMode ? 'tests/e2e/pos-workspace.browser.spec.js' : 'tests/e2e/engineering-tenant-isolation.browser.spec.js';
+    if (!descriptorPath.startsWith(join(tmpdir(), requiredPrefix))
+      || !descriptorPath.endsWith('.json')
+      || browserTestArguments.length !== 1 || browserTestArguments[0] !== requiredSpec) {
+      throw new Error(posMode ? 'ENGINEERING_MANAGED_POS_SCOPE_DENIED' : 'ENGINEERING_MANAGED_HR_SCOPE_DENIED');
     }
     const state = JSON.parse(await readFile(statePath, 'utf8'));
     const actors = {};
-    for (const key of ['hr_manager','hr_director']) {
+    const actorKeys = posMode ? ['pos_operator'] : ['hr_manager','hr_director'];
+    for (const key of actorKeys) {
       const actor = state.actors?.[key];
-      if (!actor?.access_token || !actor?.principal_id ||
-          actor.business_role !== 'tenant_'+key) {
-        throw new Error('ENGINEERING_MANAGED_HR_ACTOR_UNVERIFIED');
+      if (!actor?.access_token || !actor?.principal_id || actor.business_role !== 'tenant_'+key) {
+        throw new Error(posMode ? 'ENGINEERING_MANAGED_POS_ACTOR_UNVERIFIED' : 'ENGINEERING_MANAGED_HR_ACTOR_UNVERIFIED');
       }
-      actors[key] = { access_token:actor.access_token, principal_id:actor.principal_id };
+      actors[key] = { access_token:actor.access_token, principal_id:actor.principal_id,
+        business_role:actor.business_role };
     }
     const descriptor = {
-      schema:'WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1',
-      scope:'DISPOSABLE_HR_BUSINESS_ONLY',
-      origin:'http://127.0.0.1:'+vitePort,
-      tenant_id:state.tenant_id,
+      schema:posMode ? 'WILSY-ENGINEERING-ISOLATED-POS-PRACTICE/V1' : 'WILSY-ENGINEERING-ISOLATED-HR-PRACTICE/V1',
+      scope:posMode ? 'DISPOSABLE_POS_BUSINESS_ONLY' : 'DISPOSABLE_HR_BUSINESS_ONLY',
+      origin:'http://127.0.0.1:'+vitePort, tenant_id:state.tenant_id,
       source_revision:(process.env.WILSY_ENGINEERING_SOURCE_REVISION || 'UNVERIFIED'),
-      actors,
-      production_certified:false,
+      actors, production_certified:false,
     };
-    const pendingDescriptor = managedDescriptor + '.pending';
-    await writeFile(pendingDescriptor, JSON.stringify(descriptor), {
-      mode:0o600, encoding:'utf8'
-    });
-    await rename(pendingDescriptor, managedDescriptor);
-    console.info('[ENGINEERING-HR-PRACTICE] status=ready production_certified=false');
-    setPhase('engineering_managed_hr', 'founder_operated_test_company');
+    const pendingDescriptor = descriptorPath + '.pending';
+    await writeFile(pendingDescriptor, JSON.stringify(descriptor), {mode:0o600,encoding:'utf8'});
+    await rename(pendingDescriptor, descriptorPath);
+    console.info(posMode ? '[ENGINEERING-POS-PRACTICE] status=ready production_certified=false' : '[ENGINEERING-HR-PRACTICE] status=ready production_certified=false');
+    setPhase(posMode ? 'engineering_managed_pos' : 'engineering_managed_hr', 'founder_operated_test_company');
     if (!automatedManagedHr) await new Promise(resolve => process.stdin.once('data', resolve));
-    console.info('[ENGINEERING-HR-PRACTICE] status=closing owned-disposable-services');
+    console.info(posMode ? '[ENGINEERING-POS-PRACTICE] status=closing owned-disposable-services' : '[ENGINEERING-HR-PRACTICE] status=closing owned-disposable-services');
   }
   if (interactiveEngineering) {
     if (process.env.WILSY_ENGINEERING_TEST_MODE !== 'isolated'
@@ -1225,8 +1240,8 @@ if(window.parent===window){
     console.error('[BROWSER-CERT-SHUTDOWN-FAILURE] ' + JSON.stringify(shutdownFailure));
   }
 
-  if (durableHr) {
-    console.info('[BROWSER-CERT-CLEANUP] managed_fixture=retained');
+  if (durableHr || managedPosPractice) {
+    console.info('[BROWSER-CERT-CLEANUP] managed_fixture=retained-until-owned-runtime-stop');
   } else if (fixtureSeedStarted) {
     setPhase('fixture_cleanup', 'owned_uuid_database_only');
     try {

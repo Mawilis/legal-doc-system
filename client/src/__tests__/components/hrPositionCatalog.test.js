@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR04 Position Catalog and Draft-ID Regression Certificate
- * VERSION: v1.0.2-EXACT-TITLE-ONE-STEP-CERT
+ * VERSION: v1.0.3-OPTIONAL-POSITION-REFERENCE-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certify deterministic title selection, alias search, custom-title
  *          preservation and duplicate-safe draft code suggestions.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: organizationPositionCatalog.js, HrDashboard.jsx
  *                            and source-owned Python EOS organization admission.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.0.3-OPTIONAL-POSITION-REFERENCE-CERT certifies current optional position-reference guidance and separate corporate-office, employment and IAM authorities.
  * CHANGELOG: v1.0.2-EXACT-TITLE-ONE-STEP-CERT certifies unique exact-match auto-selection without overriding user-authored names or codes and preserves ambiguous search choices.
  * CHANGELOG: v1.0.1-SENIOR-ARCHITECT-SEARCH-CERT confirms Senior Architect appears as a reference and unmatched custom searches can populate a draft without EOS authorization claims.
  * CHANGELOG: v1.0.0-HR04-POSITION-SEARCH-AND-AUTHORITY-CERT establishes bounded
@@ -100,7 +101,7 @@ describe('HR04 governed position title selection',()=>{
     expect(source).toContain("const path = '/hr/workforce/structure/' + kind");
     expect(source).toContain("const snapshot = await api.get('/hr/workforce/structure'");
     expect(source).toContain("item.current_principal_is_maker");
-    expect(source).toContain("Only approved, same-tenant");
+    expect(source).toContain("Founder/shareholder status, corporate offices, employment assignments and WILSY OS IAM capacities are separate records and authorities.");
     expect(source).toContain("corporate offices, employment assignments and WILSY OS IAM capacities are separate");
     expect(source).not.toContain("api.post('/hr/position-catalog/create'");
   });
@@ -108,7 +109,7 @@ describe('HR04 governed position title selection',()=>{
 
 /*
  * ARTIFACT: hrPositionCatalog.test.js
- * VERSION: v1.0.2-EXACT-TITLE-ONE-STEP-CERT
+ * VERSION: v1.0.3-OPTIONAL-POSITION-REFERENCE-CERT
  * AUTHORITY BOUNDARY: Tests do not issue grants, create staff or prove external classifications.
  * TENANT POSTURE: Collision inputs are synthetic and scope-separated.
  * FAIL-CLOSED POSTURE: EOS retains real identifier uniqueness and maker/checker authority.

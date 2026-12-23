@@ -1,11 +1,12 @@
 """TITLE: WILSY OS Owner Commercial Work Authority Certificate.
-VERSION: v1.7.0-CUSTOMER-SUCCESS-OWNER-STATIC-GRANT-CERT
+VERSION: v1.8.0-POS-PROCUREMENT-OWNER-STATIC-GRANT-CERT
 AUTHORITY: Disposable unit evidence for existing EOS permission and eligibility contracts.
 EPITOME: Certifies CRM work permissions remain exact tenant permissions and
          distinguishes possession from business-role eligibility.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_owner_commercial_work_authority.py
 COLLABORATION / OWNERSHIP: Permission namespace, roles, tenant authorization, and Owner CRM routes.
 CERTIFICATION / UPDATE DATE: 2026-12-03
+CHANGELOG: v1.8.0-POS-PROCUREMENT-OWNER-STATIC-GRANT-CERT asserts the four exact POS inventory and procurement permissions appended to the owner role while retaining separate POS operator and maker-checker boundaries.
 CHANGELOG: v1.7.0-CUSTOMER-SUCCESS-OWNER-STATIC-GRANT-CERT certifies four independent Customer Success source case grants appended to TENANT_OWNER while preserving exact legacy CRM and financial-authority denials.
 HISTORICAL CHANGELOG: v1.6.0-P0-MODULE-DELEGATION-NARROW-ROLE-CERT retained previous source ownership and independent authorization contracts.
 HISTORICAL CHANGELOG: v1.3.0-HR16-CANONICAL-OWNER-POSSESSION-RECONCILIATION certifies canonical
@@ -106,6 +107,10 @@ def test_static_role_grants_are_narrow_and_nonpossessory():
         "pos:return:create",
         "pos:refund:create",
         "pos:payment:authorize",
+        "pos:inventory:read",
+        "pos:procurement:purchase_order:create",
+        "pos:procurement:purchase_order:approve",
+        "pos:procurement:goods_receipt:post",
         "security:institutional_signer:enroll",
         "security:institutional_signer:approve",
         "security:institutional_signer:revoke",
@@ -133,7 +138,7 @@ def test_static_role_grants_are_narrow_and_nonpossessory():
 
 
 # ARTIFACT: tests/unit/test_owner_commercial_work_authority.py
-# VERSION: v1.7.0-CUSTOMER-SUCCESS-OWNER-STATIC-GRANT-CERT
+# VERSION: v1.8.0-POS-PROCUREMENT-OWNER-STATIC-GRANT-CERT
 # AUTHORITY BOUNDARY: Test evidence only; runtime authorization remains EOS-owned.
 # TENANT POSTURE: Canonical tenant permissions require active runtime scope.
 # FAIL-CLOSED POSTURE: Specialized roles retain no CRM work-item grants.

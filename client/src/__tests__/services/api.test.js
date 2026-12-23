@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS Institutional HTTP Transport Regression Certificate
- * VERSION: v1.12.0-HR23-TENANT-STRICT-BODY-CERT
+ * VERSION: v1.13.0-POS-STRICT-COMMAND-BODY-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Existing HTTP contracts and critical post-MFA bootstrap requests
  *          cannot be misclassified as degraded dashboard source reads.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/api.test.js
  * COLLABORATION / OWNERSHIP: api.js transport, server-owned EOS session truth.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
- * CHANGELOG: v1.12.0-HR23-TENANT-STRICT-BODY-CERT verifies exact authorized non-Founder tenant agreement preparation JSON and unchanged forensic/idempotency headers.
+ * CHANGELOG: v1.13.0-POS-STRICT-COMMAND-BODY-CERT proves POS sale, cash, tender, return, refund and assignment commands preserve exact strict JSON while retaining forensic/idempotency headers.
+ * HISTORICAL CHANGELOG: v1.12.0-HR23-TENANT-STRICT-BODY-CERT verifies exact authorized non-Founder tenant agreement preparation JSON and unchanged forensic/idempotency headers.
  * HISTORICAL CHANGELOG: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT certifies that current CIPC Founder declaration JSON rejects injected forensic timestamp while headers and idempotency remain intact.\n * HISTORICAL CHANGELOG: v1.9.0-FOUNDER-LINK-STRICT-TRANSPORT-CERT verifies exact staffing-link POST bodies, idempotency and forensic headers without an injected timestamp.
  * CHANGELOG: v1.12.0-HR23-TENANT-STRICT-BODY-CERT exercises Axios interceptors for patch and cancel strict schemas, preserving forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
  * CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT asserts that
@@ -224,6 +225,56 @@ describe('api.js – Sovereign HTTP Client', () => {
         'ACTIVE_TENANT_TRANSPORT_CONTEXT_INVALID',
       );
       expect(() => setActiveTenantTransportId(activeId)).not.toThrow();
+    });
+  });
+
+  describe('POS strict EOS command bodies', () => {
+    it('preserves POS sale, cash, tender, return, refund and assignment payloads exactly', async () => {
+      localStorageMock.setItem('wilsy_auth_token', 'synthetic-session-bearer');
+      setActiveTenantTransportId('WILSYTENANT-4CD2FZ4O');
+      const commands = [
+        {
+          url: '/pos/locations/store-01/sales',
+          data: { sale_id: 'SYN-SALE-01', currency: 'ZAR', lines: [{ product_id: 'SYN-PROD-01', sku: 'SYN-01', quantity: 1 }] },
+        },
+        {
+          url: '/pos/locations/store-01/sales/SYN-SALE-01/cash-tenders',
+          data: { cash_received_minor: 2500, evidence_id: 'SYN-CASH-01' },
+        },
+        {
+          url: '/pos/locations/store-01/sales/SYN-SALE-01/tenders',
+          data: { tender_type: 'CARD', amount_minor: 2500, evidence_id: 'SYN-TENDER-01' },
+        },
+        {
+          url: '/pos/locations/store-01/sales/SYN-SALE-01/returns',
+          data: { sku: 'SYN-01', quantity: 1, reason: 'Synthetic test return', return_id: 'SYN-RETURN-01' },
+        },
+        {
+          url: '/pos/locations/store-01/sales/SYN-SALE-01/refund-intents',
+          data: { amount_minor: 2500, basis: 'Synthetic test refund intent', refund_intent_id: 'SYN-REFUND-01' },
+        },
+        {
+          url: '/pos/locations/store-01/assignments',
+          data: { principal_id: 'synthetic-pos-cashier' },
+        },
+      ];
+
+      for (const command of commands) {
+        const body = structuredClone(command.data);
+        const sealed = await requestInterceptorCapture.fulfilled({
+          url: command.url,
+          method: 'post',
+          data: structuredClone(body),
+          headers: { 'Idempotency-Key': 'synthetic-pos-command-key' },
+        });
+        expect(sealed.data).toEqual(body);
+        expect(sealed.data).not.toHaveProperty('timestamp');
+        expect(sealed.headers['Idempotency-Key']).toBe('synthetic-pos-command-key');
+        expect(sealed.headers['X-Tenant-ID']).toBe('WILSYTENANT-4CD2FZ4O');
+        expect(sealed.headers['x-forensic-timestamp']).toEqual(expect.any(String));
+        expect(sealed.headers['x-cryptographic-nonce']).toEqual(expect.any(String));
+        expect(sealed.headers['x-request-seal']).toEqual(expect.any(String));
+      }
     });
   });
 
@@ -844,7 +895,7 @@ describe('api.js – Sovereign HTTP Client', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/services/api.test.js
- * VERSION: v1.12.0-HR23-TENANT-STRICT-BODY-CERT
+ * VERSION: v1.13.0-POS-STRICT-COMMAND-BODY-CERT
  * AUTHORITY BOUNDARY: Tests only, never creates browser authorization.
  * TENANT POSTURE: Synthetic credentials and endpoint identities.
  * FAIL-CLOSED POSTURE: Actual EOS errors remain errors; no invented success.

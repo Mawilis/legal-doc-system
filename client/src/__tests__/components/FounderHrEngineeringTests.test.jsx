@@ -78,7 +78,10 @@ describe('Founder HQ HR practice company',()=>{
     api.post.mockRejectedValueOnce({response:{status:503,data:{detail:'ENGINEERING_SYNTHETIC_RECOVERY_SOURCE_UNAVAILABLE'}}});
     render(<FounderHrEngineeringTests/>);
     const section=await screen.findByTestId('applicant-custody-recovery');
-    expect(section).toBeVisible();
+    expect(section).toBeInTheDocument();
+    expect(within(section).getByText('Applicant custody recovery · open only when needed')).toBeVisible();
+    expect(section.tagName.toLowerCase()).toBe('details');
+    expect(section.open).toBe(false);
     expect(await screen.findByTestId('applicant-recovery-error')).toHaveTextContent('EOS code: ENGINEERING_SYNTHETIC_RECOVERY_SOURCE_UNAVAILABLE');
     expect(screen.getByTestId('refresh-applicant-recovery')).toBeEnabled();
     api.post.mockResolvedValueOnce(recoveryProposal);
@@ -110,6 +113,8 @@ describe('Founder HQ HR practice company',()=>{
       decision:'APPROVE',expected_candidate_revision:3,expected_custody_fingerprint:'f'.repeat(128),
       reason:'Authorized isolated practice recovery.',
     })));
+    const recoveryDisclosure=screen.getByTestId('applicant-custody-recovery');
+    fireEvent.click(within(recoveryDisclosure).getByText('Applicant custody recovery · open only when needed'));
     const receipt=await screen.findByText(/New encrypted synthetic profile and candidate rebind verified/);
     expect(receipt).toBeVisible();
     expect(receipt).toHaveAttribute('data-recovery-tone','success');
@@ -124,7 +129,9 @@ describe('Founder HQ HR practice company',()=>{
       original:{...recoveryProposal.data.original,database_name:'unrelated-database'}}});
     render(<FounderHrEngineeringTests/>);
     expect(await screen.findByTestId('applicant-recovery-error')).toHaveTextContent('ENGINEERING_RECOVERY_SOURCE_UNVERIFIED');
-    expect(screen.getByTestId('applicant-custody-recovery')).toBeVisible();
+    const recoveryDisclosure=screen.getByTestId('applicant-custody-recovery');
+    expect(recoveryDisclosure).toBeInTheDocument();
+    expect(within(recoveryDisclosure).getByText('Applicant custody recovery · open only when needed')).toBeVisible();
     expect(screen.queryByTestId('approve-applicant-custody-recovery')).toBeNull();
     expect(screen.getByTestId('refresh-applicant-recovery')).toBeEnabled();
   });

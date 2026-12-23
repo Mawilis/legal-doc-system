@@ -106,7 +106,7 @@ def test_global_auth_index_readiness_defaults_and_shutdown_fail_closed():
 
 
 def test_server_version_is_the_governed_global_auth_route_bootstrap():
-    assert server.VERSION == "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
+    assert server.VERSION == "v1.78.0-CALENDAR-WORKER-MOUNT"
 
 
 # ARTIFACT: test_global_principal_auth_challenge_startup.py

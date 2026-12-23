@@ -25,6 +25,7 @@
  * HISTORICAL CHANGELOG: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE mounts platform-wide verification above the HR-specific persistent practice, preserving tenant-only work and incident routing.
  * HISTORICAL CHANGELOG: v4.58.0-ENGINEERING-DAILY-WORK-FIRST places source-owned assigned work ahead of the internal HR lab, and links authorized account-security reporting without granting responder rights.
  * HISTORICAL CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
+ * CHANGELOG: v4.58.0-ENGINEERING-POS-OPERATIONS mounts the canonical authenticated POSWorkspace directly inside Founder Headquarters Engineering as a first-class owner-only daily work area, beside the existing HR practice/verification tools and competitor intelligence. URL state, tenant context and EOS authorization remain authoritative.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
@@ -276,6 +277,7 @@ import {
 import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
+import FounderPOSPracticeEnvironment from '../engineering/FounderPOSPracticeEnvironment.jsx';
  import TenantEngineeringWork from '../engineering/TenantEngineeringWork.jsx';
 import EngineeringDepartmentSettings from '../engineering/EngineeringDepartmentSettings.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
@@ -923,15 +925,15 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
   const employerReference = verifiedEmployer ? workTenantId : null;
 
   const workScope = currentUnifiedMyWorkScope(auth, workTenantId);
-  const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && operatingCapacity === 'tenant_owner');
+  const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && ['tenant_owner', 'owner'].includes(String(operatingCapacity || '').trim().toLowerCase()));
   const engineeringViews = [
     ['work','Assigned work'], ['delivery','Projects, Git & incidents'],
-    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments']] : []),
+    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['competition','Market & competitor comparison']] : []),
     ['release','Release & recovery'],
     ...(platformOwnerWorkspace ? [['modules','Module catalogue']] : []),
   ];
   const requestedEngineeringView = new URLSearchParams(location.search).get('engineeringView');
-  const engineeringView = engineeringViews.some(([key])=>key===requestedEngineeringView) ? requestedEngineeringView : 'work';
+  const engineeringView = requestedEngineeringView === 'pos-tests' ? 'practice' : engineeringViews.some(([key])=>key===requestedEngineeringView) ? requestedEngineeringView : 'work';
   const openEngineeringView = (view) => {
     if (!engineeringViews.some(([key])=>key===view)) return;
     const params = new URLSearchParams(location.search);
@@ -2058,6 +2060,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             <>
               {section === 'engineering' && <section aria-label="Engineering delivery and verification command" data-hq-engineering-desk="true" className="mb-3" style={{display:'grid',gap:10,background:'#fff',borderRadius:10,padding:14}}>
                 <style>{`
+                  [data-hq-engineering-desk="true"] ::selection {
+                    background:#173f75 !important;color:#ffffff !important;
+                    -webkit-text-fill-color:#ffffff !important;text-shadow:none !important;
+                  }
                   [data-hq-engineering-desk="true"] :is(h1,h2,h3,strong,summary,label) {
                     color:#142b49 !important;-webkit-text-fill-color:#142b49 !important;
                     opacity:1 !important;text-shadow:none !important;
@@ -2177,7 +2183,57 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </section>
                 </div>
                 {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
+                  {engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment key={'pos-practice:'+workScope} />}
                   {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
+                </div>}
+                {platformOwnerWorkspace && <div id="engineering-area-competition" hidden={engineeringView!=='competition'} style={{display:'grid',gap:10}}>
+                  <section aria-label="South African POS competitive intelligence" style={{display:'grid',gap:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
+                    <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+                      <div style={{display:'grid',gap:3}}>
+                        <h2 style={{fontSize:17,fontWeight:800,margin:0,color:'#142b49'}}>South African POS market · competitor comparison</h2>
+                        <p style={{fontSize:12,margin:0,color:'#475569'}}>Evidence-led product positioning · public vendor information reviewed 22 December 2026</p>
+                      </div>
+                      <span style={{fontSize:11,fontWeight:700,color:'#334155',background:'#eef2f7',padding:'5px 8px',borderRadius:6}}>Research snapshot · not vendor-verified</span>
+                    </header>
+                    <p style={{fontSize:13,lineHeight:1.5,margin:0,color:'#334155'}}>Compare product scope, commercial model and operating depth. Published prices are indicative and may change; confirm directly before commercial decisions. A vendor's marketing claim is not independent proof of operational performance.</p>
+                    <div style={{overflowX:'auto'}}>
+                      <table style={{width:'100%',borderCollapse:'collapse',fontSize:12,textAlign:'left'}}>
+                        <thead><tr style={{background:'#eef2f7',color:'#142b49'}}>
+                          <th style={{padding:9,borderBottom:'1px solid #cbd5e1'}}>Platform</th><th style={{padding:9,borderBottom:'1px solid #cbd5e1'}}>Published price signal</th><th style={{padding:9,borderBottom:'1px solid #cbd5e1'}}>Publicly stated strengths</th><th style={{padding:9,borderBottom:'1px solid #cbd5e1'}}>Strategic implication</th>
+                        </tr></thead>
+                        <tbody>
+                          <tr><th style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Yoco POS</th><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Core R0/month; Pro R499/location/month; hardware extra</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Payments, sales history, stock tracking, staff, loyalty and multi-location on Pro</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Strong SME acquisition and payments-led simplicity. WILSY must prove broader governed operations, not merely checkout.</td></tr>
+                          <tr><th style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>TallOrder POS</th><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Sage Marketplace lists Starter R1,120 and Professional R1,195 per licence/month, excluding VAT</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Multi-store, menu/catalogue scale, loyalty, lay-by, barcode, recipe and hospitality workflows</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Established hospitality/retail breadth. WILSY needs deeper inventory, purchasing and branch controls before claiming parity.</td></tr>
+                          <tr><th style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Insly POS</th><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Counter R249; Restaurant R599; Business R1,199 per location/month, excl. VAT</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Retail and restaurant modes, floor plans, KDS, reservations, multi-branch and analytics</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Competitive local price ladder and hospitality workflow focus. Validate integrations, uptime and support independently.</td></tr>
+                          <tr><th style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Zoho POS</th><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>From ZAR 120/month billed annually; forever-free edition and 15-day paid-plan trial announced</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Sales, inventory, purchases, payments and analytics; South African VAT support announced</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Broad business-suite adjacency and ecosystem leverage. Local feature depth and commercial terms require validation.</td></tr>
+                          <tr><th style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Lightspeed Retail</th><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Plan- and market-dependent; no South African list price verified here</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Purchase orders, stock receiving/transfers/counts, supplier workflows, multi-location inventory, staff roles, detailed reports and integrations</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Strong retail inventory and reporting benchmark. WILSY needs full inventory lifecycle and multi-location evidence to compete at this depth.</td></tr>
+                          <tr><th style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Shopify POS</th><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Subscription and POS plan-dependent; local total cost requires quote/plan confirmation</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Unified online/in-store commerce, multi-location inventory, purchase orders, transfers, customer profiles, staff controls, returns/exchanges and analytics</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Omnichannel benchmark. WILSY needs customer, order fulfilment and channel integration depth before parity claims.</td></tr>
+                          <tr style={{background:'#f3f6fb'}}><th style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>WILSY POS · current evidence</th><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>No public price claim or production offer established</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Certified synthetic cashier sale, stock deduction, cash evidence, closeout replay, return/refund intent boundaries</td><td style={{padding:9,borderBottom:'1px solid #e2e8f0'}}>Differentiation hypothesis: source-authorized retail workflows integrated with wider WILSY OS governance. Not yet full inventory lifecycle, payment settlement or production deployment.</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <h3 style={{fontSize:14,fontWeight:750,margin:'4px 0 0',color:'#142b49'}}>Research sources</h3>
+                    <ul style={{display:'grid',gap:6,margin:0,paddingLeft:20,fontSize:12,color:'#334155'}}>
+                      <li><a href="https://www.yoco.com/za/point-of-sale/" target="_blank" rel="noreferrer" style={{color:'#174a83',textDecoration:'underline'}}>Yoco POS · features, plans and hardware</a></li>
+                      <li><a href="https://support.yoco.help/en/articles/270145-yoco-plans-and-fees" target="_blank" rel="noreferrer" style={{color:'#174a83',textDecoration:'underline'}}>Yoco plans and fees</a></li>
+                      <li><a href="https://za-marketplace.sage.com/en-za/apps/75138/tallorder-pos/editions" target="_blank" rel="noreferrer" style={{color:'#174a83',textDecoration:'underline'}}>TallOrder editions and pricing · Sage Marketplace</a></li>
+                      <li><a href="https://pos.insly.co.za/" target="_blank" rel="noreferrer" style={{color:'#174a83',textDecoration:'underline'}}>Insly POS · features and published pricing</a></li>
+                      <li><a href="https://www.zoho.com/blog/pos/zoho-pos-for-south-africa.html" target="_blank" rel="noreferrer" style={{color:'#174a83',textDecoration:'underline'}}>Zoho POS South Africa launch announcement</a></li>
+                      <li><a href="https://www.lightspeedhq.com/pos/retail/features/" target="_blank" rel="noreferrer" style={{color:'#174a83',textDecoration:'underline'}}>Lightspeed Retail features</a></li>
+                      <li><a href="https://www.shopify.com/za/pos/features" target="_blank" rel="noreferrer" style={{color:'#174a83',textDecoration:'underline'}}>Shopify POS features for South Africa</a></li>
+                    </ul>
+                    <details style={{borderTop:'1px solid #e2e8f0',paddingTop:8}}>
+                      <summary style={{fontSize:13,fontWeight:700,cursor:'pointer',color:'#142b49'}}>WILSY competitive gaps to certify next</summary>
+                      <ul style={{fontSize:12,lineHeight:1.6,color:'#334155',paddingLeft:20}}>
+                        <li>End-to-end procurement, receiving, transfers, counts, wastage and stock valuation</li>
+                        <li>Multi-branch catalogue, price books, promotions, loyalty and customer history</li>
+                        <li>Offline operation and conflict-safe synchronization</li>
+                        <li>Real payment provider authorization, refunds, settlement and reconciliation through governed EOS flows</li>
+                        <li>Accounting, ecommerce, tax invoice and hardware ecosystem integrations</li>
+                        <li>Support SLAs, uptime evidence, migration tooling and transparent commercial packaging</li>
+                      </ul>
+                    </details>
+                  </section>
                 </div>}
                 <div id="engineering-area-release" hidden={engineeringView!=='release'} style={{display:'grid',gap:8}}>
                 <section aria-label="Engineering release desk" data-engineering-release-desk="true" style={{display:'grid',gap:8,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>

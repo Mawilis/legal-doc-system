@@ -120,6 +120,7 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     "pos-operations": (
         "tests/unit/test_pos_workspace_service.py",
         "tests/unit/test_pos_workspace_router.py",
+        "tests/unit/test_engineering_pos_workbench_contract.py",
     ),
     "sales-execution": (
         "tests/unit/test_sales_lead_follow_up_emitter.py",

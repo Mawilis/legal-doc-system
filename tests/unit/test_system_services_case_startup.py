@@ -78,7 +78,7 @@ def test_system_services_startup_does_not_create_cases_or_grants() -> None:
 
 
 def test_system_services_server_version_tracks_governed_router_composition() -> None:
-    assert server.VERSION == "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
+    assert server.VERSION == "v1.78.0-CALENDAR-WORKER-MOUNT"
 
 
 # ARTIFACT: System Services Case Startup Certificate

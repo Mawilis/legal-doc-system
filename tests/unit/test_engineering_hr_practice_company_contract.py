@@ -118,7 +118,7 @@ def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert 'docker compose -p "$project" -f "$compose" down --remove-orphans' in SHELL
     assert "const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'" in RUNNER
     assert "const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE" in RUNNER
-    assert "const isolatedHrPracticeBootstrap" in RUNNER
+    assert "const isolatedPracticeBootstrap = {" in RUNNER
     assert "!allowedParentOrigins.includes(event.origin)" in RUNNER
     assert "event.source!==window.parent" in RUNNER
     assert "document.referrer" not in RUNNER
@@ -126,14 +126,14 @@ def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert "allowedParentOrigins.forEach" in RUNNER
     assert 'referrerPolicy="no-referrer"' in HQ
     assert "frame-ancestors http://localhost:5173 http://127.0.0.1:5173" in RUNNER
-    assert "postMessage({type:'WILSY_HR_PRACTICE_READY'},origin)" in RUNNER
+    assert "window.parent.postMessage({type:'${practiceReadyType}'},origin)" in RUNNER
     assert "/api/hr/hiring/requisitions" not in RUNNER
     assert "['REQUISITIONS', '/api/hr/headcount-requisitions']" in RUNNER
     assert "['CANDIDATES', '/api/hr/hiring/candidates?limit=50&offset=0']" in RUNNER
     assert "item?.tenant_id !== state.tenant_id" in RUNNER
     assert "state.actors.hr_manager.principal_id === state.actors.hr_director.principal_id" in RUNNER
-    assert "window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'}" in RUNNER
-    assert "await rename(pendingDescriptor, managedDescriptor)" in RUNNER
+    assert "window.parent.postMessage({type:'${practiceReadyType}'},origin)" in RUNNER
+    assert "await rename(pendingDescriptor, descriptorPath);" in RUNNER
     assert "await new Promise(resolve => process.stdin.once('data', resolve))" in RUNNER
     assert "setPhase('fixture_cleanup', 'owned_uuid_database_only')" in RUNNER
 
@@ -160,7 +160,8 @@ def test_normal_hq_embeds_actual_people_app_with_separate_origin_storage():
     assert "event.origin !== practice.origin" in HQ
     assert "event.source !== frameRef.current?.contentWindow" in HQ
     assert 'Production certified: No.' in HQ
-    assert "location.replace('/people/hiring')" in RUNNER
+    assert "const practiceDestination = managedPosPractice ? '/pos' : '/people/hiring';" in RUNNER
+    assert "location.replace('${practiceDestination}');" in RUNNER
     assert "fullPage:false" in BROWSER
 
 
