@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 candidate scoring visual acceptance
- * VERSION: v1.7.0-EMPTY-UNSCORED-CRITERIA
+ * VERSION: v1.8.0-COMPLETED-EVIDENCE-RECONCILIATION
  * CHANGELOG: v1.7.0-EMPTY-UNSCORED-CRITERIA asserts the score command omits unselected criteria rather than serializing blank ratings.\n * CHANGELOG: v1.6.0-REQUIRED-PLAN-LABEL-ACCESSIBILITY locates the required approved-plan selector by its accessible label including the required marker; retains duplicate-scorecard suppression coverage.\n * CHANGELOG: v1.5.0-ROUND-SCORECARD-READBACK-GUARD-TEST verifies an existing exact-reviewer round scorecard suppresses duplicate blank scoring.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test real five-point candidate assessment controls and source denial.
@@ -143,6 +143,21 @@ describe('HR19 candidate-bound accessible score bars',()=>{
       'IRS-'+'C'.repeat(32),
     );
     expect(screen.queryByRole('radiogroup',{name:'Role competence rating'})).not.toBeInTheDocument();
+  });
+
+
+  it('offers a completed legacy interview only when this reviewer has no exact-revision scorecard',async()=>{
+    const completed={...interview,status:'COMPLETED'};
+    hrService.getHiringInterviewSessions.mockResolvedValue({
+      items:[completed],total:1,limit:100,offset:0,hasMore:false,
+    });
+    render(<Harness/>);
+    const chooser=await screen.findByLabelText('Assigned interview *');
+    expect(within(chooser).getByRole('option',{name:/STRUCTURED/})).toHaveValue(interview.interview_id);
+    fireEvent.change(chooser,{target:{value:interview.interview_id}});
+    expect(await screen.findByTestId('completed-interview-assessment-reconciliation'))
+      .toHaveTextContent('EOS preserves the completion record');
+    expect(screen.getByLabelText(/^Approved role assessment plan/)).toBeInTheDocument();
   });
 
   it('does not present another principal an interview as an authorized scoring session',async()=>{
