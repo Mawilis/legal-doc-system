@@ -1,11 +1,14 @@
 # TITLE: WILSY EOS ECS Fargate Production Foundation Certification Workflow
-# VERSION: v1.0.6-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
+# VERSION: v1.0.7-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
 # AUTHORITY: Repository CI certification only; no infrastructure provisioning or deployment authority.
 # EPITOME: Lint the ECS CloudFormation, build the canonical Python EOS image, test the task identity and writable-volume contract, validate read-only discovery syntax, and verify exact-diff whitespace.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/eos-ecs-production-foundation-certification.yml
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS and infrastructure governance.
 # CERTIFICATION OR UPDATE DATE: 2026-11-09
 # CHANGELOG:
+#   v1.0.7-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION runs the existing
+#   activation outbox, SQS publisher, SES worker and SES adapter unit suites
+#   alongside the new process and CloudFormation boundary tests.
 #   v1.0.6-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION includes candidate activation KMS/IAM and publisher runtime source,
 #   lints both inactive production templates, and runs the dedicated activation
 #   role, queue, task-definition and publisher process contract tests.
@@ -39,7 +42,11 @@ on:
       - "infra/aws/candidate-activation-kms-roles.yaml"
       - "docs/operations/candidate-activation-production-security-boundary.md"
       - "tools/eos/saas/hr/candidate_activation_publisher_runtime.py"
-      - "tests/unit/test_candidate_activation_kms_roles_cloudformation.py"
+      - "tests/unit/test_candidate_activation_kms_roles_cloudformation.py tests/unit/test_candidate_activation_delivery_outbox.py tests/unit/test_candidate_activation_sqs_publisher.py tests/unit/test_candidate_activation_ses_worker.py tests/unit/test_candidate_activation_ses_dispatch_adapter.py"
+      - "tests/unit/test_candidate_activation_delivery_outbox.py"
+      - "tests/unit/test_candidate_activation_sqs_publisher.py"
+      - "tests/unit/test_candidate_activation_ses_worker.py"
+      - "tests/unit/test_candidate_activation_ses_dispatch_adapter.py"
       - "infra/aws/README-global-principal-mfa-kms.md"
       - "infra/docker/Dockerfile.eos"
       - "scripts/discover-eos-production-runtime.sh"
@@ -129,7 +136,7 @@ jobs:
           fi
 
 # ARTIFACT: .github/workflows/eos-ecs-production-foundation-certification.yml
-# VERSION: v1.0.6-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
+# VERSION: v1.0.7-EOS-CANDIDATE-ACTIVATION-BOUNDARY-CERTIFICATION
 # AUTHORITY BOUNDARY: Source-level lint, test and local image-build certification only; no AWS mutation or image publication.
 # TENANT POSTURE: No tenant, identity, session or database records are accessed or mutated.
 # FAIL-CLOSED POSTURE: CloudFormation lint, static contract tests, image build or whitespace failure fails the job.
