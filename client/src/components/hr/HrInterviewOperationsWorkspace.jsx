@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.53.0-REQUIRED-REASON-MARKER-CONTRAST
+ * VERSION: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS
+ * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
  * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
  * HISTORICAL CHANGELOG: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS loads source scorecard evidence with the interview register, suppresses repeat scoring for the same assigned reviewer and exact interview revision after verified readback, and clarifies completion/cancellation actions.
@@ -890,6 +891,13 @@ export default function HrInterviewOperationsWorkspace({
           color:var(--wilsy-status-neutral-text, #334155) !important;
           -webkit-text-fill-color:var(--wilsy-status-neutral-text, #334155) !important;
         }
+        /* Required fields use semantic danger red; the label's navy must not wash out the marker. */
+        [data-wilsy-interview-scheduler] .wilsy-required-marker,
+        [data-wilsy-interview-scheduler] [data-testid="interview-action-required-marker"] {
+          color:var(--wilsy-status-danger-text, #b42318) !important;
+          -webkit-text-fill-color:var(--wilsy-status-danger-text, #b42318) !important;
+          font-weight:850 !important;
+        }
         /* Status colors must beat the legacy shell's blanket dark-text !important rules. */
         [data-wilsy-interview-scheduler] [data-wilsy-interview-invitation-tone="action-required"] strong,
         [data-wilsy-interview-scheduler] [data-wilsy-calendar-tone="pending"] strong,
@@ -1227,7 +1235,7 @@ export default function HrInterviewOperationsWorkspace({
               <span data-draft-tone="attention">Use a reason only if it reflects your review. Scheduling does not confirm attendance or invitation delivery.</span>
             </div>}
             <label style={{fontSize:13,fontWeight:650,color:ink}}>
-              <span>{record.status==='IN_PROGRESS' && !editMode ? 'Reason for completing or cancelling this interview' : 'Reason for this interview action'}</span>{' '}<span aria-hidden="true" data-testid="interview-action-required-marker" style={{color:'#b91c1c',WebkitTextFillColor:'#b91c1c',fontWeight:800}}>*</span>
+              <span>{record.status==='IN_PROGRESS' && !editMode ? 'Reason for completing or cancelling this interview' : 'Reason for this interview action'}</span>{' '}<span aria-hidden="true" className="wilsy-required-marker" data-testid="interview-action-required-marker" style={{color:'#b42318',WebkitTextFillColor:'#b42318',fontWeight:850}}>*</span>
               <input ref={nextActionRef} required maxLength={120} style={field}
                 aria-label="Action reason"
                 placeholder={record.status==='DRAFT'
@@ -1339,7 +1347,7 @@ export default function HrInterviewOperationsWorkspace({
             <details data-testid="interview-calendar-support" style={{marginTop:12,
               background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:9,
               padding:'10px 12px',color:'#334155'}}>
-              <summary style={{cursor:'pointer',fontWeight:700,fontSize:13}}>
+              <summary data-wilsy-status-family="attention" style={{cursor:'pointer',fontWeight:700,fontSize:13}}>
                 Calendar provider synchronization · secondary verification
               </summary>
               <HrInterviewCalendarStatus key={'calendar:'+record.interview_id+':'+record.revision}
