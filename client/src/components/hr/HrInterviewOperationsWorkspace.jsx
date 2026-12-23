@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.51.0-INTERVIEW-CONFLICT-RECOVERY
- * CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
+ * VERSION: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET
+ * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
+ * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
  * HISTORICAL CHANGELOG: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS loads source scorecard evidence with the interview register, suppresses repeat scoring for the same assigned reviewer and exact interview revision after verified readback, and clarifies completion/cancellation actions.
  * CHANGELOG: v1.49.0-SCORECARD-ACTION-SELECTOR-REPAIR removes a non-existent ancestor selector so the high-contrast rules actually match the rendered assigned-interviewer button; preserves the active-panel and callback authority gates.
  * CHANGELOG: v1.48.0-SCORECARD-ACTION-STATE-CONTRAST hardens scorecard action foreground/background through hover, active, focus and disabled states, including nested label elements; preserves interviewer authorization and scorecard callback semantics.
@@ -545,6 +546,7 @@ export default function HrInterviewOperationsWorkspace({
       if (generation === fence.current) {
         let refreshDetail = '';
         if (error?.response?.status === 409) {
+          commandKey.current = null;
           try {
             const latest = await hrService.getHiringInterviewSession(
               candidateId, record.interview_id, tenantId,
@@ -1396,7 +1398,7 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.51.0-INTERVIEW-CONFLICT-RECOVERY
+ * VERSION: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
