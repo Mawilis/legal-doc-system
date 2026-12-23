@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
- * VERSION: v1.1.1-HR-EVENT-EXCEPTION-PRIORITY
+ * VERSION: v1.2.0-HR21-EXPLICIT-GOOGLE-EVENT-QUEUE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
@@ -17,7 +17,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial authority.
  */
 import React, {useCallback,useEffect,useRef,useState} from 'react';
-import {getHiringInterviewCalendarEvents} from '../../services/hrService';
+import {getHiringInterviewCalendarEvents,listHiringCalendarConnections,queueHiringInterviewCalendarEvent} from '../../services/hrService';
 
 const palette = {
   QUEUED:{bg:'#ede9fe',ink:'#5b21b6',label:'Awaiting provider sync'},
@@ -25,11 +25,25 @@ const palette = {
   PROVIDER_VERIFIED:{bg:'#dcfce7',ink:'#166534',label:'Calendar event verified'},
   UNCERTAIN:{bg:'#fee2e2',ink:'#991b1b',label:'Provider reconciliation required'},
 };
-export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey,interview}) {
+export default function HrInterviewCalendarStatus({tenantId,candidateId,principalId,scopeKey,interview}) {
   const [state,setState]=useState({status:'PENDING',items:[],hasMore:false});
+  const [connections,setConnections]=useState({status:'PENDING',items:[]});
+  const [selectedConnection,setSelectedConnection]=useState('');
+  const [queueState,setQueueState]=useState({status:'IDLE',message:''});
   const fence=useRef(0);
   const interviewId=interview?.interview_id;
   const revision=interview?.revision;
+  const readConnections=useCallback(async()=>{
+    try {
+      const page=await listHiringCalendarConnections(tenantId,principalId);
+      const active=page.items.filter(row=>row.status==='ACTIVE'&&row.provider==='GOOGLE');
+      setConnections({status:'VERIFIED',items:active});
+      setSelectedConnection(current=>active.some(row=>row.connection_id===current)
+        ? current : active.length===1 ? active[0].connection_id : '');
+    } catch(error) {
+      setConnections({status:error?.response?.status===403?'DENIED':'UNAVAILABLE',items:[]});
+    }
+  },[tenantId,principalId]);
   const read=useCallback(async () => {
     const generation=++fence.current;
     setState({status:'PENDING',items:[],hasMore:false});
@@ -52,10 +66,33 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
     }
     return ()=>{fence.current+=1;};
   },[read,tenantId,candidateId,scopeKey,interviewId]);
+  useEffect(()=>{if(tenantId&&principalId)readConnections();},[readConnections,tenantId,principalId]);
   const providerVerified=state.status==='VERIFIED'
     && state.items.some(item=>item.status==='PROVIDER_VERIFIED');
   const calendarException=['DENIED','UNAVAILABLE','STALE'].includes(state.status)
     || state.items.some(item=>item.status==='UNCERTAIN');
+  const currentRevisionJob=state.items.some(item=>item.interview_revision===revision);
+  const selected=connections.items.find(row=>row.connection_id===selectedConnection);
+  const queue=async()=>{
+    if(!selected||queueState.status==='PENDING'||currentRevisionJob)return;
+    setQueueState({status:'PENDING',message:''});
+    const key='hr21-'+String(interviewId||'').replace(/[^A-F0-9]/g,'')+'-'+String(revision);
+    try {
+      const receipt=await queueHiringInterviewCalendarEvent(candidateId,interviewId,revision,selected,tenantId,key);
+      setState(current=>({status:'VERIFIED',items:[receipt,...current.items.filter(item=>item.job_id!==receipt.job_id)],hasMore:current.hasMore}));
+      setQueueState({status:'QUEUED',message:'Google Calendar event request accepted by EOS. Provider creation is pending worker execution and exact event readback.'});
+    } catch(error) {
+      const detail=error?.response?.data?.detail;
+      const safe=typeof detail==='string'&&/^[A-Z0-9_]{3,100}$/.test(detail)?detail:'CALENDAR_EVENT_QUEUE_NOT_CONFIRMED';
+      setQueueState({status:'ERROR',message:safe==='CALENDAR_CONNECTION_NOT_CURRENT'
+        ? 'Your Google Calendar connection changed. Refresh connections before retrying.'
+        : safe==='CALENDAR_INTERVIEWER_NOT_ASSIGNED'
+          ? 'Only an assigned interviewer with a verified own Google Calendar connection can queue this event.'
+          : safe==='CALENDAR_INTERVIEW_SOURCE_NOT_CURRENT'
+            ? 'The interview revision changed. Refresh the interview before queueing a calendar event.'
+            : 'EOS did not confirm the Google Calendar event request ('+safe+'). No provider event is claimed.'});
+    }
+  };
   const calendarTone=calendarException
     ? {bg:'#fef2f2',border:'#b91c1c',ink:'#991b1b'}
     : providerVerified
@@ -100,6 +137,27 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,scopeKey
         <span style={{color:'#415a77',fontSize:12}}>{item.provider} · interview revision {item.interview_revision}</span>
       </div>;
     })}
+    {state.status==='VERIFIED' && state.items.length===0 && !currentRevisionJob &&
+      <div style={{display:'grid',gap:7,paddingTop:8,borderTop:'1px solid #dbe4f0'}}>
+        <strong style={{fontSize:13,color:'#173c70',WebkitTextFillColor:'#173c70'}}>Create the provider calendar event</strong>
+        {connections.status==='VERIFIED' && connections.items.length===0
+          ? <p role="status" style={{margin:0,fontSize:12,color:'#713f12'}}>No active Google Calendar connection is verified for this signed-in interviewer. Connect Google Calendar from People overview first.</p>
+          : connections.status==='DENIED' || connections.status==='UNAVAILABLE'
+            ? <p role="alert" style={{margin:0,fontSize:12,color:'#991b1b'}}>EOS could not verify your own Google Calendar connection. No event can be queued.</p>
+            : connections.status==='PENDING'
+              ? <p role="status" style={{margin:0,fontSize:12,color:'#475569'}}>Checking your authorized Google Calendar connection…</p>
+              : <></>}
+        {connections.items.length>1 && <label style={{display:'grid',gap:4,fontSize:12,color:'#334155'}}>Google Calendar connection
+          <select value={selectedConnection} onChange={event=>setSelectedConnection(event.target.value)} style={{minHeight:36,border:'1px solid #9eb4cd',borderRadius:6,padding:'6px 8px',background:'#fff',color:'#173c70'}}>
+            <option value="">Choose a connected calendar</option>
+            {connections.items.map(row=><option key={row.connection_id} value={row.connection_id}>Google Calendar · {row.calendar_id}</option>)}
+          </select>
+        </label>}
+        {connections.items.length>0 && <button type="button" onClick={queue} disabled={!selected||queueState.status==='PENDING'} style={{justifySelf:'start',background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',border:0,borderRadius:7,padding:'8px 12px',minHeight:38,fontSize:12,fontWeight:750}}>
+          {queueState.status==='PENDING'?'Queueing…':'Create Google Calendar event'}
+        </button>}
+        {queueState.message && <p role={queueState.status==='ERROR'?'alert':'status'} style={{margin:0,fontSize:12,lineHeight:1.45,color:queueState.status==='ERROR'?'#991b1b':'#14532d'}}>{queueState.message}</p>}
+      </div>}
     {state.status==='VERIFIED' && state.hasMore &&
       <p style={{fontSize:12,color:'#475569'}}>More historical calendar jobs exist; this view shows the latest 20.</p>}
     <small style={{fontSize:12,color:'#51647d'}}>
