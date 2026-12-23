@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER
- * CHANGELOG: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER mounts the read-only viewer directly below the verified saved-assessment receipt; viewer fetches the exact sealed scorecard and approved plan from EOS.
+ * VERSION: v1.58.0-PANEL-WIDE-RECOMMENDATION-WORKFLOW
+ * CHANGELOG: v1.58.0-PANEL-WIDE-RECOMMENDATION-WORKFLOW mounts the EOS-backed assigned-panel roster on each active interview card, correlates exact-revision verified scorecards and immutable recommendations, and permits only the signed-in reviewer to submit their own recommendation.
  * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
  * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
@@ -86,6 +86,7 @@ import HrInterviewPanelAttendance from './HrInterviewPanelAttendance.jsx';
 import HrInterviewInvitationStatus from './HrInterviewInvitationStatus.jsx';
 import HrInterviewCalendarStatus from './HrInterviewCalendarStatus.jsx';
 import HrInterviewSavedScorecard from './HrInterviewSavedScorecard.jsx';
+import HrInterviewPanelRecommendations from './HrInterviewPanelRecommendations.jsx';
 
 const ink = '#153654';
 const field = {
@@ -1360,6 +1361,14 @@ export default function HrInterviewOperationsWorkspace({
                 tenantId={tenantId} candidateId={candidateId} principalId={principalId}
                 scopeKey={scopeKey} interview={record}/>
             </details>}
+          {['IN_PROGRESS','COMPLETED'].includes(record.status)
+            && Array.isArray(record.booking?.panel_principal_ids)
+            && record.booking.panel_principal_ids.length > 0 &&
+            <HrInterviewPanelRecommendations
+              key={'panel-recommendations:'+record.interview_id+':'+record.revision}
+              tenantId={tenantId} candidateId={candidateId} principalId={principalId}
+              scopeKey={scopeKey} interview={record} scorecards={roundScorecards}/>
+          }
           {record.booking?.panel_principal_ids?.includes(principalId)
             && ['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(record.status) &&
             <details data-testid="interview-panel-support" style={{marginTop:10,

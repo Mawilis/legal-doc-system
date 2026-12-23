@@ -1,0 +1,259 @@
+/**
+ * TITLE: WILSY OS Interview Panel-Wide Recommendation Workflow
+ * VERSION: v1.0.0-EOS-PANEL-RECOMMENDATION-READBACK
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Display every assigned reviewer and exact-revision scorecard /
+ *          recommendation state; allow only the authenticated reviewer to act.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewPanelRecommendations.jsx
+ * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and hrService.
+ * CERTIFICATION / UPDATE DATE: 2026-12-23
+ * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: No reviewer can act for another reviewer.
+ * TENANT BOUNDARY: Exact tenant, candidate, interview and revision.
+ * AUTHORITY BOUNDARY: EOS authenticates own reviewer identity and verifies
+ *                     assigned panel, current candidate and sealed scorecard.
+ * FINANCIAL AUTHORITY BOUNDARY: No offer or compensation authority.
+ */
+import React,{useCallback,useEffect,useRef,useState} from 'react';
+import * as hrService from '../../services/hrService';
+
+const button={minHeight:36,padding:'7px 11px',border:'1px solid #a9bdd3',
+  borderRadius:7,background:'#173c70',color:'#fff',fontSize:12,fontWeight:750,
+  cursor:'pointer'};
+const field={minHeight:36,padding:'7px 9px',border:'1px solid #9fb4ca',
+  borderRadius:7,background:'#fff',color:'#173451',fontSize:12};
+const validHash=value=>typeof value==='string'&&/^[a-f0-9]{128}$/.test(value);
+
+/**
+ * @description Source-backed panel roster and per-reviewer evidence workflow.
+ * @param {Object} props - Exact tenant, candidate, interview and sealed scorecards.
+ * @returns {React.ReactElement} Panel evidence rows and own-review action only.
+ */
+export default function HrInterviewPanelRecommendations({
+  tenantId,candidateId,principalId,scopeKey,interview,scorecards=[],
+}) {
+  const [recommendations,setRecommendations]=useState([]);
+  const [names,setNames]=useState({});
+  const [readState,setReadState]=useState('PENDING');
+  const [nameState,setNameState]=useState('PENDING');
+  const [choice,setChoice]=useState('ADVANCE');
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
+  const fence=useRef(0);
+  const key=useRef(null);
+  const panel=interview?.booking?.panel_principal_ids||[];
+  const interviewId=interview?.interview_id;
+  const revision=interview?.revision;
+  const current=Boolean(tenantId&&candidateId&&principalId&&scopeKey
+    &&interviewId&&Number.isSafeInteger(revision)&&revision>0
+    &&Array.isArray(panel)&&panel.length>0&&new Set(panel).size===panel.length);
+
+  const refresh=useCallback(async()=>{
+    if(!current)return;
+    const generation=fence.current;
+    setReadState('PENDING');
+    const source=await hrService.getHiringInterviewRecommendations(
+      candidateId,interviewId,tenantId,
+    );
+    if(generation!==fence.current)return;
+    setRecommendations(source.items);
+    setReadState('VERIFIED');
+  },[current,candidateId,interviewId,tenantId]);
+
+  useEffect(()=>{
+    const generation=++fence.current;
+    setRecommendations([]);
+    setNames({});
+    setReadState('PENDING');
+    setNameState('PENDING');
+    setMessage('');
+    key.current=null;
+    if(!current)return ()=>{fence.current+=1;};
+    hrService.getHiringInterviewRecommendations(candidateId,interviewId,tenantId)
+      .then(source=>{
+        if(generation!==fence.current)return;
+        setRecommendations(source.items);
+        setReadState('VERIFIED');
+      })
+      .catch(error=>{
+        if(generation!==fence.current)return;
+        setReadState(error?.response?.status===403?'DENIED':'UNAVAILABLE');
+      });
+    // Names are disclosed only by the existing EOS-authorized directory.
+    // Missing names never remove an assigned reviewer from the panel roster.
+    hrService.listHiringInterviewPanelOptions(candidateId,tenantId,principalId)
+      .then(page=>{
+        if(generation!==fence.current)return;
+        const resolved={};
+        for(const row of page.items||[]){
+          if(panel.includes(row.principal_id)
+            &&typeof row.first_name==='string'&&typeof row.last_name==='string'){
+            resolved[row.principal_id]=row.first_name+' '+row.last_name;
+          }
+        }
+        setNames(resolved);
+        setNameState('VERIFIED');
+      })
+      .catch(()=>{
+        if(generation===fence.current)setNameState('UNAVAILABLE');
+      });
+    return ()=>{fence.current+=1;};
+  },[current,candidateId,interviewId,tenantId,principalId,scopeKey,revision]);
+
+  const ownScorecard=scorecards.find(row=>
+    row?.tenant_id===tenantId&&row?.candidate_id===candidateId
+    &&row?.interview_id===interviewId&&row?.interview_revision===revision
+    &&row?.reviewer_principal_id===principalId
+    &&row?.candidate_revision===interview?.candidate_revision
+    &&/^IRS-[A-F0-9]{32}$/.test(row?.scorecard_id||'')
+    &&validHash(row?.fingerprint));
+  const ownRecommendation=recommendations.find(row=>
+    row?.reviewer_principal_id===principalId
+    &&row?.interview_revision===revision);
+  const canRecommend=readState==='VERIFIED'&&interview?.status==='IN_PROGRESS'
+    &&panel.includes(principalId)&&Boolean(ownScorecard)&&!ownRecommendation;
+
+  const submit=async()=>{
+    if(!canRecommend||busy)return;
+    const generation=fence.current;
+    setBusy(true);setMessage('');
+    try{
+      if(!key.current)key.current=crypto.randomUUID();
+      const receipt=await hrService.recordHiringInterviewRecommendation(
+        candidateId,interviewId,{
+          scorecard_id:ownScorecard.scorecard_id,
+          recommendation:choice,
+          reason_code:'INDEPENDENT_ASSESSMENT_REVIEWED',
+        },tenantId,key.current,
+      );
+      const source=await hrService.getHiringInterviewRecommendations(
+        candidateId,interviewId,tenantId,
+      );
+      if(generation!==fence.current)return;
+      const stored=source.items.find(row=>
+        row.reviewer_principal_id===principalId
+        &&row.interview_revision===revision
+        &&row.scorecard_id===ownScorecard.scorecard_id
+        &&row.scorecard_fingerprint===ownScorecard.fingerprint
+        &&row.recommendation===choice
+        &&row.fingerprint===receipt?.fingerprint);
+      if(!stored)throw new Error('Your recommendation was not verified by EOS readback.');
+      setRecommendations(source.items);
+      setReadState('VERIFIED');
+      setMessage('Your independent recommendation is recorded and verified.');
+      key.current=null;
+    }catch(error){
+      if(generation===fence.current)setMessage(
+        error?.response?.data?.detail||error?.message
+        ||'Recommendation was not verified. Refresh the panel source before retrying.',
+      );
+    }finally{
+      if(generation===fence.current)setBusy(false);
+    }
+  };
+
+  if(!current)return null;
+  const rows=panel.map((reviewer,index)=>{
+    const scorecard=scorecards.find(row=>
+      row?.tenant_id===tenantId&&row?.candidate_id===candidateId
+      &&row?.interview_id===interviewId&&row?.interview_revision===revision
+      &&row?.reviewer_principal_id===reviewer
+      &&row?.candidate_revision===interview?.candidate_revision
+      &&/^IRS-[A-F0-9]{32}$/.test(row?.scorecard_id||'')
+      &&validHash(row?.fingerprint));
+    const recommendation=recommendations.find(row=>
+      row?.reviewer_principal_id===reviewer&&row?.interview_revision===revision);
+    return {reviewer,index,scorecard,recommendation};
+  });
+  const complete=readState==='VERIFIED'&&rows.every(row=>row.scorecard&&row.recommendation
+    &&row.recommendation.scorecard_id===row.scorecard.scorecard_id
+    &&row.recommendation.scorecard_fingerprint===row.scorecard.fingerprint);
+  const tone=readState==='VERIFIED'&&complete
+    ?{background:'#effaf2',border:'#15803d',color:'#14532d'}
+    :{background:'#fffbeb',border:'#a16207',color:'#713f12'};
+  return <section aria-label="Assigned panel recommendations"
+    data-testid="interview-panel-recommendation-workflow"
+    style={{marginTop:12,padding:12,border:'1px solid #cbd5e1',borderRadius:9,
+      background:'#fff',color:'#173451,',display:'grid',gap:10}}>
+    <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+      <strong style={{fontSize:14}}>Panel assessments and recommendations</strong>
+      <span role="status" style={{fontSize:12,fontWeight:750,
+        color:readState==='VERIFIED'?(complete?'#166534':'#92400e'):'#991b1b'}}>
+        {readState==='PENDING'?'Checking EOS panel evidence…'
+          :readState==='DENIED'?'Access denied'
+          :readState==='UNAVAILABLE'?'Panel evidence unavailable'
+          :complete?'All assigned reviewers verified':'Panel action outstanding'}
+      </span>
+    </div>
+    {readState==='VERIFIED'&&rows.map(({reviewer,index,scorecard,recommendation})=>{
+      const recommendationMatches=Boolean(scorecard&&recommendation
+        &&recommendation.scorecard_id===scorecard.scorecard_id
+        &&recommendation.scorecard_fingerprint===scorecard.fingerprint
+        &&recommendation.interview_revision===revision);
+      const own=reviewer===principalId;
+      const rowTone=recommendationMatches?'#166534'
+        :scorecard?'#92400e':'#991b1b';
+      return <div key={reviewer} data-testid={'panel-reviewer-'+index}
+        style={{padding:'9px 10px',border:'1px solid #d7e1eb',borderRadius:8,
+          display:'grid',gap:5}}>
+        <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+          <strong style={{fontSize:13}}>{names[reviewer]||'Assigned reviewer '+(index+1)}
+            {own?' · You':''}</strong>
+          <span style={{fontSize:12,fontWeight:750,color:rowTone}}>
+            {recommendationMatches?'Recommendation verified'
+              :recommendation?'Recommendation does not match current scorecard'
+              :'Recommendation outstanding'}
+          </span>
+        </div>
+        <div style={{fontSize:12,color:'#425b73'}}>
+          Verified scorecard: {scorecard?'Yes · '+scorecard.scorecard_id:'Not verified for this interview revision'}
+        </div>
+        {recommendationMatches&&<div style={{fontSize:12,color:'#166534'}}>
+          Independent recommendation: {recommendation.recommendation}
+        </div>}
+        {own&&!recommendationMatches&&interview.status==='IN_PROGRESS'&&
+          <div style={{display:'grid',gap:7,marginTop:3}}>
+            {!scorecard&&<p style={{fontSize:12,color:'#92400e',margin:0}}>
+              Complete and save your own approved assessment before submitting a recommendation.
+            </p>}
+            {scorecard&&readState==='VERIFIED'&&<div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+              <label style={{fontSize:12,fontWeight:650}}>Your recommendation
+                <select aria-label="Your independent recommendation" value={choice}
+                  onChange={event=>{setChoice(event.target.value);key.current=null;}}
+                  disabled={busy} style={{...field,display:'block',marginTop:4}}>
+                  <option value="ADVANCE">Advance</option>
+                  <option value="HOLD">Hold</option>
+                  <option value="DECLINE">Decline</option>
+                </select>
+              </label>
+              <button type="button" style={button} disabled={!canRecommend||busy}
+                onClick={()=>void submit()}>
+                {busy?'Submitting…':'Submit my recommendation'}
+              </button>
+            </div>}
+          </div>}
+      </div>;
+    })}
+    {readState==='PENDING'&&<p role="status" style={{fontSize:12}}>Loading assigned panel members and their EOS evidence.</p>}
+    {readState==='DENIED'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>EOS denied access to panel recommendation records. No panel status is inferred.</p>}
+    {readState==='UNAVAILABLE'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>The EOS recommendation source could not be verified. Refresh before taking action.</p>}
+    {nameState==='UNAVAILABLE'&&<p style={{fontSize:11,color:'#526780'}}>Some assigned reviewer names could not be resolved from the authorized directory; their panel entries remain visible and no identity is guessed.</p>}
+    {message&&<p role="status" style={{fontSize:12,color:message.includes('verified')?'#166534':'#991b1b'}}>{message}</p>}
+    <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+      <span style={{fontSize:11,color:'#526780'}}>Each reviewer must submit from their own authenticated panel identity. You cannot submit for another reviewer.</span>
+      <button type="button" style={{...button,background:'#fff',color:'#173c70'}}
+        disabled={readState==='PENDING'} onClick={()=>void refresh().catch(()=>{
+          setReadState('UNAVAILABLE');setMessage('Panel evidence refresh failed.');
+        })}>Refresh panel evidence</button>
+    </div>
+  </section>;
+}
+
+/* ARTIFACT: client/src/components/hr/HrInterviewPanelRecommendations.jsx
+ * VERSION: v1.0.0-EOS-PANEL-RECOMMENDATION-READBACK
+ * AUTHORITY BOUNDARY: Own-principal recommendation command only; EOS owns all writes.
+ * TENANT POSTURE: Exact tenant/candidate/interview/revision evidence.
+ * FAIL-CLOSED POSTURE: Missing scorecard or recommendation readback remains outstanding.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
