@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.5.0-HR21-SCORECARD-CONTRAST
- * CHANGELOG: v1.5.0-HR21-SCORECARD-CONTRAST enforces WCAG-oriented high-contrast text and controls on the native competency scorecard surface.
+ * VERSION: v1.6.0-COMPACT-PLAN-LED-SCORECARD
+ * CHANGELOG: v1.6.0-COMPACT-PLAN-LED-SCORECARD reduces static rubric bulk, discloses approved anchors on demand and tightens rating controls.
+ * HISTORICAL CHANGELOG: v1.5.0-HR21-SCORECARD-CONTRAST enforces WCAG-oriented high-contrast text and controls on the native competency scorecard surface.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Operative five-point competency scoring tied to an authorized current interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewScoreInput.jsx
@@ -91,8 +92,8 @@ export default function HrInterviewScoreInput({
   };
 
   return <section aria-label="Interview scoring" data-wilsy-interview-scorecard="true" style={{
-    gridColumn:'1 / -1',padding:'16px',background:'#f8fbff',border:'1px solid #b9cce1',
-    borderRadius:12,display:'grid',gap:14,color:ink,
+    gridColumn:'1 / -1',padding:'12px',background:'#f8fbff',border:'1px solid #b9cce1',
+    borderRadius:10,display:'grid',gap:10,color:ink,
   }}>
     <style>{`
       [data-wilsy-interview-scorecard="true"] label,
@@ -156,7 +157,7 @@ export default function HrInterviewScoreInput({
       </>}
       {current&&selectedPlan&&<div style={{display:'grid',gap:14}}>
         <div role="status" aria-live="polite" style={{background:'#eff6ff',border:'1px solid #bfd5f0',borderRadius:8,padding:'8px 11px',color:'#173c70',fontSize:12}}>
-          <strong>Unsaved ratings · {selectedPlan.criteria.filter(x=>/^[1-5]$/.test(String(value.scores?.[x.code]||'')) && String(value.observations?.[x.code]||'').trim().length>=20).length} of 4 evidenced criteria</strong>
+          <strong>Unsaved ratings · {selectedPlan.criteria.filter(x=>/^[1-5]$/.test(String(value.scores?.[x.code]||'')) && String(value.observations?.[x.code]||'').trim().length>=20).length} of {selectedPlan.criteria.length} evidenced criteria</strong>
           <span> · Submit the full assessment and verify its EOS scorecard receipt before treating any score as recorded.</span>
         </div>
         <small style={{color:'#435b76'}}>Scores are recorded against {current.interview_id} (revision {current.revision}). Use job-related evidence; do not rate accent, appearance or other unrelated characteristics.</small>
@@ -166,23 +167,25 @@ export default function HrInterviewScoreInput({
           const title=c.title || c.label || label.charAt(0).toUpperCase()+label.slice(1);
           const n = Number(value.scores?.[code]||0);
           const observation=String(value.observations?.[code]||'');
-          return <fieldset key={code} style={{margin:0,padding:'12px',border:'1px solid #c5d5e7',
-            borderRadius:10,background:'#fff',display:'grid',gap:9}}>
+          return <fieldset key={code} style={{margin:0,padding:'9px 10px',border:'1px solid #c5d5e7',
+            borderRadius:8,background:'#fff',display:'grid',gap:7}}>
             <legend style={{fontSize:13,fontWeight:750,padding:'0 4px',color:ink}}>{title} *</legend>
             <div key={c.code} style={{display:'grid',gap:7}}>
               <strong style={{fontSize:12,color:ink}}>{c.question}</strong>
               <small style={{fontSize:11,color:'#52677d'}}>Approved weight: {c.weight_basis_points/100}%</small>
-              <div style={{display:'grid',gap:3,padding:9,borderRadius:7,
-                background:'#f1f5fa',fontSize:11,color:'#354c64'}}>
-                {['1','3','5'].map(key=><span key={key} style={{display:'grid',gridTemplateColumns:'42px 1fr',gap:7,lineHeight:1.5}}>
-                  <strong style={{color:shade(Number(key)),WebkitTextFillColor:shade(Number(key))}}>{key}/5</strong><span>{c.anchors[key]}</span>
-                </span>)}
-              </div>
+              <details style={{border:'1px solid #dbe5ef',borderRadius:7,padding:'5px 8px',background:'#f8fafc',fontSize:11,color:'#354c64'}}>
+                <summary style={{cursor:'pointer',fontWeight:700,color:'#173c70',WebkitTextFillColor:'#173c70'}}>View approved rating anchors (1, 3 and 5)</summary>
+                <div style={{display:'grid',gap:4,paddingTop:7}}>
+                  {['1','3','5'].map(key=><span key={key} style={{display:'grid',gridTemplateColumns:'34px 1fr',gap:7,lineHeight:1.45}}>
+                    <strong style={{color:shade(Number(key)),WebkitTextFillColor:shade(Number(key))}}>{key}/5</strong><span>{c.anchors[key]}</span>
+                  </span>)}
+                </div>
+              </details>
             </div>
             <div role="radiogroup" aria-label={title+' rating'} style={{display:'flex',gap:7,flexWrap:'wrap'}}>
               {[1,2,3,4,5].map(v=><label key={v} style={{
                 display:'inline-flex',alignItems:'center',justifyContent:'center',gap:5,
-                minWidth:64,minHeight:50,padding:'6px 9px',borderRadius:8,cursor:'pointer',flexDirection:'column',
+                minWidth:46,minHeight:42,padding:'5px 7px',borderRadius:8,cursor:'pointer',flexDirection:'column',
                 border:'2px solid '+(n===v?shade(v):'#a6bbd4'),
                 background:n===v?(v>=4?'#f0fdf4':v===3?'#fffbeb':'#fff1f2'):'#fff',color:ink,fontWeight:750,
               }}>
@@ -193,12 +196,12 @@ export default function HrInterviewScoreInput({
                 <strong>{v}</strong><small style={{fontSize:10,fontWeight:500,color:'#435b76'}}>{scoreLabels[v-1]}</small>
               </label>)}
             </div>
-            <div aria-hidden="true" style={{display:'flex',gap:4,height:9}}>
+            <div aria-hidden="true" style={{display:'flex',gap:4,height:5}}>
               {[1,2,3,4,5].map(v=><span key={v} style={{flex:1,
                 background:v<=n?shade(n):'#dce5ef',borderRadius:3}}/>)}
             </div>
             <label style={{display:'grid',gap:5,fontSize:12,fontWeight:700,color:ink}}>Observed evidence supporting this rating *
-              <textarea aria-label={'Observed evidence supporting '+title} required minLength={20} maxLength={2000} rows={3} value={observation}
+              <textarea aria-label={'Observed evidence supporting '+title} required minLength={20} maxLength={2000} rows={2} value={observation}
                 placeholder="Describe specific answers, examples or behaviours observed against this criterion."
                 onChange={event=>onChange(previous=>({...previous,observations:{...previous.observations,[code]:event.target.value}}))}
                 style={{width:'100%',padding:9,border:'1px solid #9eb4cd',borderRadius:7,color:ink,background:'#fff',fontWeight:400}}/>
