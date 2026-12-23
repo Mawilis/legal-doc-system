@@ -329,6 +329,8 @@ def issue_candidate_activation_challenge(
     membership_collection: Any,
     challenge_collection: Any,
     activation_outbox: Any,
+    notice_authority: Any,
+    recipient_email: str,
     session: Any,
     now: datetime | None = None,
 ) -> CandidateActivationChallengeReceipt:
@@ -348,8 +350,10 @@ def issue_candidate_activation_challenge(
     actor = _exact(actor_principal_id, "CANDIDATE_ACTIVATION_ACTOR_INVALID")
     if actor in (principal, ""):
         raise CandidatePrincipalActivationError("CANDIDATE_SELF_ACTIVATION_DENIED")
-    if challenge_collection is None or enrollment_registry is None or not callable(getattr(activation_outbox, "enqueue", None)):
-        raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_DEPENDENCY_REQUIRED")
+    if (challenge_collection is None or enrollment_registry is None
+        or not callable(getattr(activation_outbox, "enqueue", None))
+        or notice_authority is None or not isinstance(recipient_email, str) or not recipient_email.strip()):
+        raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_NOTICE_AUTHORITY_REQUIRED")
     try:
         current = PrincipalAuthorityRepository.get(principal, principal_collection, session=session)
         membership = TenantMembershipRepository.resolve(
@@ -404,7 +408,8 @@ def issue_candidate_activation_challenge(
     try:
         outbox_id = activation_outbox.enqueue(
             tenant_id=tenant, candidate_id=candidate, principal_id=principal,
-            challenge_token=token, expires_at=expires, session=session,
+            challenge_token=token, expires_at=expires, notice_authority=notice_authority,
+            recipient_email=recipient_email, session=session,
         )
     except Exception as error:
         raise CandidatePrincipalActivationError("CANDIDATE_ACTIVATION_OUTBOX_ENQUEUE_FAILED") from error
