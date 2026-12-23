@@ -1343,8 +1343,8 @@ export default function HrInterviewOperationsWorkspace({
                 Calendar provider synchronization · secondary verification
               </summary>
               <HrInterviewCalendarStatus key={'calendar:'+record.interview_id+':'+record.revision}
-                tenantId={tenantId} candidateId={candidateId} scopeKey={scopeKey}
-                interview={record}/>
+                tenantId={tenantId} candidateId={candidateId} principalId={principalId}
+                scopeKey={scopeKey} interview={record}/>
             </details>}
           {record.booking?.panel_principal_ids?.includes(principalId)
             && ['SCHEDULED','CONFIRMED','IN_PROGRESS'].includes(record.status) &&
