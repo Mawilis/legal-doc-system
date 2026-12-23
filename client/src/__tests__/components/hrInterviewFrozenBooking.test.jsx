@@ -66,7 +66,9 @@ import * as service from '../../services/hrService.js';
 vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewSessions:vi.fn(),
   getHiringInterviewRoundScorecards:vi.fn(),
-  getHiringInterviewCalendarEvents:vi.fn(),\n  listHiringCalendarConnections:vi.fn(),\n  queueHiringInterviewCalendarEvent:vi.fn(),
+  getHiringInterviewCalendarEvents:vi.fn(),
+  listHiringCalendarConnections:vi.fn(),
+  queueHiringInterviewCalendarEvent:vi.fn(),
   getHiringInterviewInvitation:vi.fn(),
   getHiringInterviewInvitationReadiness:vi.fn(),
   getHiringCandidatePortalAccess:vi.fn(),
