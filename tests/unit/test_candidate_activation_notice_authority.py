@@ -25,7 +25,7 @@ POLICY = {
     "valid_until": NOW + timedelta(days=1), "ses_identity_verified": True,
     "approval_verified": True, "sender_email": "approved-sender@wilsyos.co.za",
     "ses_identity_arn": "arn:aws:ses:af-south-1:121014832643:identity/wilsyos.co.za",
-    "configuration_set": "candidate-activation-delivery",
+    "configuration_set": "wilsy-candidate-activation-production",\n    "production_access_approved": True,
     "activation_hostname": "activate.wilsyos.co.za",
     "approval_evidence_reference": "evidence://sender-policy/456",
 }
@@ -76,7 +76,7 @@ def test_missing_revoked_expired_or_mismatched_authority_denies(field, value, co
     ("state", "REVOKED", "SENDER_POLICY_INACTIVE"),
     ("revoked_at", NOW, "SENDER_POLICY_INACTIVE"),
     ("ses_identity_verified", False, "SENDER_POLICY_NOT_VERIFIED"),
-    ("approval_verified", False, "SENDER_POLICY_NOT_VERIFIED"),
+    ("approval_verified", False, "SENDER_POLICY_NOT_VERIFIED"),\n    ("production_access_approved", False, "SENDER_POLICY_NOT_VERIFIED"),
     ("valid_until", NOW - timedelta(seconds=1), "SENDER_POLICY_EXPIRED_OR_NOT_YET_VALID"),
     ("sender_email", "no-reply@wilsy.co.za", "SENDER_DOMAIN_DENIED"),
     ("activation_hostname", "wilsy.co.za.attacker.example", "HOSTNAME_DENIED"),
