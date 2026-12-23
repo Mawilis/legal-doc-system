@@ -205,9 +205,9 @@ export default function HrInterviewPanelRecommendations({
         backgroundColor:readState==='VERIFIED'?(complete?'#ecfdf5':'#fff7ed'):'#fef2f2',
         borderColor:readState==='VERIFIED'?(complete?'#10b981':'#fdba74'):'#fca5a5',
         color:readState==='VERIFIED'?(complete?'#047857':'#9a3412'):'#991b1b'}}>
-        {readState==='PENDING'?'Checking EOS panel evidence…'
+        {readState==='PENDING'?'Checking EOS '+(singleReviewer?'interviewer':'panel')+' evidence…'
           :readState==='DENIED'?'Access denied'
-          :readState==='UNAVAILABLE'?'Panel evidence unavailable'
+          :readState==='UNAVAILABLE'?(singleReviewer?'Interviewer evidence unavailable':'Panel evidence unavailable')
           :complete?(singleReviewer?'Interviewer assessment verified':'All assigned reviewers verified')
           :completedEvidenceException?'Completed interview evidence exception':outstandingLabel}
       </span>
@@ -277,7 +277,7 @@ export default function HrInterviewPanelRecommendations({
       This record requires an authorized, audited EOS reconciliation before the hiring process can rely on it.
     </div>}
     {readState==='PENDING'&&<p role="status" style={{fontSize:12}}>Loading assigned {singleReviewer?'interviewer':'panel members'} and their EOS evidence.</p>}
-    {readState==='DENIED'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>EOS denied access to panel recommendation records. No panel status is inferred.</p>}
+    {readState==='DENIED'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>EOS denied access to assigned interviewer recommendation records. No recommendation status is inferred.</p>}
     {readState==='UNAVAILABLE'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>The EOS recommendation source could not be verified. Refresh before taking action.</p>}
     {nameState==='UNAVAILABLE'&&<p style={{fontSize:11,color:'#526780'}}>Some assigned reviewer names could not be resolved from the authorized directory; their panel entries remain visible and no identity is guessed.</p>}
     {message&&<p role="status" style={{fontSize:12,color:message.includes('verified')?'#166534':'#991b1b'}}>{message}</p>}
@@ -287,14 +287,14 @@ export default function HrInterviewPanelRecommendations({
         :'Each reviewer must submit from their own authenticated panel identity. You cannot submit for another reviewer.'}</span>
       <button type="button" className="hr-panel-refresh-action" style={{...button,background:'#fff',color:'#173c70',WebkitTextFillColor:'#173c70'}}
         disabled={readState==='PENDING'} onClick={()=>void refresh().catch(()=>{
-          setReadState('UNAVAILABLE');setMessage('Panel evidence refresh failed.');
+          setReadState('UNAVAILABLE');setMessage((singleReviewer?'Interviewer':'Panel')+' evidence refresh failed.');
         })}>Refresh {singleReviewer?'interviewer':'panel'} evidence</button>
     </div>
   </section>;
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelRecommendations.jsx
- * VERSION: v1.0.4-STATE-RESILIENT-CONTRAST
+ * VERSION: v1.1.0-SINGLE-INTERVIEWER-LIFECYCLE
  * AUTHORITY BOUNDARY: Own-principal recommendation command only; EOS owns all writes.
  * TENANT POSTURE: Exact tenant/candidate/interview/revision evidence.
  * FAIL-CLOSED POSTURE: Missing scorecard or recommendation readback remains outstanding.
