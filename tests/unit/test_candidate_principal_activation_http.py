@@ -197,9 +197,12 @@ def test_approved_enrollment_provisions_suspended_iam_and_encrypted_outbox_recei
         return SimpleNamespace(principal_status="SUSPENDED", membership_status="SUSPENDED")
 
     monkeypatch.setattr(api, "provision_candidate_principal", provision)
-    monkeypatch.setattr(api, "issue_candidate_activation_challenge", lambda **kwargs: challenge)
+    delivery_outbox = object()
+    challenge_calls = []
+    monkeypatch.setattr(api, "issue_candidate_activation_challenge",
+                        lambda **kwargs: (challenge_calls.append(kwargs) or challenge))
     monkeypatch.setattr(api, "CandidateCapacityRegistry", lambda *a, **k: object())
-    monkeypatch.setattr(api, "CandidateActivationDeliveryOutbox", lambda *a, **k: object())
+    monkeypatch.setattr(api, "CandidateActivationDeliveryOutbox", lambda *a, **k: delivery_outbox)
 
     response = client.post(
         f"/api/hr/candidate-principal-activation/candidates/{CANDIDATE}/provision",
@@ -221,6 +224,8 @@ def test_approved_enrollment_provisions_suspended_iam_and_encrypted_outbox_recei
     principal_readback.assert_called_once()
     membership_readback.assert_called_once()
     credential_absent.assert_called_once()
+    assert challenge_calls[0]["activation_outbox"] is delivery_outbox
+    assert challenge_calls[0]["session"] is not None
 
 
 def test_candidate_mfa_setup_rejects_revoked_or_noncurrent_enrollment(http, monkeypatch):
@@ -386,12 +391,14 @@ def test_mfa_confirmation_consumes_activation_and_returns_canonical_iam_receipt(
     })
     monkeypatch.setattr(api, "_mfa_kms", lambda: object())
     events = []
+    transition_sessions = {}
 
     class MfaService:
         def __init__(self, **kwargs):
             pass
 
         def confirm(self, **kwargs):
+            transition_sessions["mfa"] = kwargs["session"]
             events.append(("mfa-confirmed", kwargs["code"]))
 
     class ActivationReceipt:
@@ -400,6 +407,7 @@ def test_mfa_confirmation_consumes_activation_and_returns_canonical_iam_receipt(
         activated_at = NOW
 
     def activate(**kwargs):
+        transition_sessions["activation"] = kwargs["session"]
         events.append(("activation-consumed", kwargs["tenant_id"], kwargs["candidate_id"]))
         return ActivationReceipt()
 
@@ -424,6 +432,9 @@ def test_mfa_confirmation_consumes_activation_and_returns_canonical_iam_receipt(
     assert [event[0] for event in events] == ["mfa-confirmed", "activation-consumed"]
     principal_readback.assert_called_once()
     membership_readback.assert_called_once()
+    assert transition_sessions["mfa"] is transition_sessions["activation"]
+    assert principal_readback.call_args.kwargs["session"] is transition_sessions["activation"]
+    assert membership_readback.call_args.kwargs["session"] is transition_sessions["activation"]
 
 
 # ARTIFACT: tests/unit/test_candidate_principal_activation_http.py
