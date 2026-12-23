@@ -42,13 +42,15 @@ def test_workloads_trust_ecs_tasks_only_in_approved_account():
     assert TEMPLATE.count("aws:SourceArn: !Sub arn:${AWS::Partition}:ecs:") == 2
 
 
-def test_publisher_is_encrypt_and_send_only():
+def test_publisher_is_opaque_transport_only_and_api_encrypts_outbox():
     publisher = _section("CandidateActivationPublisherPolicy", "CandidateActivationWorkerPolicy")
     assert "sqs:SendMessage" in publisher
-    assert "kms:Encrypt" in publisher
+    assert "kms:Encrypt" not in publisher
     assert "kms:Decrypt" not in publisher
     assert "ses:SendEmail" not in publisher
     assert "sqs:ReceiveMessage" not in publisher
+    assert "EosApiOutboxEncryptOnly" in TEMPLATE
+    assert "EosApiTaskRoleArn" in TEMPLATE
 
 
 def test_worker_is_decrypt_consume_and_os_identity_send_only():
