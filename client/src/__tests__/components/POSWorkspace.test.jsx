@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS POS Workspace Browser Contract Tests
- * VERSION: v1.9.0-POS-NO-CASHIER-FINANCIAL-EXECUTION
+ * VERSION: v1.10.0-RETAIL-OPERATIONS-LANGUAGE-CERT
  * AUTHORITY: POS workspace browser presentation and authenticated API transport contract.
  * EPITOME: Verify assigned-location UX, semantic status text and separation of persisted commercial facts from financial execution.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: POSWorkspace component, EOS POS API and semantic status governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.10.0-RETAIL-OPERATIONS-LANGUAGE-CERT verifies POS operator and procurement capacities are presented as retail operations, not a cashier-only offering; owner presentation and source-authority boundaries remain intact.
  * CHANGELOG: v1.9.0-POS-NO-CASHIER-FINANCIAL-EXECUTION asserts that the cashier UI exposes no direct payment or refund execution action and clearly identifies those as separate Kennel EOS authority. v1.8.1-POS-STATUS-TEST-LABEL-FIX uses the first exact Sale reference control in the successful-command status test, avoiding an ambiguous multi-match query. v1.8.0-POS-ASYNC-CONTRACT-ASSERTIONS asserts stock readback across nested accessible text and verifies disabled commands during unresolved location admission plus successful sale status using a valid catalogue reference. v1.7.1-GS1-BARCODE-UI-ASSERTIONS updates sale contract assertions and form labels to the product-reference barcode lookup. v1.7.0-GS1-BARCODE-SALE-UI-CERT verifies product reference submission.
  * COMPLIANCE: AGENTS.md §16E; WILSY-OS-SEMANTIC-STATUS-COLOUR-MANDATE.md; WCAG 2.2 AA; POPIA section 19; GDPR Article 32.
  * SECURITY / PRIVACY POSTURE: Mock API only; no credentials or external services.
@@ -281,7 +282,7 @@ describe('cashier shift and cash-up workspace', () => {
 
 /*
  * ARTIFACT: POSWorkspace.test.jsx
- * VERSION: v1.9.0-POS-NO-CASHIER-FINANCIAL-EXECUTION
+ * VERSION: v1.10.0-RETAIL-OPERATIONS-LANGUAGE-CERT
  * AUTHORITY BOUNDARY: Synthetic presentation tests only; EOS retains all command authorization.
  * TENANT POSTURE: No browser-created tenant or principal identity.
  * FAIL-CLOSED POSTURE: Shift readback and closeout are source-backed; closed history is presented read-only.
@@ -359,6 +360,19 @@ describe('semantic status contrast', () => {
     await screen.findByRole('option', { name: 'store-01' });
     expect(screen.getByText('Business owner operations · Source-authorized by EOS')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Business overview' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('presents POS operator and procurement capacities as retail operations', async () => {
+    render(<AuthContext.Provider value={{ userRole: 'tenant_pos_operator' }}><POSWorkspace /></AuthContext.Provider>);
+    await screen.findByRole('option', { name: 'store-01' });
+    expect(screen.getByText('Retail operations · Source-authorized by EOS')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Checkout' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('identifies procurement and inventory as part of the POS retail operations workspace', async () => {
+    render(<AuthContext.Provider value={{ userRole: 'tenant_pos_procurement_operator' }}><POSWorkspace /></AuthContext.Provider>);
+    await screen.findByRole('option', { name: 'store-01' });
+    expect(screen.getByText('Retail operations · Procurement & inventory · Source-authorized by EOS')).toBeTruthy();
   });
 
 });
