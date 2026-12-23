@@ -268,7 +268,13 @@ class InterviewRoundScorecardRegistry:
             "evidence_reference": evidence_reference,
             "evidence_fingerprint": evidence_fingerprint,
         }
-        digest = _fingerprint(facts)
+        # Status-at-write is immutable audit provenance, not part of the
+        # command's semantic payload. This preserves exact idempotent replay
+        # if a successful IN_PROGRESS write is retried after completion.
+        digest = _fingerprint({
+            name: value for name, value in facts.items()
+            if name != "interview_status_at_recording"
+        })
         try:
             prior = self.events.find_one(
                 {"tenant_id": tenant, "idempotency_key": key}, session=session,
