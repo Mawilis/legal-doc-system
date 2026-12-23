@@ -56,7 +56,7 @@ const plan={tenant_id:tenantId,requisition_id:requisitionId,status:'APPROVED',
 
 describe('saved interview scorecard viewer',()=>{
   beforeEach(()=>{vi.clearAllMocks();hrService.getHiringInterviewPlans.mockResolvedValue([plan]);hrService.getHiringInterviewRoundScorecard.mockResolvedValue(scorecard);});
-  it('shows the saved ratings and observations read-only against the exact approved plan',async()=>{
+  it('shows weighted score, evidence coaching, anchor calibration and immutable receipt against the exact approved plan',async()=>{
     render(<HrInterviewSavedScorecard tenantId={tenantId} candidateId={candidateId}
       requisitionId={requisitionId} principalId={principalId} scopeKey="scope-A"
       interview={interview} scorecard={scorecard}/>);
