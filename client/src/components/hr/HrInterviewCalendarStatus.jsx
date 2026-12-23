@@ -30,7 +30,9 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
   const [connections,setConnections]=useState({status:'PENDING',items:[]});
   const [selectedConnection,setSelectedConnection]=useState('');
   const [queueState,setQueueState]=useState({status:'IDLE',message:''});
-  const fence=useRef(0);\n  const connectionFence=useRef(0);\n  const queueFence=useRef(0);
+  const fence=useRef(0);
+  const connectionFence=useRef(0);
+  const queueFence=useRef(0);
   const interviewId=interview?.interview_id;
   const revision=interview?.revision;
   const readConnections=useCallback(async()=>{
@@ -69,7 +71,7 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
     }
     return ()=>{fence.current+=1;};
   },[read,tenantId,candidateId,scopeKey,interviewId]);
-  useEffect(()=>{if(tenantId&&principalId)readConnections();return ()=>{connectionFence.current+=1;};},[readConnections,tenantId,principalId]);
+  useEffect(()=>{if(tenantId&&principalId)readConnections();return ()=>{connectionFence.current+=1;queueFence.current+=1;};},[readConnections,tenantId,principalId,scopeKey,interviewId,revision]);
   const providerVerified=state.status==='VERIFIED'
     && state.items.some(item=>item.status==='PROVIDER_VERIFIED');
   const calendarException=['DENIED','UNAVAILABLE','STALE'].includes(state.status)
@@ -78,13 +80,16 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
   const selected=connections.items.find(row=>row.connection_id===selectedConnection);
   const queue=async()=>{
     if(!selected||queueState.status==='PENDING'||currentRevisionJob)return;
+    const generation=++queueFence.current;
     setQueueState({status:'PENDING',message:''});
     const key='hr21-'+String(interviewId||'').replace(/[^A-F0-9]/g,'')+'-'+String(revision);
     try {
       const receipt=await queueHiringInterviewCalendarEvent(candidateId,interviewId,revision,selected,tenantId,key);
+      if(generation!==queueFence.current)return;
       setState(current=>({status:'VERIFIED',items:[receipt,...current.items.filter(item=>item.job_id!==receipt.job_id)],hasMore:current.hasMore}));
       setQueueState({status:'QUEUED',message:'Google Calendar event request accepted by EOS. Provider creation is pending worker execution and exact event readback.'});
     } catch(error) {
+      if(generation!==queueFence.current)return;
       const detail=error?.response?.data?.detail;
       const safe=typeof detail==='string'&&/^[A-Z0-9_]{3,100}$/.test(detail)?detail:'CALENDAR_EVENT_QUEUE_NOT_CONFIRMED';
       setQueueState({status:'ERROR',message:safe==='CALENDAR_CONNECTION_NOT_CURRENT'
@@ -150,7 +155,8 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
             : connections.status==='PENDING'
               ? <p role="status" style={{margin:0,fontSize:12,color:'#475569'}}>Checking your authorized Google Calendar connection…</p>
               : <></>}
-        {connections.items.length===1 && <p style={{margin:0,fontSize:12,color:'#415a77'}}>Using your connected Google Calendar · {connections.items[0].calendar_id}</p>}\n        {connections.items.length>1 && <label style={{display:'grid',gap:4,fontSize:12,color:'#334155'}}>Google Calendar connection
+        {connections.items.length===1 && <p style={{margin:0,fontSize:12,color:'#415a77'}}>Using your connected Google Calendar · {connections.items[0].calendar_id}</p>}
+        {connections.items.length>1 && <label style={{display:'grid',gap:4,fontSize:12,color:'#334155'}}>Google Calendar connection
           <select value={selectedConnection} onChange={event=>setSelectedConnection(event.target.value)} style={{minHeight:36,border:'1px solid #9eb4cd',borderRadius:6,padding:'6px 8px',background:'#fff',color:'#173c70'}}>
             <option value="">Choose a connected calendar</option>
             {connections.items.map(row=><option key={row.connection_id} value={row.connection_id}>Google Calendar · {row.calendar_id}</option>)}
