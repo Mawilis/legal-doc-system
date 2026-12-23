@@ -75,6 +75,8 @@ vi.mock('../../services/hrService.js',()=>({
   requestHiringCandidatePortalAccess:vi.fn(),
   queueHiringInterviewInvitation:vi.fn(),
   getHiringInterviewPanelAttendance:vi.fn(),
+  getHiringInterviewRecommendations:vi.fn(),
+  recordHiringInterviewRecommendation:vi.fn(),
   acknowledgeHiringInterviewPanelAttendance:vi.fn(),
   getHiringInterviewPlans:vi.fn(),
   listHiringInterviewPanelOptions:vi.fn(),
@@ -115,6 +117,7 @@ describe('HR21 source-owned invitation warning resolution',()=>{
   };
   beforeEach(()=>{
     vi.clearAllMocks();
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[]});
     service.getHiringInterviewInvitationReadiness.mockResolvedValue({
       tenant_id:tenant,candidate_id:'CND-A',interview_id:id,
       interview_revision:2,status:'READY',can_queue:true,
