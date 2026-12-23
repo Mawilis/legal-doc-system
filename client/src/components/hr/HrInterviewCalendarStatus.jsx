@@ -78,6 +78,8 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
     || state.items.some(item=>item.status==='UNCERTAIN');
   const currentRevisionJob=state.items.some(item=>item.interview_revision===revision);
   const selected=connections.items.find(row=>row.connection_id===selectedConnection);
+  const assignedInterviewer=Array.isArray(interview?.booking?.panel_principal_ids)
+    && interview.booking.panel_principal_ids.includes(principalId);
   const queue=async()=>{
     if(!selected||queueState.status==='PENDING'||currentRevisionJob)return;
     const generation=++queueFence.current;
@@ -148,21 +150,23 @@ export default function HrInterviewCalendarStatus({tenantId,candidateId,principa
     {state.status==='VERIFIED' && !currentRevisionJob &&
       <div style={{display:'grid',gap:7,paddingTop:8,borderTop:'1px solid #dbe4f0'}}>
         <strong style={{fontSize:13,color:'#173c70',WebkitTextFillColor:'#173c70'}}>Create the provider calendar event</strong>
-        {connections.status==='VERIFIED' && connections.items.length===0
+        {!assignedInterviewer
+          ? <p role="status" style={{margin:0,fontSize:12,color:'#713f12'}}>Only an interviewer assigned to this exact interview revision can queue its provider event using their own verified Google Calendar connection.</p>
+          : connections.status==='VERIFIED' && connections.items.length===0
           ? <p role="status" style={{margin:0,fontSize:12,color:'#713f12'}}>No active Google Calendar connection is verified for this signed-in interviewer. Connect Google Calendar from People overview first.</p>
           : connections.status==='DENIED' || connections.status==='UNAVAILABLE'
             ? <p role="alert" style={{margin:0,fontSize:12,color:'#991b1b'}}>EOS could not verify your own Google Calendar connection. No event can be queued.</p>
             : connections.status==='PENDING'
               ? <p role="status" style={{margin:0,fontSize:12,color:'#475569'}}>Checking your authorized Google Calendar connection…</p>
               : <></>}
-        {connections.items.length===1 && <p style={{margin:0,fontSize:12,color:'#415a77'}}>Using your connected Google Calendar · {connections.items[0].calendar_id}</p>}
-        {connections.items.length>1 && <label style={{display:'grid',gap:4,fontSize:12,color:'#334155'}}>Google Calendar connection
+        {assignedInterviewer && connections.items.length===1 && <p style={{margin:0,fontSize:12,color:'#415a77'}}>Using your connected Google Calendar · {connections.items[0].calendar_id}</p>}
+        {assignedInterviewer && connections.items.length>1 && <label style={{display:'grid',gap:4,fontSize:12,color:'#334155'}}>Google Calendar connection
           <select value={selectedConnection} onChange={event=>setSelectedConnection(event.target.value)} style={{minHeight:36,border:'1px solid #9eb4cd',borderRadius:6,padding:'6px 8px',background:'#fff',color:'#173c70'}}>
             <option value="">Choose a connected calendar</option>
             {connections.items.map(row=><option key={row.connection_id} value={row.connection_id}>Google Calendar · {row.calendar_id}</option>)}
           </select>
         </label>}
-        {connections.items.length>0 && <button type="button" onClick={queue} disabled={!selected||queueState.status==='PENDING'} style={{justifySelf:'start',background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',border:0,borderRadius:7,padding:'8px 12px',minHeight:38,fontSize:12,fontWeight:750}}>
+        {assignedInterviewer && connections.items.length>0 && <button type="button" onClick={queue} disabled={!selected||queueState.status==='PENDING'} style={{justifySelf:'start',background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',border:0,borderRadius:7,padding:'8px 12px',minHeight:38,fontSize:12,fontWeight:750}}>
           {queueState.status==='PENDING'?'Queueing…':'Create Google Calendar event'}
         </button>}
         {queueState.message && <p role={queueState.status==='ERROR'?'alert':'status'} style={{margin:0,fontSize:12,lineHeight:1.45,color:queueState.status==='ERROR'?'#991b1b':'#14532d'}}>{queueState.message}</p>}
