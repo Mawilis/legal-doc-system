@@ -80,7 +80,7 @@ class CandidateActivationDeliveryOutbox:
             raise CandidateActivationOutboxError("CANDIDATE_ACTIVATION_NOTICE_AUTHORITY_REQUIRED")
         authority_fields=("tenant_id","candidate_id","principal_id","profile_reference",
             "authorization_id","authorization_version","legal_basis","authorization_evidence_reference",
-            "sender_policy_id","sender_policy_version","sender_email","ses_identity_arn",
+            "recipient_email_sha3_512","contact_source_reference","sender_policy_id","sender_policy_version","sender_email","ses_identity_arn",
             "configuration_set","activation_hostname")
         authority={name:getattr(notice_authority,name,None) for name in authority_fields}
         if (authority["tenant_id"]!=tenant or authority["candidate_id"]!=candidate
@@ -113,6 +113,8 @@ class CandidateActivationDeliveryOutbox:
             "authorization_version":authority["authorization_version"],
             "legal_basis":authority["legal_basis"],
             "authorization_evidence_reference":authority["authorization_evidence_reference"],
+            "recipient_email_sha3_512":authority["recipient_email_sha3_512"],
+            "contact_source_reference":authority["contact_source_reference"],
             "sender_policy_id":authority["sender_policy_id"],
             "sender_policy_version":authority["sender_policy_version"],
             "sender_email":authority["sender_email"],"ses_identity_arn":authority["ses_identity_arn"],
@@ -191,6 +193,8 @@ class CandidateActivationDeliveryOutbox:
                 "sender_policy_version":envelope["sender_policy_version"],
                 "legal_basis":envelope["legal_basis"],
                 "authorization_evidence_reference":envelope["authorization_evidence_reference"],
+                "recipient_email_sha3_512":envelope["recipient_email_sha3_512"],
+                "contact_source_reference":envelope["contact_source_reference"],
                 "sender_email":envelope["sender_email"],"ses_identity_arn":envelope["ses_identity_arn"],
                 "configuration_set":envelope["configuration_set"],
                 "activation_hostname":envelope["activation_hostname"]}
