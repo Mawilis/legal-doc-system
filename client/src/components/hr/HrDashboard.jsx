@@ -4,7 +4,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.17-SCORECARD-MODAL-CONTRAST pins scorecard to a light surface and restores high-contrast modal actions and focus.
+ * CHANGELOG: v4.81.18-NAVY-MODULE-CONTEXT-BADGE pins scorecard to a light surface and restores high-contrast modal actions and focus.
  * CHANGELOG: v4.81.16-INTERVIEW-STATE-ACTION-ALIGNMENT opens the existing interview workspace from INTERVIEW-stage applicants instead of offering duplicate scheduling.
  * HISTORICAL CHANGELOG: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF invalidates the Director pending queue after verified decision completion and hides empty routine panels without losing source failure visibility.
  * HISTORICAL CHANGELOG: v4.81.14-DIRECTOR-DECISION-CONTRAST ensures readable Director decision headings, role labels and controls on an explicit light surface, including text-fill overrides.
@@ -45,7 +45,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.17-SCORECARD-MODAL-CONTRAST
+ * VERSION: v4.81.18-NAVY-MODULE-CONTEXT-BADGE
+ * CHANGELOG: v4.81.18-NAVY-MODULE-CONTEXT-BADGE styles the People · Hiring modal context label as a soft-navy module badge, distinct from green verified status and gold action readiness; scorecard authority and persistence unchanged.
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
@@ -8125,13 +8126,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               {hiringCommand.kind==='candidateScorecard'&&<style>{`
                 [data-wilsy-scorecard-modal="true"] {background:#f7faff !important;color:#153654 !important;max-height:calc(100vh - 28px);overflow:auto}
                 [data-wilsy-scorecard-modal="true"] header h2,[data-wilsy-scorecard-modal="true"] header span,[data-wilsy-scorecard-modal="true"] p,[data-wilsy-scorecard-modal="true"] label,[data-wilsy-scorecard-modal="true"] small {color:#153654 !important;-webkit-text-fill-color:#153654 !important;text-transform:none !important;letter-spacing:normal !important}
+                [data-wilsy-scorecard-modal="true"] > header > div > .wilsyModuleContextBadge {display:inline-flex !important;align-items:center !important;gap:6px !important;width:max-content !important;max-width:100% !important;padding:4px 9px !important;border:1px solid #d3deea !important;border-radius:999px !important;background:#e8eef4 !important;color:#0b1f3a !important;-webkit-text-fill-color:#0b1f3a !important;font-size:11px !important;font-weight:750 !important;line-height:1.35 !important;letter-spacing:normal !important;text-transform:none !important}
+                [data-wilsy-scorecard-modal="true"] > header > div > .wilsyModuleContextBadge svg {color:#0b1f3a !important;stroke:#0b1f3a !important}
                 [data-wilsy-scorecard-modal="true"] footer button[data-primary="true"] {background:#173c70 !important;border:1px solid #173c70 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;opacity:1 !important;text-transform:none !important;letter-spacing:normal !important}
                 [data-wilsy-scorecard-modal="true"] footer button:not([data-primary="true"]) {background:#fff !important;color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;border:1px solid #9bb0c8 !important}
                 [data-wilsy-scorecard-modal="true"] button:focus-visible,[data-wilsy-scorecard-modal="true"] textarea:focus-visible,[data-wilsy-scorecard-modal="true"] select:focus-visible {outline:3px solid #2563eb !important;outline-offset:2px !important}
               `}</style>}
               <header>
                 <div>
-                  <span><ShieldCheck size={16} /> People · Hiring</span>
+                  <span className="wilsyModuleContextBadge"><ShieldCheck size={16} /> People · Hiring</span>
                   <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'candidateTransition' ? (hiringCommand.item?.stage==='APPLIED'?'Begin candidate screening':hiringCommand.item?.stage==='SCREENING'?'Review screening outcome':hiringCommand.item?.stage==='INTERVIEW'?'Review completed interview':'Review application') : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
                 </div>
                 <button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} aria-label="Close hiring command"><X size={16} /></button>
