@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
- * VERSION: v1.7.0-ENTERPRISE-ASSESSMENT-WORKSPACE
+ * VERSION: v1.8.0-SCORECARD-THEME-CONTRAST-ISOLATION
+ * CHANGELOG: v1.8.0-SCORECARD-THEME-CONTRAST-ISOLATION opts the scorecard into the shared light operating-surface contract and explicitly neutralizes authenticated night-shell gold, uppercase, tracking and heading overrides across all assessment text; preserves semantic status colors and score selection.
  * CHANGELOG: v1.7.0-ENTERPRISE-ASSESSMENT-WORKSPACE restructures the assigned interview scorecard into a responsive competency workspace with anchored rating choices, evidence completion, accessible progress and explicit source/plan context; preserves frozen approved rubric and EOS submission contract.
  * CHANGELOG: v1.6.0-COMPACT-PLAN-LED-SCORECARD reduces static rubric bulk, discloses approved anchors on demand and tightens rating controls.
  * HISTORICAL CHANGELOG: v1.5.0-HR21-SCORECARD-CONTRAST enforces WCAG-oriented high-contrast text and controls on the native competency scorecard surface.
@@ -92,14 +93,42 @@ export default function HrInterviewScoreInput({
   const totalCriteria = selectedPlan?.criteria.length || 0;
   const completionPercent = totalCriteria ? Math.round(evidencedCount / totalCriteria * 100) : 0;
 
-  return <section aria-label="Interview scoring" data-wilsy-interview-scorecard="true" style={{
+  return <section aria-label="Interview scoring" data-wilsy-surface="light" data-wilsy-interview-scorecard="true" style={{
     gridColumn:'1 / -1',padding:0,background:'#fff',border:'1px solid #c8d5e3',
     borderRadius:12,display:'grid',gap:0,color:ink,overflow:'hidden',
   }}>
     <style>{`
-      [data-wilsy-interview-scorecard="true"] { color:#142e4a !important; }
-      [data-wilsy-interview-scorecard="true"] :is(h3,h4,p,label,legend,strong,small,span) {
-        text-transform:none !important;letter-spacing:normal !important;opacity:1 !important;
+      /* Explicit light-surface contract defeats the authenticated night-shell gold/uppercase rules. */
+      [data-wilsy-interview-scorecard="true"],
+      [data-wilsy-interview-scorecard="true"] :is(h1,h2,h3,h4,p,label,legend,strong,small,span,summary,div) {
+        color:#17324f !important;
+        -webkit-text-fill-color:#17324f !important;
+        text-transform:none !important;
+        letter-spacing:normal !important;
+        opacity:1 !important;
+        text-shadow:none !important;
+      }
+      [data-wilsy-interview-scorecard="true"] :is(h3,h4) {
+        line-height:1.3 !important;
+      }
+      [data-wilsy-interview-scorecard="true"] :is(small,label) {
+        font-size:12px !important;
+        line-height:1.5 !important;
+        font-weight:650 !important;
+      }
+      [data-wilsy-interview-scorecard="true"] :is(input,select,textarea,button) {
+        color:#17324f !important;
+        -webkit-text-fill-color:#17324f !important;
+        text-transform:none !important;
+        letter-spacing:normal !important;
+      }
+      [data-wilsy-interview-scorecard="true"] .wilsy-score-choice:has(input:checked) :is(span) {
+        color:#173c70 !important;
+        -webkit-text-fill-color:#173c70 !important;
+      }
+      [data-wilsy-interview-scorecard="true"] [data-score-tone="muted"] {
+        color:#52677d !important;
+        -webkit-text-fill-color:#52677d !important;
       }
       [data-wilsy-interview-scorecard="true"] label,
       [data-wilsy-interview-scorecard="true"] label span,
@@ -318,7 +347,7 @@ export default function HrInterviewScoreInput({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewScoreInput.jsx
- * VERSION: v1.7.0-ENTERPRISE-ASSESSMENT-WORKSPACE
+ * VERSION: v1.8.0-SCORECARD-THEME-CONTRAST-ISOLATION
  * AUTHORITY BOUNDARY: No client-side panel grants or candidate decisions.
  * TENANT POSTURE: Scoped source interview and principal readback.
  * FAIL-CLOSED POSTURE: Denied, stale, or missing interview blocks scoring.
