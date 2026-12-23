@@ -106,13 +106,6 @@ def test_production_api_task_receives_activation_kms_configuration_only_after_ke
     assert "CandidateActivationKmsConfigured" in FOUNDATION
     assert "Default: ''" in FOUNDATION
     assert "WILSY_HR_ACTIVATION_KMS_KEY_ID" not in TEMPLATE
-# ARTIFACT: tests/unit/test_candidate_activation_kms_roles_cloudformation.py
-# VERSION: v1.0.4-CANDIDATE-ACTIVATION-KMS-IAM-TEST
-# AUTHORITY BOUNDARY: Static source contract only; no AWS deployment or runtime certification.
-# TENANT POSTURE: Exact tenant authority remains EOS-owned and is not inferred by these tests.
-# FAIL-CLOSED POSTURE: Source contract failures block integration; tests do not grant runtime authority.
-# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
-# END OF WILSY OS SOVEREIGN ARTIFACT
 
 
 def test_publisher_process_fails_closed_before_database_access():
@@ -126,13 +119,6 @@ def test_publisher_process_fails_closed_before_database_access():
     assert "ses:" not in PUBLISHER_RUNTIME.lower()
     assert "recipient_email" not in PUBLISHER_RUNTIME
     assert "activation_token" not in PUBLISHER_RUNTIME
-# ARTIFACT: tests/unit/test_candidate_activation_kms_roles_cloudformation.py
-# VERSION: v1.0.2-CANDIDATE-ACTIVATION-KMS-IAM-TEST
-# AUTHORITY BOUNDARY: Static source contract only; no AWS deployment or runtime certification.
-# TENANT POSTURE: Exact tenant authority remains EOS-owned and is not inferred by these tests.
-# FAIL-CLOSED POSTURE: Source contract failures block integration; tests do not grant runtime authority.
-# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
-# END OF WILSY OS SOVEREIGN ARTIFACT
 
 
 def test_publisher_task_definition_is_optional_and_uses_source_owned_entrypoint():
@@ -144,13 +130,6 @@ def test_publisher_task_definition_is_optional_and_uses_source_owned_entrypoint(
     assert "WILSY_CANDIDATE_ACTIVATION_PUBLISHER_EXPECTED_ROLE_ARN" in FOUNDATION
     assert "AWS::ECS::Service" not in FOUNDATION
     assert "CandidateActivationPublisherTaskDefinitionArn:" in FOUNDATION
-# ARTIFACT: tests/unit/test_candidate_activation_kms_roles_cloudformation.py
-# VERSION: v1.0.3-CANDIDATE-ACTIVATION-KMS-IAM-TEST
-# AUTHORITY BOUNDARY: Static source contract only; no AWS deployment or runtime certification.
-# TENANT POSTURE: Exact tenant authority remains EOS-owned and is not inferred by these tests.
-# FAIL-CLOSED POSTURE: Source contract failures block integration; tests do not grant runtime authority.
-# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
-# END OF WILSY OS SOVEREIGN ARTIFACT
 
 
 def test_publisher_runtime_rejects_nonproduction_before_importing_runtime_dependencies():
