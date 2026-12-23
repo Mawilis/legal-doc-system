@@ -70,12 +70,22 @@ class Session:
         }
 
 
+class Collection:
+    """Expose only the exact immutable-evidence existence query used by repair."""
+
+    existing=None
+
+    def find_one(self,query,*,session):
+        assert session is not None
+        return self.existing
+
+
 class DB:
     """Expose inert Mongo collections after exact source admission."""
 
     def __getitem__(self,key):
         """Return an opaque collection handle for mocked source registries."""
-        return object()
+        return Collection()
 
 
 class PlanRegistry:
@@ -126,6 +136,7 @@ class Scores:
     """Count persisted round scorecards only after all source checks pass."""
 
     writes=0
+    recording_status=None
 
     def __init__(self,*args):
         """Bind immutable ledger collection handles."""
@@ -135,11 +146,22 @@ class Scores:
         assert kwargs["reviewer_principal_id"]==ACTOR
         assert kwargs["interview_id"]==IID
         assert kwargs["approved_plan"]["status"]=="APPROVED"
+        Scores.recording_status=kwargs["interview_status_at_recording"]
         Scores.writes+=1
         return {
             "tenant_id":TENANT,"candidate_id":CID,"interview_id":IID,
             "scorecard_id":"IRS-"+"F"*32,
         }
+
+
+class Outcomes:
+    """Expose immutable recommendation history for the completed-record repair gate."""
+
+    rows=[]
+
+    def panel(self,*,tenant_id,interview_id,session):
+        assert tenant_id==TENANT and interview_id==IID and session is not None
+        return self.rows
 
 
 def setup(monkeypatch):
@@ -154,6 +176,10 @@ def setup(monkeypatch):
     PlanRegistry.gets=0
     Evidence.gets=0
     Scores.writes=0
+    Scores.recording_status=None
+    Collection.existing=None
+    Outcomes.rows=[]
+    monkeypatch.setattr(route,"_outcomes",lambda:Outcomes())
     monkeypatch.setattr(route,"get_database",lambda:DB())
     monkeypatch.setattr(route,"InterviewAssessmentPlanRegistry",PlanRegistry)
     monkeypatch.setattr(route,"CandidateEvidenceRegistry",Evidence)
@@ -196,6 +222,27 @@ def test_current_panel_member_can_record_approved_role_assessment(monkeypatch):
     receipt=call()
     assert receipt["scorecard_id"].startswith("IRS-")
     assert Scores.writes==1 and Evidence.gets==0 and PlanRegistry.gets==1
+    assert Scores.recording_status=="IN_PROGRESS"
+
+
+def test_completed_legacy_interview_allows_only_missing_exact_reviewer_evidence(monkeypatch):
+    """A completed legacy record can be repaired by its assigned reviewer with immutable status provenance."""
+    setup(monkeypatch)
+    Session.status="COMPLETED"
+    receipt=call()
+    assert receipt["scorecard_id"].startswith("IRS-")
+    assert Scores.writes==1 and Scores.recording_status=="COMPLETED"
+
+
+def test_completed_interview_reconciliation_refuses_to_replace_existing_scorecard(monkeypatch):
+    """The reconciliation path never overwrites or duplicates a reviewer's score."""
+    setup(monkeypatch)
+    Session.status="COMPLETED"
+    Collection.existing={"scorecard_id":"IRS-"+"A"*32}
+    with pytest.raises(HTTPException) as error:
+        call()
+    assert error.value.detail=="INTERVIEW_ROUND_RECONCILIATION_NOT_REQUIRED"
+    assert Scores.writes==0
 
 
 @pytest.mark.parametrize(("status","revision","panel","candidate","code"),[
