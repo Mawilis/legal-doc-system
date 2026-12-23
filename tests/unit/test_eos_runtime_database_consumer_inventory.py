@@ -75,6 +75,7 @@ OPERATOR_ONLY_CONNECTIONS = {
     "tools/eos/legal_operations/service/legal_evidence_provider_readonly_reconciliation_audit_provisioner.py",
     "tools/eos/mongodb/read_only_index_verifier.py",
     "tools/eos/auth/founder_development_admission.py",
+    "tools/eos/api/engineering_local_test_router.py",
     "tools/eos/ops/provision_atlas_company_document_indexes.py",
     "tools/eos/ops/provision_atlas_strategy_project_link_indexes.py",
     "tools/eos/ops/provision_local_strategy_project_link_indexes.py",
@@ -365,7 +366,9 @@ def test_legacy_node_backend_is_not_a_supported_runtime_entrypoint():
     ):
         assert not (ROOT / manifest).exists(), manifest
     dev_stack = (ROOT / "scripts/start-dev-stack.sh").read_text()
-    assert "uvicorn tools.eos.api.server:app" in dev_stack
+    eos_launcher = (ROOT / "scripts/start-eos-local-mfa.sh").read_text()
+    assert "scripts/start-eos-local-mfa.sh" in dev_stack
+    assert "uvicorn tools.eos.api.server:app" in eos_launcher
     package = json.loads((ROOT / "package.json").read_text())
     assert package["scripts"]["dev"] == "bash scripts/start-dev-stack.sh"
     assert "uvicorn tools.eos.api.server:app" in package["scripts"]["dev:kernel"]

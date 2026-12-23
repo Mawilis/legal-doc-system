@@ -2,8 +2,16 @@
 
 TITLE: WILSY OS Engineering POS Practice Company Router
 VERSION: v1.0.0-DISPOSABLE-POS-PRACTICE
+EPITOME: Starts and supervises a UUID-isolated POS practice business with independent owner and POS operator sessions, assigned shop, retail catalogue and disposable evidence database.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/engineering_pos_practice_router.py
+COLLABORATION / OWNERSHIP: WILSY OS Engineering; Python EOS owns process admission and POS business APIs.
+CERTIFICATION / UPDATE DATE: 2026-12-23.
+CHANGELOG: v1.0.0-DISPOSABLE-POS-PRACTICE adds a Founder-IAM-gated, loopback-only synthetic POS company lifecycle; no live tenant or production certification.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Disposable UUID tenant, bounded loopback process, private descriptor and no credential logging.
+TENANT BOUNDARY: Exact synthetic tenant only; authenticated live tenant POS data is not reused.
 AUTHORITY: Existing local Founder IAM admission; synthetic POS actor session only.
-TENANT: UUID-scoped disposable browser-cert database and POS fixture.
+AUTHORITY BOUNDARY: Local Engineering practice lifecycle only; no production, partner or payment execution authority.
 FINANCIAL AUTHORITY: No payment execution or settlement; Kennel EOS remains exclusive.
 """
 from __future__ import annotations

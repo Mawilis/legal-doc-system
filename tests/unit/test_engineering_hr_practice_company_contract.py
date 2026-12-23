@@ -133,7 +133,7 @@ def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert "item?.tenant_id !== state.tenant_id" in RUNNER
     assert "state.actors.hr_manager.principal_id === state.actors.hr_director.principal_id" in RUNNER
     assert "window.parent.postMessage({type:'${practiceReadyType}'},origin)" in RUNNER
-    assert "await rename(pendingDescriptor, managedDescriptor)" in RUNNER
+    assert "await rename(pendingDescriptor, descriptorPath);" in RUNNER
     assert "await new Promise(resolve => process.stdin.once('data', resolve))" in RUNNER
     assert "setPhase('fixture_cleanup', 'owned_uuid_database_only')" in RUNNER
 
