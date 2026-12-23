@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR19 panel-wide recommendations mounted workflow acceptance
- * VERSION: v1.0.0-EOS-PANEL-RECOMMENDATION-READBACK
+ * VERSION: v1.1.0-SELECTED-ACTION-CONSISTENCY
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify every assigned reviewer, exact-revision scorecard status,
  *          own-principal recommendation and immutable EOS readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPanelRecommendations and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
- * CHANGELOG: v1.0.0-EOS-PANEL-RECOMMENDATION-READBACK covers panel roster completeness, missing evidence, own-only command and readback.
+ * CHANGELOG: v1.1.0-SELECTED-ACTION-CONSISTENCY verifies the own-row pending language and selected recommendation action labels, in addition to panel roster and immutable readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic reviewer identities only.
  * TENANT BOUNDARY: Exact tenant/candidate/interview/revision.
@@ -71,7 +71,7 @@ describe('EOS panel-wide recommendations',()=>{
       }]});
     mount();
     const panel=await screen.findByRole('region',{name:'Assigned panel recommendations'});
-    fireEvent.click(await within(panel).findByRole('button',{name:'Submit my recommendation'}));
+    fireEvent.click(await within(panel).findByRole('button',{name:'Advance candidate'}));
     await waitFor(()=>expect(service.recordHiringInterviewRecommendation).toHaveBeenCalledWith(
       candidate,interviewId,{
         scorecard_id:scorecards[0].scorecard_id,
