@@ -23,7 +23,7 @@ from typing import Any
 import os
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
@@ -82,9 +82,9 @@ class ProvisionRequest(BaseModel):
     model_config=ConfigDict(extra="forbid")
     proof:IdentityProof
     activation_notice_authorization_id:str=Field(min_length=3,max_length=180)
-    activation_notice_authorization_version:int=Field(ge=1)
+    activation_notice_authorization_version:StrictInt=Field(ge=1)
     activation_sender_policy_id:str=Field(min_length=3,max_length=180)
-    activation_sender_policy_version:int=Field(ge=1)
+    activation_sender_policy_version:StrictInt=Field(ge=1)
 
 class MfaSetupRequest(BaseModel):
     model_config=ConfigDict(extra="forbid")
