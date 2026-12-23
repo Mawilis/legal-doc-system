@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET
+ * VERSION: v1.53.0-REQUIRED-REASON-MARKER-CONTRAST
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
  * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
  * HISTORICAL CHANGELOG: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS loads source scorecard evidence with the interview register, suppresses repeat scoring for the same assigned reviewer and exact interview revision after verified readback, and clarifies completion/cancellation actions.
@@ -1227,7 +1227,7 @@ export default function HrInterviewOperationsWorkspace({
               <span data-draft-tone="attention">Use a reason only if it reflects your review. Scheduling does not confirm attendance or invitation delivery.</span>
             </div>}
             <label style={{fontSize:13,fontWeight:650,color:ink}}>
-              {record.status==='IN_PROGRESS' && !editMode ? 'Reason for completing or cancelling this interview *' : 'Reason for this interview action *'}
+              <span>{record.status==='IN_PROGRESS' && !editMode ? 'Reason for completing or cancelling this interview' : 'Reason for this interview action'}</span>{' '}<span aria-hidden="true" data-testid="interview-action-required-marker" style={{color:'#b91c1c',WebkitTextFillColor:'#b91c1c',fontWeight:800}}>*</span>
               <input ref={nextActionRef} required maxLength={120} style={field}
                 aria-label="Action reason"
                 placeholder={record.status==='DRAFT'
