@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Panel-Wide Recommendation Workflow
- * VERSION: v1.0.2-DYNAMIC-RECOMMENDATION-ACTION
- * CHANGELOG: v1.0.2-DYNAMIC-RECOMMENDATION-ACTION aligns the primary action and own-row status with the selected independent recommendation; retains fail-closed transport handling.
+ * VERSION: v1.0.3-STATUS-CONTRAST-AND-ACTION-READABILITY
+ * CHANGELOG: v1.0.3-STATUS-CONTRAST-AND-ACTION-READABILITY applies explicit high-contrast semantic status treatments and forces readable primary-action text, including disabled-state rendering; retains fail-closed transport handling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Display every assigned reviewer and exact-revision scorecard /
  *          recommendation state; allow only the authenticated reviewer to act.
@@ -18,11 +18,13 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import * as hrService from '../../services/hrService';
 
-const button={minHeight:36,padding:'7px 11px',border:'1px solid #a9bdd3',
-  borderRadius:7,background:'#173c70',color:'#fff',fontSize:12,fontWeight:750,
-  cursor:'pointer'};
-const field={minHeight:36,padding:'7px 9px',border:'1px solid #9fb4ca',
-  borderRadius:7,background:'#fff',color:'#173451',fontSize:12};
+const button={minHeight:40,padding:'8px 14px',border:'1px solid #12345a',
+  borderRadius:7,backgroundColor:'#12345a',color:'#ffffff',WebkitTextFillColor:'#ffffff',
+  fontSize:14,fontWeight:750,lineHeight:1.25,cursor:'pointer',opacity:1,
+  appearance:'none',textShadow:'none'};
+const field={minHeight:40,padding:'8px 10px',border:'1px solid #6b829d',
+  borderRadius:7,backgroundColor:'#ffffff',color:'#173451',fontSize:14,
+  WebkitTextFillColor:'#173451',fontWeight:600};
 const validHash=value=>typeof value==='string'&&/^[a-f0-9]{128}$/.test(value);
 const recommendationAction={
   ADVANCE:'Advance candidate',
@@ -183,8 +185,11 @@ export default function HrInterviewPanelRecommendations({
       background:'#fff',color:'#173451',display:'grid',gap:10}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
       <strong style={{fontSize:14}}>Panel assessments and recommendations</strong>
-      <span role="status" style={{fontSize:12,fontWeight:750,
-        color:readState==='VERIFIED'?(complete?'#166534':'#92400e'):'#991b1b'}}>
+      <span role="status" data-testid="panel-overall-status" style={{fontSize:12,fontWeight:750,
+        padding:'4px 8px',borderRadius:6,border:'1px solid',
+        backgroundColor:readState==='VERIFIED'?(complete?'#ecfdf3':'#fff7ed'):'#fef2f2',
+        borderColor:readState==='VERIFIED'?(complete?'#86c99a':'#fdba74'):'#fca5a5',
+        color:readState==='VERIFIED'?(complete?'#166534':'#9a3412'):'#991b1b'}}>
         {readState==='PENDING'?'Checking EOS panel evidence…'
           :readState==='DENIED'?'Access denied'
           :readState==='UNAVAILABLE'?'Panel evidence unavailable'
@@ -197,15 +202,22 @@ export default function HrInterviewPanelRecommendations({
         &&recommendation.scorecard_fingerprint===scorecard.fingerprint
         &&recommendation.interview_revision===revision);
       const own=reviewer===principalId;
-      const rowTone=recommendationMatches?'#166534'
-        :scorecard?'#92400e':'#991b1b';
+      const rowTone=recommendationMatches
+        ?{color:'#166534',backgroundColor:'#ecfdf3',borderColor:'#86c99a'}
+        :own&&scorecard&&canRecommend
+          ?{color:'#1d4ed8',backgroundColor:'#eff6ff',borderColor:'#93c5fd'}
+          :scorecard
+            ?{color:'#9a3412',backgroundColor:'#fff7ed',borderColor:'#fdba74'}
+            :{color:'#991b1b',backgroundColor:'#fef2f2',borderColor:'#fca5a5'};
       return <div key={reviewer} data-testid={'panel-reviewer-'+index}
         style={{padding:'9px 10px',border:'1px solid #d7e1eb',borderRadius:8,
           display:'grid',gap:5}}>
         <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
           <strong style={{fontSize:13}}>{names[reviewer]||'Assigned reviewer '+(index+1)}
             {own?' · You':''}</strong>
-          <span style={{fontSize:12,fontWeight:750,color:rowTone}}>
+          <span data-testid={'panel-reviewer-status-'+index} style={{fontSize:12,fontWeight:750,
+            color:rowTone.color,backgroundColor:rowTone.backgroundColor,
+            border:'1px solid '+rowTone.borderColor,borderRadius:6,padding:'3px 7px'}}> 
             {recommendationMatches?'Recommendation verified'
               :recommendation?'Recommendation does not match current scorecard'
               :own&&scorecard&&canRecommend?'Your recommendation ready to submit'
@@ -233,7 +245,7 @@ export default function HrInterviewPanelRecommendations({
                   <option value="DECLINE">Decline</option>
                 </select>
               </label>
-              <button type="button" style={button} disabled={!canRecommend||busy}
+              <button type="button" data-testid="panel-recommendation-submit" style={button} disabled={!canRecommend||busy}
                 onClick={()=>void submit()}>
                 {busy?'Submitting…':recommendationAction[choice]||'Submit recommendation'}
               </button>
