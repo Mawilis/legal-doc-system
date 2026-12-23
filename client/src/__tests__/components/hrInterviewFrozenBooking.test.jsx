@@ -744,6 +744,7 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(screen.getByText(/Provider event verification does not establish candidate invitation delivery/))
       .toBeInTheDocument();
     expect(screen.queryByText('Candidate response verified')).not.toBeInTheDocument();
+    expect(within(support).queryByRole('button',{name:'Create Google Calendar event'})).not.toBeInTheDocument();
   });
 
   it('queues one exact-revision Google Calendar event only after explicit operator action and own-connection readback',async()=>{
