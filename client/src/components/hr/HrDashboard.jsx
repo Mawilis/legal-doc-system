@@ -4,7 +4,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF invalidates the Director pending queue after verified decision completion and hides empty routine panels without losing source failure visibility.
+ * CHANGELOG: v4.81.17-SCORECARD-MODAL-CONTRAST pins scorecard to a light surface and restores high-contrast modal actions and focus.
+ * CHANGELOG: v4.81.16-INTERVIEW-STATE-ACTION-ALIGNMENT opens the existing interview workspace from INTERVIEW-stage applicants instead of offering duplicate scheduling.
+ * HISTORICAL CHANGELOG: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF invalidates the Director pending queue after verified decision completion and hides empty routine panels without losing source failure visibility.
  * HISTORICAL CHANGELOG: v4.81.14-DIRECTOR-DECISION-CONTRAST ensures readable Director decision headings, role labels and controls on an explicit light surface, including text-fill overrides.
  * CHANGELOG: v4.81.12-INTERVIEW-QUEUE-STYLE-SCOPE mounts interview queue style rules independently of the screening dialog so the actual applicant queue retains contrast and focus.
  * HISTORICAL CHANGELOG: v4.81.11-INTERVIEW-QUEUE-ACTION-SEMANTICS establishes primary interview queue action and accessible amber next-action guidance without altering stage or scheduler navigation.
@@ -43,7 +45,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF
+ * VERSION: v4.81.17-SCORECARD-MODAL-CONTRAST
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY connects eligible-reviewer blocker to the real People workforce directory, keeping independent HR admission and IAM authorization separate.
@@ -6939,7 +6941,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 const stagePresentation={
                   APPLIED:{label:'Applied',background:'#eaf2ff',ink:'#1e40af',next:'Begin screening'},
                   SCREENING:{label:'Screening',background:'#eef2ff',ink:'#3730a3',next:'Record screening outcome'},
-                  INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Schedule interview'},
+                  INTERVIEW:{label:'Interview',background:'#f3e8ff',ink:'#6b21a8',next:'Open interview'},
                   REFERENCE_CHECK:{label:'Reference check',background:'#e0f2f1',ink:'#115e59',next:'Record reference outcome'},
                   SELECTED:{label:'Selected',background:'#dcfce7',ink:'#166534',next:'Prepare offer'},
                   DECLINED:{label:'Declined',background:'#fee2e2',ink:'#991b1b',next:null},
@@ -6985,11 +6987,6 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           ...(item.stage==='INTERVIEW'?{background:'#173c70',borderColor:'#173c70',fontWeight:600}: {})}}>
                         {stagePresentation.next}
                       </button>}
-                    {currentCapacity!=='tenant_hr_director' && item.stage==='INTERVIEW' && <span role="status" data-wilsy-status-family="attention"
-                      className="wilsyInterviewQueueGuidance"
-                      style={{fontSize:12,color:'var(--wilsy-status-attention-text,#92400e)',WebkitTextFillColor:'var(--wilsy-status-attention-text,#92400e)',fontWeight:600}}>
-                      Schedule and conduct the interview before recording an assessment.
-                    </span>}
                     {item.stage==='SELECTED' && <button type="button"
                       disabled={hiringCommandState.status==='PENDING'}
                       onClick={()=>beginHiringCommand('offerCreate',item)}
@@ -8123,7 +8120,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         `}</style>}
         {showHiringCommand && hiringCommand.scopeKey === tenantScopeKey && (
           <div className={styles.hrModal} role="dialog" aria-modal="true" aria-label={hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : 'Python EOS hiring command'}>
-            <section className={hiringCommand.kind === 'candidateCreate' ? 'wilsyCandidateIntake' : hiringCommand.kind === 'candidateTransition' ? 'wilsyScreeningDecision' : undefined}>
+            <section data-wilsy-scorecard-modal={hiringCommand.kind==='candidateScorecard'?'true':undefined}
+              className={hiringCommand.kind === 'candidateCreate' ? 'wilsyCandidateIntake' : hiringCommand.kind === 'candidateTransition' ? 'wilsyScreeningDecision' : undefined}>
+              {hiringCommand.kind==='candidateScorecard'&&<style>{`
+                [data-wilsy-scorecard-modal="true"] {background:#f7faff !important;color:#153654 !important;max-height:calc(100vh - 28px);overflow:auto}
+                [data-wilsy-scorecard-modal="true"] header h2,[data-wilsy-scorecard-modal="true"] header span,[data-wilsy-scorecard-modal="true"] p,[data-wilsy-scorecard-modal="true"] label,[data-wilsy-scorecard-modal="true"] small {color:#153654 !important;-webkit-text-fill-color:#153654 !important;text-transform:none !important;letter-spacing:normal !important}
+                [data-wilsy-scorecard-modal="true"] footer button[data-primary="true"] {background:#173c70 !important;border:1px solid #173c70 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;opacity:1 !important;text-transform:none !important;letter-spacing:normal !important}
+                [data-wilsy-scorecard-modal="true"] footer button:not([data-primary="true"]) {background:#fff !important;color:#173c70 !important;-webkit-text-fill-color:#173c70 !important;border:1px solid #9bb0c8 !important}
+                [data-wilsy-scorecard-modal="true"] button:focus-visible,[data-wilsy-scorecard-modal="true"] textarea:focus-visible,[data-wilsy-scorecard-modal="true"] select:focus-visible {outline:3px solid #2563eb !important;outline-offset:2px !important}
+              `}</style>
               <header>
                 <div>
                   <span><ShieldCheck size={16} /> People · Hiring</span>
