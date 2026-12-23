@@ -1,11 +1,11 @@
-"""TITLE: WILSY EOS encrypted candidate activation delivery outbox.
+""""TITLE: WILSY EOS encrypted candidate activation delivery outbox.
 VERSION: v1.0.0-CANDIDATE-ACTIVATION-KMS-OUTBOX
 AUTHORITY: Encrypted activation-message intent only; no email delivery truth.
 EPITOME: Persist KMS-encrypted one-use challenge material and decrypt only for an admitted delivery worker.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_delivery_outbox.py
 COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: Adds tenant-bound AWS KMS encryption-context protected activation outbox with immutable event records.
+CHANGELOG: v1.0.0-CANDIDATE-ACTIVATION-KMS-OUTBOX — initial tenant-bound AWS KMS encrypted activation outbox; immutable intent events and worker-only secret release.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS KMS.
 SECURITY / PRIVACY POSTURE: Raw activation token never persists or enters event logs.
 TENANT BOUNDARY: Exact tenant/candidate/principal source binding in ciphertext context.
