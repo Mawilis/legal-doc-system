@@ -150,6 +150,7 @@ def _public(row: Mapping[str, object]) -> dict[str, object]:
         "plan_id", "plan_version", "plan_fingerprint", "scores",
         *(("evidence_reference", "evidence_fingerprint") if legacy else
           ("observations", "evidence_reference", "evidence_fingerprint")),
+        *(("interview_status_at_recording",) if "interview_status_at_recording" in row else ()),
         "scorecard_id", "created_at", "schema", "version", "fingerprint",
     )
     expected_version = (
@@ -224,6 +225,7 @@ class InterviewRoundScorecardRegistry:
         evidence_reference: str | None = None,
         evidence_fingerprint: str | None = None,
         idempotency_key: str, session: object,
+        interview_status_at_recording: str = "IN_PROGRESS",
     ) -> dict[str, object]:
         """Persist one approved-plan-bound interview assessment and immutable event.
 
@@ -296,6 +298,7 @@ class InterviewRoundScorecardRegistry:
                 "candidate_id": candidate, "interview_id": interview,
                 "interview_revision": facts["interview_revision"],
                 "reviewer_principal_id": reviewer,
+                "interview_status_at_recording": interview_status_at_recording,
                 "idempotency_key": key, "command_digest": digest,
                 "fingerprint": row["fingerprint"], "action": "ROUND_SCORECARD_RECORDED",
                 "occurred_at": now, "schema": SCHEMA,
