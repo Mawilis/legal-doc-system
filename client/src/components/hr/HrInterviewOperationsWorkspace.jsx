@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER
- * CHANGELOG: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER adds a read-only, exact-plan-bound view of the signed-in reviewer’s immutable saved ratings and observations; no rescore or write path.
+ * VERSION: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER
+ * CHANGELOG: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER mounts the read-only viewer directly below the verified saved-assessment receipt; viewer fetches the exact sealed scorecard and approved plan from EOS.
  * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
  * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
@@ -85,6 +85,7 @@ import * as hrService from '../../services/hrService';
 import HrInterviewPanelAttendance from './HrInterviewPanelAttendance.jsx';
 import HrInterviewInvitationStatus from './HrInterviewInvitationStatus.jsx';
 import HrInterviewCalendarStatus from './HrInterviewCalendarStatus.jsx';
+import HrInterviewSavedScorecard from './HrInterviewSavedScorecard.jsx';
 
 const ink = '#153654';
 const field = {
@@ -1339,6 +1340,10 @@ export default function HrInterviewOperationsWorkspace({
               style={{marginTop:8,padding:'10px 12px',border:'1px solid #a7d6b5',borderRadius:8,background:'#effaf2',color:'#166534',fontSize:13,lineHeight:1.5}}>
               <strong style={{display:'block'}}>Your assessment is already recorded</strong>
               <span>EOS readback verified · {myVerifiedScorecard.scorecard_id}. This interview revision cannot be scored again by the same reviewer.</span>
+              <HrInterviewSavedScorecard key={'saved-scorecard:'+record.interview_id+':'+record.revision+':'+myVerifiedScorecard.scorecard_id}
+                tenantId={tenantId} candidateId={candidateId}
+                requisitionId={candidate.requisition_id} principalId={principalId}
+                scopeKey={scopeKey} interview={record} scorecard={myVerifiedScorecard}/>
             </div> : <button type="button" className="wilsyInterviewScorecardPrimary" onClick={onRecordScorecard}
               style={{...button,marginTop:8,minHeight:44,padding:'10px 16px',background:'#173c70',border:'1px solid #173c70',color:'#fff',WebkitTextFillColor:'#fff',fontSize:14,fontWeight:800}}>
               Record your interview assessment
@@ -1407,8 +1412,8 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER
- * CHANGELOG: v1.56.0-SAVED-SCORECARD-READONLY-VIEWER adds an immutable read-only scorecard viewer.
+ * VERSION: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER
+ * CHANGELOG: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER mounts the exact immutable scorecard viewer beneath the saved receipt.
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
