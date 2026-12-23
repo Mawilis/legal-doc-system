@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: Candidate-bound Hiring interview workspace and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
  * CHANGELOG: v1.2.0-SINGLE-INTERVIEWER-LANGUAGE uses singular attendance labels for one assigned interviewer while preserving the authenticated own-principal command and exact-revision readback.
- * CHANGELOG: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS enables exact-source
+ * CHANGELOG: v1.2.0-SINGLE-INTERVIEWER-LANGUAGE enables exact-source
  *            personal attendance action with revision/CAS readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Opaque principal identifiers only; no applicant contact.
@@ -192,7 +192,7 @@ export default function HrInterviewPanelAttendance({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelAttendance.jsx
- * VERSION: v1.1.0-HR-ATTENDANCE-SEMANTIC-STATUS
+ * VERSION: v1.2.0-SINGLE-INTERVIEWER-LANGUAGE
  * AUTHORITY BOUNDARY: EOS independently authorizes panel self-reply.
  * TENANT POSTURE: Exact authenticated current interview/candidate scope.
  * FAIL-CLOSED POSTURE: No unverified consent, delivery or attendance.
