@@ -158,10 +158,17 @@ class Outcomes:
     """Expose immutable recommendation history for the completed-record repair gate."""
 
     rows=[]
+    recommendation_writes=0
 
     def panel(self,*,tenant_id,interview_id,session):
         assert tenant_id==TENANT and interview_id==IID and session is not None
         return self.rows
+
+    def recommend(self,**kwargs):
+        Outcomes.recommendation_writes+=1
+        assert kwargs["reviewer_principal_id"]==ACTOR
+        assert kwargs["interview_revision"]==4
+        return {"recommendation_id":"IRV-"+"A"*32,"scorecard_id":kwargs["scorecard_id"]}
 
 
 def setup(monkeypatch):
@@ -179,6 +186,7 @@ def setup(monkeypatch):
     Scores.recording_status=None
     Collection.existing=None
     Outcomes.rows=[]
+    Outcomes.recommendation_writes=0
     monkeypatch.setattr(route,"_outcomes",lambda:Outcomes())
     monkeypatch.setattr(route,"get_database",lambda:DB())
     monkeypatch.setattr(route,"InterviewAssessmentPlanRegistry",PlanRegistry)
@@ -265,6 +273,46 @@ def test_stale_foreign_inactive_or_unassigned_source_denies_without_write(
     assert error.value.detail==code
     assert Scores.writes==0 and Evidence.gets==0 and PlanRegistry.gets==0
 
+
+
+def test_completed_legacy_interview_allows_assigned_reviewer_recommendation(monkeypatch):
+    """A late recommendation is allowed only after the exact own scorecard is verified."""
+    setup(monkeypatch)
+    Session.status="COMPLETED"
+    scorecard_id="IRS-"+"F"*32
+    monkeypatch.setattr(route,"_verified_scorecard",lambda **kwargs:{
+        "candidate_revision":3,"reviewer_principal_id":ACTOR,
+        "interview_id":IID,"interview_revision":4,"requisition_id":"REQ-A",
+        "fingerprint":"f"*128,
+    })
+    body=route.InterviewRecommendationBody(
+        scorecard_id=scorecard_id,recommendation="ADVANCE",
+        reason_code="INDEPENDENT_ASSESSMENT_REVIEWED",
+    )
+    receipt=asyncio.run(route.record_interview_recommendation(
+        candidate_id=CID,interview_id=IID,body=body,
+        idempotency_key="recommend-completed-A",context=CONTEXT,
+    ))
+    assert receipt["scorecard_id"]==scorecard_id
+    assert Outcomes.recommendation_writes==1
+
+
+def test_completed_interview_reconciliation_cannot_replace_existing_recommendation(monkeypatch):
+    """A reviewer who already recommended cannot use repair to overwrite their judgment."""
+    setup(monkeypatch)
+    Session.status="COMPLETED"
+    Outcomes.rows=[{"reviewer_principal_id":ACTOR}]
+    body=route.InterviewRecommendationBody(
+        scorecard_id="IRS-"+"F"*32,recommendation="ADVANCE",
+        reason_code="INDEPENDENT_ASSESSMENT_REVIEWED",
+    )
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(route.record_interview_recommendation(
+            candidate_id=CID,interview_id=IID,body=body,
+            idempotency_key="recommend-completed-duplicate",context=CONTEXT,
+        ))
+    assert error.value.detail=="INTERVIEW_RECOMMENDATION_RECONCILIATION_NOT_REQUIRED"
+    assert Outcomes.recommendation_writes==0
 
 def test_external_evidence_requires_both_verified_reference_and_digest(monkeypatch):
     """An optional attachment cannot be partially asserted or skip custody verification."""
