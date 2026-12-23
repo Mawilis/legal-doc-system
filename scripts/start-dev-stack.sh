@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.3.1-NONRELOADING-PYTHON-RESTART
+# VERSION: v1.4.0-DUAL-MFA-AWS-BOOTSTRAP
 # AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
 # EPITOME: Starts the Python EOS API and Vite presentation client while loading local non-committed environment configuration through python-dotenv.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
@@ -8,7 +8,8 @@
 # CERTIFICATION / UPDATE DATE: 2026-11-24.
 # CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
 # HISTORICAL CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
-# CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART allows up to 90 seconds
+# CHANGELOG: v1.4.0-DUAL-MFA-AWS-BOOTSTRAP shares the governed MFA/CIPC AWS identity bootstrap with the backend-only launcher, requires the live EOS process to carry that verified runtime before reuse, and retains the single EOS + Vite dual-start lifecycle.
+# HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART allows up to 90 seconds
 # for the Python EOS startup's independently governed index and service readiness,
 # reports the 30-second mark as a slow-start observation, and still rejects an
 # exited process or unhealthy listener; no HTTP client deadline is changed.
@@ -185,8 +186,8 @@ else
   wait "$VITE_PID"
 fi
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.3.1-NONRELOADING-PYTHON-RESTART
-# AUTHORITY BOUNDARY: Local process orchestration only; Python EOS remains API authority.
+# VERSION: v1.4.0-DUAL-MFA-AWS-BOOTSTRAP
+# AUTHORITY BOUNDARY: Local process orchestration and verified local AWS/KMS process bootstrap only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
 # FAIL-CLOSED POSTURE: No cryptographic fallback is created.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
