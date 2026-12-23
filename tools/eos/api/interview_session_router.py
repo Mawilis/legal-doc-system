@@ -1615,7 +1615,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS
+# VERSION: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.

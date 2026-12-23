@@ -389,7 +389,7 @@ class InterviewRoundScorecardRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_round_scorecard_registry.py
-# VERSION: v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER
+# VERSION: v1.3.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION
 # AUTHORITY BOUNDARY: Only caller-authorized, approved-plan panel assessments.
 # TENANT POSTURE: Exact tenant+interview+revision reviewer uniqueness and events.
 # FAIL-CLOSED POSTURE: No unapproved rubric, counterfeit score or inferred hire.

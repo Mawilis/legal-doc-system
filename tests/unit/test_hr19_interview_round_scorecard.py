@@ -241,7 +241,7 @@ def test_divergent_replay_denied_and_scorecasing_rejects_missing_criteria():
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_round_scorecard.py
-# VERSION: v1.2.0-HR21-OBSERVATION-LEDGER-TEST
+# VERSION: v1.4.0-COMPLETED-EVIDENCE-RECONCILIATION
 # AUTHORITY BOUNDARY: Synthetic registry only, HTTP currentness separate.
 # TENANT POSTURE: Exact interview round and tenant source.
 # FAIL-CLOSED POSTURE: Bad rubric/plan/stale replay not recorded.
