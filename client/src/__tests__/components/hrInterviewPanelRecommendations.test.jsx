@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR19 panel-wide recommendations mounted workflow acceptance
- * VERSION: v1.2.0-STATUS-CONTRAST-AND-ACTION-READABILITY
+ * VERSION: v1.3.0-STATE-RESILIENT-CONTRAST
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify every assigned reviewer, exact-revision scorecard status,
  *          own-principal recommendation and immutable EOS readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPanelRecommendations and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
- * CHANGELOG: v1.2.0-STATUS-CONTRAST-AND-ACTION-READABILITY verifies semantic status foreground/background contrast and high-contrast primary action rendering, alongside selection-matched labels and immutable readback.
+ * CHANGELOG: v1.3.0-STATE-RESILIENT-CONTRAST verifies strong success badge tokens, professional ADVANCE value colour, and explicit primary/refresh action state classes alongside immutable readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic reviewer identities only.
  * TENANT BOUNDARY: Exact tenant/candidate/interview/revision.
@@ -64,6 +64,8 @@ describe('EOS panel-wide recommendations',()=>{
     const action=within(panel).getByRole('button',{name:'Advance candidate'});
     expect(action).toBeEnabled();
     expect(action).toHaveStyle({backgroundColor:'#12345a',color:'#ffffff',WebkitTextFillColor:'#ffffff',opacity:'1'});
+    expect(action).toHaveClass('hr-panel-primary-action');
+    expect(within(panel).getByRole('button',{name:'Refresh panel evidence'})).toHaveClass('hr-panel-refresh-action');
     const recommendation=within(panel).getByRole('combobox',{name:'Your independent recommendation'});
     fireEvent.change(recommendation,{target:{value:'HOLD'}});
     expect(within(panel).getByRole('button',{name:'Request further interview'})).toBeEnabled();
