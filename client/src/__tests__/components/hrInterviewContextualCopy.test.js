@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS Interview Contextual Copy Regression Contract
- * VERSION: v1.1.1-CURRENT-INTERVIEW-COPY
+ * VERSION: v1.2.0-REQUIRED-REASON-SEMANTIC-MARKER
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Stop repetitive audit instructions from re-entering the primary interview workflow.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewContextualCopy.test.js
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, Hiring acceptance and frontend CI.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.1.1-CURRENT-INTERVIEW-COPY aligns stage guidance and compact-control counts with the current scheduling/next-action interface.
+ * CHANGELOG: v1.2.0-REQUIRED-REASON-SEMANTIC-MARKER verifies the required asterisk as a separately accessible, explicitly red marker rather than stale concatenated label text.
+ * HISTORICAL CHANGELOG: v1.1.1-CURRENT-INTERVIEW-COPY aligns stage guidance and compact-control counts with the current scheduling/next-action interface.
  * HISTORICAL CHANGELOG: v1.1.0-COMPACT-INTERVIEW-CONTROLS guards matching 38px/13px choices and accessible visually hidden guidance to prevent oversized regression.
  * CHANGELOG: v1.0.1-INTERVIEW-COPY-GUARD-PATH asserts contextual stage guidance, compact reason field and collapsed independent evidence guidance without changing EOS authority.
  * CHANGELOG: v1.0.1-INTERVIEW-COPY-GUARD-PATH uses the Vitest project working directory instead of a Vite virtual import URL for source-text checks.
@@ -34,7 +35,9 @@ describe('Interview primary-workflow copy guard', () => {
   });
 
   it('keeps the governed reason required but omits repetitive policy instruction', () => {
-    expect(source).toContain('Reason for this interview action *');
+    expect(source).toContain("Reason for this interview action'");
+    expect(source).toContain('data-testid="interview-action-required-marker"');
+    expect(source).toContain("style={{color:'#b42318'");
     expect(source).toMatch(/<input ref=\{nextActionRef\} required maxLength=\{120\}/);
     expect(source).not.toContain('Explain why you are making this change.');
     expect(source).not.toContain('Next: record internal confirmation only after');
@@ -62,7 +65,7 @@ describe('Interview primary-workflow copy guard', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrInterviewContextualCopy.test.js
- * VERSION: v1.1.1-CURRENT-INTERVIEW-COPY
+ * VERSION: v1.2.0-REQUIRED-REASON-SEMANTIC-MARKER
  * AUTHORITY BOUNDARY: Production EOS reason and action gates are unchanged.
  * TENANT POSTURE: No tenant material is accessed.
  * FAIL-CLOSED POSTURE: Test fails if verbose hardcoded guidance is restored.
