@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.35.0-REQUIRED-CALENDAR-STATUS-COLOUR-ACCEPTANCE
- * CHANGELOG: v1.34.0-DRAFT-HANDOFF verifies compact draft handoff and editable scheduling reasons without automatic transition.
+ * VERSION: v1.36.0-QUEUED-RECEIPT-PERSISTENCE
+ * CHANGELOG: v1.36.0-QUEUED-RECEIPT-PERSISTENCE verifies the explicit EOS queue receipt remains visible after the exact queued job suppresses duplicate queue controls.\n * CHANGELOG: v1.34.0-DRAFT-HANDOFF verifies compact draft handoff and editable scheduling reasons without automatic transition.
  * HISTORICAL CHANGELOG: v1.33.0-COMPACT-SCHEDULER verifies compact verified assessment status and actionable draft validation while retaining booking authority.
  * HISTORICAL CHANGELOG: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH verifies source-backed missing-plan guidance and approved-plan refresh without a booking write.
  * CHANGELOG: v1.31.0-CONTEXTUAL-COPY-ACCEPTANCE verifies Manage interview directly reveals an adjacent grouped, focusable governed-reason form before invitation/provider details, preserving disabled state and source ownership.
@@ -843,7 +843,7 @@ describe('HR19 frozen source-assessment booking',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewFrozenBooking.test.jsx
- * VERSION: v1.34.0-DRAFT-HANDOFF
+ * VERSION: v1.36.0-QUEUED-RECEIPT-PERSISTENCE
  * AUTHORITY BOUNDARY: Only current approved role plan booking input.
  * TENANT POSTURE: No cross-tenant source data or invented candidate.
  * FAIL-CLOSED POSTURE: No accepted plan means no scheduled or saved interview.
