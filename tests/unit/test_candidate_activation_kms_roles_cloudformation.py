@@ -92,7 +92,8 @@ def test_template_cannot_launch_or_activate_workloads():
     assert "AWS::Lambda::Function" not in TEMPLATE
     assert "CandidateActivationKeyAlias" in TEMPLATE
     assert "identity/wilsy.co.za" not in TEMPLATE
-    assert "identity/wilsyos.co.za" not in TEMPLATE  # ARN is parameterized, domain allow-list is exact\n    assert "      - wilsyos.co.za" in TEMPLATE
+    assert "identity/wilsyos.co.za" not in TEMPLATE  # ARN is parameterized, domain allow-list is exact
+    assert "      - wilsyos.co.za" in TEMPLATE
 
 
 def test_production_api_task_receives_activation_kms_configuration_only_after_key_exists():
