@@ -252,7 +252,7 @@ export default function HrInterviewScoreInput({
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:12}}>
           <label style={{display:'grid',gap:6,fontSize:12,fontWeight:750,color:ink}}>
             <span className="wilsy-required-label">Assigned interview <span className="wilsy-required-marker" aria-hidden="true">*</span></span>
-            <select required value={current?.interview_id||''} onChange={event=>choose(event.target.value)}
+            <select aria-label="Assigned interview *" required value={current?.interview_id||''} onChange={event=>choose(event.target.value)}
               style={{width:'100%',minHeight:42,padding:'9px 11px',fontSize:13}}>
               <option value="">Choose your active interview</option>
               {sessions.map(row=><option key={row.interview_id} value={row.interview_id}>
@@ -278,7 +278,7 @@ export default function HrInterviewScoreInput({
         </div>
 
         {sessions.length===0&&<p role="status" style={{margin:0,padding:12,border:'1px solid #e6cf9d',borderRadius:8,background:'#fffaf0',color:'#815313',fontSize:12,fontWeight:650}}>
-          No active interview is assigned to your current principal. Confirm participation and start the interview before recording a scorecard.
+          No active interview assigned to your current principal. Confirm participation and start the interview before recording a scorecard.
         </p>}
         {current&&compatiblePlans.length===0&&<p role="status" style={{margin:0,padding:12,border:'1px solid #e6cf9d',borderRadius:8,background:'#fffaf0',color:'#815313',fontSize:12,fontWeight:650}}>
           No approved assessment plan matches this interview. An authorized HR Manager must prepare a job-related plan, and an independent HR Director must approve it.
