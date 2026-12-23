@@ -487,25 +487,9 @@ async def record_interview_round_scorecard(
         if db is None:
             raise HTTPException(status_code=503, detail="INTERVIEW_ROUND_SOURCE_UNAVAILABLE")
         if reconciliation:
-            # Narrow legacy repair: only the original assigned reviewer may
-            # add their missing immutable assessment to this exact completed
-            # revision. Existing evidence is never overwritten or replaced.
-            prior_scorecard = db[ROUND_SCORECARDS].find_one({
-                "tenant_id": context.tenant_id,
-                "candidate_id": candidate_id,
-                "interview_id": interview_id,
-                "interview_revision": interview["revision"],
-                "reviewer_principal_id": actor,
-            }, session=tx)
-            prior_recommendation = next((
-                row for row in _outcomes().panel(
-                    tenant_id=context.tenant_id,interview_id=interview_id,session=tx,
-                ) if row.get("reviewer_principal_id") == actor
-            ), None)
-            if prior_scorecard is not None or prior_recommendation is not None:
-                raise HTTPException(
-                    status_code=409,detail="INTERVIEW_ROUND_RECONCILIATION_NOT_REQUIRED",
-                )
+            # The immutable scorecard registry enforces one record per exact
+            # interview revision/reviewer and supports exact-key replay. A new
+            # key cannot replace existing evidence; a replay returns its receipt.
         approved = InterviewAssessmentPlanRegistry(
             db[ASSESSMENT_PLANS],db[ASSESSMENT_PLAN_EVENTS],
         ).get(tenant_id=context.tenant_id,plan_id=body.plan_id,session=tx)
@@ -1074,13 +1058,8 @@ async def record_interview_recommendation(
             _verify_panel_current(
                 InterviewBooking.model_validate(current["booking"]),context.tenant_id,tx,
             )
-            if any(row.get("reviewer_principal_id") == context.identity.identity_id
-                for row in _outcomes().panel(
-                    tenant_id=context.tenant_id,interview_id=interview_id,session=tx,
-                )):
-                raise HTTPException(
-                    status_code=409,detail="INTERVIEW_RECOMMENDATION_RECONCILIATION_NOT_REQUIRED",
-                )
+            # The immutable outcome registry enforces one recommendation per
+            # reviewer and exact-key replay; no existing judgment is replaced.
         _admit_candidate(
             hiring, requisitions, tenant=context.tenant_id, candidate_id=candidate_id,
             expected_revision=current["candidate_revision"],
