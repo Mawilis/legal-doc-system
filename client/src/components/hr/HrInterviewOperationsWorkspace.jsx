@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.46.0-INTERNAL-INTERVIEW-NEXT-ACTION
+ * VERSION: v1.47.0-PRIMARY-SCORECARD-CONTRAST
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Schedule, inspect and manage source-backed interview sessions within
  *          the authenticated Hiring candidate journey; never invent booking truth.
@@ -13,7 +13,8 @@
  * HISTORICAL CHANGELOG: v1.43.0-COMPACT-SCHEDULER compacts interview draft editing, uses explicit semantic foregrounds and separates saved draft from availability and invitation truth.
  * HISTORICAL CHANGELOG: v1.42.0-INTERVIEW-PREREQUISITE-TRUTH derives scheduling readiness from verified approved plans, presents compact semantic prerequisite guidance, and refreshes both session and plan sources.
  * HISTORICAL CHANGELOG: v1.41.0-COMPACT-INTERVIEW-CHOICES replaces oversized 48px/16px controls with matching 38px/13px scoped native selects and accessible but visually hidden type guidance; preserves EOS state transitions and visible focus.
- * CHANGELOG: v1.40.0-MATCHED-INTERVIEW-SELECTS applies one accessible typeface, weight, height, border and padding to adjacent interview type and format controls while preserving native keyboard focus and EOS payloads.
+ * CHANGELOG: v1.47.0-PRIMARY-SCORECARD-CONTRAST makes the assigned scorecard the high-contrast primary interview action with explicit text fill and visible focus.
+ * HISTORICAL CHANGELOG: v1.40.0-MATCHED-INTERVIEW-SELECTS applies one accessible typeface, weight, height, border and padding to adjacent interview type and format controls while preserving native keyboard focus and EOS payloads.
  * CHANGELOG: v1.39.0-INTERVIEW-CONTEXTUAL-COPY replaces repetitive interview instructions with concise stage-aware action copy; collapses secondary guidance while preserving reason validation and EOS gates.
  * CHANGELOG: v1.38.1-INTERVIEW-SECONDARY-TOOLS-AT-END colors verified booking, informational revision, pending delivery and independent approval guidance by semantic foreground; removes duplicate invitation badge.
  * CHANGELOG: v1.38.1-INTERVIEW-SECONDARY-TOOLS-AT-END moves session-specific audited reason and lifecycle actions immediately below Manage interview, ahead of invitation/provider disclosures; makes the active action explicit, accessible and visually grouped without changing EOS authorization or transitions.
@@ -1241,12 +1242,16 @@ export default function HrInterviewOperationsWorkspace({
               tenantId={tenantId} candidateId={candidateId}
               principalId={principalId} scopeKey={scopeKey} interview={record}/>}
           {record.status==='IN_PROGRESS' && record.booking?.panel_principal_ids?.includes(principalId)
-            && typeof onRecordScorecard==='function' &&
-            <button type="button" onClick={onRecordScorecard}
-              style={{...button,marginTop:10,background:'#174078',
-                color:'#fff',WebkitTextFillColor:'#fff'}}>
-              Record interview scorecard
-            </button>}
+            && typeof onRecordScorecard==='function' && <>
+            <style>{`
+              .wilsyInterviewScorecardPrimary,.wilsyInterviewScorecardPrimary:visited {color:#fff !important;-webkit-text-fill-color:#fff !important;background:#173c70 !important;border-color:#173c70 !important;text-transform:none !important;letter-spacing:normal !important}
+              .wilsyInterviewScorecardPrimary:focus-visible {outline:3px solid #f59e0b !important;outline-offset:3px !important}
+            `}</style>
+            <button type="button" className="wilsyInterviewScorecardPrimary" onClick={onRecordScorecard}
+              style={{...button,marginTop:8,minHeight:44,padding:'10px 16px',background:'#173c70',border:'1px solid #173c70',color:'#fff',WebkitTextFillColor:'#fff',fontSize:14,fontWeight:800}}>
+              Open interview scorecard
+            </button>
+          </>}
           {['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
             <details data-testid="interview-calendar-support" style={{marginTop:12,
               background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:9,
