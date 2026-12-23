@@ -705,6 +705,9 @@ describe('HR19 frozen source-assessment booking',()=>{
     expect(section.compareDocumentPosition(screen.getByTestId('interview-calendar-support'))
       & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const reason=within(section).getByRole('textbox',{name:'Action reason'});
+    const requiredMarker=within(section).getByTestId('interview-action-required-marker');
+    expect(requiredMarker).toHaveTextContent('*');
+    expect(requiredMarker).toHaveStyle({color:'rgb(185, 28, 28)'});
     expect(reason).toHaveFocus();
     const confirm=within(section).getByRole('button',{name:'Record internal confirmation'});
     expect(confirm).toBeDisabled();
