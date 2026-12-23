@@ -36,6 +36,7 @@ PRINCIPAL = "principal-http-A"
 EMPLOYER = "employer-http-A"
 ACTIVATION_TOKEN = "activation-token-" + "a" * 48
 MFA_TOKEN = "mfa-enrollment-token-" + "b" * 48
+PASSWORD_HASH = "$2b$12$" + "a" * 53
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
 
 
@@ -283,7 +284,7 @@ def test_candidate_mfa_setup_issues_password_and_mfa_challenge_only_for_current_
     monkeypatch.setattr(api, "_profile_registry", lambda *a, **k: SimpleNamespace(
         read_profile=lambda **kwargs: {"contact_email": "candidate@example.test"}))
     monkeypatch.setattr(api, "validate_password", lambda *a, **k: None)
-    monkeypatch.setattr(api, "AuthRegistry", lambda: SimpleNamespace(hash_password=lambda value: "hashed-password"))
+    monkeypatch.setattr(api, "AuthRegistry", lambda: SimpleNamespace(hash_password=lambda value: PASSWORD_HASH))
     monkeypatch.setattr(api.PrincipalAuthorityRepository, "get",
                         lambda *a, **k: SimpleNamespace(status=PrincipalStatus.SUSPENDED))
     monkeypatch.setattr(api.TenantMembershipRepository, "resolve",
@@ -291,7 +292,7 @@ def test_candidate_mfa_setup_issues_password_and_mfa_challenge_only_for_current_
     credential = SimpleNamespace(
         principal_id=PRINCIPAL, normalized_email="candidate@example.test",
         mfa_enabled=False, credential_revision=0,
-        password_hash="hashed-password",
+        password_hash=PASSWORD_HASH,
     )
     credential_reader = Mock(side_effect=[
         PrincipalCredentialNotFoundError("missing"),
@@ -335,7 +336,7 @@ def test_candidate_mfa_setup_issues_password_and_mfa_challenge_only_for_current_
     assert body["secret"] == "synthetic-totp-secret"
     assert body["mfa_challenge_token"] == MFA_TOKEN
     assert len(credential_writes) == 1
-    assert credential_writes[0].password_hash == "hashed-password"
+    assert credential_writes[0].password_hash == PASSWORD_HASH
     assert credential_reader.call_count == 2
 
 
