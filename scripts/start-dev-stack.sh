@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
 # VERSION: v1.4.0-DUAL-MFA-AWS-BOOTSTRAP
-# AUTHORITY: Local development process orchestration only; Kennel EOS owns API and business authority.
+# AUTHORITY: Local development process orchestration and AWS/KMS runtime bootstrap only; Kennel EOS owns API and business authority.
 # EPITOME: Starts the Python EOS API and Vite presentation client while loading local non-committed environment configuration through python-dotenv.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 # CERTIFICATION / UPDATE DATE: 2026-11-24.
-# CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
-# HISTORICAL CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
 # CHANGELOG: v1.4.0-DUAL-MFA-AWS-BOOTSTRAP shares the governed MFA/CIPC AWS identity bootstrap with the backend-only launcher, requires the live EOS process to carry that verified runtime before reuse, and retains the single EOS + Vite dual-start lifecycle.
+# HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
+# HISTORICAL CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
 # HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART allows up to 90 seconds
 # for the Python EOS startup's independently governed index and service readiness,
 # reports the 30-second mark as a slow-start observation, and still rejects an
 # exited process or unhealthy listener; no HTTP client deadline is changed.
 # CHANGELOG: v1.1.0-KENNEL-EOS-LOCAL-ENVIRONMENT loads repository .env for newly started EOS; previous v1.0.0-KENNEL-EOS-LOCAL-STACK started the same checkout-safe Python API and Vite processes without loading local .env.
 # COMPLIANCE: WILSY OS AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
-# SECURITY / PRIVACY POSTURE: .env values are not printed; AWS credentials remain in the SDK credential chain.
+# SECURITY / PRIVACY POSTURE: .env values are not printed; static AWS credentials are cleared; short-lived profile credentials remain in the SDK/CLI profile chain.
 # TENANT BOUNDARY: No tenant or membership data is read or mutated by this launcher.
-# AUTHORITY BOUNDARY: Process orchestration only; no authentication or IAM decisions.
+# AUTHORITY BOUNDARY: Process orchestration and local AWS/KMS identity preflight only; no authentication, tenant authorization or IAM policy decisions.
 # FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 set -euo pipefail
 
@@ -120,7 +120,7 @@ start_eos() {
     echo "[WILSY] EOS is healthy but the Founder review endpoint is not mounted. Refusing a false green runtime." >&2
     exit 1
   fi
-  echo "[WILSY] Python EOS ready with verified Founder interview review route."
+  echo "[WILSY] Python EOS ready with verified Founder interview review route and local AWS/KMS bootstrap."
 }
 
 EOS_LISTENER="$(listener_pid 9095)"
