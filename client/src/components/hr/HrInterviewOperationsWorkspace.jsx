@@ -1375,7 +1375,9 @@ export default function HrInterviewOperationsWorkspace({
               background:'#f8fafc',border:'1px solid #cbd5e1',borderRadius:9,
               padding:'10px 12px',color:'#334155'}}>
               <summary style={{cursor:'pointer',fontWeight:700,fontSize:13}}>
-                My panel participation · respond as an assigned interviewer
+                {record.booking.panel_principal_ids.length===1
+                  ?'My interviewer participation · respond as the assigned interviewer'
+                  :'My panel participation · respond as an assigned interviewer'}
               </summary>
               <HrInterviewPanelAttendance key={record.interview_id+':'+record.revision}
                 tenantId={tenantId} candidateId={candidateId} principalId={principalId}
