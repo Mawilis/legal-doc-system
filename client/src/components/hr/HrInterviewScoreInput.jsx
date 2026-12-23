@@ -180,7 +180,7 @@ export default function HrInterviewScoreInput({
                 background:v<=n?shade(n):'#dce5ef',borderRadius:3}}/>)}
             </div>
             <label style={{display:'grid',gap:5,fontSize:12,fontWeight:700,color:ink}}>Observed evidence supporting this rating *
-              <textarea aria-label="Observed evidence supporting this rating" required minLength={20} maxLength={2000} rows={3} value={observation}
+              <textarea aria-label={'Observed evidence supporting '+title} required minLength={20} maxLength={2000} rows={3} value={observation}
                 placeholder="Describe specific answers, examples or behaviours observed against this criterion."
                 onChange={event=>onChange(previous=>({...previous,observations:{...previous.observations,[code]:event.target.value}}))}
                 style={{width:'100%',padding:9,border:'1px solid #9eb4cd',borderRadius:7,color:ink,background:'#fff',fontWeight:400}}/>
