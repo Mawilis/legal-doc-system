@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY HR19 candidate scoring visual acceptance
- * VERSION: v1.3.0-HR20-FIVE-RATING-MATRIX
+ * VERSION: v1.4.0-HR21-OBSERVATION-SCORECARD-TEST
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test real five-point candidate assessment controls and source denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewScoreInput.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewScoreInput, exact tenant HR transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
- * CHANGELOG: v1.3.0-HR20-FIVE-RATING-MATRIX verifies every actual 1–5 reviewer choice, intermediate ratings, and unchanged bound interview and plan identity.
+ * CHANGELOG: v1.4.0-HR21-OBSERVATION-SCORECARD-TEST verifies plan-driven competency labels, per-criterion observations and rating capture without an upload dependency.
+ * HISTORICAL CHANGELOG: v1.3.0-HR20-FIVE-RATING-MATRIX verifies every actual 1–5 reviewer choice, intermediate ratings, and unchanged bound interview and plan identity.
  * HISTORICAL CHANGELOG: v1.2.1-HR19-ABSENT-LABEL-QUERY uses a nonthrowing absent-text query to verify the obsolete static disclaimer is not rendered.
  * HISTORICAL CHANGELOG: v1.2.0-HR19-FROZEN-PLAN-SCORING-READBACK ensures interactive scoring is bound to the approved plan fingerprint frozen in scheduled interview source.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-APPROVED-PLAN-SCORE-RENDER-TEST verifies source-approved job plan selection and anchored questions precede actual round scoring controls.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SOURCE-SCORING-RENDER-TEST exercises authorized active
  *   interview selection, accessible score controls and no-unverified-session state.
@@ -80,8 +81,9 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     });
     const group=screen.getByRole('radiogroup',{name:'Role competence rating'});
     fireEvent.click(within(group).getByRole('radio',{name:'4'}));
+    fireEvent.change(screen.getByLabelText('Observed evidence supporting this rating *'),{target:{value:'Explained an architecture decision and its trade-offs.'}});
     expect(within(group).getByRole('radio',{name:'4'})).toBeChecked();
-    expect(screen.getByText(/Unsaved ratings · 1 of 4 criteria/)).toBeInTheDocument();
+    expect(screen.getByText(/Unsaved ratings · 1 of 4 evidenced criteria/)).toBeInTheDocument();
     expect(screen.getByText('4 / 5 · Strong evidence')).toBeInTheDocument();
     const output=JSON.parse(screen.getByTestId('source-body').textContent);
     expect(output.interview_id).toBe(interview.interview_id);
@@ -89,6 +91,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     expect(output.plan_id).toBe(plan.plan_id);
     expect(screen.getByText(plan.criteria[0].question)).toBeInTheDocument();
     expect(output.scores.role_competence).toBe('4');
+    expect(output.observations.role_competence).toBe('Explained an architecture decision and its trade-offs.');
     expect(output.scores.problem_solving).toBe('');
     expect(screen.queryByText(/Scores are source-verified interview evidence/i)).not.toBeInTheDocument();
   });
@@ -107,10 +110,12 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     const group=screen.getByRole('radiogroup',{name:'Role competence rating'});
     const radio=within(group).getByRole('radio',{name:String(rating)});
     fireEvent.click(radio);
+    fireEvent.change(screen.getByLabelText('Observed evidence supporting this rating *'),{target:{value:'Explained a specific relevant example with clear reasoning.'}});
     expect(radio).toBeChecked();
     expect(screen.getByText(rating+' / 5 · '+meaning)).toBeInTheDocument();
     const result=JSON.parse(screen.getByTestId('source-body').textContent);
     expect(result.scores.role_competence).toBe(String(rating));
+    expect(result.observations.role_competence).toBe('Explained a specific relevant example with clear reasoning.');
     expect(result.scores.problem_solving).toBe('');
     expect(result.interview_id).toBe(interview.interview_id);
     expect(result.plan_id).toBe(plan.plan_id);
