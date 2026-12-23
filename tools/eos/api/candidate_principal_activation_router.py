@@ -171,7 +171,7 @@ def provision_principal(candidate_id:str,body:ProvisionRequest,
         notice_authority=CandidateActivationNoticeAuthorityRegistry(
             db[AUTHORIZATION_COLLECTION],db[SENDER_POLICY_COLLECTION]).resolve(
                 tenant_id=tenant,candidate_id=candidate_id,principal_id=principal_id,
-                profile_reference=candidate.candidate_profile_reference,
+                profile_reference=candidate.candidate_profile_reference,recipient_email=email,
                 authorization_id=body.activation_notice_authorization_id,
                 authorization_version=body.activation_notice_authorization_version,
                 sender_policy_id=body.activation_sender_policy_id,
