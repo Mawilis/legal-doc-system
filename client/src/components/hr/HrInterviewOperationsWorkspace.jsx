@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.55.0-PANEL-RECOMMENDATION-WORKFLOW
- * CHANGELOG: v1.55.0-PANEL-RECOMMENDATION-WORKFLOW mounts each assigned reviewer’s independent recommendation only after exact-revision scorecard readback; verifies immutable EOS recommendation readback and never completes on behalf of another panel member.\n * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
+ * VERSION: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS
+ * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
  * HISTORICAL CHANGELOG: v1.51.0-INTERVIEW-CONFLICT-RECOVERY translates exact EOS completion blockers, refreshes the exact interview after revision conflicts, and preserves the open action context without replaying commands.
  * HISTORICAL CHANGELOG: v1.50.0-READBACK-GUARDED-SCORECARD-ACTIONS loads source scorecard evidence with the interview register, suppresses repeat scoring for the same assigned reviewer and exact interview revision after verified readback, and clarifies completion/cancellation actions.
@@ -82,7 +82,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as hrService from '../../services/hrService';
 import HrInterviewPanelAttendance from './HrInterviewPanelAttendance.jsx';
-import HrInterviewPanelRecommendation from './HrInterviewPanelRecommendation.jsx';
 import HrInterviewInvitationStatus from './HrInterviewInvitationStatus.jsx';
 import HrInterviewCalendarStatus from './HrInterviewCalendarStatus.jsx';
 
@@ -1343,9 +1342,6 @@ export default function HrInterviewOperationsWorkspace({
               style={{...button,marginTop:8,minHeight:44,padding:'10px 16px',background:'#173c70',border:'1px solid #173c70',color:'#fff',WebkitTextFillColor:'#fff',fontSize:14,fontWeight:800}}>
               Record your interview assessment
             </button>}
-            {myVerifiedScorecard && <HrInterviewPanelRecommendation
-              tenantId={tenantId} candidateId={candidateId} principalId={principalId}
-              scopeKey={scopeKey} interview={record} scorecard={myVerifiedScorecard}/>}
           </>}
           {['SCHEDULED','CONFIRMED','IN_PROGRESS','COMPLETED','CANCELLED'].includes(record.status) &&
             <details data-testid="interview-calendar-support" style={{marginTop:12,
