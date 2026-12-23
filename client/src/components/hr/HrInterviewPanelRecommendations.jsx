@@ -210,7 +210,7 @@ export default function HrInterviewPanelRecommendations({
           :readState==='DENIED'?'Access denied'
           :readState==='UNAVAILABLE'?(singleReviewer?'Interviewer evidence unavailable':'Panel evidence unavailable')
           :complete?(singleReviewer?'Interviewer assessment verified':'All assigned reviewers verified')
-          :completedEvidenceException?'Completed interview evidence exception':outstandingLabel}
+          :completedEvidenceException?'Completed · evidence reconciliation required':outstandingLabel}
       </span>
     </div>
     {readState==='VERIFIED'&&rows.map(({reviewer,index,scorecard,recommendation})=>{
