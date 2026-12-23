@@ -5,7 +5,7 @@ EPITOME: Enforce split publisher/worker roles, KMS purpose boundary and queue is
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_kms_roles_cloudformation.py
 COLLABORATION / OWNERSHIP: WILSY EOS platform and candidate activation owners.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.0.1 adds source assertions for conditional candidate activation KMS environment injection into the production EOS API task.
+CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-KMS-IAM-TEST adds source assertions for conditional candidate activation KMS environment injection into the production EOS API task.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS IAM least privilege.
 SECURITY / PRIVACY POSTURE: Static template assertions only; no production deployment proof.
 TENANT BOUNDARY: Candidate activation purpose-scoped; tenant authorization remains EOS-owned.
