@@ -1,11 +1,11 @@
 """TITLE: WILSY EOS candidate activation private SES dispatch worker.
-VERSION: v1.0.0-CANDIDATE-ACTIVATION-SES-WORKER
+VERSION: v1.0.1-CANDIDATE-ACTIVATION-SES-WORKER
 AUTHORITY: Dedicated assumed-role transport worker; no candidate activation or delivery truth.
 EPITOME: Lease KMS-encrypted activation intent, resolve protected contact/consent sources, submit SES, then persist provider acceptance.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_ses_worker.py
 COLLABORATION / OWNERSHIP: WILSY EOS candidate activation, AWS SES/SQS, KMS and IAM owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: Adds private SQS worker with exact role verification and commit-before-ack semantics.
+CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-SES-WORKER makes the protected-source resolver optional at the Python signature boundary so missing configuration returns the stable SOURCE_RESOLVER_REQUIRED error; v1.0.0 adds private SQS worker with exact role verification and commit-before-ack semantics.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS SES/SQS/KMS.
 SECURITY / PRIVACY POSTURE: No raw queue body, token or recipient PII in logs/results.
 TENANT BOUNDARY: Canonical WILSY employer tenant only; exact outbox source correlation.
@@ -44,7 +44,7 @@ class CandidateActivationSesDispatchWorker:
     """
     def __init__(self,*,mongo_client:Any,database:Any,sqs_client:Any,sts_client:Any,
         ses_client:Any,queue_url:str,expected_role_arn:str,expected_region:str,
-        worker_id:str,resolve_notice_source:Callable[...,VerifiedCandidateActivationNoticeSource]):
+        worker_id:str,resolve_notice_source:Callable[...,VerifiedCandidateActivationNoticeSource] | None = None):
         if any(x is None for x in (mongo_client,database,sqs_client,sts_client,ses_client)):
             raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_DEPENDENCY_UNAVAILABLE")
         if not callable(resolve_notice_source):
@@ -152,7 +152,7 @@ class CandidateActivationSesDispatchWorker:
 
 __all__=["CandidateActivationSesWorkerError","CandidateActivationSesDispatchWorker"]
 # ARTIFACT: tools/eos/saas/hr/candidate_activation_ses_worker.py
-# VERSION: v1.0.0-CANDIDATE-ACTIVATION-SES-WORKER
+# VERSION: v1.0.1-CANDIDATE-ACTIVATION-SES-WORKER
 # AUTHORITY BOUNDARY: Dedicated worker transport only; no candidate, employee or delivery authority.
 # TENANT POSTURE: Exact canonical WILSY tenant and immutable outbox.
 # FAIL-CLOSED POSTURE: Missing IAM, contact consent, sender policy, KMS or source evidence denies.
