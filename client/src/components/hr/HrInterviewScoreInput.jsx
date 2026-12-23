@@ -8,7 +8,7 @@
  * EPITOME: Operative five-point competency scoring tied to an authorized current interview.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewScoreInput.jsx
  * COLLABORATION / OWNERSHIP: Hiring candidate evidence modal, source-backed interview service.
- * CERTIFICATION / UPDATE DATE: 2026-12-01
+ * CERTIFICATION / UPDATE DATE: 2026-12-23
  * CHANGELOG: v1.4.0-HR21-PLAN-DRIVEN-OBSERVATIONS renders frozen approved-plan criteria and captures reviewer-authored observations directly in EOS; no upload prerequisite.
  * HISTORICAL CHANGELOG: v1.3.1-HR20-UNSAVED-RATINGS-CLARITY distinguishes local 1–5 selections from a persisted EOS scorecard, with a live criteria-completion count.
  * HISTORICAL CHANGELOG: v1.3.0-HR20-GUIDED-REVIEWER-SCORING gives assigned interviewers labeled accessible 1–5 evidence ratings and color cues.
@@ -23,15 +23,8 @@
 import React, {useEffect, useState} from 'react';
 import * as hrService from '../../services/hrService';
 
-const criteria = [
-  ['role_competence','Role competence'],
-  ['problem_solving','Problem solving'],
-  ['communication','Communication'],
-  ['professional_conduct','Professional conduct'],
-];
 const ink = '#142e4a';
 const shade = n => n >= 4 ? '#166534' : n===3 ? '#854d0e' : '#991b1b';
-const scoreLabels=['Below','Developing','Meets','Strong','Exceptional'];
 
 /**
  * @description Bind an interview assessment to an active session and render real score controls.
