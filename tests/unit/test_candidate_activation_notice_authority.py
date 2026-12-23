@@ -15,6 +15,7 @@ FINANCIAL EXECUTION AUTHORITY: None.
 """
 
 from copy import deepcopy
+import hashlib
 from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock
 
@@ -33,6 +34,8 @@ AUTH = {
     "state": "ACTIVE", "revoked_at": None, "valid_from": NOW - timedelta(days=1),
     "valid_until": NOW + timedelta(days=1), "legal_basis": "RECORDED_BASIS",
     "evidence_reference": "evidence://authorization/123", "authorized_by": "principal-actor",
+    "recipient_email_sha3_512": hashlib.sha3_512(b"candidate@example.com").hexdigest(),
+    "contact_source_verified": True, "contact_source_reference": "contact-source-A",
 }
 POLICY = {
     "tenant_id": "tenant-A", "sender_policy_id": "sender-A", "version": 4,
@@ -57,7 +60,8 @@ def registry(auth=None, policy=None):
 def resolve(subject=None, policy=None):
     return registry(subject, policy).resolve(
         tenant_id="tenant-A", candidate_id="candidate-A", principal_id="principal-A",
-        profile_reference="profile-A", authorization_id="auth-A", authorization_version=2,
+        profile_reference="profile-A", recipient_email="candidate@example.com",
+        authorization_id="auth-A", authorization_version=2,
         sender_policy_id="sender-A", sender_policy_version=4, now=NOW, session=object(),
     )
 
@@ -80,6 +84,9 @@ def test_resolves_only_exact_current_authority_and_sender_policy():
     ("valid_until", NOW - timedelta(seconds=1), "AUTHORIZATION_EXPIRED_OR_NOT_YET_VALID"),
     ("legal_basis", "", "LEGAL_BASIS_INVALID"),
     ("evidence_reference", "", "AUTHORIZATION_EVIDENCE_INVALID"),
+    ("recipient_email_sha3_512", "0" * 128, "RECIPIENT_BINDING_MISMATCH"),
+    ("contact_source_verified", False, "CONTACT_SOURCE_NOT_VERIFIED"),
+    ("contact_source_reference", "", "CONTACT_SOURCE_REFERENCE_INVALID"),
 ])
 def test_missing_revoked_expired_or_mismatched_authority_denies(field, value, code):
     record = deepcopy(AUTH)
