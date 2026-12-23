@@ -218,6 +218,9 @@ def test_approved_enrollment_provisions_suspended_iam_and_encrypted_outbox_recei
     assert provision_calls[0]["principal_id"] == PRINCIPAL
     assert provision_calls[0]["password_hash"] is None
     assert db is not None and registry is not None
+    principal_readback.assert_called_once()
+    membership_readback.assert_called_once()
+    credential_absent.assert_called_once()
 
 
 def test_candidate_mfa_setup_rejects_revoked_or_noncurrent_enrollment(http, monkeypatch):
