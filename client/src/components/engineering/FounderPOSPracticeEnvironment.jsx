@@ -220,3 +220,13 @@ export default function FounderPOSPracticeEnvironment() {
     </section>
   );
 }
+
+/*
+ * ARTIFACT: client/src/components/engineering/FounderPOSPracticeEnvironment.jsx
+ * VERSION: v1.0.1-RETAIL-OPERATIONS-PRACTICE
+ * AUTHORITY BOUNDARY: Local Founder-IAM-gated practice orchestration only.
+ * TENANT POSTURE: Disposable synthetic POS company; live tenant data is excluded.
+ * FAIL-CLOSED POSTURE: Source revision, session handoff and isolated runtime are verified before use.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; no payment execution or settlement.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
