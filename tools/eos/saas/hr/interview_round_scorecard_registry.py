@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Interview HTTP router, approved assessment plans,
     source interview sessions, KMS-backed applicant evidence and reviewer IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER writes criterion-level observations into the immutable V3 ledger, permits no attachment or a fully custody-verified optional attachment, and retains V2 read compatibility.\nHISTORICAL CHANGELOG: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF validates every scorecard against its immutable command event on read, page and replay, refusing orphaned or altered source rows.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROUND-PLAN-BOUND-SCORECARDS creates exact interview
+CHANGELOG: v1.3.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION seals interview status at scorecard write into the immutable event, supports exact-key replay after completion, and preserves prior scorecard read compatibility.
     identity, plan digest, immutable score event, protected evidence reference
     and idempotent tenant-first Mongo persistence without modifying legacy V1.
 COMPLIANCE: AGENTS.md; POPIA section 19; Employment Equity Act, WCAG 2.2 AA.

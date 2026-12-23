@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 candidate scoring visual acceptance
  * VERSION: v1.8.0-COMPLETED-EVIDENCE-RECONCILIATION
- * CHANGELOG: v1.7.0-EMPTY-UNSCORED-CRITERIA asserts the score command omits unselected criteria rather than serializing blank ratings.\n * CHANGELOG: v1.6.0-REQUIRED-PLAN-LABEL-ACCESSIBILITY locates the required approved-plan selector by its accessible label including the required marker; retains duplicate-scorecard suppression coverage.\n * CHANGELOG: v1.5.0-ROUND-SCORECARD-READBACK-GUARD-TEST verifies an existing exact-reviewer round scorecard suppresses duplicate blank scoring.
+ * CHANGELOG: v1.8.0-COMPLETED-EVIDENCE-RECONCILIATION verifies a completed legacy interview is offered only to its assigned reviewer when exact-revision scorecard evidence is absent.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test real five-point candidate assessment controls and source denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewScoreInput.test.jsx

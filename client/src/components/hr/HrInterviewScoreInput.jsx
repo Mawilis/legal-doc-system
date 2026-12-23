@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Round Scorecard Input
  * VERSION: v1.14.0-COMPLETED-EVIDENCE-RECONCILIATION
- * CHANGELOG: v1.13.0-ROUND-SCORECARD-READBACK-GUARD loads the immutable round-scorecard register and suppresses a new blank assessment when this reviewer already has a verified scorecard for the exact interview revision.
+ * CHANGELOG: v1.14.0-COMPLETED-EVIDENCE-RECONCILIATION exposes completed legacy interviews for missing exact-revision assessment only when the assigned reviewer has no verified scorecard; preserves approved-plan and readback gates.
  * HISTORICAL CHANGELOG: v1.12.0-CANDIDATE-HOVER-EVIDENCE-STATUS gives verification states semantic accessible colours, enforces per-element text fill on the navy progress panel, separates anchor score chips from descriptive evidence, and keeps required markers inline with their labels.
  * CHANGELOG: v1.9.0-ROLE-AGNOSTIC-INTERVIEW-CRAFT supports tenant-defined role rubrics of any approved criterion count; adds segmented progress, visible anchors, rating feedback, evidence emphasis, gold completion states and softer daily-use language without changing the EOS submission contract.
  * CHANGELOG: v1.8.0-SCORECARD-THEME-CONTRAST-ISOLATION opts the scorecard into the shared light operating-surface contract and explicitly neutralizes authenticated night-shell gold, uppercase, tracking and heading overrides across all assessment text; preserves semantic status colors and score selection.

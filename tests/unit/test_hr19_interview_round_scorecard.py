@@ -1,6 +1,6 @@
 """TITLE: WILSY HR19 multi-round scorecard registry regression.
 VERSION: v1.4.0-COMPLETED-EVIDENCE-RECONCILIATION
-CHANGELOG: v1.2.0-HR21-OBSERVATION-LEDGER-TEST verifies native structured observations and that no external file is required for scorecard persistence.
+CHANGELOG: v1.4.0-COMPLETED-EVIDENCE-RECONCILIATION verifies immutable completion-time provenance and exact idempotent replay for late evidence; retains prior event proof and corruption-denial coverage.
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Test independent interview rounds, immutable approved-plan evidence and replay.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_round_scorecard.py

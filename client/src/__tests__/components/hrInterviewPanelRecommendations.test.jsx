@@ -7,7 +7,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPanelRecommendations and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
- * CHANGELOG: v1.4.0-SINGLE-INTERVIEWER-LIFECYCLE covers singular interviewer rendering and fail-closed completed-record evidence reconciliation alongside immutable readback.
+ * CHANGELOG: v1.5.0-COMPLETED-EVIDENCE-RECONCILIATION covers singular interviewer rendering, own-reviewer late recommendation submission and immutable exact-revision readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic reviewer identities only.
  * TENANT BOUNDARY: Exact tenant/candidate/interview/revision.
