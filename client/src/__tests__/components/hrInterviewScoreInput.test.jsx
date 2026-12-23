@@ -79,7 +79,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     render(<Harness/>);
     const chooser=await screen.findByLabelText('Assigned interview *');
     fireEvent.change(chooser,{target:{value:interview.interview_id}});
-    fireEvent.change(screen.getByLabelText('Approved role assessment plan *'),{
+    fireEvent.change(screen.getByLabelText('Approved role assessment plan'),{
       target:{value:plan.plan_id},
     });
     const group=screen.getByRole('radiogroup',{name:'Role competence rating'});
@@ -107,7 +107,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     fireEvent.change(await screen.findByLabelText('Assigned interview *'),{
       target:{value:interview.interview_id},
     });
-    fireEvent.change(screen.getByLabelText('Approved role assessment plan *'),{
+    fireEvent.change(screen.getByLabelText('Approved role assessment plan'),{
       target:{value:plan.plan_id},
     });
     const group=screen.getByRole('radiogroup',{name:'Role competence rating'});
