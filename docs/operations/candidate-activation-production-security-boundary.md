@@ -90,7 +90,7 @@ A database trust record or a self-issued WILSY record is not independent accredi
 | Production deployment | Not deployed |
 | Publisher process entrypoint | Added; not yet executed in ECS |
 | Publisher task definition | Conditionally wired in source; not registered in AWS |
-| Purpose-specific authorization/sender-policy resolver | Wired into API and worker pre-send path; synthetic tests added; exact-head CI pending |\n| Encrypted recipient/notice envelope | Source implemented; complete envelope KMS-encrypted in outbox; exact-head tests pending |\n| Worker pre-send authority revalidation | Source implemented; exact-head tests pending; no production SES call authorized |\n| Worker process entrypoint/resolver | Worker resolves recipient/contact binding from encrypted envelope and current authorization record; no applicant-profile decrypt access |
+| Purpose-specific authorization/sender-policy resolver | Wired into API and worker pre-send path; synthetic tests added; exact-head CI pending |\n| Encrypted recipient/notice envelope | Source implemented; complete envelope KMS-encrypted in outbox; exact-head tests pending |\n| Worker pre-send authority revalidation | Source implemented; exact-head tests pending; no production SES call authorized |\n| Worker process entrypoint | Outstanding; worker class resolves recipient/contact binding from the encrypted envelope and current authorization record, with no applicant-profile decrypt access |
 | Dedicated key administrator ARN | Not supplied/verified |
 | EventBridge-to-SQS synthetic receipt | Not proven |
 | SES public DNS verification | Pending domain purchase |
