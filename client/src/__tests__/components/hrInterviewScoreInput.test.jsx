@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 candidate scoring visual acceptance
- * VERSION: v1.6.0-REQUIRED-PLAN-LABEL-ACCESSIBILITY
- * CHANGELOG: v1.6.0-REQUIRED-PLAN-LABEL-ACCESSIBILITY locates the required approved-plan selector by its accessible label including the required marker; retains duplicate-scorecard suppression coverage.\n * CHANGELOG: v1.5.0-ROUND-SCORECARD-READBACK-GUARD-TEST verifies an existing exact-reviewer round scorecard suppresses duplicate blank scoring.
+ * VERSION: v1.7.0-EMPTY-UNSCORED-CRITERIA
+ * CHANGELOG: v1.7.0-EMPTY-UNSCORED-CRITERIA asserts the score command omits unselected criteria rather than serializing blank ratings.\n * CHANGELOG: v1.6.0-REQUIRED-PLAN-LABEL-ACCESSIBILITY locates the required approved-plan selector by its accessible label including the required marker; retains duplicate-scorecard suppression coverage.\n * CHANGELOG: v1.5.0-ROUND-SCORECARD-READBACK-GUARD-TEST verifies an existing exact-reviewer round scorecard suppresses duplicate blank scoring.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test real five-point candidate assessment controls and source denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewScoreInput.test.jsx
@@ -95,7 +95,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     expect(screen.getByText(plan.criteria[0].question)).toBeInTheDocument();
     expect(output.scores.role_competence).toBe('4');
     expect(output.observations.role_competence).toBe('Explained an architecture decision and its trade-offs.');
-    expect(output.scores.problem_solving).toBe('');
+    expect(output.scores.problem_solving).toBeUndefined();
     expect(screen.queryByText(/Scores are source-verified interview evidence/i)).not.toBeInTheDocument();
   });
 
@@ -119,7 +119,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     const result=JSON.parse(screen.getByTestId('source-body').textContent);
     expect(result.scores.role_competence).toBe(String(rating));
     expect(result.observations.role_competence).toBe('Explained a specific relevant example with clear reasoning.');
-    expect(result.scores.problem_solving).toBe('');
+    expect(result.scores.problem_solving).toBeUndefined();
     expect(result.interview_id).toBe(interview.interview_id);
     expect(result.plan_id).toBe(plan.plan_id);
     expect(result.expected_interview_revision).toBe(interview.revision);
@@ -161,7 +161,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewScoreInput.test.jsx
- * VERSION: v1.6.0-REQUIRED-PLAN-LABEL-ACCESSIBILITY
+ * VERSION: v1.7.0-EMPTY-UNSCORED-CRITERIA
  * AUTHORITY BOUNDARY: No panel authority inferred from client state.
  * TENANT POSTURE: Exact source-scoped assigned reviewer tests.
  * FAIL-CLOSED POSTURE: Missing/denied source renders no rating operation.
