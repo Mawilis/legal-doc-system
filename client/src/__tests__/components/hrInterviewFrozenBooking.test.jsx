@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 frozen-approved-rubric interview booking React acceptance
- * VERSION: v1.34.0-DRAFT-HANDOFF
+ * VERSION: v1.35.0-REQUIRED-CALENDAR-STATUS-COLOUR-ACCEPTANCE
  * CHANGELOG: v1.34.0-DRAFT-HANDOFF verifies compact draft handoff and editable scheduling reasons without automatic transition.
  * HISTORICAL CHANGELOG: v1.33.0-COMPACT-SCHEDULER verifies compact verified assessment status and actionable draft validation while retaining booking authority.
  * HISTORICAL CHANGELOG: v1.32.0-INTERVIEW-PREREQUISITE-TRUTH verifies source-backed missing-plan guidance and approved-plan refresh without a booking write.
@@ -709,7 +709,8 @@ describe('HR19 frozen source-assessment booking',()=>{
     const reason=within(section).getByRole('textbox',{name:'Action reason'});
     const requiredMarker=within(section).getByTestId('interview-action-required-marker');
     expect(requiredMarker).toHaveTextContent('*');
-    expect(requiredMarker).toHaveStyle({color:'rgb(185, 28, 28)'});
+    expect(requiredMarker).toHaveClass('wilsy-required-marker');
+    expect(requiredMarker).toHaveStyle({color:'rgb(180, 35, 24)'});
     expect(reason).toHaveFocus();
     const confirm=within(section).getByRole('button',{name:'Record internal confirmation'});
     expect(confirm).toBeDisabled();
@@ -771,7 +772,13 @@ describe('HR19 frozen source-assessment booking',()=>{
     });
     mount();
     const support=await screen.findByTestId('interview-calendar-support');
-    fireEvent.click(within(support).getByText(/Calendar provider synchronization/));
+    const disclosure=within(support).getByText(/Calendar provider synchronization/);
+    expect(disclosure).toHaveAttribute('data-wilsy-status-family','attention');
+    fireEvent.click(disclosure);
+    const pendingStatus=await within(support).findByText('Calendar event not yet verified');
+    expect(pendingStatus).toHaveStyle({color:'rgb(113, 63, 18)'});
+    const missingEvent=within(support).getByText(/No calendar provider event is recorded/);
+    expect(missingEvent).toHaveAttribute('data-wilsy-status-family','attention');
     const create=await within(support).findByRole('button',{name:'Create Google Calendar event'});
     expect(service.queueHiringInterviewCalendarEvent).not.toHaveBeenCalled();
     fireEvent.click(create);
