@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Calendar Provider Status
  * VERSION: v1.2.0-HR21-EXPLICIT-GOOGLE-EVENT-QUEUE
+ * CHANGELOG: v1.2.0-HR21-EXPLICIT-GOOGLE-EVENT-QUEUE discovers the signed-in principal's active Google consent, exposes one explicit idempotent event queue action only for the assigned interviewer and exact SCHEDULED revision, and displays queued receipt separately from provider verification.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Present current exact-interview EOS calendar execution custody.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewCalendarStatus.jsx
