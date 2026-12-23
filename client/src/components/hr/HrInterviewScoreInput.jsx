@@ -144,14 +144,13 @@ export default function HrInterviewScoreInput({
         <small style={{color:'#435b76'}}>Scores are recorded against {current.interview_id} (revision {current.revision}). Use job-related evidence; do not rate accent, appearance or other unrelated characteristics.</small>
         {selectedPlan.criteria.map((c)=>{
           const code=c.code;
-          const title=c.title || c.label || code.replaceAll('_',' ').replace(/\\b\\w/g,x=>x.toUpperCase());
+          const title=c.title || c.label || code.replaceAll('_',' ').replace(/\b\w/g,x=>x.toUpperCase());
           const n = Number(value.scores?.[code]||0);
           const observation=String(value.observations?.[code]||'');
           return <fieldset key={code} style={{margin:0,padding:'12px',border:'1px solid #c5d5e7',
             borderRadius:10,background:'#fff',display:'grid',gap:9}}>
             <legend style={{fontSize:13,fontWeight:750,padding:'0 4px',color:ink}}>{title} *</legend>
-            {<div key={c.code}
-              style={{display:'grid',gap:7}}>
+            <div key={c.code} style={{display:'grid',gap:7}}>
               <strong style={{fontSize:12,color:ink}}>{c.question}</strong>
               <small style={{fontSize:11,color:'#52677d'}}>Approved weight: {c.weight_basis_points/100}%</small>
               <div style={{display:'grid',gap:3,padding:9,borderRadius:7,
@@ -160,7 +159,7 @@ export default function HrInterviewScoreInput({
                   <strong style={{color:shade(Number(key)),WebkitTextFillColor:shade(Number(key))}}>{key}/5</strong><span>{c.anchors[key]}</span>
                 </span>)}
               </div>
-            </div>}
+            </div>
             <div role="radiogroup" aria-label={title+' rating'} style={{display:'flex',gap:7,flexWrap:'wrap'}}>
               {[1,2,3,4,5].map(v=><label key={v} style={{
                 display:'inline-flex',alignItems:'center',justifyContent:'center',gap:5,

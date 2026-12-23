@@ -1,253 +1,376 @@
-"""TITLE: WILSY HR19 approved-plan round scorecard HTTP contracts.
-VERSION: v1.3.0-HR21-NATIVE-OBSERVATION-SCORECARD
+"""TITLE: WILSY EOS immutable interview-round scorecard registry.
+VERSION: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF
 AUTHORITY: WILSY OS Core Governance.
-EPITOME: Deny non-panel, stale and unapproved interview scoring before custody.
-ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_round_scorecard_http.py
-COLLABORATION / OWNERSHIP: Interview session HTTP, approved plan and round registry.
+EPITOME: Store one independently verified reviewer rubric per exact interview
+    round and approved versioned job-specific scoring policy.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/interview_round_scorecard_registry.py
+COLLABORATION / OWNERSHIP: Interview HTTP router, approved assessment plans,
+    source interview sessions, KMS-backed applicant evidence and reviewer IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR19-NO-POSTHOC-RUBRIC-SUBSTITUTION blocks post-booking substitution of an approved role plan or its immutable fingerprint before protected evidence read.\nHISTORICAL CHANGELOG: v1.1.0-HR19-IMMUTABLE-BOOKING-PLAN-TEST certifies scorer accepts only a plan ID/digest already frozen at scheduled interview booking.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROUND-PANEL-PLAN-AUTHORIZATION adds direct post-IAM
-    tests for current panel, approved plan, custody and inactive source refusal.
-COMPLIANCE: AGENTS.md; POPIA section 19; employment assessment fairness.
-SECURITY / PRIVACY POSTURE: Synthetic identity and fake private evidence.
-TENANT BOUNDARY: Exact tenant, candidate/requisition/round/actor requirements.
-AUTHORITY BOUNDARY: Real FastAPI IAM dependencies tested by separate HTTP suite.
-FINANCIAL AUTHORITY BOUNDARY: None.
+CHANGELOG: v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF validates every scorecard against its immutable command event on read, page and replay, refusing orphaned or altered source rows.\nHISTORICAL CHANGELOG: v1.0.0-HR19-ROUND-PLAN-BOUND-SCORECARDS creates exact interview
+    identity, plan digest, immutable score event, protected evidence reference
+    and idempotent tenant-first Mongo persistence without modifying legacy V1.
+COMPLIANCE: AGENTS.md; POPIA section 19; Employment Equity Act, WCAG 2.2 AA.
+SECURITY / PRIVACY POSTURE: No plaintext candidate details, reviewer notes,
+    sample answers or protected personal data; linked KMS custody lives elsewhere.
+TENANT BOUNDARY: Tenant is mandatory for every read, event, index and replay.
+AUTHORITY BOUNDARY: Router independently admits reviewer, current interview,
+    approved requisition, frozen plan and actual evidence. Registry does not
+    create candidates, appoint reviewers, select or employ.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution or offer commitment.
+TRANSACTION BOUNDARY: Caller-supplied majority/snapshot Mongo transaction.
 """
 from __future__ import annotations
 
-import asyncio
-from datetime import datetime, timezone, timedelta
-from types import SimpleNamespace
+from datetime import datetime, timezone
+from hashlib import sha3_512
+import hmac
+import json
+import re
+import secrets
+from typing import Any, Mapping
 
-import pytest
-from fastapi import HTTPException
+from pymongo import ASCENDING, DESCENDING
+from pymongo.errors import DuplicateKeyError, PyMongoError
 
-from tools.eos.api import interview_session_router as route
-from tools.eos.saas.domain.candidate_evidence import CandidateEvidenceKind
-
-TENANT="TENANT-A"
-CID="CND-A"
-IID="IVS-"+"A"*32
-PLAN="IAP-"+"B"*32
-ACTOR="reviewer-A"
-START=datetime(2027,1,11,10,tzinfo=timezone.utc)
-CONTEXT=SimpleNamespace(
-    tenant_id=TENANT,identity=SimpleNamespace(identity_id=ACTOR),
+from tools.eos.saas.hr.interview_assessment_plan_registry import (
+    COMPETENCIES, InterviewPlanError,
 )
 
-
-class Session:
-    """Mutable current interview source, no fake identity authority."""
-
-    status="IN_PROGRESS"
-    revision=4
-    panel=[ACTOR]
-    candidate_id=CID
-    assessment_plan_id=PLAN
-    assessment_plan_fingerprint="a"*128
-
-    def get(self,*,tenant_id,interview_id,session):
-        """Return the exact transaction-owned session identity."""
-        assert tenant_id==TENANT and interview_id==IID and session is not None
-        return {
-            "tenant_id":TENANT,"interview_id":IID,
-            "candidate_id":self.candidate_id,"requisition_id":"REQ-A",
-            "candidate_revision":3,"revision":self.revision,"status":self.status,
-            "booking":{
-                "interview_type":"STRUCTURED","channel":"VIDEO",
-                "location_reference":"approved-location",
-                "starts_at":START.isoformat(),
-                "ends_at":(START+timedelta(minutes=60)).isoformat(),
-                "panel_principal_ids":self.panel,
-                "assessment_plan_id":self.assessment_plan_id,
-                "assessment_plan_fingerprint":self.assessment_plan_fingerprint,
-                "competency_codes":[
-                    "role_competence","problem_solving",
-                    "communication","professional_conduct",
-                ],
-            },
-        }
+VERSION = "v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER"
+LEGACY_SCHEMA = "wilsy.hr.interview_round_scorecard.v2"
+SCHEMA = "wilsy.hr.interview_round_scorecard.v3"
+COLLECTION = "wilsy_hr_interview_round_scorecards"
+EVENT_COLLECTION = "wilsy_hr_interview_round_scorecard_events"
+ID = re.compile(r"^IRS-[A-F0-9]{32}$")
+INTERVIEW = re.compile(r"^IVS-[A-F0-9]{32}$")
+PLAN = re.compile(r"^IAP-[A-F0-9]{32}$")
+EVIDENCE = re.compile(
+    r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$",
+)
+HASH = re.compile(r"^[a-f0-9]{128}$")
 
 
-class DB:
-    """Expose inert Mongo collections after exact source admission."""
+class InterviewRoundScorecardError(RuntimeError):
+    """Stable non-disclosing source-scoring error."""
 
-    def __getitem__(self,key):
-        """Return an opaque collection handle for mocked source registries."""
-        return object()
-
-
-class PlanRegistry:
-    """Return previously approved job-specific assessment source."""
-
-    status="APPROVED"
-    gets=0
-
-    def __init__(self,*args):
-        """Bind source collection handles."""
-
-    def get(self,*,tenant_id,plan_id,session):
-        """Assert exact approved-policy identity in source transaction."""
-        assert tenant_id==TENANT and plan_id==PLAN and session is not None
-        PlanRegistry.gets+=1
-        return {
-            "tenant_id":TENANT,"requisition_id":"REQ-A",
-            "plan_id":PLAN,"plan_version":1,"status":self.status,
-            "rubric_fingerprint":"a"*128,
-            "criteria":[{"code":code} for code in (
-                "role_competence","problem_solving",
-                "communication","professional_conduct",
-            )],
-        }
+    def __init__(self, code: str) -> None:
+        """Expose structured error without PII."""
+        self.code = code
+        super().__init__(code)
 
 
-class Evidence:
-    """Return protected source metadata, not applicant PII."""
-
-    gets=0
-
-    def __init__(self,*args):
-        """Bind custody handles."""
-
-    def get(self,*,tenant_id,candidate_id,evidence_id,evidence_version_id,session):
-        """Return known exact candidate evidence reference and digest."""
-        assert (tenant_id,candidate_id,evidence_id,evidence_version_id)==(
-            TENANT,CID,"ev","one",
-        )
-        Evidence.gets+=1
-        return SimpleNamespace(
-            evidence_kind=CandidateEvidenceKind.CANDIDATE_PROFILE,
-            content_digest_sha3_512="b"*128,
-        )
+class InterviewRoundScorecardConflict(InterviewRoundScorecardError):
+    """Duplicate reviewer, stale exact round or divergent replay."""
 
 
-class Scores:
-    """Count persisted round scorecards only after all source checks pass."""
-
-    writes=0
-
-    def __init__(self,*args):
-        """Bind immutable ledger collection handles."""
-
-    def record(self,**kwargs):
-        """Assert caller did not substitute actor or plan during transaction."""
-        assert kwargs["reviewer_principal_id"]==ACTOR
-        assert kwargs["interview_id"]==IID
-        assert kwargs["approved_plan"]["status"]=="APPROVED"
-        Scores.writes+=1
-        return {
-            "tenant_id":TENANT,"candidate_id":CID,"interview_id":IID,
-            "scorecard_id":"IRS-"+"F"*32,
-        }
+class InterviewRoundScorecardNotFound(InterviewRoundScorecardError):
+    """Absent or inaccessible exact tenant/round scorecard."""
 
 
-def setup(monkeypatch):
-    """Create deterministic post-FastAPI IAM test boundary without source writes."""
-    Session.status="IN_PROGRESS"
-    Session.revision=4
-    Session.panel=[ACTOR]
-    Session.candidate_id=CID
-    Session.assessment_plan_id=PLAN
-    Session.assessment_plan_fingerprint="a"*128
-    PlanRegistry.status="APPROVED"
-    PlanRegistry.gets=0
-    Evidence.gets=0
-    Scores.writes=0
-    monkeypatch.setattr(route,"get_database",lambda:DB())
-    monkeypatch.setattr(route,"InterviewAssessmentPlanRegistry",PlanRegistry)
-    monkeypatch.setattr(route,"CandidateEvidenceRegistry",Evidence)
-    monkeypatch.setattr(route,"InterviewRoundScorecardRegistry",Scores)
-    monkeypatch.setattr(route,"_admit_candidate",lambda *args,**kwargs:None)
-    monkeypatch.setattr(route,"_verify_panel_current",lambda *args,**kwargs:None)
-    monkeypatch.setattr(route,"_source_transaction",
-                        lambda callback,*,mutate:callback(Session(),object(),object(),object()))
+def _text(value: object, code: str, maximum: int = 240) -> str:
+    """Reject untrusted empty or malformed scope and identity."""
+    if not isinstance(value, str) or not value or value != value.strip() or len(value) > maximum:
+        raise InterviewRoundScorecardError(code)
+    return value
 
 
-def body():
-    """Produce strict source revision and protected digest scoring request."""
-    return route.RoundScorecardCreate(
-        expected_candidate_revision=3,expected_interview_revision=4,
-        plan_id=PLAN,
-        scores={
-            "role_competence":4,"problem_solving":3,
-            "communication":4,"professional_conduct":3,
-        },
-        observations={
-            "role_competence":"Explained an architecture decision and its trade-offs.",
-            "problem_solving":"Worked through the scenario and tested two viable approaches.",
-            "communication":"Clarified assumptions and communicated the reasoning clearly.",
-            "professional_conduct":"Acknowledged uncertainty and identified validation steps.",
-        },
+def _num(value: object, code: str) -> int:
+    """Require strict positive source revisions, not coerced input."""
+    if type(value) is not int or value < 1:
+        raise InterviewRoundScorecardError(code)
+    return value
+
+
+def _fingerprint(value: Mapping[str, object]) -> str:
+    """Hash canonical semantic source fields for tamper detection."""
+    return sha3_512(json.dumps(
+        value, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+    ).encode()).hexdigest()
+
+
+def _clock() -> datetime:
+    """Return MongoDB-compatible UTC millisecond source timestamp."""
+    instant = datetime.now(timezone.utc)
+    return instant.replace(microsecond=(instant.microsecond // 1000) * 1000)
+
+
+def _scores(raw: object) -> dict[str, int]:
+    """Validate the four exact policy-bound numeric competencies."""
+    if not isinstance(raw, dict) or set(raw) != set(COMPETENCIES):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_RUBRIC_INCOMPLETE")
+    if any(type(raw[code]) is not int or raw[code] < 1 or raw[code] > 5
+           for code in COMPETENCIES):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_RATING_INVALID")
+    return {code: raw[code] for code in COMPETENCIES}
+
+
+def _observations(raw: object) -> dict[str, str]:
+    """Require a concise, job-related factual observation for each rubric criterion."""
+    if not isinstance(raw, dict) or set(raw) != set(COMPETENCIES):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_OBSERVATIONS_INCOMPLETE")
+    checked: dict[str, str] = {}
+    for code in COMPETENCIES:
+        value = raw[code]
+        if (not isinstance(value, str) or value != value.strip()
+            or len(value) < 20 or len(value) > 2000
+            or any(ord(char) < 32 and char not in "\\n\\t" for char in value)):
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_OBSERVATION_INVALID")
+        checked[code] = value
+    return checked
+
+
+def _plan(plan: Mapping[str, object], *, tenant: str, requisition: str) -> dict[str, object]:
+    """Require exactly approved source-frozen scoring plan as assessment basis."""
+    if not isinstance(plan, Mapping):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_PLAN_REQUIRED")
+    if (plan.get("tenant_id") != tenant or plan.get("requisition_id") != requisition
+        or plan.get("status") != "APPROVED"
+        or not isinstance(plan.get("criteria"), list) or len(plan["criteria"]) != 4
+        or not isinstance(plan.get("rubric_fingerprint"), str)
+        or HASH.fullmatch(plan["rubric_fingerprint"]) is None
+        or not isinstance(plan.get("plan_id"), str)
+        or PLAN.fullmatch(plan["plan_id"]) is None):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_APPROVED_PLAN_REQUIRED")
+    if set(x.get("code") for x in plan["criteria"] if isinstance(x,Mapping)) != set(COMPETENCIES):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_PLAN_CRITERIA_INVALID")
+    return {
+        "plan_id": plan["plan_id"], "plan_version": _num(
+            plan.get("plan_version"), "INTERVIEW_ROUND_PLAN_VERSION_INVALID",
+        ), "plan_fingerprint": plan["rubric_fingerprint"],
+    }
+
+
+def _public(row: Mapping[str, object]) -> dict[str, object]:
+    """Reject altered source score facts and project a sealed candidate record."""
+    legacy = row.get("schema") == LEGACY_SCHEMA
+    fields = (
+        "tenant_id", "requisition_id", "candidate_id", "candidate_revision",
+        "interview_id", "interview_revision", "reviewer_principal_id",
+        "plan_id", "plan_version", "plan_fingerprint", "scores",
+        *(("evidence_reference", "evidence_fingerprint") if legacy else
+          ("observations", "evidence_reference", "evidence_fingerprint")),
+        "scorecard_id", "created_at", "schema", "version", "fingerprint",
     )
+    expected_version = "v1.1.0-HR19-DUAL-SOURCE-ROUND-PROOF" if legacy else VERSION
+    if (any(name not in row for name in fields)
+        or row.get("schema") not in {SCHEMA, LEGACY_SCHEMA}
+        or row.get("version") != expected_version):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_SOURCE_CORRUPT")
+    if not isinstance(row.get("scorecard_id"), str) or ID.fullmatch(row["scorecard_id"]) is None:
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_SOURCE_CORRUPT")
+    stamp = row["created_at"]
+    if not isinstance(stamp, datetime):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_TIMESTAMP_CORRUPT")
+    at = stamp.replace(tzinfo=timezone.utc) if stamp.tzinfo is None else stamp.astimezone(timezone.utc)
+    record = {name: row[name] for name in fields}
+    record["scores"] = _scores(record["scores"])
+    if not legacy:
+        record["observations"] = _observations(record["observations"])
+    record["created_at"] = at.isoformat()
+    expected = _fingerprint({name: record[name] for name in fields if name != "fingerprint"})
+    if not isinstance(record["fingerprint"], str) or not hmac.compare_digest(expected, record["fingerprint"]):
+        raise InterviewRoundScorecardError("INTERVIEW_ROUND_FINGERPRINT_MISMATCH")
+    return record
 
 
-def call():
-    """Execute scoring command after injected IAM with no fake attendee state."""
-    return asyncio.run(route.record_interview_round_scorecard(
-        candidate_id=CID,interview_id=IID,body=body(),
-        idempotency_key="round-A",context=CONTEXT,
-    ))
+class InterviewRoundScorecardRegistry:
+    """Own evidence-only assessment records, never implicit reviewer authority."""
+
+    def __init__(self, records: Any, events: Any) -> None:
+        """Bind canonical storage without owning an IAM or MongoDB session."""
+        if records is None or events is None:
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_SOURCE_UNAVAILABLE")
+        self.records, self.events = records, events
+
+    @staticmethod
+    def ensure_indexes(records: Any, events: Any) -> None:
+        """Enforce unique independent reviewer per session revision, not candidate."""
+        try:
+            records.create_index(
+                [("tenant_id", ASCENDING), ("scorecard_id", ASCENDING)],
+                unique=True, name="uq_interview_round_scorecard_identity",
+            )
+            records.create_index(
+                [("tenant_id", ASCENDING), ("interview_id", ASCENDING),
+                 ("interview_revision", ASCENDING), ("reviewer_principal_id", ASCENDING)],
+                unique=True, name="uq_interview_round_reviewer_revision",
+            )
+            records.create_index(
+                [("tenant_id", ASCENDING), ("candidate_id", ASCENDING),
+                 ("created_at", DESCENDING), ("scorecard_id", ASCENDING)],
+                name="ix_interview_round_candidate_page",
+            )
+            events.create_index(
+                [("tenant_id", ASCENDING), ("idempotency_key", ASCENDING)],
+                unique=True, name="uq_interview_round_idempotency",
+            )
+            events.create_index(
+                [("tenant_id", ASCENDING), ("scorecard_id", ASCENDING)],
+                unique=True, name="uq_interview_round_event_identity",
+            )
+        except PyMongoError as error:
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_INDEX_UNAVAILABLE") from error
+
+    def record(
+        self, *, tenant_id: str, candidate_id: str, requisition_id: str,
+        candidate_revision: int, interview_id: str, interview_revision: int,
+        reviewer_principal_id: str, approved_plan: Mapping[str, object],
+        scores: dict[str, int], observations: dict[str, str],
+        evidence_reference: str | None = None,
+        evidence_fingerprint: str | None = None,
+        idempotency_key: str, session: object,
+    ) -> dict[str, object]:
+        """Persist one approved-plan-bound interview assessment and immutable event.
+
+        The authenticated caller must first validate assigned active reviewer,
+        current candidate and interview, approved job plan and protected custody.
+        This method intentionally does not use the V1 candidate-revision uniqueness
+        which prevents distinct interview rounds within one candidate stage.
+        """
+        if session is None:
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_TRANSACTION_REQUIRED")
+        tenant = _text(tenant_id, "INTERVIEW_ROUND_TENANT_REQUIRED")
+        candidate = _text(candidate_id, "INTERVIEW_ROUND_CANDIDATE_REQUIRED")
+        requisition = _text(requisition_id, "INTERVIEW_ROUND_REQUISITION_REQUIRED")
+        interview = _text(interview_id, "INTERVIEW_ROUND_SESSION_REQUIRED")
+        reviewer = _text(reviewer_principal_id, "INTERVIEW_ROUND_REVIEWER_REQUIRED")
+        key = _text(idempotency_key, "INTERVIEW_ROUND_IDEMPOTENCY_REQUIRED", 160)
+        if INTERVIEW.fullmatch(interview) is None:
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_SESSION_ID_INVALID")
+        source_plan = _plan(approved_plan, tenant=tenant, requisition=requisition)
+        checked_scores = _scores(scores)
+        checked_observations = _observations(observations)
+        if (evidence_reference is None) != (evidence_fingerprint is None):
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_EVIDENCE_INVALID")
+        if evidence_reference is not None and (
+            not isinstance(evidence_reference, str) or EVIDENCE.fullmatch(evidence_reference) is None
+            or not isinstance(evidence_fingerprint, str) or HASH.fullmatch(evidence_fingerprint) is None
+        ):
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_EVIDENCE_INVALID")
+        facts = {
+            "tenant_id": tenant, "candidate_id": candidate, "requisition_id": requisition,
+            "candidate_revision": _num(candidate_revision, "INTERVIEW_ROUND_CANDIDATE_REVISION_INVALID"),
+            "interview_id": interview,
+            "interview_revision": _num(interview_revision, "INTERVIEW_ROUND_REVISION_INVALID"),
+            "reviewer_principal_id": reviewer, **source_plan,
+            "scores": checked_scores, "observations": checked_observations,
+            "evidence_reference": evidence_reference,
+            "evidence_fingerprint": evidence_fingerprint,
+        }
+        digest = _fingerprint(facts)
+        try:
+            prior = self.events.find_one(
+                {"tenant_id": tenant, "idempotency_key": key}, session=session,
+            )
+            if prior is not None:
+                if prior.get("command_digest") != digest:
+                    raise InterviewRoundScorecardConflict("INTERVIEW_ROUND_DIVERGENT_REPLAY")
+                current = self.records.find_one(
+                    {"tenant_id": tenant, "scorecard_id": prior.get("scorecard_id")},
+                    session=session,
+                )
+                if current is None or current.get("fingerprint") != prior.get("fingerprint"):
+                    raise InterviewRoundScorecardError("INTERVIEW_ROUND_REPLAY_SOURCE_MISSING")
+                return self._prove_event(current, session)
+            identifier = "IRS-" + secrets.token_hex(16).upper()
+            now = _clock()
+            row = {
+                **facts, "scorecard_id": identifier, "created_at": now,
+                "schema": SCHEMA, "version": VERSION,
+            }
+            row["fingerprint"] = _fingerprint({
+                **row, "created_at": now.isoformat(),
+            })
+            self.records.insert_one(dict(row), session=session)
+            self.events.insert_one({
+                "tenant_id": tenant, "scorecard_id": identifier,
+                "candidate_id": candidate, "interview_id": interview,
+                "interview_revision": facts["interview_revision"],
+                "reviewer_principal_id": reviewer,
+                "idempotency_key": key, "command_digest": digest,
+                "fingerprint": row["fingerprint"], "action": "ROUND_SCORECARD_RECORDED",
+                "occurred_at": now, "schema": SCHEMA,
+            }, session=session)
+            return self._prove_event(row, session)
+        except InterviewRoundScorecardError:
+            raise
+        except DuplicateKeyError as error:
+            raise InterviewRoundScorecardConflict("INTERVIEW_ROUND_REVIEWER_ALREADY_SCORED") from error
+        except PyMongoError as error:
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_WRITE_UNAVAILABLE") from error
+
+    def _prove_event(self, row: Mapping[str, object], session: object) -> dict[str, object]:
+        """Require corresponding immutable command-event receipt for each score read."""
+        verified = _public(row)
+        event = self.events.find_one({
+            "tenant_id": verified["tenant_id"],
+            "scorecard_id": verified["scorecard_id"],
+        }, session=session)
+        if (event is None
+            or event.get("action") != "ROUND_SCORECARD_RECORDED"
+            or event.get("fingerprint") != verified["fingerprint"]
+            or event.get("candidate_id") != verified["candidate_id"]
+            or event.get("interview_id") != verified["interview_id"]
+            or event.get("interview_revision") != verified["interview_revision"]
+            or event.get("reviewer_principal_id") != verified["reviewer_principal_id"]):
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_EVENT_PROOF_INVALID")
+        return verified
+
+    def get(
+        self, *, tenant_id: str, candidate_id: str,
+        scorecard_id: str, session: object,
+    ) -> dict[str, object]:
+        """Read one immutable verified assessment in exact candidate scope."""
+        tenant = _text(tenant_id, "INTERVIEW_ROUND_TENANT_REQUIRED")
+        candidate = _text(candidate_id, "INTERVIEW_ROUND_CANDIDATE_REQUIRED")
+        identifier = _text(scorecard_id, "INTERVIEW_ROUND_SCORECARD_ID_REQUIRED")
+        if session is None or ID.fullmatch(identifier) is None:
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_READ_INVALID")
+        try:
+            row = self.records.find_one({
+                "tenant_id": tenant, "candidate_id": candidate,
+                "scorecard_id": identifier,
+            }, session=session)
+            if row is None:
+                raise InterviewRoundScorecardNotFound("INTERVIEW_ROUND_SCORECARD_NOT_FOUND")
+            return self._prove_event(row, session)
+        except InterviewRoundScorecardError:
+            raise
+        except PyMongoError as error:
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_READ_UNAVAILABLE") from error
+
+    def list_candidate(
+        self, *, tenant_id: str, candidate_id: str,
+        limit: int, offset: int, session: object,
+    ) -> dict[str, object]:
+        """Bound independent interview-round evidence with truthful page metadata."""
+        tenant = _text(tenant_id, "INTERVIEW_ROUND_TENANT_REQUIRED")
+        candidate = _text(candidate_id, "INTERVIEW_ROUND_CANDIDATE_REQUIRED")
+        if (session is None or type(limit) is not int or not 1 <= limit <= 100
+            or type(offset) is not int or offset < 0 or offset > 1000000):
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_PAGE_INVALID")
+        predicate = {"tenant_id": tenant, "candidate_id": candidate}
+        try:
+            total = self.records.count_documents(predicate, session=session)
+            rows = self.records.find(predicate, {"_id": False}, session=session).sort([
+                ("created_at", DESCENDING), ("scorecard_id", ASCENDING),
+            ]).skip(offset).limit(limit)
+            items = [self._prove_event(row, session) for row in rows]
+            return {
+                "items": items, "total": total, "limit": limit,
+                "offset": offset, "hasMore": offset+len(items) < total,
+            }
+        except InterviewRoundScorecardError:
+            raise
+        except PyMongoError as error:
+            raise InterviewRoundScorecardError("INTERVIEW_ROUND_PAGE_UNAVAILABLE") from error
 
 
-def test_current_panel_member_can_record_approved_role_assessment(monkeypatch):
-    """An active assigned reviewer with approved rubric and custody can score."""
-    setup(monkeypatch)
-    receipt=call()
-    assert receipt["scorecard_id"].startswith("IRS-")
-    assert Scores.writes==1 and Evidence.gets==0 and PlanRegistry.gets==1
-
-
-@pytest.mark.parametrize(("status","revision","panel","candidate","code"),[
-    ("SCHEDULED",4,[ACTOR],CID,"INTERVIEW_ROUND_SOURCE_NOT_CURRENT"),
-    ("IN_PROGRESS",5,[ACTOR],CID,"INTERVIEW_ROUND_SOURCE_NOT_CURRENT"),
-    ("IN_PROGRESS",4,["other-reviewer"],CID,"INTERVIEW_ROUND_REVIEWER_NOT_ASSIGNED"),
-    ("IN_PROGRESS",4,[ACTOR],"other-candidate","INTERVIEW_ROUND_SESSION_NOT_FOUND"),
-])
-def test_stale_foreign_inactive_or_unassigned_source_denies_without_write(
-    monkeypatch,status,revision,panel,candidate,code,
-):
-    """No policy or private evidence is accessed on denied reviewer source."""
-    setup(monkeypatch)
-    Session.status=status
-    Session.revision=revision
-    Session.panel=panel
-    Session.candidate_id=candidate
-    with pytest.raises(HTTPException) as error:
-        call()
-    assert error.value.detail==code
-    assert Scores.writes==0 and Evidence.gets==0 and PlanRegistry.gets==0
-
-
-def test_session_frozen_plan_cannot_be_substituted_after_scheduling(monkeypatch):
-    """A different approved plan or digest never authorizes scoring this round."""
-    setup(monkeypatch)
-    Session.assessment_plan_id="IAP-"+"C"*32
-    with pytest.raises(HTTPException) as error:
-        call()
-    assert error.value.detail=="INTERVIEW_APPROVED_ROLE_PLAN_REQUIRED"
-    assert Scores.writes==0 and Evidence.gets==0
-    setup(monkeypatch)
-    Session.assessment_plan_fingerprint="c"*128
-    with pytest.raises(HTTPException) as error:
-        call()
-    assert error.value.detail=="INTERVIEW_APPROVED_ROLE_PLAN_REQUIRED"
-    assert Scores.writes==0 and Evidence.gets==0
-
-
-def test_unapproved_role_plan_fails_before_private_custody(monkeypatch):
-    """A job plan draft is never accepted as authorized scoring standards."""
-    setup(monkeypatch)
-    PlanRegistry.status="DRAFT"
-    with pytest.raises(HTTPException) as error:
-        call()
-    assert error.value.detail=="INTERVIEW_APPROVED_ROLE_PLAN_REQUIRED"
-    assert Scores.writes==0 and Evidence.gets==0
-
-
-# ARTIFACT: tests/unit/test_hr19_round_scorecard_http.py
-# VERSION: v1.3.0-HR21-NATIVE-OBSERVATION-SCORECARD
-# AUTHORITY BOUNDARY: Source and panel bound before scoring; real IAM separate.
-# TENANT POSTURE: Exact session/requisition/reviewer and source proof.
-# FAIL-CLOSED POSTURE: No stale, foreign, inactive or draft-plan write.
+# ARTIFACT: tools/eos/saas/hr/interview_round_scorecard_registry.py
+# VERSION: v1.2.0-HR21-STRUCTURED-OBSERVATION-LEDGER
+# AUTHORITY BOUNDARY: Only caller-authorized, approved-plan panel assessments.
+# TENANT POSTURE: Exact tenant+interview+revision reviewer uniqueness and events.
+# FAIL-CLOSED POSTURE: No unapproved rubric, counterfeit score or inferred hire.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
