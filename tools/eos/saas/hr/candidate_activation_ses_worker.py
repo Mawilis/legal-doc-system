@@ -1,15 +1,15 @@
 """TITLE: WILSY EOS candidate activation private SES dispatch worker.
-VERSION: v1.0.2-CANDIDATE-ACTIVATION-SES-WORKER
+VERSION: v1.0.3-CANDIDATE-ACTIVATION-SES-WORKER
 AUTHORITY: Dedicated assumed-role transport worker; no candidate activation or delivery truth.
-EPITOME: Lease KMS-encrypted activation intent, resolve protected contact/consent sources, submit SES, then persist provider acceptance.
+EPITOME: Lease the encrypted recipient/challenge envelope, revalidate current notice and sender authority plus live SES gates, then persist provider acceptance.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_ses_worker.py
 COLLABORATION / OWNERSHIP: WILSY EOS candidate activation, AWS SES/SQS, KMS and IAM owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: v1.0.2-CANDIDATE-ACTIVATION-SES-WORKER adds the mandatory financial authority boundary metadata; v1.0.1-CANDIDATE-ACTIVATION-SES-WORKER makes the protected-source resolver optional at the Python signature boundary so missing configuration returns the stable SOURCE_RESOLVER_REQUIRED error; v1.0.0 adds private SQS worker with exact role verification and commit-before-ack semantics.
+CHANGELOG: v1.0.3-CANDIDATE-ACTIVATION-SES-WORKER resolves recipient contact evidence from the encrypted envelope and current authorization record without an applicant-profile resolver; v1.0.2-CANDIDATE-ACTIVATION-SES-WORKER adds the mandatory financial authority boundary metadata; v1.0.1-CANDIDATE-ACTIVATION-SES-WORKER makes the protected-source resolver optional at the Python signature boundary so missing configuration returns the stable SOURCE_RESOLVER_REQUIRED error; v1.0.0 adds private SQS worker with exact role verification and commit-before-ack semantics.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS SES/SQS/KMS.
 SECURITY / PRIVACY POSTURE: No raw queue body, token or recipient PII in logs/results.
 TENANT BOUNDARY: Canonical WILSY employer tenant only; exact outbox source correlation.
-AUTHORITY BOUNDARY: Resolver must independently verify candidate contact, contact consent, sender policy and activation URL; worker has transport only.
+AUTHORITY BOUNDARY: Worker revalidates purpose-specific notice authorization, recipient/contact evidence, sender policy and live SES identity; it never decrypts applicant profiles.
 TRANSACTION BOUNDARY: Claim/KMS decrypt and provider acceptance are separate majority transactions around SES side effect.
 FINANCIAL AUTHORITY BOUNDARY: None; Kennel EOS remains exclusive.
 FINANCIAL EXECUTION AUTHORITY: None.
@@ -207,7 +207,7 @@ class CandidateActivationSesDispatchWorker:
 
 __all__=["CandidateActivationSesWorkerError","CandidateActivationSesDispatchWorker"]
 # ARTIFACT: tools/eos/saas/hr/candidate_activation_ses_worker.py
-# VERSION: v1.0.2-CANDIDATE-ACTIVATION-SES-WORKER
+# VERSION: v1.0.3-CANDIDATE-ACTIVATION-SES-WORKER
 # AUTHORITY BOUNDARY: Dedicated worker transport only; no candidate, employee or delivery authority.
 # TENANT POSTURE: Exact canonical WILSY tenant and immutable outbox.
 # FAIL-CLOSED POSTURE: Missing IAM, contact consent, sender policy, KMS or source evidence denies.
