@@ -4309,7 +4309,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       } else if (kind === 'candidateScorecard') {
         const scores = hiringForm.scores || {};
         const fields = ['role_competence','problem_solving','communication','professional_conduct'];
-        const observations = form.observations || {};
+        const observations = hiringForm.observations || {};
         if (item?.stage !== 'INTERVIEW'
           || !/^IVS-[A-F0-9]{32}$/.test(String(form.interview_id||''))
           || !Number.isSafeInteger(form.expected_interview_revision)
