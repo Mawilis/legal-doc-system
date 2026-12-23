@@ -83,6 +83,27 @@ class CandidateActivationSesDispatchWorker:
             or not observed["Arn"].startswith(f"arn:aws:sts::{account}:assumed-role/{role_name}/")):
             raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_ROLE_DENIED")
 
+    def _verify_live_ses_authority(self)->None:
+        """Recheck AWS account sending gates and the exact OS identity immediately before SES."""
+        try:
+            account=self.ses.get_account()
+            identity=self.ses.get_email_identity(EmailIdentity="wilsyos.co.za")
+        except Exception as error:
+            raise CandidateActivationSesWorkerError(
+                "CANDIDATE_ACTIVATION_WORKER_SES_AUTHORITY_UNAVAILABLE") from error
+        dkim=identity.get("DkimAttributes",{}) if isinstance(identity,Mapping) else {}
+        if (not isinstance(account,Mapping)
+            or account.get("ProductionAccessEnabled") is not True
+            or account.get("SendingEnabled") is not True):
+            raise CandidateActivationSesWorkerError(
+                "CANDIDATE_ACTIVATION_WORKER_SES_PRODUCTION_SENDING_NOT_ENABLED")
+        if (not isinstance(identity,Mapping)
+            or identity.get("VerificationStatus")!="SUCCESS"
+            or identity.get("VerifiedForSendingStatus") is not True
+            or not isinstance(dkim,Mapping) or dkim.get("Status")!="SUCCESS"):
+            raise CandidateActivationSesWorkerError(
+                "CANDIDATE_ACTIVATION_WORKER_SES_IDENTITY_NOT_VERIFIED")
+
     def process_one(self,*,now:datetime)->dict[str,Any]:
         self._verify_role()
         if not isinstance(now,datetime) or now.tzinfo is None or now.utcoffset() is None:
@@ -156,6 +177,7 @@ class CandidateActivationSesDispatchWorker:
                 getattr(error,"code","CANDIDATE_ACTIVATION_WORKER_PROTECTED_SOURCE_DENIED")) from error
         if not isinstance(source,VerifiedCandidateActivationNoticeSource):
             raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_PROTECTED_SOURCE_INVALID")
+        self._verify_live_ses_authority()
         try:
             accepted=submit_candidate_activation_notice_to_ses(
                 claim=claim,source=source,ses_client=self.ses,
