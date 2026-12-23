@@ -5,7 +5,7 @@ EPITOME: Exercise employer authorization, exact tenant binding, approved proof g
          suspended provisioning, one-use candidate activation, MFA and IAM readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_principal_activation_http.py
 CERTIFICATION / UPDATE DATE: 2026-12-23.
-CHANGELOG: v1.0.1 adds required ownership and financial authority governance fields.
+CHANGELOG: v1.0.1-CANDIDATE-PRINCIPAL-ACTIVATION-HTTP-TEST adds required ownership and financial authority governance fields.
 CHANGELOG: v1.0.0 adds HTTP-level regressions for candidate principal provisioning and MFA activation.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic principals and deterministic test secrets only.
