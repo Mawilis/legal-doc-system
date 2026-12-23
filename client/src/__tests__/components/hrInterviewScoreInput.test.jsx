@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 candidate scoring visual acceptance
- * VERSION: v1.4.0-HR21-OBSERVATION-SCORECARD-TEST
+ * VERSION: v1.5.0-ROUND-SCORECARD-READBACK-GUARD-TEST
+ * CHANGELOG: v1.5.0-ROUND-SCORECARD-READBACK-GUARD-TEST verifies an existing exact-reviewer round scorecard suppresses duplicate blank scoring.
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Test real five-point candidate assessment controls and source denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewScoreInput.test.jsx
@@ -26,6 +27,7 @@ import * as hrService from '../../services/hrService.js';
 vi.mock('../../services/hrService.js',()=>({
   getHiringInterviewSessions:vi.fn(),
   getHiringInterviewPlans:vi.fn(),
+  getHiringInterviewRoundScorecards:vi.fn(),
 }));
 const tenantId='TENANT-A';
 const candidate={candidate_id:'CND-A',revision:3,stage:'INTERVIEW',requisition_id:'REQ-A'};
@@ -67,6 +69,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
   beforeEach(()=>{
     vi.clearAllMocks();
     hrService.getHiringInterviewPlans.mockResolvedValue([plan]);
+    hrService.getHiringInterviewRoundScorecards.mockResolvedValue({items:[],total:0,limit:100,offset:0,hasMore:false});
     hrService.getHiringInterviewSessions.mockResolvedValue({
       items:[interview],total:1,limit:100,offset:0,hasMore:false,
     });
@@ -123,6 +126,25 @@ describe('HR19 candidate-bound accessible score bars',()=>{
     expect(screen.getByText(/Scores alone never decide hiring/)).toBeInTheDocument();
   });
 
+  it('shows verified existing scorecard and withholds duplicate blank assessment for the same reviewer and revision',async()=>{
+    hrService.getHiringInterviewRoundScorecards.mockResolvedValue({
+      items:[{
+        tenant_id:tenantId,candidate_id:candidate.candidate_id,
+        interview_id:interview.interview_id,interview_revision:interview.revision,
+        reviewer_principal_id:'manager-A',scorecard_id:'IRS-'+'C'.repeat(32),
+        fingerprint:'d'.repeat(128),
+      }],total:1,limit:100,offset:0,hasMore:false,
+    });
+    render(<Harness/>);
+    fireEvent.change(await screen.findByLabelText('Assigned interview *'),{
+      target:{value:interview.interview_id},
+    });
+    expect(await screen.findByTestId('scorecard-already-recorded')).toHaveTextContent(
+      'IRS-'+'C'.repeat(32),
+    );
+    expect(screen.queryByRole('radiogroup',{name:'Role competence rating'})).not.toBeInTheDocument();
+  });
+
   it('does not present another principal an interview as an authorized scoring session',async()=>{
     render(<Harness principalId="manager-B"/>);
     expect(await screen.findByText(/No active interview assigned to your current principal/))
@@ -139,7 +161,7 @@ describe('HR19 candidate-bound accessible score bars',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewScoreInput.test.jsx
- * VERSION: v1.4.0-HR21-OBSERVATION-SCORECARD-TEST
+ * VERSION: v1.5.0-ROUND-SCORECARD-READBACK-GUARD-TEST
  * AUTHORITY BOUNDARY: No panel authority inferred from client state.
  * TENANT POSTURE: Exact source-scoped assigned reviewer tests.
  * FAIL-CLOSED POSTURE: Missing/denied source renders no rating operation.
