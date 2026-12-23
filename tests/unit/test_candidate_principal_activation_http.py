@@ -263,6 +263,10 @@ def test_candidate_mfa_setup_issues_password_and_mfa_challenge_only_for_current_
         "tenant_id": TENANT, "candidate_id": CANDIDATE, "principal_id": PRINCIPAL,
     })
     monkeypatch.setattr(api, "_mfa_kms", lambda: object())
+    monkeypatch.setattr(api, "_candidate_source", lambda *a, **k: SimpleNamespace(
+        candidate_profile_reference="profile-http-A", requisition_id="req-http-A"))
+    monkeypatch.setattr(api, "_profile_registry", lambda *a, **k: SimpleNamespace(
+        read_profile=lambda **kwargs: {"contact_email": "candidate@example.test"}))
     monkeypatch.setattr(api, "validate_password", lambda *a, **k: None)
     monkeypatch.setattr(api, "AuthRegistry", lambda: SimpleNamespace(hash_password=lambda value: "hashed-password"))
     monkeypatch.setattr(api.PrincipalAuthorityRepository, "get",
