@@ -1244,8 +1244,17 @@ export default function HrInterviewOperationsWorkspace({
           {record.status==='IN_PROGRESS' && record.booking?.panel_principal_ids?.includes(principalId)
             && typeof onRecordScorecard==='function' && <>
             <style>{`
-              .wilsyInterviewScorecardPrimary,.wilsyInterviewScorecardPrimary:visited {color:#fff !important;-webkit-text-fill-color:#fff !important;background:#173c70 !important;border-color:#173c70 !important;text-transform:none !important;letter-spacing:normal !important}
-              .wilsyInterviewScorecardPrimary:focus-visible {outline:3px solid #f59e0b !important;outline-offset:3px !important}
+              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary,
+              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary *,
+              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:visited {
+                color:#fff !important;-webkit-text-fill-color:#fff !important;
+                background:#173c70 !important;border-color:#173c70 !important;
+                text-transform:none !important;letter-spacing:normal !important;
+                text-shadow:none !important;opacity:1 !important;
+              }
+              section[data-testid="interview-inline-actions"] button.wilsyInterviewScorecardPrimary:focus-visible {
+                outline:3px solid #f59e0b !important;outline-offset:3px !important;
+              }
             `}</style>
             <button type="button" className="wilsyInterviewScorecardPrimary" onClick={onRecordScorecard}
               style={{...button,marginTop:8,minHeight:44,padding:'10px 16px',background:'#173c70',border:'1px solid #173c70',color:'#fff',WebkitTextFillColor:'#fff',fontSize:14,fontWeight:800}}>
