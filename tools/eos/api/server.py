@@ -7,7 +7,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT
+VERSION: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE
 CHANGELOG: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT records the authenticated candidate enrollment controller composition without granting principal issuance, activation, employee admission or production certification.
 CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
@@ -144,6 +144,7 @@ from collections.abc import Mapping
 import hashlib
 import logging
 import os
+import re
 import time
 import uuid
 from contextlib import suppress
@@ -158,6 +159,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from .engineering_local_test_router import router as engineering_local_test_router
+from tools.eos.runtime.hr21_calendar_worker_service import run_interview_calendar_worker_service
 from .auth_router import router as auth_router
 from .global_principal_auth_router import router as global_principal_auth_router
 from .authority_bridge_router import router as authority_bridge_router
@@ -1243,6 +1245,55 @@ class WilsyAPIServer:
             )
             # Only completed startup establishes binding readiness.
             app.state.p12c_binding_indexes_ready = client is not None
+
+        @app.on_event("startup")
+        async def start_hr21_calendar_worker() -> None:
+            """Arm the governed Google event worker only after explicit opt-in and source/config preflight."""
+            app.state.hr21_calendar_worker_enabled = False
+            app.state.hr21_calendar_worker_status = "DISABLED"
+            enabled = os.getenv("WILSY_HR21_CALENDAR_WORKER_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+            if not enabled:
+                return
+            database, client = get_database(), get_client()
+            role_arn = os.getenv("WILSY_HR21_CALENDAR_WORKER_ROLE_ARN", "")
+            key_id = os.getenv("WILSY_HR21_CALENDAR_KMS_KEY_ID", "")
+            region = os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION", "")
+            worker_id = os.getenv("WILSY_HR21_CALENDAR_WORKER_ID", "wilsy-eos-hr21-calendar-worker")
+            if database is None or client is None or getattr(database, "client", None) is not client:
+                app.state.hr21_calendar_worker_status = "SOURCE_UNAVAILABLE"
+                logger.warning("[HR21_CALENDAR] Worker not armed: canonical Mongo source unavailable")
+                return
+            if (not re.fullmatch(r"arn:aws:iam::[0-9]{12}:role/WilsyCalendarEventWorker", role_arn)
+                or not key_id or not re.fullmatch(r"[a-z]{2}-[a-z]+-[0-9]", region)
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,179}", worker_id)):
+                app.state.hr21_calendar_worker_status = "CONFIGURATION_UNAVAILABLE"
+                logger.warning("[HR21_CALENDAR] Worker not armed: required role, KMS key, region or worker identity is not configured")
+                return
+            stop_event = asyncio.Event()
+            app.state.hr21_calendar_worker_stop_event = stop_event
+            app.state.hr21_calendar_worker_task = asyncio.create_task(
+                run_interview_calendar_worker_service(
+                    database=database, mongo_client=client, worker_id=worker_id,
+                    stop_event=stop_event,
+                )
+            )
+            app.state.hr21_calendar_worker_enabled = True
+            app.state.hr21_calendar_worker_status = "ARMED"
+            logger.info("[HR21_CALENDAR] Google event worker armed under dedicated worker-role policy")
+
+        @app.on_event("shutdown")
+        async def stop_hr21_calendar_worker() -> None:
+            """Stop the calendar worker before canonical Mongo disconnect."""
+            stop_event = getattr(app.state, "hr21_calendar_worker_stop_event", None)
+            task = getattr(app.state, "hr21_calendar_worker_task", None)
+            app.state.hr21_calendar_worker_enabled = False
+            if stop_event is not None:
+                stop_event.set()
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
+            app.state.hr21_calendar_worker_status = "STOPPED"
 
         @app.on_event("shutdown")
         async def stop_database() -> None:
