@@ -4,6 +4,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
+ * CHANGELOG: v4.81.20-VERIFIED-SCORECARD-RETURN clears the focused interview workspace only after exact EOS scorecard readback, returning the user to the applicant queue without changing interview lifecycle state.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER pins scorecard to a light surface and restores high-contrast modal actions and focus.
  * CHANGELOG: v4.81.16-INTERVIEW-STATE-ACTION-ALIGNMENT opens the existing interview workspace from INTERVIEW-stage applicants instead of offering duplicate scheduling.
  * HISTORICAL CHANGELOG: v4.81.15-DIRECTOR-QUEUE-VERIFIED-HANDOFF invalidates the Director pending queue after verified decision completion and hides empty routine panels without losing source failure visibility.
@@ -4492,6 +4493,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         setHiringForm({});
         candidateEvidenceOperationRef.current=null;
         setCandidateEvidenceState(createEmptyCandidateEvidenceState());
+        setHiringSchedulerCandidate(null);
         pushFeedback({tone:'ready',title:'Interview scorecard verified',detail:'EOS readback matched scorecard '+acknowledgement.scorecard_id+' and the submitted ratings, observations and frozen plan.'});
         return;
       }
