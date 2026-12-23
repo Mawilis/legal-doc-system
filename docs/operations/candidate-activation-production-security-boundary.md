@@ -1,5 +1,5 @@
 # TITLE: WILSY Candidate Activation Production Security Boundary
-# VERSION: v1.0.3-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
+# VERSION: v1.0.4-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
 # AUTHORITY: WILSY EOS Core Governance; source design and evidence register only.
 # EPITOME: Record the KMS, IAM, queue, task-runtime, SES and independent issuer gates for candidate activation delivery.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/docs/operations/candidate-activation-production-security-boundary.md
@@ -47,6 +47,19 @@ Before creating production task definitions:
 6. Deploy the security-boundary stack only after cfn-lint, cfn-guard, template tests, key-administrator verification and change-set review pass. Then update the foundation with the exact activation KMS key ARN, publisher role ARN and queue URL. CloudFormation registers definitions only; it does not launch tasks.
 7. Give the ECS execution role only the required image-pull, log and approved MongoDB secret-injection permissions; it receives no KMS data-plane permission. Verify each task's STS identity from inside the actual production task before any provider action.
 
+## Purpose-specific notice authority
+
+The source now includes `tools/eos/saas/hr/candidate_activation_notice_authority.py`, a read-only resolver for two separately versioned, tenant-bound records:
+
+- An authorization whose purpose is exactly `CANDIDATE_ACCOUNT_ACTIVATION`, bound to tenant, candidate, principal and protected profile reference. It requires a recorded legal-basis value, evidence reference, authorizing actor, validity interval and non-revoked ACTIVE state. This registry does not select or infer the legal basis.
+- A sender policy requiring an explicitly recorded sender address, SES identity ARN, configuration set, activation hostname, approval evidence, verified identity and verified approval, plus its own validity interval and revocation state. The implementation accepts only the WILSY OS `wilsyos.co.za` identity boundary; it does not create a sender record or invent a sender address.
+
+The accompanying synthetic unit tests cover missing source, revoked/expired/mismatched authorization, and inactive/unverified/expired or domain-mismatched sender policy. They do not establish that a production authorization or sender policy exists.
+
+**Integration remains outstanding:** the provision API does not yet require and resolve these record IDs, the outbox still encrypts the challenge token rather than the complete recipient/notice envelope, and the worker is not yet wired to re-resolve these records immediately before SES. Until those changes and their exact-head tests are complete, the new resolver is a fail-closed source component only; no activation email is authorized.
+
+The worker must not receive applicant-profile KMS decrypt permission. The API must read the protected profile under its existing authorized boundary, bind the profile reference/digest and recipient into a purpose-scoped encrypted notice envelope, and persist that envelope with the outbox intent in the same Mongo transaction. The worker may decrypt only that envelope, then must re-read the current authorization and sender policy before any SES call. Any missing, revoked, expired, tenant/candidate/principal/profile/policy mismatch must terminate before SES is invoked.
+
 ## Queue and event route
 
 The existing inbound SES event queue/configuration-set/EventBridge route is configured in AWS. It is deliberately separate from the new outbound activation dispatch queue and DLQ defined by this template. A synthetic EventBridge probe has not produced a confirmed SQS receipt. Required test sequence remains:
@@ -75,7 +88,7 @@ A database trust record or a self-issued WILSY record is not independent accredi
 | Production deployment | Not deployed |
 | Publisher process entrypoint | Added; not yet executed in ECS |
 | Publisher task definition | Conditionally wired in source; not registered in AWS |
-| Worker process entrypoint/resolver | Outstanding; protected activation contact source not yet established |
+| Purpose-specific authorization/sender-policy resolver | Source added; synthetic tests added; API/outbox/worker integration and exact-head CI pending |\n| Encrypted recipient/notice envelope | Outstanding; outbox currently encrypts challenge only |\n| Worker pre-send authority revalidation | Outstanding; no SES call is authorized until wired and tested |\n| Worker process entrypoint/resolver | Outstanding; protected activation contact source not yet established |
 | Dedicated key administrator ARN | Not supplied/verified |
 | EventBridge-to-SQS synthetic receipt | Not proven |
 | SES public DNS verification | Pending domain purchase |
@@ -86,7 +99,7 @@ This document is a source design and evidence register, not proof of deployed re
 
 
 <!-- ARTIFACT: docs/operations/candidate-activation-production-security-boundary.md
-VERSION: v1.0.3-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
+VERSION: v1.0.4-CANDIDATE-ACTIVATION-PRODUCTION-SECURITY-BOUNDARY
 AUTHORITY BOUNDARY: Source design and evidence register only; no deployment authority.
 TENANT POSTURE: Tenant authorization remains EOS-owned; no candidate or employee state is changed.
 FAIL-CLOSED POSTURE: Production deployment and delivery remain blocked pending independent evidence.
