@@ -83,6 +83,8 @@ def decision(registry, session, *, checker="hr-director", reviewers=None, key="d
         candidate_revision=4, selector_principal_id=checker,
         panel_principal_ids=reviewers or ["manager-1", "manager-2"],
         decision="APPROVE", reason_code="approved-evidence-panel",
+        selection_evidence_reference="candidate-evidence://EVD-A/VER-A",
+        selection_evidence_fingerprint="c" * 128,
         idempotency_key=key, session=session,
     )
 
@@ -153,10 +155,14 @@ def test_sole_hr_director_can_record_separate_decision_after_own_one_person_inte
         panel_principal_ids=["hr-director"], decision="APPROVE",
         reason_code="sole-director-reviewed-panel",
         authority_basis="SOLE_HR_DIRECTOR",
+        selection_evidence_reference="candidate-evidence://EVD-A/VER-A",
+        selection_evidence_fingerprint="c" * 128,
         idempotency_key="sole-director-decision", session=tx,
     )
     assert verdict["decision"] == "APPROVE"
     assert verdict["authority_basis"] == "SOLE_HR_DIRECTOR"
+    assert verdict["selection_evidence_reference"] == "candidate-evidence://EVD-A/VER-A"
+    assert verdict["selection_evidence_fingerprint"] == "c" * 128
     assert registry.get_selection(
         tenant_id="tenant-A", interview_id="IVS-A", session=tx,
     ) == verdict
@@ -190,6 +196,8 @@ def test_multi_director_governance_still_requires_distinct_selector():
             candidate_revision=4, selector_principal_id="hr-director",
             panel_principal_ids=["hr-director"], decision="APPROVE",
             reason_code="director-review", authority_basis="INDEPENDENT_HR_DIRECTOR",
+            selection_evidence_reference="candidate-evidence://EVD-A/VER-A",
+            selection_evidence_fingerprint="c" * 128,
             idempotency_key="multi-director-decision", session=tx,
         )
 
@@ -201,3 +209,31 @@ def test_multi_director_governance_still_requires_distinct_selector():
 # FAIL-CLOSED POSTURE: Missing review, self-checker and tampering reject.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
+
+def test_selection_approval_fingerprint_binds_reference_evidence_revision():
+    """A decision cannot be replayed against substituted reference evidence."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "manager-1", "ADVANCE")
+    recommendation(registry, tx, "manager-2", "ADVANCE")
+    verdict = decision(registry, tx)
+    assert verdict["selection_evidence_reference"] == "candidate-evidence://EVD-A/VER-A"
+    selections.rows[0]["selection_evidence_fingerprint"] = "d" * 128
+    with pytest.raises(InterviewOutcomeError, match="FINGERPRINT_MISMATCH"):
+        registry.get_selection(tenant_id="tenant-A", interview_id="IVS-A", session=tx)
+
+
+def test_selection_rejects_malformed_reference_evidence_fingerprint():
+    """Selection cannot be issued without a canonical evidence digest."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "manager-1", "ADVANCE")
+    recommendation(registry, tx, "manager-2", "ADVANCE")
+    with pytest.raises(InterviewOutcomeError, match="EVIDENCE_FINGERPRINT_INVALID"):
+        registry.decide(
+            tenant_id="tenant-A", interview_id="IVS-A", candidate_id="CND-A",
+            candidate_revision=4, selector_principal_id="hr-director",
+            panel_principal_ids=["manager-1", "manager-2"], decision="APPROVE",
+            reason_code="approved-evidence-panel",
+            selection_evidence_reference="candidate-evidence://EVD-A/VER-A",
+            selection_evidence_fingerprint="not-a-digest",
+            idempotency_key="bad-evidence-decision", session=tx,
+        )
