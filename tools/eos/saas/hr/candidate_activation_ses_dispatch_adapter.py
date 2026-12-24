@@ -5,7 +5,7 @@ EPITOME: Send an activation notice only from independently verified contact-sour
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_ses_dispatch_adapter.py
 COLLABORATION / OWNERSHIP: WILSY EOS HR lifecycle, candidate identity, IAM and security owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: Adds source-bound SES activation notice transport with explicit provider-accepted-not-delivered result.
+CHANGELOG: v1.0.0-CANDIDATE-ACTIVATION-SES-DISPATCH adds source-bound SES activation notice transport with explicit provider-accepted-not-delivered result.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS SES.
 SECURITY / PRIVACY POSTURE: HTTPS-only activation URL; no challenge or recipient persistence in this adapter.
 TENANT BOUNDARY: Exact tenant/candidate/principal/outbox binding.
