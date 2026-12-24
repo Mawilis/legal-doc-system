@@ -34,6 +34,7 @@ vi.mock('../../services/hrService.js', () => ({
   getHiringInterviewScorecards: vi.fn(),
   getHiringInterviewRoundScorecards: vi.fn(),
   getHiringInterviewSelection: vi.fn(),
+  getHiringInterviewSelectionAuthority: vi.fn(),
   recordHiringInterviewRecommendation: vi.fn(),
   decideHiringInterviewSelection: vi.fn(),
 }));
@@ -85,6 +86,10 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
       items:[scorecard],total:1,limit:100,offset:0,hasMore:false,
     });
     service.getHiringInterviewSelection.mockRejectedValue({response:{status:404}});
+    service.getHiringInterviewSelectionAuthority.mockResolvedValue({
+      authority_basis:'SOLE_HR_DIRECTOR',
+      items:[{principal_id:'director-A',display_name:'Director A',capacity:'tenant_hr_director'}],
+    });
   });
 
   it('opens the native scorecard directly from the interview review when none is recorded',async()=>{
@@ -212,6 +217,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
     await screen.findByText(/EOS source read verified · This does not confirm attendance/);
     expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
+    expect(screen.getByText(/Required approver: Director A/)).toBeInTheDocument();
   });
 
   it('retains denied state without exposing an actionable decision',async()=>{
