@@ -4,7 +4,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.81.23-REMOVE-STALE-INTERVIEW-GUIDANCE-STYLE removes the stage-only scheduling instruction that incorrectly told users to schedule and conduct an interview after EOS had already marked that interview Completed; source-backed interview operations own the next action. Its now-unused guidance CSS is removed as well.
+ * CHANGELOG: v4.81.24-INTERVIEW-NEXT-STAGE-ACTIONS connects the interview review's verified next-stage actions to the existing tenant-scoped EOS candidate transition command.
+ * CHANGELOG: v4.81.24-INTERVIEW-NEXT-STAGE-ACTIONS removes the stage-only scheduling instruction that incorrectly told users to schedule and conduct an interview after EOS had already marked that interview Completed; source-backed interview operations own the next action. Its now-unused guidance CSS is removed as well.
  * CHANGELOG: v4.81.20-VERIFIED-SCORECARD-RETURN clears the focused interview workspace only after exact EOS scorecard readback, returning the user to the applicant queue without changing interview lifecycle state.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER pins scorecard to a light surface and restores high-contrast modal actions and focus.
  * CHANGELOG: v4.81.16-INTERVIEW-STATE-ACTION-ALIGNMENT opens the existing interview workspace from INTERVIEW-stage applicants instead of offering duplicate scheduling.
@@ -47,7 +48,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.23-REMOVE-STALE-INTERVIEW-GUIDANCE-STYLE
+ * VERSION: v4.81.24-INTERVIEW-NEXT-STAGE-ACTIONS
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER mounts existing HR command feedback as a visible, dismissible live-region banner, so verified scorecard readback and command failures remain visible after modal close; no business authority or persistence contract changes.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER styles the People · Hiring modal context label as a soft-navy module badge, distinct from green verified status and gold action readiness; scorecard authority and persistence unchanged.
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
@@ -8666,7 +8667,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.81.23-REMOVE-STALE-INTERVIEW-GUIDANCE-STYLE
+ * VERSION: v4.81.24-INTERVIEW-NEXT-STAGE-ACTIONS
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.
