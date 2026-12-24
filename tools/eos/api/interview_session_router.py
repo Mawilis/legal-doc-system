@@ -1,6 +1,7 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION
+VERSION: v1.22.0-SELECTION-APPROVER-PROJECTION
 CHANGELOG: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION permits a narrowly scoped assigned-reviewer repair for legacy completed interviews with missing exact-revision scorecard and recommendation evidence; late scorecards seal their completion-time provenance.
+CHANGELOG: v1.22.0-SELECTION-APPROVER-PROJECTION exposes the current exact-tenant HR Director office-holder(s) eligible under the maker/checker rule, with tenant-verified names and no implied IAM grant.
 CHANGELOG: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION resolves the exact tenant's active HR Director office-holder set in the selection transaction; a sole active director may make the separately recorded selection despite also being the interviewer, while multiple-director tenants retain distinct selector and reviewer/creator checks.
 CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
 AUTHORITY: Wilsy OS Core Governance.
@@ -150,7 +151,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS"
+VERSION = "v1.22.0-SELECTION-APPROVER-PROJECTION"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -1170,16 +1171,11 @@ async def list_interview_recommendations(
     return _source_transaction(query, mutate=False)
 
 
-def _selection_authority_basis(
-    *, database: Any, tenant_id: str, selector_principal_id: str, session: Any,
-) -> str:
-    """Resolve the current exact-tenant HR Director office-holder set transactionally.
+def _active_hr_director_principals(*, database: Any, tenant_id: str, session: Any) -> set[str]:
+    """Resolve the current exact-tenant active HR Director office-holder set.
 
-    The canonical business-role snapshots are facts, not grants. The selection
-    permission dependency independently authorizes the current actor. Both the
-    legacy single-capacity and multi-capacity collections are read in the same
-    snapshot transaction and deduplicated by principal so migration overlap does
-    not create a false quorum.
+    Role records are capacity facts, not grants. The caller separately checks
+    the selection permission before a command and owns the transaction.
     """
     active: set[str] = set()
     for collection_name in (
@@ -1206,6 +1202,20 @@ def _selection_authority_basis(
                 )
             if effective_at <= datetime.now(timezone.utc):
                 active.add(principal)
+    return active
+
+
+def _selection_authority_basis(
+    *, database: Any, tenant_id: str, selector_principal_id: str, session: Any,
+) -> str:
+    """Resolve current HR Director capacity and distinguish sole-office policy.
+
+    The canonical business-role snapshots are facts, not grants. The selection
+    permission dependency independently authorizes the current actor.
+    """
+    active = _active_hr_director_principals(
+        database=database, tenant_id=tenant_id, session=session,
+    )
     if selector_principal_id not in active:
         raise HTTPException(
             status_code=403, detail="HR_DIRECTOR_CAPACITY_NOT_CURRENT",
@@ -1262,6 +1272,92 @@ async def decide_interview_selection(
         )
 
     return _source_transaction(command, mutate=True)
+
+
+@router.get("/candidates/{candidate_id}/interviews/{interview_id}/selection-authority")
+async def read_interview_selection_authority(
+    candidate_id: str, interview_id: str,
+    context: TenantAuthorizationContext = Depends(_READ),
+) -> dict[str, object]:
+    """Project the current required HR Director office-holder(s) for this case.
+
+    The projection names only exact-tenant active office holders who can satisfy
+    the maker/checker rule for this interview. It does not assert their IAM
+    permission; the decision command independently rechecks it.
+    """
+    from bson import ObjectId
+
+    def query(sessions, hiring, requisitions, tx):
+        interview = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if interview["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        candidate = hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        if (candidate.stage is not CandidateStage.REFERENCE_CHECK
+            or candidate.revision < 2
+            or interview["status"] != "COMPLETED"
+            or interview["requisition_id"] != candidate.requisition_id):
+            raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_AUTHORITY_NOT_CURRENT")
+        requisition = requisitions.get(
+            tenant_id=context.tenant_id, requisition_id=candidate.requisition_id,
+            session=tx,
+        )
+        if requisition.status is not RequisitionStatus.APPROVED:
+            raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_HEADCOUNT_NOT_APPROVED")
+        database = get_database()
+        if database is None:
+            raise HTTPException(status_code=503, detail="INTERVIEW_SELECTION_AUTHORITY_UNAVAILABLE")
+        active = _active_hr_director_principals(
+            database=database, tenant_id=context.tenant_id, session=tx,
+        )
+        sole = len(active) == 1
+        panel = set(interview["booking"]["panel_principal_ids"])
+        eligible = sorted(
+            principal for principal in active
+            if sole or (principal != interview["created_by_principal_id"] and principal not in panel)
+        )
+        items = []
+        for principal in eligible:
+            clauses = [{"user_id": principal}]
+            if len(principal) == 24 and all(c in "0123456789abcdefABCDEF" for c in principal):
+                clauses.append({"_id": ObjectId(principal)})
+            profiles = list(database["users"].find({
+                "tenantId": context.tenant_id, "$or": clauses,
+            }, {"_id": 1, "user_id": 1, "tenantId": 1,
+                "firstName": 1, "lastName": 1}, session=tx).limit(2))
+            if len(profiles) > 1:
+                raise HTTPException(status_code=503, detail="INTERVIEW_SELECTION_APPROVER_IDENTITY_AMBIGUOUS")
+            display_name = principal
+            if profiles:
+                profile = profiles[0]
+                identity = profile.get("user_id")
+                legacy = str(profile.get("_id")) if isinstance(profile.get("_id"), ObjectId) else None
+                if (profile.get("tenantId") != context.tenant_id
+                    or (identity != principal and legacy != principal)
+                    or not isinstance(profile.get("firstName"), str)
+                    or not profile["firstName"].strip()
+                    or not isinstance(profile.get("lastName"), str)
+                    or not profile["lastName"].strip()):
+                    raise HTTPException(status_code=503, detail="INTERVIEW_SELECTION_APPROVER_IDENTITY_INVALID")
+                display_name = profile["firstName"].strip() + " " + profile["lastName"].strip()
+            items.append({
+                "principal_id": principal,
+                "display_name": display_name,
+                "capacity": "tenant_hr_director",
+            })
+        return {
+            "tenant_id": context.tenant_id,
+            "candidate_id": candidate_id,
+            "interview_id": interview_id,
+            "candidate_revision": candidate.revision,
+            "authority_basis": "SOLE_HR_DIRECTOR" if sole else "INDEPENDENT_HR_DIRECTOR",
+            "items": items,
+        }
+
+    return _source_transaction(query, mutate=False)
 
 
 @router.get("/candidates/{candidate_id}/interviews/{interview_id}/selection")
@@ -1687,7 +1783,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION
+# VERSION: v1.22.0-SELECTION-APPROVER-PROJECTION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
