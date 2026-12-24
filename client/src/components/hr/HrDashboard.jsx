@@ -49,7 +49,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.81.24-INTERVIEW-NEXT-STAGE-ACTIONS
+ * VERSION: v4.82.0-SELECTED-APPROVAL-GATE
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER mounts existing HR command feedback as a visible, dismissible live-region banner, so verified scorecard readback and command failures remain visible after modal close; no business authority or persistence contract changes.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER styles the People · Hiring modal context label as a soft-navy module badge, distinct from green verified status and gold action readiness; scorecard authority and persistence unchanged.
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
