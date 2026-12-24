@@ -9,6 +9,7 @@ CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-NOTICE-AUTHORITY-TEST adds sender-policy 
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS SES/KMS.
 SECURITY / PRIVACY POSTURE: Synthetic records only; no live sender or recipient data.
 TENANT BOUNDARY: Exact tenant/candidate/principal/profile and policy version binding.
+AUTHORITY BOUNDARY: Synthetic registry records only; no live activation authority.
 TENANT BOUNDARY / POSTURE: No cross-tenant or stale authority is accepted.
 FINANCIAL AUTHORITY BOUNDARY: None.
 FINANCIAL EXECUTION AUTHORITY: None.
