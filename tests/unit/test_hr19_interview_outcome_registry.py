@@ -1,11 +1,12 @@
 """TITLE: WILSY HR19 immutable interview outcome and checker regression.
-VERSION: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT
+VERSION: v1.1.0-REFERENCE-EVIDENCE-BOUND-SELECTION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify distinct reviewer recommendations, independent selection,
     disagreement and immutable event readback under tenant scope.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_outcome_registry.py
 COLLABORATION / OWNERSHIP: InterviewOutcomeRegistry canonical transaction source.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.1.0-REFERENCE-EVIDENCE-BOUND-SELECTION verifies reference-evidence digest binding and tamper rejection.
 CHANGELOG: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT exercises duplicate scorer,
     replay, missing panel, maker-checker and source tampering rejection.
 COMPLIANCE: AGENTS.md; POPIA section 19.
@@ -202,13 +203,7 @@ def test_multi_director_governance_still_requires_distinct_selector():
         )
 
 
-# ARTIFACT: tests/unit/test_hr19_interview_outcome_registry.py
-# VERSION: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT
-# AUTHORITY BOUNDARY: No invented IAM grant or candidate stage mutation.
-# TENANT POSTURE: Exact-scope source and replay denial.
-# FAIL-CLOSED POSTURE: Missing review, self-checker and tampering reject.
-# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
-# END OF WILSY OS SOVEREIGN ARTIFACT
+
 
 def test_selection_approval_fingerprint_binds_reference_evidence_revision():
     """A decision cannot be replayed against substituted reference evidence."""
@@ -237,3 +232,11 @@ def test_selection_rejects_malformed_reference_evidence_fingerprint():
             selection_evidence_fingerprint="not-a-digest",
             idempotency_key="bad-evidence-decision", session=tx,
         )
+
+# ARTIFACT: tests/unit/test_hr19_interview_outcome_registry.py
+# VERSION: v1.1.0-REFERENCE-EVIDENCE-BOUND-SELECTION
+# AUTHORITY BOUNDARY: No invented IAM grant or candidate stage mutation.
+# TENANT POSTURE: Exact-scope source and replay denial.
+# FAIL-CLOSED POSTURE: Missing review, self-checker and tampering reject.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT
