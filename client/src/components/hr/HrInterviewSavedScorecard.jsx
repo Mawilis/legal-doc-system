@@ -5,7 +5,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewSavedScorecard.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and immutable round-scorecard transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
- * CHANGELOG: v1.3.0-COMPLETED-REVISION-EVIDENCE-CORRELATION accepts the immediately preceding IN_PROGRESS scorecard revision after the terminal completion transition increments the session revision; the sealed record remains read-only.
+ * CHANGELOG: v1.4.0-STATUS-COLOURED-SCORE-CHART accepts the immediately preceding IN_PROGRESS scorecard revision after the terminal completion transition increments the session revision; the sealed record remains read-only.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA Section 19.
  * SECURITY / PRIVACY POSTURE: Candidate-scoped immutable assessment evidence; no edits, exports or cross-tenant reads.
  * AUTHORITY: WILSY OS Core Governance
@@ -239,7 +239,7 @@ export default function HrInterviewSavedScorecard({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewSavedScorecard.jsx
- * VERSION: v1.3.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
+ * VERSION: v1.4.0-STATUS-COLOURED-SCORE-CHART
  * AUTHORITY BOUNDARY: Read-only exact scorecard and approved plan.
  * TENANT POSTURE: Exact tenant/candidate/reviewer/interview revision.
  * FAIL-CLOSED POSTURE: Missing, mismatched or unsealed evidence is never rendered.
