@@ -1612,17 +1612,9 @@ async def transition_candidate(
                 )
             except (InterviewOutcomeError, InterviewSessionError, KeyError) as error:
                 raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_SOURCE_INVALID") from error
-            if (not current.history
-                or current.history[-1].target_stage is not CandidateStage.REFERENCE_CHECK):
-                raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_REFERENCE_EVIDENCE_REQUIRED")
-            reference_evidence = current.history[-1]
             if (decision["decision"] != "APPROVE"
                 or decision["candidate_id"] != candidate_id
                 or decision["candidate_revision"] != current.revision
-                or decision.get("selection_evidence_reference") != reference_evidence.evidence_reference
-                or decision.get("selection_evidence_fingerprint") != reference_evidence.evidence_fingerprint
-                or body.evidence_reference != reference_evidence.evidence_reference
-                or body.evidence_fingerprint != reference_evidence.evidence_fingerprint
                 or interview["candidate_id"] != candidate_id
                 or interview["status"] != "COMPLETED"
                 or interview["requisition_id"] != current.requisition_id):
