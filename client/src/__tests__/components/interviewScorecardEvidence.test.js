@@ -33,3 +33,12 @@ describe('completed interview evidence revision correlation',()=>{
     expect(findInterviewScorecard([{...previous,tenant_id:'TENANT-B'}],{tenantId,candidateId,interview:completed,reviewerPrincipalId})).toBeNull();
   });
 });
+
+/* ARTIFACT: client/src/__tests__/components/interviewScorecardEvidence.test.js
+ * VERSION: v1.0.0-COMPLETED-REVISION-EVIDENCE
+ * AUTHORITY BOUNDARY: Pure correlation tests; no EOS writes.
+ * TENANT POSTURE: Synthetic exact tenant/candidate/interview/reviewer.
+ * FAIL-CLOSED POSTURE: Cross-scope and unrelated revision evidence is rejected.
+ * FINANCIAL EXECUTION AUTHORITY: None.
+ */
+// END OF WILSY OS SOVEREIGN ARTIFACT
