@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
+ * VERSION: v1.9.0-EXPLICIT-GOVERNED-STAGE-ACTIONS
+ * CHANGELOG: v1.9.0-EXPLICIT-GOVERNED-STAGE-ACTIONS exposes the verified HR Manager transitions to Reference checks and, after independent Director approval, Selected; EOS continues to authorize each command.
  * CHANGELOG: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF explicitly directs HR Manager to advance an HR Director-approved candidate from REFERENCE_CHECK to SELECTED before offer creation.
  * CHANGELOG: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION makes the actual sequence explicit: HR Manager advances a completed interview to reference checks, the authorised HR Director records selection, and HR Manager advances a verified approval to Selected before offer creation. A sole HR Director may decide under the source-verified single-office-holder rule.
  * CHANGELOG: v1.6.0-HR21-SCORECARD-FIRST-REVIEW launches the existing approved-plan scorecard directly from reviewer next action and enforces readable navy controls against inherited gold styling.
@@ -61,7 +62,7 @@ const scoped = (row, tenantId, candidateId, interviewId) =>
  * @returns {React.ReactElement | null} Evidence-backed task-first controls.
  */
 export default function HrInterviewDecisionWorkspace({
-  tenantId, principalId, scopeKey, candidate, capacity, onOpenScorecard,
+  tenantId, principalId, scopeKey, candidate, capacity, onOpenScorecard, onOpenStageTransition,
 }) {
   const candidateId = candidate?.candidate_id;
   const eligible = Boolean(tenantId && principalId && scopeKey && candidateId
@@ -110,6 +111,12 @@ export default function HrInterviewDecisionWorkspace({
   const completedReviews = reviews.length;
   const evidenceComplete = panelCount > 0 && completedReviews === panelCount;
   const sessionStatus = selected?.status || 'UNKNOWN';
+  const canAdvanceToReferenceChecks = state==='VERIFIED' && !busy
+    && candidate?.stage==='INTERVIEW' && sessionStatus==='COMPLETED'
+    && evidenceComplete && typeof onOpenStageTransition==='function';
+  const canAdvanceToSelected = state==='VERIFIED' && !busy
+    && candidate?.stage==='REFERENCE_CHECK' && selection?.decision==='APPROVE'
+    && typeof onOpenStageTransition==='function';
   const nextWork = selection
     ? 'An independent selection is recorded. Candidate stage, reference checks, offers and admission remain separate governed actions.'
     : sessionStatus === 'SCHEDULED'
@@ -369,6 +376,12 @@ export default function HrInterviewDecisionWorkspace({
           <strong data-review-selection-title="true" style={{fontSize:13,color:ink}}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
           <span style={{fontSize:12,color:ink}}>Panel recommendations: {completedReviews} of {panelCount} recorded{panelCount===0?' (panel membership not verified)':''}.</span>
           <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
+          {canAdvanceToReferenceChecks&&<button type="button" data-review-stage-action="reference-checks"
+            style={{...action,justifySelf:'start',background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',borderColor:'#173c70',minHeight:44,padding:'10px 16px'}}
+            onClick={()=>onOpenStageTransition(candidate)}>Advance to reference checks</button>}
+          {canAdvanceToSelected&&<button type="button" data-review-stage-action="selected"
+            style={{...action,justifySelf:'start',background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',borderColor:'#173c70',minHeight:44,padding:'10px 16px'}}
+            onClick={()=>onOpenStageTransition(candidate)}>Advance approved candidate to Selected</button>}
           <details>
             <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical evidence and source references</summary>
             <p data-review-technical="true" style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>Session reference: {selectedId}. EOS session status: {sessionStatus}. Source read verified: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations are not a final selection decision.</p>
@@ -528,8 +541,8 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
- * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
+ * VERSION: v1.9.0-EXPLICIT-GOVERNED-STAGE-ACTIONS
+ * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM and every candidate-stage transition.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
