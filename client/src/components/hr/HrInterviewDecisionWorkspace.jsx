@@ -112,10 +112,10 @@ export default function HrInterviewDecisionWorkspace({
   const evidenceComplete = panelCount > 0 && completedReviews === panelCount;
   const sessionStatus = selected?.status || 'UNKNOWN';
   const canAdvanceToReferenceChecks = state==='VERIFIED' && !busy
-    && candidate?.stage==='INTERVIEW' && sessionStatus==='COMPLETED'
+    && capacity==='tenant_hr_manager' && candidate?.stage==='INTERVIEW' && sessionStatus==='COMPLETED'
     && evidenceComplete && typeof onOpenStageTransition==='function';
   const canAdvanceToSelected = state==='VERIFIED' && !busy
-    && candidate?.stage==='REFERENCE_CHECK' && selection?.decision==='APPROVE'
+    && capacity==='tenant_hr_manager' && candidate?.stage==='REFERENCE_CHECK' && selection?.decision==='APPROVE'
     && typeof onOpenStageTransition==='function';
   const nextWork = selection
     ? 'An independent selection is recorded. Candidate stage, reference checks, offers and admission remain separate governed actions.'
