@@ -1427,7 +1427,11 @@ def _verified_completed_interview_evidence(
             raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_EVIDENCE_INVALID") from error
         booking = interview.get("booking")
         panel = booking.get("panel_principal_ids") if isinstance(booking, dict) else None
-        if not isinstance(panel, list) or not panel or len(panel) != len(set(panel)):
+        if (
+            not isinstance(panel, list) or not panel
+            or any(not isinstance(value, str) or not value for value in panel)
+            or len(panel) != len(set(panel))
+        ):
             raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_MEMBERSHIP_INVALID")
         by_reviewer = {row.get("reviewer_principal_id"): row for row in recommendations}
         if len(by_reviewer) != len(recommendations) or set(by_reviewer) != set(panel):
@@ -1453,7 +1457,10 @@ def _verified_completed_interview_evidence(
                 raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_SCORECARD_NOT_VERIFIED")
             card = matches[0]
             if (
-                recommendation.get("candidate_id") != candidate_id
+                recommendation.get("tenant_id") != tenant_id
+                or recommendation.get("interview_id") != interview_id
+                or recommendation.get("reviewer_principal_id") != reviewer
+                or recommendation.get("candidate_id") != candidate_id
                 or recommendation.get("candidate_revision") != candidate_revision
                 or recommendation.get("recommendation") not in {"ADVANCE", "HOLD", "DECLINE"}
                 or not isinstance(recommendation.get("fingerprint"), str)
