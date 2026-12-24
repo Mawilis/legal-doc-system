@@ -1631,9 +1631,10 @@ async def transition_candidate(
             current_panel = outcomes.panel(
                 tenant_id=context.tenant_id, interview_id=decision["interview_id"], session=tx,
             )
-            current_panel_basis = sorted(
-                (row["reviewer_principal_id"], row["fingerprint"]) for row in current_panel
-            )
+            current_panel_basis = [
+                [row["reviewer_principal_id"], row["fingerprint"]]
+                for row in sorted(current_panel, key=lambda item: item["reviewer_principal_id"])
+            ]
             if decision.get("panel_basis") != current_panel_basis:
                 raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_PANEL_EVIDENCE_STALE")
         evidence = CandidateStageEvidence(
