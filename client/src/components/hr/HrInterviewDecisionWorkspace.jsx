@@ -167,7 +167,11 @@ export default function HrInterviewDecisionWorkspace({
       : sessionStatus === 'IN_PROGRESS'
         ? isReviewer ? 'Complete your approved scorecard and record your independent recommendation.' : 'The interview is in progress. Assigned panel members must record their approved scorecards and recommendations.'
         : sessionStatus === 'COMPLETED'
-          ? evidenceComplete ? 'Panel recommendations are present. HR Manager must advance the completed interview to reference checks; the HR Director then records the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Progression must remain blocked.'
+          ? candidate?.stage === 'REFERENCE_CHECK'
+            ? isChecker ? 'You are the current eligible HR Director. Review the exact panel evidence and record the independent selection decision.'
+              : approverNames.length ? `Awaiting independent selection approval from ${approverNames.join(', ')} in active HR Director capacity.`
+                : 'No eligible active HR Director is currently verified. Establish the required office-holder before selection can proceed.'
+            : evidenceComplete ? 'Panel recommendations are present. HR Manager must advance the completed interview to reference checks; the HR Director then records the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Progression must remain blocked.'
           : 'This interview is not in a decision-ready state. Review its source status and available interview operations.';
 
   const load = async (interviewId = '') => {
