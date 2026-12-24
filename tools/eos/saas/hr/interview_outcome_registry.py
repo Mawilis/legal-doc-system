@@ -311,7 +311,7 @@ class InterviewOutcomeRegistry:
             } or not isinstance(panel_principal_ids, list) or not panel_principal_ids
             or len(set(panel_principal_ids)) != len(panel_principal_ids)
             or (authority_basis != "SOLE_HR_DIRECTOR" and selector in panel_principal_ids)):
-            raise InterviewOutcomeConflict("INTERVIEW_SELECTION_GOVERNANCE_REQUIRED")
+            raise InterviewOutcomeConflict("INTERVIEW_SELECTION_GOVERNANCE_INDEPENDENCE_REQUIRED")
         evidence = self.panel(tenant_id=tenant, interview_id=interview, session=session)
         by_reviewer = {row["reviewer_principal_id"]: row for row in evidence}
         if set(by_reviewer) != set(panel_principal_ids) or len(evidence) != len(panel_principal_ids):
