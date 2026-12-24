@@ -3903,12 +3903,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       && typeof interviewContext?.decisionId === 'string'
       && typeof interviewContext?.decisionFingerprint === 'string'
       && /^[0-9a-f]{128}$/.test(interviewContext.decisionFingerprint)
-      && typeof interviewContext?.evidenceReference === 'string'
-      && typeof interviewContext?.evidenceFingerprint === 'string'
-      && /^[0-9a-f]{128}$/.test(interviewContext.evidenceFingerprint)
-      && item?.history?.[item.history.length - 1]?.target_stage === 'REFERENCE_CHECK'
-      && item?.history?.[item.history.length - 1]?.evidence_reference === interviewContext.evidenceReference
-      && item?.history?.[item.history.length - 1]?.evidence_fingerprint === interviewContext.evidenceFingerprint
+      && Array.isArray(interviewContext?.panelBasis)
+      && interviewContext.panelBasis.length > 0
+      && interviewContext.panelBasis.every(entry=>Array.isArray(entry)
+        && entry.length===2 && typeof entry[0]==='string'
+        && typeof entry[1]==='string' && /^[0-9a-f]{128}$/.test(entry[1]))
       ? interviewContext : null;
     const defaults = {
       candidateCreate: { requisition_id: '', source: '', legal_given_name: '', legal_family_name: '', contact_email: '', contact_phone_country: 'ZA', contact_phone: '' },
@@ -4361,8 +4360,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         if (form.target_stage === 'SELECTED' && (
           !hiringCommand.selectionApproval
           || hiringCommand.selectionApproval.candidateRevision !== item?.revision
-          || hiringCommand.selectionApproval.evidenceReference !== item?.history?.[item.history.length - 1]?.evidence_reference
-          || hiringCommand.selectionApproval.evidenceFingerprint !== item?.history?.[item.history.length - 1]?.evidence_fingerprint
+          || !Array.isArray(hiringCommand.selectionApproval.panelBasis)
+          || hiringCommand.selectionApproval.panelBasis.length === 0
         )) throw Object.assign(new Error('INTERVIEW_SELECTION_APPROVAL_REQUIRED'), {code:'INTERVIEW_SELECTION_APPROVAL_REQUIRED'});
         payload = {
           expected_revision: item?.revision,
@@ -8306,7 +8305,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {hiringCommand.kind==='candidateTransition' && <fieldset className="screeningOutcomes md:col-span-2">
                     <legend>What should happen next?</legend>
                     {hiringCommand.item?.stage==='REFERENCE_CHECK'&&!hiringCommand.selectionApproval&&
-                      <p role="status" className="screeningProgress">Selection approval is not yet verified. An active tenant HR Director must record the independent decision in Interview review and selection. Candidate advancement will appear here only after EOS confirms the approval against this exact reference-check evidence revision.</p>}
+                      <p role="status" className="screeningProgress">Selection approval is not yet verified. An active tenant HR Director must record the independent decision in Interview review and selection. Candidate advancement appears here only after EOS confirms the approval against the current candidate revision and immutable panel evidence.</p>}
                     <div className="screeningChoices">
                       {({APPLIED:['SCREENING','DECLINED','WITHDRAWN'],
                         SCREENING:['INTERVIEW','DECLINED','WITHDRAWN'],
