@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.60.0-COMPLETED-EVIDENCE-RECONCILIATION
+ * VERSION: v1.61.0-COMPLETED-SCORECARD-VIEW-RESTORE
+ * CHANGELOG: v1.61.0-COMPLETED-SCORECARD-VIEW-RESTORE keeps the exact-revision read-only scorecard viewer mounted for an assigned reviewer after interview completion; scorecard viewing no longer depends on an available write callback, while missing-assessment submission remains separately callback-gated.
  * CHANGELOG: v1.60.0-COMPLETED-EVIDENCE-RECONCILIATION restores the missing-assessment action for an assigned reviewer on a legacy completed interview when exact-revision scorecard evidence is absent; EOS records reconciliation immutably.\n * HISTORICAL CHANGELOG: v1.58.0-PANEL-WIDE-RECOMMENDATION-WORKFLOW mounts the EOS-backed assigned-panel roster on each active interview card, correlates exact-revision verified scorecards and immutable recommendations, and permits only the signed-in reviewer to submit their own recommendation.
  * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
@@ -1304,8 +1305,7 @@ export default function HrInterviewOperationsWorkspace({
               principalId={principalId} scopeKey={scopeKey} interview={record}/>}
           {['IN_PROGRESS','COMPLETED'].includes(record.status)
             && record.booking?.panel_principal_ids?.includes(principalId)
-            && (!myVerifiedScorecard || record.status==='IN_PROGRESS')
-            && typeof onRecordScorecard==='function' && <>
+            && (Boolean(myVerifiedScorecard) || typeof onRecordScorecard==='function') && <>
             <style>{`
               button.wilsyInterviewScorecardPrimary:not(:disabled),
               button.wilsyInterviewScorecardPrimary:not(:disabled) *,
@@ -1427,8 +1427,9 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.60.0-COMPLETED-EVIDENCE-RECONCILIATION
- * CHANGELOG: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER mounts the exact immutable scorecard viewer beneath the saved receipt.
+ * VERSION: v1.61.0-COMPLETED-SCORECARD-VIEW-RESTORE
+ * CHANGELOG: v1.61.0-COMPLETED-SCORECARD-VIEW-RESTORE preserves read-only exact-revision scorecard access after completion independently of write-callback availability.
+ * HISTORICAL CHANGELOG: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER mounts the exact immutable scorecard viewer beneath the saved receipt.
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.
  * FAIL-CLOSED POSTURE: No fake candidates, invitations, attendance or selection.
