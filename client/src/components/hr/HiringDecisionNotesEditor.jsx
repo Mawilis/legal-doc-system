@@ -1,3 +1,18 @@
+/**
+ * TITLE: WILSY OS Hiring Decision Notes Editor
+ * VERSION: v1.0.0-HR-DECISION-NOTES-FORMATTING
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Provides accessible Markdown formatting and a safe live preview for hiring decision notes.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HiringDecisionNotesEditor.jsx
+ * COLLABORATION / OWNERSHIP: People Hiring frontend; Python EOS remains the source of decision authorization and persistence.
+ * CERTIFICATION / UPDATE DATE: 2026-12-24
+ * CHANGELOG: v1.0.0-HR-DECISION-NOTES-FORMATTING adds bold, italic, underline, lists, paragraphs and a safe formatted preview while retaining Markdown as the EOS reason value.
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA interaction and contrast principles.
+ * SECURITY / PRIVACY POSTURE: Renders text nodes only; never evaluates or injects user-authored HTML.
+ * TENANT BOUNDARY / POSTURE: Editor carries no tenant data authority; current authenticated tenant scope remains owned by EOS.
+ * AUTHORITY BOUNDARY: No hiring permission, candidate selection, approval or lifecycle transition is granted by this component.
+ * FINANCIAL AUTHORITY BOUNDARY: No financial execution or employment commitment.
+ */
 import React, { useRef } from 'react';
 
 const INLINE_TOKEN = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*|_[^_\n]+_|\x60[^\x60]+\x60)/g;
