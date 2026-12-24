@@ -7061,6 +7061,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item} capacity={currentCapacity}
                        onOpenScorecard={(interview)=>beginHiringCommand('candidateScorecard',item,interview)}
+                      onOpenStageTransition={(candidate)=>beginHiringCommand('candidateTransition',candidate)}
                     />
                   )}
                 </article>;
