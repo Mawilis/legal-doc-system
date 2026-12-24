@@ -1,7 +1,7 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION
+VERSION: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION
 CHANGELOG: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION permits a narrowly scoped assigned-reviewer repair for legacy completed interviews with missing exact-revision scorecard and recommendation evidence; late scorecards seal their completion-time provenance.
-CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
+CHANGELOG: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION resolves the exact tenant's active HR Director office-holder set in the selection transaction; a sole active director may make the separately recorded selection despite also being the interviewer, while multiple-director tenants retain distinct selector and reviewer/creator checks.\nCHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
     candidate and approved requisition truth and preserve scorecard separation.
@@ -43,7 +43,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
-from tools.eos.api.tenant_authorization_http import (
+from tools.eos.auth.tenant_business_role_repository import (\n    COLLECTION as TENANT_BUSINESS_ROLE_COLLECTION,\n    MULTI_COLLECTION as TENANT_BUSINESS_ROLE_MULTI_COLLECTION,\n)\nfrom tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
 from tools.eos.kernel.db import get_client, get_database
@@ -1147,6 +1147,44 @@ async def list_interview_recommendations(
     return _source_transaction(query, mutate=False)
 
 
+def _selection_authority_basis(
+    *, database: Any, tenant_id: str, selector_principal_id: str, session: Any,
+) -> str:
+    """Resolve the current exact-tenant HR Director office-holder set transactionally.
+
+    The canonical business-role snapshots are facts, not grants. The selection
+    permission dependency independently authorizes the current actor. Both the
+    legacy single-capacity and multi-capacity collections are read in the same
+    snapshot transaction and deduplicated by principal so migration overlap does
+    not create a false quorum.
+    """
+    active: set[str] = set()
+    for collection_name in (
+        TENANT_BUSINESS_ROLE_MULTI_COLLECTION, TENANT_BUSINESS_ROLE_COLLECTION,
+    ):
+        rows = database.get_collection(collection_name).find({
+            "tenant_id": tenant_id,
+            "business_role": "tenant_hr_director",
+            "status": "ACTIVE",
+        }, session=session)
+        for row in rows:
+            principal = row.get("principal_id")
+            if (row.get("tenant_id") != tenant_id
+                or row.get("business_role") != "tenant_hr_director"
+                or row.get("status") != "ACTIVE"
+                or not isinstance(principal, str) or not principal
+                or principal != principal.strip()):
+                raise HTTPException(
+                    status_code=503, detail="HR_DIRECTOR_CAPACITY_SOURCE_INVALID",
+                )
+            active.add(principal)
+    if selector_principal_id not in active:
+        raise HTTPException(
+            status_code=403, detail="HR_DIRECTOR_CAPACITY_NOT_CURRENT",
+        )
+    return "SOLE_HR_DIRECTOR" if len(active) == 1 else "INDEPENDENT_HR_DIRECTOR"
+
+
 @router.post("/candidates/{candidate_id}/interviews/{interview_id}/selection", status_code=201)
 async def decide_interview_selection(
     candidate_id: str, interview_id: str, body: InterviewSelectionBody,
@@ -1164,8 +1202,13 @@ async def decide_interview_selection(
         if source["status"] != "COMPLETED":
             raise HTTPException(status_code=409, detail="INTERVIEW_NOT_COMPLETED")
         selector = context.identity.identity_id
-        if (selector == source["created_by_principal_id"]
-            or selector in source["booking"]["panel_principal_ids"]):
+        authority_basis = _selection_authority_basis(
+            database=get_database(), tenant_id=context.tenant_id,
+            selector_principal_id=selector, session=tx,
+        )
+        if (authority_basis != "SOLE_HR_DIRECTOR"
+            and (selector == source["created_by_principal_id"]
+                 or selector in source["booking"]["panel_principal_ids"])):
             raise HTTPException(status_code=403, detail="INTERVIEW_SELECTION_MAKER_CHECKER")
         candidate = hiring.get_candidate(
             tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
@@ -1186,6 +1229,7 @@ async def decide_interview_selection(
             selector_principal_id=selector,
             panel_principal_ids=source["booking"]["panel_principal_ids"],
             decision=body.decision, reason_code=body.reason_code,
+            authority_basis=authority_basis,
             idempotency_key=idempotency_key, session=tx,
         )
 
@@ -1615,7 +1659,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION
+# VERSION: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
