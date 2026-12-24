@@ -127,6 +127,19 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     expect(onOpenStageTransition).toHaveBeenCalledWith(candidate);
   });
 
+  it('does not grant stage-transition actions to tenant-owner capacity',async()=>{
+    const complete={...interview,status:'COMPLETED'};
+    const onOpenStageTransition=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    mount({capacity:'tenant_owner',onOpenStageTransition});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText(/Panel recommendations: 1 of 1 recorded/);
+    expect(screen.queryByRole('button',{name:'Advance to reference checks'})).not.toBeInTheDocument();
+    expect(onOpenStageTransition).not.toHaveBeenCalled();
+  });
+
   it('exposes the HR Manager action to advance an independently approved candidate to Selected',async()=>{
     const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
     const complete={...interview,status:'COMPLETED'};
