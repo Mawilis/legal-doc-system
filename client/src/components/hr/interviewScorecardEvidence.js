@@ -2,15 +2,16 @@
  * TITLE: WILSY HR19 immutable interview evidence revision correlation
  * VERSION: v1.0.0-COMPLETED-REVISION-EVIDENCE
  * AUTHORITY: WILSY OS Core Governance
- * AUTHORITY BOUNDARY: Read-only correlation of sealed scorecards and recommendations.
+ * EPITOME: Correlate already sealed scorecards and recommendations to the exact immutable interview revisions accepted by EOS completion.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/interviewScorecardEvidence.js
+ * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace, HrInterviewPanelRecommendations and HrInterviewSavedScorecard.
+ * CERTIFICATION / UPDATE DATE: 2026-12-24
+ * CHANGELOG: v1.0.0-COMPLETED-REVISION-EVIDENCE correlates a completed interview's immediately preceding IN_PROGRESS evidence revision and explicit current completed revision without modifying evidence.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Exact-tenant, candidate, interview, reviewer, scorecard ID and fingerprint correlation only.
  * TENANT BOUNDARY: Exact tenant, candidate, interview and assigned reviewer.
- * FAIL-CLOSED: Never infer evidence from another interview or an older unrelated revision.
- *
- * A COMPLETED transition increments the interview session revision. The completion
- * gate verifies panel scorecards and recommendations against the immediately
- * preceding IN_PROGRESS revision before appending the terminal completion revision.
- * A later, explicitly permitted reconciliation is recorded against the current
- * COMPLETED revision. Both revisions may therefore be legitimate evidence anchors.
+ * AUTHORITY BOUNDARY: Read-only client correlation; EOS owns authentication, authorization, evidence and hiring decisions.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
  */
 const SCORECARD_ID=/^IRS-[A-F0-9]{32}$/;
 const HASH=/^[a-f0-9]{128}$/;

@@ -1,8 +1,17 @@
 /**
  * TITLE: WILSY HR19 completed interview evidence revision correlation tests
  * VERSION: v1.0.0-COMPLETED-REVISION-EVIDENCE
- * AUTHORITY BOUNDARY: Pure read-only correlation tests; no EOS writes.
- * TENANT POSTURE: Synthetic exact tenant/candidate/interview/reviewer only.
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Prove immutable pre-completion scorecards remain visible after the terminal interview revision increments.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/interviewScorecardEvidence.test.js
+ * COLLABORATION / OWNERSHIP: interviewScorecardEvidence.js and completed interview scorecard/panel workspaces.
+ * CERTIFICATION / UPDATE DATE: 2026-12-24
+ * CHANGELOG: v1.0.0-COMPLETED-REVISION-EVIDENCE covers pre-completion revision preservation, exact recommendation-to-scorecard correlation and cross-scope denial.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
+ * SECURITY / PRIVACY POSTURE: Synthetic exact tenant/candidate/interview/reviewer fixtures only; no production evidence or PII.
+ * TENANT BOUNDARY: Synthetic exact tenant, candidate, interview and reviewer.
+ * AUTHORITY BOUNDARY: Pure read-only correlation tests; no EOS writes or lifecycle changes.
+ * FINANCIAL AUTHORITY BOUNDARY: No financial execution.
  */
 import {describe,it,expect} from 'vitest';
 import {interviewEvidenceRevisions,isInterviewEvidenceRevision,findInterviewScorecard,findInterviewRecommendation} from '../../components/hr/interviewScorecardEvidence.js';
