@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION
+ * VERSION: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
  * CHANGELOG: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION makes the actual sequence explicit: HR Manager advances a completed interview to reference checks, the authorised HR Director records selection, and HR Manager advances a verified approval to Selected before offer creation. A sole HR Director may decide under the source-verified single-office-holder rule.
  * CHANGELOG: v1.6.0-HR21-SCORECARD-FIRST-REVIEW launches the existing approved-plan scorecard directly from reviewer next action and enforces readable navy controls against inherited gold styling.
  * AUTHORITY: Wilsy OS Core Governance
@@ -518,7 +518,7 @@ export default function HrInterviewDecisionWorkspace({
               : 'The authorised HR Director must record the independent selection decision.'}
           </p>}
         {selection?.decision==='APPROVE'&&
-          <p style={{fontSize:12,color:ink}}>Approval is verified. The existing candidate-stage command must separately confirm reference checks before preparing an offer.</p>}
+          <p style={{fontSize:12,color:ink}}>Selection is approved and verified. HR Manager must advance the candidate to Selected using the candidate-stage action before creating the offer.</p>}
       </>}
       <button type="button" style={action} disabled={busy}
         onClick={()=>{commandKey.current=null;void load(selectedId);}}>Refresh source evidence</button>
