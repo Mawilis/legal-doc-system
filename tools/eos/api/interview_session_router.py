@@ -1192,15 +1192,20 @@ def _selection_authority_basis(
         }, session=session)
         for row in rows:
             principal = row.get("principal_id")
+            effective_at = row.get("effective_at")
             if (row.get("tenant_id") != tenant_id
                 or row.get("business_role") != "tenant_hr_director"
                 or row.get("status") != "ACTIVE"
                 or not isinstance(principal, str) or not principal
-                or principal != principal.strip()):
+                or principal != principal.strip()
+                or not isinstance(effective_at, datetime)
+                or effective_at.tzinfo is None or effective_at.utcoffset() is None
+                or row.get("revoked_at") is not None):
                 raise HTTPException(
                     status_code=503, detail="HR_DIRECTOR_CAPACITY_SOURCE_INVALID",
                 )
-            active.add(principal)
+            if effective_at <= datetime.now(timezone.utc):
+                active.add(principal)
     if selector_principal_id not in active:
         raise HTTPException(
             status_code=403, detail="HR_DIRECTOR_CAPACITY_NOT_CURRENT",
