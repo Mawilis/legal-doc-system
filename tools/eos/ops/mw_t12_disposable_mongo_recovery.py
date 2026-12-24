@@ -1,13 +1,13 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES
+VERSION: v1.4.4-NETWORK-NONE-BIND-ALL
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES uses an explicit container-local direct connection and phase-specific synthetic shell failures without changing isolation or restore requirements.
-HISTORICAL CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-disabled MongoDB replica member's localhost identity with the daemon's loopback binding, retaining non-exposure and fail-closed primary-elections.
+CHANGELOG: v1.4.5-STARTUP-ROOT-CAUSE classifies disposable Mongo startup failures from bounded Docker state and known fatal log signatures without exposing raw logs.\\nHISTORICAL CHANGELOG: v1.4.4-NETWORK-NONE-BIND-ALL uses MongoDB bind_ip_all only inside a Docker network-none container with no published ports; loopback replica identity and direct connection remain enforced.\nHISTORICAL CHANGELOG: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES uses an explicit container-local direct connection and phase-specific synthetic shell failures without changing isolation or restore requirements.
+HISTORICAL CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-none container's bind_ip_all listener while retaining localhost replica identity, no published ports and fail-closed primary elections.
 HISTORICAL CHANGELOG: v1.4.0-BOUNDED-INIT-READINESS tolerates only temporary Docker shell failure during replica initialization within 12 bounded attempts; explicit Mongo rejection and cleanup still fail closed.
 HISTORICAL CHANGELOG: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT uses MongoDB 7 compatible hostname member identity and refuses failed replSetInitiate responses without enabling networking or weakening rollback verification.
 HISTORICAL CHANGELOG: v1.2.0-PHASE-BOUNDED-DOCKER-DENIAL distinguishes synthetic
@@ -39,7 +39,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES"
+VERSION = "v1.4.5-STARTUP-ROOT-CAUSE"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
@@ -129,14 +129,39 @@ def _startup_failure(container: str) -> RecoveryGateError:
     the original startup error. This never reports endpoints or user data.
     """
     try:
-        status = docker("inspect", container, "--format", "{{.State.Status}}")
-        oom = docker("inspect", container, "--format", "{{.State.OOMKilled}}")
-    except RecoveryGateError:
+        state = docker("inspect", container, "--format", "{{json .State}}")
+        details = json.loads(state)
+        status = details.get("Status")
+        if details.get("OOMKilled") is True:
+            return RecoveryGateError("MONGO_CONTAINER_OOM")
+        if status in {"exited", "dead", "removing"}:
+            # Inspect only a bounded set of known fatal signatures. Raw logs,
+            # paths, host details and database content are never emitted.
+            try:
+                logs = subprocess.run(
+                    ["docker", "logs", container], check=False,
+                    capture_output=True, text=True, timeout=5,
+                )
+                diagnostic = (logs.stdout + "\\n" + logs.stderr).lower()
+            except (OSError, subprocess.TimeoutExpired):
+                diagnostic = ""
+            signatures = (
+                ("permission denied", "MONGO_START_STORAGE_PERMISSION"),
+                ("operation not permitted", "MONGO_START_RUNTIME_PERMISSION"),
+                ("no space left on device", "MONGO_START_STORAGE_EXHAUSTED"),
+                ("address already in use", "MONGO_START_PORT_CONFLICT"),
+                ("illegal instruction", "MONGO_START_CPU_UNSUPPORTED"),
+                ("error parsing command line", "MONGO_START_ARGUMENT_INVALID"),
+                ("wiredtiger error", "MONGO_START_STORAGE_ENGINE"),
+            )
+            for marker, code in signatures:
+                if marker in diagnostic:
+                    return RecoveryGateError(code)
+            if int(details.get("ExitCode", 0)) == 137:
+                return RecoveryGateError("MONGO_CONTAINER_OOM")
+            return RecoveryGateError("MONGO_CONTAINER_EXITED")
+    except (RecoveryGateError, ValueError, TypeError):
         return RecoveryGateError("MONGO_START_UNAVAILABLE")
-    if oom == "true":
-        return RecoveryGateError("MONGO_CONTAINER_OOM")
-    if status in {"exited", "dead", "removing"}:
-        return RecoveryGateError("MONGO_CONTAINER_EXITED")
     return RecoveryGateError("MONGO_START_UNAVAILABLE")
 
 
@@ -218,7 +243,7 @@ def exercise() -> dict[str, Any]:
             "--tmpfs", "/tmp:rw,size=128m,mode=1777",
             "--memory", "768m", "--cpus", "1",
             IMAGE, "mongod", "--replSet", "mwT12",
-            "--bind_ip", "localhost", "--ipv6",
+            "--bind_ip_all",
             timeout=45,
         )
         started = True
@@ -312,7 +337,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES
+# VERSION: v1.4.4-NETWORK-NONE-BIND-ALL
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.

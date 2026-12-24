@@ -1,26 +1,28 @@
 """TITLE: WILSY EOS candidate activation private SES dispatch worker.
-VERSION: v1.0.0-CANDIDATE-ACTIVATION-SES-WORKER
+VERSION: v1.0.3-CANDIDATE-ACTIVATION-SES-WORKER
 AUTHORITY: Dedicated assumed-role transport worker; no candidate activation or delivery truth.
-EPITOME: Lease KMS-encrypted activation intent, resolve protected contact/consent sources, submit SES, then persist provider acceptance.
+EPITOME: Lease the encrypted recipient/challenge envelope, revalidate current notice and sender authority plus live SES gates, then persist provider acceptance.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/candidate_activation_ses_worker.py
 COLLABORATION / OWNERSHIP: WILSY EOS candidate activation, AWS SES/SQS, KMS and IAM owners.
 CERTIFICATION / UPDATE DATE: 2026-12-10.
-CHANGELOG: Adds private SQS worker with exact role verification and commit-before-ack semantics.
+CHANGELOG: v1.0.3-CANDIDATE-ACTIVATION-SES-WORKER resolves recipient contact evidence from the encrypted envelope and current authorization record without an applicant-profile resolver; v1.0.2-CANDIDATE-ACTIVATION-SES-WORKER adds the mandatory financial authority boundary metadata; v1.0.1-CANDIDATE-ACTIVATION-SES-WORKER makes the protected-source resolver optional at the Python signature boundary so missing configuration returns the stable SOURCE_RESOLVER_REQUIRED error; v1.0.0 adds private SQS worker with exact role verification and commit-before-ack semantics.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS SES/SQS/KMS.
 SECURITY / PRIVACY POSTURE: No raw queue body, token or recipient PII in logs/results.
 TENANT BOUNDARY: Canonical WILSY employer tenant only; exact outbox source correlation.
-AUTHORITY BOUNDARY: Resolver must independently verify candidate contact, contact consent, sender policy and activation URL; worker has transport only.
+AUTHORITY BOUNDARY: Worker revalidates purpose-specific notice authorization, recipient/contact evidence, sender policy and live SES identity; it never decrypts applicant profiles.
 TRANSACTION BOUNDARY: Claim/KMS decrypt and provider acceptance are separate majority transactions around SES side effect.
+FINANCIAL AUTHORITY BOUNDARY: None; Kennel EOS remains exclusive.
 FINANCIAL EXECUTION AUTHORITY: None.
 """
 from __future__ import annotations
 from datetime import datetime,timezone
 import json,re
-from typing import Any,Callable,Mapping
+from typing import Any,Mapping
 
 from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
+from urllib.parse import urlencode
 
 from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
 from tools.eos.saas.hr.candidate_activation_delivery_outbox import (
@@ -28,6 +30,10 @@ from tools.eos.saas.hr.candidate_activation_delivery_outbox import (
 from tools.eos.saas.hr.candidate_activation_ses_dispatch_adapter import (
     VerifiedCandidateActivationNoticeSource,submit_candidate_activation_notice_to_ses,
     CandidateActivationSesDispatchError)
+from tools.eos.saas.hr.candidate_activation_notice_authority import (
+    AUTHORIZATION_COLLECTION, SENDER_POLICY_COLLECTION,
+    CandidateActivationNoticeAuthorityRegistry, CandidateActivationNoticeAuthorityError,
+)
 
 class CandidateActivationSesWorkerError(RuntimeError):
     def __init__(self,code:str):
@@ -35,20 +41,18 @@ class CandidateActivationSesWorkerError(RuntimeError):
         super().__init__(code)
 
 class CandidateActivationSesDispatchWorker:
-    """Private SQS consumer. The resolver is the only PII/consent boundary.
+    """Private SQS consumer. It never reads or decrypts the applicant profile.
 
-    Resolver signature: resolve_notice_source(claim=claim, session=tx)
-    It MUST re-read the protected candidate profile, current contact consent,
-    verified sender policy, and exact activation hostname under the caller's
-    transaction. Missing source means no SES request.
+    The encrypted notice envelope contains the recipient and profile binding.
+    Immediately before SES, this worker re-reads the purpose-specific
+    authorization and sender policy, including recipient digest and
+    contact-source evidence, in a majority snapshot transaction.
     """
     def __init__(self,*,mongo_client:Any,database:Any,sqs_client:Any,sts_client:Any,
         ses_client:Any,queue_url:str,expected_role_arn:str,expected_region:str,
-        worker_id:str,resolve_notice_source:Callable[...,VerifiedCandidateActivationNoticeSource]):
+        worker_id:str):
         if any(x is None for x in (mongo_client,database,sqs_client,sts_client,ses_client)):
             raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_DEPENDENCY_UNAVAILABLE")
-        if not callable(resolve_notice_source):
-            raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_SOURCE_RESOLVER_REQUIRED")
         if not isinstance(queue_url,str) or not queue_url.startswith("https://sqs."):
             raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_QUEUE_INVALID")
         if not isinstance(expected_role_arn,str) or re.fullmatch(
@@ -66,7 +70,6 @@ class CandidateActivationSesDispatchWorker:
             raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_ID_INVALID")
         self.client,self.database,self.sqs,self.sts,self.ses= mongo_client,database,sqs_client,sts_client,ses_client
         self.queue_url,self.role_arn,self.region,self.worker_id=queue_url,expected_role_arn,region,worker_id
-        self.resolve_source=resolve_notice_source
 
     def _verify_role(self)->None:
         try: observed=self.sts.get_caller_identity()
@@ -77,6 +80,27 @@ class CandidateActivationSesDispatchWorker:
             or not isinstance(observed.get("Arn"),str)
             or not observed["Arn"].startswith(f"arn:aws:sts::{account}:assumed-role/{role_name}/")):
             raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_ROLE_DENIED")
+
+    def _verify_live_ses_authority(self)->None:
+        """Recheck AWS account sending gates and the exact OS identity immediately before SES."""
+        try:
+            account=self.ses.get_account()
+            identity=self.ses.get_email_identity(EmailIdentity="wilsyos.co.za")
+        except Exception as error:
+            raise CandidateActivationSesWorkerError(
+                "CANDIDATE_ACTIVATION_WORKER_SES_AUTHORITY_UNAVAILABLE") from error
+        dkim=identity.get("DkimAttributes",{}) if isinstance(identity,Mapping) else {}
+        if (not isinstance(account,Mapping)
+            or account.get("ProductionAccessEnabled") is not True
+            or account.get("SendingEnabled") is not True):
+            raise CandidateActivationSesWorkerError(
+                "CANDIDATE_ACTIVATION_WORKER_SES_PRODUCTION_SENDING_NOT_ENABLED")
+        if (not isinstance(identity,Mapping)
+            or identity.get("VerificationStatus")!="SUCCESS"
+            or identity.get("VerifiedForSendingStatus") is not True
+            or not isinstance(dkim,Mapping) or dkim.get("Status")!="SUCCESS"):
+            raise CandidateActivationSesWorkerError(
+                "CANDIDATE_ACTIVATION_WORKER_SES_IDENTITY_NOT_VERIFIED")
 
     def process_one(self,*,now:datetime)->dict[str,Any]:
         self._verify_role()
@@ -118,13 +142,44 @@ class CandidateActivationSesDispatchWorker:
         # a queue body can never supply an email address or sender identity.
         try:
             with self.client.start_session() as session:
-                source=session.with_transaction(lambda tx:self.resolve_source(claim=claim,session=tx),
+                def resolve_current_authority(tx):
+                    authority=CandidateActivationNoticeAuthorityRegistry(
+                        self.database[AUTHORIZATION_COLLECTION],
+                        self.database[SENDER_POLICY_COLLECTION]).resolve(
+                            tenant_id=claim["tenant_id"],candidate_id=claim["candidate_id"],
+                            principal_id=claim["principal_id"],profile_reference=claim["profile_reference"],
+                            recipient_email=claim["recipient_email"],
+                            authorization_id=claim["authorization_id"],
+                            authorization_version=claim["authorization_version"],
+                            sender_policy_id=claim["sender_policy_id"],
+                            sender_policy_version=claim["sender_policy_version"],
+                            now=now,session=tx)
+                    if (claim.get("recipient_email_sha3_512")!=authority.recipient_email_sha3_512
+                        or claim.get("contact_source_reference")!=authority.contact_source_reference):
+                        raise CandidateActivationNoticeAuthorityError(
+                            "CANDIDATE_ACTIVATION_NOTICE_CURRENT_CONTACT_SOURCE_MISMATCH")
+                    expires_at=datetime.fromisoformat(claim["expires_at"])
+                    activation_url=("https://"+authority.activation_hostname+
+                        "/candidate-activation/complete?"+urlencode({"token":claim["challenge_token"]}))
+                    return VerifiedCandidateActivationNoticeSource(
+                        tenant_id=claim["tenant_id"],candidate_id=claim["candidate_id"],
+                        principal_id=claim["principal_id"],outbox_id=claim["outbox_id"],
+                        recipient_email=claim["recipient_email"],contact_source_verified=True,
+                        notice_authorization_reference=authority.authorization_id,
+                        sender_email=authority.sender_email,
+                        sender_policy_reference=authority.sender_policy_id,
+                        configuration_set=authority.configuration_set,
+                        activation_url=activation_url,activation_hostname=authority.activation_hostname,
+                        activation_token=claim["challenge_token"],expires_at=expires_at)
+                source=session.with_transaction(resolve_current_authority,
                     read_concern=ReadConcern("snapshot"),write_concern=WriteConcern(w="majority",j=True),
                     read_preference=ReadPreference.PRIMARY)
         except Exception as error:
-            raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_PROTECTED_SOURCE_DENIED") from error
-        if not isinstance(source,VerifiedCandidateActivationNoticeSource):
-            raise CandidateActivationSesWorkerError("CANDIDATE_ACTIVATION_WORKER_PROTECTED_SOURCE_INVALID")
+            # Current authorization or sender-policy failure occurs before the
+            # SES adapter is called; never downgrade it to an unverified send.
+            raise CandidateActivationSesWorkerError(
+                getattr(error,"code","CANDIDATE_ACTIVATION_WORKER_PROTECTED_SOURCE_DENIED")) from error
+        self._verify_live_ses_authority()
         try:
             accepted=submit_candidate_activation_notice_to_ses(
                 claim=claim,source=source,ses_client=self.ses,
@@ -152,9 +207,10 @@ class CandidateActivationSesDispatchWorker:
 
 __all__=["CandidateActivationSesWorkerError","CandidateActivationSesDispatchWorker"]
 # ARTIFACT: tools/eos/saas/hr/candidate_activation_ses_worker.py
-# VERSION: v1.0.0-CANDIDATE-ACTIVATION-SES-WORKER
+# VERSION: v1.0.3-CANDIDATE-ACTIVATION-SES-WORKER
 # AUTHORITY BOUNDARY: Dedicated worker transport only; no candidate, employee or delivery authority.
 # TENANT POSTURE: Exact canonical WILSY tenant and immutable outbox.
 # FAIL-CLOSED POSTURE: Missing IAM, contact consent, sender policy, KMS or source evidence denies.
+# FINANCIAL AUTHORITY BOUNDARY: None; Kennel EOS remains exclusive.
 # FINANCIAL EXECUTION AUTHORITY: None.
 # END OF WILSY OS SOVEREIGN ARTIFACT

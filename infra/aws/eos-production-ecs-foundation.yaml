@@ -1,11 +1,13 @@
 # TITLE: WILSY EOS Production ECS Fargate Foundation
-# VERSION: v1.0.3-ECS-PRODUCTION-IDENTITY-VERIFIER
+# VERSION: v1.0.5-ECS-CANDIDATE-ACTIVATION-PUBLISHER-TASK
 # AUTHORITY: Wilsy OS Core Governance; production infrastructure definition only.
 # EPITOME: Define the isolated ECS runtime identity, purpose-scoped MFA KMS key, cluster, logs and immutable Python EOS task definition without launching a service or task.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/infra/aws/eos-production-ecs-foundation.yaml
 # COLLABORATION / OWNERSHIP: Wilsy OS Core Engineering; Python EOS owns application, identity, tenant and business truth.
 # CERTIFICATION OR UPDATE DATE: 2026-11-09
 # CHANGELOG:
+#   v1.0.5-ECS-CANDIDATE-ACTIVATION-PUBLISHER-TASK conditionally registers a separate one-shot publisher task definition only when the dedicated key, publisher role and dispatch queue are supplied; it overrides the API image command with the source-owned publisher process.
+#   v1.0.4-ECS-CANDIDATE-ACTIVATION-KMS-ENV conditionally injects the dedicated candidate-activation KMS key ARN and region into the EOS API task only after the key exists. An empty parameter keeps activation outbox encryption unconfigured.
 #   v1.0.3-ECS-PRODUCTION-IDENTITY-VERIFIER injects the exact expected task-role
 #   ARN into the container environment for the independent in-task identity probe.
 #   It does not create a service, launch a task or change runtime permissions.
@@ -67,11 +69,33 @@ Parameters:
     Type: String
     Description: Existing separately governed IAM role permitted to administer the production MFA KMS key.
     AllowedPattern: '^arn:[a-z0-9-]+:iam::[0-9]{12}:role/.+$'
+  CandidateActivationKmsKeyArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:aws[a-z-]*:kms:af-south-1:121014832643:key/[A-Za-z0-9-]+$'
+    Description: Optional dedicated candidate activation KMS key ARN. Leave empty until the candidate activation security stack creates the key.
+  CandidateActivationPublisherRoleArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:aws:iam::121014832643:role/wilsy-candidate-activation-publisher-production$'
+    Description: Optional exact publisher task role output by the candidate activation security stack.
+  CandidateActivationDispatchQueueUrl:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^https://sqs[.]af-south-1[.]amazonaws[.]com/121014832643/wilsy-candidate-activation-production-dispatch$'
+    Description: Optional exact outbound dispatch queue URL output by the candidate activation security stack.
   EosDesiredTaskCpu:
     Type: String
     Default: '1024'
     AllowedValues: ['512', '1024']
     Description: Fargate task CPU units; task memory is fixed at 2048 MiB for the initial definition.
+
+Conditions:
+  CandidateActivationKmsConfigured: !Not [!Equals [!Ref CandidateActivationKmsKeyArn, '']]
+  CandidateActivationPublisherConfigured: !And
+    - !Not [!Equals [!Ref CandidateActivationKmsKeyArn, '']]
+    - !Not [!Equals [!Ref CandidateActivationPublisherRoleArn, '']]
+    - !Not [!Equals [!Ref CandidateActivationDispatchQueueUrl, '']]
 
 Resources:
   EosProductionCluster:
@@ -258,6 +282,16 @@ Resources:
               Value: !GetAtt EosProductionMfaKey.Arn
             - Name: WILSY_GLOBAL_MFA_KMS_REGION
               Value: !Ref AWS::Region
+            - !If
+              - CandidateActivationKmsConfigured
+              - Name: WILSY_HR_ACTIVATION_KMS_KEY_ID
+                Value: !Ref CandidateActivationKmsKeyArn
+              - !Ref AWS::NoValue
+            - !If
+              - CandidateActivationKmsConfigured
+              - Name: WILSY_HR_ACTIVATION_KMS_REGION
+                Value: !Ref AWS::Region
+              - !Ref AWS::NoValue
             - Name: PORT
               Value: '9095'
             - Name: HOST
@@ -288,6 +322,61 @@ Resources:
         - Key: Environment
           Value: production
 
+  CandidateActivationPublisherTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Condition: CandidateActivationPublisherConfigured
+    Properties:
+      Family: wilsy-candidate-activation-publisher-production
+      Cpu: '256'
+      Memory: '512'
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      RuntimePlatform:
+        OperatingSystemFamily: LINUX
+        CpuArchitecture: X86_64
+      ExecutionRoleArn: !GetAtt EosProductionExecutionRole.Arn
+      TaskRoleArn: !Ref CandidateActivationPublisherRoleArn
+      ContainerDefinitions:
+        - Name: candidate-activation-publisher
+          Image: !Ref EosImageUri
+          Essential: true
+          ReadonlyRootFilesystem: true
+          User: '10001'
+          Command:
+            - python
+            - -m
+            - tools.eos.saas.hr.candidate_activation_publisher_runtime
+          Environment:
+            - Name: WILSY_ENV
+              Value: production
+            - Name: ENV
+              Value: production
+            - Name: AWS_REGION
+              Value: !Ref AWS::Region
+            - Name: WILSY_CANDIDATE_ACTIVATION_PUBLISHER_EXPECTED_ROLE_ARN
+              Value: !Ref CandidateActivationPublisherRoleArn
+            - Name: WILSY_CANDIDATE_ACTIVATION_DISPATCH_QUEUE_URL
+              Value: !Ref CandidateActivationDispatchQueueUrl
+          Secrets:
+            - Name: MONGODB_URI
+              ValueFrom: !Ref MongoDbUriSecretArn
+          RepositoryCredentials:
+            CredentialsParameter: !Ref GhcrCredentialsSecretArn
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref EosProductionLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: candidate-activation-publisher
+      Tags:
+        - Key: Application
+          Value: WILSY-EOS
+        - Key: Environment
+          Value: production
+        - Key: Purpose
+          Value: CANDIDATE_ACTIVATION_PUBLISHER
+
 Outputs:
   EosProductionClusterArn:
     Description: ECS cluster ARN; no service or task is started by this stack.
@@ -307,9 +396,13 @@ Outputs:
     Value: !Ref EosProductionMfaKeyAlias
   EosProductionLogGroupName:
     Value: !Ref EosProductionLogGroup
+  CandidateActivationPublisherTaskDefinitionArn:
+    Condition: CandidateActivationPublisherConfigured
+    Description: Inactive one-shot publisher task definition; no task is launched by this stack.
+    Value: !Ref CandidateActivationPublisherTaskDefinition
 
 # ARTIFACT: infra/aws/eos-production-ecs-foundation.yaml
-# VERSION: v1.0.3-ECS-PRODUCTION-IDENTITY-VERIFIER
+# VERSION: v1.0.5-ECS-CANDIDATE-ACTIVATION-PUBLISHER-TASK
 # AUTHORITY BOUNDARY: Inactive ECS production foundation definition only; no task or service activation.
 # TENANT POSTURE: No tenant, identity, session or database records are created or mutated.
 # FAIL-CLOSED POSTURE: Account/region, immutable image and exact task-role identity constraints remain mandatory; provisioning requires separate approval.

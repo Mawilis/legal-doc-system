@@ -291,7 +291,8 @@ def test_candidate_activation_challenge_persists_only_digest_after_mfa():
             actor_principal_id="checker-A", enrollment_registry=Enrollment(state="ACTIVE"),
             principal_collection=object(), credential_collection=object(),
             membership_collection=object(), challenge_collection=store,
-            activation_outbox=outbox, session=Session(), now=NOW,
+            activation_outbox=outbox, notice_authority=SimpleNamespace(),
+            recipient_email="candidate@example.com", session=Session(), now=NOW,
         )
     assert receipt.delivery_outbox_id == "HRA-OUTBOX-1"
     assert outbox.token not in str(store.document)
