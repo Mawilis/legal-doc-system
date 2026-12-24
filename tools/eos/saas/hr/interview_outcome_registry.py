@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated interview HTTP router, scorecard registry,
     canonical candidate stage transition and offer admission.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
+CHANGELOG: v1.4.0-REFERENCE-EVIDENCE-BOUND-SELECTION binds every HR Director selection receipt to the exact current reference-check evidence reference and SHA3-512 fingerprint; legacy decisions remain readable but cannot authorize a later candidate-stage transition without that binding.
 CHANGELOG: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION records the verified tenant office-holder basis for each selection, permits a sole active HR Director to decide despite reviewer/creator overlap, preserves strict distinct-person checking when multiple directors hold office, and keeps historical v1 decisions readable.
 CHANGELOG: v1.2.0-HR19-DECISION-INTEGRITY-READBACK recalculates selection and reviewer semantic fingerprints, verifies immutable source events, and rejects tampered or incomplete readback.
 HISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-NONREUSE makes each immutable scorecard belong to one exact-tenant interview recommendation, preventing recycling a prior interview assessment.
