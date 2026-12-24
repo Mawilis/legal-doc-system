@@ -7,7 +7,10 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated interview HTTP router, scorecard registry,
     canonical candidate stage transition and offer admission.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION records the verified tenant office-holder basis for each selection, permits a sole active HR Director to decide despite reviewer/creator overlap, preserves strict distinct-person checking when multiple directors hold office, and keeps historical v1 decisions readable.\nCHANGELOG: v1.2.0-HR19-DECISION-INTEGRITY-READBACK recalculates selection and reviewer semantic fingerprints, verifies immutable source events, and rejects tampered or incomplete readback.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-NONREUSE makes each immutable scorecard belong to one exact-tenant interview recommendation, preventing recycling a prior interview assessment.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SEPARATED-OUTCOMES defines tenant/revision-bound
+CHANGELOG: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION records the verified tenant office-holder basis for each selection, permits a sole active HR Director to decide despite reviewer/creator overlap, preserves strict distinct-person checking when multiple directors hold office, and keeps historical v1 decisions readable.
+CHANGELOG: v1.2.0-HR19-DECISION-INTEGRITY-READBACK recalculates selection and reviewer semantic fingerprints, verifies immutable source events, and rejects tampered or incomplete readback.
+HISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-NONREUSE makes each immutable scorecard belong to one exact-tenant interview recommendation, preventing recycling a prior interview assessment.
+HISTORICAL CHANGELOG: v1.0.0-HR19-SEPARATED-OUTCOMES defines tenant/revision-bound
     reviewer and selector evidence, immutable decisions, source fingerprint,
     reviewer disagreement and cross-principal maker-checker enforcement.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -32,11 +35,13 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"\nLEGACY_VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
+VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"
+LEGACY_VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
 REVIEW_COLLECTION = "wilsy_hr_interview_recommendations"
 SELECTION_COLLECTION = "wilsy_hr_interview_selection_decisions"
 EVENT_COLLECTION = "wilsy_hr_interview_outcome_events"
-SCHEMA = "wilsy.hr.interview_outcome.v2"\nLEGACY_SCHEMA = "wilsy.hr.interview_outcome.v1"
+SCHEMA = "wilsy.hr.interview_outcome.v2"
+LEGACY_SCHEMA = "wilsy.hr.interview_outcome.v1"
 _RECOMMENDATIONS = frozenset(("ADVANCE", "HOLD", "DECLINE"))
 _SELECTIONS = frozenset(("APPROVE", "REJECT"))
 _HASH = "0123456789abcdef"
