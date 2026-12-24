@@ -1231,6 +1231,32 @@ export const decideHiringInterviewSelection = (
 );
 
 /**
+ * @description Read the current eligible HR Director office-holder projection for one selection case.
+ * @param {string} candidateId - Exact candidate source.
+ * @param {string} interviewId - Exact completed interview source.
+ * @param {string} tenantId - Current authenticated tenant.
+ * @returns {Promise<Object>} Current named approver capacities; this is not an IAM grant.
+ */
+export const getHiringInterviewSelectionAuthority = async (candidateId, interviewId, tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get(
+    `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/selection-authority`,
+    {headers: {'X-Tenant-ID': tenant}},
+  );
+  const row = response?.data;
+  if (!row || row.tenant_id !== tenant || row.candidate_id !== candidateId
+      || row.interview_id !== interviewId || !Number.isSafeInteger(row.candidate_revision)
+      || !['SOLE_HR_DIRECTOR','INDEPENDENT_HR_DIRECTOR'].includes(row.authority_basis)
+      || !Array.isArray(row.items)
+      || row.items.some(item => !item || typeof item.principal_id !== 'string'
+        || !item.principal_id || item.capacity !== 'tenant_hr_director'
+        || typeof item.display_name !== 'string' || !item.display_name)) {
+    throw createHrTransportError('HR_INTERVIEW_SELECTION_AUTHORITY_READBACK_INVALID', 502);
+  }
+  return row;
+};
+
+/**
  * @description Read the exact immutable selection from EOS, not the candidate stage.
  * @param {string} candidateId - Exact source candidate.
  * @param {string} interviewId - Exact source interview.
@@ -2087,6 +2113,7 @@ export default {
   getHiringInterviewRecommendations,
   decideHiringInterviewSelection,
   getHiringInterviewSelection,
+  getHiringInterviewSelectionAuthority,
   acknowledgeHiringInterviewPanelAttendance,
   getHiringInterviewPanelAttendance,
   queueHiringInterviewInvitation,
