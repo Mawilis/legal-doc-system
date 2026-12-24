@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.8.0-NAMED-SELECTION-APPROVER
- * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual active HR Director office-holder is shown, only eligible checker capacity can record the decision, and stale panel evidence cannot advance candidates.
+ * VERSION: v1.9.0-MAKER-CHECKER-APPROVER-ELIGIBILITY
+ * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, panel-member checkers are withheld in multi-director tenants, and stale panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE verifies the completed-interview to Reference checks action and the independently approved Reference checks to Selected action without granting EOS authority.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE verifies that HR Manager is directed to advance an approved candidate to Selected before offer creation.
@@ -218,6 +218,21 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     await screen.findByText(/EOS source read verified · This does not confirm attendance/);
     expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
     expect(screen.getByText(/Required approver: Director A/)).toBeInTheDocument();
+  });
+
+  it('withholds checker action from a panel HR Director when another eligible director must decide',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,status:'COMPLETED'}],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelectionAuthority.mockResolvedValue({
+      authority_basis:'INDEPENDENT_HR_DIRECTOR',
+      items:[{principal_id:'director-B',display_name:'Director B',capacity:'tenant_hr_director'}],
+    });
+    mount({candidate:current,principalId:'director-A',capacity:'tenant_hr_director'});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText(/Required approver: Director B/);
+    expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
   });
 
   it('retains denied state without exposing an actionable decision',async()=>{
