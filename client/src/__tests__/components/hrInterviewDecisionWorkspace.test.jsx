@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
+ * VERSION: v1.5.0-EXPLICIT-GOVERNED-STAGE-ACTIONS
+ * CHANGELOG: v1.5.0-EXPLICIT-GOVERNED-STAGE-ACTIONS verifies the completed-interview to Reference checks action and the independently approved Reference checks to Selected action without granting EOS authority.
  * CHANGELOG: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF verifies that HR Manager is directed to advance an approved candidate to Selected before offer creation.
  * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
  * AUTHORITY: Wilsy OS Core Governance
@@ -112,6 +113,32 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
       },tenant,expect.any(String)));
     await screen.findByText('Reviewer recommendation verified by immutable EOS evidence.');
     expect(screen.getAllByText(/Reviewer manager-A/).length).toBeGreaterThan(0);
+  });
+
+  it('exposes the HR Manager action to advance a completed, fully recommended interview to reference checks',async()=>{
+    const complete={...interview,status:'COMPLETED'};
+    const onOpenStageTransition=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    mount({onOpenStageTransition});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    fireEvent.click(await screen.findByRole('button',{name:'Advance to reference checks'}));
+    expect(onOpenStageTransition).toHaveBeenCalledWith(candidate);
+  });
+
+  it('exposes the HR Manager action to advance an independently approved candidate to Selected',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    const complete={...interview,status:'COMPLETED'};
+    const onOpenStageTransition=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection.mockResolvedValue(decision);
+    mount({candidate:current,onOpenStageTransition});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    fireEvent.click(await screen.findByRole('button',{name:'Advance approved candidate to Selected'}));
+    expect(onOpenStageTransition).toHaveBeenCalledWith(current);
   });
 
   it('shows independent HR Director selection only after completed evidence',async()=>{
