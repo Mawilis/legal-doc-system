@@ -171,6 +171,23 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     }));
   });
 
+  it('blocks candidate advancement when a legacy approval is not bound to current reference evidence',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4,history:[referenceEvidence]};
+    const complete={...interview,status:'COMPLETED'};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection.mockResolvedValue({
+      ...decision,selection_evidence_reference:undefined,
+      selection_evidence_fingerprint:undefined,
+    });
+    mount({candidate:current,onOpenStageTransition:vi.fn()});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button',{name:'Advance approved candidate to Selected'})).not.toBeInTheDocument();
+    expect(screen.getByText(/not bound to the current reference-check evidence revision/i)).toBeInTheDocument();
+  });
+
   it('shows independent HR Director selection only after completed evidence',async()=>{
     const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
     const complete={...interview,status:'COMPLETED'};
