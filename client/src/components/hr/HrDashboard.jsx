@@ -4338,12 +4338,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         aggregateId = item.candidate_id;
         action = 'record interview scorecard';
       } else if (kind === 'candidateTransition') {
+        const sourceGeneratedInterviewEvidence = item?.stage === 'INTERVIEW'
+          && form.target_stage === 'REFERENCE_CHECK';
         payload = {
           expected_revision: item?.revision,
           target_stage: form.target_stage,
           reason: String(form.reason || '').trim(),
-          evidence_reference: String(form.evidence_reference || '').trim(),
-          evidence_fingerprint: String(form.evidence_fingerprint || '').trim(),
+          evidence_reference: sourceGeneratedInterviewEvidence ? null : String(form.evidence_reference || '').trim(),
+          evidence_fingerprint: sourceGeneratedInterviewEvidence ? null : String(form.evidence_fingerprint || '').trim(),
         };
         aggregateId = item?.candidate_id;
         action = 'advance candidate';
@@ -4398,7 +4400,9 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       } else {
         throw Object.assign(new Error('HR_HIRING_COMMAND_UNAVAILABLE'), { code: 'HR_HIRING_COMMAND_UNAVAILABLE' });
       }
-      if (kind === 'candidateTransition' && (
+      const sourceGeneratedInterviewEvidence = kind === 'candidateTransition'
+        && item?.stage === 'INTERVIEW' && form.target_stage === 'REFERENCE_CHECK';
+      if (kind === 'candidateTransition' && !sourceGeneratedInterviewEvidence && (
         candidateEvidenceState.status !== 'VERIFIED'
         || candidateEvidenceState.scopeKey !== requestedScope
         || candidateEvidenceState.candidateId !== item?.candidate_id
@@ -8391,7 +8395,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
                       <small className="screeningCustodyGuidance">Reviewer-authored record only. EOS verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
-                  <div className="screeningEvidence md:col-span-2" aria-label="Required protected application evidence">
+                  {hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK'
+                    ? <div className="screeningEvidence md:col-span-2" role="status" aria-live="polite">
+                        <div className="screeningEvidenceHeading"><strong>Interview completion evidence</strong><span data-tone="success">Read directly from EOS</span></div>
+                        <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
+                          WILSY automatically verifies the completed interview session, every assigned panel recommendation, and each matching immutable scorecard against the current candidate and interview revisions. No duplicate document upload is required. EOS records the evidence fingerprint with this transition.
+                        </p>
+                      </div>
+                    : <div className="screeningEvidence md:col-span-2" aria-label="Required protected application evidence">
                     <p className="screeningProgress">Step 3 of 3 · Select and verify supporting evidence.</p>
                     <div className="screeningEvidenceHeading"><strong>{hiringForm.target_stage==='SCREENING'?'Application evidence':hiringForm.target_stage==='INTERVIEW'?'Screening assessment':hiringForm.target_stage==='REFERENCE_CHECK'?'Interview completion evidence':hiringForm.target_stage==='SELECTED'?'Reference-check evidence':'Decision evidence'}</strong>
                       {candidateEvidenceState.status!=='VERIFIED' && !candidateEvidenceState.file && <span role="status" data-verified={false}>Required</span>}
@@ -8447,7 +8458,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     </div>
                     {hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && <div className="screeningGeneratedStatus"><span data-tone={hiringCommandState.status==='PENDING'?'progress':'attention'}>{hiringCommandState.status==='PENDING'?'Recording screening decision…':candidateEvidenceState.status==='VERIFIED'?'Ready for screening decision':'Screening decision pending'}</span>{candidateEvidenceState.status==='VERIFIED' && hiringCommandState.status!=='PENDING' && <span data-tone="attention">Review the assessment and confirm progression to interview.</span>}</div>}
                     {candidateEvidenceState.detail && candidateEvidenceState.status!=='VERIFIED' && !(hiringForm.screening_report_reason && hiringForm.target_stage==='INTERVIEW' && candidateEvidenceState.status==='SELECTED') && <p role={['UNVERIFIED','UNAVAILABLE','DENIED','UNCERTAIN','MISSING'].includes(candidateEvidenceState.status)||candidateEvidenceState.detail.startsWith('Evidence upload failed')?'alert':'status'}>{candidateEvidenceState.detail}</p>}
-                  </div>
+                  </div>}
                 </>}
                 {hiringCommand.kind==='candidateScorecard' && <>
                   <p className="md:col-span-2 text-sm text-slate-700">
@@ -8495,12 +8506,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     {hiringCommandState.status==='PENDING'?'EOS is recording the decision. Do not submit again.'
                       :!hiringForm.target_stage?'Choose the next application action.'
                       :!String(hiringForm.reason||'').trim()?'Required: enter decision notes.'
+                      :hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK'?'EOS will verify the completed interview and panel evidence automatically.'
                       :candidateEvidenceState.status==='VERIFIED'?'Notes and evidence verified. Ready to submit the governed decision.'
                       :candidateEvidenceState.status==='SELECTED'?'Required: upload and verify the selected evidence.'
                       :['UPLOADING','VERIFYING'].includes(candidateEvidenceState.status)?'Verifying protected evidence custody…'
                       :'Required: select, upload and verify supporting evidence.'}
                   </span>}
-                  <div className={hiringCommand.kind==='candidateTransition'?'screeningFooterActions':'contents'}><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" aria-describedby={hiringCommand.kind==='candidateTransition'?'wilsy-screening-submit-guidance':undefined} disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (hiringCommand.kind==='candidateTransition' && candidateEvidenceState.status !== 'VERIFIED') || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></div></footer>
+                  <div className={hiringCommand.kind==='candidateTransition'?'screeningFooterActions':'contents'}><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" aria-describedby={hiringCommand.kind==='candidateTransition'?'wilsy-screening-submit-guidance':undefined} disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (hiringCommand.kind==='candidateTransition'
+                    && !(hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK')
+                    && candidateEvidenceState.status !== 'VERIFIED') || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></div></footer>
               </form>
             </section>
           </div>
