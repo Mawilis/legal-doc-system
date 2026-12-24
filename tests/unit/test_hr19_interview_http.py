@@ -390,6 +390,21 @@ def _director_role(principal, *, tenant="tenant-A", effective_at=None, status="A
     }
 
 
+def test_selection_approver_projection_lists_only_current_exact_tenant_office_holders():
+    """Approver discovery deduplicates role migrations and excludes future/foreign actors."""
+    db = DirectorRoleDatabase(
+        legacy=[_director_role("director-A")],
+        multi=[
+            _director_role("director-A"),
+            _director_role("director-B", effective_at=datetime.now(timezone.utc) + timedelta(days=1)),
+            _director_role("foreign", tenant="tenant-B"),
+        ],
+    )
+    assert route._active_hr_director_principals(
+        database=db, tenant_id="tenant-A", session=object(),
+    ) == {"director-A"}
+
+
 def test_single_active_hr_director_is_resolved_from_current_tenant_sources():
     """Legacy/multi migration overlap for one principal is one office-holder."""
     principal = "director-A"
