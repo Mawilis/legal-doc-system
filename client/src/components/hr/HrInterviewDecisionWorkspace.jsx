@@ -30,6 +30,7 @@
  */
 import React, {useEffect, useRef, useState} from 'react';
 import * as hrService from '../../services/hrService';
+import { isInterviewEvidenceRevision } from './interviewScorecardEvidence.js';
 
 const ink = '#143654';
 const neutral = '#526780';
@@ -107,9 +108,31 @@ export default function HrInterviewDecisionWorkspace({
   const currentReviewerRecommendation = reviews.find(row =>
     row.reviewer_principal_id === principalId);
   const disagreements = new Set(reviews.map(row => row.recommendation)).size > 1;
-  const panelCount = selected?.booking?.panel_principal_ids?.length || 0;
+  const panelPrincipalIds = selected?.booking?.panel_principal_ids || [];
+  const panelCount = panelPrincipalIds.length;
   const completedReviews = reviews.length;
-  const evidenceComplete = panelCount > 0 && completedReviews === panelCount;
+  const evidenceComplete = panelCount > 0
+    && new Set(panelPrincipalIds).size === panelCount
+    && panelPrincipalIds.every(reviewerId => {
+      const matchingRecommendations = reviews.filter(row =>
+        scoped(row,tenantId,candidateId,selected?.interview_id)
+        && row.reviewer_principal_id === reviewerId
+        && isInterviewEvidenceRevision(selected,row.interview_revision)
+        && /^IRS-[A-F0-9]{32}$/.test(row.scorecard_id || '')
+        && /^[a-f0-9]{128}$/.test(row.scorecard_fingerprint || '')
+        && /^[a-f0-9]{128}$/.test(row.fingerprint || '')
+        && Object.prototype.hasOwnProperty.call(choices,row.recommendation));
+      if (matchingRecommendations.length !== 1) return false;
+      const recommendation = matchingRecommendations[0];
+      const matchingScorecards = scorecards.filter(row =>
+        scoped(row,tenantId,candidateId,selected?.interview_id)
+        && row.reviewer_principal_id === reviewerId
+        && row.candidate_revision === selected.candidate_revision
+        && isInterviewEvidenceRevision(selected,row.interview_revision)
+        && row.scorecard_id === recommendation.scorecard_id
+        && row.fingerprint === recommendation.scorecard_fingerprint);
+      return matchingScorecards.length === 1;
+    });
   const sessionStatus = selected?.status || 'UNKNOWN';
   const canAdvanceToReferenceChecks = state==='VERIFIED' && !busy
     && capacity==='tenant_hr_manager' && candidate?.stage==='INTERVIEW' && sessionStatus==='COMPLETED'
