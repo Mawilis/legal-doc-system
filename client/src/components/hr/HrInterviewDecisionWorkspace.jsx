@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.6.0-HR21-SCORECARD-FIRST-REVIEW
- * CHANGELOG: v1.6.0-HR21-SCORECARD-FIRST-REVIEW launches the existing approved-plan scorecard directly from reviewer next action and enforces readable navy controls against inherited gold styling.
+ * VERSION: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION
+ * CHANGELOG: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION makes the actual sequence explicit: HR Manager advances a completed interview to reference checks, the authorised HR Director records selection, and HR Manager advances a verified approval to Selected before offer creation. A sole HR Director may decide under the source-verified single-office-holder rule.\n * CHANGELOG: v1.6.0-HR21-SCORECARD-FIRST-REVIEW launches the existing approved-plan scorecard directly from reviewer next action and enforces readable navy controls against inherited gold styling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -112,7 +112,7 @@ export default function HrInterviewDecisionWorkspace({
       : sessionStatus === 'IN_PROGRESS'
         ? isReviewer ? 'Complete your approved scorecard and record your independent recommendation.' : 'The interview is in progress. Assigned panel members must record their approved scorecards and recommendations.'
         : sessionStatus === 'COMPLETED'
-          ? evidenceComplete ? 'Panel recommendations are present. The separately authorized HR Director must record the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Selection must remain blocked.'
+          ? evidenceComplete ? 'Panel recommendations are present. HR Manager must advance the completed interview to reference checks; the HR Director then records the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Progression must remain blocked.'
           : 'This interview is not in a decision-ready state. Review its source status and available interview operations.';
 
   const load = async (interviewId = '') => {
