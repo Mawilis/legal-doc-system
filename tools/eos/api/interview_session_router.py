@@ -1336,7 +1336,9 @@ async def read_interview_selection_authority(
                 identity = profile.get("user_id")
                 legacy = str(profile.get("_id")) if isinstance(profile.get("_id"), ObjectId) else None
                 if (profile.get("tenantId") != context.tenant_id
-                    or (identity != principal and legacy != principal)
+                    or (identity != principal and (
+                        legacy != principal or identity not in (None, legacy)
+                    ))
                     or not isinstance(profile.get("firstName"), str)
                     or not profile["firstName"].strip()
                     or not isinstance(profile.get("lastName"), str)
