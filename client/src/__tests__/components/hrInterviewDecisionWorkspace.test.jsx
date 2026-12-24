@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
  * VERSION: v1.10.0-CURRENT-APPROVER-REVALIDATION
+ * CHANGELOG: v1.10.0-CURRENT-APPROVER-REVALIDATION verifies current approver identity, maker-checker eligibility, selector authority revalidation and exact panel binding before Selected handoff.
  * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, multi-director maker-checker is enforced, and stale selector authority or panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE verifies the completed-interview to Reference checks action and the independently approved Reference checks to Selected action without granting EOS authority.
@@ -170,8 +171,8 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     }));
   });
 
-  it('blocks candidate advancement when a legacy approval is not bound to current reference evidence',async()=>{
-    const current={...candidate,stage:'REFERENCE_CHECK',revision:4,history:[referenceEvidence]};
+  it('blocks candidate advancement when a legacy approval is not bound to current panel evidence',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
     const complete={...interview,status:'COMPLETED'};
     service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
       total:1,limit:100,offset:0,hasMore:false});
@@ -183,7 +184,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
     await screen.findByRole('alert');
     expect(screen.queryByRole('button',{name:'Advance approved candidate to Selected'})).not.toBeInTheDocument();
-    expect(screen.getByText(/does not match the current immutable panel evidence/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not match the current immutable panel evidence or candidate revision/i)).toBeInTheDocument();
   });
 
   it('blocks an existing approval when its selector is no longer a current eligible office-holder',async()=>{
@@ -223,7 +224,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
         expected_candidate_revision:4,decision:'APPROVE',
         reason_code:'PANEL_EVIDENCE_REVIEWED',
       },tenant,expect.any(String)));
-    await screen.findByText('Selection approved · verified');
+    await screen.findByText('Selection approved · current');
     expect(screen.getByText(/HR Manager must advance the candidate to Selected/)).toBeInTheDocument();
   });
 
@@ -265,7 +266,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.8.0-NAMED-SELECTION-APPROVER
+ * VERSION: v1.10.0-CURRENT-APPROVER-REVALIDATION
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
