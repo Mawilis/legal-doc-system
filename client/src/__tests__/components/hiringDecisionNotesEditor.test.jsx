@@ -35,7 +35,7 @@ describe('HiringDecisionNotesEditor', () => {
     fireEvent.change(editor, { target: { value: '**Recommendation:** Select candidate.' } });
     expect(onChange).toHaveBeenCalledWith('**Recommendation:** Select candidate.');
     rerender(<HiringDecisionNotesEditor value="**Recommendation:** Select candidate." onChange={onChange} />);
-    expect(screen.getByTestId('hiring-decision-notes-preview').querySelector('strong')?.textContent).toBe('Recommendation:');
+    expect(screen.getByTestId('hiring-decision-notes-preview').querySelector('div > p > strong')?.textContent).toBe('Recommendation:');
     expect(screen.getByRole('textbox', { name: 'Decision notes' })).toHaveValue('**Recommendation:** Select candidate.');
   });
 
