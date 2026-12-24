@@ -1,3 +1,18 @@
+/**
+ * TITLE: WILSY OS Hiring Decision Notes Editor Regression Tests
+ * VERSION: v1.0.0-HR-DECISION-NOTES-FORMATTING
+ * AUTHORITY: Wilsy OS Core Governance
+ * EPITOME: Certifies safe formatted preview, Markdown value preservation and accessible formatting controls.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hiringDecisionNotesEditor.test.jsx
+ * COLLABORATION / OWNERSHIP: People Hiring frontend and client test maintainers.
+ * CERTIFICATION / UPDATE DATE: 2026-12-24
+ * CHANGELOG: v1.0.0-HR-DECISION-NOTES-FORMATTING adds regressions for formatted preview and canonical decision text.
+ * COMPLIANCE: POPIA section 19; WCAG 2.2 AA interaction principles.
+ * SECURITY / PRIVACY POSTURE: Asserts user-authored content renders as text, not executable markup.
+ * TENANT BOUNDARY / POSTURE: Uses synthetic strings only; no tenant or applicant records.
+ * AUTHORITY BOUNDARY: Tests UI rendering only; does not grant or simulate EOS decision authority.
+ * FINANCIAL AUTHORITY BOUNDARY: No financial execution or employment commitment.
+ */
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
