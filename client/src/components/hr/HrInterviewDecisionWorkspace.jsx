@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.9.0-EXPLICIT-GOVERNED-STAGE-ACTIONS
- * CHANGELOG: v1.9.0-EXPLICIT-GOVERNED-STAGE-ACTIONS exposes the verified HR Manager transitions to Reference checks and, after independent Director approval, Selected; EOS continues to authorize each command.
+ * VERSION: v1.10.0-EXACT-PANEL-EVIDENCE-GATE
+ * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
+ * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes the verified HR Manager transitions to Reference checks and, after independent Director approval, Selected; EOS continues to authorize each command.
  * CHANGELOG: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF explicitly directs HR Manager to advance an HR Director-approved candidate from REFERENCE_CHECK to SELECTED before offer creation.
  * CHANGELOG: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION makes the actual sequence explicit: HR Manager advances a completed interview to reference checks, the authorised HR Director records selection, and HR Manager advances a verified approval to Selected before offer creation. A sole HR Director may decide under the source-verified single-office-holder rule.
  * CHANGELOG: v1.6.0-HR21-SCORECARD-FIRST-REVIEW launches the existing approved-plan scorecard directly from reviewer next action and enforces readable navy controls against inherited gold styling.
@@ -564,7 +565,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.9.0-EXPLICIT-GOVERNED-STAGE-ACTIONS
+ * VERSION: v1.10.0-EXACT-PANEL-EVIDENCE-GATE
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM and every candidate-stage transition.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
