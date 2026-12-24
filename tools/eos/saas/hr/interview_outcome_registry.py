@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION
+VERSION: v1.4.0-REFERENCE-EVIDENCE-BOUND-SELECTION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
@@ -35,8 +35,9 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"
+VERSION = "v1.4.0-REFERENCE-EVIDENCE-BOUND-SELECTION"
 LEGACY_VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
+PREVIOUS_VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"
 REVIEW_COLLECTION = "wilsy_hr_interview_recommendations"
 SELECTION_COLLECTION = "wilsy_hr_interview_selection_decisions"
 EVENT_COLLECTION = "wilsy_hr_interview_outcome_events"
@@ -248,11 +249,19 @@ class InterviewOutcomeRegistry:
                 "decision", "reason_code",
             )
             compatible = True
-        else:
+        elif row.get("schema") == SCHEMA and row.get("version") == PREVIOUS_VERSION:
             fields = (
                 "tenant_id", "interview_id", "candidate_id", "candidate_revision",
                 "selector_principal_id", "panel_basis", "panel_disagreement",
                 "authority_basis", "decision", "reason_code",
+            )
+            compatible = True
+        else:
+            fields = (
+                "tenant_id", "interview_id", "candidate_id", "candidate_revision",
+                "selector_principal_id", "panel_basis", "panel_disagreement",
+                "authority_basis", "selection_evidence_reference",
+                "selection_evidence_fingerprint", "decision", "reason_code",
             )
             compatible = row.get("schema") == SCHEMA and row.get("version") == VERSION
         if (any(field not in row for field in fields)
@@ -288,6 +297,8 @@ class InterviewOutcomeRegistry:
         candidate_revision: int, selector_principal_id: str,
         panel_principal_ids: list[str], decision: str, reason_code: str,
         authority_basis: str = "INDEPENDENT_HR_DIRECTOR",
+        selection_evidence_reference: str,
+        selection_evidence_fingerprint: str,
         idempotency_key: str, session: object,
     ) -> dict[str, object]:
         """Commit independent decision only with all current reviewer judgments.
@@ -304,6 +315,14 @@ class InterviewOutcomeRegistry:
         candidate = _exact(candidate_id, "INTERVIEW_OUTCOME_CANDIDATE_INVALID")
         selector = _exact(selector_principal_id, "INTERVIEW_OUTCOME_SELECTOR_INVALID")
         reason = _exact(reason_code, "INTERVIEW_OUTCOME_REASON_INVALID", 120)
+        evidence_reference = _exact(
+            selection_evidence_reference, "INTERVIEW_SELECTION_EVIDENCE_REFERENCE_INVALID", 240,
+        )
+        evidence_fingerprint = _exact(
+            selection_evidence_fingerprint, "INTERVIEW_SELECTION_EVIDENCE_FINGERPRINT_INVALID", 128,
+        )
+        if len(evidence_fingerprint) != 128 or any(c not in _HASH for c in evidence_fingerprint):
+            raise InterviewOutcomeError("INTERVIEW_SELECTION_EVIDENCE_FINGERPRINT_INVALID")
         key = _exact(idempotency_key, "INTERVIEW_OUTCOME_KEY_INVALID", 160)
         revision = _positive(candidate_revision, "INTERVIEW_OUTCOME_CANDIDATE_REVISION_INVALID")
         if (decision not in _SELECTIONS or authority_basis not in {
@@ -325,6 +344,8 @@ class InterviewOutcomeRegistry:
             "candidate_revision": revision, "selector_principal_id": selector,
             "panel_basis": basis, "panel_disagreement": disagreement,
             "authority_basis": authority_basis,
+            "selection_evidence_reference": evidence_reference,
+            "selection_evidence_fingerprint": evidence_fingerprint,
             "decision": decision, "reason_code": reason,
         }
         fingerprint = _digest({"action": "DECIDE", **source})
@@ -371,7 +392,7 @@ class InterviewOutcomeRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_outcome_registry.py
-# VERSION: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION
+# VERSION: v1.4.0-REFERENCE-EVIDENCE-BOUND-SELECTION
 # AUTHORITY BOUNDARY: Tenant office-holder policy determines single-office-holder versus distinct-selector admission; immutable panel evidence remains required.
 # TENANT POSTURE: Exact-tenant, reviewer/decision identity, immutable event keys.
 # FAIL-CLOSED POSTURE: No incomplete panel, self-checking or fabricated offer authority.
