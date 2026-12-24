@@ -519,7 +519,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.6.0-HR21-SCORECARD-FIRST-REVIEW
+ * VERSION: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
