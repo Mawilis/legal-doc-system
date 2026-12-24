@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.7.0-REFERENCE-EVIDENCE-BOUND-SELECTION
- * CHANGELOG: v1.7.0-REFERENCE-EVIDENCE-BOUND-SELECTION verifies stale or legacy approvals cannot advance candidates and that current reference evidence is bound to the selection receipt.
+ * VERSION: v1.8.0-NAMED-SELECTION-APPROVER
+ * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual active HR Director office-holder is shown, only eligible checker capacity can record the decision, and stale panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE verifies the completed-interview to Reference checks action and the independently approved Reference checks to Selected action without granting EOS authority.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE verifies that HR Manager is directed to advance an approved candidate to Selected before offer creation.
@@ -232,7 +232,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.7.0-REFERENCE-EVIDENCE-BOUND-SELECTION
+ * VERSION: v1.8.0-NAMED-SELECTION-APPROVER
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
