@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.13.0-CURRENT-APPROVER-REVALIDATION
+ * VERSION: v1.14.0-CURRENT-APPROVER-REVALIDATION
  * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes the verified HR Manager transitions to Reference checks and, after independent Director approval, Selected; EOS continues to authorize each command.
