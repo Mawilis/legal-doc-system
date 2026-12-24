@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY HR19 interviewer and panel recommendations mounted workflow acceptance
- * VERSION: v1.5.0-COMPLETED-EVIDENCE-RECONCILIATION
+ * VERSION: v1.6.0-INTERVIEW-AND-REVIEW-STATE-SEPARATION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verify every assigned reviewer, exact-revision scorecard status,
  *          own-principal recommendation and immutable EOS readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewPanelRecommendations and hrService.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
- * CHANGELOG: v1.5.0-COMPLETED-EVIDENCE-RECONCILIATION covers singular interviewer rendering, own-reviewer late recommendation submission and immutable exact-revision readback.
+ * CHANGELOG: v1.6.0-INTERVIEW-AND-REVIEW-STATE-SEPARATION asserts that completed session state and outstanding reviewer evidence are displayed independently, with concise immutable late-evidence guidance.
  * COMPLIANCE: AGENTS.md; POPIA section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic reviewer identities only.
  * TENANT BOUNDARY: Exact tenant/candidate/interview/revision.
@@ -119,10 +119,10 @@ describe('EOS panel-wide recommendations',()=>{
     const region=await screen.findByRole('region',{name:'Assigned interviewer evidence'});
     expect(within(region).getByText('Interviewer assessment and recommendation')).toBeInTheDocument();
     expect(within(region).getByTestId('completed-interview-evidence-exception')).toHaveTextContent(
-      'EOS records the late assessment and recommendation as immutable, auditable evidence',
+      'EOS records late submissions separately without rewriting the completed session',
     );
     expect(within(region).getByTestId('panel-overall-status')).toHaveTextContent(
-      'Completed · evidence reconciliation required',
+      'Interview completed · reviewer evidence outstanding',
     );
     expect(within(region).queryByRole('button',{name:'Advance candidate'})).not.toBeInTheDocument();
     expect(within(region).queryByText('Panel action outstanding')).not.toBeInTheDocument();
@@ -144,7 +144,7 @@ describe('EOS panel-wide recommendations',()=>{
       interview={singleCompleted} scorecards={[scorecards[0]]}/>);
     const region=await screen.findByRole('region',{name:'Assigned interviewer evidence'});
     expect(within(region).getByTestId('completed-interview-evidence-exception'))
-      .toHaveTextContent('The assigned reviewer can complete only their missing evidence');
+      .toHaveTextContent('Only the assigned reviewer can add missing evidence');
     const action=within(region).getByRole('button',{name:'Advance candidate'});
     expect(action).toBeEnabled();
     fireEvent.click(action);
@@ -169,7 +169,7 @@ describe('EOS panel-wide recommendations',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewPanelRecommendations.test.jsx
- * VERSION: v1.5.0-COMPLETED-EVIDENCE-RECONCILIATION
+ * VERSION: v1.6.0-INTERVIEW-AND-REVIEW-STATE-SEPARATION
  * AUTHORITY BOUNDARY: Synthetic reviewer test identities; no delegated actions.
  * TENANT POSTURE: Exact synthetic tenant and interview revision.
  * FAIL-CLOSED POSTURE: Missing own scorecard or mismatched readback cannot submit.
