@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.11.0-REFERENCE-EVIDENCE-BOUND-SELECTION
- * CHANGELOG: v1.11.0-REFERENCE-EVIDENCE-BOUND-SELECTION enables Selected handoff only after exact candidate revision and reference evidence are matched to the immutable EOS approval receipt; legacy unbound approvals remain blocked.
+ * VERSION: v1.12.0-NAMED-SELECTION-APPROVER
+ * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set, displays the named next approver, and enables the checker action only for an eligible active director; Selected handoff remains bound to current candidate revision and panel fingerprints.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes the verified HR Manager transitions to Reference checks and, after independent Director approval, Selected; EOS continues to authorize each command.
  * CHANGELOG: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF explicitly directs HR Manager to advance an HR Director-approved candidate from REFERENCE_CHECK to SELECTED before offer creation.
@@ -621,7 +621,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.11.0-REFERENCE-EVIDENCE-BOUND-SELECTION
+ * VERSION: v1.12.0-NAMED-SELECTION-APPROVER
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM and every candidate-stage transition.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
