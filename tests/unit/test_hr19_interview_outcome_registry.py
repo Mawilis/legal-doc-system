@@ -143,6 +143,57 @@ def test_other_tenant_cannot_see_reviewers_or_selection():
     ) == []
 
 
+def test_sole_hr_director_can_record_separate_decision_after_own_one_person_interview():
+    """A sole office-holder may make the distinct selection decision on own panel evidence."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "hr-director", "ADVANCE")
+    verdict = registry.decide(
+        tenant_id="tenant-A", interview_id="IVS-A", candidate_id="CND-A",
+        candidate_revision=4, selector_principal_id="hr-director",
+        panel_principal_ids=["hr-director"], decision="APPROVE",
+        reason_code="sole-director-reviewed-panel",
+        authority_basis="SOLE_HR_DIRECTOR",
+        idempotency_key="sole-director-decision", session=tx,
+    )
+    assert verdict["decision"] == "APPROVE"
+    assert verdict["authority_basis"] == "SOLE_HR_DIRECTOR"
+    assert registry.get_selection(
+        tenant_id="tenant-A", interview_id="IVS-A", session=tx,
+    ) == verdict
+    assert len(selections.rows) == 1 and len(events.rows) == 2
+
+
+def test_single_office_holder_basis_is_fingerprinted_and_tamper_evident():
+    """The office-holder basis is part of immutable selection source evidence."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "hr-director", "ADVANCE")
+    registry.decide(
+        tenant_id="tenant-A", interview_id="IVS-A", candidate_id="CND-A",
+        candidate_revision=4, selector_principal_id="hr-director",
+        panel_principal_ids=["hr-director"], decision="APPROVE",
+        reason_code="sole-director-reviewed-panel",
+        authority_basis="SOLE_HR_DIRECTOR",
+        idempotency_key="sole-director-decision", session=tx,
+    )
+    selections.rows[0]["authority_basis"] = "INDEPENDENT_HR_DIRECTOR"
+    with pytest.raises(InterviewOutcomeError, match="FINGERPRINT_MISMATCH"):
+        registry.get_selection(tenant_id="tenant-A", interview_id="IVS-A", session=tx)
+
+
+def test_multi_director_governance_still_requires_distinct_selector():
+    """A sole-office-holder exception cannot weaken multi-director separation."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "hr-director", "ADVANCE")
+    with pytest.raises(InterviewOutcomeConflict, match="INDEPENDENCE"):
+        registry.decide(
+            tenant_id="tenant-A", interview_id="IVS-A", candidate_id="CND-A",
+            candidate_revision=4, selector_principal_id="hr-director",
+            panel_principal_ids=["hr-director"], decision="APPROVE",
+            reason_code="director-review", authority_basis="INDEPENDENT_HR_DIRECTOR",
+            idempotency_key="multi-director-decision", session=tx,
+        )
+
+
 # ARTIFACT: tests/unit/test_hr19_interview_outcome_registry.py
 # VERSION: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT
 # AUTHORITY BOUNDARY: No invented IAM grant or candidate stage mutation.
