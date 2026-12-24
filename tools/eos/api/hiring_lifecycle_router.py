@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-11.
 CHANGELOG:
+  v2.30.0-REFERENCE-EVIDENCE-BOUND-SELECTION — Revalidates the active HR Director office-holder basis, immutable selection event, full panel fingerprint set and exact reference-check evidence reference/digest in the same candidate-transition transaction.
   v2.29.0-HR19-SOURCE-GENERATED-INTERVIEW-TRANSITION — Derives immutable completed interview evidence from exact-tenant session, assigned panel, event-verified scorecards and recommendations inside the candidate transition transaction; removes duplicate HR Manager upload without changing other evidence gates.
   v2.28.0-ISOLATED-APPLICANT-REENROLMENT — Adds explicitly opted-in synthetic recovery proposal and independent HR Director approval, preserving original ciphertext, candidate history and exact tenant/requisition binding; no identity-continuity, offer or admission claim.
   CHANGELOG: v2.27.6-DURABLE-REVIEWER-NAME obtains the current authorized reviewer's exact tenant-bound durable given and family names under the same read session as the applicant; no JWT username, email or caller-provided fallback.
@@ -2367,7 +2368,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.28.0-ISOLATED-APPLICANT-REENROLMENT
+# VERSION: v2.30.0-REFERENCE-EVIDENCE-BOUND-SELECTION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
