@@ -8,7 +8,7 @@
  * COMPLIANCE: AGENTS.md; POPIA Section 19; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Synthetic test evidence only; no candidate PII or live source writes.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution.
- * CHANGELOG: v1.5.0-COMPLETED-REVISION-EVIDENCE-CORRELATION proves the read-only viewer accepts the sealed scorecard's immediately preceding IN_PROGRESS revision after interview completion.
+ * CHANGELOG: v1.6.0-STATUS-COLOURED-SCORE-CHART proves the read-only viewer accepts the sealed scorecard's immediately preceding IN_PROGRESS revision after interview completion.
  * CHANGELOG: v1.4.2-REPEATED-RUBRIC-ANCHOR-ASSERTION verifies all four criterion-level anchor comparison controls without changing the read-only scorecard UI.
  * CHANGELOG: v1.4.1-REPEATED-EVIDENCE-QUALITY-ASSERTION uses an all-matches assertion because each criterion independently renders its evidence-quality cue.
  * CHANGELOG: v1.4.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION verifies the approved-weight summary, text-based evidence coaching, rating-anchor comparison and immutable receipt.\n * CHANGELOG: v1.3.0-READONLY-CONTROL-ASSERTION distinguishes the viewer's hide control from prohibited scorecard mutation actions.\n * CHANGELOG: v1.2.0-FOUR-CRITERION-READBACK-TEST verifies all four canonical competencies and handles repeated ratings in the rendered immutable ledger.\n * CHANGELOG: v1.1.0-EXACT-IMMUTABLE-SCORECARD-READBACK verifies the exact sealed scorecard and approved rubric are fetched before evidence is rendered.
@@ -112,7 +112,7 @@ describe('saved interview scorecard viewer',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
- * VERSION: v1.5.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
+ * VERSION: v1.6.0-STATUS-COLOURED-SCORE-CHART
  * AUTHORITY BOUNDARY: Synthetic acceptance test; no live scorecard writes.
  * TENANT POSTURE: Exact tenant/candidate/reviewer/interview revision.
  * FAIL-CLOSED POSTURE: Mismatched sealed scorecard or rubric is not rendered.
