@@ -56,6 +56,7 @@ const scorecard = {
 const review = {
   tenant_id:tenant,candidate_id:'CND-A',interview_id:interview.interview_id,
   reviewer_principal_id:'manager-A',scorecard_id:scorecard.scorecard_id,
+  interview_revision:4,scorecard_fingerprint:scorecard.fingerprint,
   recommendation:'ADVANCE',recommendation_id:'IRV-A',fingerprint:'b'.repeat(128),
 };
 const decision = {
