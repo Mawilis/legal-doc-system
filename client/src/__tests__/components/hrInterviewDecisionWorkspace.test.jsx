@@ -61,17 +61,10 @@ const review = {
   interview_revision:4,scorecard_fingerprint:scorecard.fingerprint,
   recommendation:'ADVANCE',recommendation_id:'IRV-A',fingerprint:'b'.repeat(128),
 };
-const referenceEvidence = {
-  actor_principal_id:'manager-A',target_stage:'REFERENCE_CHECK',
-  reason:'Reference assessment evidence attached.',
-  evidence_reference:'candidate-evidence://EVD-A/VER-A',
-  evidence_fingerprint:'d'.repeat(128),
-};
 const decision = {
   tenant_id:tenant,candidate_id:'CND-A',interview_id:interview.interview_id,
-  candidate_revision:4,decision:'APPROVE',
-  selection_evidence_reference:referenceEvidence.evidence_reference,
-  selection_evidence_fingerprint:referenceEvidence.evidence_fingerprint,
+  candidate_revision:4,decision:'APPROVE',authority_basis:'SOLE_HR_DIRECTOR',
+  panel_basis:[['manager-A',review.fingerprint]],
   decision_id:'ISD-A',fingerprint:'c'.repeat(128),
 };
 
@@ -152,7 +145,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
   });
 
   it('exposes the HR Manager action to advance an independently approved candidate to Selected',async()=>{
-    const current={...candidate,stage:'REFERENCE_CHECK',revision:4,history:[referenceEvidence]};
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
     const complete={...interview,status:'COMPLETED'};
     const onOpenStageTransition=vi.fn();
     service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
@@ -167,8 +160,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
       decisionId:decision.decision_id,
       decisionFingerprint:decision.fingerprint,
       candidateRevision:4,
-      evidenceReference:referenceEvidence.evidence_reference,
-      evidenceFingerprint:referenceEvidence.evidence_fingerprint,
+      panelBasis:decision.panel_basis,
     }));
   });
 
@@ -179,14 +171,13 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
       total:1,limit:100,offset:0,hasMore:false});
     service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
     service.getHiringInterviewSelection.mockResolvedValue({
-      ...decision,selection_evidence_reference:undefined,
-      selection_evidence_fingerprint:undefined,
+      ...decision,panel_basis:undefined,
     });
     mount({candidate:current,onOpenStageTransition:vi.fn()});
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
     await screen.findByRole('alert');
     expect(screen.queryByRole('button',{name:'Advance approved candidate to Selected'})).not.toBeInTheDocument();
-    expect(screen.getByText(/not bound to the current reference-check evidence revision/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not match the current immutable panel evidence/i)).toBeInTheDocument();
   });
 
   it('shows independent HR Director selection only after completed evidence',async()=>{
