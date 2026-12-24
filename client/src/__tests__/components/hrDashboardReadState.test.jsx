@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS HR Dashboard Read-State Runtime Regressions
- * VERSION: v1.22.10-P0-SCREENING-DECISION-ACCESSIBLE-NAME
+ * VERSION: v1.22.11-P0-FORMATTED-DECISION-NOTES-ACCESSIBLE-NAME
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardReadState.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-09
+ * CHANGELOG: v1.22.11-P0-FORMATTED-DECISION-NOTES-ACCESSIBLE-NAME targets the editor's actual accessible textarea label after the Markdown formatting toolbar was introduced; custody and EOS command assertions remain unchanged.
  * CHANGELOG: v1.22.10-P0-SCREENING-DECISION-ACCESSIBLE-NAME locates the required decision textbox by its full accessible label including step guidance; preserves independent custody and command assertions.
  * HISTORICAL CHANGELOG: v1.22.8-P0-CUSTODY-FILENAME-NORMALIZATION-CERT verifies the canonical sanitized evidence upload filename while preserving exact custody readback and objective screening decision prerequisites.
  * HISTORICAL CHANGELOG: v1.22.7-P0-SCREENING-DUAL-PREREQUISITE-CERT requires both independently verified custody and nonblank objective decision notes before screening transition may be enabled; prior note-absent stage remains disabled.
