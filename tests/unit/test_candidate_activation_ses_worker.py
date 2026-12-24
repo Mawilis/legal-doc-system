@@ -10,7 +10,7 @@ COMPLIANCE: Synthetic data only.
 SECURITY / PRIVACY POSTURE: No PII, tokens or credentials.
 TENANT BOUNDARY: Exact WILSY tenant enforced at runtime.
 AUTHORITY BOUNDARY: No delivery or activation proof.
-FINANCIAL EXECUTION AUTHORITY: None.
+FINANCIAL AUTHORITY BOUNDARY: Synthetic tests only; no financial execution, payment, delivery or activation authority.\nFINANCIAL EXECUTION AUTHORITY: None.
 """
 from types import SimpleNamespace
 import pytest
@@ -73,3 +73,4 @@ def test_worker_fails_closed_when_ses_authority_cannot_be_read():
     worker = CandidateActivationSesDispatchWorker(**args)
     with pytest.raises(CandidateActivationSesWorkerError, match="SES_AUTHORITY_UNAVAILABLE"):
         worker._verify_live_ses_authority()
+\n# ARTIFACT: tests/unit/test_candidate_activation_ses_worker.py\n# VERSION: v1.0.2-CANDIDATE-ACTIVATION-SES-WORKER-TEST\n# AUTHORITY BOUNDARY: Synthetic transport tests only; no delivery or activation proof.\n# TENANT POSTURE: Runtime tests enforce exact tenant binding.\n# FINANCIAL AUTHORITY BOUNDARY: No financial execution or payment authority.\n# END OF WILSY OS SOVEREIGN ARTIFACT\n
