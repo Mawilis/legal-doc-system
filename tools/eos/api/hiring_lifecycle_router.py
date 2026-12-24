@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-11.
 CHANGELOG:
-  v2.30.0-REFERENCE-EVIDENCE-BOUND-SELECTION — Revalidates the active HR Director office-holder basis, immutable selection event, full panel fingerprint set and exact reference-check evidence reference/digest in the same candidate-transition transaction.
+  v2.30.0-REFERENCE-EVIDENCE-BOUND-SELECTION — Revalidates the active HR Director office-holder basis, immutable selection event, candidate revision and complete current panel fingerprint set in the same candidate-transition transaction.
   v2.29.0-HR19-SOURCE-GENERATED-INTERVIEW-TRANSITION — Derives immutable completed interview evidence from exact-tenant session, assigned panel, event-verified scorecards and recommendations inside the candidate transition transaction; removes duplicate HR Manager upload without changing other evidence gates.
   v2.28.0-ISOLATED-APPLICANT-REENROLMENT — Adds explicitly opted-in synthetic recovery proposal and independent HR Director approval, preserving original ciphertext, candidate history and exact tenant/requisition binding; no identity-continuity, offer or admission claim.
   CHANGELOG: v2.27.6-DURABLE-REVIEWER-NAME obtains the current authorized reviewer's exact tenant-bound durable given and family names under the same read session as the applicant; no JWT username, email or caller-provided fallback.
