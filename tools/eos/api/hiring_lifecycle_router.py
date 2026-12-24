@@ -88,6 +88,11 @@ from tools.eos.saas.hr.interview_session_registry import (
     COLLECTION as INTERVIEW_SESSIONS,
     EVENT_COLLECTION as INTERVIEW_SESSION_EVENTS,
 )
+from tools.eos.saas.hr.interview_round_scorecard_registry import (
+    InterviewRoundScorecardRegistry, InterviewRoundScorecardError,
+    COLLECTION as INTERVIEW_ROUND_SCORECARDS,
+    EVENT_COLLECTION as INTERVIEW_ROUND_SCORECARD_EVENTS,
+)
 from tools.eos.api.interview_session_router import router as interview_session_router
 from tools.eos.api.interview_calendar_oauth_router import router as interview_calendar_oauth_router
 from tools.eos.api.interview_assessment_plan_router import router as interview_assessment_plan_router
@@ -308,11 +313,11 @@ class CandidateTransition(StrictModel):
     expected_revision: int = Field(ge=1, strict=True)
     target_stage: CandidateStage
     reason: str = Field(min_length=1, max_length=2000)
-    evidence_reference: str = Field(
-        min_length=1, max_length=240,
+    evidence_reference: str | None = Field(
+        default=None, min_length=1, max_length=240,
         pattern=r"^candidate-evidence://[A-Za-z0-9][A-Za-z0-9._:-]{0,255}/[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$",
     )
-    evidence_fingerprint: str = Field(pattern=r"^[0-9a-f]{128}$")
+    evidence_fingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{128}$")
 
 
 class OfferCreate(StrictModel):
@@ -1369,6 +1374,115 @@ def _verify_completed_interview_rounds(
         raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_INVALID") from error
 
 
+def _verified_completed_interview_evidence(
+    *, database: Any, collection_options: dict[str, object], tenant_id: str,
+    candidate_id: str, candidate_revision: int, requisition_id: str, tx: Any,
+) -> tuple[str, str]:
+    """Build the transition evidence directly from immutable EOS interview sources.
+
+    This replaces a duplicate HR Manager upload. Every completed round must
+    have one recommendation and one event-verified scorecard for every booked
+    panel member, all tied to the exact candidate and interview revisions.
+    """
+    _verify_completed_interview_rounds(
+        database=database, collection_options=collection_options,
+        tenant_id=tenant_id, candidate_id=candidate_id,
+        candidate_revision=candidate_revision, requisition_id=requisition_id, tx=tx,
+    )
+    sessions = InterviewSessionRegistry(
+        database.get_collection(INTERVIEW_SESSIONS, **collection_options),
+        database.get_collection(INTERVIEW_SESSION_EVENTS, **collection_options),
+    )
+    outcomes = InterviewOutcomeRegistry(
+        database.get_collection(INTERVIEW_REVIEWS, **collection_options),
+        database.get_collection(INTERVIEW_SELECTIONS, **collection_options),
+        database.get_collection(INTERVIEW_OUTCOME_EVENTS, **collection_options),
+    )
+    scorecards = InterviewRoundScorecardRegistry(
+        database.get_collection(INTERVIEW_ROUND_SCORECARDS, **collection_options),
+        database.get_collection(INTERVIEW_ROUND_SCORECARD_EVENTS, **collection_options),
+    )
+    page = scorecards.list_candidate(
+        tenant_id=tenant_id, candidate_id=candidate_id,
+        limit=100, offset=0, session=tx,
+    )
+    if page.get("hasMore") or page.get("total") != len(page.get("items", [])):
+        raise HTTPException(status_code=409, detail="INTERVIEW_SCORECARD_SOURCE_INCOMPLETE")
+    round_rows = list(database.get_collection(
+        INTERVIEW_SESSIONS, **collection_options,
+    ).find({
+        "tenant_id": tenant_id, "candidate_id": candidate_id,
+        "candidate_revision": candidate_revision, "requisition_id": requisition_id,
+        "status": "COMPLETED",
+    }, session=tx).limit(101))
+    proofs = []
+    for raw in round_rows:
+        interview_id = raw.get("interview_id")
+        try:
+            interview = sessions.get(tenant_id=tenant_id, interview_id=interview_id, session=tx)
+            recommendations = outcomes.panel(
+                tenant_id=tenant_id, interview_id=interview_id, session=tx,
+            )
+        except (InterviewSessionError, InterviewOutcomeError) as error:
+            raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_EVIDENCE_INVALID") from error
+        booking = interview.get("booking")
+        panel = booking.get("panel_principal_ids") if isinstance(booking, dict) else None
+        if not isinstance(panel, list) or not panel or len(panel) != len(set(panel)):
+            raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_MEMBERSHIP_INVALID")
+        by_reviewer = {row.get("reviewer_principal_id"): row for row in recommendations}
+        if len(by_reviewer) != len(recommendations) or set(by_reviewer) != set(panel):
+            raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_RECOMMENDATIONS_INCOMPLETE")
+        reviewer_proofs = []
+        for reviewer in sorted(panel):
+            recommendation = by_reviewer[reviewer]
+            matches = [
+                card for card in page["items"]
+                if card.get("tenant_id") == tenant_id
+                and card.get("candidate_id") == candidate_id
+                and card.get("candidate_revision") == candidate_revision
+                and card.get("interview_id") == interview_id
+                and card.get("reviewer_principal_id") == reviewer
+                and card.get("scorecard_id") == recommendation.get("scorecard_id")
+                and card.get("fingerprint") == recommendation.get("scorecard_fingerprint")
+                and card.get("interview_revision") == recommendation.get("interview_revision")
+                and card.get("interview_revision") in {
+                    interview.get("revision"), interview.get("revision") - 1,
+                }
+            ]
+            if len(matches) != 1:
+                raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_SCORECARD_NOT_VERIFIED")
+            card = matches[0]
+            if (
+                recommendation.get("candidate_id") != candidate_id
+                or recommendation.get("candidate_revision") != candidate_revision
+                or recommendation.get("recommendation") not in {"ADVANCE", "HOLD", "DECLINE"}
+                or not isinstance(recommendation.get("fingerprint"), str)
+            ):
+                raise HTTPException(status_code=409, detail="INTERVIEW_PANEL_RECOMMENDATION_INVALID")
+            reviewer_proofs.append({
+                "reviewer": reviewer, "scorecard_id": card["scorecard_id"],
+                "scorecard_revision": card["interview_revision"],
+                "scorecard_fingerprint": card["fingerprint"],
+                "recommendation": recommendation["recommendation"],
+                "recommendation_fingerprint": recommendation["fingerprint"],
+            })
+        proofs.append({
+            "interview_id": interview_id, "interview_revision": interview["revision"],
+            "panel": reviewer_proofs,
+        })
+    if not proofs:
+        raise HTTPException(status_code=409, detail="INTERVIEW_COMPLETED_SOURCE_REQUIRED")
+    source = {
+        "tenant_id": tenant_id, "candidate_id": candidate_id,
+        "candidate_revision": candidate_revision, "requisition_id": requisition_id,
+        "rounds": sorted(proofs, key=lambda row: row["interview_id"]),
+    }
+    fingerprint = hashlib.sha3_512(json.dumps(
+        source, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    ).encode("utf-8")).hexdigest()
+    return f"interview-evidence://{candidate_id}/{candidate_revision}", fingerprint
+
+
 
 @router.post("/candidates/{candidate_id}/transition")
 async def transition_candidate(
@@ -1395,10 +1509,12 @@ async def transition_candidate(
         database.get_collection(CANDIDATE_EVIDENCE_COLLECTION, **collection_options),
         database.get_collection(CANDIDATE_EVIDENCE_EVENT_COLLECTION, **collection_options),
     )
-    evidence_identity = body.evidence_reference.removeprefix("candidate-evidence://")
-    evidence_id, separator, evidence_version_id = evidence_identity.partition("/")
-    if not separator or not evidence_id or not evidence_version_id:
-        raise HTTPException(status_code=422, detail="CANDIDATE_EVIDENCE_REFERENCE_INVALID")
+    evidence_id = evidence_version_id = None
+    if body.evidence_reference:
+        evidence_identity = body.evidence_reference.removeprefix("candidate-evidence://")
+        evidence_id, separator, evidence_version_id = evidence_identity.partition("/")
+        if not separator or not evidence_id or not evidence_version_id:
+            raise HTTPException(status_code=422, detail="CANDIDATE_EVIDENCE_REFERENCE_INVALID")
 
     def command(registry, tx):
         command_hash = _command_fingerprint(tenant_id=context.tenant_id, actor_id=context.identity.identity_id, aggregate_id=candidate_id, action=f"CANDIDATE_{body.target_stage.value}", payload=body.model_dump(mode="json"))
@@ -1416,36 +1532,43 @@ async def transition_candidate(
                     recovery_candidate_id=candidate_id, session=tx)
             except ApplicantProfileError as error:
                 raise HTTPException(status_code=409, detail="PRACTICE_RECOVERY_PROTECTED_IDENTITY_REQUIRED") from error
-        try:
-            source_evidence = evidence_registry.get(
-                tenant_id=context.tenant_id, candidate_id=candidate_id,
-                evidence_id=evidence_id, evidence_version_id=evidence_version_id,
-                session=tx,
-            )
-        except CandidateEvidenceRegistryNotFound as error:
-            raise HTTPException(
-                status_code=409,
-                detail="CANDIDATE_TRANSITION_VERIFIED_EVIDENCE_REQUIRED",
-            ) from error
-        if (
-            source_evidence.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
-            or not hmac.compare_digest(
-                source_evidence.content_digest_sha3_512, body.evidence_fingerprint,
-            )
-        ):
-            raise HTTPException(
-                status_code=409,
-                detail="CANDIDATE_TRANSITION_VERIFIED_EVIDENCE_REQUIRED",
-            )
+        evidence_reference = body.evidence_reference
+        evidence_fingerprint = body.evidence_fingerprint
         if body.target_stage is CandidateStage.REFERENCE_CHECK:
             if current.stage is not CandidateStage.INTERVIEW:
                 raise HTTPException(status_code=409, detail="INTERVIEW_STAGE_CURRENTNESS_REQUIRED")
-            _verify_completed_interview_rounds(
+            if evidence_reference is not None or evidence_fingerprint is not None:
+                raise HTTPException(status_code=422, detail="INTERVIEW_EVIDENCE_IS_SOURCE_GENERATED")
+            evidence_reference, evidence_fingerprint = _verified_completed_interview_evidence(
                 database=database, collection_options=collection_options,
                 tenant_id=context.tenant_id, candidate_id=candidate_id,
                 candidate_revision=current.revision,
                 requisition_id=current.requisition_id, tx=tx,
             )
+        else:
+            if not evidence_id or not evidence_version_id or not evidence_fingerprint:
+                raise HTTPException(status_code=409, detail="CANDIDATE_TRANSITION_VERIFIED_EVIDENCE_REQUIRED")
+            try:
+                source_evidence = evidence_registry.get(
+                    tenant_id=context.tenant_id, candidate_id=candidate_id,
+                    evidence_id=evidence_id, evidence_version_id=evidence_version_id,
+                    session=tx,
+                )
+            except CandidateEvidenceRegistryNotFound as error:
+                raise HTTPException(
+                    status_code=409,
+                    detail="CANDIDATE_TRANSITION_VERIFIED_EVIDENCE_REQUIRED",
+                ) from error
+            if (
+                source_evidence.evidence_kind is not CandidateEvidenceKind.CANDIDATE_PROFILE
+                or not hmac.compare_digest(
+                    source_evidence.content_digest_sha3_512, evidence_fingerprint,
+                )
+            ):
+                raise HTTPException(
+                    status_code=409,
+                    detail="CANDIDATE_TRANSITION_VERIFIED_EVIDENCE_REQUIRED",
+                )
         if body.target_stage is CandidateStage.SELECTED:
             if current.stage is not CandidateStage.REFERENCE_CHECK:
                 raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_CANDIDATE_STAGE_INVALID")
@@ -1491,8 +1614,8 @@ async def transition_candidate(
         evidence = CandidateStageEvidence(
             actor_principal_id=context.identity.identity_id,
             target_stage=body.target_stage, reason=body.reason,
-            evidence_reference=body.evidence_reference,
-            evidence_fingerprint=body.evidence_fingerprint, occurred_at=now,
+            evidence_reference=evidence_reference,
+            evidence_fingerprint=evidence_fingerprint, occurred_at=now,
         )
         updated = current.advance(body.target_stage, evidence, expected_revision=body.expected_revision)
         return registry.transition_candidate(
