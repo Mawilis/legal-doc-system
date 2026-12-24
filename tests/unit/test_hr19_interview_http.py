@@ -353,6 +353,104 @@ def test_named_panel_options_only_disclose_current_authorized_same_tenant_review
     assert "reviewer-C" not in [row["principal_id"] for row in page["items"]]
 
 
+class DirectorRoleRows:
+    """Minimal exact-scope source for current tenant business-role snapshots."""
+
+    def __init__(self, rows):
+        self.rows = rows
+
+    def find(self, query, *, session):
+        assert session is not None
+        return [row.copy() for row in self.rows if all(
+            row.get(key) == value for key, value in query.items()
+        )]
+
+
+class DirectorRoleDatabase:
+    """Expose legacy and multi-capacity projections without cross-tenant rows."""
+
+    def __init__(self, legacy=(), multi=()):
+        self.collections = {
+            route.TENANT_BUSINESS_ROLE_COLLECTION: DirectorRoleRows(list(legacy)),
+            route.TENANT_BUSINESS_ROLE_MULTI_COLLECTION: DirectorRoleRows(list(multi)),
+        }
+
+    def get_collection(self, name):
+        return self.collections[name]
+
+
+def _director_role(principal, *, tenant="tenant-A", effective_at=None, status="ACTIVE"):
+    """Build one synthetic, time-bounded HR Director business-role fact."""
+    return {
+        "principal_id": principal, "tenant_id": tenant,
+        "business_role": "tenant_hr_director", "status": status,
+        "revision": 1, "effective_at": effective_at or datetime.now(timezone.utc) - timedelta(days=1),
+        "revoked_at": None,
+    }
+
+
+def test_single_active_hr_director_is_resolved_from_current_tenant_sources():
+    """Legacy/multi migration overlap for one principal is one office-holder."""
+    principal = "director-A"
+    db = DirectorRoleDatabase(
+        legacy=[_director_role(principal)],
+        multi=[_director_role(principal), _director_role("foreign", tenant="tenant-B")],
+    )
+    assert route._selection_authority_basis(
+        database=db, tenant_id="tenant-A", selector_principal_id=principal,
+        session=object(),
+    ) == "SOLE_HR_DIRECTOR"
+
+
+def test_multiple_active_hr_directors_keep_distinct_checker_governance():
+    """Two current office-holders do not trigger the sole-director exception."""
+    db = DirectorRoleDatabase(multi=[
+        _director_role("director-A"), _director_role("director-B"),
+    ])
+    assert route._selection_authority_basis(
+        database=db, tenant_id="tenant-A", selector_principal_id="director-A",
+        session=object(),
+    ) == "INDEPENDENT_HR_DIRECTOR"
+
+
+def test_future_hr_director_capacity_does_not_count_as_current_office_holder():
+    """A future appointment cannot manufacture a second current approver."""
+    db = DirectorRoleDatabase(multi=[
+        _director_role("director-A"),
+        _director_role("director-B", effective_at=datetime.now(timezone.utc) + timedelta(days=1)),
+    ])
+    assert route._selection_authority_basis(
+        database=db, tenant_id="tenant-A", selector_principal_id="director-A",
+        session=object(),
+    ) == "SOLE_HR_DIRECTOR"
+
+
+def test_non_holder_cannot_use_single_director_selection_path():
+    """The single-office-holder basis is not a role grant."""
+    db = DirectorRoleDatabase(multi=[_director_role("director-A")])
+    with pytest.raises(HTTPException) as error:
+        route._selection_authority_basis(
+            database=db, tenant_id="tenant-A", selector_principal_id="other",
+            session=object(),
+        )
+    assert error.value.status_code == 403
+    assert error.value.detail == "HR_DIRECTOR_CAPACITY_NOT_CURRENT"
+
+
+def test_malformed_current_director_record_fails_closed():
+    """Malformed capacity evidence cannot reduce the apparent office-holder count."""
+    row = _director_role("director-A")
+    row["effective_at"] = "not-a-timestamp"
+    db = DirectorRoleDatabase(multi=[row])
+    with pytest.raises(HTTPException) as error:
+        route._selection_authority_basis(
+            database=db, tenant_id="tenant-A", selector_principal_id="director-A",
+            session=object(),
+        )
+    assert error.value.status_code == 503
+    assert error.value.detail == "HR_DIRECTOR_CAPACITY_SOURCE_INVALID"
+
+
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
 # VERSION: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
