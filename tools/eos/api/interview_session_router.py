@@ -1,7 +1,7 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.22.0-SELECTION-APPROVER-PROJECTION
+VERSION: v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS
 CHANGELOG: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION permits a narrowly scoped assigned-reviewer repair for legacy completed interviews with missing exact-revision scorecard and recommendation evidence; late scorecards seal their completion-time provenance.
-CHANGELOG: v1.22.0-SELECTION-APPROVER-PROJECTION exposes the current exact-tenant HR Director office-holder(s) eligible under the maker/checker rule, with tenant-verified names and no implied IAM grant.
+CHANGELOG: v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS exposes the current exact-tenant HR Director office-holder(s) eligible under the maker/checker rule, with strictly validated tenant-bound names and no implied IAM grant.
 CHANGELOG: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION resolves the exact tenant's active HR Director office-holder set in the selection transaction; a sole active director may make the separately recorded selection despite also being the interviewer, while multiple-director tenants retain distinct selector and reviewer/creator checks.
 CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
 AUTHORITY: Wilsy OS Core Governance.
@@ -151,7 +151,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.22.0-SELECTION-APPROVER-PROJECTION"
+VERSION = "v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -1341,8 +1341,12 @@ async def read_interview_selection_authority(
                     ))
                     or not isinstance(profile.get("firstName"), str)
                     or not profile["firstName"].strip()
+                    or profile["firstName"] != profile["firstName"].strip()
+                    or len(profile["firstName"]) > 100
                     or not isinstance(profile.get("lastName"), str)
-                    or not profile["lastName"].strip()):
+                    or not profile["lastName"].strip()
+                    or profile["lastName"] != profile["lastName"].strip()
+                    or len(profile["lastName"]) > 100):
                     raise HTTPException(status_code=503, detail="INTERVIEW_SELECTION_APPROVER_IDENTITY_INVALID")
                 display_name = profile["firstName"].strip() + " " + profile["lastName"].strip()
             items.append({
@@ -1785,7 +1789,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.22.0-SELECTION-APPROVER-PROJECTION
+# VERSION: v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
