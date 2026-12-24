@@ -1,10 +1,11 @@
 /**
  * TITLE: WILSY OS Saved Interview Scorecard — Governed Decision Support
- * VERSION: v1.2.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION
+ * VERSION: v1.4.0-STATUS-COLOURED-SCORE-CHART
+ * CHANGELOG: v1.4.0-STATUS-COLOURED-SCORE-CHART maps score bars, rating badges and the weighted total to accessible score-status colours; strong ratings render green while immutable EOS evidence remains read-only.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewSavedScorecard.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and immutable round-scorecard transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
- * CHANGELOG: v1.2.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION adds weighted score summary, descriptive evidence-quality heuristics, approved rubric anchor comparison, criterion-first scanning and immutable reviewer receipt without changing source evidence.
+ * CHANGELOG: v1.4.0-STATUS-COLOURED-SCORE-CHART accepts the immediately preceding IN_PROGRESS scorecard revision after the terminal completion transition increments the session revision; the sealed record remains read-only.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA Section 19.
  * SECURITY / PRIVACY POSTURE: Candidate-scoped immutable assessment evidence; no edits, exports or cross-tenant reads.
  * AUTHORITY: WILSY OS Core Governance
@@ -16,8 +17,10 @@
  */
 import React,{useEffect,useState} from 'react';
 import * as hrService from '../../services/hrService';
+import { isInterviewEvidenceRevision } from './interviewScorecardEvidence.js';
 
 const ink='#17324f';
+const scoreTone=rating=>rating>=4?'#16a34a':rating===3?'#d97706':rating===2?'#ea580c':'#dc2626';
 const panel={border:'1px solid #cbd7e4',borderRadius:9,background:'#fff',padding:12};
 const titleFor=criterion=>criterion.title||criterion.code.replaceAll('_',' ').replace(/\b\w/g,char=>char.toUpperCase());
 const evidenceQuality=value=>{
@@ -53,7 +56,7 @@ export default function HrInterviewSavedScorecard({
     if(!tenantId||!candidateId||!requisitionId||!principalId||!scopeKey
       ||scorecard?.tenant_id!==tenantId||scorecard?.candidate_id!==candidateId
       ||scorecard?.interview_id!==interview?.interview_id
-      ||scorecard?.interview_revision!==interview?.revision
+      ||!isInterviewEvidenceRevision(interview,scorecard?.interview_revision)
       ||scorecard?.reviewer_principal_id!==principalId
       ||!/^IRS-[A-F0-9]{32}$/.test(scorecard?.scorecard_id||'')){
       setState('UNAVAILABLE');setError('Saved scorecard identity could not be verified for this interview.');
@@ -67,7 +70,8 @@ export default function HrInterviewSavedScorecard({
       const exact=card?.tenant_id===tenantId&&card?.candidate_id===candidateId
         &&card?.requisition_id===requisitionId
         &&card?.interview_id===interview.interview_id
-        &&card?.interview_revision===interview.revision
+        &&card?.interview_revision===scorecard.interview_revision
+        &&isInterviewEvidenceRevision(interview,card?.interview_revision)
         &&card?.reviewer_principal_id===principalId
         &&card?.scorecard_id===scorecard.scorecard_id
         &&/^[a-f0-9]{128}$/.test(card?.fingerprint||'')
@@ -100,7 +104,7 @@ export default function HrInterviewSavedScorecard({
     });
     return ()=>{active=false;};
   },[open,tenantId,candidateId,requisitionId,principalId,scopeKey,
-    interview?.interview_id,interview?.revision,scorecard?.scorecard_id,
+    interview?.interview_id,interview?.revision,interview?.status,scorecard?.scorecard_id,
     scorecard?.tenant_id,scorecard?.candidate_id,scorecard?.interview_id,
     scorecard?.interview_revision,scorecard?.reviewer_principal_id]);
 
@@ -159,7 +163,7 @@ export default function HrInterviewSavedScorecard({
           style={{padding:13,border:'1px solid #cbd7e4',borderRadius:9,background:'#f6f9fd',display:'grid',gap:10}}>
           <div style={{display:'flex',alignItems:'baseline',gap:8,flexWrap:'wrap'}}>
             <span style={{fontSize:12,fontWeight:750,color:'#40566d'}}>Overall weighted score</span>
-            <strong style={{fontSize:27,lineHeight:1.1,color:ink}}>{weightedScore.toFixed(2)} <span style={{fontSize:15,fontWeight:650,color:'#52677d'}}>/ 5.00</span></strong>
+            <strong style={{fontSize:27,lineHeight:1.1,color:weightedScore>=4?'#15803d':weightedScore>=3?'#b45309':'#b91c1c'}}>{weightedScore.toFixed(2)} <span style={{fontSize:15,fontWeight:650,color:'#52677d'}}>/ 5.00</span></strong>
           </div>
           <p style={{margin:0,fontSize:12,lineHeight:1.5,color:'#334e68'}}>{overallText}</p>
           <div style={{display:'grid',gap:8}}>
@@ -169,7 +173,7 @@ export default function HrInterviewSavedScorecard({
                 <span style={{fontSize:11,color:'#334e68'}}>{titleFor(item)}</span>
                 <div role="img" aria-label={titleFor(item)+' '+rating+' out of 5'}
                   style={{height:7,background:'#dbe5ef',borderRadius:8,overflow:'hidden'}}>
-                  <div style={{width:(rating*20)+'%',height:'100%',background:'#315b91',borderRadius:8}}/>
+                  <div style={{width:(rating*20)+'%',height:'100%',background:scoreTone(rating),borderRadius:8}}/>
                 </div>
                 <strong style={{fontSize:11,color:ink}}>{rating}/5</strong>
               </div>;
@@ -185,13 +189,13 @@ export default function HrInterviewSavedScorecard({
           const longEvidence=observation.length>180;
           const highest=rating===5;
           return <article key={criterion.code} style={{
-            border:'1px solid #d7e0ea',borderLeft:highest?'3px solid #b58a32':'1px solid #d7e0ea',
+            border:'1px solid #d7e0ea',borderLeft:highest?'3px solid #16a34a':'1px solid #d7e0ea',
             borderRadius:8,padding:12,display:'grid',gap:9,
           }}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
               <strong style={{fontSize:14}}>{index+1}. {titleFor(criterion)}</strong>
               <span style={{flex:'0 0 auto',padding:'5px 9px',borderRadius:18,
-                background:'#edf4fc',border:'1px solid #b9cce2',color:'#173c70',
+                background:rating>=4?'#dcfce7':rating===3?'#fef3c7':'#fee2e2',border:'1px solid '+(rating>=4?'#86efac':rating===3?'#fcd34d':'#fecaca'),color:scoreTone(rating),
                 fontSize:12,fontWeight:850}}>{rating} / 5</span>
             </div>
             <div style={{fontSize:12,lineHeight:1.55}}><strong>Assessment question</strong><p style={{margin:'3px 0 0'}}>{criterion.question}</p></div>
@@ -235,9 +239,10 @@ export default function HrInterviewSavedScorecard({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewSavedScorecard.jsx
- * VERSION: v1.2.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION
+ * VERSION: v1.4.0-STATUS-COLOURED-SCORE-CHART
  * AUTHORITY BOUNDARY: Read-only exact scorecard and approved plan.
  * TENANT POSTURE: Exact tenant/candidate/reviewer/interview revision.
  * FAIL-CLOSED POSTURE: Missing, mismatched or unsealed evidence is never rendered.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
  * END OF WILSY OS SOVEREIGN ARTIFACT */
+// END OF WILSY OS SOVEREIGN ARTIFACT

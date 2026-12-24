@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interviewer and Panel Recommendation Workflow
- * VERSION: v1.2.0-COMPLETED-EVIDENCE-RECONCILIATION
+ * VERSION: v1.4.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
+ * CHANGELOG: v1.4.0-COMPLETED-REVISION-EVIDENCE-CORRELATION resolves immutable panel scorecards and recommendations against the pre-completion revision accepted by the EOS completion gate, while retaining current-revision late evidence as a separate fallback.
  * CHANGELOG: v1.2.0-COMPLETED-EVIDENCE-RECONCILIATION restores the assigned reviewer's exact-revision recommendation action for legacy completed sessions with missing scorecard evidence; EOS remains the immutable audit/readback authority.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Display each assigned interviewer and exact-revision scorecard /
@@ -17,6 +18,7 @@
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import * as hrService from '../../services/hrService';
+import { findInterviewRecommendation,findInterviewScorecard,isInterviewEvidenceRevision } from './interviewScorecardEvidence.js';
 import './HrInterviewPanelRecommendations.css';
 
 const button={minHeight:40,padding:'8px 14px',border:'1px solid #12345a',
@@ -26,7 +28,6 @@ const button={minHeight:40,padding:'8px 14px',border:'1px solid #12345a',
 const field={minHeight:40,padding:'8px 10px',border:'1px solid #6b829d',
   borderRadius:7,backgroundColor:'#ffffff',color:'#173451',fontSize:14,
   WebkitTextFillColor:'#173451',fontWeight:600};
-const validHash=value=>typeof value==='string'&&/^[a-f0-9]{128}$/.test(value);
 const recommendationAction={
   ADVANCE:'Advance candidate',
   HOLD:'Request further interview',
@@ -109,19 +110,18 @@ export default function HrInterviewPanelRecommendations({
     return ()=>{fence.current+=1;};
   },[current,candidateId,interviewId,tenantId,principalId,scopeKey,revision]);
 
-  const ownScorecard=scorecards.find(row=>
-    row?.tenant_id===tenantId&&row?.candidate_id===candidateId
-    &&row?.interview_id===interviewId&&row?.interview_revision===revision
-    &&row?.reviewer_principal_id===principalId
-    &&row?.candidate_revision===interview?.candidate_revision
-    &&/^IRS-[A-F0-9]{32}$/.test(row?.scorecard_id||'')
-    &&validHash(row?.fingerprint));
-  const ownRecommendation=recommendations.find(row=>
-    row?.reviewer_principal_id===principalId
-    &&row?.interview_revision===revision);
+  const ownRecommendation=findInterviewRecommendation(recommendations,{
+    tenantId,candidateId,interview,reviewerPrincipalId:principalId,
+  });
+  const ownScorecard=findInterviewScorecard(scorecards,{
+    tenantId,candidateId,interview,reviewerPrincipalId:principalId,
+    scorecardId:ownRecommendation?.scorecard_id,
+    scorecardFingerprint:ownRecommendation?.scorecard_fingerprint,
+  });
   const canRecommend=readState==='VERIFIED'
     &&['IN_PROGRESS','COMPLETED'].includes(interview?.status)
-    &&panel.includes(principalId)&&Boolean(ownScorecard)&&!ownRecommendation;
+    &&panel.includes(principalId)&&Boolean(ownScorecard)&&!ownRecommendation
+    &&(interview.status!=='COMPLETED'||ownScorecard.interview_revision===revision);
 
   const submit=async()=>{
     if(!canRecommend||busy)return;
@@ -142,7 +142,7 @@ export default function HrInterviewPanelRecommendations({
       if(generation!==fence.current)return;
       const stored=source.items.find(row=>
         row.reviewer_principal_id===principalId
-        &&row.interview_revision===revision
+        &&row.interview_revision===ownScorecard.interview_revision
         &&row.scorecard_id===ownScorecard.scorecard_id
         &&row.scorecard_fingerprint===ownScorecard.fingerprint
         &&row.recommendation===choice
@@ -164,21 +164,22 @@ export default function HrInterviewPanelRecommendations({
 
   if(!current)return null;
   const rows=panel.map((reviewer,index)=>{
-    const scorecard=scorecards.find(row=>
-      row?.tenant_id===tenantId&&row?.candidate_id===candidateId
-      &&row?.interview_id===interviewId&&row?.interview_revision===revision
-      &&row?.reviewer_principal_id===reviewer
-      &&row?.candidate_revision===interview?.candidate_revision
-      &&/^IRS-[A-F0-9]{32}$/.test(row?.scorecard_id||'')
-      &&validHash(row?.fingerprint));
-    const recommendation=recommendations.find(row=>
-      row?.reviewer_principal_id===reviewer&&row?.interview_revision===revision);
+    const recommendation=findInterviewRecommendation(recommendations,{
+      tenantId,candidateId,interview,reviewerPrincipalId:reviewer,
+    });
+    const scorecard=findInterviewScorecard(scorecards,{
+      tenantId,candidateId,interview,reviewerPrincipalId:reviewer,
+      scorecardId:recommendation?.scorecard_id,
+      scorecardFingerprint:recommendation?.scorecard_fingerprint,
+    });
     return {reviewer,index,scorecard,recommendation};
   });
   const singleReviewer=panel.length===1;
   const complete=readState==='VERIFIED'&&rows.every(row=>row.scorecard&&row.recommendation
     &&row.recommendation.scorecard_id===row.scorecard.scorecard_id
-    &&row.recommendation.scorecard_fingerprint===row.scorecard.fingerprint);
+    &&row.recommendation.scorecard_fingerprint===row.scorecard.fingerprint
+    &&row.recommendation.interview_revision===row.scorecard.interview_revision
+    &&isInterviewEvidenceRevision(interview,row.recommendation.interview_revision));
   // Completed legacy records may enter a narrowly scoped evidence-reconciliation
   // path. EOS records each late write against this exact immutable revision.
   const completedEvidenceException=readState==='VERIFIED'
@@ -189,7 +190,7 @@ export default function HrInterviewPanelRecommendations({
     ?'Interviewer assessment and recommendation'
     :'Panel assessments and recommendations';
   const outstandingLabel=interview.status==='COMPLETED'
-    ?'Completed · evidence reconciliation required'
+    ?'Interview completed · reviewer evidence outstanding'
     :singleReviewer?'Your assessment and recommendation outstanding'
       :'Panel action outstanding';
   const tone=readState==='VERIFIED'&&complete
@@ -210,14 +211,15 @@ export default function HrInterviewPanelRecommendations({
           :readState==='DENIED'?'Access denied'
           :readState==='UNAVAILABLE'?(singleReviewer?'Interviewer evidence unavailable':'Panel evidence unavailable')
           :complete?(singleReviewer?'Interviewer assessment verified':'All assigned reviewers verified')
-          :completedEvidenceException?'Completed · evidence reconciliation required':outstandingLabel}
+          :completedEvidenceException?'Interview completed · reviewer evidence outstanding':outstandingLabel}
       </span>
     </div>
     {readState==='VERIFIED'&&rows.map(({reviewer,index,scorecard,recommendation})=>{
       const recommendationMatches=Boolean(scorecard&&recommendation
         &&recommendation.scorecard_id===scorecard.scorecard_id
         &&recommendation.scorecard_fingerprint===scorecard.fingerprint
-        &&recommendation.interview_revision===revision);
+        &&recommendation.interview_revision===scorecard.interview_revision
+        &&isInterviewEvidenceRevision(interview,recommendation.interview_revision));
       const own=reviewer===principalId;
       const rowTone=recommendationMatches
         ?{color:'#047857',backgroundColor:'#ecfdf5',borderColor:'#10b981'}
@@ -273,8 +275,7 @@ export default function HrInterviewPanelRecommendations({
     {completedEvidenceException&&<div role="status" data-testid="completed-interview-evidence-exception"
       style={{padding:'9px 10px',border:'1px solid #fdba74',borderRadius:7,
         background:'#fff7ed',color:'#9a3412',fontSize:12}}>
-      This interview is marked Completed, but its exact-revision {singleReviewer?'assessment and recommendation are':'reviewer assessments and recommendations are'} not yet verified.
-      The assigned reviewer can complete only their missing evidence for this original revision. EOS records the late assessment and recommendation as immutable, auditable evidence; the completed interview record is not rewritten.
+      The interview session is complete; {singleReviewer?'your assessment and recommendation remain':'reviewer assessments and recommendations remain'} outstanding for this exact revision. Only the assigned reviewer can add missing evidence. EOS records late submissions separately without rewriting the completed session.
     </div>}
     {readState==='PENDING'&&<p role="status" style={{fontSize:12}}>Loading assigned {singleReviewer?'interviewer':'panel members'} and their EOS evidence.</p>}
     {readState==='DENIED'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>EOS denied access to assigned interviewer recommendation records. No recommendation status is inferred.</p>}
@@ -294,10 +295,11 @@ export default function HrInterviewPanelRecommendations({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelRecommendations.jsx
- * VERSION: v1.2.0-COMPLETED-EVIDENCE-RECONCILIATION
+ * VERSION: v1.4.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
  * AUTHORITY BOUNDARY: Own-principal recommendation command only; EOS owns all writes.
  * TENANT POSTURE: Exact tenant/candidate/interview/revision evidence.
  * FAIL-CLOSED POSTURE: Missing scorecard or recommendation readback remains outstanding.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
+// END OF WILSY OS SOVEREIGN ARTIFACT

@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY HR Screening Report Accessibility Anti-Regression Contract
- * VERSION: v1.1.10-DIRECTOR-DECISION-CONTRAST
+ * VERSION: v1.1.11-REMOVE-STALE-INTERVIEW-GUIDANCE
  * AUTHORITY: WILSY OS frontend release checks
  * EPITOME: Prevent white-on-light report heading, uppercase help, and manual candidate-name regression.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
  * COLLABORATION / OWNERSHIP: HrDashboard.jsx, protected-name EOS reader and shared design system.
  * CERTIFICATION / UPDATE DATE: 2026-12-10
- * CHANGELOG: v1.1.10-DIRECTOR-DECISION-CONTRAST requires explicit foreground and text-fill contrast for Director decision heading and position title on a light surface.
+ * CHANGELOG: v1.1.11-REMOVE-STALE-INTERVIEW-GUIDANCE asserts that interview-stage applicants retain a primary action without stage-only schedule/conduct copy or obsolete guidance styling; Director decision contrast remains protected.
  * HISTORICAL CHANGELOG: v1.1.9-INTERVIEW-QUEUE-ACTION-CONTRACT guards primary interview action and semantic guidance outside the screening modal.
  * HISTORICAL CHANGELOG: v1.1.8-SCREENING-ACTION-SEMANTICS-CONTRACT requires attention foreground for outstanding reviewer action.
  * HISTORICAL CHANGELOG: v1.1.7-SCREENING-DECISION-GUIDANCE-CONTRACT guards actionable verified decision readiness and in-flight status.
@@ -142,14 +142,13 @@ describe('screening report UX and protected identity anti-regressions', () => {
     expect(evidence).toContain('Screening decision pending');
   });
 
-  it('keeps interview queue guidance actionable and primary styling independent of modal state', () => {
+  it('keeps the interview queue action primary without stale stage-only scheduling guidance', () => {
     expect(source).toContain("className={item.stage==='INTERVIEW'?'wilsyInterviewQueuePrimary':undefined}");
-    expect(source).toContain('className="wilsyInterviewQueueGuidance"');
-    expect(source).toContain('Schedule and conduct the interview before recording an assessment.');
+    expect(source).not.toContain('wilsyInterviewQueueGuidance');
+    expect(source).not.toContain('Schedule and conduct the interview before recording an assessment.');
     expect(source).not.toContain('Book and start a real interview before scoring or recording an outcome');
     const styles=source.slice(source.indexOf('.wilsyInterviewQueuePrimary:not(:disabled){'),source.indexOf("{showHiringCommand && hiringCommand.kind==='candidateTransition' && <style>"));
     expect(styles).toContain('.wilsyInterviewQueuePrimary:not(:disabled){background:#173c70!important');
-    expect(styles).toContain('.wilsyInterviewQueueGuidance{color:var(--wilsy-status-attention-text,#92400e)!important');
   });
 
   it('protects both Director decision labels against inherited text-fill', () => {
@@ -168,7 +167,7 @@ describe('screening report UX and protected identity anti-regressions', () => {
 });
 
 // ARTIFACT: client/src/__tests__/components/hrScreeningReportAccessibilityContract.test.js
-// VERSION: v1.1.10-DIRECTOR-DECISION-CONTRAST
+// VERSION: v1.1.11-REMOVE-STALE-INTERVIEW-GUIDANCE
 // AUTHORITY BOUNDARY: Static UX contract only; browser contrast acceptance is separate.
 // TENANT POSTURE: No synthetic or real PII projected.
 // FAIL-CLOSED POSTURE: Heading and identity regressions fail the build gate.

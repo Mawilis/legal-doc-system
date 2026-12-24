@@ -1,7 +1,9 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
- * CHANGELOG: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF verifies that HR Manager is directed to advance an approved candidate to Selected before offer creation.
+ * VERSION: v1.6.0-EXACT-PANEL-EVIDENCE-GATE
+ * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
+ * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE verifies the completed-interview to Reference checks action and the independently approved Reference checks to Selected action without granting EOS authority.
+ * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE verifies that HR Manager is directed to advance an approved candidate to Selected before offer creation.
  * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Test real mounted React controls for reviewer evidence and independent
@@ -55,6 +57,7 @@ const scorecard = {
 const review = {
   tenant_id:tenant,candidate_id:'CND-A',interview_id:interview.interview_id,
   reviewer_principal_id:'manager-A',scorecard_id:scorecard.scorecard_id,
+  interview_revision:4,scorecard_fingerprint:scorecard.fingerprint,
   recommendation:'ADVANCE',recommendation_id:'IRV-A',fingerprint:'b'.repeat(128),
 };
 const decision = {
@@ -114,6 +117,45 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     expect(screen.getAllByText(/Reviewer manager-A/).length).toBeGreaterThan(0);
   });
 
+  it('exposes the HR Manager action to advance a completed, fully recommended interview to reference checks',async()=>{
+    const complete={...interview,status:'COMPLETED'};
+    const onOpenStageTransition=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    mount({onOpenStageTransition});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    fireEvent.click(await screen.findByRole('button',{name:'Advance to reference checks'}));
+    expect(onOpenStageTransition).toHaveBeenCalledWith(candidate);
+  });
+
+  it('does not grant stage-transition actions to tenant-owner capacity',async()=>{
+    const complete={...interview,status:'COMPLETED'};
+    const onOpenStageTransition=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    mount({capacity:'tenant_owner',onOpenStageTransition});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText(/Panel recommendations: 1 of 1 recorded/);
+    expect(screen.queryByRole('button',{name:'Advance to reference checks'})).not.toBeInTheDocument();
+    expect(onOpenStageTransition).not.toHaveBeenCalled();
+  });
+
+  it('exposes the HR Manager action to advance an independently approved candidate to Selected',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    const complete={...interview,status:'COMPLETED'};
+    const onOpenStageTransition=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection.mockResolvedValue(decision);
+    mount({candidate:current,onOpenStageTransition});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    fireEvent.click(await screen.findByRole('button',{name:'Advance approved candidate to Selected'}));
+    expect(onOpenStageTransition).toHaveBeenCalledWith(current);
+  });
+
   it('shows independent HR Director selection only after completed evidence',async()=>{
     const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
     const complete={...interview,status:'COMPLETED'};
@@ -160,7 +202,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
+ * VERSION: v1.6.0-EXACT-PANEL-EVIDENCE-GATE
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
