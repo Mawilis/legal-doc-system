@@ -1,6 +1,8 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.10.0-EXACT-PANEL-EVIDENCE-GATE
+ * VERSION: v1.14.0-CURRENT-APPROVER-REVALIDATION
+ * CHANGELOG: v1.14.0-CURRENT-APPROVER-REVALIDATION rechecks the original selector's current tenant HR Director eligibility and authority basis for recorded decisions, and withholds Selected handoff when authority or panel evidence is stale.
+ * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes the verified HR Manager transitions to Reference checks and, after independent Director approval, Selected; EOS continues to authorize each command.
  * CHANGELOG: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF explicitly directs HR Manager to advance an HR Director-approved candidate from REFERENCE_CHECK to SELECTED before offer creation.
@@ -75,6 +77,8 @@ export default function HrInterviewDecisionWorkspace({
   const [reviews, setReviews] = useState([]);
   const [scorecards, setScorecards] = useState([]);
   const [selection, setSelection] = useState(null);
+  const [selectionAuthority, setSelectionAuthority] = useState(null);
+  const [selectionAuthorityStatus, setSelectionAuthorityStatus] = useState('NOT_CHECKED');
   const [state, setState] = useState('NOT_CHECKED');
   const [detail, setDetail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -94,6 +98,8 @@ export default function HrInterviewDecisionWorkspace({
     setReviews([]);
     setScorecards([]);
     setSelection(null);
+    setSelectionAuthority(null);
+    setSelectionAuthorityStatus('NOT_CHECKED');
     setState('NOT_CHECKED');
     setDetail('');
     commandKey.current = null;
@@ -104,8 +110,10 @@ export default function HrInterviewDecisionWorkspace({
   const isReviewer = candidate?.stage === 'INTERVIEW'
     && selected?.status === 'IN_PROGRESS'
     && selected?.booking?.panel_principal_ids?.includes(principalId);
+  const eligibleApprover = selectionAuthority?.items?.some(row=>row.principal_id===principalId);
   const isChecker = candidate?.stage === 'REFERENCE_CHECK'
-    && capacity === 'tenant_hr_director' && selected?.status === 'COMPLETED';
+    && capacity === 'tenant_hr_director' && selected?.status === 'COMPLETED'
+    && selectionAuthorityStatus === 'VERIFIED' && eligibleApprover;
   const currentReviewerRecommendation = reviews.find(row =>
     row.reviewer_principal_id === principalId);
   const disagreements = new Set(reviews.map(row => row.recommendation)).size > 1;
@@ -138,17 +146,38 @@ export default function HrInterviewDecisionWorkspace({
   const canAdvanceToReferenceChecks = state==='VERIFIED' && !busy
     && capacity==='tenant_hr_manager' && candidate?.stage==='INTERVIEW' && sessionStatus==='COMPLETED'
     && evidenceComplete && typeof onOpenStageTransition==='function';
+  const approverNames = (selectionAuthority?.items || [])
+    .map(row=>row.display_name).filter(Boolean);
+  const currentPanelBasis = reviews
+    .filter(row=>scoped(row,tenantId,candidateId,selected?.interview_id))
+    .map(row=>[row.reviewer_principal_id,row.fingerprint])
+    .sort((a,b)=>a[0].localeCompare(b[0]));
+  const selectionEvidenceBound = Boolean(selection?.candidate_revision === candidate?.revision
+    && ['SOLE_HR_DIRECTOR','INDEPENDENT_HR_DIRECTOR'].includes(selection?.authority_basis)
+    && selectionAuthorityStatus === 'VERIFIED'
+    && selection?.authority_basis === selectionAuthority?.authority_basis
+    && selectionAuthority?.items?.some(row=>row.principal_id===selection?.selector_principal_id)
+    && Array.isArray(selection?.panel_basis)
+    && JSON.stringify(selection.panel_basis) === JSON.stringify(currentPanelBasis)
+    && evidenceComplete);
   const canAdvanceToSelected = state==='VERIFIED' && !busy
-    && capacity==='tenant_hr_manager' && candidate?.stage==='REFERENCE_CHECK' && selection?.decision==='APPROVE'
+    && capacity==='tenant_hr_manager' && candidate?.stage==='REFERENCE_CHECK'
+    && selection?.decision==='APPROVE' && selectionEvidenceBound
     && typeof onOpenStageTransition==='function';
   const nextWork = selection
-    ? 'An independent selection is recorded. Candidate stage, reference checks, offers and admission remain separate governed actions.'
+    ? selectionEvidenceBound
+      ? 'Independent selection approval is current against the candidate revision, active HR Director authority and exact panel fingerprints. HR Manager must complete the separate reference-evidence transition.'
+      : 'A selection record exists, but its current HR Director authority or panel evidence could not be verified. Candidate advancement remains blocked; refresh the source and resolve the stale approval.'
     : sessionStatus === 'SCHEDULED'
       ? 'This session is booked, but booking alone does not prove attendance. Record the actual arrangement and start the interview through the interview operations actions.'
       : sessionStatus === 'IN_PROGRESS'
         ? isReviewer ? 'Complete your approved scorecard and record your independent recommendation.' : 'The interview is in progress. Assigned panel members must record their approved scorecards and recommendations.'
         : sessionStatus === 'COMPLETED'
-          ? evidenceComplete ? 'Panel recommendations are present. HR Manager must advance the completed interview to reference checks; the HR Director then records the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Progression must remain blocked.'
+          ? candidate?.stage === 'REFERENCE_CHECK'
+            ? isChecker ? 'You are the current eligible HR Director. Review the exact panel evidence and record the independent selection decision.'
+              : approverNames.length ? `Awaiting independent selection approval from ${approverNames.join(', ')} in active HR Director capacity.`
+                : 'No eligible active HR Director is currently verified. Establish the required office-holder before selection can proceed.'
+            : evidenceComplete ? 'Panel recommendations are present. HR Manager must advance the completed interview to reference checks; the HR Director then records the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Progression must remain blocked.'
           : 'This interview is not in a decision-ready state. Review its source status and available interview operations.';
 
   const load = async (interviewId = '') => {
@@ -168,6 +197,8 @@ export default function HrInterviewDecisionWorkspace({
         setReviews([]);
         setScorecards([]);
         setSelection(null);
+        setSelectionAuthority(null);
+        setSelectionAuthorityStatus('NOT_REQUIRED');
         setState('VERIFIED');
         return;
       }
@@ -194,8 +225,25 @@ export default function HrInterviewDecisionWorkspace({
           if (error?.response?.status !== 404) throw error;
         }
       }
+      let authority = null;
+      let authorityStatus = 'NOT_REQUIRED';
+      if (candidate?.stage === 'REFERENCE_CHECK' && source.status === 'COMPLETED') {
+        try {
+          authority = await hrService.getHiringInterviewSelectionAuthority(
+            candidateId, nextId, tenantId,
+          );
+          if (authority.candidate_revision !== candidate?.revision) {
+            throw new Error('Selection approver projection is not bound to the current candidate revision.');
+          }
+          authorityStatus = 'VERIFIED';
+        } catch (authorityError) {
+          authorityStatus = authorityError?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE';
+        }
+      }
       if (generation !== fence.current) return;
       setSelection(prior);
+      setSelectionAuthority(authority);
+      setSelectionAuthorityStatus(authorityStatus);
       setState('VERIFIED');
     } catch (error) {
       if (generation !== fence.current) return;
@@ -206,6 +254,8 @@ export default function HrInterviewDecisionWorkspace({
       setReviews([]);
       setScorecards([]);
       setSelection(null);
+      setSelectionAuthority(null);
+      setSelectionAuthorityStatus('UNAVAILABLE');
     }
   };
 
@@ -266,8 +316,10 @@ export default function HrInterviewDecisionWorkspace({
       if (!scoped(stored,tenantId,candidateId,selected.interview_id)
         || stored.decision_id !== receipt?.decision_id
         || stored.fingerprint !== receipt?.fingerprint
-        || stored.candidate_revision !== candidate.revision)
-        throw new Error('Independent selection decision readback did not verify.');
+        || stored.candidate_revision !== candidate.revision
+        || !Array.isArray(stored.panel_basis)
+        || JSON.stringify(stored.panel_basis) !== JSON.stringify(currentPanelBasis))
+        throw new Error('Independent selection decision readback did not verify against the current panel evidence.');
       setSelection(stored);
       commandKey.current = null;
       setDetail('Independent selection persisted in EOS. Candidate-stage advancement is a separate action.');
@@ -405,7 +457,14 @@ export default function HrInterviewDecisionWorkspace({
             onClick={()=>onOpenStageTransition(candidate)}>Advance to reference checks</button>}
           {canAdvanceToSelected&&<button type="button" data-review-stage-action="selected"
             style={{...action,justifySelf:'start',background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',borderColor:'#173c70',minHeight:44,padding:'10px 16px'}}
-            onClick={()=>onOpenStageTransition(candidate)}>Advance approved candidate to Selected</button>}
+            onClick={()=>onOpenStageTransition(candidate,{
+              selectionApprovalVerified:true,
+              interviewId:selected.interview_id,
+              decisionId:selection.decision_id,
+              decisionFingerprint:selection.fingerprint,
+              candidateRevision:selection.candidate_revision,
+              panelBasis:selection.panel_basis,
+            })}>Advance approved candidate to Selected</button>}
           <details>
             <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical evidence and source references</summary>
             <p data-review-technical="true" style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>Session reference: {selectedId}. EOS session status: {sessionStatus}. Source read verified: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations are not a final selection decision.</p>
@@ -416,10 +475,16 @@ export default function HrInterviewDecisionWorkspace({
           {disagreements&&<span style={{fontSize:12,color:tones.pending.color,background:tones.pending.background,
             borderRadius:7,padding:'4px 7px'}}>Panel disagreement · checker review required</span>}
           {selection&&<span style={{fontSize:12,
-            color:selection.decision==='APPROVE'?tones.verified.color:tones.denied.color,
-            background:selection.decision==='APPROVE'?tones.verified.background:tones.denied.background,
+            color:selection.decision==='APPROVE'
+              ?selectionEvidenceBound?tones.verified.color:tones.pending.color
+              :tones.denied.color,
+            background:selection.decision==='APPROVE'
+              ?selectionEvidenceBound?tones.verified.background:tones.pending.background
+              :tones.denied.background,
             borderRadius:7,padding:'4px 7px'}}>
-            {selection.decision==='APPROVE'?'Selection approved · verified':'Selection rejected · verified'}
+            {selection.decision==='APPROVE'
+              ?selectionEvidenceBound?'Selection approved · current':'Selection approval recorded · revalidation required'
+              :'Selection rejected · verified'}
           </span>}
         </div>
         {state==='VERIFIED' && reviews.length>0 &&
@@ -550,13 +615,23 @@ export default function HrInterviewDecisionWorkspace({
           </button>
         </form>}
         {selected?.status==='COMPLETED'&&!selection&&!isChecker&&
-          <p style={{fontSize:12,color:tones.pending.color}}>
+          <p role={selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'?'alert':'status'}
+            style={{fontSize:12,color:selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'
+              ?tones.denied.color:tones.pending.color}}>
             {candidate?.stage==='INTERVIEW'
-              ? 'HR Manager action required: advance this completed interview to reference checks. The HR Director then records the selection decision.'
-              : 'The authorised HR Director must record the independent selection decision.'}
+              ? 'HR Manager action required: advance this completed interview to reference checks. The active tenant HR Director must then record the selection decision.'
+              : selectionAuthorityStatus==='UNAVAILABLE'||selectionAuthorityStatus==='DENIED'
+                ? 'Selection approver source could not be verified. Do not retry candidate advancement; refresh the source or resolve the HR Director directory access.'
+                : approverNames.length
+                  ? `Required approver: ${approverNames.join(', ')} — active tenant HR Director capacity. Switch to one of these separately assigned capacities. EOS will still verify selection permission and maker-checker authority when the decision is recorded.`
+                  : 'No eligible active tenant HR Director is currently verified for this interview. The tenant must establish an active HR Director office-holder who satisfies the maker-checker rule before selection can be approved.'}
           </p>}
-        {selection?.decision==='APPROVE'&&
-          <p style={{fontSize:12,color:ink}}>Selection is approved and verified. HR Manager must advance the candidate to Selected using the candidate-stage action before creating the offer.</p>}
+        {selection?.decision==='APPROVE'&&!selectionEvidenceBound&&
+          <p role="alert" style={{fontSize:12,color:tones.denied.color}}>
+            This approval does not match the current immutable panel evidence or candidate revision. Candidate advancement is blocked; a current independent approval is required.
+          </p>}
+        {selection?.decision==='APPROVE'&&selectionEvidenceBound&&
+          <p style={{fontSize:12,color:ink}}>Selection is approved and current. HR Manager must advance the candidate to Selected using the candidate-stage action before creating the offer.</p>}
       </>}
       <button type="button" style={action} disabled={busy}
         onClick={()=>{commandKey.current=null;void load(selectedId);}}>Refresh source evidence</button>
@@ -565,7 +640,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.10.0-EXACT-PANEL-EVIDENCE-GATE
+ * VERSION: v1.12.0-NAMED-SELECTION-APPROVER
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM and every candidate-stage transition.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.

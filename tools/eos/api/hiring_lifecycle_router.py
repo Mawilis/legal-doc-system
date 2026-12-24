@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.28.0-ISOLATED-APPLICANT-REENROLMENT
+VERSION: v2.30.0-SELECTION-AUTHORITY-REVALIDATION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-11.
 CHANGELOG:
+  v2.30.0-SELECTION-AUTHORITY-REVALIDATION — Revalidates the active HR Director office-holder basis, immutable selection event, candidate revision and complete current panel fingerprint set in the same candidate-transition transaction.
   v2.29.0-HR19-SOURCE-GENERATED-INTERVIEW-TRANSITION — Derives immutable completed interview evidence from exact-tenant session, assigned panel, event-verified scorecards and recommendations inside the candidate transition transaction; removes duplicate HR Manager upload without changing other evidence gates.
   v2.28.0-ISOLATED-APPLICANT-REENROLMENT — Adds explicitly opted-in synthetic recovery proposal and independent HR Director approval, preserving original ciphertext, candidate history and exact tenant/requisition binding; no identity-continuity, offer or admission claim.
   CHANGELOG: v2.27.6-DURABLE-REVIEWER-NAME obtains the current authorized reviewer's exact tenant-bound durable given and family names under the same read session as the applicant; no JWT username, email or caller-provided fallback.
@@ -94,7 +95,7 @@ from tools.eos.saas.hr.interview_round_scorecard_registry import (
     COLLECTION as INTERVIEW_ROUND_SCORECARDS,
     EVENT_COLLECTION as INTERVIEW_ROUND_SCORECARD_EVENTS,
 )
-from tools.eos.api.interview_session_router import router as interview_session_router
+from tools.eos.api.interview_session_router import router as interview_session_router, _selection_authority_basis
 from tools.eos.api.interview_calendar_oauth_router import router as interview_calendar_oauth_router
 from tools.eos.api.interview_assessment_plan_router import router as interview_assessment_plan_router
 from tools.eos.api.interview_candidate_portal_router import router as interview_candidate_portal_router
@@ -179,7 +180,7 @@ from tools.eos.saas.hr.hiring_lifecycle_registry import (
     HiringLifecycleRegistryError,
 )
 
-VERSION = "v2.28.0-ISOLATED-APPLICANT-REENROLMENT"
+VERSION = "v2.30.0-SELECTION-AUTHORITY-REVALIDATION"
 router = APIRouter(prefix="/hr/hiring", tags=["Hiring Lifecycle"])
 _CANDIDATE_READ = RequireTenantAuthorization(
     "hr:hiring_candidate:read", "hr_hiring_candidate_read",
@@ -1614,11 +1615,28 @@ async def transition_candidate(
             if (decision["decision"] != "APPROVE"
                 or decision["candidate_id"] != candidate_id
                 or decision["candidate_revision"] != current.revision
-                or decision["selector_principal_id"] == context.identity.identity_id
                 or interview["candidate_id"] != candidate_id
                 or interview["status"] != "COMPLETED"
                 or interview["requisition_id"] != current.requisition_id):
                 raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_APPROVAL_NOT_CURRENT")
+            current_authority_basis = _selection_authority_basis(
+                database=database, tenant_id=context.tenant_id,
+                selector_principal_id=decision["selector_principal_id"], session=tx,
+            )
+            if (decision.get("authority_basis") != current_authority_basis
+                or (current_authority_basis != "SOLE_HR_DIRECTOR"
+                    and (decision["selector_principal_id"] == current.created_by_principal_id
+                         or decision["selector_principal_id"] in interview["booking"]["panel_principal_ids"]))):
+                raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_APPROVAL_AUTHORITY_STALE")
+            current_panel = outcomes.panel(
+                tenant_id=context.tenant_id, interview_id=decision["interview_id"], session=tx,
+            )
+            current_panel_basis = [
+                [row["reviewer_principal_id"], row["fingerprint"]]
+                for row in sorted(current_panel, key=lambda item: item["reviewer_principal_id"])
+            ]
+            if decision.get("panel_basis") != current_panel_basis:
+                raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_PANEL_EVIDENCE_STALE")
         evidence = CandidateStageEvidence(
             actor_principal_id=context.identity.identity_id,
             target_stage=body.target_stage, reason=body.reason,
@@ -2343,7 +2361,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.28.0-ISOLATED-APPLICANT-REENROLMENT
+# VERSION: v2.30.0-SELECTION-AUTHORITY-REVALIDATION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
