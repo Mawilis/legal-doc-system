@@ -1,6 +1,8 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.6.0-HR21-SCORECARD-FIRST-REVIEW
+ * VERSION: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
+ * CHANGELOG: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF explicitly directs HR Manager to advance an HR Director-approved candidate from REFERENCE_CHECK to SELECTED before offer creation.
+ * CHANGELOG: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION makes the actual sequence explicit: HR Manager advances a completed interview to reference checks, the authorised HR Director records selection, and HR Manager advances a verified approval to Selected before offer creation. A sole HR Director may decide under the source-verified single-office-holder rule.
  * CHANGELOG: v1.6.0-HR21-SCORECARD-FIRST-REVIEW launches the existing approved-plan scorecard directly from reviewer next action and enforces readable navy controls against inherited gold styling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
@@ -12,7 +14,10 @@
  * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT scopes CSS-important foreground and WebKit fill to the reusable review title, source-read evidence state, session explanation, action/status, and technical evidence; keeps verified readback informational, scheduled follow-up pending, and prevents legacy People gold/white overrides.
  * HISTORICAL CHANGELOG: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW introduced candidate-independent selector context and source-owned next-action explanation.
  * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT makes the current session selector accessible, summarizes source-backed session readiness and action ownership, and explains the difference between scorecard evidence, recommendations, and selection.
- * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
+ * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.
+ * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.
+ * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.
+ * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
  *            stage-aware reviewer and checker tasks with immutable proof readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Opaque candidate/scorecard references only;
@@ -112,7 +117,7 @@ export default function HrInterviewDecisionWorkspace({
       : sessionStatus === 'IN_PROGRESS'
         ? isReviewer ? 'Complete your approved scorecard and record your independent recommendation.' : 'The interview is in progress. Assigned panel members must record their approved scorecards and recommendations.'
         : sessionStatus === 'COMPLETED'
-          ? evidenceComplete ? 'Panel recommendations are present. The separately authorized HR Director must record the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Selection must remain blocked.'
+          ? evidenceComplete ? 'Panel recommendations are present. HR Manager must advance the completed interview to reference checks; the HR Director then records the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Progression must remain blocked.'
           : 'This interview is not in a decision-ready state. Review its source status and available interview operations.';
 
   const load = async (interviewId = '') => {
@@ -508,9 +513,13 @@ export default function HrInterviewDecisionWorkspace({
           </button>
         </form>}
         {selected?.status==='COMPLETED'&&!selection&&!isChecker&&
-          <p style={{fontSize:12,color:tones.pending.color}}>Independent HR Director selection is pending.</p>}
+          <p style={{fontSize:12,color:tones.pending.color}}>
+            {candidate?.stage==='INTERVIEW'
+              ? 'HR Manager action required: advance this completed interview to reference checks. The HR Director then records the selection decision.'
+              : 'The authorised HR Director must record the independent selection decision.'}
+          </p>}
         {selection?.decision==='APPROVE'&&
-          <p style={{fontSize:12,color:ink}}>Approval is verified. The existing candidate-stage command must separately confirm reference checks before preparing an offer.</p>}
+          <p style={{fontSize:12,color:ink}}>Selection is approved and verified. HR Manager must advance the candidate to Selected using the candidate-stage action before creating the offer.</p>}
       </>}
       <button type="button" style={action} disabled={busy}
         onClick={()=>{commandKey.current=null;void load(selectedId);}}>Refresh source evidence</button>
@@ -519,7 +528,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.6.0-HR21-SCORECARD-FIRST-REVIEW
+ * VERSION: v1.8.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.

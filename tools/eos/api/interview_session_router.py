@@ -1,6 +1,7 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION
+VERSION: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION
 CHANGELOG: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION permits a narrowly scoped assigned-reviewer repair for legacy completed interviews with missing exact-revision scorecard and recommendation evidence; late scorecards seal their completion-time provenance.
+CHANGELOG: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION resolves the exact tenant's active HR Director office-holder set in the selection transaction; a sole active director may make the separately recorded selection despite also being the interviewer, while multiple-director tenants retain distinct selector and reviewer/creator checks.
 CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Authorize exact-tenant interview booking commands against current
@@ -9,12 +10,30 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/in
 COLLABORATION / OWNERSHIP: Included beneath canonical /hr/hiring router;
     reuses canonical candidate, headcount and interview session registries.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS gates calendar event queue/readback with separate least-privilege permissions; candidate interview lifecycle retains its existing authority.\nHISTORICAL CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
-CHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES requires exact candidate INTERVIEW stage and approved source requisition even for named reviewer discovery; no loose HR directory enumeration.\nCHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES permits genuinely unscheduled EOS drafts without a fabricated provider reference, preserving durable state gate at scheduling.
+CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS gates calendar event queue/readback with separate least-privilege permissions; candidate interview lifecycle retains its existing authority.
+HISTORICAL CHANGELOG: v1.18.0-INVITATION-READINESS-PROJECTION exposes read-only current candidate opt-in and independently approved enrollment readiness to HR before queueing; actual queue rechecks all tenant, consent and authority gates, no proxy grant or delivery claim.
+CHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES requires exact candidate INTERVIEW stage and approved source requisition even for named reviewer discovery; no loose HR directory enumeration.
+CHANGELOG: v1.17.0-REVIEWER-DIRECTORY-SOURCE-GATES permits genuinely unscheduled EOS drafts without a fabricated provider reference, preserving durable state gate at scheduling.
 CHANGELOG: v1.15.0-HR-VERIFIED-PANEL-NAME-PICKER exposes bounded exact-tenant named reviewer choices through current panel authority and user-profile readback without inferring employment, invitation or grant.
 CHANGELOG: v1.14.0-HR21-CALENDAR-STATUS-BY-INTERVIEW exposes bounded candidate+interview authorized calendar event custody with EOS source checks, no token or RSVP claims.
-HISTORICAL CHANGELOG: v1.13.0-HR21-GOVERNED-CALENDAR-EVENT-QUEUE exposes EOS-authenticated source-checked calendar event intent and receipt endpoints, binds active interviewer connection and approved plan, and keeps external provider writes worker-only.\nHISTORICAL CHANGELOG: v1.12.1-HR21-EXPLICIT-PANEL-SLOT-INJECTION exposes the exact panel slot collection binding as a testable function without weakening production reservations or source IAM.\nHISTORICAL CHANGELOG: v1.12.0-HR21-TRANSACTIONAL-PANEL-CONFLICT-GATE serializes per-tenant interviewer reservations with Mongo write locks on schedule/reschedule and releases on terminal cancellation, preserving replay and maker authority.\nHISTORICAL CHANGELOG: v1.11.1-HR20-LEGACY-CLOSURE-PROOF inspects the exact recommendation scorecard ID for legacy versus round schema, preserving verified exact-lookup and fingerprint checks without requiring an absent legacy field.
-HISTORICAL CHANGELOG: v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION requires an independently approved frozen job plan at new booking, preserves plan on reschedule, and rejects round scoring against any substituted plan version.\nHISTORICAL CHANGELOG: v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS rejects new reviewer recommendations from historic ISC scorecards; only approved-plan exact-round IRS evidence can authorize new decision.\nHISTORICAL CHANGELOG: v1.10.1-HR19-STRICT-ROUND-RATINGS rejects float, string, bool and out-of-band round ratings at Pydantic HTTP admission.\nHISTORICAL CHANGELOG: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF validates exact-session V2 scorecard proof for reviewer recommendations and all-panel completion while retaining historical V1 receipts.\nHISTORICAL CHANGELOG: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD mounts exact tenant/candidate/interview approved-plan scoring commands, bounded round reads and legacy historical proof lookup.\nHISTORICAL CHANGELOG: v1.8.0-HR19-APPROVED-ROUND-SCORECARD-HTTP records approved-plan-bound, exact-session reviewer scores and source evidence via separate v2 endpoints; legacy history retained read-only.\nHISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-EVIDENCE-FIRST-GATE checks complete source-owned panel recommendations before opening scorecard custody; absent panel evidence returns the correct non-disclosing 409, without bypassing scorecard verification.\nHISTORICAL CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.\nHISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.\nHISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.\nHISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.\nHISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.\nHISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
+HISTORICAL CHANGELOG: v1.13.0-HR21-GOVERNED-CALENDAR-EVENT-QUEUE exposes EOS-authenticated source-checked calendar event intent and receipt endpoints, binds active interviewer connection and approved plan, and keeps external provider writes worker-only.
+HISTORICAL CHANGELOG: v1.12.1-HR21-EXPLICIT-PANEL-SLOT-INJECTION exposes the exact panel slot collection binding as a testable function without weakening production reservations or source IAM.
+HISTORICAL CHANGELOG: v1.12.0-HR21-TRANSACTIONAL-PANEL-CONFLICT-GATE serializes per-tenant interviewer reservations with Mongo write locks on schedule/reschedule and releases on terminal cancellation, preserving replay and maker authority.
+HISTORICAL CHANGELOG: v1.11.1-HR20-LEGACY-CLOSURE-PROOF inspects the exact recommendation scorecard ID for legacy versus round schema, preserving verified exact-lookup and fingerprint checks without requiring an absent legacy field.
+HISTORICAL CHANGELOG: v1.11.0-HR19-FROZEN-BOOKING-PLAN-ADMISSION requires an independently approved frozen job plan at new booking, preserves plan on reschedule, and rejects round scoring against any substituted plan version.
+HISTORICAL CHANGELOG: v1.10.2-HR19-NO-LEGACY-RECOMMENDATION-BYPASS rejects new reviewer recommendations from historic ISC scorecards; only approved-plan exact-round IRS evidence can authorize new decision.
+HISTORICAL CHANGELOG: v1.10.1-HR19-STRICT-ROUND-RATINGS rejects float, string, bool and out-of-band round ratings at Pydantic HTTP admission.
+HISTORICAL CHANGELOG: v1.10.0-HR19-ROUND-SCORECARD-OUTCOME-PROOF validates exact-session V2 scorecard proof for reviewer recommendations and all-panel completion while retaining historical V1 receipts.
+HISTORICAL CHANGELOG: v1.9.0-HR19-AUTHENTICATED-MULTIROUND-SCORECARD mounts exact tenant/candidate/interview approved-plan scoring commands, bounded round reads and legacy historical proof lookup.
+HISTORICAL CHANGELOG: v1.8.0-HR19-APPROVED-ROUND-SCORECARD-HTTP records approved-plan-bound, exact-session reviewer scores and source evidence via separate v2 endpoints; legacy history retained read-only.
+HISTORICAL CHANGELOG: v1.7.0-HR19-PANEL-EVIDENCE-FIRST-GATE checks complete source-owned panel recommendations before opening scorecard custody; absent panel evidence returns the correct non-disclosing 409, without bypassing scorecard verification.
+HISTORICAL CHANGELOG: v1.6.0-HR19-EXPLICIT-CONSENT-INVITATIONS — Allows authorized HR to queue non-sent interview invitations only against current candidate-only consent, approved enrollment and exact scheduled interview revision.
+HISTORICAL CHANGELOG: v1.5.0-HR19-PANEL-ATTENDANCE-ROUTES — Records independently authenticated panel acknowledgement and status per exact interview revision, with no candidate RSVP or delivery inference.
+HISTORICAL CHANGELOG: v1.4.0-HR19-ALL-PANEL-COMPLETE-GATE — Requires every assigned panel member's verified current-revision scorecard and separately persisted recommendation before declaring the interview completed.
+HISTORICAL CHANGELOG: v1.3.0-HR19-GOVERNED-OUTCOME-ROUTES — Adds reviewer recommendation and independent HR Director selection commands tied to verified scorecards, candidate revision, current panel and maker-checker.
+HISTORICAL CHANGELOG: v1.2.0-HR19-CURRENT-PANEL-ADMISSION — Admits independently verified active panel principals from exact tenant identity, membership, business capacity and IAM read-grant authority; scheduling and completion remain independent.
+HISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-GATED-COMPLETION — Rejects COMPLETED without a current immutable verified scorecard from assigned actor.
+HISTORICAL CHANGELOG: v1.0.0-HR19-INTERVIEW-ROUTES — Introduces guarded session create,
     detail, paged read, status and reschedule commands with exact tenant,
     revision, evidence and independent source currentness checks.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -43,6 +62,10 @@ from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
+from tools.eos.auth.tenant_business_role_repository import (
+    COLLECTION as TENANT_BUSINESS_ROLE_COLLECTION,
+    MULTI_COLLECTION as TENANT_BUSINESS_ROLE_MULTI_COLLECTION,
+)
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
@@ -1147,6 +1170,49 @@ async def list_interview_recommendations(
     return _source_transaction(query, mutate=False)
 
 
+def _selection_authority_basis(
+    *, database: Any, tenant_id: str, selector_principal_id: str, session: Any,
+) -> str:
+    """Resolve the current exact-tenant HR Director office-holder set transactionally.
+
+    The canonical business-role snapshots are facts, not grants. The selection
+    permission dependency independently authorizes the current actor. Both the
+    legacy single-capacity and multi-capacity collections are read in the same
+    snapshot transaction and deduplicated by principal so migration overlap does
+    not create a false quorum.
+    """
+    active: set[str] = set()
+    for collection_name in (
+        TENANT_BUSINESS_ROLE_MULTI_COLLECTION, TENANT_BUSINESS_ROLE_COLLECTION,
+    ):
+        rows = database.get_collection(collection_name).find({
+            "tenant_id": tenant_id,
+            "business_role": "tenant_hr_director",
+            "status": "ACTIVE",
+        }, session=session)
+        for row in rows:
+            principal = row.get("principal_id")
+            effective_at = row.get("effective_at")
+            if (row.get("tenant_id") != tenant_id
+                or row.get("business_role") != "tenant_hr_director"
+                or row.get("status") != "ACTIVE"
+                or not isinstance(principal, str) or not principal
+                or principal != principal.strip()
+                or not isinstance(effective_at, datetime)
+                or effective_at.tzinfo is None or effective_at.utcoffset() is None
+                or row.get("revoked_at") is not None):
+                raise HTTPException(
+                    status_code=503, detail="HR_DIRECTOR_CAPACITY_SOURCE_INVALID",
+                )
+            if effective_at <= datetime.now(timezone.utc):
+                active.add(principal)
+    if selector_principal_id not in active:
+        raise HTTPException(
+            status_code=403, detail="HR_DIRECTOR_CAPACITY_NOT_CURRENT",
+        )
+    return "SOLE_HR_DIRECTOR" if len(active) == 1 else "INDEPENDENT_HR_DIRECTOR"
+
+
 @router.post("/candidates/{candidate_id}/interviews/{interview_id}/selection", status_code=201)
 async def decide_interview_selection(
     candidate_id: str, interview_id: str, body: InterviewSelectionBody,
@@ -1164,8 +1230,13 @@ async def decide_interview_selection(
         if source["status"] != "COMPLETED":
             raise HTTPException(status_code=409, detail="INTERVIEW_NOT_COMPLETED")
         selector = context.identity.identity_id
-        if (selector == source["created_by_principal_id"]
-            or selector in source["booking"]["panel_principal_ids"]):
+        authority_basis = _selection_authority_basis(
+            database=get_database(), tenant_id=context.tenant_id,
+            selector_principal_id=selector, session=tx,
+        )
+        if (authority_basis != "SOLE_HR_DIRECTOR"
+            and (selector == source["created_by_principal_id"]
+                 or selector in source["booking"]["panel_principal_ids"])):
             raise HTTPException(status_code=403, detail="INTERVIEW_SELECTION_MAKER_CHECKER")
         candidate = hiring.get_candidate(
             tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
@@ -1186,6 +1257,7 @@ async def decide_interview_selection(
             selector_principal_id=selector,
             panel_principal_ids=source["booking"]["panel_principal_ids"],
             decision=body.decision, reason_code=body.reason_code,
+            authority_basis=authority_basis,
             idempotency_key=idempotency_key, session=tx,
         )
 
@@ -1615,7 +1687,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION
+# VERSION: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
