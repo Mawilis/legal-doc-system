@@ -186,3 +186,12 @@ def test_mongodb_naive_utc_validity_timestamps_are_interpreted_as_utc():
     result = resolve(subject=authorization, policy=sender_policy)
     assert result.authorization_id == "auth-A"
     assert result.sender_policy_id == "sender-A"
+
+# ARTIFACT: Candidate activation notice authority registry unit certification.
+# VERSION: v1.0.1-CANDIDATE-ACTIVATION-NOTICE-AUTHORITY-TEST
+# AUTHORITY BOUNDARY: Synthetic authorization and sender-policy records only; no live activation authority.
+# TENANT POSTURE: Exact tenant/candidate/principal/profile and policy-version binding; no cross-tenant authority.
+# FAIL-CLOSED POSTURE: Missing, revoked, expired, mismatched or stale authority is denied before provider action.
+# FINANCIAL AUTHORITY BOUNDARY: None.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
