@@ -206,6 +206,16 @@ def _headers(principal_id, tenant_id):
     return {"Authorization": f"Bearer {_token(principal_id, tenant_id)}", "X-Tenant-ID": tenant_id}
 
 
+def test_reference_check_transition_accepts_eos_generated_interview_evidence_only():
+    """The HR Manager supplies decision notes; EOS derives interview evidence."""
+    command = hiring_router.CandidateTransition(
+        expected_revision=4,
+        target_stage="REFERENCE_CHECK",
+        reason="The completed interview and assigned panel evidence were reviewed.",
+    )
+    assert command.evidence_reference is None
+    assert command.evidence_fingerprint is None
+
 def test_hiring_routes_keep_exact_employer_pairs_and_no_acceptance_override():
     """Certify employer route wiring independently of Mongo availability."""
     expected = (
