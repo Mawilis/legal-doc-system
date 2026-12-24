@@ -8,7 +8,7 @@ CERTIFICATION / UPDATE DATE: 2026-12-24.
 CHANGELOG: v1.0.0-CANDIDATE-ACTIVATION-SES-DISPATCH-TEST adds synthetic authority, mismatch and no-transport assertions for SES dispatch.
 COMPLIANCE: Synthetic tests; no real candidate or recipient data.
 SECURITY / PRIVACY POSTURE: No credentials, live recipient PII or production provider calls.
-TENANT BOUNDARY / POSTURE: Synthetic tenant identifiers only; source binding is tested.
+TENANT BOUNDARY: Synthetic tenant identifiers only; source binding is tested.
 AUTHORITY BOUNDARY: Provider acceptance is not delivery, activation or employee admission.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution or payment authority.
 """
