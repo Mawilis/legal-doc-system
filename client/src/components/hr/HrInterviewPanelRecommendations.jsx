@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interviewer and Panel Recommendation Workflow
- * VERSION: v1.2.0-COMPLETED-EVIDENCE-RECONCILIATION
+ * VERSION: v1.3.0-INTERVIEW-AND-REVIEW-STATE-SEPARATION
+ * CHANGELOG: v1.3.0-INTERVIEW-AND-REVIEW-STATE-SEPARATION labels the session as completed while explicitly identifying missing reviewer evidence as outstanding; condenses the immutable late-evidence explanation without changing reviewer authorization or EOS writes.
  * CHANGELOG: v1.2.0-COMPLETED-EVIDENCE-RECONCILIATION restores the assigned reviewer's exact-revision recommendation action for legacy completed sessions with missing scorecard evidence; EOS remains the immutable audit/readback authority.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Display each assigned interviewer and exact-revision scorecard /
@@ -189,7 +190,7 @@ export default function HrInterviewPanelRecommendations({
     ?'Interviewer assessment and recommendation'
     :'Panel assessments and recommendations';
   const outstandingLabel=interview.status==='COMPLETED'
-    ?'Completed · evidence reconciliation required'
+    ?'Interview completed · reviewer evidence outstanding'
     :singleReviewer?'Your assessment and recommendation outstanding'
       :'Panel action outstanding';
   const tone=readState==='VERIFIED'&&complete
@@ -210,7 +211,7 @@ export default function HrInterviewPanelRecommendations({
           :readState==='DENIED'?'Access denied'
           :readState==='UNAVAILABLE'?(singleReviewer?'Interviewer evidence unavailable':'Panel evidence unavailable')
           :complete?(singleReviewer?'Interviewer assessment verified':'All assigned reviewers verified')
-          :completedEvidenceException?'Completed · evidence reconciliation required':outstandingLabel}
+          :completedEvidenceException?'Interview completed · reviewer evidence outstanding':outstandingLabel}
       </span>
     </div>
     {readState==='VERIFIED'&&rows.map(({reviewer,index,scorecard,recommendation})=>{
@@ -273,8 +274,7 @@ export default function HrInterviewPanelRecommendations({
     {completedEvidenceException&&<div role="status" data-testid="completed-interview-evidence-exception"
       style={{padding:'9px 10px',border:'1px solid #fdba74',borderRadius:7,
         background:'#fff7ed',color:'#9a3412',fontSize:12}}>
-      This interview is marked Completed, but its exact-revision {singleReviewer?'assessment and recommendation are':'reviewer assessments and recommendations are'} not yet verified.
-      The assigned reviewer can complete only their missing evidence for this original revision. EOS records the late assessment and recommendation as immutable, auditable evidence; the completed interview record is not rewritten.
+      The interview session is complete; {singleReviewer?'your assessment and recommendation remain':'reviewer assessments and recommendations remain'} outstanding for this exact revision. Only the assigned reviewer can add missing evidence. EOS records late submissions separately without rewriting the completed session.
     </div>}
     {readState==='PENDING'&&<p role="status" style={{fontSize:12}}>Loading assigned {singleReviewer?'interviewer':'panel members'} and their EOS evidence.</p>}
     {readState==='DENIED'&&<p role="alert" style={{fontSize:12,color:'#991b1b'}}>EOS denied access to assigned interviewer recommendation records. No recommendation status is inferred.</p>}
@@ -294,7 +294,7 @@ export default function HrInterviewPanelRecommendations({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewPanelRecommendations.jsx
- * VERSION: v1.2.0-COMPLETED-EVIDENCE-RECONCILIATION
+ * VERSION: v1.3.0-INTERVIEW-AND-REVIEW-STATE-SEPARATION
  * AUTHORITY BOUNDARY: Own-principal recommendation command only; EOS owns all writes.
  * TENANT POSTURE: Exact tenant/candidate/interview/revision evidence.
  * FAIL-CLOSED POSTURE: Missing scorecard or recommendation readback remains outstanding.
