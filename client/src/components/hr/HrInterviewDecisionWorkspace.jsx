@@ -508,7 +508,11 @@ export default function HrInterviewDecisionWorkspace({
           </button>
         </form>}
         {selected?.status==='COMPLETED'&&!selection&&!isChecker&&
-          <p style={{fontSize:12,color:tones.pending.color}}>Independent HR Director selection is pending.</p>}
+          <p style={{fontSize:12,color:tones.pending.color}}>
+            {candidate?.stage==='INTERVIEW'
+              ? 'HR Manager action required: advance this completed interview to reference checks. The HR Director then records the selection decision.'
+              : 'The authorised HR Director must record the independent selection decision.'}
+          </p>}
         {selection?.decision==='APPROVE'&&
           <p style={{fontSize:12,color:ink}}>Approval is verified. The existing candidate-stage command must separately confirm reference checks before preparing an offer.</p>}
       </>}
