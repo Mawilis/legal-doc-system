@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Task-First Interview Operations Workspace
- * VERSION: v1.61.0-COMPLETED-SCORECARD-VIEW-RESTORE
- * CHANGELOG: v1.61.0-COMPLETED-SCORECARD-VIEW-RESTORE keeps the exact-revision read-only scorecard viewer mounted for an assigned reviewer after interview completion; scorecard viewing no longer depends on an available write callback, while missing-assessment submission remains separately callback-gated.
+ * VERSION: v1.62.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
+ * CHANGELOG: v1.62.0-COMPLETED-REVISION-EVIDENCE-CORRELATION restores the original immutable scorecard after the terminal completion transition increments the session revision; pre-completion evidence is correlated to the immediately preceding IN_PROGRESS revision and late evidence to the completed revision.
  * CHANGELOG: v1.60.0-COMPLETED-EVIDENCE-RECONCILIATION restores the missing-assessment action for an assigned reviewer on a legacy completed interview when exact-revision scorecard evidence is absent; EOS records reconciliation immutably.\n * HISTORICAL CHANGELOG: v1.58.0-PANEL-WIDE-RECOMMENDATION-WORKFLOW mounts the EOS-backed assigned-panel roster on each active interview card, correlates exact-revision verified scorecards and immutable recommendations, and permits only the signed-in reviewer to submit their own recommendation.
  * CHANGELOG: v1.54.0-REQUIRED-AND-CALENDAR-STATUS-SEMANTICS pins the required action marker to accessible danger red above inherited label rules, and applies the shared amber attention token to secondary calendar-verification disclosure without changing source status or provider lifecycle.
  * CHANGELOG: v1.52.0-INTERVIEW-CONFLICT-RETRY-KEY-RESET clears the prior idempotency key after an authoritative 409 so a reviewed current-revision retry is a new command, not a divergent replay.
@@ -88,6 +88,7 @@ import HrInterviewInvitationStatus from './HrInterviewInvitationStatus.jsx';
 import HrInterviewCalendarStatus from './HrInterviewCalendarStatus.jsx';
 import HrInterviewSavedScorecard from './HrInterviewSavedScorecard.jsx';
 import HrInterviewPanelRecommendations from './HrInterviewPanelRecommendations.jsx';
+import { findInterviewScorecard } from './interviewScorecardEvidence.js';
 
 const ink = '#153654';
 const field = {
@@ -1132,13 +1133,9 @@ export default function HrInterviewOperationsWorkspace({
         <p role="status" style={{fontSize:13,color:'#5b21b6',fontWeight:700}}>No interview is booked yet. Save the first governed draft using the scheduler.</p>}
       {status === 'VERIFIED' && records.map(record => {
         const pair = tones[record.status] || ['#e2e8f0','#334155'];
-        const myVerifiedScorecard = roundScorecards.find(row =>
-          row.tenant_id===tenantId && row.candidate_id===candidateId
-          && row.interview_id===record.interview_id
-          && row.interview_revision===record.revision
-          && row.reviewer_principal_id===principalId
-          && /^IRS-[A-F0-9]{32}$/.test(row.scorecard_id||'')
-          && /^[a-f0-9]{128}$/.test(row.fingerprint||''));
+        const myVerifiedScorecard = findInterviewScorecard(roundScorecards,{
+          tenantId,candidateId,interview:record,reviewerPrincipalId:principalId,
+        });
         const needsLocation = record.status==='DRAFT'
           && !(form.location_reference.trim() || record.booking?.location_reference);
         const needsReason = record.status==='DRAFT' && !reason.trim();
@@ -1427,8 +1424,8 @@ export default function HrInterviewOperationsWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewOperationsWorkspace.jsx
- * VERSION: v1.61.0-COMPLETED-SCORECARD-VIEW-RESTORE
- * CHANGELOG: v1.61.0-COMPLETED-SCORECARD-VIEW-RESTORE preserves read-only exact-revision scorecard access after completion independently of write-callback availability.
+ * VERSION: v1.62.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
+ * CHANGELOG: v1.62.0-COMPLETED-REVISION-EVIDENCE-CORRELATION reads the immutable scorecard at the source revision accepted by the completion gate, without creating or changing evidence.
  * HISTORICAL CHANGELOG: v1.57.0-MOUNT-EXACT-SAVED-SCORECARD-VIEWER mounts the exact immutable scorecard viewer beneath the saved receipt.
  * AUTHORITY BOUNDARY: Client commands are independently reauthorized by EOS.
  * TENANT POSTURE: Authenticated exact-tenant scope and candidate readback.

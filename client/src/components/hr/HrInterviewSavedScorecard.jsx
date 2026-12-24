@@ -1,10 +1,10 @@
 /**
  * TITLE: WILSY OS Saved Interview Scorecard — Governed Decision Support
- * VERSION: v1.2.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION
+ * VERSION: v1.3.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewSavedScorecard.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and immutable round-scorecard transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
- * CHANGELOG: v1.2.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION adds weighted score summary, descriptive evidence-quality heuristics, approved rubric anchor comparison, criterion-first scanning and immutable reviewer receipt without changing source evidence.
+ * CHANGELOG: v1.3.0-COMPLETED-REVISION-EVIDENCE-CORRELATION accepts the immediately preceding IN_PROGRESS scorecard revision after the terminal completion transition increments the session revision; the sealed record remains read-only.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA Section 19.
  * SECURITY / PRIVACY POSTURE: Candidate-scoped immutable assessment evidence; no edits, exports or cross-tenant reads.
  * AUTHORITY: WILSY OS Core Governance
@@ -16,6 +16,7 @@
  */
 import React,{useEffect,useState} from 'react';
 import * as hrService from '../../services/hrService';
+import { isInterviewEvidenceRevision } from './interviewScorecardEvidence.js';
 
 const ink='#17324f';
 const panel={border:'1px solid #cbd7e4',borderRadius:9,background:'#fff',padding:12};
@@ -53,7 +54,7 @@ export default function HrInterviewSavedScorecard({
     if(!tenantId||!candidateId||!requisitionId||!principalId||!scopeKey
       ||scorecard?.tenant_id!==tenantId||scorecard?.candidate_id!==candidateId
       ||scorecard?.interview_id!==interview?.interview_id
-      ||scorecard?.interview_revision!==interview?.revision
+      ||!isInterviewEvidenceRevision(interview,scorecard?.interview_revision)
       ||scorecard?.reviewer_principal_id!==principalId
       ||!/^IRS-[A-F0-9]{32}$/.test(scorecard?.scorecard_id||'')){
       setState('UNAVAILABLE');setError('Saved scorecard identity could not be verified for this interview.');
@@ -67,7 +68,8 @@ export default function HrInterviewSavedScorecard({
       const exact=card?.tenant_id===tenantId&&card?.candidate_id===candidateId
         &&card?.requisition_id===requisitionId
         &&card?.interview_id===interview.interview_id
-        &&card?.interview_revision===interview.revision
+        &&card?.interview_revision===scorecard.interview_revision
+        &&isInterviewEvidenceRevision(interview,card?.interview_revision)
         &&card?.reviewer_principal_id===principalId
         &&card?.scorecard_id===scorecard.scorecard_id
         &&/^[a-f0-9]{128}$/.test(card?.fingerprint||'')
@@ -100,7 +102,7 @@ export default function HrInterviewSavedScorecard({
     });
     return ()=>{active=false;};
   },[open,tenantId,candidateId,requisitionId,principalId,scopeKey,
-    interview?.interview_id,interview?.revision,scorecard?.scorecard_id,
+    interview?.interview_id,interview?.revision,interview?.status,scorecard?.scorecard_id,
     scorecard?.tenant_id,scorecard?.candidate_id,scorecard?.interview_id,
     scorecard?.interview_revision,scorecard?.reviewer_principal_id]);
 
@@ -235,7 +237,7 @@ export default function HrInterviewSavedScorecard({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewSavedScorecard.jsx
- * VERSION: v1.2.0-WEIGHTED-SUMMARY-EVIDENCE-CALIBRATION
+ * VERSION: v1.3.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
  * AUTHORITY BOUNDARY: Read-only exact scorecard and approved plan.
  * TENANT POSTURE: Exact tenant/candidate/reviewer/interview revision.
  * FAIL-CLOSED POSTURE: Missing, mismatched or unsealed evidence is never rendered.
