@@ -64,7 +64,7 @@ const review = {
 };
 const decision = {
   tenant_id:tenant,candidate_id:'CND-A',interview_id:interview.interview_id,
-  candidate_revision:4,decision:'APPROVE',authority_basis:'SOLE_HR_DIRECTOR',
+  candidate_revision:4,decision:'APPROVE',candidate_revision:4,authority_basis:'SOLE_HR_DIRECTOR',
   selector_principal_id:'director-A',
   panel_basis:[['manager-A',review.fingerprint]],
   decision_id:'ISD-A',fingerprint:'c'.repeat(128),
@@ -88,7 +88,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     });
     service.getHiringInterviewSelection.mockRejectedValue({response:{status:404}});
     service.getHiringInterviewSelectionAuthority.mockResolvedValue({
-      authority_basis:'SOLE_HR_DIRECTOR',
+      candidate_revision:4,authority_basis:'SOLE_HR_DIRECTOR',
       items:[{principal_id:'director-A',display_name:'Director A',capacity:'tenant_hr_director'}],
     });
   });
@@ -193,7 +193,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
     service.getHiringInterviewSelection.mockResolvedValue(decision);
     service.getHiringInterviewSelectionAuthority.mockResolvedValue({
-      authority_basis:'INDEPENDENT_HR_DIRECTOR',
+      candidate_revision:4,authority_basis:'INDEPENDENT_HR_DIRECTOR',
       items:[{principal_id:'director-B',display_name:'Director B',capacity:'tenant_hr_director'}],
     });
     mount({candidate:current,onOpenStageTransition:vi.fn()});
@@ -244,7 +244,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
       total:1,limit:100,offset:0,hasMore:false});
     service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
     service.getHiringInterviewSelectionAuthority.mockResolvedValue({
-      authority_basis:'INDEPENDENT_HR_DIRECTOR',
+      candidate_revision:4,authority_basis:'INDEPENDENT_HR_DIRECTOR',
       items:[{principal_id:'director-B',display_name:'Director B',capacity:'tenant_hr_director'}],
     });
     mount({candidate:current,principalId:'director-A',capacity:'tenant_hr_director'});
