@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.9.0-MAKER-CHECKER-APPROVER-ELIGIBILITY
- * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, panel-member checkers are withheld in multi-director tenants, and stale panel evidence cannot advance candidates.
+ * VERSION: v1.10.0-CURRENT-APPROVER-REVALIDATION
+ * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, multi-director maker-checker is enforced, and stale selector authority or panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE verifies the completed-interview to Reference checks action and the independently approved Reference checks to Selected action without granting EOS authority.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE verifies that HR Manager is directed to advance an approved candidate to Selected before offer creation.
@@ -65,6 +65,7 @@ const review = {
 const decision = {
   tenant_id:tenant,candidate_id:'CND-A',interview_id:interview.interview_id,
   candidate_revision:4,decision:'APPROVE',authority_basis:'SOLE_HR_DIRECTOR',
+  selector_principal_id:'director-A',
   panel_basis:[['manager-A',review.fingerprint]],
   decision_id:'ISD-A',fingerprint:'c'.repeat(128),
 };
@@ -183,6 +184,23 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     await screen.findByRole('alert');
     expect(screen.queryByRole('button',{name:'Advance approved candidate to Selected'})).not.toBeInTheDocument();
     expect(screen.getByText(/does not match the current immutable panel evidence/i)).toBeInTheDocument();
+  });
+
+  it('blocks an existing approval when its selector is no longer a current eligible office-holder',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,status:'COMPLETED'}],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection.mockResolvedValue(decision);
+    service.getHiringInterviewSelectionAuthority.mockResolvedValue({
+      authority_basis:'INDEPENDENT_HR_DIRECTOR',
+      items:[{principal_id:'director-B',display_name:'Director B',capacity:'tenant_hr_director'}],
+    });
+    mount({candidate:current,onOpenStageTransition:vi.fn()});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button',{name:'Advance approved candidate to Selected'})).not.toBeInTheDocument();
+    expect(screen.getByText(/current HR Director authority or panel evidence could not be verified/i)).toBeInTheDocument();
   });
 
   it('shows independent HR Director selection only after completed evidence',async()=>{
