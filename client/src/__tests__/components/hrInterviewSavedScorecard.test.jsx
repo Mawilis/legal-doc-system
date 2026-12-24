@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 saved interview scorecard viewer acceptance
- * VERSION: v1.5.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
+ * VERSION: v1.6.0-STATUS-COLOURED-SCORE-CHART
+ * CHANGELOG: v1.6.0-STATUS-COLOURED-SCORE-CHART asserts verified high score bars use green status colour rather than navy.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrInterviewSavedScorecard.test.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewSavedScorecard and immutable round-scorecard transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
@@ -87,6 +88,16 @@ describe('saved interview scorecard viewer',()=>{
     expect(await screen.findByText('Explained the design trade-offs clearly.')).toBeInTheDocument();
     expect(screen.getByTestId('scorecard-immutable-receipt')).toHaveTextContent('Interview revision 4');
     expect(screen.getByTestId('scorecard-immutable-receipt')).toHaveTextContent('Verified · Immutable');
+  });
+
+  it('colours verified 4/5 and 5/5 score bars green rather than navy',async()=>{
+    render(<HrInterviewSavedScorecard tenantId={tenantId} candidateId={candidateId}
+      requisitionId={requisitionId} principalId={principalId} scopeKey="scope-A"
+      interview={interview} scorecard={scorecard}/>);
+    fireEvent.click(screen.getByRole('button',{name:'View saved scorecard'}));
+    await screen.findByText('Explained the design trade-offs clearly.');
+    const bar=screen.getByRole('img',{name:'Role Competence 5 out of 5'}).firstChild;
+    expect(bar).toHaveStyle({background:'#16a34a'});
   });
 
   it('fails closed when the approved rubric fingerprint does not match',async()=>{
