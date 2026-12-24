@@ -231,6 +231,9 @@ export default function HrInterviewDecisionWorkspace({
           authority = await hrService.getHiringInterviewSelectionAuthority(
             candidateId, nextId, tenantId,
           );
+          if (authority.candidate_revision !== candidate?.revision) {
+            throw new Error('Selection approver projection is not bound to the current candidate revision.');
+          }
           authorityStatus = 'VERIFIED';
         } catch (authorityError) {
           authorityStatus = authorityError?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE';
