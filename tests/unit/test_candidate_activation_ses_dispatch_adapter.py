@@ -1,4 +1,17 @@
-"""Candidate activation SES adapter tests: authority must precede transport."""
+"""TITLE: Candidate activation SES dispatch adapter authority tests.
+VERSION: v1.0.0-CANDIDATE-ACTIVATION-SES-DISPATCH-TEST
+AUTHORITY: Synthetic source and provider clients only.
+EPITOME: Prove notice and sender authority precede SES transport and provider acceptance is not delivery.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_ses_dispatch_adapter.py
+COLLABORATION / OWNERSHIP: Candidate activation notice and SES dispatch engineering.
+CERTIFICATION / UPDATE DATE: 2026-12-24.
+CHANGELOG: v1.0.0-CANDIDATE-ACTIVATION-SES-DISPATCH-TEST adds synthetic authority, mismatch and no-transport assertions for SES dispatch.
+COMPLIANCE: Synthetic tests; no real candidate or recipient data.
+SECURITY / PRIVACY POSTURE: No credentials, live recipient PII or production provider calls.
+TENANT BOUNDARY / POSTURE: Synthetic tenant identifiers only; source binding is tested.
+AUTHORITY BOUNDARY: Provider acceptance is not delivery, activation or employee admission.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution or payment authority.
+"""
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -84,3 +97,12 @@ def test_activation_ses_denies_claim_token_mismatch():
             ses_client=ses, configured_region="af-south-1", now=NOW,
         )
     ses.send_email.assert_not_called()
+
+# ARTIFACT: tests/unit/test_candidate_activation_ses_dispatch_adapter.py
+# VERSION: v1.0.0-CANDIDATE-ACTIVATION-SES-DISPATCH-TEST
+# AUTHORITY BOUNDARY: Synthetic tests only; no delivery, activation or admission proof.
+# TENANT POSTURE: Synthetic tenant identifiers only.
+# FAIL-CLOSED POSTURE: Any missing or mismatched authority denies SES transport.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution or payment authority.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
