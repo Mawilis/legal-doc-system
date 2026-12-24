@@ -620,7 +620,7 @@ describe('mounted HR dashboard read-state boundaries', () => {
       expect(mockState.candidateEvidenceReadback).toHaveBeenCalledWith(
         candidate.candidate_id, evidenceId, evidenceVersionId, 'TENANT-HR-A',
       );
-      fireEvent.change(screen.getByRole('textbox', { name: /Decision notes \*/ }), { target: { value: 'Reviewed candidate profile' } });
+      fireEvent.change(screen.getByRole('textbox', { name: 'Decision notes' }), { target: { value: 'Reviewed candidate profile' } });
       expect(runCommand).toBeEnabled();
       fireEvent.click(runCommand);
       await waitFor(()=>{
