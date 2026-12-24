@@ -79,5 +79,7 @@ def test_worker_fails_closed_when_ses_authority_cannot_be_read():
 # VERSION: v1.0.2-CANDIDATE-ACTIVATION-SES-WORKER-TEST
 # AUTHORITY BOUNDARY: Synthetic transport tests only; no delivery or activation proof.
 # TENANT POSTURE: Runtime tests enforce exact tenant binding.
+# FAIL-CLOSED POSTURE: Missing or unverifiable live SES authority denies dispatch.
 # FINANCIAL AUTHORITY BOUNDARY: No financial execution or payment authority.
+# FINANCIAL EXECUTION AUTHORITY: None.
 # END OF WILSY OS SOVEREIGN ARTIFACT
