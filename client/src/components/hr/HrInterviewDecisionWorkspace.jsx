@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
  * VERSION: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION
- * CHANGELOG: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION makes the actual sequence explicit: HR Manager advances a completed interview to reference checks, the authorised HR Director records selection, and HR Manager advances a verified approval to Selected before offer creation. A sole HR Director may decide under the source-verified single-office-holder rule.\n * CHANGELOG: v1.6.0-HR21-SCORECARD-FIRST-REVIEW launches the existing approved-plan scorecard directly from reviewer next action and enforces readable navy controls against inherited gold styling.
+ * CHANGELOG: v1.7.0-HR-SINGLE-OFFICE-HOLDER-SELECTION makes the actual sequence explicit: HR Manager advances a completed interview to reference checks, the authorised HR Director records selection, and HR Manager advances a verified approval to Selected before offer creation. A sole HR Director may decide under the source-verified single-office-holder rule.
+ * CHANGELOG: v1.6.0-HR21-SCORECARD-FIRST-REVIEW launches the existing approved-plan scorecard directly from reviewer next action and enforces readable navy controls against inherited gold styling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Enable candidate-level source-backed panel recommendations and
  *          separately authorized selection decisions without auto-hiring.
@@ -12,7 +13,10 @@
  * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT scopes CSS-important foreground and WebKit fill to the reusable review title, source-read evidence state, session explanation, action/status, and technical evidence; keeps verified readback informational, scheduled follow-up pending, and prevents legacy People gold/white overrides.
  * HISTORICAL CHANGELOG: v1.4.0-HR19-EXPLAINED-EVIDENCE-REVIEW introduced candidate-independent selector context and source-owned next-action explanation.
  * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT makes the current session selector accessible, summarizes source-backed session readiness and action ownership, and explains the difference between scorecard evidence, recommendations, and selection.
- * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.\n * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.\n * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.\n * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
+ * CHANGELOG: v1.5.0-HR19-SEMANTIC-CONTRAST-ENFORCEMENT prevents reviewer from submitting legacy or prior-round scorecards as new recommendations; historic scores remain read-only charts.
+ * HISTORICAL CHANGELOG: v1.2.0-HR19-APPROVED-ROUND-SCORING-CANDIDATE-CHARTS joins protected historical and approved-plan per-interview scorecard evidence, displaying source-verified candidate reviewer charts and round-specific selection.
+ * HISTORICAL CHANGELOG: v1.1.0-HR19-CANDIDATE-SOURCE-VERIFIED-RATING-BARS renders restrained, accessible 1–5 reviewer-linked source score bars on the real candidate record; no inferred average or hiring decision.
+ * HISTORICAL CHANGELOG: v1.0.0-HR19-SCORECARD-SELECTION-OPERATIONS adds compact
  *            stage-aware reviewer and checker tasks with immutable proof readback.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
  * SECURITY / PRIVACY POSTURE: Opaque candidate/scorecard references only;
