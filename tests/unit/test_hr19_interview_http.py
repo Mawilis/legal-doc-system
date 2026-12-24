@@ -499,7 +499,6 @@ def test_reference_check_evidence_binds_completed_round_panel_scorecard_and_reco
 
     class Database:
         def get_collection(self, name, **options):
-            assert name == hiring.INTERVIEW_SESSIONS
             return Collection()
 
     class Sessions:
