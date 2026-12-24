@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
  * VERSION: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
- * CHANGELOG: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF verifies that HR Manager is directed to advance an approved candidate to Selected before offer creation.\n * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
+ * CHANGELOG: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF verifies that HR Manager is directed to advance an approved candidate to Selected before offer creation.
+ * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Test real mounted React controls for reviewer evidence and independent
  *          selection with explicit current source, 403 and non-checker posture.
