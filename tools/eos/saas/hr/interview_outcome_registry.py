@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.2.0-HR19-DECISION-INTEGRITY-READBACK
+VERSION: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/h
 COLLABORATION / OWNERSHIP: Authenticated interview HTTP router, scorecard registry,
     canonical candidate stage transition and offer admission.
 CERTIFICATION / UPDATE DATE: 2026-12-01.
-CHANGELOG: v1.2.0-HR19-DECISION-INTEGRITY-READBACK recalculates selection and reviewer semantic fingerprints, verifies immutable source events, and rejects tampered or incomplete readback.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-NONREUSE makes each immutable scorecard belong to one exact-tenant interview recommendation, preventing recycling a prior interview assessment.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SEPARATED-OUTCOMES defines tenant/revision-bound
+CHANGELOG: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION records the verified tenant office-holder basis for each selection, permits a sole active HR Director to decide despite reviewer/creator overlap, preserves strict distinct-person checking when multiple directors hold office, and keeps historical v1 decisions readable.\nCHANGELOG: v1.2.0-HR19-DECISION-INTEGRITY-READBACK recalculates selection and reviewer semantic fingerprints, verifies immutable source events, and rejects tampered or incomplete readback.\nHISTORICAL CHANGELOG: v1.1.0-HR19-SCORECARD-NONREUSE makes each immutable scorecard belong to one exact-tenant interview recommendation, preventing recycling a prior interview assessment.\nHISTORICAL CHANGELOG: v1.0.0-HR19-SEPARATED-OUTCOMES defines tenant/revision-bound
     reviewer and selector evidence, immutable decisions, source fingerprint,
     reviewer disagreement and cross-principal maker-checker enforcement.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -32,11 +32,11 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
+VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"\nLEGACY_VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
 REVIEW_COLLECTION = "wilsy_hr_interview_recommendations"
 SELECTION_COLLECTION = "wilsy_hr_interview_selection_decisions"
 EVENT_COLLECTION = "wilsy_hr_interview_outcome_events"
-SCHEMA = "wilsy.hr.interview_outcome.v1"
+SCHEMA = "wilsy.hr.interview_outcome.v2"\nLEGACY_SCHEMA = "wilsy.hr.interview_outcome.v1"
 _RECOMMENDATIONS = frozenset(("ADVANCE", "HOLD", "DECLINE"))
 _SELECTIONS = frozenset(("APPROVE", "REJECT"))
 _HASH = "0123456789abcdef"
@@ -232,15 +232,26 @@ class InterviewOutcomeRegistry:
                 "candidate_revision", "reviewer_principal_id", "scorecard_id",
                 "scorecard_fingerprint", "recommendation", "reason_code",
             )
-        else:
+            compatible = (
+                (row.get("schema") == LEGACY_SCHEMA and row.get("version") == LEGACY_VERSION)
+                or (row.get("schema") == SCHEMA and row.get("version") == VERSION)
+            )
+        elif row.get("schema") == LEGACY_SCHEMA and row.get("version") == LEGACY_VERSION:
             fields = (
                 "tenant_id", "interview_id", "candidate_id", "candidate_revision",
                 "selector_principal_id", "panel_basis", "panel_disagreement",
                 "decision", "reason_code",
             )
+            compatible = True
+        else:
+            fields = (
+                "tenant_id", "interview_id", "candidate_id", "candidate_revision",
+                "selector_principal_id", "panel_basis", "panel_disagreement",
+                "authority_basis", "decision", "reason_code",
+            )
+            compatible = row.get("schema") == SCHEMA and row.get("version") == VERSION
         if (any(field not in row for field in fields)
-            or row.get("schema") != SCHEMA or row.get("version") != VERSION
-            or not isinstance(row.get("fingerprint"), str)):
+            or not compatible or not isinstance(row.get("fingerprint"), str)):
             raise InterviewOutcomeError("INTERVIEW_OUTCOME_SOURCE_CORRUPT")
         expected = _digest({"action": action, **{field: row[field] for field in fields}})
         if not hmac.compare_digest(expected, row["fingerprint"]):
@@ -271,13 +282,15 @@ class InterviewOutcomeRegistry:
         self, *, tenant_id: str, interview_id: str, candidate_id: str,
         candidate_revision: int, selector_principal_id: str,
         panel_principal_ids: list[str], decision: str, reason_code: str,
+        authority_basis: str = "INDEPENDENT_HR_DIRECTOR",
         idempotency_key: str, session: object,
     ) -> dict[str, object]:
         """Commit independent decision only with all current reviewer judgments.
 
-        A selector MUST NOT be a reviewer, nor the interview creator; caller
-        independently verifies current HR Director selection IAM and candidate
-        REFERENCE_CHECK stage. A decision never advances the candidate.
+        The caller verifies the exact tenant's current HR Director office-holder
+        records and chooses SOLE_HR_DIRECTOR only when exactly one active director
+        exists. Multiple-director tenants retain distinct selector/reviewer and
+        creator/selector separation. The decision never advances the candidate.
         """
         if session is None:
             raise InterviewOutcomeError("INTERVIEW_OUTCOME_TRANSACTION_REQUIRED")
@@ -288,10 +301,12 @@ class InterviewOutcomeRegistry:
         reason = _exact(reason_code, "INTERVIEW_OUTCOME_REASON_INVALID", 120)
         key = _exact(idempotency_key, "INTERVIEW_OUTCOME_KEY_INVALID", 160)
         revision = _positive(candidate_revision, "INTERVIEW_OUTCOME_CANDIDATE_REVISION_INVALID")
-        if (decision not in _SELECTIONS or not isinstance(panel_principal_ids, list)
-            or not panel_principal_ids or len(set(panel_principal_ids)) != len(panel_principal_ids)
-            or selector in panel_principal_ids):
-            raise InterviewOutcomeConflict("INTERVIEW_SELECTION_INDEPENDENCE_REQUIRED")
+        if (decision not in _SELECTIONS or authority_basis not in {
+                "SOLE_HR_DIRECTOR", "INDEPENDENT_HR_DIRECTOR",
+            } or not isinstance(panel_principal_ids, list) or not panel_principal_ids
+            or len(set(panel_principal_ids)) != len(panel_principal_ids)
+            or (authority_basis != "SOLE_HR_DIRECTOR" and selector in panel_principal_ids)):
+            raise InterviewOutcomeConflict("INTERVIEW_SELECTION_GOVERNANCE_REQUIRED")
         evidence = self.panel(tenant_id=tenant, interview_id=interview, session=session)
         by_reviewer = {row["reviewer_principal_id"]: row for row in evidence}
         if set(by_reviewer) != set(panel_principal_ids) or len(evidence) != len(panel_principal_ids):
@@ -304,6 +319,7 @@ class InterviewOutcomeRegistry:
             "tenant_id": tenant, "interview_id": interview, "candidate_id": candidate,
             "candidate_revision": revision, "selector_principal_id": selector,
             "panel_basis": basis, "panel_disagreement": disagreement,
+            "authority_basis": authority_basis,
             "decision": decision, "reason_code": reason,
         }
         fingerprint = _digest({"action": "DECIDE", **source})
@@ -350,8 +366,8 @@ class InterviewOutcomeRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_outcome_registry.py
-# VERSION: v1.2.0-HR19-DECISION-INTEGRITY-READBACK
-# AUTHORITY BOUNDARY: Authenticated review and independent selector admission only.
+# VERSION: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION
+# AUTHORITY BOUNDARY: Tenant office-holder policy determines single-office-holder versus distinct-selector admission; immutable panel evidence remains required.
 # TENANT POSTURE: Exact-tenant, reviewer/decision identity, immutable event keys.
 # FAIL-CLOSED POSTURE: No incomplete panel, self-checking or fabricated offer authority.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
