@@ -76,6 +76,8 @@ export default function HrInterviewDecisionWorkspace({
   const [reviews, setReviews] = useState([]);
   const [scorecards, setScorecards] = useState([]);
   const [selection, setSelection] = useState(null);
+  const [selectionAuthority, setSelectionAuthority] = useState(null);
+  const [selectionAuthorityStatus, setSelectionAuthorityStatus] = useState('NOT_CHECKED');
   const [state, setState] = useState('NOT_CHECKED');
   const [detail, setDetail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,6 +97,8 @@ export default function HrInterviewDecisionWorkspace({
     setReviews([]);
     setScorecards([]);
     setSelection(null);
+    setSelectionAuthority(null);
+    setSelectionAuthorityStatus('NOT_CHECKED');
     setState('NOT_CHECKED');
     setDetail('');
     commandKey.current = null;
@@ -105,8 +109,10 @@ export default function HrInterviewDecisionWorkspace({
   const isReviewer = candidate?.stage === 'INTERVIEW'
     && selected?.status === 'IN_PROGRESS'
     && selected?.booking?.panel_principal_ids?.includes(principalId);
+  const eligibleApprover = selectionAuthority?.items?.some(row=>row.principal_id===principalId);
   const isChecker = candidate?.stage === 'REFERENCE_CHECK'
-    && capacity === 'tenant_hr_director' && selected?.status === 'COMPLETED';
+    && capacity === 'tenant_hr_director' && selected?.status === 'COMPLETED'
+    && selectionAuthorityStatus === 'VERIFIED' && eligibleApprover;
   const currentReviewerRecommendation = reviews.find(row =>
     row.reviewer_principal_id === principalId);
   const disagreements = new Set(reviews.map(row => row.recommendation)).size > 1;
@@ -139,6 +145,8 @@ export default function HrInterviewDecisionWorkspace({
   const canAdvanceToReferenceChecks = state==='VERIFIED' && !busy
     && capacity==='tenant_hr_manager' && candidate?.stage==='INTERVIEW' && sessionStatus==='COMPLETED'
     && evidenceComplete && typeof onOpenStageTransition==='function';
+  const approverNames = (selectionAuthority?.items || [])
+    .map(row=>row.display_name).filter(Boolean);
   const currentPanelBasis = reviews
     .filter(row=>scoped(row,tenantId,candidateId,selected?.interview_id))
     .map(row=>[row.reviewer_principal_id,row.fingerprint])
@@ -179,6 +187,8 @@ export default function HrInterviewDecisionWorkspace({
         setReviews([]);
         setScorecards([]);
         setSelection(null);
+        setSelectionAuthority(null);
+        setSelectionAuthorityStatus('NOT_REQUIRED');
         setState('VERIFIED');
         return;
       }
@@ -205,8 +215,22 @@ export default function HrInterviewDecisionWorkspace({
           if (error?.response?.status !== 404) throw error;
         }
       }
+      let authority = null;
+      let authorityStatus = 'NOT_REQUIRED';
+      if (candidate?.stage === 'REFERENCE_CHECK' && source.status === 'COMPLETED' && !prior) {
+        try {
+          authority = await hrService.getHiringInterviewSelectionAuthority(
+            candidateId, nextId, tenantId,
+          );
+          authorityStatus = 'VERIFIED';
+        } catch (authorityError) {
+          authorityStatus = authorityError?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE';
+        }
+      }
       if (generation !== fence.current) return;
       setSelection(prior);
+      setSelectionAuthority(authority);
+      setSelectionAuthorityStatus(authorityStatus);
       setState('VERIFIED');
     } catch (error) {
       if (generation !== fence.current) return;
@@ -217,6 +241,8 @@ export default function HrInterviewDecisionWorkspace({
       setReviews([]);
       setScorecards([]);
       setSelection(null);
+      setSelectionAuthority(null);
+      setSelectionAuthorityStatus('UNAVAILABLE');
     }
   };
 
@@ -570,10 +596,16 @@ export default function HrInterviewDecisionWorkspace({
           </button>
         </form>}
         {selected?.status==='COMPLETED'&&!selection&&!isChecker&&
-          <p style={{fontSize:12,color:tones.pending.color}}>
+          <p role={selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'?'alert':'status'}
+            style={{fontSize:12,color:selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'
+              ?tones.denied.color:tones.pending.color}}>
             {candidate?.stage==='INTERVIEW'
               ? 'HR Manager action required: advance this completed interview to reference checks. The active tenant HR Director must then record the selection decision.'
-              : 'Required approver: an active tenant HR Director with the interview-selection decision permission. Switch to that separately assigned capacity; EOS will re-check current office-holder status, IAM authority and maker-checker rules before recording approval.'}
+              : selectionAuthorityStatus==='UNAVAILABLE'||selectionAuthorityStatus==='DENIED'
+                ? 'Selection approver source could not be verified. Do not retry candidate advancement; refresh the source or resolve the HR Director directory access.'
+                : approverNames.length
+                  ? `Required approver: ${approverNames.join(', ')} — active tenant HR Director capacity. Switch to one of these separately assigned capacities. EOS will still verify selection permission and maker-checker authority when the decision is recorded.`
+                  : 'No eligible active tenant HR Director is currently verified for this interview. The tenant must establish an active HR Director office-holder who satisfies the maker-checker rule before selection can be approved.'}
           </p>}
         {selection?.decision==='APPROVE'&&!selectionEvidenceBound&&
           <p role="alert" style={{fontSize:12,color:tones.denied.color}}>
