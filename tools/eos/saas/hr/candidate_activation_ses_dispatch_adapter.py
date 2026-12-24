@@ -11,6 +11,7 @@ SECURITY / PRIVACY POSTURE: HTTPS-only activation URL; no challenge or recipient
 TENANT BOUNDARY: Exact tenant/candidate/principal/outbox binding.
 AUTHORITY BOUNDARY: Caller verifies candidate contact, consent, sender and worker IAM; adapter only sends.
 FINANCIAL EXECUTION AUTHORITY: None.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution or payment authority; this artifact performs provider transport for an already-authorized candidate activation notice only.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -135,4 +136,5 @@ __all__=["CandidateActivationSesDispatchError","VerifiedCandidateActivationNotic
 # TENANT POSTURE: Exact candidate and outbox scope.
 # FAIL-CLOSED POSTURE: Unverified contact, consent, sender, URL or source denies.
 # FINANCIAL EXECUTION AUTHORITY: None.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution or payment authority; SES transport only.
 # END OF WILSY OS SOVEREIGN ARTIFACT
