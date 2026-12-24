@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER
- * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
+ * VERSION: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF
+ * CHANGELOG: v1.4.0-HR-MANAGER-SELECTED-STAGE-HANDOFF verifies that HR Manager is directed to advance an approved candidate to Selected before offer creation.\n * CHANGELOG: v1.3.0-INTERVIEW-CURRENT-EOS-SOURCE-BANNER checks the current fail-closed EOS read-verification banner without accepting attendance, complete scorecards or selection from a source read.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Test real mounted React controls for reviewer evidence and independent
  *          selection with explicit current source, 403 and non-checker posture.
@@ -134,6 +134,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
         reason_code:'PANEL_EVIDENCE_REVIEWED',
       },tenant,expect.any(String)));
     await screen.findByText('Selection approved · verified');
+    expect(screen.getByText(/HR Manager must advance the candidate to Selected/)).toBeInTheDocument();
   });
 
   it('never renders a checker action for HR Manager capacity',async()=>{
