@@ -1,4 +1,19 @@
-"""KMS-encrypted candidate activation notice envelope tests."""
+"""KMS-encrypted candidate activation notice envelope tests.
+TITLE: Candidate activation delivery outbox unit certification.
+VERSION: v1.0.1-CANDIDATE-ACTIVATION-DELIVERY-OUTBOX-TEST
+AUTHORITY: Synthetic KMS/outbox records only; no live dispatch authority.
+EPITOME: Verify encrypted notice custody, transaction binding and worker lease/decryption.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_candidate_activation_delivery_outbox.py
+COLLABORATION / OWNERSHIP: WILSY EOS candidate activation, security and privacy owners.
+CERTIFICATION / UPDATE DATE: 2026-12-24.
+CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-DELIVERY-OUTBOX-TEST records the sovereign certification boundary for encrypted activation notice custody.
+COMPLIANCE: POPIA section 19; GDPR Article 32; AWS KMS and MongoDB transaction controls.
+SECURITY / PRIVACY POSTURE: Synthetic test data only; recipient and challenge remain inside the encrypted envelope.
+TENANT BOUNDARY / POSTURE: Tenant, candidate, principal, profile and authority bindings are exact and isolated.
+AUTHORITY BOUNDARY: Synthetic records only; no live candidate authorization, sender approval or SES dispatch.
+FINANCIAL AUTHORITY BOUNDARY: None.
+"""
+
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -134,3 +149,12 @@ def test_activation_outbox_leases_and_decrypts_complete_notice_envelope():
     assert receipt["outbox_id"] == "HRA-OUTBOX-1"
     assert current.find_one_and_update.call_args.args[0]["state"] == "PENDING_DISPATCH"
     assert current.find_one_and_update.call_args.kwargs["return_document"] is True
+
+# ARTIFACT: Candidate activation delivery outbox unit certification.
+# VERSION: v1.0.1-CANDIDATE-ACTIVATION-DELIVERY-OUTBOX-TEST
+# AUTHORITY BOUNDARY: Synthetic encrypted outbox records only; no live SES dispatch.
+# TENANT POSTURE: Exact tenant/candidate/principal/profile binding; no cross-tenant authority.
+# FAIL-CLOSED POSTURE: Missing key, transaction or worker lease denies custody operations.
+# FINANCIAL AUTHORITY BOUNDARY: None.
+# FINANCIAL EXECUTION AUTHORITY: None.
+# END OF WILSY OS SOVEREIGN ARTIFACT
