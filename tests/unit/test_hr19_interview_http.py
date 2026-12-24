@@ -452,6 +452,114 @@ def test_malformed_current_director_record_fails_closed():
     assert error.value.detail == "HR_DIRECTOR_CAPACITY_SOURCE_INVALID"
 
 
+
+def test_reference_check_evidence_binds_completed_round_panel_scorecard_and_recommendation(monkeypatch):
+    """Generate one proof only when all exact-tenant panel source records match."""
+    from tools.eos.api import hiring_lifecycle_router as hiring
+
+    tenant, candidate, requisition = "tenant-A", "CND-A", "REQ-A"
+    interview_id, reviewer = "IVS-" + "A" * 32, "reviewer-A"
+    scorecard_id = "IRS-" + "B" * 32
+    scorecard_fingerprint = "a" * 128
+    recommendation_fingerprint = "b" * 128
+    interview = {
+        "tenant_id": tenant, "interview_id": interview_id,
+        "candidate_id": candidate, "requisition_id": requisition,
+        "candidate_revision": 4, "revision": 7, "status": "COMPLETED",
+        "booking": {"panel_principal_ids": [reviewer]},
+    }
+    scorecard = {
+        "tenant_id": tenant, "candidate_id": candidate,
+        "candidate_revision": 4, "interview_id": interview_id,
+        "interview_revision": 6, "reviewer_principal_id": reviewer,
+        "scorecard_id": scorecard_id, "fingerprint": scorecard_fingerprint,
+    }
+    recommendation = {
+        "tenant_id": tenant, "interview_id": interview_id,
+        "candidate_id": candidate, "candidate_revision": 4,
+        "interview_revision": 6, "reviewer_principal_id": reviewer,
+        "scorecard_id": scorecard_id,
+        "scorecard_fingerprint": scorecard_fingerprint,
+        "recommendation": "ADVANCE", "fingerprint": recommendation_fingerprint,
+    }
+
+    class Cursor(list):
+        def limit(self, count):
+            return Cursor(self[:count])
+
+    class Collection:
+        def find(self, predicate, session=None):
+            assert predicate == {
+                "tenant_id": tenant, "candidate_id": candidate,
+                "candidate_revision": 4, "requisition_id": requisition,
+                "status": "COMPLETED",
+            }
+            assert session is not None
+            return Cursor([{"interview_id": interview_id}])
+
+    class Database:
+        def get_collection(self, name, **options):
+            assert name == hiring.INTERVIEW_SESSIONS
+            return Collection()
+
+    class Sessions:
+        def __init__(self, *args):
+            pass
+
+        def get(self, *, tenant_id, interview_id, session):
+            assert (tenant_id, interview_id) == (tenant, interview_id_expected)
+            assert session is not None
+            return interview
+
+    class Outcomes:
+        rows = [recommendation]
+
+        def __init__(self, *args):
+            pass
+
+        def panel(self, *, tenant_id, interview_id, session):
+            assert (tenant_id, interview_id) == (tenant, interview_id_expected)
+            assert session is not None
+            return self.rows
+
+    class Scorecards:
+        rows = [scorecard]
+
+        def __init__(self, *args):
+            pass
+
+        def list_candidate(self, *, tenant_id, candidate_id, limit, offset, session):
+            assert (tenant_id, candidate_id, limit, offset) == (tenant, candidate, 100, 0)
+            assert session is not None
+            return {"items": self.rows, "total": len(self.rows), "hasMore": False}
+
+    interview_id_expected = interview_id
+    monkeypatch.setattr(hiring, "_verify_completed_interview_rounds", lambda **kwargs: None)
+    monkeypatch.setattr(hiring, "InterviewSessionRegistry", Sessions)
+    monkeypatch.setattr(hiring, "InterviewOutcomeRegistry", Outcomes)
+    monkeypatch.setattr(hiring, "InterviewRoundScorecardRegistry", Scorecards)
+
+    reference, fingerprint = hiring._verified_completed_interview_evidence(
+        database=Database(), collection_options={}, tenant_id=tenant,
+        candidate_id=candidate, candidate_revision=4,
+        requisition_id=requisition, tx=object(),
+    )
+    assert reference == f"interview-evidence://{candidate}/4"
+    assert len(fingerprint) == 128
+    assert set(fingerprint) <= set("0123456789abcdef")
+
+    Outcomes.rows = []
+    with pytest.raises(HTTPException) as missing_panel:
+        hiring._verified_completed_interview_evidence(
+            database=Database(), collection_options={}, tenant_id=tenant,
+            candidate_id=candidate, candidate_revision=4,
+            requisition_id=requisition, tx=object(),
+        )
+    assert missing_panel.value.status_code == 409
+    assert missing_panel.value.detail == "INTERVIEW_PANEL_RECOMMENDATIONS_INCOMPLETE"
+
+
+
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
 # VERSION: v1.6.0-HR-SINGLE-OFFICE-HOLDER-GOVERNANCE
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
