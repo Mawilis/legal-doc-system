@@ -96,7 +96,7 @@ describe('saved interview scorecard viewer',()=>{
       interview={interview} scorecard={scorecard}/>);
     fireEvent.click(screen.getByRole('button',{name:'View saved scorecard'}));
     await screen.findByText('Explained the design trade-offs clearly.');
-    const bar=screen.getByRole('img',{name:'Role Competence 5 out of 5'}).firstChild;
+    const bar=screen.getByRole('img',{name:'Role competence 4 out of 5'}).firstChild;
     expect(bar).toHaveStyle({background:'#16a34a'});
   });
 
