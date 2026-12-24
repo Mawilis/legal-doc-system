@@ -9,6 +9,7 @@ CERTIFICATION / UPDATE DATE: 2026-12-24.
 CHANGELOG: v1.0.1-CANDIDATE-ACTIVATION-DELIVERY-OUTBOX-TEST records the sovereign certification boundary for encrypted activation notice custody.
 COMPLIANCE: POPIA section 19; GDPR Article 32; AWS KMS and MongoDB transaction controls.
 SECURITY / PRIVACY POSTURE: Synthetic test data only; recipient and challenge remain inside the encrypted envelope.
+TENANT BOUNDARY: Exact tenant, candidate, principal and profile binding.
 TENANT BOUNDARY / POSTURE: Tenant, candidate, principal, profile and authority bindings are exact and isolated.
 AUTHORITY BOUNDARY: Synthetic records only; no live candidate authorization, sender approval or SES dispatch.
 FINANCIAL AUTHORITY BOUNDARY: None.
