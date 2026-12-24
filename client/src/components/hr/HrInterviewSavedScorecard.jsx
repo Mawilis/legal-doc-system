@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Saved Interview Scorecard — Governed Decision Support
- * VERSION: v1.3.0-COMPLETED-REVISION-EVIDENCE-CORRELATION
+ * VERSION: v1.4.0-STATUS-COLOURED-SCORE-CHART
+ * CHANGELOG: v1.4.0-STATUS-COLOURED-SCORE-CHART maps score bars, rating badges and the weighted total to accessible score-status colours; strong ratings render green while immutable EOS evidence remains read-only.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrInterviewSavedScorecard.jsx
  * COLLABORATION / OWNERSHIP: HrInterviewOperationsWorkspace and immutable round-scorecard transport.
  * CERTIFICATION / UPDATE DATE: 2026-12-23
@@ -19,6 +20,7 @@ import * as hrService from '../../services/hrService';
 import { isInterviewEvidenceRevision } from './interviewScorecardEvidence.js';
 
 const ink='#17324f';
+const scoreTone=rating=>rating>=4?'#16a34a':rating===3?'#d97706':rating===2?'#ea580c':'#dc2626';
 const panel={border:'1px solid #cbd7e4',borderRadius:9,background:'#fff',padding:12};
 const titleFor=criterion=>criterion.title||criterion.code.replaceAll('_',' ').replace(/\b\w/g,char=>char.toUpperCase());
 const evidenceQuality=value=>{
@@ -161,7 +163,7 @@ export default function HrInterviewSavedScorecard({
           style={{padding:13,border:'1px solid #cbd7e4',borderRadius:9,background:'#f6f9fd',display:'grid',gap:10}}>
           <div style={{display:'flex',alignItems:'baseline',gap:8,flexWrap:'wrap'}}>
             <span style={{fontSize:12,fontWeight:750,color:'#40566d'}}>Overall weighted score</span>
-            <strong style={{fontSize:27,lineHeight:1.1,color:ink}}>{weightedScore.toFixed(2)} <span style={{fontSize:15,fontWeight:650,color:'#52677d'}}>/ 5.00</span></strong>
+            <strong style={{fontSize:27,lineHeight:1.1,color:weightedScore>=4?'#15803d':weightedScore>=3?'#b45309':'#b91c1c'}}>{weightedScore.toFixed(2)} <span style={{fontSize:15,fontWeight:650,color:'#52677d'}}>/ 5.00</span></strong>
           </div>
           <p style={{margin:0,fontSize:12,lineHeight:1.5,color:'#334e68'}}>{overallText}</p>
           <div style={{display:'grid',gap:8}}>
@@ -171,7 +173,7 @@ export default function HrInterviewSavedScorecard({
                 <span style={{fontSize:11,color:'#334e68'}}>{titleFor(item)}</span>
                 <div role="img" aria-label={titleFor(item)+' '+rating+' out of 5'}
                   style={{height:7,background:'#dbe5ef',borderRadius:8,overflow:'hidden'}}>
-                  <div style={{width:(rating*20)+'%',height:'100%',background:'#315b91',borderRadius:8}}/>
+                  <div style={{width:(rating*20)+'%',height:'100%',background:scoreTone(rating),borderRadius:8}}/>
                 </div>
                 <strong style={{fontSize:11,color:ink}}>{rating}/5</strong>
               </div>;
@@ -187,13 +189,13 @@ export default function HrInterviewSavedScorecard({
           const longEvidence=observation.length>180;
           const highest=rating===5;
           return <article key={criterion.code} style={{
-            border:'1px solid #d7e0ea',borderLeft:highest?'3px solid #b58a32':'1px solid #d7e0ea',
+            border:'1px solid #d7e0ea',borderLeft:highest?'3px solid #16a34a':'1px solid #d7e0ea',
             borderRadius:8,padding:12,display:'grid',gap:9,
           }}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
               <strong style={{fontSize:14}}>{index+1}. {titleFor(criterion)}</strong>
               <span style={{flex:'0 0 auto',padding:'5px 9px',borderRadius:18,
-                background:'#edf4fc',border:'1px solid #b9cce2',color:'#173c70',
+                background:rating>=4?'#dcfce7':rating===3?'#fef3c7':'#fee2e2',border:'1px solid '+(rating>=4?'#86efac':rating===3?'#fcd34d':'#fecaca'),color:scoreTone(rating),
                 fontSize:12,fontWeight:850}}>{rating} / 5</span>
             </div>
             <div style={{fontSize:12,lineHeight:1.55}}><strong>Assessment question</strong><p style={{margin:'3px 0 0'}}>{criterion.question}</p></div>
