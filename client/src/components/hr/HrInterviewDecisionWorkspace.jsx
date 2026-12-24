@@ -138,8 +138,16 @@ export default function HrInterviewDecisionWorkspace({
   const canAdvanceToReferenceChecks = state==='VERIFIED' && !busy
     && capacity==='tenant_hr_manager' && candidate?.stage==='INTERVIEW' && sessionStatus==='COMPLETED'
     && evidenceComplete && typeof onOpenStageTransition==='function';
+  const currentReferenceEvidence = candidate?.history?.[candidate.history.length - 1];
+  const selectionEvidenceBound = Boolean(selection?.selection_evidence_reference
+    && selection?.selection_evidence_fingerprint
+    && selection.selection_evidence_reference === currentReferenceEvidence?.evidence_reference
+    && selection.selection_evidence_fingerprint === currentReferenceEvidence?.evidence_fingerprint
+    && currentReferenceEvidence?.target_stage === 'REFERENCE_CHECK'
+    && selection.candidate_revision === candidate?.revision);
   const canAdvanceToSelected = state==='VERIFIED' && !busy
-    && capacity==='tenant_hr_manager' && candidate?.stage==='REFERENCE_CHECK' && selection?.decision==='APPROVE'
+    && capacity==='tenant_hr_manager' && candidate?.stage==='REFERENCE_CHECK'
+    && selection?.decision==='APPROVE' && selectionEvidenceBound
     && typeof onOpenStageTransition==='function';
   const nextWork = selection
     ? 'An independent selection is recorded. Candidate stage, reference checks, offers and admission remain separate governed actions.'
@@ -266,8 +274,10 @@ export default function HrInterviewDecisionWorkspace({
       if (!scoped(stored,tenantId,candidateId,selected.interview_id)
         || stored.decision_id !== receipt?.decision_id
         || stored.fingerprint !== receipt?.fingerprint
-        || stored.candidate_revision !== candidate.revision)
-        throw new Error('Independent selection decision readback did not verify.');
+        || stored.candidate_revision !== candidate.revision
+        || stored.selection_evidence_reference !== currentReferenceEvidence?.evidence_reference
+        || stored.selection_evidence_fingerprint !== currentReferenceEvidence?.evidence_fingerprint)
+        throw new Error('Independent selection decision readback did not verify against the current reference evidence.');
       setSelection(stored);
       commandKey.current = null;
       setDetail('Independent selection persisted in EOS. Candidate-stage advancement is a separate action.');
@@ -405,7 +415,15 @@ export default function HrInterviewDecisionWorkspace({
             onClick={()=>onOpenStageTransition(candidate)}>Advance to reference checks</button>}
           {canAdvanceToSelected&&<button type="button" data-review-stage-action="selected"
             style={{...action,justifySelf:'start',background:'#173c70',color:'#fff',WebkitTextFillColor:'#fff',borderColor:'#173c70',minHeight:44,padding:'10px 16px'}}
-            onClick={()=>onOpenStageTransition(candidate)}>Advance approved candidate to Selected</button>}
+            onClick={()=>onOpenStageTransition(candidate,{
+              selectionApprovalVerified:true,
+              interviewId:selected.interview_id,
+              decisionId:selection.decision_id,
+              decisionFingerprint:selection.fingerprint,
+              candidateRevision:selection.candidate_revision,
+              evidenceReference:selection.selection_evidence_reference,
+              evidenceFingerprint:selection.selection_evidence_fingerprint,
+            })}>Advance approved candidate to Selected</button>}
           <details>
             <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical evidence and source references</summary>
             <p data-review-technical="true" style={{fontSize:12,color:neutral,overflowWrap:'anywhere'}}>Session reference: {selectedId}. EOS session status: {sessionStatus}. Source read verified: {state==='VERIFIED'?'Yes':'No'}. Panel recommendations are not a final selection decision.</p>
@@ -552,8 +570,12 @@ export default function HrInterviewDecisionWorkspace({
         {selected?.status==='COMPLETED'&&!selection&&!isChecker&&
           <p style={{fontSize:12,color:tones.pending.color}}>
             {candidate?.stage==='INTERVIEW'
-              ? 'HR Manager action required: advance this completed interview to reference checks. The HR Director then records the selection decision.'
-              : 'The authorised HR Director must record the independent selection decision.'}
+              ? 'HR Manager action required: advance this completed interview to reference checks. The active tenant HR Director must then record the selection decision.'
+              : 'Required approver: an active tenant HR Director with the interview-selection decision permission. Switch to that separately assigned capacity; EOS will re-check current office-holder status, IAM authority and maker-checker rules before recording approval.'}
+          </p>}
+        {selection?.decision==='APPROVE'&&!selectionEvidenceBound&&
+          <p role="alert" style={{fontSize:12,color:tones.denied.color}}>
+            This approval is not bound to the current reference-check evidence revision. Candidate advancement is blocked; a current evidence-bound approval is required.
           </p>}
         {selection?.decision==='APPROVE'&&
           <p style={{fontSize:12,color:ink}}>Selection is approved and verified. HR Manager must advance the candidate to Selected using the candidate-stage action before creating the offer.</p>}
