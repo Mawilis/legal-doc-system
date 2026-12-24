@@ -123,6 +123,15 @@ const requiredExistingServiceExports = [
 ];
 
 describe('HR dashboard authority and read-state boundary', () => {
+  it('uses completed EOS interview evidence without requesting a duplicate upload', () => {
+    expect(dashboard).toContain("const sourceGeneratedInterviewEvidence = item?.stage === 'INTERVIEW'");
+    expect(dashboard).toContain("form.target_stage === 'REFERENCE_CHECK'");
+    expect(dashboard).toContain('evidence_reference: sourceGeneratedInterviewEvidence ? null');
+    expect(dashboard).toContain('WILSY automatically verifies the completed interview session');
+    expect(dashboard).toContain('EOS will verify the completed interview and panel evidence automatically.');
+    expect(dashboard).not.toContain("hiringForm.target_stage==='REFERENCE_CHECK'?'Attach the completed interview assessment or panel decision.");
+  });
+
   it('does not call stale or unauthorized HR capabilities', () => {
     for (const symbol of forbiddenDashboardCalls) {
       expect(dashboard, `dashboard must not invoke ${symbol}`).not.toContain(symbol);
