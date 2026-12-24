@@ -305,6 +305,7 @@ import {isCalendarOAuthCallback} from './calendarOAuthCallback.js';
 import HrCandidateActivityTimeline from './HrCandidateActivityTimeline.jsx';
 import HrInterviewScoreInput from './HrInterviewScoreInput.jsx';
 import HrApplicantPhoneField, {normalizeApplicantPhone} from './HrApplicantPhoneField.jsx';
+import HiringDecisionNotesEditor from './HiringDecisionNotesEditor.jsx';
 import HrInterviewPlanWorkbench from './HrInterviewPlanWorkbench.jsx';
 import HrInterviewDecisionWorkspace from './HrInterviewDecisionWorkspace.jsx';
 import { workStatusClasses, workStatusTone } from '../../theme/workStatus.js';
@@ -8307,14 +8308,18 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   {hiringCommand.kind==='candidateTransition' && <label className="screeningReason md:col-span-2">
                     <span className="screeningProgress">Step 2 of 3 · Record your job-related decision.</span>
                     <span>{hiringForm.target_stage==='DECLINED'?'Reason for declining':hiringForm.target_stage==='WITHDRAWN'?'Withdrawal details':'Decision notes'} *</span>
-                    <textarea required maxLength={2000} rows={3} value={hiringForm.reason||''}
+                    <HiringDecisionNotesEditor
+                      value={hiringForm.reason||''}
+                      maxLength={2000}
+                      rows={5}
+                      label={hiringForm.target_stage==='DECLINED'?'Reason for declining':hiringForm.target_stage==='WITHDRAWN'?'Withdrawal details':'Decision notes'}
                       placeholder={hiringForm.target_stage==='WITHDRAWN'?'Record the candidate instruction':hiringForm.target_stage==='DECLINED'?'Record a job-related reason':'Document what was reviewed and why the application can progress'}
-                      onChange={event=>{
+                      onChange={nextValue=>{
                         if(hiringForm.screening_report_reason){
                           setCandidateEvidenceState(createEmptyCandidateEvidenceState());
                         }
                         setHiringForm(previous=>({
-                          ...previous,reason:event.target.value,
+                          ...previous,reason:nextValue,
                           evidence_reference:hiringForm.screening_report_reason?'':previous.evidence_reference,
                           evidence_fingerprint:hiringForm.screening_report_reason?'':previous.evidence_fingerprint,
                           screening_report_reason:'',screening_report_source:'',
