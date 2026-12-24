@@ -139,13 +139,15 @@ export default function HrInterviewDecisionWorkspace({
   const canAdvanceToReferenceChecks = state==='VERIFIED' && !busy
     && capacity==='tenant_hr_manager' && candidate?.stage==='INTERVIEW' && sessionStatus==='COMPLETED'
     && evidenceComplete && typeof onOpenStageTransition==='function';
-  const currentReferenceEvidence = candidate?.history?.[candidate.history.length - 1];
-  const selectionEvidenceBound = Boolean(selection?.selection_evidence_reference
-    && selection?.selection_evidence_fingerprint
-    && selection.selection_evidence_reference === currentReferenceEvidence?.evidence_reference
-    && selection.selection_evidence_fingerprint === currentReferenceEvidence?.evidence_fingerprint
-    && currentReferenceEvidence?.target_stage === 'REFERENCE_CHECK'
-    && selection.candidate_revision === candidate?.revision);
+  const currentPanelBasis = reviews
+    .filter(row=>scoped(row,tenantId,candidateId,selected?.interview_id))
+    .map(row=>[row.reviewer_principal_id,row.fingerprint])
+    .sort((a,b)=>a[0].localeCompare(b[0]));
+  const selectionEvidenceBound = Boolean(selection?.candidate_revision === candidate?.revision
+    && ['SOLE_HR_DIRECTOR','INDEPENDENT_HR_DIRECTOR'].includes(selection?.authority_basis)
+    && Array.isArray(selection?.panel_basis)
+    && JSON.stringify(selection.panel_basis) === JSON.stringify(currentPanelBasis)
+    && evidenceComplete);
   const canAdvanceToSelected = state==='VERIFIED' && !busy
     && capacity==='tenant_hr_manager' && candidate?.stage==='REFERENCE_CHECK'
     && selection?.decision==='APPROVE' && selectionEvidenceBound
@@ -276,9 +278,9 @@ export default function HrInterviewDecisionWorkspace({
         || stored.decision_id !== receipt?.decision_id
         || stored.fingerprint !== receipt?.fingerprint
         || stored.candidate_revision !== candidate.revision
-        || stored.selection_evidence_reference !== currentReferenceEvidence?.evidence_reference
-        || stored.selection_evidence_fingerprint !== currentReferenceEvidence?.evidence_fingerprint)
-        throw new Error('Independent selection decision readback did not verify against the current reference evidence.');
+        || !Array.isArray(stored.panel_basis)
+        || JSON.stringify(stored.panel_basis) !== JSON.stringify(currentPanelBasis))
+        throw new Error('Independent selection decision readback did not verify against the current panel evidence.');
       setSelection(stored);
       commandKey.current = null;
       setDetail('Independent selection persisted in EOS. Candidate-stage advancement is a separate action.');
@@ -422,8 +424,7 @@ export default function HrInterviewDecisionWorkspace({
               decisionId:selection.decision_id,
               decisionFingerprint:selection.fingerprint,
               candidateRevision:selection.candidate_revision,
-              evidenceReference:selection.selection_evidence_reference,
-              evidenceFingerprint:selection.selection_evidence_fingerprint,
+              panelBasis:selection.panel_basis,
             })}>Advance approved candidate to Selected</button>}
           <details>
             <summary data-review-session-heading="true" style={{fontSize:12,color:ink,cursor:'pointer'}}>Technical evidence and source references</summary>
@@ -576,7 +577,7 @@ export default function HrInterviewDecisionWorkspace({
           </p>}
         {selection?.decision==='APPROVE'&&!selectionEvidenceBound&&
           <p role="alert" style={{fontSize:12,color:tones.denied.color}}>
-            This approval is not bound to the current reference-check evidence revision. Candidate advancement is blocked; a current evidence-bound approval is required.
+            This approval does not match the current immutable panel evidence or candidate revision. Candidate advancement is blocked; a current independent approval is required.
           </p>}
         {selection?.decision==='APPROVE'&&
           <p style={{fontSize:12,color:ink}}>Selection is approved and verified. HR Manager must advance the candidate to Selected using the candidate-stage action before creating the offer.</p>}
