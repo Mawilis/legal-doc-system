@@ -60,9 +60,17 @@ const review = {
   interview_revision:4,scorecard_fingerprint:scorecard.fingerprint,
   recommendation:'ADVANCE',recommendation_id:'IRV-A',fingerprint:'b'.repeat(128),
 };
+const referenceEvidence = {
+  actor_principal_id:'manager-A',target_stage:'REFERENCE_CHECK',
+  reason:'Reference assessment evidence attached.',
+  evidence_reference:'candidate-evidence://EVD-A/VER-A',
+  evidence_fingerprint:'d'.repeat(128),
+};
 const decision = {
   tenant_id:tenant,candidate_id:'CND-A',interview_id:interview.interview_id,
   candidate_revision:4,decision:'APPROVE',
+  selection_evidence_reference:referenceEvidence.evidence_reference,
+  selection_evidence_fingerprint:referenceEvidence.evidence_fingerprint,
   decision_id:'ISD-A',fingerprint:'c'.repeat(128),
 };
 
@@ -143,7 +151,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
   });
 
   it('exposes the HR Manager action to advance an independently approved candidate to Selected',async()=>{
-    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4,history:[referenceEvidence]};
     const complete={...interview,status:'COMPLETED'};
     const onOpenStageTransition=vi.fn();
     service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
@@ -153,7 +161,14 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     mount({candidate:current,onOpenStageTransition});
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
     fireEvent.click(await screen.findByRole('button',{name:'Advance approved candidate to Selected'}));
-    expect(onOpenStageTransition).toHaveBeenCalledWith(current);
+    expect(onOpenStageTransition).toHaveBeenCalledWith(current,expect.objectContaining({
+      selectionApprovalVerified:true,
+      decisionId:decision.decision_id,
+      decisionFingerprint:decision.fingerprint,
+      candidateRevision:4,
+      evidenceReference:referenceEvidence.evidence_reference,
+      evidenceFingerprint:referenceEvidence.evidence_fingerprint,
+    }));
   });
 
   it('shows independent HR Director selection only after completed evidence',async()=>{
