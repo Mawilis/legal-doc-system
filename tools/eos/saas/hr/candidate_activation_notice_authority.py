@@ -235,7 +235,7 @@ __all__ = [
     "CandidateActivationNoticeAuthorityRegistry",
 ]
 # ARTIFACT: tools/eos/saas/hr/candidate_activation_notice_authority.py
-# VERSION: v1.0.0-CANDIDATE-ACTIVATION-NOTICE-AUTHORITY
+# VERSION: v1.0.1-CANDIDATE-ACTIVATION-NOTICE-AUTHORITY
 # TENANT POSTURE: Exact tenant/candidate/principal/profile and sender-policy version binding; cross-tenant resolution is denied.
 # AUTHORITY BOUNDARY: Purpose-specific authority and approved sender policy only.
 # FAIL-CLOSED POSTURE: Missing, revoked, expired or mismatched records deny notice resolution.
