@@ -1,7 +1,6 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.22.0-REFERENCE-EVIDENCE-BOUND-SELECTION
+VERSION: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION
 CHANGELOG: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION permits a narrowly scoped assigned-reviewer repair for legacy completed interviews with missing exact-revision scorecard and recommendation evidence; late scorecards seal their completion-time provenance.
-CHANGELOG: v1.22.0-REFERENCE-EVIDENCE-BOUND-SELECTION binds each selection decision to the exact reference-check evidence fingerprint from the current candidate revision.
 CHANGELOG: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION resolves the exact tenant's active HR Director office-holder set in the selection transaction; a sole active director may make the separately recorded selection despite also being the interviewer, while multiple-director tenants retain distinct selector and reviewer/creator checks.
 CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
 AUTHORITY: Wilsy OS Core Governance.
@@ -151,7 +150,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.22.0-REFERENCE-EVIDENCE-BOUND-SELECTION"
+VERSION = "v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -1246,10 +1245,6 @@ async def decide_interview_selection(
             or candidate.revision != body.expected_candidate_revision
             or candidate.requisition_id != source["requisition_id"]):
             raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_CANDIDATE_NOT_CURRENT")
-        if (not candidate.history
-            or candidate.history[-1].target_stage is not CandidateStage.REFERENCE_CHECK):
-            raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_REFERENCE_EVIDENCE_REQUIRED")
-        reference_evidence = candidate.history[-1]
         requisition = requisitions.get(
             tenant_id=context.tenant_id, requisition_id=source["requisition_id"],
             session=tx,
@@ -1263,8 +1258,6 @@ async def decide_interview_selection(
             panel_principal_ids=source["booking"]["panel_principal_ids"],
             decision=body.decision, reason_code=body.reason_code,
             authority_basis=authority_basis,
-            selection_evidence_reference=reference_evidence.evidence_reference,
-            selection_evidence_fingerprint=reference_evidence.evidence_fingerprint,
             idempotency_key=idempotency_key, session=tx,
         )
 
@@ -1694,7 +1687,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.22.0-REFERENCE-EVIDENCE-BOUND-SELECTION
+# VERSION: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
