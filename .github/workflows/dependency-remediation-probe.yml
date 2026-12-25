@@ -1,0 +1,53 @@
+name: Dependency remediation probe
+on:
+  push:
+    branches:
+      - eos/dependency-security-remediation-20261225
+permissions:
+  contents: read
+  actions: write
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Capture baseline production audit
+        run: npm audit --omit=dev --json > audit-before.json || true
+      - name: Apply non-breaking lockfile security updates only
+        run: npm audit fix --package-lock-only --legacy-peer-deps --ignore-scripts
+      - name: Verify lockfile can be installed deterministically
+        run: npm ci --legacy-peer-deps --ignore-scripts
+      - name: Capture remediated production audit and dependency graph
+        if: always()
+        run: |
+          npm audit --omit=dev --json > audit-after.json || true
+          npm ls --omit=dev --all --json > dependency-tree.json || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          for (const name of ['audit-before.json', 'audit-after.json']) {
+            const report = JSON.parse(fs.readFileSync(name, 'utf8'));
+            const meta = report.metadata?.vulnerabilities ?? {};
+            console.log(name, JSON.stringify(meta));
+          }
+          NODE
+      - name: Upload candidate lockfile and audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-dependency-remediation-candidate
+          path: |
+            server/package.json
+            server/package-lock.json
+            server/audit-before.json
+            server/audit-after.json
+            server/dependency-tree.json
+          if-no-files-found: error
+          retention-days: 3
