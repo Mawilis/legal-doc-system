@@ -8,7 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.17.0-HIRE-TO-EXIT-SOURCE-COVERAGE certifies the expanded Hire-to-Exit source coverage map, exact source-state labels, and non-queried/uncertified distinctions without adding speculative network reads.
+ * CHANGELOG: v1.17.1-LIFECYCLE-UNQUERIED-STATE asserts that idle lifecycle modules are shown as Not checked, not falsely Verifying or Unavailable.
  * HISTORICAL CHANGELOG: v1.16.6-P0-HIRING-OFFERS-NAV-CERT verifies the current Offers navigation name inside the independently source-verified Hiring workspaces, retaining interview read-state and no-synthetic-write assertions.
  * HISTORICAL CHANGELOG: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT verifies the actual Interviews route heading and source-verified empty interview state without inventing an interview queue or candidate.
  * HISTORICAL CHANGELOG: v1.16.4-P0-TASK-FIRST-HIRING-HEADING-CERT checks task-first Hiring heading instead of obsolete pipeline-page title; source routing and admission assertions are unchanged.
@@ -776,7 +776,7 @@ describe('production People Overview source contracts', () => {
     expect(screen.getByRole('button', { name: /Open Organization & positions source: Verified/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Open Onboarding source: Not checked/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Open Exit & offboarding source: Not checked/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Open Employee relations source: Not verified|Unavailable/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Open Employee relations source: Not checked/ })).toBeTruthy();
     expect(screen.getByText(/Not queried in this overview · open to verify/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Open Headcount requests/ })).toBeInTheDocument();
     expect(mockState.apiGet.mock.calls.some(([path]) => path === '/hr/snapshot')).toBe(false);
