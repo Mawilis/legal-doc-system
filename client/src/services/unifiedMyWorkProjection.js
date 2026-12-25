@@ -1,14 +1,17 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.14.0-CUSTOMER-SUCCESS-SOURCE-VALIDATION
+ * VERSION: v1.17.0-CANDIDATE-TASK-VALIDATION
+ * CHANGELOG: v1.17.0-CANDIDATE-TASK-VALIDATION Rejects misbound enrollment tasks and generic completion paths.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/services/unifiedMyWorkProjection.js
  * COLLABORATION / OWNERSHIP: Python EOS owns visibility, records and commands;
  *                            authenticated client views consume this validator.
- * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.14.0-CUSTOMER-SUCCESS-SOURCE-VALIDATION validates exact-owner Customer Success task identity, revision, nonterminal state and governed source destination without granting case authority.
+ * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * HISTORICAL CHANGELOG: v1.16.0-AUDITED-WORKSPACE-DESIGNATION-VALIDATION validates exact department workspace provenance independently of source work purpose; absent legacy provenance grants no Engineering designation.
+ * HISTORICAL CHANGELOG: v1.15.0-PROJECT-DEPARTMENT-VALIDATION rejects malformed or non-Projects department metadata; absent evidence remains unknown.
+ * HISTORICAL CHANGELOG: v1.14.0-CUSTOMER-SUCCESS-SOURCE-VALIDATION validates exact-owner Customer Success task identity, revision, nonterminal state and governed source destination without granting case authority.
  * HISTORICAL CHANGELOG: v1.13.0-HR23-SOURCE-KEY-CONTRACT-REPAIR restored Founder funding and Legal template source identity validation.
  * HISTORICAL CHANGELOG: v1.12.0-P0-TENANT-AGREEMENT-WORK-ROUTE validates owned tenant HR agreement work identity and resolves canonical People offer navigation from a source-backed task.
  * HISTORICAL CHANGELOG: v1.11.1-DUPLICATE-TAIL-SYNTAX-REPAIR preserves the exact previous client projection validator and repairs malformed legacy syntax.\n * HISTORICAL CHANGELOG: v1.10.0-HR23-FUNDING-RESERVE-RELEASE-VALIDATOR rejects malformed, foreign-principal or unversioned Finance reserve/release tasks before rendering an EOS command.\n * HISTORICAL CHANGELOG: v1.9.0-HR23-FINANCE-DOSSIER-WORK-VALIDATOR rejects foreign or unversioned HR23 Finance agreement reviews before an action can be rendered.\n * HISTORICAL CHANGELOG: v1.8.0-HR23-FOUNDER-AGREEMENT-VALIDATOR rejects foreign, unversioned or malformed Founder FEI work before rendering actionable My Work and preserves exact revision for deep linking.\n * HISTORICAL CHANGELOG: v1.7.0-HR18-FINANCE-REVISION-VALIDATOR enforces Finance task revision, exact owner principal and source identity before any decision action.
@@ -171,6 +174,12 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
             ? 'FINANCE:BUDGET:' : 'FINANCE:OFFER:'
         )
       ))
+      || (item.source === 'HR' && item.kind === 'HR_CANDIDATE_ENROLLMENT' && (
+        !/^CANDIDATE_ENROLLMENT:(PROPOSAL|REVIEW|PROVISION):[A-Za-z0-9][A-Za-z0-9._:-]{0,179}$/.test(item.work_item_id)
+        || !Number.isSafeInteger(item.revision) || item.revision < 1
+        || item.owner_principal_id !== payload.principal_id || item.completion_route != null
+        || item.action_authority !== 'SOURCE_SERVICE_ONLY'
+      ))
       || (item.source === 'HR' && item.kind === 'HR_TENANT_AGREEMENT_PREPARE' && (
         !/^AGREEMENT_PREPARE:[A-Za-z0-9][A-Za-z0-9._:-]{3,179}$/.test(item.work_item_id)
         || !Number.isSafeInteger(item.revision) || item.revision < 1
@@ -220,6 +229,35 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
         || !['OPEN', 'IN_PROGRESS', 'WAITING_CUSTOMER'].includes(item.status)
         || item.action_authority !== 'SOURCE_SERVICE_ONLY'
         || item.completion_route != null
+      ))
+      || (item.project_department != null && (
+        item.source !== 'PROJECTS'
+        || typeof item.project_department !== 'object'
+        || Array.isArray(item.project_department)
+        || Object.keys(item.project_department).length !== 4
+        || !/^dept-[0-9a-f]{32}$/.test(item.project_department.department_id || '')
+        || typeof item.project_department.name !== 'string'
+        || item.project_department.name.length < 2
+        || item.project_department.name.length > 100
+        || item.project_department.name !== item.project_department.name.trim()
+        || !Number.isSafeInteger(item.project_department.revision)
+        || item.project_department.revision < 1
+        || item.project_department.status !== 'ACTIVE'
+      ))
+      || (item.project_department_evidence != null && (
+        item.source !== 'PROJECTS' || item.project_department == null
+        || typeof item.project_department_evidence !== 'object' || Array.isArray(item.project_department_evidence)
+        || Object.keys(item.project_department_evidence).length !== 7
+        || item.project_department_evidence.tenant_id !== payload.tenant_id
+        || item.project_department_evidence.project_id !== item.project_id
+        || !Number.isSafeInteger(item.project_department_evidence.project_revision)
+        || item.project_department_evidence.project_revision < 1
+        || item.project_department_evidence.department_id !== item.project_department.department_id
+        || item.project_department_evidence.department_revision !== item.project_department.revision
+        || !['ENGINEERING', 'UNCLASSIFIED'].includes(item.project_department_evidence.workspace)
+        || (item.project_department_evidence.workspace === 'ENGINEERING'
+          ? !/^[0-9a-f]{128}$/.test(item.project_department_evidence.evidence_ref || '')
+          : item.project_department_evidence.evidence_ref !== null)
       ))
       || (item.source === 'PROJECTS' && (
         typeof item.project_id !== 'string'
@@ -382,7 +420,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.14.0-CUSTOMER-SUCCESS-SOURCE-VALIDATION
+ * VERSION: v1.17.0-CANDIDATE-TASK-VALIDATION
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
