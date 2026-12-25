@@ -13,6 +13,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { MongoClient } from 'mongodb';
+import mongoose from 'mongoose';
 
 // Audit and metrics modules schedule periodic maintenance timers. Keep those
 // timers unreferenced so this isolated certification exits after assertions.
@@ -25,8 +26,43 @@ globalThis.setInterval = (...args) => {
 
 const { default: AuditLogger } = await import('../../utils/auditLogger.js');
 const { RetentionAgenda } = await import('../../workers/retentionAgenda.js');
+const RetentionExecutionLog = (await import('../../models/RetentionExecutionLog.js')).default;
 after(() => {
   globalThis.setInterval = originalSetInterval;
+});
+
+test('retention execution evidence is immutable and notification readback is tenant-scoped', async () => {
+  const matterId = new mongoose.Types.ObjectId();
+  const policyId = new mongoose.Types.ObjectId();
+  const evidence = new RetentionExecutionLog({
+    tenantId: 'SYNTHETIC-TENANT',
+    matterId,
+    policyId,
+    executionType: 'NOTIFY',
+    metadata: { noticeReference: 'SYNTHETIC-NOTICE' },
+  });
+
+  await evidence.validate();
+  assert.match(evidence.forensicHash, /^[a-f0-9]{64}$/);
+  assert.equal(RetentionExecutionLog.schema.path('tenantId').options.immutable, true);
+  assert.equal(RetentionExecutionLog.schema.path('matterId').options.immutable, true);
+
+  const originalFindOne = RetentionExecutionLog.findOne;
+  let observedQuery = null;
+  RetentionExecutionLog.findOne = async (query) => {
+    observedQuery = query;
+    return null;
+  };
+  try {
+    const retention = new RetentionAgenda();
+    const notified = await retention._checkNotificationSent(matterId, 'SYNTHETIC-TENANT', 30);
+    assert.equal(notified, false);
+    assert.equal(observedQuery.tenantId, 'SYNTHETIC-TENANT');
+    assert.equal(observedQuery.matterId, matterId);
+    assert.equal(observedQuery.executionType, 'NOTIFY');
+  } finally {
+    RetentionExecutionLog.findOne = originalFindOne;
+  }
 });
 
 test('Agenda 6 MongoBackend persists and reads the sole implemented retention schedule', async () => {
