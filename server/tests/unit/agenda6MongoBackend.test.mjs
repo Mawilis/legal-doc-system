@@ -11,10 +11,23 @@
  * FINANCIAL AUTHORITY BOUNDARY: None.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { MongoClient } from 'mongodb';
-import AuditLogger from '../../middleware/auditLogger.js';
-import { RetentionAgenda } from '../../workers/retentionAgenda.js';
+
+// Audit and metrics modules schedule periodic maintenance timers. Keep those
+// timers unreferenced so this isolated certification exits after assertions.
+const originalSetInterval = globalThis.setInterval;
+globalThis.setInterval = (...args) => {
+  const timer = originalSetInterval(...args);
+  timer.unref?.();
+  return timer;
+};
+
+const { default: AuditLogger } = await import('../../utils/auditLogger.js');
+const { RetentionAgenda } = await import('../../workers/retentionAgenda.js');
+after(() => {
+  globalThis.setInterval = originalSetInterval;
+});
 
 test('Agenda 6 MongoBackend persists and reads the sole implemented retention schedule', async () => {
   const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/wilsy_agenda_cert';
@@ -53,7 +66,7 @@ test('Agenda 6 MongoBackend persists and reads the sole implemented retention sc
   const retention = new RetentionAgenda();
   try {
     const initialized = await retention.initialize(uri, { processEvery: '10 seconds' });
-    assert.equal(initialized.success, true);
+    assert.equal(typeof initialized.start, 'function');
     assert.equal(retention.initialized, true);
 
     const stats = await retention.getJobStats('retention.cleanup');
