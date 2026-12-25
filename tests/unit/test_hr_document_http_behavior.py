@@ -1,7 +1,7 @@
 """WILSY OS HR Document HTTP Direct Behavior Certificate.
 
 TITLE: HR Document HTTP Direct Behavior and Composition Certificate
-VERSION: v1.1.1-HR-DOCUMENT-FINANCIAL-BOUNDARY-METADATA
+VERSION: v1.1.2-HR-DOCUMENT-HTTP-SOVEREIGN-SEAL
 AUTHORITY: Wilsy OS Core Governance / Python EOS
 EPITOME: Certifies authenticated HR document HTTP request propagation and fail-closed evidence handling.
 
@@ -14,7 +14,7 @@ propagation, and persisted-only provider coordinates.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_document_http_behavior.py
 COLLABORATION / OWNERSHIP: Python EOS HR document HTTP behavior certification.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.1.1-HR-DOCUMENT-FINANCIAL-BOUNDARY-METADATA completes the explicit financial authority boundary metadata; HTTP behavior and authorization remain unchanged.
+CHANGELOG: v1.1.2-HR-DOCUMENT-HTTP-SOVEREIGN-SEAL completes the full end-seal authority, tenant, fail-closed and financial-execution fields; HTTP behavior and authorization remain unchanged.
 CHANGELOG: v1.1.0-P0-C12F7C-B-R2-HR-DOCUMENT-REQUEST-CERT verifies current ASGI
 Request propagation through sensitivity-specific authorization projection.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -842,6 +842,9 @@ def test_download_read_intent_uses_persisted_coordinates_only(
 # VERSION: v1.1.1-HR-DOCUMENT-FINANCIAL-BOUNDARY-METADATA
 # REAL AWS: none
 # REAL MONGO: none
+# AUTHORITY BOUNDARY: Test evidence only; no IAM authority is granted.
+# TENANT POSTURE: Synthetic tenant fixtures only; no customer data or cross-tenant access.
+# FAIL-CLOSED POSTURE: Denied, missing or unavailable evidence never becomes a successful document operation.
+# FINANCIAL EXECUTION AUTHORITY: No payroll, payment, release or settlement authority is created.
 # PROVIDER DELETE AUTHORITY: none
-# PAYMENT / SETTLEMENT / FINANCIAL EXECUTION AUTHORITY: none
 # END OF WILSY OS SOVEREIGN ARTIFACT
