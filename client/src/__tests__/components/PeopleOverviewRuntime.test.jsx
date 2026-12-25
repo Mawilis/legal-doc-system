@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.16.6-P0-HIRING-OFFERS-NAV-CERT
+ * VERSION: v1.17.1-LIFECYCLE-UNQUERIED-STATE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,7 +8,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.16.6-P0-HIRING-OFFERS-NAV-CERT verifies the current Offers navigation name inside the independently source-verified Hiring workspaces, retaining interview read-state and no-synthetic-write assertions.
+ * CHANGELOG: v1.17.1-LIFECYCLE-UNQUERIED-STATE asserts that idle lifecycle modules are shown as Not checked, not falsely Verifying or Unavailable.
+ * HISTORICAL CHANGELOG: v1.16.6-P0-HIRING-OFFERS-NAV-CERT verifies the current Offers navigation name inside the independently source-verified Hiring workspaces, retaining interview read-state and no-synthetic-write assertions.
  * HISTORICAL CHANGELOG: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT verifies the actual Interviews route heading and source-verified empty interview state without inventing an interview queue or candidate.
  * HISTORICAL CHANGELOG: v1.16.4-P0-TASK-FIRST-HIRING-HEADING-CERT checks task-first Hiring heading instead of obsolete pipeline-page title; source routing and admission assertions are unchanged.
  * HISTORICAL CHANGELOG: v1.16.3-P0-SINGLE-NAV-PROGRESSIVE-SOURCES certifies the single canonical People navigation and progressive source-health readback without weakening existing tenant, source-count, or denial assertions.
@@ -758,11 +759,11 @@ describe('production People Overview source contracts', () => {
     renderDashboard();
     expect(await screen.findByRole('heading', { name: /People at work|People decisions/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'People lifecycle at a glance' })).toBeInTheDocument();
-    const sourceDisclosure = screen.getByRole('button', { name: /Source health/ });
+    const sourceDisclosure = screen.getByRole('button', { name: /Lifecycle sources/ });
     expect(sourceDisclosure).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(sourceDisclosure);
     expect(sourceDisclosure).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('heading', { name: 'Lifecycle coverage' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'People lifecycle coverage' })).toBeInTheDocument();
     await waitFor(() => expect(mockState.apiGet).toHaveBeenCalledWith(
       '/hr/workforce/overview', expect.objectContaining({
         headers: { 'X-Tenant-ID': 'TENANT-HR-A' },
@@ -771,8 +772,12 @@ describe('production People Overview source contracts', () => {
     await waitFor(() => expect(screen.getByRole('button', {
       name: /Active workforce: 1\. Open Employee authority/,
     })).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: /Open Workforce source: Ready/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Open Headcount source: Ready/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open Workforce source: Verified/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open Organization & positions source: Verified/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open Onboarding source: Not checked/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open Exit & offboarding source: Not checked/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open Employee relations source: Not checked/ })).toBeTruthy();
+    expect(screen.getByText(/Not queried in this overview · open to verify/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Open Headcount requests/ })).toBeInTheDocument();
     expect(mockState.apiGet.mock.calls.some(([path]) => path === '/hr/snapshot')).toBe(false);
     expect(mockState.apiGet.mock.calls.some(([path]) => path === '/hr/headcount-requisitions/overview')).toBe(true);
@@ -809,7 +814,7 @@ describe('production People Overview source contracts', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
- * VERSION: v1.16.6-P0-HIRING-OFFERS-NAV-CERT
+ * VERSION: v1.17.0-HIRE-TO-EXIT-SOURCE-COVERAGE
  * AUTHORITY BOUNDARY: Source-read regression; Python EOS owns IAM and workforce truth.
  * TENANT POSTURE: Synthetic tenant and employee examples only.
  * FAIL-CLOSED POSTURE: Denied source never materializes false workforce counts.

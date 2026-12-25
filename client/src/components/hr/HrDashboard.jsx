@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.83.1-LIFECYCLE-UNQUERIED-STATE distinguishes unqueried default PENDING states from active in-flight source reads; only actively revalidating sources display Verifying.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
@@ -5464,10 +5465,19 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
   // Source admission is per operation: a denied directory does not prove that
   // hiring or headcount was denied, and an outage must not be called a 403.
   const overviewSources = [
-    { id: 'employees', label: 'Workforce', state: snapshotReadState },
-    { id: 'candidates', label: 'Hiring', state: datasetReadStates.candidates },
-    { id: 'offers', label: 'Offers', state: datasetReadStates.offers },
-    { id: 'jobOpenings', label: 'Headcount', state: datasetReadStates.jobOpenings },
+    { id: 'employees', label: 'Workforce', stage: 'Manage', state: snapshotReadState, note: 'Admitted employee registry and aggregate workforce read.' },
+    { id: 'jobOpenings', label: 'Organization & positions', stage: 'Plan', state: datasetReadStates.jobOpenings, note: 'Governed headcount requisitions; approved positions remain distinct from employees.' },
+    { id: 'candidates', label: 'Hiring', stage: 'Hire', state: datasetReadStates.candidates, note: 'Candidate pipeline and interview evidence.' },
+    { id: 'offers', label: 'Employment offers', stage: 'Offer', state: datasetReadStates.offers, note: 'Offer approval, dispatch and acceptance lifecycle.' },
+    { id: 'onboarding', label: 'Onboarding', stage: 'Onboard', state: null, note: 'Preparation is separate from identity verification and employee admission.' },
+    { id: 'timeoff', label: 'Leave & attendance', stage: 'Manage', state: datasetReadStates.timeoff, note: 'Leave requests and attendance source.' },
+    { id: 'performance', label: 'Performance & growth', stage: 'Grow', state: datasetReadStates.performance, note: 'Performance reviews and development records.' },
+    { id: 'payroll', label: 'Payroll', stage: 'Pay', state: datasetReadStates.payroll, note: 'Payroll inputs and payroll authority are separate from payment execution.' },
+    { id: 'benefits', label: 'Benefits', stage: 'Grow', state: datasetReadStates.benefits, note: 'Benefit enrolment and plan records.' },
+    { id: 'relations', label: 'Employee relations', stage: 'Correct', state: datasetReadStates.relations, note: 'Case and disciplinary authority; unavailable until its EOS contract is certified.' },
+    { id: 'exit', label: 'Exit & offboarding', stage: 'Exit', state: null, note: 'Exit authority and revocation evidence remain separate lifecycle controls.' },
+    { id: 'artifacts', label: 'People documents', stage: 'Evidence', state: datasetReadStates.artifacts, note: 'Protected employee document custody and access.' },
+    { id: 'activity', label: 'People activity & audit', stage: 'Audit', state: datasetReadStates.activity, note: 'Source-owned activity and audit history.' },
   ];
   const overviewAccessDenied = overviewSources.some(source => source.state?.status === HR_READ_STATE.ACCESS_DENIED);
   const overviewSourcePending = overviewSources.some(source => source.state?.status === HR_READ_STATE.PENDING || source.state?.revalidating);
@@ -5984,23 +5994,25 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <button type="button" className={styles.overviewSourceToggle}
                   aria-expanded={overviewSourcesExpanded}
                   onClick={() => setOverviewSourcesExpanded(value => !value)}>
-                  Source health · {overviewSources.filter(source=>isVerifiedReadState(source.state)).length} of {overviewSources.length} verified
+                  Lifecycle sources · {overviewSources.filter(source=>isVerifiedReadState(source.state)).length} of {overviewSources.length} verified
                   <span>{overviewSourcesExpanded ? 'Hide details' : 'Inspect sources'}</span>
                 </button>
                 {overviewSourcesExpanded && <div className={styles.overviewSourceInner}>
                 <aside className={styles.overviewSection} aria-label="Workforce source readiness" style={{minWidth:0}}>
                   <div className={styles.overviewSectionHead}>
-                    <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Connected sources</p><h3>Lifecycle coverage</h3></div>
+                    <div><p className={styles.eyebrow} style={{textTransform:'none',letterSpacing:0,fontSize:12}}>Hire to Exit · source-owned</p><h3>People lifecycle coverage</h3></div>
                     <span>{overviewSources.filter(source => isVerifiedReadState(source.state)).length} of {overviewSources.length} reads verified</span>
                   </div>
                   <div style={{display:'grid',gap:0,border:'1px solid #cbd7e6',borderRadius:12,overflow:'hidden',background:'#fff'}}>
                     {overviewSources.map((source, sourceIndex) => {
                       const verified = isVerifiedReadState(source.state);
-                      const statusLabel = verified ? 'Ready'
+                      const statusLabel = verified ? 'Verified'
                         : source.state?.status === HR_READ_STATE.ACCESS_DENIED ? 'Access denied'
                         : source.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE ? 'Unavailable'
                         : source.state?.status === HR_READ_STATE.AUTHENTICATION_REQUIRED ? 'Sign in'
-                        : 'Verifying';
+                        : source.state?.status === HR_READ_STATE.PENDING && source.state?.revalidating ? 'Verifying'
+                        : source.state?.status === HR_READ_STATE.PENDING || !source.state ? 'Not checked'
+                        : 'Not verified';
                       return <button key={source.id} type="button" onClick={() => changeTab(source.id)}
                         aria-label={`Open ${source.label} source: ${statusLabel}`}
                         style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',alignItems:'center',gap:12,
@@ -6009,9 +6021,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         <span style={{display:'grid',gap:3,minWidth:0}}>
                           <strong style={{display:'block',fontSize:13,fontWeight:750,color:'#142b49',opacity:1}}>{source.label}</strong>
                           <span style={{display:'block',fontSize:12,lineHeight:1.4,color:'#50657e',opacity:1,textTransform:'none',letterSpacing:0,fontWeight:450}}>
-                            {verified ? 'Current authorized read completed'
-                              : source.state?.status === HR_READ_STATE.PENDING ? 'Checking connection'
-                              : 'Open for details'}
+                            <><span>{source.stage} · {source.note}</span><br />{verified ? 'Current authorized read completed'
+                              : source.state?.status === HR_READ_STATE.PENDING && source.state?.revalidating ? 'Checking this source'
+                              : source.state?.status === HR_READ_STATE.PENDING || !source.state ? 'Not queried in this overview · open to verify'
+                              : source.state?.status === HR_READ_STATE.ACCESS_DENIED ? 'EOS denied this source for the current capacity'
+                              : source.state?.status === HR_READ_STATE.AUTHENTICATION_REQUIRED ? 'Current session must be authenticated'
+                              : source.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE ? 'Source unavailable · no zero inferred'
+                              : 'Open to inspect source state'}</>
                           </span>
                         </span>
                         <span style={{display:'flex',alignItems:'center',gap:8,fontSize:11,color:'#234467',whiteSpace:'nowrap'}}>
