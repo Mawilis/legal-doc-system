@@ -89,3 +89,11 @@ test('SARS worker contains no local payment invocation or destructive queue rese
   assert.equal(source.includes('.makePayment('), false);
   assert.equal(source.includes('.obliterate('), false);
 });
+
+/*
+ * ARTIFACT VERSION: v1.0.0-SARS-KENNEL-QUEUE-BOUNDARY-CERT
+ * AUTHORITY BOUNDARY: Synthetic queue and authority evidence only.
+ * FAIL-CLOSED POSTURE: Missing adapters reject; no local payment invocation or queue reset is permitted.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
