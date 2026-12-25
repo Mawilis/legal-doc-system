@@ -185,7 +185,7 @@ export class RetentionAgenda {
    */
   async _defineJobs() {
     const disabledPlaceholderJobs = await this.agenda.cancel({
-      name: { $in: ['retention.notify', 'retention.archive'] },
+      names: ['retention.notify', 'retention.archive'],
     });
 
     if (disabledPlaceholderJobs > 0) {
