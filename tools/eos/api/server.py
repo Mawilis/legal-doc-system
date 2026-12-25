@@ -10,6 +10,7 @@ TITLE: WILSY OS EOS Kernel API Server Factory
 VERSION: v1.78.0-HR-EMPLOYEE-RELATION-TRANSITIONS-DB-REANCHOR
 CHANGELOG: v1.78.0-HR-EMPLOYEE-RELATION-TRANSITIONS-DB-REANCHOR arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
 CHANGELOG: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT records the authenticated candidate enrollment controller composition without granting principal issuance, activation, employee admission or production certification.
+CHANGELOG: v1.78.0-HR-EMPLOYEE-RELATION-TRANSITIONS-DB-REANCHOR mounts the authenticated employee-relations transition router and owns bounded development re-anchor recovery; all existing router composition and production fail-closed gates remain intact.
 CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
 HISTORICAL CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE prevents production startup when canonical persistence bootstrap is unavailable.
@@ -433,7 +434,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+VERSION = "v1.78.0-HR-EMPLOYEE-RELATION-TRANSITIONS-DB-REANCHOR"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
