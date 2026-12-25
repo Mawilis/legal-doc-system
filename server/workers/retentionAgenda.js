@@ -72,11 +72,16 @@ class RetentionAgenda {
       this.mongoClient = new MongoClient(mongoUri);
       await this.mongoClient.connect();
 
-      if (Object.hasOwn(options, 'db')) {
-        throw new Error('RETENTION_AGENDA_V5_DB_OPTIONS_UNSUPPORTED');
+      const unsupportedLegacyOptions = ['db', 'mongo', 'repository', 'ensureIndex', 'sort']
+        .filter((key) => Object.hasOwn(options, key));
+      if (unsupportedLegacyOptions.length > 0) {
+        throw new Error(
+          `RETENTION_AGENDA_V5_OPTIONS_UNSUPPORTED:${unsupportedLegacyOptions.join(',')}`,
+        );
       }
 
       const backend = new MongoBackend({
+        ensureIndex: true,
         ...backendOptions,
         mongo: this.mongoClient.db(),
         collection: 'agendaJobs',
@@ -90,6 +95,14 @@ class RetentionAgenda {
       };
 
       this.agenda = new Agenda({ ...defaultOptions, ...agendaOptions });
+      this.agenda.on('error', (error) => {
+        logger.error({
+          message: 'Retention Agenda backend error',
+          component: 'RetentionAgenda',
+          action: 'backend_error',
+          error: error.message,
+        });
+      });
 
       await this._defineJobs();
       await this.agenda.start();
