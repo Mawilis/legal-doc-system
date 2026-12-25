@@ -7,8 +7,9 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE
-CHANGELOG: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
+VERSION: v1.78.0-HR-EMPLOYEE-RELATION-COMMAND-ROUTER
+CHANGELOG: v1.78.0-HR-EMPLOYEE-RELATION-COMMAND-ROUTER mounts the authenticated employee-relations create and transition commands under the existing exact hr_employee_relation_write tenant permission. It adds no read/list permission, Founder elevation, admission, payroll or financial execution authority.
+HISTORICAL CHANGELOG: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
 CHANGELOG: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT records the authenticated candidate enrollment controller composition without granting principal issuance, activation, employee admission or production certification.
 CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
@@ -240,6 +241,7 @@ from tools.eos.legal_operations.service.legal_evidence_provider_readonly_reconci
 from .wilsy_ai_legal_gateway_router import MODULE_ID as WILSY_AI_LEGAL_MODULE_ID, _canonical_underlying_context
 from .tenant_authorization_http import TenantAuthorizationContext
 from .hr_document_router import router as hr_document_router
+from .hr_employee_relation_router import router as hr_employee_relation_router
 from .founder_corporate_evidence_router import router as founder_corporate_evidence_router
 from .founder_appointment_link_router import router as founder_appointment_link_router
 from .founder_employment_instruction_router import router as founder_employment_instruction_router
@@ -432,7 +434,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+VERSION = "v1.78.0-HR-EMPLOYEE-RELATION-COMMAND-ROUTER"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -1493,6 +1495,7 @@ class WilsyAPIServer:
         app.include_router(payshap_webhook_router)
         app.include_router(electrum_payshap_completion_router)
         app.include_router(hr_document_router)
+        app.include_router(hr_employee_relation_router)
         app.include_router(founder_corporate_evidence_router)
         app.include_router(founder_appointment_link_router)
         app.include_router(founder_employment_instruction_router)
@@ -1515,7 +1518,7 @@ class WilsyAPIServer:
 
         logger.info(
             "WilsyAPIServer [%s v%s] initialized with sovereign routers "
-            "(kernel, auth, role revocation, billing, governed workforce directory, internal authority, PayShap evidence, legal acceptance, Legal Evidence upload, Legal Storefront public intent, tenant branding, legal matter deadlines).",
+            "(kernel, auth, role revocation, billing, governed workforce directory, employee relations, internal authority, PayShap evidence, legal acceptance, Legal Evidence upload, Legal Storefront public intent, tenant branding, legal matter deadlines).",
             self.title,
             self.version,
         )
@@ -1529,7 +1532,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN
+# VERSION: v1.78.0-HR-EMPLOYEE-RELATION-COMMAND-ROUTER
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
