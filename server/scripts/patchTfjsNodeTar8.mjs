@@ -69,34 +69,40 @@ if (nodePreGypPackage.version !== '1.0.9') {
 
 const installPath = path.join(nodePreGypRoot, 'lib', 'install.js');
 let install = fs.readFileSync(installPath, 'utf8');
+const oldDownload = [
+  "      return new Promise((resolve, reject) => {",
+  "        let extractions = 0;",
+  "        const countExtractions = (entry) => {",
+  "          extractions += 1;",
+  "          log.info('install', 'unpacking %s', entry.path);",
+  "        };",
+  "",
+  "        dataStream.pipe(extract(targetDir, countExtractions))",
+  "          .on('error', (e) => {",
+  "            reject(e);",
+  "          });",
+  "        dataStream.on('end', () => {",
+  "          resolve(`extracted file count: ${extractions}`);",
+  "        });",
+  "        dataStream.on('error', (e) => {",
+  "          reject(e);",
+  "        });",
+  "      });",
+].join('\\n');
+const newDownload = [
+  "      let extractions = 0;",
+  "      const countExtractions = (entry) => {",
+  "        extractions += 1;",
+  "        log.info('install', 'unpacking %s', entry.path);",
+  "      };",
+  "",
+  "      return extract(dataStream, targetDir, countExtractions)",
+  "        .then(() => `extracted file count: ${extractions}`);",
+].join('\\n');
 install = replaceRequired(
   install,
-  `      return new Promise((resolve, reject) => {
-        let extractions = 0;
-        const countExtractions = (entry) => {
-          extractions += 1;
-          log.info('install', 'unpacking %s', entry.path);
-        };
-
-        dataStream.pipe(extract(targetDir, countExtractions))
-          .on('error', (e) => {
-            reject(e);
-          });
-        dataStream.on('end', () => {
-          resolve(`extracted file count: ${extractions}`);
-        });
-        dataStream.on('error', (e) => {
-          reject(e);
-        });
-      });`,
-  `      let extractions = 0;
-      const countExtractions = (entry) => {
-        extractions += 1;
-        log.info('install', 'unpacking %s', entry.path);
-      };
-
-      return extract(dataStream, targetDir, countExtractions)
-        .then(() => `extracted file count: ${extractions}`);`,
+  oldDownload,
+  newDownload,
   'node-pre-gyp remote tar extraction',
 );
 install = replaceRequired(
