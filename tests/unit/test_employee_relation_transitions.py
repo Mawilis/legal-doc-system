@@ -38,6 +38,7 @@ def _transition(
     target: EmployeeRelationStatus,
     revision: int,
     event_id: str,
+    reason: str = "Recorded after review of the current case evidence.",
     **kwargs: object,
 ):
     return transition_employee_relation(
@@ -47,7 +48,7 @@ def _transition(
         expected_fingerprint=current.fingerprint,
         event_id=event_id,
         actor_principal_id="principal-hr-001",
-        reason="Recorded after review of the current case evidence.",
+        reason=reason,
         occurred_at=datetime(2026, 12, 25, 10, 0, tzinfo=timezone.utc),
         **kwargs,
     )
