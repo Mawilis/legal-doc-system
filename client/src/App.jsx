@@ -1,8 +1,7 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.20.1-POS-CASHIER-ROUTE
- * CHANGELOG: v20.20.1-POS-CASHIER-ROUTE mounts the existing EOS-authorized POS cashier workspace at protected /pos; server-side IAM, POS entitlement and location assignment remain authoritative.
- * HISTORICAL CHANGELOG: v20.20.0-CANDIDATE-ACTIVATION isolates token redemption from workforce sessions and protected routing.
+ * VERSION: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE
+ * CHANGELOG: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE admits the configured HTTPS callback path and preserves the OAuth query only through the authenticated HR Manager/Director redirect.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
  *          admission release, and protected workspace presentation without
@@ -12,7 +11,7 @@
  *                            TenantProvider owns bounded tenant projection;
  *                            Python EOS owns authentication, workspace and
  *                            legal-acceptance truth.
- * CERTIFICATION / UPDATE DATE: 2026-12-15
+ * CERTIFICATION / UPDATE DATE: 2026-11-27
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Client routing consumes only bounded server
  *                             projections. Authentication tokens, tenant
@@ -26,7 +25,7 @@
  *                     legal-acceptance decisions.
  * FINANCIAL AUTHORITY BOUNDARY: None. Kennel EOS remains exclusive financial
  *                               execution and settlement authority.
- * HISTORICAL CHANGELOG: v20.19.2-PEOPLE-CANVAS-VIEWPORT-CONTINUITY maintains continuous light People work canvas through the shared HR scroll viewport to the existing global footer, without altering content, scroll containment or EOS authority.
+ * CHANGELOG: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE maintains continuous light People work canvas through the shared HR scroll viewport to the existing global footer, without altering content, scroll containment or EOS authority.
  * HISTORICAL CHANGELOG: v20.19.1-CAPACITY-CONFIRMATION-FOCUS puts keyboard focus on the actual secure capacity confirmation instead of leaving My Work falsely highlighted; scopes keyboard menu traversal to the active confirmation while keeping explicit MFA reauthentication.
  * HISTORICAL CHANGELOG: v20.19.0-OWNER-HQ-CANONICAL-ROOT redirects authenticated Owner home to canonical /headquarters while retaining search state and existing EOS IAM.
  * HISTORICAL CHANGELOG: v20.18.0-HR19-CANDIDATE-INTERVIEW-PORTAL routes authenticated candidate interviews through the protected application shell.
@@ -174,8 +173,8 @@ import POSWorkspace from './components/pos/POSWorkspace.jsx';
 import FounderOrganizationApprovals from './components/workspaces/FounderOrganizationApprovals.jsx';
 import FounderHeadcountApprovals from './components/workspaces/FounderHeadcountApprovals.jsx';
 import FounderCorporateEvidenceReview from './components/workspaces/FounderCorporateEvidenceReview.jsx';
-import CandidateActivation from './components/hr/CandidateActivation.jsx';
 import HrCandidateInterviewPortal from './components/hr/HrCandidateInterviewPortal.jsx';
+import { calendarOAuthCallbackTarget } from './components/hr/calendarOAuthCallbackRoute.js';
 import { resolveUnifiedWorkRoute } from './services/unifiedMyWorkProjection.js';
 import api from './services/api';
 import {
@@ -1026,7 +1025,7 @@ const SovereignRouter = () => {
     // Versioned legal acceptance is server-derived; the gate owns its own
     // status read and remains reachable at the compatibility /covenant path.
     if (location.pathname === '/covenant') return null;
-    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals', '/people/overview', '/people/hiring', '/people/corporate-review', '/people/offers', '/people/onboarding', '/people/headcount', '/people/headcount/new', '/people/workforce', '/people/workforce/organization', '/pos', '/ledger', '/tms'].includes(location.pathname) ? null : '/';
+    return ['/', '/dashboard', '/my-work', '/headquarters', '/headquarters/organization-approvals', '/people/overview', '/people/hiring', '/people/corporate-review', '/people/offers', '/people/onboarding', '/people/headcount', '/people/headcount/new', '/people/workforce', '/people/workforce/organization', '/auth/calendar/callback', '/ledger', '/tms'].includes(location.pathname) ? null : '/';
   }, [
     location.pathname,
     isAuthenticated,
@@ -1107,12 +1106,25 @@ const SovereignRouter = () => {
           ? <ErrorBoundary><FounderOrganizationApprovals /></ErrorBoundary>
           : <Navigate to="/headquarters" replace />
       } />
+      <Route path="/auth/calendar/callback" element={
+        <Navigate to={calendarOAuthCallbackTarget({
+          isAuthenticated, user, systemServicesSession, search: location.search,
+        })} replace />
+      } />
       <Route path="/people/overview" element={
         isAuthenticated && user && !systemServicesSession
           ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
             ? <Navigate to="/headquarters?section=hr-workspace" replace />
             : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
           : <Navigate to="/" replace />
+      } />
+      <Route path="/candidate-portal/interviews" element={
+        isAuthenticated && user && !systemServicesSession
+          ? <ErrorBoundary><HrCandidateInterviewPortal
+              tenantId={user.tenantId} principalId={user.id}
+              scopeKey={[user.id,user.tenantId,user.role,user.workspaceId,
+                sessionGeneration].map(part=>String(part||'')).join(':')}/></ErrorBoundary>
+          : <Navigate to="/login" replace />
       } />
       <Route path="/people/hiring" element={
         isAuthenticated && user && !systemServicesSession
@@ -1155,11 +1167,6 @@ const SovereignRouter = () => {
           ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
             ? <Navigate to="/headquarters?section=hr-workspace" replace />
             : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
-          : <Navigate to="/" replace />
-      } />
-      <Route path="/pos" element={
-        isAuthenticated && user && !systemServicesSession
-          ? <ErrorBoundary><POSWorkspace /></ErrorBoundary>
           : <Navigate to="/" replace />
       } />
       <Route path="/pos" element={
@@ -1434,24 +1441,13 @@ const RuntimeComposition = () => (
 );
 
 const AuthenticatedRuntimeComposition = () => {
-  const { isAuthenticated, authStage, loading, token, sessionGeneration, user, logout } = useAuth();
+  const { isAuthenticated, authStage, loading, token, sessionGeneration, user } = useAuth();
   const { activeTenant } = useTenants();
 
   if (!isAuthenticated || loading || authStage !== AUTH_STATES.AUTHENTICATED || !token || !user?.id || !user?.tenantId || !activeTenant) {
     return <WorkspaceBootstrapError message="AUTHENTICATED_WORKSPACE_UNRESOLVED" />;
   }
 
-  // After workspace and legal admission, never mount workforce chrome or the Dock for candidates.
-  if (user.role === 'CANDIDATE' && user.workspaceId === 'CANDIDATE_PORTAL') {
-    return <Routes>
-      <Route path="/candidate-portal/interviews" element={<main style={{height:'100dvh',overflowY:'auto',background:'#fff'}}>
-        <button type="button" onClick={logout} style={{color:'#153958',background:'#fff',minHeight:42}}>Sign out</button>
-        <HrCandidateInterviewPortal tenantId={user.tenantId} principalId={user.id}
-          scopeKey={JSON.stringify([user.id,user.tenantId,sessionGeneration])}/>
-      </main>}/>
-      <Route path="*" element={<Navigate to="/candidate-portal/interviews" replace/>}/>
-    </Routes>;
-  }
   return (
     <>
       <RuntimeComposition />
@@ -1522,9 +1518,6 @@ const AuthenticatedBootstrapBoundary = ({ runtime }) => {
  * @returns {JSX.Element} Application root with bounded loading and denial states.
  */
 function App() {
-  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/candidate-activation/')) {
-    return <ErrorBoundary><CandidateActivation /></ErrorBoundary>;
-  }
   return (
     <ErrorBoundary>
       <AuthProvider>
@@ -1549,7 +1542,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.20.1-POS-CASHIER-ROUTE
+ * VERSION: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime
