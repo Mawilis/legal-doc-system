@@ -15,7 +15,7 @@ Wilsy OS is a multi-tenant, AI-driven legal operating system engineered for the 
 
 Wilsy OS operates on a highly strict, hyper-optimized V8 Engine configuration. We have successfully migrated the entire legacy monolith to **100% Native ES Modules (ESM)**.
 
-- **Runtime:** Node.js v22.12+ (Strict ESM Mode)
+- **Runtime:** Node.js v24+ (Strict ESM Mode)
 - **Database:** MongoDB Atlas (Multi-tenant isolated)
 - **Cache/Queues:** Redis & BullMQ v6+
 - **AI Toolchain:** TensorFlow.js, Brain.js, Natural
@@ -25,13 +25,13 @@ Wilsy OS operates on a highly strict, hyper-optimized V8 Engine configuration. W
 
 ## 🚀 Developer Onboarding & Setup
 
-Due to native modules and AI toolchains (including TensorFlow.js), setting up the environment requires the supported Node 22 runtime and native build tools.
+Due to native modules and AI toolchains (including TensorFlow.js), setting up the environment requires the supported Node 24 runtime and native build tools.
 
 ### 1. Prerequisites
 
 Ensure you have the following installed on your machine:
 
-- **Node.js:** v22.12.x or higher
+- **Node.js:** v24.x or higher
 - **Python:** v3.x (Crucial for `node-gyp` native compilation)
 - **Make/GCC:** standard build tools (Xcode Command Line Tools on macOS)
 
