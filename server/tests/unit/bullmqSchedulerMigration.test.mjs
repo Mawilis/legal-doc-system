@@ -26,6 +26,7 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
 
     const before = await legacyQueue.getRepeatableJobs(0, -1, true);
     assert.equal(before.length, 1);
+    const legacyKey = before[0].key;
 
     const preview = await migrateBullmqRepeatables({
       queueNames: [queueName],
@@ -48,7 +49,15 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
     assert.equal(schedulers.length, 1);
     assert.equal(schedulers[0].name, 'migration-certification-job');
     assert.equal(schedulers[0].key, migrated.plan[0].schedulerId);
-    assert.equal((await legacyQueue.getRepeatableJobs(0, -1, true)).length, 0);
+    const remaining = await legacyQueue.getRepeatableJobs(0, -1, true);
+    assert.equal(remaining.some((repeatable) => repeatable.key === legacyKey), false);
+
+    const rerun = await migrateBullmqRepeatables({
+      queueNames: [queueName],
+      connection: legacyConnection,
+      apply: true,
+    });
+    assert.equal(rerun.count, 0);
   } finally {
     await currentQueue.obliterate({ force: true }).catch(() => {});
     await Promise.all([
