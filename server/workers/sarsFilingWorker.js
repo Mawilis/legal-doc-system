@@ -63,6 +63,7 @@ const DEFAULT_CONFIG = {
     port: process.env.REDIS_PORT || 6379,
     password: process.env.REDIS_PASSWORD,
     retryStrategy: (times) => Math.min(times * 50, 2000),
+    maxRetriesPerRequest: null,
   },
   defaultJobOptions: {
     attempts: 3,
@@ -155,6 +156,13 @@ class SarsFilingWorker {
         initializationTime: Date.now() - startTime,
       };
     } catch (error) {
+      await Promise.allSettled(this.workers.map((worker) => worker.close()));
+      await Promise.allSettled(Object.values(this.queues).map((queue) => queue.close()));
+      this.workers = [];
+      this.queues = {};
+      this.initialized = false;
+      await this.connection.quit().catch(() => {});
+
       logger.error('Failed to initialize SARS Filing Worker', {
         workflowId: this.workflowId,
         correlationId,
@@ -227,7 +235,7 @@ class SarsFilingWorker {
     });
 
     worker.on('failed', (job, err) => {
-      logger.error(`Job ${job.id} failed:`, err.message);
+      logger.error(`Job ${job?.id || 'unknown'} failed:`, err.message);
     });
 
     this.workers.push(worker);
@@ -465,7 +473,8 @@ class SarsFilingWorker {
   }
 
   /*
-   * Queue payment processing
+   * Stage a payment handoff request. No local payment worker is registered;
+   * Kennel EOS must own any subsequent execution and settlement.
    */
   async queuePaymentProcessing(data, options = {}) {
     return this.queues.PAYMENT_PROCESSING.add(JOB_TYPES.PROCESS_PAYMENT, data, {
@@ -555,10 +564,10 @@ class SarsFilingWorker {
     });
 
     // Close all workers
-    await Promise.all(this.workers.map((_w) => w.close()));
+    await Promise.all(this.workers.map((worker) => worker.close()));
 
     // Close all queues
-    await Promise.all(Object.values(this.queues).map((_q) => q.close()));
+    await Promise.all(Object.values(this.queues).map((queue) => queue.close()));
 
     // Close Redis connection
     await this.connection.quit();
