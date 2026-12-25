@@ -67,6 +67,32 @@ Wilsy OS: Engineering the Future of Law.
 
 ---
 
+## BullMQ v6 pre-deployment migration
+
+The server now uses BullMQ v6 Job Schedulers. Existing BullMQ v5 repeatable-job metadata in Redis must be migrated before any v6 worker is started.
+
+1. Stop all BullMQ v5 producers and workers for the affected queues, and take an approved Redis backup.
+2. Install the legacy reader outside the application dependency tree:
+
+```bash
+npm install --prefix /tmp/wilsy-bullmq-v5 --no-save bullmq@5.81.6
+export BULLMQ_V5_PACKAGE_ROOT=/tmp/wilsy-bullmq-v5
+```
+
+3. Run the default read-only plan and review every queue, legacy key and scheduler ID:
+
+```bash
+REDIS_URL="$REDIS_URL" node scripts/migrateBullmqRepeatablesV6.mjs
+```
+
+4. Only after the plan is reviewed and the maintenance window is approved, apply it:
+
+```bash
+REDIS_URL="$REDIS_URL" node scripts/migrateBullmqRepeatablesV6.mjs --apply
+```
+
+The migration preflights all configured queues, preserves the next job's data and options, verifies scheduler readback, and removes each legacy repeatable key only after the replacement scheduler is confirmed. It fails closed if the next legacy job cannot be resolved. Do not start BullMQ v6 workers until the migration completes and the old repeatable metadata is absent. No production Redis migration has been executed by this change.
+
 ## 🛡️ Wilsy OS v3.0 | Forensic Compliance Badges
 | Category | Badge | Status | Verification |
 | :--- | :--- | :--- | :--- |
