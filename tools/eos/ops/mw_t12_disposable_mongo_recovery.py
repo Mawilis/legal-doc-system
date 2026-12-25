@@ -189,7 +189,7 @@ def primary(container: str) -> None:
             )
             break
         except RecoveryGateError as error:
-            if error.code != "DOCKER_MONGO_SHELL_FAILED" or attempt == 11:
+            if not error.code.startswith("DOCKER_MONGO_SHELL_FAILED") or attempt == 11:
                 raise
             time.sleep(1)
     if initiated is None:
