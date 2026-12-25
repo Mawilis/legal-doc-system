@@ -47,10 +47,11 @@ def _contract() -> Any:
 def _identity(
     *,
     tenant_id: str = "TENANT-A",
+    principal_id: str = "principal-1",
     status: PrincipalStatus = PrincipalStatus.ACTIVE,
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        identity_id="principal-1",
+        identity_id=principal_id,
         tenant_id=tenant_id,
         email="principal@example.com",
         status=status,
@@ -312,3 +313,40 @@ def test_workspace_bootstrap_requires_exact_canonical_tenant() -> None:
     with pytest.raises(contract.WorkspaceBootstrapProjectionError) as unavailable:
         _build(tenant_error=RuntimeError("TENANT_REGISTRY_UNAVAILABLE"))
     assert _error_code(unavailable.value) == "WORKSPACE_BOOTSTRAP_TENANT_UNAVAILABLE"
+
+
+
+def test_workspace_bootstrap_marks_only_the_exact_wilsy_founder_identity_for_landing() -> None:
+    founder_principal = "695e423c9d355c0675c6835d"
+    founder_tenant = "WILSYTENANT-4CD2FZ4O"
+
+    def founder_projection(
+        *,
+        principal_id: str = founder_principal,
+        tenant_id: str = founder_tenant,
+        business_role: str = "tenant_owner",
+    ) -> Any:
+        return _build(
+            identity=_identity(principal_id=principal_id, tenant_id=tenant_id),
+            membership=_membership(principal_id=principal_id, tenant_id=tenant_id),
+            business_role=_business_role(
+                principal_id=principal_id,
+                tenant_id=tenant_id,
+                business_role=business_role,
+            ),
+            tenant=_tenant(tenant_id=tenant_id),
+        )[0]
+
+    assert founder_projection().is_wilsy_founder_identity is True
+    assert (
+        founder_projection(principal_id="another-principal").is_wilsy_founder_identity
+        is False
+    )
+    assert (
+        founder_projection(tenant_id="ANOTHER-TENANT").is_wilsy_founder_identity
+        is False
+    )
+    assert (
+        founder_projection(business_role="tenant_auditor").is_wilsy_founder_identity
+        is False
+    )

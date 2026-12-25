@@ -617,6 +617,7 @@ def test_workspace_bootstrap_http_uses_server_projection_not_jwt_authority(
             business_role="tenant_auditor",
             membership_revision=7,
             business_role_revision=11,
+            is_wilsy_founder_identity=False,
             tenant=SimpleNamespace(
                 tenant_id=TENANT,
                 status="ACTIVE",
@@ -669,6 +670,7 @@ def test_workspace_bootstrap_http_uses_server_projection_not_jwt_authority(
             "businessRole": "tenant_auditor",
             "membershipRevision": 7,
             "businessRoleRevision": 11,
+            "isWilsyFounderIdentity": False,
             "legalPermissions": [],
             "branding": None,
             "tenant": {

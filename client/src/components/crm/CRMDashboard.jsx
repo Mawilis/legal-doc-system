@@ -1,7 +1,7 @@
 /* eslint-disable */
 /**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS – CRM COMMAND CENTER [v2.1.0-SOVEREIGN]                                                                        ║
+ * ║ WILSY OS – CRM COMMAND CENTER [v2.2.0-WILSY-OS-OFFICIAL-BRANDING]                                                                        ║
  * ║ SOVEREIGN SALES INTELLIGENCE | SOURCE‑LED PIPELINE | COMPLIANCE HUD | INVESTOR TELEMETRY | ACCOUNT COMMAND CENTER        ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/crm/CRMDashboard.jsx                        ║
@@ -23,6 +23,11 @@
  * ║ - Added missing buildCrmDailyWorkspaceCards function                                                                     ║
  * ║ - Corrected sovereignPipelineStages (was misnamed sourceError)                                                          ║
  * ║ - Fixed icon for CRM_EMPLOYEE_DAILY_WORKSPACE_CARDS to use CheckSquare component                                        ║
+ * ║ TITLE: WILSY OS CRM Command Center
+ * ║ VERSION: v2.2.0-WILSY-OS-OFFICIAL-BRANDING
+ * ║ AUTHORITY: Client presentation only; EOS remains source of tenant identity and CRM permissions.
+ * ║ TENANT BOUNDARY: Tenant branding is preserved for non-WILSY tenants; the WILSY platform tenant uses its official OS mark.
+ * ║ FINANCIAL AUTHORITY: None; Kennel EOS remains exclusive.
  * ╚════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╝
  */
 
@@ -72,7 +77,7 @@ import {
   subscribeWilsyThemeRuntime
 } from '../account/wilsyAccountThemeTokens';
 import { useTenants } from '../../contexts/tenantContext';
-import wilsyLogo from '../../assets/logo/wilsy.jpeg';
+
 import styles from './CRMDashboard.module.css';
 import WilsyContactOperatingRoom from './contact/WilsyContactOperatingRoom.jsx';
 import WilsyAccountOperatingRoom from './account/WilsyAccountOperatingRoom.jsx';
@@ -92,6 +97,9 @@ import OwnerCommercialWorkspace from './OwnerCommercialWorkspace.jsx';
 // This is the competitive differentiator: CRM now consumes live HR and Sales
 // data through the unified BusinessContext, eliminating data silos.
 import { useBusiness } from '../../contexts/BusinessContext';
+
+const wilsyLogo = '/brand/wilsy-os-official.png';
+const WILSY_OS_TENANT_ID = 'WILSYTENANT-4CD2FZ4O';
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
 
@@ -1376,12 +1384,18 @@ function buildTenantIdentity(tenantRuntime = {}, tenantConfig = {}) {
     source.companyName || source.name || source.label || source.tenantName,
     'Wilsy OS Root'
   );
+  const tenantId = safeText(
+    source.tenantId || source.id || source.alias || getStoredValue('tenantId', ''),
+    'MASTER',
+  );
 
   return {
-    tenantId: safeText(source.tenantId || source.id || source.alias || getStoredValue('tenantId', ''), 'MASTER'),
+    tenantId,
     name,
     subtitle: safeText(source.authority || source.industry || source.businessModel, 'Tenant Identity Live'),
-    logo: resolveImageSource(source.logo || source.logoUrl || source.brandLogo),
+    logo: tenantId === WILSY_OS_TENANT_ID
+      ? wilsyLogo
+      : resolveImageSource(source.logo || source.logoUrl || source.brandLogo),
     primaryColor: source.primaryColor || source.primary || '#D4AF37',
     secondaryColor: source.secondaryColor || source.secondary || '#1EEBCB',
     accentColor: source.accentColor || source.accent || '#F6E27A'
@@ -3008,7 +3022,7 @@ export default CRMDashboard;
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // INSTITUTIONAL CERTIFICATION SEAL – CRM COMMAND CENTER
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// Status:          PRODUCTION READY (v2.1.0-SOVEREIGN)
+// Status:          PRODUCTION READY (v2.2.0-WILSY-OS-OFFICIAL-BRANDING)
 // Integration:     CRM ↔ HR ↔ Sales unified via BusinessContext
 // Telemetry:       EOS kernel events fused via useBusiness
 // Compliance:      Tenant isolation + audit trail + POPIA/GDPR/SOC2 awareness
@@ -3018,3 +3032,14 @@ export default CRMDashboard;
 //                  ✓ Setup permission gate                ✓ Forensic proof ledger
 //                  ✓ buildCrmDailyWorkspaceCards fixed    ✓ sovereignPipelineStages fixed
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+
+/**
+ * ARTIFACT: CRMDashboard.jsx
+ * VERSION: v2.2.0-WILSY-OS-OFFICIAL-BRANDING
+ * AUTHORITY BOUNDARY: CRM presentation only; server-owned tenant identity and permission decisions remain authoritative
+ * TENANT POSTURE: only the canonical WILSY tenant uses the official WILSY OS mark; other tenant branding remains source-owned
+ * FAIL-CLOSED POSTURE: missing/invalid tenant branding falls back to the registered official WILSY OS public asset
+ * FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS remains exclusive
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

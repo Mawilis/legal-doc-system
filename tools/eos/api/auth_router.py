@@ -1,5 +1,5 @@
 """TITLE: Wilsy OS Authentication Router.
-VERSION: v1.19.0-TENANT-REGISTRY-READINESS
+VERSION: v1.20.0-WILSY-FOUNDER-LANDING-PROJECTION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Canonical authentication HTTP endpoints, including bounded token verification,
 MFA setup and verification, password-recovery request and reset completion, login,
@@ -9,6 +9,7 @@ COLLABORATION / OWNERSHIP: Authentication service and FastAPI server consume thi
 credential and identity authorities remain in tools.eos.auth.
 CERTIFICATION/UPDATE DATE: 2026-10-16.
 CHANGELOG:
+  v1.20.0-WILSY-FOUNDER-LANDING-PROJECTION: Adds the exact EOS-revalidated WILSY Founder identity marker to workspace-bootstrap solely for default landing selection. The marker is bound to the canonical WILSY principal, tenant, ACTIVE membership, ACTIVE tenant-owner business role and canonical tenant; it grants no IAM, API, Legal, financial, or command authority.
   v1.19.0-TENANT-REGISTRY-READINESS: Extends the same empty-match read-only probe to the canonical tenants collection because login hydrates the user's tenant through TenantRegistry before MFA. No tenant record is selected or projected.
   v1.18.0-LOOPBACK-ONLY-AUTH-READINESS: Restricts the unauthenticated local startup probe to loopback callers so public production clients cannot observe database readiness. The existing empty-match collection read checks and bounded 503 response remain unchanged.
   v1.17.0-AUTH-COLLECTION-READINESS-PROBE: Extends the readiness probe beyond Mongo ping to perform non-matching, read-only permission probes against the exact users and otp_secrets collections used by login. Collection authorization or database-unavailable failures remain bounded 503 responses; no user document, tenant, credential, or MFA secret is read or projected.
@@ -734,6 +735,9 @@ async def workspace_bootstrap(
             "businessRole": projection.business_role,
             "membershipRevision": projection.membership_revision,
             "businessRoleRevision": projection.business_role_revision,
+            "isWilsyFounderIdentity": (
+                getattr(projection, "is_wilsy_founder_identity", False) is True
+            ),
             "legalPermissions": list(legal_permissions),
             "branding": branding,
             "tenant": {
@@ -1621,8 +1625,8 @@ async def logout():
 
 
 # ARTIFACT: auth_router.py
-# VERSION: v1.19.0-TENANT-REGISTRY-READINESS
-# AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, and D19 practice fields remain descriptive; none creates credential, membership, role, permission, entitlement, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
+# VERSION: v1.20.0-WILSY-FOUNDER-LANDING-PROJECTION
+# AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, D19 practice fields remain descriptive, and the exact WILSY Founder marker is landing provenance only; none creates credential, membership, role, permission, entitlement, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
 # TENANT POSTURE: workspace branding and D21B11 asset bytes are resolved only for the exact server-revalidated tenant under tenant-scoped D21B2B/D21B4B/D21B5B reads; recovery tenant remains lookup scope only and no caller tenant authority is created.
 # FAIL-CLOSED POSTURE: auth fails closed; D21B11 invalid/missing asset returns bounded absence while current-branding outage/corruption fails closed; workspace permission, durable-principal-profile, or configured-branding authority outage/inconsistency fails closed; lawful no-branding is explicit null, never legacy/browser fallback; D24A never infers person names from email/browser state; D19 never infers missing tenant profile values or operating-model authority; recovery initiation is enumeration-safe generic acceptance.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS remains exclusive.

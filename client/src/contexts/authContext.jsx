@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authoritative Browser Authentication Context
- * VERSION: v57.0.0-LEGAL-CONFLICT-REVIEW-PRESENTATION-PROJECTION
+ * VERSION: v58.0.0-WILSY-FOUNDER-LANDING-PROJECTION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Represents server-issued authentication and MFA challenge state
  *          without fabricating tenant, role, permission, or enrollment truth.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: Python EOS auth_router owns credential/MFA truth;
  *                            this context owns browser projection and navigation state.
  * CERTIFICATION / UPDATE DATE: 2026-10-16
- * CHANGELOG: v57.0.0-LEGAL-CONFLICT-REVIEW-PRESENTATION-PROJECTION — Accepts the canonical conflict-review write permission in the closed workspace Legal presentation set. The permission remains server-derived, exact, and non-authorizing in the browser; unknown, duplicate, or malformed values still fail closed.
+ * CHANGELOG: v58.0.0-WILSY-FOUNDER-LANDING-PROJECTION — Carries only the exact boolean Founder landing marker from the READY Python EOS workspace-bootstrap projection; profile updates cannot alter it and it grants no browser or API authority.
+ *            v57.0.0-LEGAL-CONFLICT-REVIEW-PRESENTATION-PROJECTION — Accepts the canonical conflict-review write permission in the closed workspace Legal presentation set. The permission remains server-derived, exact, and non-authorizing in the browser; unknown, duplicate, or malformed values still fail closed.
  *            v56.0.0-L10-P2C6-BRANDING-AUTHORITY-REFRESH — Exposes a
  *            server-revalidated workspace refresh seam for branding-management
  *            mutations; management responses never become AuthContext authority.
@@ -468,6 +469,7 @@ const boundedWorkspaceProjection = (data, fallbackEmail = '') => {
       lastName,
       tenantId,
       role: businessRole,
+      isWilsyFounderIdentity: workspace?.isWilsyFounderIdentity === true,
       permissions: [...legalPermissions],
       legalPermissionsAuthoritative: hasLegalPermissionProjection,
       membershipRevision,
@@ -808,7 +810,11 @@ export const AuthProvider = ({ children }) => {
 
   const updateSovereignIdentity = useCallback(async (updates) => {
     if (!user) throw new Error('No authenticated identity is available.');
-    const updatedUser = { ...user, ...updates };
+    const updatedUser = {
+      ...user,
+      ...updates,
+      isWilsyFounderIdentity: user.isWilsyFounderIdentity === true,
+    };
     setUser(updatedUser);
     localStorage.setItem('wilsy_sovereign_user', JSON.stringify(updatedUser));
     return updatedUser;
@@ -876,8 +882,8 @@ export default AuthContext;
 
 /**
  * ARTIFACT: client/src/contexts/authContext.jsx
- * VERSION: v57.0.0-LEGAL-CONFLICT-REVIEW-PRESENTATION-PROJECTION
- * AUTHORITY BOUNDARY: browser projection only; workspace branding is exact D21B7 presentation provenance, workspace firstName/lastName are descriptive authenticated-person projection, and workspace legalPermissions are presentation provenance from Python EOS; none is browser authorization authority and Python EOS owns authentication/authorization/branding truth
+ * VERSION: v58.0.0-WILSY-FOUNDER-LANDING-PROJECTION
+ * AUTHORITY BOUNDARY: browser projection only; workspace branding is exact D21B7 presentation provenance, workspace firstName/lastName are descriptive authenticated-person projection, and workspace legalPermissions and isWilsyFounderIdentity are bounded presentation provenance from Python EOS; neither is browser authorization authority and Python EOS owns authentication/authorization/branding truth
  * TENANT POSTURE: authenticated tenant must match the discovered server-issued tenant and any non-null D21B7 branding tenant must match that exact workspace tenant
  * FAIL-CLOSED POSTURE: unrecognized/incomplete workspace responses, absent/malformed/foreign branding, malformed principal names, and malformed/duplicate/unknown legalPermissions fail closed; explicit branding null is authoritative no-branding, legacy branding aliases are removed, optional names are never inferred, and absent legalPermissions retains legacy role-baseline presentation only
  * FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS remains exclusive
