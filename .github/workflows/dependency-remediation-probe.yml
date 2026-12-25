@@ -9,6 +9,16 @@ permissions:
 jobs:
   resolve:
     runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
     defaults:
       run:
         working-directory: server
@@ -32,6 +42,16 @@ jobs:
           exit 0
       - name: Verify lockfile can be installed deterministically
         run: npm ci --legacy-peer-deps --ignore-scripts
+      - name: Certify BullMQ v5-to-v6 repeatable migration on disposable Redis
+        env:
+          REDIS_URL: redis://127.0.0.1:6379
+        run: node --test tests/unit/bullmqSchedulerMigration.test.mjs
+      - name: Verify migrated server modules parse and import
+        run: |
+          node --check workers/retentionAgenda.js
+          node --check workers/signatureCleanup.js
+          node --check workers/sarsFilingWorker.js
+          node --check scripts/migrateBullmqRepeatablesV6.mjs
       - name: Capture remediated production audit and dependency graph
         if: always()
         run: |
