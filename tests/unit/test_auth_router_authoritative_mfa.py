@@ -1,7 +1,7 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.3.0-R10C2F8A1-AUTH-ROUTER-AUTHORITATIVE-MFA-CERT-METADATA-REPAIR
+VERSION: v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
@@ -10,6 +10,7 @@ COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministi
                            registry and tenant doubles.
 CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
+  v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT — Certifies the unauthenticated auth-persistence readiness contract, its fail-closed 503 state, its ready-only bounded response, and login's 503 translation for Mongo persistence outages.
   v1.3.0-R10C2F8A1-AUTH-ROUTER-AUTHORITATIVE-MFA-CERT-METADATA-REPAIR —
   Preserves the F8A PRE_AUTH fixture reconciliation unchanged and repairs
   only its accidentally regressed certificate version lineage and metadata;
@@ -37,6 +38,7 @@ from typing import Any
 
 import pytest
 from fastapi import HTTPException
+from pymongo.errors import ConnectionFailure
 
 from tools.eos.api import auth_router
 from tools.eos.saas.domain.auth import AuthRequest, DiscoverRequest, VerifyOTPRequest
@@ -122,6 +124,49 @@ class _Registry:
 
 def _run(coro: Any) -> Any:
     return asyncio.run(coro)
+
+
+def test_auth_persistence_readiness_fails_closed_without_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: False)
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness())
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
+
+
+def test_auth_persistence_readiness_returns_bounded_ready_projection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+
+    response = _run(auth_router.auth_persistence_readiness())
+
+    assert response == {"status": "READY", "component": "AUTH_PERSISTENCE"}
+    assert "database" not in repr(response).lower()
+    assert "tenant" not in repr(response).lower()
+
+
+def test_login_maps_mongo_persistence_outage_to_service_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _UnavailableRegistry:
+        @staticmethod
+        def authenticate(_email: str, _password: str) -> None:
+            raise ConnectionFailure("AUTH_DATABASE_UNAVAILABLE")
+
+    monkeypatch.setattr(
+        auth_router, "get_auth_registry", lambda _tenant: _UnavailableRegistry()
+    )
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.login(AuthRequest(email="person@example.com", password="valid")))
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "Database error during login. Please try again later."
 
 
 @pytest.mark.parametrize(
@@ -397,7 +442,7 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
 
 """
 ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-VERSION: v1.3.0-R10C2F8A1-AUTH-ROUTER-AUTHORITATIVE-MFA-CERT-METADATA-REPAIR
+VERSION: v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT
 AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
 TENANT POSTURE: unknown aliases fail closed without directory enumeration
 FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
