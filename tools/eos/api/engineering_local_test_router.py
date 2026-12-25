@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.21.0-REBOUND-IDENTITY-PROOF-EXPORT
+VERSION: v1.22.0-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted platform synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -21,6 +21,7 @@ CHANGELOG: v1.18.0-OFFLINE-APPLICANT-RECOVERY admits only the independently
   when the managed practice process is failed or stopped, treats an empty JSON
   object as a proposal read, and preserves replacement keys until durable
   transaction outcome is independently known.
+CHANGELOG: v1.22.0-PRESERVE-PRACTICE-ON-SOURCE-DRIFT retains the existing isolated HR practice company on source drift while withholding new session handoffs; explicit stop and existing TTL remain the only cleanup authorities.
 CHANGELOG: v1.21.0-REBOUND-IDENTITY-PROOF-EXPORT admits a verified rebound candidate only with matching committed recovery audit; retains exact signed proof verification and READY gate.
 HISTORICAL CHANGELOG: v1.20.0-CANONICAL-RECOVERY-CANDIDATE-TRANSITION excludes Mongo storage metadata from strict candidate hydration and reuses canonical revision/fingerprint transition and audit.
 HISTORICAL CHANGELOG: v1.19.0-RECOVERY-PROPOSAL-REPLAY reuses an existing owner-private
@@ -806,8 +807,11 @@ def _practice_details() -> tuple[dict[str, object], dict[str, Any] | None]:
     if current_revision == "UNVERIFIED":
         return {"status": "SOURCE_UNVERIFIED", "can_stop": True, "production_certified": False}, None
     if current_revision != revision or not clean:
-        threading.Thread(target=_close_practice, args=(process,), daemon=True).start()
-        return {"status": "SOURCE_CHANGED", "production_certified": False}, None
+        # Source drift invalidates new session handoff, not the synthetic
+        # company's custody. Preserve the owned runtime until explicit stop
+        # or its existing four-hour TTL; no automatic reseed or replacement.
+        return {"status": "SOURCE_CHANGED", "source_revision": revision,
+                "can_stop": True, "production_certified": False}, None
     try:
         data = json.loads(descriptor_path.read_text(encoding="utf-8"))
         origin = urlsplit(str(data.get("origin", "")))
