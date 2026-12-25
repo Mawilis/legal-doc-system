@@ -1,8 +1,9 @@
 """WILSY OS HR Document HTTP Direct Certificate.
 
 TITLE: HR Document HTTP Direct Certificate
-VERSION: v1.2.0-P0-C12F7C-B-HR-DOCUMENT-REQUEST-CERT
+VERSION: v1.2.1-P0-C12F7C-B-HR-DOCUMENT-SOVEREIGN-SEAL-CERT
 AUTHORITY: Wilsy OS Core Governance / Python EOS
+EPITOME: Direct HTTP contract tests for tenant-authorized HR document upload, list, version-history and content retrieval.
 
 PURPOSE:
 Freeze the canonical EOS HTTP admission and composition contract for governed
@@ -53,7 +54,8 @@ ABSOLUTE CANONICAL PATH:
 
 COLLABORATION / OWNERSHIP: Python EOS HR document HTTP and storage certification.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.2.0-P0-C12F7C-B-HR-DOCUMENT-REQUEST-CERT verifies production
+CHANGELOG: v1.2.1-P0-C12F7C-B-HR-DOCUMENT-SOVEREIGN-SEAL-CERT adds the required artifact epitome and complete end-seal fields; test behavior is unchanged.
+CHANGELOG: v1.2.1-P0-C12F7C-B-HR-DOCUMENT-SOVEREIGN-SEAL-CERT verifies production
 KMS configuration and proves the live ASGI Request is passed through every
 sensitivity-specific document IAM path.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -533,7 +535,7 @@ def test_all_hr_document_iam_paths_pass_the_current_asgi_request() -> None:
 
 
 # ARTIFACT: tests/unit/test_hr_document_http.py
-# VERSION: v1.2.0-P0-C12F7C-B-HR-DOCUMENT-REQUEST-CERT
+# VERSION: v1.2.1-P0-C12F7C-B-HR-DOCUMENT-SOVEREIGN-SEAL-CERT
 # ROUTES: exactly four canonical EOS HR document routes
 # UPLOAD: raw bounded request stream; no multipart/full-body buffering
 # WRITE IAM: canonical class -> sensitivity -> F7B operation/permission
@@ -546,4 +548,8 @@ def test_all_hr_document_iam_paths_pass_the_current_asgi_request() -> None:
 # CALLER PROVIDER COORDINATES: prohibited
 # DELETE / DISPOSAL / HOLD-RELEASE AUTHORITY: none
 # FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS exclusively
+# AUTHORITY BOUNDARY: Regression evidence only; no runtime or HR authority is granted.
+# TENANT POSTURE: Synthetic fixtures only; tenant authorization remains EOS-owned.
+# FAIL-CLOSED POSTURE: Missing IAM, persistence or provider evidence fails certification.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS exclusively owns execution.
 # END OF WILSY OS SOVEREIGN ARTIFACT
