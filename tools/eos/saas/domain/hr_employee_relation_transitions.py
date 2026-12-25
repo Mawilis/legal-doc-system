@@ -278,8 +278,14 @@ def transition_employee_relation(
     event_key = _identity("event_id", event_id)
     transition_reason = _reason(reason)
     timestamp = _timestamp(occurred_at)
+    try:
+        current_status = EmployeeRelationStatus(current.status)
+    except ValueError as error:
+        raise EmployeeRelationTransitionError(
+            "P0_HR_RELATION_CURRENT_STATUS_INVALID"
+        ) from error
     event_type = _resolve_transition(
-        current.status,
+        current_status,
         target,
         employee_response=employee_response,
         hearing_date=hearing_date,
