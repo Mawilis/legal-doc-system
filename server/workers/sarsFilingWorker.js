@@ -491,11 +491,10 @@ class SarsFilingWorker {
       throw new Error('SARS_COMPLIANCE_SCHEDULER_SCOPE_REQUIRED');
     }
 
-    const {
-      repeat: repeatOptions = {},
-      jobId: _legacyJobId,
-      ...jobOptions
-    } = options;
+    const jobOptions = { ...options };
+    const repeatOptions = jobOptions.repeat || {};
+    delete jobOptions.repeat;
+    delete jobOptions.jobId;
 
     return this.queues.COMPLIANCE_MONITORING.upsertJobScheduler(
       `sars-compliance-monitoring:${tenantId}`,
