@@ -110,7 +110,7 @@ def test_server_version_is_the_governed_global_auth_route_bootstrap():
 
 
 # ARTIFACT: test_global_principal_auth_challenge_startup.py
-# VERSION: v1.0.14-LOCAL-RUNNER-VERSION-ALIGNMENT
+# VERSION: v1.0.15-CURRENT-SERVER-BOOTSTRAP-VERSION-CERT
 # AUTHORITY BOUNDARY: startup index ownership and readiness certification only
 # TENANT POSTURE: global credential indexes remain tenant-neutral; challenge index stores no raw token
 # FAIL-CLOSED POSTURE: readiness remains false unless connected startup completes both index declarations
