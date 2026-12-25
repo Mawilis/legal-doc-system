@@ -43,7 +43,7 @@
  * Dependencies: @tensorflow/tfjs@^4.22.0, @tensorflow/tfjs@^4.22.0 (optional)
  *               natural@^6.5.0, compromise@^14.0.0, brain.js@^2.0.0-beta.19
  * Install: npm install @tensorflow/tfjs@^4.22.0 natural@^6.5.0 compromise@^14.0.0 brain.js@^2.0.0-beta.19
- * GPU Support: npm install @tensorflow/tfjs@^4.22.0 (requires CUDA)
+ * Runtime: Node 24 uses the pure JavaScript CPU backend; native TensorFlow binaries are not required.
  *
  * QUANTUM AI ARCHITECTURE:
  * 1. TensorFlow.js Neural Networks for risk prediction
