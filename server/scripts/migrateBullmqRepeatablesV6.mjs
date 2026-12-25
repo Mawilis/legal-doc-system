@@ -21,6 +21,16 @@ const REPEAT_OPTION_KEYS = [
   'tz',
 ];
 
+function isAlreadyMigratedScheduler(queueName, key) {
+  return key.startsWith('legacy-')
+    || key === 'daily-cleanup'
+    || key === 'weekly-notifications'
+    || (
+      queueName === 'sars-compliance-monitoring'
+      && key.startsWith('sars-compliance-monitoring:')
+    );
+}
+
 function schedulerIdFor(queueName, legacyKey, job) {
   if (queueName === 'signature-cleanup' && job.name === 'process-cleanup') {
     return 'daily-cleanup';
@@ -81,6 +91,9 @@ async function buildQueuePlan(queueName, connection) {
     const plan = [];
 
     for (const repeatable of repeatables) {
+      if (repeatable.key && isAlreadyMigratedScheduler(queueName, repeatable.key)) {
+        continue;
+      }
       if (!repeatable.key || !repeatable.name) {
         throw new Error(`BULLMQ_LEGACY_REPEATABLE_METADATA_INVALID:${queueName}`);
       }
