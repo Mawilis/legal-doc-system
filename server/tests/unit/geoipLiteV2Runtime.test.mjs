@@ -1,12 +1,12 @@
 /**
  * TITLE: GeoIP Lite 2 Runtime and Middleware Certification
- * VERSION: v1.0.0-GEOIP-LITE2-RUNTIME-CERT
+ * VERSION: v1.0.1-GEOIP-LITE2-TRUSTED-IP-CERT
  * AUTHORITY: Synthetic GeoIP lookup and request enrichment only.
  * EPITOME: Certifies the Node 24 GeoIP 2.x runtime and privacy-safe middleware boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/tests/unit/geoipLiteV2Runtime.test.mjs
  * CERTIFICATION / UPDATE DATE: 2026-12-25
- * CHANGELOG: v1.0.0-GEOIP-LITE2-RUNTIME-CERT verifies IPv4/IPv6 lookup,
- * region metadata shape, non-public address classification and HMAC salt handling.
+ * CHANGELOG: v1.0.1-GEOIP-LITE2-TRUSTED-IP-CERT verifies IPv4/IPv6 lookup,
+ * trusted req.ip resolution, non-public address classification and HMAC salt handling.
  * TENANT BOUNDARY: Synthetic request context only.
  * AUTHORITY BOUNDARY: Geolocation is enrichment; it does not grant access.
  */
@@ -40,7 +40,8 @@ test('IP metadata skips private IPv4 and IPv6 addresses and uses a configured HM
   const previousSalt = process.env.IP_HASH_SALT;
   process.env.IP_HASH_SALT = 'synthetic-ip-hash-secret';
   const req = {
-    headers: { 'x-forwarded-for': '10.0.0.7' },
+    headers: { 'x-forwarded-for': '8.8.8.8' },
+    ip: '127.0.0.1',
     socket: { remoteAddress: '127.0.0.1' },
   };
   let nextCalls = 0;
@@ -48,6 +49,7 @@ test('IP metadata skips private IPv4 and IPv6 addresses and uses a configured HM
   try {
     ipMetadata.ipMetadata(req, {}, () => { nextCalls += 1; });
     assert.equal(nextCalls, 1);
+    assert.equal(req.ipMetadata.address, '127.0.0.1');
     assert.equal(req.ipMetadata.isPrivate, true);
     assert.equal(req.ipMetadata.geo, undefined);
     assert.match(req.ipMetadata.hash, /^[a-f0-9]{16}$/);
@@ -76,7 +78,7 @@ test('IP hashing fails closed when no secret is configured', () => {
 });
 
 /*
- * ARTIFACT VERSION: v1.0.0-GEOIP-LITE2-RUNTIME-CERT
+ * ARTIFACT VERSION: v1.0.1-GEOIP-LITE2-TRUSTED-IP-CERT
  * AUTHORITY BOUNDARY: GeoIP enrichment only; no tenant IAM or identity proof.
  * FAIL-CLOSED POSTURE: Private/invalid addresses are not sent to GeoIP lookup.
  * PRIVACY POSTURE: No static hash salt; HMAC requires IP_HASH_SALT.
