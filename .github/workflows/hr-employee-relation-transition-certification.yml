@@ -1,8 +1,19 @@
 # WILSY OS sovereign employee-relations transition certification.
 # TITLE: Employee Relation Lifecycle Domain, HTTP and Real-Mongo CI
-# VERSION: v1.0.0-HR-RELATION-TRANSITION-CI
+# VERSION: v1.0.1-HR-RELATION-TRANSITION-CI
 # AUTHORITY: Verification only; never grants runtime IAM or HR authority.
+# EPITOME: Compile, type-check and certify the employee-relation state machine,
+#          authenticated tenant command boundary and append-only Mongo audit chain.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-employee-relation-transition-certification.yml
+# COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR, tenant IAM and repository engineering.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: v1.0.1-HR-RELATION-TRANSITION-CI adds pinned Pyright, unit/IAM
+#            certificates and a disposable replica-set integration gate.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Synthetic tenant fixtures; no production credentials.
 # TENANT POSTURE: Uses isolated synthetic tenant and disposable replica-set database.
+# AUTHORITY BOUNDARY: Verification only; never grants runtime IAM or HR authority.
+# FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 # FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
 
 name: Employee relation transition domain and real-Mongo certification
@@ -164,3 +175,5 @@ jobs:
 
       - name: Verify patch whitespace
         run: git diff --check origin/${{ github.base_ref }}...HEAD
+
+# END OF WILSY OS SOVEREIGN ARTIFACT
