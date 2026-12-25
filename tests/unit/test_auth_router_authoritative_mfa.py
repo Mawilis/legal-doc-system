@@ -1,7 +1,7 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.6.3-HTTP-REQUEST-READINESS-PYRIGHT-CERT
+VERSION: v1.6.4-TENANT-BOUND-LOGIN-AND-MFA-DOUBLES
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
@@ -10,6 +10,7 @@ COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministi
                            registry and tenant doubles.
 CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
+  v1.6.4-TENANT-BOUND-LOGIN-AND-MFA-DOUBLES — Supplies explicit tenant selection to login/MFA HTTP requests and isolates rate-limit persistence with a deterministic allowed test double; runtime rate-limit enforcement remains unchanged.
   v1.6.3-HTTP-REQUEST-READINESS-PYRIGHT-CERT — Types loopback request doubles as ASGI Request and supplies the required request context to direct login tests; no auth behavior is bypassed.
   v1.6.2-TENANT-REGISTRY-READINESS-CERT — Includes the canonical tenants collection in the empty-match readiness probe contract, reflecting login's tenant hydration dependency.
   v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT — Corrects the direct-call test harness to provide a loopback Request projection for every readiness invocation.
@@ -127,6 +128,24 @@ class _Registry:
         return SimpleNamespace(token="session-token")
 
 
+
+class _AllowedRateLimit:
+    """Isolate MFA route behavior from the separately owned Mongo rate-limit store."""
+
+    def require_allowed(self, **_kwargs: Any) -> None:
+        return None
+
+    def record_success(self, **_kwargs: Any) -> None:
+        return None
+
+    def record_failure(self, **_kwargs: Any) -> None:
+        return None
+
+
+def _allow_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(auth_router, "PrincipalAuthenticationRateLimit", _AllowedRateLimit)
+
+
 def _run(coro: Any) -> Any:
     return asyncio.run(coro)
 
@@ -225,12 +244,13 @@ def test_login_maps_mongo_persistence_outage_to_service_unavailable(
         def authenticate(_email: str, _password: str) -> None:
             raise ConnectionFailure("AUTH_DATABASE_UNAVAILABLE")
 
+    _allow_rate_limit(monkeypatch)
     monkeypatch.setattr(
         auth_router, "get_auth_registry", lambda _tenant: _UnavailableRegistry()
     )
 
     with pytest.raises(HTTPException) as error:
-        _run(auth_router.login(AuthRequest(email="person@example.com", password="valid"), _readiness_request()))
+        _run(auth_router.login(AuthRequest(email="person@example.com", password="valid", tenant_id="TENANT-TEST"), _readiness_request()))
 
     assert error.value.status_code == 503
     assert error.value.detail == "Database error during login. Please try again later."
@@ -252,6 +272,7 @@ def test_login_exposes_exact_authoritative_mfa_state(
     qr_expected: bool,
 ) -> None:
     registry = _Registry(_user(enrolled=enrolled), secret)
+    _allow_rate_limit(monkeypatch)
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
     response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid"), _readiness_request()))
@@ -310,7 +331,7 @@ def test_legacy_otp_verification_persists_and_rereads_before_session(
     registry.create_session = session  # type: ignore[method-assign]
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
-    response = _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456")))
+    response = _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456", tenant_id="TENANT-TEST")))
 
     assert response.status == "AUTHENTICATED"
     assert events == ["update", "reread", "session"]
@@ -326,6 +347,7 @@ def test_reconciled_user_returns_normal_mfa_challenge_on_next_login(
         "_create_factor_current_session",
         _http_state_factor_session_adapter,
     )
+    _allow_rate_limit(monkeypatch)
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
     _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456")))
@@ -509,7 +531,7 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
 
 """
 ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-VERSION: v1.6.3-HTTP-REQUEST-READINESS-PYRIGHT-CERT
+VERSION: v1.6.4-TENANT-BOUND-LOGIN-AND-MFA-DOUBLES
 AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
 TENANT POSTURE: unknown aliases fail closed without directory enumeration
 FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
