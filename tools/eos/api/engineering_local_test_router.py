@@ -207,7 +207,7 @@ def read_local_hr_tests(
 ) -> dict[str, object]:
     _admit(request, context)
     with _lock:
-        snapshot = _public(_job)
+        snapshot = _public(_job if _job and _job.get("suite") != "pos-operations" else None)
     return {"catalog": [{"id": key, "label": value} for key, value in _SUITES.items() if key != "pos-operations"],
             "job": snapshot, "scope": "LOCAL_SYNTHETIC_SOURCE_TESTS_ONLY",
             "production_certified": False}
