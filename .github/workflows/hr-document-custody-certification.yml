@@ -1,8 +1,19 @@
 # WILSY OS sovereign HR document custody boundary certification.
 # TITLE: HR Document Exact-Version, Sensitivity and Metadata Certification
-# VERSION: v1.0.0-HR-DOCUMENT-CUSTODY-BOUNDARY-CI
+# VERSION: v1.0.1-HR-DOCUMENT-CUSTODY-BOUNDARY-CI
 # AUTHORITY: Verification only; no retention, disposal or provider authority.
+# EPITOME: Compile, type-check and certify HR document domain metadata,
+#          exact-version provider adapters and tenant-scoped HTTP readback.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-document-custody-certification.yml
+# COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR documents, storage and security.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: v1.0.1-HR-DOCUMENT-CUSTODY-BOUNDARY-CI certifies domain, registry,
+#            S3 mock, exact-version read-port and real-Mongo HTTP behavior.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Synthetic tenant fixtures; no production AWS credentials.
 # TENANT POSTURE: Synthetic tenant and disposable Mongo replica set only.
+# AUTHORITY BOUNDARY: Verification only; no retention, disposal or provider authority.
+# FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 # FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
 
 name: HR document custody boundary and exact-version certification
@@ -173,3 +184,5 @@ jobs:
 
       - name: Verify patch whitespace
         run: git diff --check origin/${{ github.base_ref }}...HEAD
+
+# END OF WILSY OS SOVEREIGN ARTIFACT
