@@ -67,12 +67,13 @@ jobs:
           node --check workers/retentionAgenda.js
           node --check workers/signatureCleanup.js
           node --check workers/sarsFilingWorker.js
+          node --check models/TaxRecord.js
           node --check scripts/migrateBullmqRepeatablesV6.mjs
           node --input-type=module -e "await import('./workers/retentionAgenda.js'); await import('./workers/sarsFilingWorker.js')"
       - name: Enforce zero production dependency advisories
         run: npm audit --omit=dev --audit-level=low
       - name: Lint migrated server modules
-        run: ./node_modules/.bin/eslint workers/retentionAgenda.js workers/signatureCleanup.js workers/sarsFilingWorker.js scripts/migrateBullmqRepeatablesV6.mjs tests/unit/bullmqSchedulerMigration.test.mjs
+        run: ./node_modules/.bin/eslint workers/retentionAgenda.js workers/signatureCleanup.js workers/sarsFilingWorker.js models/TaxRecord.js scripts/migrateBullmqRepeatablesV6.mjs tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/agenda6MongoBackend.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs
       - name: Commit validated dependency lockfile
         if: success() && github.ref == 'refs/heads/eos/dependency-security-remediation-20261225'
         run: |
