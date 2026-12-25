@@ -69,7 +69,7 @@ Wilsy OS: Engineering the Future of Law.
 
 ## BullMQ v6 pre-deployment migration
 
-The server now uses BullMQ v6 Job Schedulers. Existing BullMQ v5 repeatable-job metadata in Redis must be migrated before any v6 worker is started.
+The server now uses BullMQ v6 Job Schedulers. Existing BullMQ v5 repeatable-job metadata in Redis must be migrated before any v6 worker is started. The SARS payment-processing queue is a non-executing handoff stage; no local payment worker is registered, and Kennel EOS exclusively owns execution and settlement. Reminder dispatch and penalty calculation reject until their own source adapters are configured.
 
 1. Stop all BullMQ v5 producers and workers for the affected queues, and take an approved Redis backup.
 2. Install the legacy reader outside the application dependency tree:
