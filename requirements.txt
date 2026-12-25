@@ -1,10 +1,23 @@
+# TITLE: WILSY OS Python dependency security baseline
+# VERSION: v1.0.1-PYTHON-DEPENDENCY-SECURITY-PATCHES
+# AUTHORITY: Python EOS runtime dependency pins only.
+# EPITOME: Patches dnspython CVE-2026-114605/CVE-2026-128089 and Pillow CVE-2026-137940 using the upstream ImageMath fix commit.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/requirements.txt
+# COLLABORATION / OWNERSHIP: Python EOS runtime and security engineering.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: v1.0.1-PYTHON-DEPENDENCY-SECURITY-PATCHES pins dnspython 2.9.2 and the exact upstream Pillow commit f1d7ae17507a9131ee5f7599dd045a6ef4d40e08 (13.1.0.dev0), which includes the ImageMath integer overflow fix.
+# SECURITY / PRIVACY POSTURE: Exact upstream source commit; no advisory suppression.
+# TENANT BOUNDARY: Dependency metadata only; no tenant data or credentials.
+# AUTHORITY BOUNDARY: No business or financial authority.
+# END OF WILSY OS SOVEREIGN ARTIFACT
+
 annotated-doc==0.0.5
 annotated-types==0.8.0
 anyio==4.14.2
 bcrypt==5.0.0
 click==8.4.2
 cryptography==50.0.1
-dnspython==2.8.0
+dnspython==2.9.2
 email-validator==2.3.0
 fastapi==0.141.1
 h11==0.16.0
@@ -32,3 +45,4 @@ botocore==1.43.104
 python-multipart==0.0.31
 s3transfer==0.19.2
 reportlab==4.4.9
+Pillow @ git+https://github.com/python-pillow/Pillow.git@f1d7ae17507a9131ee5f7599dd045a6ef4d40e08
