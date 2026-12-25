@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
  * VERSION: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE
+ * CHANGELOG: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE preserves the authenticated POS cashier route through the protected application shell without changing session, tenant or EOS authorization.
  * CHANGELOG: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE admits the configured HTTPS callback path and preserves the OAuth query only through the authenticated HR Manager/Director redirect.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
