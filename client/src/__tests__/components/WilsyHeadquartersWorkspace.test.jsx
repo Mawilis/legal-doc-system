@@ -4,7 +4,8 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * CHANGELOG: v1.65.1-OWNER-PEOPLE-GOVERNANCE-DESTINATION-CERT asserts the paying-tenant Owner's additional People destination is labelled People governance and opens the governed People workspace, never the HR employee directory.
+ * CHANGELOG: v1.65.2-SCOPED-PEOPLE-QUICK-ACTION-CERT scopes the People governance quick-action assertion to its destination region when the same destination is also present in global navigation.
+
  * HISTORICAL CHANGELOG: v1.64.3-BOUNDED-ASYNC-HEADQUARTERS-TESTS applies a bounded 15-second CI budget to the remaining async Headquarters projection/navigation regressions after their 5-second defaults expired.
  * HISTORICAL CHANGELOG: v1.64.2-ASYNC-SOURCE-HANDOFF-TIMEOUT gives async source-record/My Work handoff regressions a bounded 15-second CI budget after the 5-second default expired.
  * HISTORICAL CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual lazy-loaded source sections and aligns the leading changelog provenance.
@@ -584,8 +585,9 @@ describe('WILSY Headquarters authenticated shell', () => {
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: 'Customer Success cases' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'People governance' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'People governance' }));
+    const peopleQuickAction = within(additionalActions).getByRole('button', { name: 'People governance' });
+    expect(peopleQuickAction).toBeVisible();
+    fireEvent.click(peopleQuickAction);
     expect(await screen.findByRole('heading', { name: 'Canonical HR operating workspace' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
     expect(await screen.findByRole('button', { name: 'Show less' })).toBeVisible();
