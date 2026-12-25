@@ -1,7 +1,7 @@
 """WILSY OS HR Document HTTP Boundary.
 
 TITLE: HR Document HTTP Router
-VERSION: v1.0.0-P0-C12F7C-HR-DOCUMENT-HTTP
+VERSION: v1.2.0-P0-C12F7C-HR-DOCUMENT-REQUEST-IAM
 AUTHORITY: Python EOS HTTP admission and projection only.
 
 PURPOSE:
@@ -27,7 +27,20 @@ fails the request closed.
 ABSOLUTE CANONICAL PATH:
 /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_document_router.py
 
-CERTIFICATION / UPDATE DATE: 2026-10-05
+COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR document authority.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.2.0-P0-C12F7C-HR-DOCUMENT-REQUEST-IAM passes the current ASGI
+Request to the canonical tenant authorization dependency on upload, list,
+version-history and content-read paths; no direct dependency call omits it.
+HISTORICAL CHANGELOG: v1.1.0-P0-C12F7C-HR-DOCUMENT-PRODUCTION-KMS rejects
+production uploads and reads when an explicit KMS key is not configured.
+Exact object version encryption evidence is independently verified by the S3 adapter.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Fail-closed tenant-scoped HR document content.
+TENANT BOUNDARY: Explicit tenant scope, employee binding and persisted sensitivity.
+AUTHORITY BOUNDARY: Existing sensitivity-specific HR document IAM only; no
+retention/disposal execution or financial authority.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 """
 
 from __future__ import annotations
@@ -122,8 +135,8 @@ from tools.eos.saas.hr.hr_document_storage import (
 
 
 VERSION: Final[str] = (
-    "v1.0.0-P0-C12F7C-"
-    "HR-DOCUMENT-HTTP"
+    "v1.2.0-P0-C12F7C-"
+    "HR-DOCUMENT-REQUEST-IAM"
 )
 
 ROUTER_PREFIX: Final[str] = (
@@ -308,6 +321,18 @@ def _s3_configuration() -> HrDocumentS3Configuration:
         else kms_raw.strip()
     )
 
+    production_mode = (
+        os.getenv(
+            "WILSY_ENV",
+            os.getenv("ENV", ""),
+        ).strip().lower()
+        == "production"
+    )
+    if production_mode and kms is None:
+        raise _unavailable(
+            "HR document KMS encryption is required in production."
+        )
+
     try:
         return HrDocumentS3Configuration(
             bucket=bucket,
@@ -366,6 +391,7 @@ def _iam_coordinates(
 
 async def _authorize(
     *,
+    request: Request,
     identity: SovereignIdentity,
     tenant_id: str,
     sensitivity: HrDocumentSensitivity,
@@ -384,6 +410,7 @@ async def _authorize(
     )
 
     return await dependency(
+        request=request,
         identity=identity,
         tenant_id=tenant_id,
         principal_repository=(
@@ -576,6 +603,7 @@ def _load_exact_document(
 
 async def _authorized_projection(
     *,
+    request: Request,
     identity: SovereignIdentity,
     tenant_id: str,
     documents: tuple[
@@ -600,6 +628,7 @@ async def _authorized_projection(
         if sensitivity not in decisions:
             try:
                 await _authorize(
+                    request=request,
                     identity=identity,
                     tenant_id=tenant_id,
                     sensitivity=sensitivity,
@@ -1086,6 +1115,7 @@ async def upload_hr_document(
     )
 
     await _authorize(
+        request=request,
         identity=identity,
         tenant_id=tenant_id,
         sensitivity=sensitivity,
@@ -1180,6 +1210,7 @@ async def upload_hr_document(
 )
 async def list_hr_documents(
     employee_id: str,
+    request: Request,
     identity: SovereignIdentity = Depends(
         get_current_identity
     ),
@@ -1210,6 +1241,7 @@ async def list_hr_documents(
     )
 
     return await _authorized_projection(
+        request=request,
         identity=identity,
         tenant_id=tenant_id,
         documents=documents,
@@ -1225,6 +1257,7 @@ async def list_hr_documents(
 async def list_hr_document_versions(
     employee_id: str,
     document_id: str,
+    request: Request,
     identity: SovereignIdentity = Depends(
         get_current_identity
     ),
@@ -1256,6 +1289,7 @@ async def list_hr_document_versions(
     )
 
     return await _authorized_projection(
+        request=request,
         identity=identity,
         tenant_id=tenant_id,
         documents=documents,
@@ -1271,6 +1305,7 @@ async def list_hr_document_versions(
 async def download_hr_document(
     employee_id: str,
     document_version_id: str,
+    request: Request,
     identity: SovereignIdentity = Depends(
         get_current_identity
     ),
@@ -1302,6 +1337,7 @@ async def download_hr_document(
     )
 
     await _authorize(
+        request=request,
         identity=identity,
         tenant_id=tenant_id,
         sensitivity=document.sensitivity,
@@ -1340,7 +1376,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/api/hr_document_router.py
-# VERSION: v1.0.0-P0-C12F7C-HR-DOCUMENT-HTTP
+# VERSION: v1.2.0-P0-C12F7C-HR-DOCUMENT-REQUEST-IAM
 # ROUTES: exactly four canonical HR document operations
 # UPLOAD: bounded raw-stream ingress to one F6F worker
 # WRITE AUTHORITY: canonical class -> persisted sensitivity policy

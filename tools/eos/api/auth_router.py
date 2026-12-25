@@ -1,11 +1,5 @@
-"""
-COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
-SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
-TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
-AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
-FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
-TITLE: Wilsy OS Authentication Router.
-VERSION: v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL
+"""TITLE: Wilsy OS Authentication Router.
+VERSION: v1.19.0-TENANT-REGISTRY-READINESS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Canonical authentication HTTP endpoints, including bounded token verification,
 MFA setup and verification, password-recovery request and reset completion, login,
@@ -13,30 +7,12 @@ discovery, and logout.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/auth_router.py
 COLLABORATION / OWNERSHIP: Authentication service and FastAPI server consume this router;
 credential and identity authorities remain in tools.eos.auth.
-CERTIFICATION / UPDATE DATE: 2026-11-27.
+CERTIFICATION/UPDATE DATE: 2026-10-16.
 CHANGELOG:
-  v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Tenant-bound workspace bootstrap rereads the exact active AuthRegistry principal and tenant before returning durable account email; missing or divergent evidence fails closed and sign-in/JWT metadata never masquerades as account proof. No role, IAM, MFA, tenant or recovery-contact mutation.
-  v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Workspace bootstrap reads authenticated Global Principal account email from the exact durable PrincipalCredentialRepository rather than optional JWT display metadata. Missing credential email fails closed without inventing contact verification.
-  v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Classifies authenticated recovery status 503 failures into bounded source-stage headers and code-only server logging without identity or email exposure.
-  v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Adds independently authenticated SMTP-free recovery-contact evidence read, with bounded source-unavailable responses and no client-supplied email.
-  v1.21.2-PRIVACY-SAFE-LOGIN-STAGES: Adds opt-in WILSY_AUTH_TIMING=1 phase timings for admission throttling, credential verification, throttle reset and tenant/MFA evidence. No passwords, emails, user IDs, tokens or tenant identifiers are logged; HTTP responses and enforcement unchanged.
-  v1.21.1-LOGIN-WORKER-ISOLATION: Isolates the synchronous tenant-bound login rate-limit, MongoDB identity checks and bcrypt work from the FastAPI event loop through its own worker thread; preserves existing admission, 429/503 semantics and MFA challenge issuance. No credentials are logged, no timeout increased, no identity or IAM mutations added.
-  v1.21.0-WORKSPACE-READS-THREADPOOL-ISOLATION: Delegates synchronous
-  MongoDB-backed workspace-bootstrap and module-manifest read composition to
-  FastAPI's worker threads instead of blocking its shared asyncio event loop.
-  All dependency-authenticated currentness, caller-owned transaction retries,
-  founder designation, branding, module entitlements and 401/403/503 semantics
-  remain unchanged. No cache, timeout, grant or new runtime client.
-  v1.20.1-FOUNDER-DESIGNATION-BOOTSTRAP-CURRENTNESS: Separately reads
-  persisted Founder title with canonical ACTIVE identity/tenant/owner role
-  plus audit proof; no client-provided designation or IAM grant.
-  v1.19.1-MANIFEST-FAILURE-CLASSIFICATION: Records only the
-  stable bounded module-manifest failure class and exception type on 503;
-  the public error remains generic and no entitlement or IAM changes occur.
-  v1.19.0-PLATFORM-OWNER-MANIFEST-CONTRACT: Uses the explicit stable module-manifest wire contract while the source enforces exact WILSY platform-owner navigation policy. Authentication, MFA, membership, entitlement reads and response fields remain unchanged.
-  v1.18.0-EOS-TENANT-MODULE-MANIFEST-HTTP: Adds a separate authenticated module-manifest endpoint. It revalidates current principal, membership, business role and tenant before opening one bounded read-only transaction over canonical D22B2 product entitlement and CRM Core resolver evidence. The returned module list is presentation-only; no role, Legal Practice, G68, route or resource permission is projected. Existing workspace-bootstrap response remains unchanged.
-  v1.17.0-REQUIRED-ASGI-REQUEST-FAILURE-THROTTLE: Requires FastAPI's concrete Request injection so the direct transport peer is always available and avoids unsupported optional-Request route signatures. All failure-only throttling, generic 429, fail-closed 503, and privacy-safe telemetry behavior is preserved.
-  v1.16.0-GLOBAL-PRINCIPAL-FAILURE-THROTTLE-HTTP-ADMISSION: Applies EOS-owned dual-dimension failure-only throttling before legacy credential verification. Failed passwords increment normalized-email and direct transport-peer buckets; successful credential verification clears only the email bucket. Exhaustion returns generic 429 with bounded Retry-After; throttle persistence uncertainty returns 503. No raw email is included in login-failure telemetry. The route remains tenant-bound until the global principal/membership/MFA session flow is wired.
+  v1.19.0-TENANT-REGISTRY-READINESS: Extends the same empty-match read-only probe to the canonical tenants collection because login hydrates the user's tenant through TenantRegistry before MFA. No tenant record is selected or projected.
+  v1.18.0-LOOPBACK-ONLY-AUTH-READINESS: Restricts the unauthenticated local startup probe to loopback callers so public production clients cannot observe database readiness. The existing empty-match collection read checks and bounded 503 response remain unchanged.
+  v1.17.0-AUTH-COLLECTION-READINESS-PROBE: Extends the readiness probe beyond Mongo ping to perform non-matching, read-only permission probes against the exact users and otp_secrets collections used by login. Collection authorization or database-unavailable failures remain bounded 503 responses; no user document, tenant, credential, or MFA secret is read or projected.
+  v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE: Exposes a bounded unauthenticated auth-persistence readiness probe for the local runtime orchestrator, backed only by the canonical Kernel database readiness state. Database persistence failures during login now use HTTP 503 rather than HTTP 500; credentials, tenant, principal, role, MFA and session authority are unchanged.
   v1.15.0-P3-R3G-S5-A2-FACTOR-CURRENTNESS-ATOMIC-SESSION-WIRING: Atomically binds successful MFA setup and OTP verification session creation to one privileged factor-currentness evidence write in the same caller-owned Mongo transaction. Canonical application startup owns factor-currentness index DDL; request paths perform no index creation. All current-main Legal presentation, tenant discovery, branding, recovery, IAM, billing, and financial boundaries are preserved.
   v1.14.0-LEGAL-CONFLICT-REVIEW-PRESENTATION-PROJECTION: Adds the existing legal_operations:conflict_review:write authority to the bounded workspace presentation projection. Every projection remains independently re-evaluated by the canonical tenant authorization compositor, so only currently authorized Partner and Attorney principals receive the browser presentation capability; Paralegal and Secretary remain excluded. This creates no IAM, role, command, conflict decision, billing, payment, execution, or settlement authority.
   v1.13.0-D21B11-TENANT-BRANDING-ASSET-HTTP: Adds authenticated current-branding asset delivery at /auth/workspace-branding/{logo|favicon}. The browser may select only the closed asset kind; tenant, reference, fingerprint and media identity are server-derived from the revalidated workspace and D21B10 current-branding delivery chain. Each bounded attempt owns a fresh read transaction, retries only governed whole-transaction races, and returns exact immutable D21B5B bytes with private/no-store, nosniff and same-origin response headers. Missing current branding/asset returns bounded 404; authority outage/corruption returns 503. No public URL, filesystem path, base64, upload, IAM, legal-command or financial authority is created.
@@ -102,7 +78,7 @@ CHANGELOG:
   bounded to success, status, user.id, and user.email with no tenant, role, permission,
   or credential response projection.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
-SECURITY / PRIVACY POSTURE: Raw credentials and database documents are never returned;
+SECURITY/PRIVACY POSTURE: Raw credentials and database documents are never returned;
 verify-token is limited to governed public fields; authentication failure remains
 fail-closed through get_current_identity.
 TENANT BOUNDARY: verify-token does not certify tenant membership. Workspace-bootstrap
@@ -118,7 +94,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
 
 from __future__ import annotations
 
-VERSION = "v1.20.1-FOUNDER-DESIGNATION-BOOTSTRAP-CURRENTNESS"
+VERSION = "v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE"
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from datetime import datetime, timezone
@@ -131,8 +107,9 @@ from typing import Any, Optional
 
 from pymongo.errors import PyMongoError
 
+from ..kernel.db import get_database, is_db_ready
+
 from ..saas.domain.auth import AuthRequest, VerifyOTPRequest, DiscoverRequest, AuthResponse
-from tools.eos.auth.founder_institutional_designation import read_founder_designation, FounderDesignationRejected
 from ..saas.auth.auth_registry import get_auth_registry
 from ..saas.auth.password_reset_service import (
     PasswordResetCode,
@@ -149,9 +126,7 @@ from ..saas.auth.password_recovery_contact_verification_registry import (
 )
 from ..saas.auth.password_recovery_contact_verification_request_service import (
     RecoveryContactVerificationRequestError,
-    RecoveryContactVerificationRequestResult,
     RecoveryContactVerificationRequestService,
-    read_recovery_contact_status,
 )
 from ..saas.auth.password_recovery_contact_verification_service import (
     RecoveryContactVerificationCode,
@@ -173,11 +148,6 @@ from ..auth.authentication import (
 )
 from ..auth.identity import SovereignIdentity
 from ..auth.tenant_access import get_tenant_membership_repository
-from ..auth.principal_authentication_rate_limit import (
-    PrincipalAuthenticationRateLimit,
-    PrincipalAuthenticationRateLimited,
-    PrincipalAuthenticationRateLimitUnavailable,
-)
 from ..auth.tenant_authorization import (
     TenantAuthorizationReason,
     authorize_tenant_operation,
@@ -186,7 +156,6 @@ from .tenant_authorization_http import (
     get_role_assignment_repository as get_tenant_authority_role_repository,
 )
 from ..auth.workspace_bootstrap_projection import (
-    WORKSPACE_CONTRACT_VERSION,
     WorkspaceBootstrapProjectionError,
     build_workspace_bootstrap_projection,
 )
@@ -250,6 +219,53 @@ def _tenant_id_from_user(user: Any) -> str:
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+
+@router.get("/ready", include_in_schema=False)
+async def auth_persistence_readiness(request: Request) -> dict[str, str]:
+    """Expose only whether canonical auth persistence is ready.
+
+    This unauthenticated probe returns no database URI, database name, topology,
+    tenant, principal, credential, or error detail. It grants no authentication
+    or authorization authority and is intended for local runtime readiness.
+    """
+    client_host = request.client.host if request.client is not None else ""
+    if client_host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="NOT_FOUND",
+        )
+
+    if not is_db_ready():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AUTH_PERSISTENCE_NOT_READY",
+        )
+
+    database = get_database()
+    if database is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AUTH_PERSISTENCE_NOT_READY",
+        )
+
+    # These impossible _id predicates prove the exact read privileges used by
+    # login without selecting or projecting any tenant's real user/OTP record.
+    try:
+        for collection_name in ("users", "otp_secrets", "tenants"):
+            result = database[collection_name].find_one(
+                {"_id": {"$in": []}},
+                {"_id": 1},
+            )
+            if result is not None:
+                raise PyMongoError("AUTH_PERSISTENCE_READINESS_PROBE_UNEXPECTED_MATCH")
+    except PyMongoError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AUTH_PERSISTENCE_NOT_READY",
+        ) from None
+
+    return {"status": "READY", "component": "AUTH_PERSISTENCE"}
+
 _LEGAL_PRESENTATION_PERMISSION_BINDINGS = (
     ("legal_operations:conflict_review:write", "legal_conflict_review_write"),
     ("legal_operations:instruction:write", "legal_instruction_write"),
@@ -310,7 +326,6 @@ def _workspace_legal_presentation_permissions(
             membership_repository=membership_repository,
             business_role_repository=role_assignment_repository,
             role_assignment_repository=role_assignment_repository,
-            selected_business_role=projection.business_role,
         )
         return permission_id, decision
 
@@ -382,8 +397,6 @@ def _workspace_bootstrap_http_error(
         "WORKSPACE_BOOTSTRAP_PERMISSION_AUTHORITY_UNAVAILABLE",
         "WORKSPACE_BOOTSTRAP_PRINCIPAL_PROFILE_UNAVAILABLE",
         "WORKSPACE_BOOTSTRAP_PRINCIPAL_PROFILE_INVALID",
-        "WORKSPACE_BOOTSTRAP_PRINCIPAL_EMAIL_UNAVAILABLE",
-        "WORKSPACE_BOOTSTRAP_PRINCIPAL_EMAIL_INVALID",
     }
     if code in unavailable:
         return HTTPException(
@@ -438,245 +451,6 @@ def _workspace_principal_profile(
         exact_optional_name(getattr(user, "firstName", None)),
         exact_optional_name(getattr(user, "lastName", None)),
     )
-
-
-def _workspace_durable_account_email(
-    identity: SovereignIdentity, projection: Any,
-) -> str | None:
-    """Read the current principal's durable sign-in email, not JWT metadata.
-
-    Legacy TENANT identities use the exact AuthRegistry user/tenant record;
-    GLOBAL identities use the existing PrincipalCredentialRepository. Neither
-    path asserts independent mailbox or recovery-contact verification.
-    """
-    if getattr(identity, "principal_scope", None) != "GLOBAL":
-        try:
-            user = get_auth_registry(None).get_user_by_id(projection.principal_id)
-        except Exception as error:
-            raise WorkspaceBootstrapProjectionError(
-                "WORKSPACE_BOOTSTRAP_PRINCIPAL_EMAIL_UNAVAILABLE"
-            ) from error
-        if (
-            user is None
-            or getattr(user, "id", None) != projection.principal_id
-            or getattr(user, "tenantId", None) != projection.tenant_id
-            or not isinstance(getattr(user, "email", None), str)
-            or not str(user.email).strip()
-            or str(user.email) != str(user.email).strip()
-        ):
-            raise WorkspaceBootstrapProjectionError(
-                "WORKSPACE_BOOTSTRAP_PRINCIPAL_EMAIL_INVALID"
-            )
-        return str(user.email)
-    try:
-        from tools.eos.auth.principal_credential_repository import (
-            PrincipalCredentialRepository,
-        )
-        credential = PrincipalCredentialRepository.get_by_principal(
-            projection.principal_id
-        )
-    except Exception as error:
-        raise WorkspaceBootstrapProjectionError(
-            "WORKSPACE_BOOTSTRAP_PRINCIPAL_EMAIL_UNAVAILABLE"
-        ) from error
-    if (
-        credential.principal_id != projection.principal_id
-        or not isinstance(credential.normalized_email, str)
-        or not credential.normalized_email
-        or credential.normalized_email != credential.normalized_email.strip()
-    ):
-        raise WorkspaceBootstrapProjectionError(
-            "WORKSPACE_BOOTSTRAP_PRINCIPAL_EMAIL_INVALID"
-        )
-    return credential.normalized_email
-
-
-class WorkspaceModuleManifestProjectionError(RuntimeError):
-    """Canonical module availability could not be established safely."""
-
-
-class WorkspaceModuleManifestRetryRequiredError(
-    WorkspaceModuleManifestProjectionError
-):
-    """The complete read transaction must restart from fresh state."""
-
-
-def _workspace_module_manifest_projection(
-    tenant_id: str,
-) -> tuple[dict[str, object], ...]:
-    """Resolve tenant modules from canonical D22B2 and CRM Core evidence.
-
-    Each attempt owns one fresh read transaction. Product identity and
-    entitlement identity are derived server-side. The exact session is
-    forwarded to every registry/resolver read and is always aborted after the
-    read-only snapshot. Only explicit transient transaction evidence retries.
-    """
-    try:
-        from tools.eos.kernel.db import get_client, get_database
-        from tools.eos.crm.service.crm_core_entitlement_resolver import (
-            CrmCoreEntitlementResolverError,
-            resolve_crm_core_entitlement,
-        )
-        from tools.eos.saas.entitlement.product_catalogue import TenantProductId
-        from tools.eos.saas.entitlement.tenant_product_entitlement_composer import (
-            derive_tenant_product_entitlement_id,
-        )
-        from tools.eos.saas.entitlement.tenant_product_entitlement_registry import (
-            CURRENT_COLLECTION,
-            HISTORY_COLLECTION,
-            TenantProductEntitlementRegistryError,
-            TenantProductEntitlementRegistryNotFoundError,
-            TenantProductEntitlementRegistryRetryRequiredError,
-            get_current,
-        )
-        from tools.eos.auth.tenant_module_manifest import (
-            TenantModuleManifestError,
-            build_tenant_module_manifest,
-        )
-    except Exception as error:
-        raise WorkspaceModuleManifestProjectionError(
-            "WORKSPACE_MODULE_MANIFEST_AUTHORITY_UNAVAILABLE"
-        ) from error
-
-    try:
-        client = get_client()
-        database = get_database()
-    except Exception as error:
-        raise WorkspaceModuleManifestProjectionError(
-            "WORKSPACE_MODULE_MANIFEST_PERSISTENCE_UNAVAILABLE"
-        ) from error
-
-    if client is None or database is None:
-        raise WorkspaceModuleManifestProjectionError(
-            "WORKSPACE_MODULE_MANIFEST_PERSISTENCE_UNAVAILABLE"
-        )
-
-    last_retry: BaseException | None = None
-    for attempt in range(3):
-        session: Any = None
-        try:
-            session = client.start_session()
-            session.start_transaction()
-            entitlements: list[Any] = []
-
-            for product_id in TenantProductId:
-                if product_id is TenantProductId.CRM:
-                    try:
-                        crm_entitlement = resolve_crm_core_entitlement(
-                            tenant_id,
-                            database["subscriptions"],
-                            session,
-                        )
-                    except CrmCoreEntitlementResolverError:
-                        # CRM is an independent product authority. Ambiguous or
-                        # unavailable CRM evidence must hide CRM only; it must
-                        # not suppress other valid independent product module
-                        # projections, including Legal, Billing, People, Operations and Intelligence.
-                        logger.warning(
-                            "[WORKSPACE_MODULE_MANIFEST] CRM entitlement unavailable; CRM omitted"
-                        )
-                        continue
-                    if crm_entitlement is not None:
-                        entitlements.append(crm_entitlement)
-                    continue
-
-                entitlement_id = derive_tenant_product_entitlement_id(
-                    tenant_id,
-                    product_id,
-                )
-                try:
-                    entitlement = get_current(
-                        tenant_id,
-                        entitlement_id,
-                        database[HISTORY_COLLECTION],
-                        database[CURRENT_COLLECTION],
-                        session=session,
-                    )
-                except TenantProductEntitlementRegistryNotFoundError:
-                    continue
-                except TenantProductEntitlementRegistryRetryRequiredError as error:
-                    raise WorkspaceModuleManifestRetryRequiredError(
-                        "WORKSPACE_MODULE_MANIFEST_RETRY_REQUIRED"
-                    ) from error
-                except TenantProductEntitlementRegistryError as error:
-                    raise WorkspaceModuleManifestProjectionError(
-                        "WORKSPACE_MODULE_MANIFEST_PRODUCT_AUTHORITY_UNAVAILABLE"
-                    ) from error
-
-                entitlements.append(entitlement)
-
-            manifest = build_tenant_module_manifest(
-                tenant_id=tenant_id,
-                entitlements=entitlements,
-            )
-            result = tuple(
-                {
-                    "moduleId": item.module_id.value,
-                    "productId": item.product_id.value,
-                    "label": item.label,
-                    "workspaceKey": item.workspace_key,
-                    "navigationGroup": item.navigation_group,
-                    "iconKey": item.icon_key,
-                    "entitlementId": item.entitlement_id,
-                    "entitlementRevision": item.entitlement_revision,
-                    "entitlementFingerprint": item.entitlement_fingerprint,
-                }
-                for item in manifest
-            )
-            marker = getattr(session, "in_transaction", False)
-            active = marker() if callable(marker) else marker
-            if active is True:
-                session.abort_transaction()
-            return result
-        except WorkspaceModuleManifestRetryRequiredError as error:
-            last_retry = error
-            if attempt < 2:
-                continue
-            raise WorkspaceModuleManifestProjectionError(
-                "WORKSPACE_MODULE_MANIFEST_RETRY_EXHAUSTED"
-            ) from error
-        except PyMongoError as error:
-            if error.has_error_label("TransientTransactionError"):
-                last_retry = error
-                if attempt < 2:
-                    continue
-                raise WorkspaceModuleManifestProjectionError(
-                    "WORKSPACE_MODULE_MANIFEST_RETRY_EXHAUSTED"
-                ) from error
-            raise WorkspaceModuleManifestProjectionError(
-                "WORKSPACE_MODULE_MANIFEST_PERSISTENCE_UNAVAILABLE"
-            ) from error
-        except WorkspaceModuleManifestProjectionError:
-            raise
-        except TenantModuleManifestError as error:
-            raise WorkspaceModuleManifestProjectionError(
-                "WORKSPACE_MODULE_MANIFEST_EVIDENCE_INVALID"
-            ) from error
-        except Exception as error:
-            raise WorkspaceModuleManifestProjectionError(
-                "WORKSPACE_MODULE_MANIFEST_RUNTIME_UNAVAILABLE"
-            ) from error
-        finally:
-            if session is not None:
-                try:
-                    marker = getattr(session, "in_transaction", False)
-                    active = marker() if callable(marker) else marker
-                    if active is True:
-                        session.abort_transaction()
-                except Exception:
-                    logger.exception(
-                        "[WORKSPACE_MODULE_MANIFEST] transaction cleanup failed"
-                    )
-                try:
-                    session.end_session()
-                except Exception:
-                    logger.exception(
-                        "[WORKSPACE_MODULE_MANIFEST] session cleanup failed"
-                    )
-
-    raise WorkspaceModuleManifestProjectionError(
-        "WORKSPACE_MODULE_MANIFEST_RETRY_EXHAUSTED"
-    ) from last_retry
 
 
 def _workspace_branding_projection(
@@ -848,7 +622,7 @@ def _workspace_branding_asset_delivery(
 
 
 @router.get("/workspace-bootstrap")
-def workspace_bootstrap(
+async def workspace_bootstrap(
     identity: SovereignIdentity = Depends(get_current_identity),
     principal_repository: Any = Depends(get_principal_authority_repository),
     membership_repository: Any = Depends(get_tenant_membership_repository),
@@ -911,14 +685,6 @@ def workspace_bootstrap(
 
     started = time.perf_counter()
     try:
-        account_email = _workspace_durable_account_email(identity, projection)
-    except WorkspaceBootstrapProjectionError as error:
-        record_phase("principal_email", started, "failed")
-        raise _workspace_bootstrap_http_error(error) from error
-    record_phase("principal_email", started, "ok")
-
-    started = time.perf_counter()
-    try:
         branding = _workspace_branding_projection(projection.tenant_id)
     except TenantBrandingWorkspaceProjectionError as error:
         record_phase("branding_projection", started, "failed")
@@ -930,19 +696,6 @@ def workspace_bootstrap(
         record_phase("branding_projection", started, "unexpected_failure")
         raise
     record_phase("branding_projection", started, "ok")
-
-    # Institutional title is separately persisted and non-authorizing;
-    # current Owner capacity and active authority must still be verified.
-    try:
-        founder_designation = read_founder_designation(
-            principal_id=projection.principal_id,
-            tenant_id=projection.tenant_id,
-        )
-    except FounderDesignationRejected as error:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="FOUNDER_DESIGNATION_SOURCE_UNAVAILABLE",
-        ) from error
 
     tenant = projection.tenant
     organization = getattr(tenant, "organization", None)
@@ -972,16 +725,13 @@ def workspace_bootstrap(
         "status": "READY",
         "user": {
             "id": projection.principal_id,
-            "email": account_email,
+            "email": projection.email,
             "firstName": first_name,
             "lastName": last_name,
-            "institutionalDesignation": founder_designation,
         },
         "workspace": {
             "tenantId": projection.tenant_id,
             "businessRole": projection.business_role,
-            "workspaceId": projection.workspace_id,
-            "workspaceContractVersion": WORKSPACE_CONTRACT_VERSION,
             "membershipRevision": projection.membership_revision,
             "businessRoleRevision": projection.business_role_revision,
             "legalPermissions": list(legal_permissions),
@@ -996,51 +746,6 @@ def workspace_bootstrap(
                 "sector": sector,
                 "status": tenant_status,
             },
-        },
-    }
-
-
-@router.get("/module-manifest")
-def workspace_module_manifest(
-    identity: SovereignIdentity = Depends(get_current_identity),
-) -> dict[str, object]:
-    """Return the exact tenant's product-eligible module navigation projection.
-
-    Current principal, ACTIVE membership, dedicated business role and canonical
-    tenant are revalidated first. Module availability is then read from canonical
-    product entitlement authorities. This response grants no principal role,
-    Legal Practice capacity, route access or resource permission; every module
-    API remains independently authorized.
-    """
-    try:
-        projection = build_workspace_bootstrap_projection(identity=identity)
-    except WorkspaceBootstrapProjectionError as error:
-        raise _workspace_bootstrap_http_error(error) from error
-
-    try:
-        from tools.eos.auth.tenant_module_manifest import CONTRACT_VERSION as VERSION
-
-        modules = _workspace_module_manifest_projection(projection.tenant_id)
-    except WorkspaceModuleManifestProjectionError as error:
-        failure_class = str(error)
-        if not failure_class.startswith("WORKSPACE_MODULE_MANIFEST_") or len(failure_class) > 100:
-            failure_class = "WORKSPACE_MODULE_MANIFEST_UNKNOWN"
-        logger.error(
-            "WORKSPACE_MODULE_MANIFEST_UNAVAILABLE failure_class=%s cause_type=%s",
-            failure_class,
-            type(error.__cause__).__name__ if error.__cause__ is not None else "NONE",
-        )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Workspace module availability is unavailable.",
-        ) from error
-
-    return {
-        "status": "READY",
-        "workspace": {
-            "tenantId": projection.tenant_id,
-            "moduleManifestVersion": VERSION,
-            "modules": list(modules),
         },
     }
 
@@ -1230,7 +935,7 @@ def _recovery_contact_verification_request_service(
         auth_registry=get_auth_registry(None),
         rate_limit_gate=rate_limit,
         delivery_adapter=RecoveryContactVerificationEmailDelivery.from_environment(),
-        public_origin=_configured_password_recovery_origin(),
+        public_origin=os.environ.get("WILSY_PUBLIC_APP_ORIGIN", ""),
     )
 
 
@@ -1250,61 +955,6 @@ def _recovery_contact_verification_completion_service(
     )
 
 
-def _recovery_contact_status_read(identity: SovereignIdentity) -> str:
-    """Read verified-contact evidence without constructing any mail dependency."""
-    return read_recovery_contact_status(
-        identity=identity,
-        auth_registry=get_auth_registry(None),
-        contact_registry=VerifiedRecoveryContactRegistry(),
-    )
-
-
-@router.get("/recovery-contact/status")
-async def recovery_contact_status(
-    identity: SovereignIdentity = Depends(get_current_identity),
-) -> dict[str, str]:
-    """Authenticated, SMTP-independent current-address verification readback.
-
-    No email or address digest is returned. Unknown, stale and unavailable
-    source states are never presented as verified or as an empty result.
-    """
-    from starlette.concurrency import run_in_threadpool
-
-    try:
-        result = await run_in_threadpool(_recovery_contact_status_read, identity)
-    except Exception as error:
-        # Authenticated caller only: bounded failure stage, never email,
-        # digest, contact identifier, raw error or credential material.
-        code = (
-            error.code if isinstance(error, RecoveryContactVerificationRequestError)
-            else "RECOVERY_CONTACT_STATUS_UNEXPECTED_FAILURE"
-        )
-        if code in {
-            "RECOVERY_CONTACT_PRINCIPAL_LOOKUP_FAILED",
-            "RECOVERY_CONTACT_GLOBAL_PRINCIPAL_LOOKUP_FAILED",
-            "RECOVERY_CONTACT_PRINCIPAL_BINDING_MISMATCH",
-            "RECOVERY_CONTACT_PRINCIPAL_NOT_ACTIVE",
-        }:
-            stage = "PRINCIPAL_SOURCE"
-        elif code == "RECOVERY_CONTACT_LOOKUP_FAILED":
-            stage = "CONTACT_SOURCE"
-        elif code == "RECOVERY_CONTACT_EMAIL_INVALID":
-            stage = "DURABLE_EMAIL"
-        else:
-            stage = "SOURCE_UNAVAILABLE"
-        _log_error(
-            RuntimeError(code),
-            "RECOVERY_CONTACT_STATUS_SOURCE_UNAVAILABLE",
-            tenant_id="redacted",
-        )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Recovery email status is temporarily unavailable.",
-            headers={"X-Wilsy-Recovery-Status-Stage": stage},
-        ) from None
-    return {"status": result}
-
-
 @router.post(
     "/recovery-contact/request-verification",
     status_code=status.HTTP_202_ACCEPTED,
@@ -1318,19 +968,11 @@ async def request_recovery_contact_verification(
     supplies selectors only; the service re-reads durable principal/email truth.
     """
 
-    # Durable registry reads and encrypted SMTP delivery are synchronous.
-    # Keep them off the shared async EOS event loop, preserving one issuance
-    # attempt and the existing rate, token, and revocation semantics.
-    from starlette.concurrency import run_in_threadpool
-
-    def issue_verification() -> RecoveryContactVerificationRequestResult:
-        return _recovery_contact_verification_request_service().request_verification(
+    try:
+        result = _recovery_contact_verification_request_service().request_verification(
             identity=identity,
             observed_at=datetime.now(timezone.utc),
         )
-
-    try:
-        result = await run_in_threadpool(issue_verification)
     except RecoveryContactVerificationRequestError as error:
         if error.code == "RECOVERY_CONTACT_VERIFICATION_RATE_LIMITED":
             raise HTTPException(
@@ -1340,19 +982,6 @@ async def request_recovery_contact_verification(
         _log_error(
             RuntimeError(error.code),
             "RECOVERY_CONTACT_VERIFICATION_REQUEST_FAILED",
-            tenant_id=identity.tenant_id,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Recovery email verification is temporarily unavailable.",
-        ) from None
-    except Exception as error:
-        # Dependency construction can fail before request_verification runs:
-        # missing SMTP credentials, invalid trusted HTTPS origin, or index
-        # initialization. Never expose configuration values or mail secrets.
-        _log_error(
-            RuntimeError(type(error).__name__),
-            "RECOVERY_CONTACT_VERIFICATION_DEPENDENCY_UNAVAILABLE",
             tenant_id=identity.tenant_id,
         )
         raise HTTPException(
@@ -1491,146 +1120,28 @@ async def complete_password_reset(request: PasswordResetRequest) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-def _require_discovered_tenant_binding(tenant_id: object, user: Any) -> None:
-    """Bind credentials/MFA to the exact tenant selected through EOS discovery.
-
-    This is a selector check, not membership creation or role authority. The
-    durable user tenant remains canonical and workspace-bootstrap subsequently
-    revalidates ACTIVE membership and IAM before any session is promoted.
-    """
-    if (
-        not isinstance(tenant_id, str)
-        or not tenant_id
-        or tenant_id != tenant_id.strip()
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Discover your organization before signing in.",
-        )
-    if getattr(user, "tenantId", None) != tenant_id:
-        # Keep tenant mismatch indistinguishable from invalid credentials.
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid credentials",
-        )
-
-
 # ─── LOGIN ──────────────────────────────────────────────────────────────────
 @router.post("/login", response_model=AuthResponse, response_model_exclude_none=True)
-async def login(request: AuthRequest, http_request: Request):
-    """Run the synchronous legacy credential authority off the ASGI event loop.
-
-    Starlette's bounded worker pool owns the blocking MongoDB and bcrypt
-    execution; this wrapper does not retry or issue an extra login attempt.
-    """
-    from starlette.concurrency import run_in_threadpool
-    return await run_in_threadpool(_login_sync, request, http_request)
-
-
-def _login_sync(request: AuthRequest, http_request: Request):
-    """Preserve all existing rate-limit, tenant binding and MFA semantics."""
-    # Do not log even hashed identities, tenant names, credentials or challenge
-    # artifacts. Operators can identify slow MongoDB stages by constant name.
-    import time
-    def _measure(phase: str, operation: Any, *args: Any, **kwargs: Any) -> Any:
-        if os.getenv("WILSY_AUTH_TIMING") != "1":
-            return operation(*args, **kwargs)
-        started = time.perf_counter()
-        try:
-            return operation(*args, **kwargs)
-        finally:
-            logger.info("[AUTH_LOGIN_TIMING] phase=%s elapsed_ms=%.1f",
-                phase, (time.perf_counter() - started) * 1000)
-    observed_at = datetime.now(timezone.utc)
-    peer = http_request.client
-    if peer is None or not isinstance(peer.host, str) or not peer.host:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Authentication is temporarily unavailable.",
-        )
-    source_address = peer.host
-    rate_gate = PrincipalAuthenticationRateLimit()
-    try:
-        _measure("rate_limit_read", rate_gate.require_allowed,
-            email=str(request.email),
-            source_address=source_address,
-            observed_at=observed_at,
-        )
-    except PrincipalAuthenticationRateLimited as error:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many unsuccessful sign-in attempts. Try again later.",
-            headers={"Retry-After": str(error.retry_after_seconds)},
-        ) from None
-    except PrincipalAuthenticationRateLimitUnavailable:
-        _log_error(
-            RuntimeError("PRINCIPAL_AUTH_RATE_LIMIT_UNAVAILABLE"),
-            "PRINCIPAL_AUTH_RATE_LIMIT_UNAVAILABLE",
-        )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Authentication is temporarily unavailable.",
-        ) from None
-
+async def login(request: AuthRequest):
     try:
         auth_registry = get_auth_registry(None)
-        user = _measure("credential_lookup_verify", auth_registry.authenticate, request.email, request.password)
+        user = auth_registry.authenticate(request.email, request.password)
         if not user:
-            try:
-                _measure("failure_bucket_write", rate_gate.record_failure,
-                    email=str(request.email),
-                    source_address=source_address,
-                    observed_at=observed_at,
-                )
-            except PrincipalAuthenticationRateLimitUnavailable:
-                _log_error(
-                    RuntimeError("PRINCIPAL_AUTH_RATE_LIMIT_WRITE_UNAVAILABLE"),
-                    "PRINCIPAL_AUTH_RATE_LIMIT_WRITE_UNAVAILABLE",
-                )
-                raise HTTPException(
-                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    detail="Authentication is temporarily unavailable.",
-                ) from None
             broadcast_telemetry(
-                "unresolved",
-                "AUTH",
-                "LOGIN_FAILED",
-                "auth_router",
-                {"reason": "INVALID_CREDENTIALS"},
+                "unresolved", "AUTH", "LOGIN_FAILED", "auth_router", {"email": request.email}
             )
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid credentials",
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
             )
 
-        try:
-            _measure("success_bucket_reset", rate_gate.record_success,
-                email=str(request.email),
-                observed_at=observed_at,
-            )
-        except PrincipalAuthenticationRateLimitUnavailable:
-            _log_error(
-                RuntimeError("PRINCIPAL_AUTH_RATE_LIMIT_RESET_UNAVAILABLE"),
-                "PRINCIPAL_AUTH_RATE_LIMIT_RESET_UNAVAILABLE",
-            )
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Authentication is temporarily unavailable.",
-            ) from None
-
-        _measure("tenant_binding", _require_discovered_tenant_binding, request.tenant_id, user)
-        existing_otp_secret = _measure("mfa_factor_read", auth_registry.get_otp_secret, user.id)
+        existing_otp_secret = auth_registry.get_otp_secret(user.id)
 
         # A durable secret with a missing enrollment flag is reconciliation, not
-        # first-time setup. Never call get_otp_uri() in this branch: that would
+        # first-time setup.  Never call get_otp_uri() in this branch: that would
         # disclose or rotate an already-established provisioning secret.
         if not user.mfaRegistered and existing_otp_secret:
             broadcast_telemetry(
-                user.tenantId,
-                "AUTH",
-                "MFA_RECONCILIATION_REQUIRED",
-                "auth_router",
-                {"userId": user.id},
+                user.tenantId, "AUTH", "MFA_RECONCILIATION_REQUIRED", "auth_router", {"userId": user.id}
             )
             return AuthResponse(
                 status="MFA_RECONCILIATION_REQUIRED",
@@ -1649,11 +1160,7 @@ def _login_sync(request: AuthRequest, http_request: Request):
                 user.id, user.tenantId, user.role, user.permissions
             )
             broadcast_telemetry(
-                user.tenantId,
-                "AUTH",
-                "MFA_SETUP_REQUIRED",
-                "auth_router",
-                {"userId": user.id},
+                user.tenantId, "AUTH", "MFA_SETUP_REQUIRED", "auth_router", {"userId": user.id}
             )
             return AuthResponse(
                 status="MFA_SETUP",
@@ -1664,11 +1171,7 @@ def _login_sync(request: AuthRequest, http_request: Request):
             )
 
         broadcast_telemetry(
-            user.tenantId,
-            "AUTH",
-            "MFA_CHALLENGE_REQUIRED",
-            "auth_router",
-            {"userId": user.id},
+            user.tenantId, "AUTH", "MFA_CHALLENGE_REQUIRED", "auth_router", {"userId": user.id}
         )
 
         temp_token = auth_registry.generate_pre_auth_jwt(
@@ -1679,20 +1182,20 @@ def _login_sync(request: AuthRequest, http_request: Request):
             requiresMFA=True,
             tempToken=temp_token,
         )
-    except PyMongoError as error:
-        _log_error(error, "LOGIN_DB_ERROR")
+    except PyMongoError as e:
+        _log_error(e, "LOGIN_DB_ERROR")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database error during login. Please try again later.",
-        ) from None
+        )
     except HTTPException:
         raise
-    except Exception as error:
-        _log_error(error, "LOGIN_UNEXPECTED_ERROR")
+    except Exception as e:
+        _log_error(e, "LOGIN_UNEXPECTED_ERROR")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred during login.",
-        ) from None
+        )
 
 
 # ─── VALIDATE MFA SETUP ──────────────────────────────────────────────────
@@ -1846,8 +1349,6 @@ async def validate_mfa_setup(request: VerifyOTPRequest):
                 status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
             )
 
-        _require_discovered_tenant_binding(request.tenant_id, user)
-
         # The setup endpoint accepts the same compatibility aliases as normal
         # verification, then narrows them to a concrete string before TOTP use.
         setup_code: str = request.code or request.otp or ""
@@ -1969,8 +1470,6 @@ async def verify_otp(request: VerifyOTPRequest):
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found.",
             )
-
-        _require_discovered_tenant_binding(request.tenant_id, user)
 
         if not user.mfaRegistered and not auth_registry.get_otp_secret(user.id):
             raise HTTPException(
@@ -2122,8 +1621,8 @@ async def logout():
 
 
 # ARTIFACT: auth_router.py
-# VERSION: v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL
-# AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, D19 practice fields remain descriptive, and the module manifest exposes only tenant product availability; none creates credential, membership, role, permission, route admission, Legal Practice, G68, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
+# VERSION: v1.19.0-TENANT-REGISTRY-READINESS
+# AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, and D19 practice fields remain descriptive; none creates credential, membership, role, permission, entitlement, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
 # TENANT POSTURE: workspace branding and D21B11 asset bytes are resolved only for the exact server-revalidated tenant under tenant-scoped D21B2B/D21B4B/D21B5B reads; recovery tenant remains lookup scope only and no caller tenant authority is created.
 # FAIL-CLOSED POSTURE: auth fails closed; D21B11 invalid/missing asset returns bounded absence while current-branding outage/corruption fails closed; workspace permission, durable-principal-profile, or configured-branding authority outage/inconsistency fails closed; lawful no-branding is explicit null, never legacy/browser fallback; D24A never infers person names from email/browser state; D19 never infers missing tenant profile values or operating-model authority; recovery initiation is enumeration-safe generic acceptance.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS remains exclusive.

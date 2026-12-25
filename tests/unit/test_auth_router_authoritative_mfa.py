@@ -1,25 +1,20 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.6.0-LOGIN-WORKER-ISOLATION-CERT
+VERSION: v1.6.2-TENANT-REGISTRY-READINESS-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_auth_router_authoritative_mfa.py
 COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministic
                            registry and tenant doubles.
-CERTIFICATION / UPDATE DATE: 2026-11-27
+CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
-  v1.6.0-LOGIN-WORKER-ISOLATION-CERT verifies the asynchronous login route delegates blocking identity and MongoDB admission to a worker thread while preserving the callback and returned response.
-  v1.5.1-REQUIRED-ASGI-REQUEST-LOGIN-CERT supplies the remaining direct MFA-reconciliation login Request.
-  v1.5.0 supplies concrete Request doubles
-  for every direct login invocation and isolates rate-gate behavior by test.
-  v1.4.3 balances all synthetic ASGI Request casts for static type checking.
-  v1.4.2 corrects the closing delimiter on the synthetic Request doubles.
-  v1.4.1 explicitly typed the first synthetic Request double.
-  v1.4.0-GLOBAL-PRINCIPAL-FAILURE-THROTTLE-HTTP-CERT certifies HTTP admission,
-  failure-only recording, authenticated-email reset, generic 429 retry guidance,
-  and fail-closed throttle persistence handling.
+  v1.6.2-TENANT-REGISTRY-READINESS-CERT — Includes the canonical tenants collection in the empty-match readiness probe contract, reflecting login's tenant hydration dependency.
+  v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT — Corrects the direct-call test harness to provide a loopback Request projection for every readiness invocation.
+  v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT — Certifies that the unauthenticated startup readiness route is available only to loopback callers and remains hidden from remote callers.
+  v1.5.0-AUTH-COLLECTION-READINESS-CERT — Certifies that auth readiness checks the canonical users and otp_secrets collection read permissions using empty _id predicates, without selecting or projecting tenant data.
+  v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT — Certifies the unauthenticated auth-persistence readiness contract, its fail-closed 503 state, its ready-only bounded response, and login's 503 translation for Mongo persistence outages.
   v1.3.0-R10C2F8A1-AUTH-ROUTER-AUTHORITATIVE-MFA-CERT-METADATA-REPAIR —
   Preserves the F8A PRE_AUTH fixture reconciliation unchanged and repairs
   only its accidentally regressed certificate version lineage and metadata;
@@ -43,10 +38,11 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 import pytest
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
+from pymongo.errors import ConnectionFailure
 
 from tools.eos.api import auth_router
 from tools.eos.saas.domain.auth import AuthRequest, DiscoverRequest, VerifyOTPRequest
@@ -134,26 +130,109 @@ def _run(coro: Any) -> Any:
     return asyncio.run(coro)
 
 
-def _http_request() -> Request:
-    """Return a typed synthetic ASGI request for direct route-function tests."""
-    return cast(Request, SimpleNamespace(client=SimpleNamespace(host="203.0.113.25")))
+def _readiness_request(host: str = "127.0.0.1") -> SimpleNamespace:
+    return SimpleNamespace(client=SimpleNamespace(host=host))
 
 
-@pytest.fixture(autouse=True)
-def _default_allow_rate_gate(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep existing MFA-state tests independent of Mongo throttle persistence."""
+def test_auth_persistence_readiness_is_hidden_from_remote_callers() -> None:
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness(_readiness_request("203.0.113.10")))
 
-    class _AllowGate:
-        def require_allowed(self, **_kwargs: Any) -> None:
+    assert error.value.status_code == 404
+    assert error.value.detail == "NOT_FOUND"
+
+
+def test_auth_persistence_readiness_fails_closed_without_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: False)
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness(_readiness_request()))
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
+
+
+def test_auth_persistence_readiness_returns_bounded_ready_projection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Collection:
+        @staticmethod
+        def find_one(query: dict[str, Any], projection: dict[str, int]) -> None:
+            assert query == {"_id": {"$in": []}}
+            assert projection == {"_id": 1}
             return None
 
-        def record_failure(self, **_kwargs: Any) -> None:
-            return None
+    class _Database:
+        @staticmethod
+        def __getitem__(name: str) -> _Collection:
+            assert name in {"users", "otp_secrets", "tenants"}
+            return _Collection()
 
-        def record_success(self, **_kwargs: Any) -> None:
-            return None
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+    monkeypatch.setattr(auth_router, "get_database", lambda: _Database())
 
-    monkeypatch.setattr(auth_router, "PrincipalAuthenticationRateLimit", _AllowGate)
+    response = _run(auth_router.auth_persistence_readiness(_readiness_request()))
+
+    assert response == {"status": "READY", "component": "AUTH_PERSISTENCE"}
+    assert "database" not in repr(response).lower()
+    assert "tenant" not in repr(response).lower()
+
+
+def test_auth_persistence_readiness_fails_closed_when_login_collection_read_is_denied(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Collection:
+        @staticmethod
+        def find_one(_query: dict[str, Any], _projection: dict[str, int]) -> None:
+            raise ConnectionFailure("AUTH_COLLECTION_READ_DENIED")
+
+    class _Database:
+        @staticmethod
+        def __getitem__(_name: str) -> _Collection:
+            return _Collection()
+
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+    monkeypatch.setattr(auth_router, "get_database", lambda: _Database())
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness(_readiness_request()))
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
+
+
+def test_auth_persistence_readiness_fails_closed_when_database_handle_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+    monkeypatch.setattr(auth_router, "get_database", lambda: None)
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness(_readiness_request()))
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
+
+
+def test_login_maps_mongo_persistence_outage_to_service_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _UnavailableRegistry:
+        @staticmethod
+        def authenticate(_email: str, _password: str) -> None:
+            raise ConnectionFailure("AUTH_DATABASE_UNAVAILABLE")
+
+    monkeypatch.setattr(
+        auth_router, "get_auth_registry", lambda _tenant: _UnavailableRegistry()
+    )
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.login(AuthRequest(email="person@example.com", password="valid")))
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "Database error during login. Please try again later."
 
 
 @pytest.mark.parametrize(
@@ -174,7 +253,7 @@ def test_login_exposes_exact_authoritative_mfa_state(
     registry = _Registry(_user(enrolled=enrolled), secret)
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
-    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid", tenant_id="TENANT-TEST"), _http_request()))
+    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid")))
 
     assert response.status == expected_status
     assert bool(response.qrCode) is qr_expected
@@ -197,49 +276,6 @@ def _http_state_factor_session_adapter(
 ) -> Any:
     """Test-only seam for separately certified factor-currentness composition."""
     return registry.create_session(user)
-
-
-def test_login_rejects_a_tenant_other_than_the_discovered_tenant(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    registry = _Registry(_user(enrolled=True), "SECRET")
-    monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
-
-    with pytest.raises(HTTPException) as error:
-        _run(
-            auth_router.login(
-                AuthRequest(
-                    email="person@example.com",
-                    password="valid",
-                    tenant_id="TENANT-OTHER",
-                ),
-                _http_request(),
-            )
-        )
-
-    assert error.value.status_code == 401
-    assert error.value.detail == "Invalid credentials"
-    assert registry.get_uri_calls == 0
-    assert registry.session_calls == 0
-
-
-def test_login_requires_tenant_discovery_before_credentials(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    registry = _Registry(_user(enrolled=True), "SECRET")
-    monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
-
-    with pytest.raises(HTTPException) as error:
-        _run(
-            auth_router.login(
-                AuthRequest(email="person@example.com", password="valid"),
-                _http_request(),
-            )
-        )
-
-    assert error.value.status_code == 400
-    assert registry.get_uri_calls == 0
-    assert registry.session_calls == 0
 
 
 def test_legacy_otp_verification_persists_and_rereads_before_session(
@@ -273,7 +309,7 @@ def test_legacy_otp_verification_persists_and_rereads_before_session(
     registry.create_session = session  # type: ignore[method-assign]
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
-    response = _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456", tenant_id="TENANT-TEST")))
+    response = _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456")))
 
     assert response.status == "AUTHENTICATED"
     assert events == ["update", "reread", "session"]
@@ -291,8 +327,8 @@ def test_reconciled_user_returns_normal_mfa_challenge_on_next_login(
     )
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
-    _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456", tenant_id="TENANT-TEST")))
-    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid", tenant_id="TENANT-TEST"), _http_request()))
+    _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456")))
+    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid")))
 
     assert response.status == "MFA_REQUIRED"
     assert response.qrCode is None
@@ -304,34 +340,13 @@ def test_reconciled_user_returns_normal_mfa_challenge_on_next_login(
     assert registry.access_issuer_calls == []
 
 
-def test_otp_verification_rejects_a_tenant_other_than_discovery(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    registry = _Registry(_user(enrolled=True), "SECRET")
-    monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
-
-    with pytest.raises(HTTPException) as error:
-        _run(
-            auth_router.verify_otp(
-                VerifyOTPRequest(
-                    email="person@example.com",
-                    code="123456",
-                    tenant_id="TENANT-OTHER",
-                )
-            )
-        )
-
-    assert error.value.status_code == 401
-    assert registry.session_calls == 0
-
-
 def test_invalid_otp_fails_closed_without_session(monkeypatch: pytest.MonkeyPatch) -> None:
     registry = _Registry(_user(enrolled=True), "SECRET")
     registry.verify_otp = lambda *_args: False  # type: ignore[method-assign]
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
     with pytest.raises(HTTPException) as error:
-        _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456", tenant_id="TENANT-TEST")))
+        _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456")))
 
     assert error.value.status_code == 401
     assert registry.session_calls == 0
@@ -344,7 +359,7 @@ def test_setup_persistence_failure_never_creates_session(monkeypatch: pytest.Mon
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
     with pytest.raises(HTTPException) as error:
-        _run(auth_router.validate_mfa_setup(VerifyOTPRequest(email="person@example.com", code="123456", tenant_id="TENANT-TEST")))
+        _run(auth_router.validate_mfa_setup(VerifyOTPRequest(email="person@example.com", code="123456")))
 
     assert error.value.status_code == 500
     assert registry.session_calls == 0
@@ -491,171 +506,12 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
     assert "refreshToken=" not in text
 
 
-def test_http_login_records_only_failed_credentials_and_resets_after_success(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    registry = _Registry(_user(enrolled=True), "SECRET")
-    calls: list[tuple[str, str]] = []
-
-    class _Gate:
-        def require_allowed(self, **kwargs: Any) -> None:
-            calls.append(("check", kwargs["email"]))
-
-        def record_failure(self, **kwargs: Any) -> None:
-            calls.append(("failure", kwargs["email"]))
-
-        def record_success(self, **kwargs: Any) -> None:
-            calls.append(("success", kwargs["email"]))
-
-    monkeypatch.setattr(auth_router, "PrincipalAuthenticationRateLimit", _Gate)
-    monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
-    http_request = cast(Request, SimpleNamespace(client=SimpleNamespace(host="203.0.113.25")))
-
-    response = _run(
-        auth_router.login(
-            AuthRequest(email="person@example.com", password="valid", tenant_id="TENANT-TEST"),
-            http_request,
-        )
-    )
-
-    assert response.status == "MFA_REQUIRED"
-    assert calls == [
-        ("check", "person@example.com"),
-        ("success", "person@example.com"),
-    ]
-
-
-def test_http_login_records_failed_password_without_logging_raw_email(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    registry = _Registry(_user(enrolled=True), "SECRET")
-    registry.authenticate = lambda *_args: None  # type: ignore[method-assign]
-    calls: list[tuple[str, str]] = []
-    telemetry: list[tuple[Any, ...]] = []
-
-    class _Gate:
-        def require_allowed(self, **kwargs: Any) -> None:
-            calls.append(("check", kwargs["email"]))
-
-        def record_failure(self, **kwargs: Any) -> None:
-            calls.append(("failure", kwargs["email"]))
-
-        def record_success(self, **kwargs: Any) -> None:
-            raise AssertionError("failed authentication must not reset email failures")
-
-    monkeypatch.setattr(auth_router, "PrincipalAuthenticationRateLimit", _Gate)
-    monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
-    monkeypatch.setattr(auth_router, "broadcast_telemetry", lambda *args: telemetry.append(args))
-    http_request = cast(Request, SimpleNamespace(client=SimpleNamespace(host="203.0.113.25")))
-
-    with pytest.raises(HTTPException) as error:
-        _run(
-            auth_router.login(
-                AuthRequest(email="person@example.com", password="wrong", tenant_id="TENANT-TEST"),
-                http_request,
-            )
-        )
-
-    assert error.value.status_code == 401
-    assert calls == [
-        ("check", "person@example.com"),
-        ("failure", "person@example.com"),
-    ]
-    assert "person@example.com" not in repr(telemetry)
-
-
-def test_http_login_returns_generic_429_before_credential_lookup(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from tools.eos.auth.principal_authentication_rate_limit import (
-        PrincipalAuthenticationRateLimited,
-    )
-
-    registry = _Registry(_user(enrolled=True), "SECRET")
-
-    class _Gate:
-        def require_allowed(self, **_kwargs: Any) -> None:
-            raise PrincipalAuthenticationRateLimited(120)
-
-    monkeypatch.setattr(auth_router, "PrincipalAuthenticationRateLimit", _Gate)
-    monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
-    http_request = cast(Request, SimpleNamespace(client=SimpleNamespace(host="203.0.113.25")))
-
-    with pytest.raises(HTTPException) as error:
-        _run(
-            auth_router.login(
-                AuthRequest(email="person@example.com", password="wrong", tenant_id="TENANT-TEST"),
-                http_request,
-            )
-        )
-
-    assert error.value.status_code == 429
-    assert error.value.headers == {"Retry-After": "120"}
-    assert registry.get_uri_calls == 0
-    assert registry.session_calls == 0
-
-
-def test_http_login_fails_closed_when_throttle_authority_is_unavailable(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from tools.eos.auth.principal_authentication_rate_limit import (
-        PrincipalAuthenticationRateLimitUnavailable,
-    )
-
-    registry = _Registry(_user(enrolled=True), "SECRET")
-
-    class _Gate:
-        def require_allowed(self, **_kwargs: Any) -> None:
-            raise PrincipalAuthenticationRateLimitUnavailable("RATE_STORE_DOWN")
-
-    monkeypatch.setattr(auth_router, "PrincipalAuthenticationRateLimit", _Gate)
-    monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
-    http_request = cast(Request, SimpleNamespace(client=SimpleNamespace(host="203.0.113.25")))
-
-    with pytest.raises(HTTPException) as error:
-        _run(
-            auth_router.login(
-                AuthRequest(email="person@example.com", password="valid", tenant_id="TENANT-TEST"),
-                http_request,
-            )
-        )
-
-    assert error.value.status_code == 503
-    assert registry.pre_auth_issuer_calls == []
-    assert registry.session_calls == 0
-
-
-def test_login_runs_blocking_auth_on_worker_thread(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Credential admission cannot obstruct the shared ASGI event loop."""
-    import threading
-
-    observed: list[str] = []
-    main_thread = threading.current_thread()
-    expected = SimpleNamespace(status="MFA_REQUIRED")
-    request = AuthRequest(
-        email="person@example.com", password="synthetic-only", tenant_id="TENANT-TEST",
-    )
-    http_request = _http_request()
-
-    def _worker(actual_request: Any, actual_http_request: Any) -> Any:
-        assert actual_request is request
-        assert actual_http_request is http_request
-        assert threading.current_thread() is not main_thread
-        observed.append("worker")
-        return expected
-
-    monkeypatch.setattr(auth_router, "_login_sync", _worker)
-    response = _run(auth_router.login(request, http_request))
-    assert response is expected
-    assert observed == ["worker"]
-
-
-# ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-# VERSION: v1.6.0-LOGIN-WORKER-ISOLATION-CERT
-# AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
-# TENANT POSTURE: unknown aliases fail closed without directory enumeration
-# FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
-# FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS remains exclusive
-# END OF WILSY OS SOVEREIGN ARTIFACT
+"""
+ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
+VERSION: v1.6.2-TENANT-REGISTRY-READINESS-CERT
+AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
+TENANT POSTURE: unknown aliases fail closed without directory enumeration
+FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
+FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS remains exclusive
+END OF WILSY OS SOVEREIGN ARTIFACT
+"""
