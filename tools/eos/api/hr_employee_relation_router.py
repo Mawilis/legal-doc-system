@@ -43,9 +43,10 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 import re
-from typing import Any, Final
+from typing import Any, Final, NoReturn
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+from starlette.requests import Request
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import PyMongoError
 
@@ -226,7 +227,7 @@ def _authorized_actor(
     return identity.identity_id
 
 
-def _raise_service_http(error: BaseException) -> None:
+def _raise_service_http(error: BaseException) -> NoReturn:
     if isinstance(error, EmployeeRelationServiceConflictError):
         raise HTTPException(status_code=409, detail="Employee-relations revision conflict.") from error
     if isinstance(error, (EmployeeRelationServiceEmployeeNotFoundError, EmployeeRelationServiceEmployeeBindingError)):
