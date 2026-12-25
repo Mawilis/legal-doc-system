@@ -23,7 +23,8 @@
     "test:pipeline": "node scripts/testOnboardingPipeline.js",
     "onboard": "node scripts/onboardTenant.js",
     "predev": "lsof -ti:4000 | xargs kill -9 2>/dev/null || true",
-    "migrate:bullmq-repeatables:v6": "node scripts/migrateBullmqRepeatablesV6.mjs"
+    "migrate:bullmq-repeatables:v6": "node scripts/migrateBullmqRepeatablesV6.mjs",
+    "geoip:update": "node ./node_modules/geoip-lite/scripts/updatedb.js"
   },
   "dependencies": {
     "@babel/core": "7.29.7",
