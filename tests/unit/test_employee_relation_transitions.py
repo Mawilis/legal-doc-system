@@ -1,4 +1,22 @@
-"""Unit certificate for the immutable employee-relation transition domain."""
+"""WILSY OS employee-relation transition unit certification.
+
+TITLE: Employee Relation Transition Unit Certificate
+VERSION: v1.0.0-P0-HR-RELATION-TRANSITION-UNIT-CERT
+AUTHORITY: Wilsy OS EOS unit-test authority; no runtime permissions granted.
+EPITOME: Certify pure employee-relations transition graph, revision guards,
+         required evidence and deterministic hash-linked event proposals.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_employee_relation_transitions.py
+COLLABORATION / OWNERSHIP: Python EOS HR domain certification.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.0.0-P0-HR-RELATION-TRANSITION-UNIT-CERT verifies legal transition
+           paths, terminal-state rejection, stale revision rejection, required
+           hearing/closure evidence, timezone and reason validation.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic identities and records only.
+TENANT BOUNDARY: Synthetic tenant-acme fixtures; no customer data.
+AUTHORITY BOUNDARY: Tests validate domain rules only; no IAM or HTTP grants.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
+"""
 
 from __future__ import annotations
 
@@ -179,3 +197,11 @@ def test_transition_requires_timezone_aware_time_and_material_reason() -> None:
             reason="No",
         )
     assert reason_error.value.code == "P0_HR_RELATION_TRANSITION_REASON_INVALID"
+
+# ARTIFACT: WILSY OS EMPLOYEE RELATION TRANSITION UNIT CERTIFICATE
+# VERSION: v1.0.0-P0-HR-RELATION-TRANSITION-UNIT-CERT
+# AUTHORITY BOUNDARY: Test evidence only; no production authority.
+# TENANT POSTURE: Synthetic tenant fixtures only.
+# FAIL-CLOSED POSTURE: Invalid transitions and evidence are rejected.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT
