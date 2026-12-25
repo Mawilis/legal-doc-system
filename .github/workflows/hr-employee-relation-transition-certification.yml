@@ -176,4 +176,10 @@ jobs:
       - name: Verify patch whitespace
         run: git diff --check origin/${{ github.base_ref }}...HEAD
 
+# ARTIFACT: .github/workflows/hr-employee-relation-transition-certification.yml
+# VERSION: v1.0.1-HR-RELATION-TRANSITION-CI
+# AUTHORITY BOUNDARY: CI verification only; no runtime or HR authority.
+# TENANT POSTURE: Synthetic tenant fixtures and disposable MongoDB only.
+# FAIL-CLOSED POSTURE: Compilation, typing, IAM, HTTP and persistence failures block certification.
+# FINANCIAL EXECUTION AUTHORITY: None; payroll and payment remain separate source-owned domains.
 # END OF WILSY OS SOVEREIGN ARTIFACT
