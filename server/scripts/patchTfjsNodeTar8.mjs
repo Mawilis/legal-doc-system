@@ -88,7 +88,7 @@ const oldDownload = [
   "          reject(e);",
   "        });",
   "      });",
-].join('\\n');
+].join('\n');
 const newDownload = [
   "      let extractions = 0;",
   "      const countExtractions = (entry) => {",
@@ -98,7 +98,7 @@ const newDownload = [
   "",
   "      return extract(dataStream, targetDir, countExtractions)",
   "        .then(() => `extracted file count: ${extractions}`);",
-].join('\\n');
+].join('\n');
 install = replaceRequired(
   install,
   oldDownload,
