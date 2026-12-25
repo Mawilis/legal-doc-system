@@ -1,3 +1,19 @@
+/**
+ * TITLE: BullMQ v5-to-v6 Repeatable Job Migration
+ * VERSION: v1.0.0-BULLMQ5-TO6-SCHEDULER-MIGRATION
+ * AUTHORITY: WILSY OS operational migration utility; explicit operator apply flag required.
+ * EPITOME: Preflights legacy repeatable jobs and migrates them to durable Job Schedulers.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/scripts/migrateBullmqRepeatablesV6.mjs
+ * COLLABORATION / OWNERSHIP: WILSY OS queue operations; Redis remains the queue data authority.
+ * CERTIFICATION / UPDATE DATE: 2026-12-25
+ * CHANGELOG: v1.0.0-BULLMQ5-TO6-SCHEDULER-MIGRATION adds read-only default,
+ * full preflight, idempotent scheduler IDs, readback verification and legacy-key removal.
+ * COMPLIANCE ALIGNMENT: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Redis connection supplied by operator; output omits job payload values.
+ * TENANT BOUNDARY: Queue and scheduler identities are preserved; tenant identifiers are not logged.
+ * AUTHORITY BOUNDARY: Queue metadata migration only; no job execution or business-state mutation.
+ * FINANCIAL AUTHORITY BOUNDARY: No payment, release, execution, or settlement authority.
+ */
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { Queue as LegacyQueue } from 'bullmq-v5';
@@ -160,6 +176,11 @@ export async function migrateBullmqRepeatables({
     plans.push(...await buildQueuePlan(queueName, connection));
   }
 
+  const schedulerIds = plans.map((entry) => entry.schedulerId);
+  if (new Set(schedulerIds).size !== schedulerIds.length) {
+    throw new Error('BULLMQ_MIGRATION_SCHEDULER_ID_COLLISION');
+  }
+
   if (!apply) {
     return { applied: false, count: plans.length, plan: plans.map(sanitizedPlanEntry) };
   }
@@ -230,3 +251,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   });
 }
+
+/*
+ * ARTIFACT VERSION: v1.0.0-BULLMQ5-TO6-SCHEDULER-MIGRATION
+ * AUTHORITY BOUNDARY: Explicitly authorized queue metadata migration only.
+ * TENANT POSTURE: Preserves tenant scheduler identities; never emits payload values.
+ * FAIL-CLOSED POSTURE: Preflight and scheduler readback must pass before legacy metadata is removed.
+ * FINANCIAL EXECUTION AUTHORITY: None.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
