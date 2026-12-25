@@ -1,11 +1,11 @@
 /**
  * TITLE: Agenda 6 Mongo Backend Certification
- * VERSION: v1.0.1-AGENDA6-PLACEHOLDER-RETIREMENT-CERT
+ * VERSION: v1.0.2-AGENDA6-TENANT-RETENTION-CERT
  * AUTHORITY: Synthetic MongoDB certification only; no customer records or retention deletion.
  * EPITOME: Proves the Agenda 6 backend, cleanup schedule persistence and Mongo readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/tests/unit/agenda6MongoBackend.test.mjs
  * CERTIFICATION / UPDATE DATE: 2026-12-25
- * CHANGELOG: v1.0.1-AGENDA6-PLACEHOLDER-RETIREMENT-CERT verifies Agenda 6 removes
+ * CHANGELOG: v1.0.2-AGENDA6-TENANT-RETENTION-CERT verifies tenant-scoped immutable retention evidence and fail-closed policy defaults.\n * CHANGELOG: v1.0.1-AGENDA6-PLACEHOLDER-RETIREMENT-CERT verifies Agenda 6 removes
  * unimplemented persisted schedules, records the audit receipt, and persists cleanup.
  * TENANT BOUNDARY: Synthetic database only.
  * FINANCIAL AUTHORITY BOUNDARY: None.
@@ -27,8 +27,26 @@ globalThis.setInterval = (...args) => {
 const { default: AuditLogger } = await import('../../utils/auditLogger.js');
 const { RetentionAgenda } = await import('../../workers/retentionAgenda.js');
 const RetentionExecutionLog = (await import('../../models/RetentionExecutionLog.js')).default;
+const RetentionPolicy = (await import('../../models/RetentionPolicy.js')).default;
 after(() => {
   globalThis.setInterval = originalSetInterval;
+});
+
+test('retention policy defaults remain fail-closed and match worker fields', () => {
+  const policy = new RetentionPolicy({
+    tenantId: 'SYNTHETIC-TENANT',
+    policyName: 'Synthetic retention policy',
+    matterType: 'general',
+    retentionYears: 7,
+    legalBasis: 'COMPANIES_ACT_24',
+    createdBy: 'SYNTHETIC-CERT',
+  });
+
+  assert.equal(policy.status, 'active');
+  assert.equal(policy.autoDelete, false);
+  assert.equal(policy.notificationDays, 30);
+  assert.equal(policy.dataResidency, 'ZA');
+  assert.equal(RetentionPolicy.schema.path('autoDelete').options.default, false);
 });
 
 test('retention execution evidence is immutable and notification readback is tenant-scoped', async () => {
@@ -127,7 +145,7 @@ test('Agenda 6 MongoBackend persists and reads the sole implemented retention sc
 });
 
 /*
- * ARTIFACT VERSION: v1.0.1-AGENDA6-PLACEHOLDER-RETIREMENT-CERT
+ * ARTIFACT VERSION: v1.0.2-AGENDA6-TENANT-RETENTION-CERT
  * AUTHORITY BOUNDARY: Synthetic scheduler persistence/readback evidence only.
  * FAIL-CLOSED POSTURE: Initialization, persistence, statistics and shutdown must all succeed.
  * FINANCIAL EXECUTION AUTHORITY: None.
