@@ -1,5 +1,5 @@
 """TITLE: WILSY POS Engineering Workbench Source Contract.
-VERSION: v1.0.0-RETAIL-OPERATIONS-PRACTICE-CONTRACT
+VERSION: v1.1.0-HQ-POS-OPERATIONS-WORKBENCH
 AUTHORITY: Static source contract for local Engineering practice wiring.
 EPITOME: Certifies isolated retail operations practice company lifecycle and fixed source-verification surface.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_pos_workbench_contract.py
@@ -15,10 +15,9 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution or settlement; Kennel EOS e
 """
 WILSY Headquarters POS Engineering workbench source contract.
 
-The POS daily operations view remains separate from a disposable practice company.
-The practice-company lifecycle is mounted only in local development and opens
-the existing POS workspace under an isolated synthetic tenant. Source tests
-remain a separate, fixed allowlisted verification panel.
+The authenticated POS operations view is restored as its own Engineering area.
+Synthetic testing remains in the separate disposable practice company. Source
+verification is a fixed allowlisted suite and does not mutate business records.
 """
 from pathlib import Path
 
@@ -35,9 +34,12 @@ SERVER = (ROOT / "tools/eos/api/server.py").read_text()
 
 def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_verification():
     assert "FounderPOSEngineeringVerification" in POS_PRACTICE_UI
-    assert "import POSWorkspace from" not in HQ
-    assert "<POSWorkspace" not in HQ
-    assert "current tenant scope" not in HQ
+    assert "import POSWorkspace from '../pos/POSWorkspace.jsx';" in HQ
+    assert "<POSWorkspace />" in HQ
+    assert "POS operations workbench" in HQ
+    assert "current tenant scope" in HQ
+    assert "Use only an approved non-production test location." in HQ
+    assert "POS practice company in Practice environments" in HQ
     assert "dedicated disposable POS practice-company lifecycle is not yet available" not in HQ
     practice_mount = HQ.index('id="engineering-area-local"')
     assert "FounderPOSPracticeEnvironment" in HQ
@@ -127,7 +129,7 @@ def test_pos_practice_router_is_mounted_only_in_local_development():
     assert 'in {"development", "test"}' in SERVER[guard:mount]
 
 # ARTIFACT: tests/unit/test_engineering_pos_workbench_contract.py
-# VERSION: v1.0.0-RETAIL-OPERATIONS-PRACTICE-CONTRACT
+# VERSION: v1.1.0-HQ-POS-OPERATIONS-WORKBENCH
 # AUTHORITY BOUNDARY: Source contract only; no runtime or business authority.
 # TENANT POSTURE: Synthetic practice tenant only.
 # FAIL-CLOSED POSTURE: Production and live-tenant paths remain excluded.
