@@ -31,6 +31,9 @@ from __future__ import annotations
 from typing import Any, Final, NoReturn
 
 from pymongo.errors import PyMongoError
+from pymongo.read_concern import ReadConcern
+from pymongo.read_preferences import ReadPreference
+from pymongo.write_concern import WriteConcern
 
 from tools.eos.saas.domain.hr_operations import EmployeeRelation
 from tools.eos.saas.domain.hr_employee_relation_transitions import (
@@ -328,12 +331,14 @@ def apply_employee_relation_transition(
     hearing_date: Any = None,
     outcome: str | None = None,
 ) -> tuple[EmployeeRelation, int]:
-    """Apply one authorized-by-caller transition and verify committed readback.
+    """Apply one caller-authorized CAS transition and verify committed readback.
 
-    The HTTP boundary must authorize actor + tenant + operation before calling.
-    This service revalidates employee/tenant binding, performs a CAS transition,
-    persists the revision and event in one Mongo transaction, commits, then
-    opens a fresh transaction to verify current relation and audit readback.
+    PyMongo with_transaction owns whole-transaction retries for transient
+    transaction errors and commit-result retries. The fresh read transaction
+    independently verifies the committed relation and complete event chain.
+    EmployeeRegistry does not accept a caller session, so employee binding is
+    revalidated inside the transaction but is not claimed to be atomic with
+    the separate employee source.
     """
     for name, dependency in (
         ("employee_registry", employee_registry),
@@ -353,8 +358,7 @@ def apply_employee_relation_transition(
 
     try:
         with mongo_client.start_session() as session:
-            session.start_transaction()
-            try:
+            def apply(session: Any) -> Any:
                 current, current_revision = get_current_relation(
                     tenant_id,
                     relation_id,
@@ -392,16 +396,19 @@ def apply_employee_relation_transition(
                     event_collection,
                     session=session,
                 )
-                session.commit_transaction()
-            except Exception:
-                if getattr(session, "in_transaction", False):
-                    session.abort_transaction()
-                raise
+                return proposal
 
-            # A new transaction proves committed canonical state and its event.
-            session.start_transaction()
-            try:
-                readback, readback_revision = get_current_relation(
+            proposal = session.with_transaction(
+                apply,
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+                read_preference=ReadPreference.PRIMARY,
+            )
+
+        # A fresh session proves committed canonical state and the full audit chain.
+        with mongo_client.start_session() as read_session:
+            def readback_transaction(session: Any) -> tuple[EmployeeRelation, int]:
+                return get_current_relation(
                     tenant_id,
                     relation_id,
                     relation_collection,
@@ -409,21 +416,22 @@ def apply_employee_relation_transition(
                     event_collection,
                     session=session,
                 )
-                session.commit_transaction()
-            except Exception:
-                if getattr(session, "in_transaction", False):
-                    session.abort_transaction()
-                raise
 
-            if (
-                readback_revision != expected_revision + 1
-                or readback.fingerprint != proposal.relation.fingerprint
-            ):
-                _raise(
-                    EmployeeRelationServicePersistenceError,
-                    "P0_HR_RELATION_TRANSITION_READBACK_MISMATCH",
-                )
-            return readback, readback_revision
+            readback, readback_revision = read_session.with_transaction(
+                readback_transaction,
+                read_concern=ReadConcern("majority"),
+                read_preference=ReadPreference.PRIMARY,
+            )
+
+        if (
+            readback_revision != expected_revision + 1
+            or readback.fingerprint != proposal.relation.fingerprint
+        ):
+            _raise(
+                EmployeeRelationServicePersistenceError,
+                "P0_HR_RELATION_TRANSITION_READBACK_MISMATCH",
+            )
+        return readback, readback_revision
 
     except EmployeeRelationTransitionRegistryConflictError as error:
         raise EmployeeRelationServiceConflictError(
