@@ -59,6 +59,8 @@ export function fileSystemIOHandler(location) {
         format: model.format,
         generatedBy: model.generatedBy,
         convertedBy: model.convertedBy,
+        trainingConfig: model.trainingConfig,
+        signature: model.signature,
         userDefinedMetadata: model.userDefinedMetadata,
       };
     },
@@ -79,6 +81,8 @@ export function fileSystemIOHandler(location) {
           weights: artifacts.weightSpecs || [],
         }],
       };
+      if (artifacts.trainingConfig) modelJson.trainingConfig = artifacts.trainingConfig;
+      if (artifacts.signature) modelJson.signature = artifacts.signature;
       if (artifacts.userDefinedMetadata) {
         modelJson.userDefinedMetadata = artifacts.userDefinedMetadata;
       }
