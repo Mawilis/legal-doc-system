@@ -43,6 +43,7 @@ from tools.eos.saas.hr.employee_relation_registry import (
 )
 from tools.eos.saas.hr.employee_relation_transition_registry import (
     EmployeeRelationTransitionRegistryConflictError,
+    EmployeeRelationTransitionRegistryNotFoundError,
     EmployeeRelationTransitionRegistryError,
     get_current_relation,
     persist_transition,
@@ -430,6 +431,10 @@ def apply_employee_relation_transition(
         ) from error
     except EmployeeRelationServiceError:
         raise
+    except EmployeeRelationTransitionRegistryNotFoundError as error:
+        raise EmployeeRelationServiceEmployeeNotFoundError(
+            "P0_HR_RELATION_TRANSITION_RELATION_NOT_FOUND"
+        ) from error
     except EmployeeRelationTransitionRegistryError as error:
         raise EmployeeRelationServicePersistenceError(
             "P0_HR_RELATION_TRANSITION_REGISTRY_UNAVAILABLE"
