@@ -1,7 +1,7 @@
 """WILSY OS HR Document HTTP Boundary.
 
 TITLE: HR Document HTTP Router
-VERSION: v1.2.1-P0-C12F7C-HR-DOCUMENT-EPITOME-CERT
+VERSION: v1.2.2-P0-C12F7C-HR-DOCUMENT-SOVEREIGN-SEAL-CERT
 AUTHORITY: Python EOS HTTP admission and projection only.
 EPITOME: Tenant-authorized HR document upload, list, version-history and content-read HTTP boundary.
 
@@ -30,6 +30,7 @@ ABSOLUTE CANONICAL PATH:
 
 COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR document authority.
 CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.2.2-P0-C12F7C-HR-DOCUMENT-SOVEREIGN-SEAL-CERT completes the required authority, tenant, fail-closed and financial-execution end-seal fields; HTTP authorization behavior is unchanged.
 CHANGELOG: v1.2.1-P0-C12F7C-HR-DOCUMENT-EPITOME-CERT adds the missing required artifact epitome; HTTP authorization behavior is unchanged.
 CHANGELOG: v1.2.0-P0-C12F7C-HR-DOCUMENT-REQUEST-IAM passes the current ASGI
 Request to the canonical tenant authorization dependency on upload, list,
@@ -1378,11 +1379,15 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/api/hr_document_router.py
-# VERSION: v1.2.1-P0-C12F7C-HR-DOCUMENT-EPITOME-CERT
+# VERSION: v1.2.2-P0-C12F7C-HR-DOCUMENT-SOVEREIGN-SEAL-CERT
 # ROUTES: exactly four canonical HR document operations
 # UPLOAD: bounded raw-stream ingress to one F6F worker
 # WRITE AUTHORITY: canonical class -> persisted sensitivity policy
 # READ AUTHORITY: persisted sensitivity only
 # PROVIDER COORDINATES: server/persisted metadata only
 # PROVIDER MUTATION SURFACE: write orchestration only
+# AUTHORITY BOUNDARY: Existing sensitivity-specific HR document IAM only; no new authority is granted.
+# TENANT POSTURE: Explicit tenant scope and persisted sensitivity remain mandatory.
+# FAIL-CLOSED POSTURE: Missing authority, provider evidence or content integrity fails the request.
+# FINANCIAL EXECUTION AUTHORITY: None; no payroll, payment, release or settlement.
 # END OF WILSY OS SOVEREIGN ARTIFACT
