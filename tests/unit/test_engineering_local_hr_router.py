@@ -137,7 +137,7 @@ def test_hr_practice_run_uses_exact_disposable_browser_and_source_checks(monkeyp
     try:
         api._execute(expected_id, [key for key in api._SUITES if key != "pos-operations"])
         assert api._job["status"] == "PASSED"
-        assert len(api._job["results"]) == len(api._SUITES)
+        assert len(api._job["results"]) == len([key for key in api._SUITES if key != "pos-operations"])
         assert api._job["results"][-1]["scope"] == "ISOLATED_HR_BROWSER_ROUTE_SMOKE_ONLY"
         assert sum(argv[0] == "bash" for argv, _ in calls) == 1
         assert all(
