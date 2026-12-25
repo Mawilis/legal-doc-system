@@ -115,8 +115,8 @@ test('Agenda 6 MongoBackend persists and reads the sole implemented retention sc
   await cleanupClient.close();
 
   const originalAuditLog = AuditLogger.log;
-  let auditCalls = 0;
-  AuditLogger.log = async () => { auditCalls += 1; };
+  const auditEvents = [];
+  AuditLogger.log = async (event) => { auditEvents.push(event.eventType); };
   const retention = new RetentionAgenda();
   try {
     const initialized = await retention.initialize(uri, { processEvery: '10 seconds' });
@@ -133,7 +133,10 @@ test('Agenda 6 MongoBackend persists and reads the sole implemented retention sc
       .find({ name: { $in: ['retention.notify', 'retention.archive'] } })
       .toArray();
     assert.equal(jobs.length, 0);
-    assert.equal(auditCalls, 1);
+    assert.deepEqual(auditEvents, [
+      'RETENTION_PLACEHOLDER_SCHEDULES_DISABLED',
+      'RETENTION_AGENDA_INIT',
+    ]);
   } finally {
     AuditLogger.log = originalAuditLog;
     await retention.shutdown();
