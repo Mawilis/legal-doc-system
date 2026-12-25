@@ -509,7 +509,7 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
 
 """
 ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-VERSION: v1.6.2-TENANT-REGISTRY-READINESS-CERT
+VERSION: v1.6.3-HTTP-REQUEST-READINESS-PYRIGHT-CERT
 AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
 TENANT POSTURE: unknown aliases fail closed without directory enumeration
 FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
