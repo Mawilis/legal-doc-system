@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
  * VERSION: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE
+ * CHANGELOG: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE keeps the current header and sovereign end-seal versions identical while retaining existing HR practice custody.
  * CHANGELOG: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE surfaces bounded runner failure diagnostics and disables replacement/relaunch until the existing practice state is inspected; no data reset or new company is triggered.
 CHANGELOG: v1.4.8-EXPLICIT-HIRE-TO-EXIT-JOURNEY-LABELS forces each of the nine evidence-stage labels and status lines to remain readable inside HQ theme overrides.
 CHANGELOG: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL shares one in-flight renewal across React effect replay for the same company, role and refresh generation, preventing duplicate credential rotations and out-of-order iframe tokens.
@@ -494,7 +495,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL
+ * VERSION: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Exact selected isolated company; no real business writes.
  * FAIL-CLOSED POSTURE: Missing bridge, instance, origin or authority denies handoff.
