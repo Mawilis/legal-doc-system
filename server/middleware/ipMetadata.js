@@ -1,13 +1,13 @@
 /**
  * TITLE: Request IP Metadata and Privacy-Safe Geolocation Enrichment
- * VERSION: v1.1.0-NODE24-GEOIP-LITE2
+ * VERSION: v1.2.0-NODE24-TRUSTED-CLIENT-IP
  * AUTHORITY: Request metadata enrichment only; this middleware does not authorize access.
  * EPITOME: Normalizes client IP context, classifies non-public ranges and adds GeoIP metadata.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/middleware/ipMetadata.js
  * CERTIFICATION / UPDATE DATE: 2026-12-25
- * CHANGELOG: v1.1.0-NODE24-GEOIP-LITE2 migrates the middleware to native ESM,
- * uses geoip-lite 2.x, removes the hard-coded fallback hash salt and classifies
- * private, loopback, link-local, carrier-grade NAT and IPv6 local ranges.
+ * CHANGELOG: v1.2.0-NODE24-TRUSTED-CLIENT-IP uses Express's trusted req.ip
+ * instead of trusting a raw X-Forwarded-For header, migrates to native ESM,
+ * removes the static hash salt and classifies non-public IPv4/IPv6 ranges.
  * SECURITY / PRIVACY POSTURE: HMAC-SHA256 requires IP_HASH_SALT; no static fallback secret.
  * TENANT BOUNDARY: Request enrichment only; no tenant or employee records are read.
  * AUTHORITY BOUNDARY: No access decision or policy override is made here.
@@ -62,10 +62,9 @@ export const isPrivateIp = (ip) => {
 
 export const ipMetadata = (req, res, next) => {
   try {
-    const forwardedFor = req.headers?.['x-forwarded-for'];
-    const clientIp = forwardedFor
-      ? forwardedFor.split(',')[0].trim()
-      : req.socket?.remoteAddress || 'unknown';
+    // Express resolves req.ip according to the configured trusted-proxy chain.
+    // Never trust a caller-supplied X-Forwarded-For header directly.
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
 
     req.security = req.security || {};
 
@@ -105,7 +104,7 @@ export const ipMetadata = (req, res, next) => {
 export default { ipMetadata, hashIp, isPrivateIp };
 
 /*
- * ARTIFACT VERSION: v1.1.0-NODE24-GEOIP-LITE2
+ * ARTIFACT VERSION: v1.2.0-NODE24-TRUSTED-CLIENT-IP
  * AUTHORITY BOUNDARY: IP metadata enrichment only; never an authorization decision.
  * FAIL-CLOSED POSTURE: Invalid or non-public IPs are never sent to external geolocation lookup.
  * PRIVACY POSTURE: HMAC requires a configured secret; no static salt fallback exists.
