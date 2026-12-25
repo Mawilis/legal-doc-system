@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.8-EXPLICIT-HIRE-TO-EXIT-JOURNEY-LABELS
- * CHANGELOG: v1.4.8-EXPLICIT-HIRE-TO-EXIT-JOURNEY-LABELS forces each of the nine evidence-stage labels and status lines to remain readable inside HQ theme overrides.
+ * VERSION: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE
+ * CHANGELOG: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE surfaces bounded runner failure diagnostics and disables replacement/relaunch until the existing practice state is inspected; no data reset or new company is triggered.
+CHANGELOG: v1.4.8-EXPLICIT-HIRE-TO-EXIT-JOURNEY-LABELS forces each of the nine evidence-stage labels and status lines to remain readable inside HQ theme overrides.
 CHANGELOG: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL shares one in-flight renewal across React effect replay for the same company, role and refresh generation, preventing duplicate credential rotations and out-of-order iframe tokens.
  * CHANGELOG: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL sends durable-company session refresh through the explicit POST renewal command after Founder refresh; legacy session reads remain read-only.
  * CHANGELOG: v1.4.5-PRACTICE-SESSION-REFRESH re-requests the exact selected HR actor session after every successful company status refresh, including explicit Founder refresh, without starting or stopping the company.
@@ -194,8 +195,13 @@ export default function FounderHrEngineeringTests() {
       if (data.status === 'READY') setPracticeSessionGeneration(generation => generation + 1);
       setPracticeChecked(true);setPracticeRetry(false);
       if (data.status !== 'READY') setPracticeSession(null);
-      if (data.status === 'FAILED') setPracticeError('The isolated HR company runner exited or its session descriptor failed verification. Inspect local EOS logs; no test business is admitted.');
-      else setPracticeError('');
+      if (data.status === 'FAILED') {
+        const failureCode = /^[A-Z][A-Z0-9_]{1,63}$/.test(data.failure_code || '')
+          ? data.failure_code : 'HR_PRACTICE_RUNNER_FAILED';
+        const exitCode = Number.isInteger(data.exit_code) ? ` (exit ${data.exit_code})` : '';
+        const logHint = data.log_available === true ? ' A local runner log is available.' : ' No local runner log is attached.';
+        setPracticeError(`HR practice verification failed: ${failureCode}${exitCode}.${logHint} Existing practice state is not reset or replaced. Inspect local EOS logs before retrying.`);
+      } else setPracticeError('');
     } catch(failure) {
       if (companyModeRef.current !== companyMode) return;
       setPractice({status:'UNAVAILABLE'});
@@ -393,13 +399,13 @@ export default function FounderHrEngineeringTests() {
             <button type="button" data-engineering-hr-action="true"
               style={{...button,background:'#173f75',color:'#fff'}}
               onClick={startPractice}
-              disabled={practiceBusy||practiceRefreshing||['CHECKING','STARTING','STOPPING','EXPIRING','UNAVAILABLE'].includes(practice.status)}>
+              disabled={practiceBusy||practiceRefreshing||['CHECKING','STARTING','STOPPING','EXPIRING','UNAVAILABLE','FAILED','SOURCE_CHANGED','SOURCE_UNVERIFIED'].includes(practice.status)}>
               {practice.status==='STARTING'?'Preparing test company…':companyMode==='durable'?'Prepare Screening practice':'Start HR test business'}
             </button>}
         </div>
       </div>
       {(bridge||companyMode==='durable')&&<label style={{...neutral,fontWeight:700}}>Test company
-        <select aria-label="Test company selection" value={companyMode} disabled={practiceBusy||practiceRefreshing}
+        <select aria-label="Test company selection" value={companyMode} disabled={practiceBusy||practiceRefreshing||['FAILED','SOURCE_CHANGED','SOURCE_UNVERIFIED'].includes(practice.status)}
           onChange={event=>selectCompany(event.target.value)} style={{marginLeft:8,padding:'7px 9px',border:'1px solid #94a3b8',borderRadius:6,color:'#172b46',background:'#fff'}}>
           <option value="legacy">Original company — preserve</option>
           <option value="durable">Durable HR company — new isolated records</option>
