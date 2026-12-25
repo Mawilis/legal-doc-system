@@ -1,16 +1,19 @@
 """WILSY OS authenticated EmployeeRelation command transport.
 
 TITLE: Employee Relation HTTP Router
-VERSION: v1.2.0-P0-HR-RELATION-ERROR-NONDISCLOSURE
+VERSION: v1.3.0-P0-HR-RELATION-COMMAND-EVIDENCE-GUARD
 AUTHORITY: Python EOS HTTP composition over frozen tenant IAM.
 EPITOME: Expose authenticated, exact-tenant employee-relation lifecycle
          transition commands with persisted canonical readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_employee_relation_router.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering / Python EOS HR and IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.2.0-P0-HR-RELATION-ERROR-NONDISCLOSURE maps employee-binding
-           mismatches to the same non-disclosing 404 as absent employee/case
-           scope. No cross-tenant existence is disclosed.
+CHANGELOG: v1.3.0-P0-HR-RELATION-COMMAND-EVIDENCE-GUARD rejects hearing-date
+           evidence on response-request commands and requires a hearing date
+           for hearing-scheduling commands.
+HISTORICAL CHANGELOG: v1.2.0-P0-HR-RELATION-ERROR-NONDISCLOSURE maps
+           employee-binding mismatches to the same non-disclosing 404 as absent
+           employee/case scope. No cross-tenant existence is disclosed.
 HISTORICAL CHANGELOG: v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS restricts this
            route to response-request and hearing-scheduling process transitions.
            It excludes sanction issuance, employee-submitted responses and case
@@ -87,7 +90,7 @@ from tools.eos.saas.hr.employee_relation_transition_registry import (
 )
 
 
-VERSION: Final[str] = "v1.2.0-P0-HR-RELATION-ERROR-NONDISCLOSURE"
+VERSION: Final[str] = "v1.3.0-P0-HR-RELATION-COMMAND-EVIDENCE-GUARD"
 OPERATION: Final[str] = "hr_employee_relation_write"
 _PERMISSION: Final[str] = "hr:employee_relation:write"
 _IDENTITY_PATTERN: Final[re.Pattern[str]] = re.compile(
@@ -176,12 +179,31 @@ def _runtime_sources() -> tuple[Any, Any, Any, Any, Any]:
     )
 
 
-def _validate_http_transition_target(target_status: EmployeeRelationStatus) -> None:
-    """Keep sanction issuance, employee statements and closure off this route."""
+def _validate_http_transition_target(
+    target_status: EmployeeRelationStatus,
+    hearing_date: date | None,
+) -> None:
+    """Keep sanction/employee decisions separate and bind hearing evidence."""
     if target_status not in _ALLOWED_HTTP_TARGETS:
         raise HTTPException(
             status_code=403,
             detail="This employee-relations transition requires a separately governed authority.",
+        )
+    if (
+        target_status is EmployeeRelationStatus.HEARING_SCHEDULED
+        and hearing_date is None
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="A hearing date is required for hearing scheduling.",
+        )
+    if (
+        target_status is EmployeeRelationStatus.EMPLOYEE_RESPONSE_PENDING
+        and hearing_date is not None
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="A hearing date is not valid for a response-request transition.",
         )
 
 
@@ -231,7 +253,7 @@ async def transition_employee_relation_http(
         raise HTTPException(status_code=422, detail="Employee-relations identifier is invalid.")
     authorization = await _authorize(request=request, identity=identity, tenant_id=tenant_id)
     actor = _authorized_actor(authorization, identity, tenant_id)
-    _validate_http_transition_target(command.target_status)
+    _validate_http_transition_target(command.target_status, command.hearing_date)
     (
         client,
         relation_collection,
@@ -275,7 +297,7 @@ async def transition_employee_relation_http(
 
 
 # ARTIFACT: WILSY OS SOVEREIGN EMPLOYEE RELATION HTTP ROUTER
-# VERSION: v1.2.0-P0-HR-RELATION-ERROR-NONDISCLOSURE
+# VERSION: v1.3.0-P0-HR-RELATION-COMMAND-EVIDENCE-GUARD
 # AUTHORITY BOUNDARY: Existing HR write permission only; no implicit elevation.
 # TENANT POSTURE: Every command is exact-tenant and principal bound.
 # FAIL-CLOSED POSTURE: Denied IAM, stale CAS, invalid evidence and unavailable
