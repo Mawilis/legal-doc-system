@@ -1,6 +1,6 @@
-# VERSION: v1.1.0-NODE22-LOCKED-PRODUCTION
-# CHANGELOG: Use the Node 22 runtime and npm's production-only lockfile install.
-FROM node:22-alpine
+# VERSION: v1.1.0-NODE24-LOCKED-PRODUCTION
+# CHANGELOG: Use the Node 24 runtime and npm's production-only lockfile install.
+FROM node:24-alpine
 
 WORKDIR /app
 
