@@ -6,8 +6,19 @@
 
 /**
  * ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/server/workers/signatureCleanup.js
- * VERSION: 1.0.0-PRODUCTION
+ * VERSION: v1.1.0-BULLMQ6-JOB-SCHEDULERS
+ * AUTHORITY: WILSY EOS signature retention operations; no signature issuance authority.
+ * EPITOME: Executes authorized signature cleanup, archive, purge and notification jobs.
  * CREATED: 2026-03-01
+ * CERTIFICATION / UPDATE DATE: 2026-12-25
+ * CHANGELOG: v1.1.0-BULLMQ6-JOB-SCHEDULERS replaces legacy repeat options and
+ * getRepeatableJobs with BullMQ Job Schedulers while preserving queue names,
+ * job templates, priority and Africa/Johannesburg schedule semantics.
+ * COMPLIANCE ALIGNMENT: POPIA section 19; ECT Act section 15; Companies Act section 15(2)(b).
+ * SECURITY / PRIVACY POSTURE: Queue payloads carry identifiers and operational metadata only.
+ * TENANT BOUNDARY: Every processor must preserve the tenant scope of its source records.
+ * AUTHORITY BOUNDARY: Cleanup/archive/purge only under existing source policies; no signature approval.
+ * FINANCIAL AUTHORITY BOUNDARY: No payment, release, execution or settlement authority.
  *
  * INVESTOR VALUE PROPOSITION:
  * • Solves: R2.1M/year in manual compliance cleanup
@@ -611,3 +622,12 @@ export class SignatureCleanupQueue {
 
 export const createCleanupQueue = () => new SignatureCleanupQueue();
 export default SignatureCleanupQueue;
+
+/*
+ * ARTIFACT VERSION: v1.1.0-BULLMQ6-JOB-SCHEDULERS
+ * AUTHORITY BOUNDARY: Signature lifecycle maintenance only.
+ * TENANT POSTURE: Tenant-scoped source record operations; no cross-tenant authority.
+ * FAIL-CLOSED POSTURE: Worker errors remain failed jobs and are not represented as successful cleanup.
+ * FINANCIAL EXECUTION AUTHORITY: None.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
