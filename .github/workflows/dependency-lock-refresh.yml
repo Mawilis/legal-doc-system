@@ -1,11 +1,11 @@
 # TITLE: WILSY OS reproducible npm lockfile refresh
-# VERSION: v1.0.0-DEPENDENCY-LOCK-REFRESH
+# VERSION: v1.0.1-DEPENDENCY-LOCK-REFRESH-NODE22
 # AUTHORITY: Repository dependency certification only; no runtime or business authority.
 # EPITOME: Regenerates npm lockfiles from the reviewed root and client manifests on an isolated GitHub runner.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/dependency-lock-refresh.yml
 # COLLABORATION / OWNERSHIP: WILSY OS frontend and Python EOS release engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-25
-# CHANGELOG: v1.0.0-DEPENDENCY-LOCK-REFRESH creates reproducible lockfile artifacts without changing source manifests or committing generated output.
+# CHANGELOG: v1.0.1-DEPENDENCY-LOCK-REFRESH-NODE22 creates reproducible lockfile artifacts without changing source manifests or committing generated output.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # SECURITY / PRIVACY POSTURE: Isolated GitHub-hosted runner; no secrets or production credentials.
 # TENANT BOUNDARY: No tenant records, identities or runtime authority are accessed.
@@ -37,7 +37,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Regenerate root lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Regenerate client lockfile
@@ -54,7 +54,7 @@ jobs:
           retention-days: 3
 
 # ARTIFACT: .github/workflows/dependency-lock-refresh.yml
-# VERSION: v1.0.0-DEPENDENCY-LOCK-REFRESH
+# VERSION: v1.0.1-DEPENDENCY-LOCK-REFRESH-NODE22
 # AUTHORITY BOUNDARY: Lockfile generation only; no runtime or business authority.
 # TENANT POSTURE: No tenant data or identity access.
 # FAIL-CLOSED POSTURE: Missing manifests, lockfiles or artifact output fail the job.
