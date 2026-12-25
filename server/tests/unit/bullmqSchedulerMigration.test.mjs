@@ -71,7 +71,7 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
 
     const rerun = await migrateBullmqRepeatables({
       queueNames: [queueName],
-      connection: legacyConnection,
+      connectionFactory: () => new Redis(redisUrl, { maxRetriesPerRequest: null }),
       apply: true,
       LegacyQueueClass: LegacyQueue,
     });
