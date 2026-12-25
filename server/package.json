@@ -176,8 +176,7 @@
     "redis-mock": "0.56.3",
     "rimraf": "5.0.10",
     "sinon": "18.0.0",
-    "supertest": "7.0.0",
-    "bullmq-v5": "npm:bullmq@5.81.6"
+    "supertest": "7.0.0"
   },
   "engines": {
     "node": ">=22.0.0 <27",
