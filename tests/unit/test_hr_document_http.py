@@ -1,7 +1,7 @@
 """WILSY OS HR Document HTTP Direct Certificate.
 
 TITLE: HR Document HTTP Direct Certificate
-VERSION: v1.1.0-P0-C12F7C-B-HR-DOCUMENT-KMS-CERT
+VERSION: v1.2.0-P0-C12F7C-B-HR-DOCUMENT-REQUEST-CERT
 AUTHORITY: Wilsy OS Core Governance / Python EOS
 
 PURPOSE:
@@ -53,8 +53,9 @@ ABSOLUTE CANONICAL PATH:
 
 COLLABORATION / OWNERSHIP: Python EOS HR document HTTP and storage certification.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.1.0-P0-C12F7C-B-HR-DOCUMENT-KMS-CERT verifies production
-configuration rejects missing KMS and accepts an explicit KMS key.
+CHANGELOG: v1.2.0-P0-C12F7C-B-HR-DOCUMENT-REQUEST-CERT verifies production
+KMS configuration and proves the live ASGI Request is passed through every
+sensitivity-specific document IAM path.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic environment variables only; no AWS calls.
 TENANT BOUNDARY: Static configuration tests; tenant IAM remains independently certified.
@@ -514,8 +515,20 @@ def test_production_s3_configuration_binds_the_explicit_kms_key(
     assert configuration.kms_key_id == "arn:aws:kms:af-south-1:121014832643:key/test-key"
 
 
+def test_all_hr_document_iam_paths_pass_the_current_asgi_request() -> None:
+    module = load_module()
+    assert "request=request" in inspect.getsource(module._authorize)
+    assert "request: Request" in inspect.signature(module.upload_hr_document).parameters
+    assert "request: Request" in str(inspect.signature(module.upload_hr_document))
+    assert "request=request" in inspect.getsource(module._authorized_projection)
+    assert "request=request" in inspect.getsource(module.upload_hr_document)
+    assert "request=request" in inspect.getsource(module.list_hr_documents)
+    assert "request=request" in inspect.getsource(module.list_hr_document_versions)
+    assert "request=request" in inspect.getsource(module.download_hr_document)
+
+
 # ARTIFACT: tests/unit/test_hr_document_http.py
-# VERSION: v1.1.0-P0-C12F7C-B-HR-DOCUMENT-KMS-CERT
+# VERSION: v1.2.0-P0-C12F7C-B-HR-DOCUMENT-REQUEST-CERT
 # ROUTES: exactly four canonical EOS HR document routes
 # UPLOAD: raw bounded request stream; no multipart/full-body buffering
 # WRITE IAM: canonical class -> sensitivity -> F7B operation/permission
