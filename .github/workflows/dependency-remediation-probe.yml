@@ -56,6 +56,8 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           BULLMQ_V5_PACKAGE_ROOT: /tmp/wilsy-bullmq-v5
         run: timeout 90s node --test tests/unit/sarsFilingWorkerAuthority.test.mjs
+      - name: Certify GeoIP v2 Node 24 runtime compatibility
+        run: timeout 90s node --test tests/unit/geoipRuntimeCompatibility.test.mjs
       - name: Wait for disposable MongoDB readiness
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
@@ -90,12 +92,13 @@ jobs:
         run: timeout 90s node --test tests/unit/winstonMongoDriverCompatibility.test.mjs
       - name: Verify migrated server modules parse and import
         run: |
+          node --check middleware/ipMetadata.js
           node --check workers/retentionAgenda.js
           node --check workers/signatureCleanup.js
           node --check workers/sarsFilingWorker.js
           node --check models/TaxRecord.js
           node --check scripts/migrateBullmqRepeatablesV6.mjs
-          node --input-type=module -e "await import('./workers/retentionAgenda.js'); await import('./workers/sarsFilingWorker.js')"
+          node --input-type=module -e "await import('./middleware/ipMetadata.js'); await import('./middleware/geoBlock.js'); await import('./workers/retentionAgenda.js'); await import('./workers/sarsFilingWorker.js')"
       - name: Verify the complete production and development dependency tree
         run: npm ls --all
 
@@ -105,7 +108,7 @@ jobs:
       - name: Enforce zero production and development dependency advisories
         run: npm audit --audit-level=low
       - name: Lint migrated server modules
-        run: ./node_modules/.bin/eslint workers/retentionAgenda.js workers/signatureCleanup.js workers/sarsFilingWorker.js models/TaxRecord.js scripts/migrateBullmqRepeatablesV6.mjs tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/agenda6MongoBackend.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs tests/unit/winstonMongoDriverCompatibility.test.mjs
+        run: ./node_modules/.bin/eslint middleware/ipMetadata.js workers/retentionAgenda.js workers/signatureCleanup.js workers/sarsFilingWorker.js models/TaxRecord.js scripts/migrateBullmqRepeatablesV6.mjs tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/agenda6MongoBackend.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs tests/unit/geoipRuntimeCompatibility.test.mjs tests/unit/winstonMongoDriverCompatibility.test.mjs
       - name: Commit validated dependency lockfile
         if: success() && github.ref == 'refs/heads/eos/dependency-security-remediation-20261225'
         run: |
