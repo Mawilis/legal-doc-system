@@ -1,28 +1,32 @@
 """WILSY OS authenticated EmployeeRelation command transport.
 
 TITLE: Employee Relation HTTP Router
-VERSION: v1.0.0-P0-HR-RELATION-AUTHENTICATED-COMMANDS
+VERSION: v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS
 AUTHORITY: Python EOS HTTP composition over frozen tenant IAM.
 EPITOME: Expose authenticated, exact-tenant employee-relation lifecycle
          transition commands with persisted canonical readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_employee_relation_router.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering / Python EOS HR and IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.0.0-P0-HR-RELATION-AUTHENTICATED-COMMANDS mounts no authority by
-           itself; it requires the existing hr_employee_relation_write
-           operation/permission binding, authenticated principal, exact tenant
-           and active role composition before a transition command. Case
-           creation is excluded until its initial actor/audit receipt contract
-           is implemented. Read/list transport is excluded until a distinct
+CHANGELOG: v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS restricts this route to
+           response-request and hearing-scheduling process transitions. It
+           excludes sanction issuance, employee-submitted responses and case
+           closure pending their own decision/employee authorities.
+HISTORICAL CHANGELOG: v1.0.0-P0-HR-RELATION-AUTHENTICATED-COMMANDS established
+           the authenticated tenant-scoped transition transport using the
+           existing hr_employee_relation_write operation/permission binding.
+           Case creation remains excluded until its initial actor/audit receipt
+           contract is implemented. Read/list remains excluded until a distinct
            canonical read permission and role eligibility are established.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Strict request schemas, no caller-selected actor,
                             no cross-tenant fallback and no evidence in logs.
 TENANT BOUNDARY: X-Tenant-ID is a requested scope only; canonical tenant IAM
                  must admit the active principal and eligible HR role.
-AUTHORITY BOUNDARY: Uses only hr_employee_relation_write. No Founder elevation,
-                    HR role creation, admission, dismissal execution, or
-                    unauthenticated read access.
+AUTHORITY BOUNDARY: Uses only hr_employee_relation_write for process steps.
+                    Sanction issuance, employee-submitted response, closure,
+                    Founder elevation, admission and unauthenticated reads are
+                    not exposed by this router.
 FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 
 The router is a transport adapter. Domain transitions, transactional persistence
@@ -79,7 +83,7 @@ from tools.eos.saas.hr.employee_relation_transition_registry import (
 )
 
 
-VERSION: Final[str] = "v1.0.0-P0-HR-RELATION-AUTHENTICATED-COMMANDS"
+VERSION: Final[str] = "v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS"
 OPERATION: Final[str] = "hr_employee_relation_write"
 _PERMISSION: Final[str] = "hr:employee_relation:write"
 _IDENTITY_PATTERN: Final[re.Pattern[str]] = re.compile(
@@ -264,7 +268,7 @@ async def transition_employee_relation_http(
 
 
 # ARTIFACT: WILSY OS SOVEREIGN EMPLOYEE RELATION HTTP ROUTER
-# VERSION: v1.0.0-P0-HR-RELATION-AUTHENTICATED-COMMANDS
+# VERSION: v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS
 # AUTHORITY BOUNDARY: Existing HR write permission only; no implicit elevation.
 # TENANT POSTURE: Every command is exact-tenant and principal bound.
 # FAIL-CLOSED POSTURE: Denied IAM, stale CAS, invalid evidence and unavailable
