@@ -1,9 +1,9 @@
 """WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.35.0-HR-EMPLOYEE-RELATION-COMMAND-MOUNT
+VERSION: v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP
 AUTHORITY: Wilsy OS Core Governance
-CHANGELOG: 2026-12-25 v1.35.0-HR-EMPLOYEE-RELATION-COMMAND-MOUNT mounts the authenticated employee-relations process-transition router under the existing exact tenant write permission. It creates no sanction, employee-response, closure, admission or financial authority.
+CHANGELOG: 2026-12-25 v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP mounts the authenticated employee-relations process-transition router under the existing exact tenant write permission. It creates no sanction, employee-response, closure, admission or financial authority.
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
          fail-closed until its access, binding, and conflict-disposition
@@ -194,7 +194,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.35.0-HR-EMPLOYEE-RELATION-COMMAND-MOUNT"
+VERSION = "v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -670,7 +670,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.35.0-HR-EMPLOYEE-RELATION-COMMAND-MOUNT
+# VERSION: v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
