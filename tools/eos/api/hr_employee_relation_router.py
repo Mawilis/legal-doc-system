@@ -3,16 +3,17 @@
 TITLE: Employee Relation HTTP Router
 VERSION: v1.0.0-P0-HR-RELATION-AUTHENTICATED-COMMANDS
 AUTHORITY: Python EOS HTTP composition over frozen tenant IAM.
-EPITOME: Expose authenticated, exact-tenant employee-relation creation and
-         lifecycle-transition commands with persisted canonical readback.
+EPITOME: Expose authenticated, exact-tenant employee-relation lifecycle
+         transition commands with persisted canonical readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_employee_relation_router.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering / Python EOS HR and IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-25
 CHANGELOG: v1.0.0-P0-HR-RELATION-AUTHENTICATED-COMMANDS mounts no authority by
            itself; it requires the existing hr_employee_relation_write
            operation/permission binding, authenticated principal, exact tenant
-           and active role composition before creating or transitioning a case.
-           Read/list transport is intentionally excluded until a distinct
+           and active role composition before a transition command. Case
+           creation is excluded until its initial actor/audit receipt contract
+           is implemented. Read/list transport is excluded until a distinct
            canonical read permission and role eligibility are established.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Strict request schemas, no caller-selected actor,
@@ -51,20 +52,12 @@ from tools.eos.auth.identity import SovereignIdentity
 from tools.eos.auth.tenant_access import get_tenant_membership_repository
 from tools.eos.auth.tenant_authority_policy import permission_for_business_role_operation
 from tools.eos.kernel.db import get_client, get_database
-from tools.eos.saas.domain.hr_operations import (
-    EmployeeRelation,
-    EmployeeRelationActionType,
-    EmployeeRelationStatus,
-)
+from tools.eos.saas.domain.hr_operations import EmployeeRelationStatus
 from tools.eos.saas.domain.hr_employee_relation_transitions import (
     EmployeeRelationTransitionError,
 )
 from tools.eos.saas.employee.employee_registry import get_employee_registry
-from tools.eos.saas.hr.employee_relation_registry import (
-    COLLECTION as RELATION_COLLECTION,
-    EmployeeRelationRegistryError,
-    ensure_indexes as ensure_relation_indexes,
-)
+from tools.eos.saas.hr.employee_relation_registry import COLLECTION as RELATION_COLLECTION
 from tools.eos.saas.hr.employee_relation_service import (
     EmployeeRelationServiceConflictError,
     EmployeeRelationServiceEmployeeNotFoundError,
@@ -72,7 +65,6 @@ from tools.eos.saas.hr.employee_relation_service import (
     EmployeeRelationServiceInputError,
     EmployeeRelationServicePersistenceError,
     apply_employee_relation_transition,
-    record_employee_relation,
 )
 from tools.eos.saas.hr.employee_relation_transition_registry import (
     EVENT_COLLECTION,
@@ -92,22 +84,6 @@ router = APIRouter(
     prefix="/api/hr/employee-relations",
     tags=["hr-employee-relations"],
 )
-
-
-class EmployeeRelationCreateCommand(BaseModel):
-    """Create one DRAFT case; no sanction or employee-status decision."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    relation_id: str = Field(min_length=1, max_length=160, pattern=_IDENTITY_PATTERN.pattern)
-    employee_id: str = Field(min_length=1, max_length=160, pattern=_IDENTITY_PATTERN.pattern)
-    action_type: EmployeeRelationActionType
-    incident_date: date
-    policy_breach: str = Field(min_length=3, max_length=4096)
-    incident_summary: str = Field(min_length=3, max_length=4096)
-    corrective_action: str = Field(min_length=3, max_length=4096)
-    source_artifact_id: str | None = Field(default=None, max_length=160)
-    source_artifact_fingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{128}$")
 
 
 class EmployeeRelationTransitionCommand(BaseModel):
@@ -166,9 +142,8 @@ def _runtime_sources() -> tuple[Any, Any, Any, Any, Any]:
     revision_collection = database.get_collection(REVISION_COLLECTION)
     event_collection = database.get_collection(EVENT_COLLECTION)
     try:
-        ensure_relation_indexes(relation_collection)
         ensure_transition_indexes(revision_collection, event_collection)
-    except (EmployeeRelationRegistryError, AttributeError) as error:
+    except AttributeError as error:
         raise HTTPException(
             status_code=503,
             detail="Employee-relations persistence indexes are unavailable.",
@@ -213,60 +188,6 @@ def _raise_service_http(error: BaseException) -> None:
     if isinstance(error, EmployeeRelationTransitionError):
         raise HTTPException(status_code=422, detail="Employee-relations transition is invalid.") from error
     raise HTTPException(status_code=503, detail="Employee-relations command is unavailable.") from error
-
-
-@router.post("", status_code=201)
-async def create_employee_relation(
-    command: EmployeeRelationCreateCommand,
-    identity: SovereignIdentity = Depends(get_current_identity),
-    tenant_id: str = Header(..., alias="X-Tenant-ID", min_length=1, max_length=160),
-) -> dict[str, object]:
-    """Create a tenant-bound DRAFT relation under the existing HR write IAM."""
-    authorization = await _authorize(identity=identity, tenant_id=tenant_id)
-    _authorized_actor(authorization, identity, tenant_id)
-    if (command.source_artifact_id is None) != (command.source_artifact_fingerprint is None):
-        raise HTTPException(
-            status_code=422,
-            detail="Source artifact identifier and fingerprint must be supplied together.",
-        )
-    (
-        client,
-        relation_collection,
-        _revision_collection,
-        _event_collection,
-        employee_registry,
-    ) = _runtime_sources()
-    try:
-        relation = EmployeeRelation(
-            tenant_id=tenant_id,
-            relation_id=command.relation_id,
-            employee_id=command.employee_id,
-            action_type=command.action_type,
-            status=EmployeeRelationStatus.DRAFT,
-            incident_date=command.incident_date,
-            policy_breach=command.policy_breach,
-            incident_summary=command.incident_summary,
-            corrective_action=command.corrective_action,
-            source_artifact_id=command.source_artifact_id,
-            source_artifact_fingerprint=command.source_artifact_fingerprint,
-        )
-        persisted = record_employee_relation(
-            relation,
-            employee_registry=employee_registry,
-            relation_collection=relation_collection,
-            mongo_client=client,
-        )
-    except (EmployeeRelationServiceError, EmployeeRelationTransitionError) as error:
-        _raise_service_http(error)
-    return {
-        "schema": "WILSY-HR-EMPLOYEE-RELATION-COMMAND/V1",
-        "tenant_id": tenant_id,
-        "relation": persisted.to_dict(),
-        "revision": 1,
-        "status": "DRAFT",
-        "employee_admitted": False,
-        "iam_granted": False,
-    }
 
 
 @router.post("/{relation_id}/transitions")
