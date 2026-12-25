@@ -142,9 +142,6 @@ const DASHBOARD_ALIASES = Object.freeze({
 });
 
 const ROLE_DASHBOARD_MAP = Object.freeze({
-  FOUNDER_ARCHITECT: DASHBOARD_KEYS.FOUNDER,
-  SUPER_ADMIN: DASHBOARD_KEYS.FOUNDER,
-  SUPERADMIN: DASHBOARD_KEYS.FOUNDER,
   ACCOUNT_EXECUTIVE: DASHBOARD_KEYS.SALES,
   ACCOUNTANT: DASHBOARD_KEYS.FINANCE,
   ADMIN: DASHBOARD_KEYS.GENERAL,
@@ -188,18 +185,6 @@ const ROLE_DASHBOARD_MAP = Object.freeze({
   TENANT_DEPUTY: DASHBOARD_KEYS.LEGAL,
   USER: DASHBOARD_KEYS.GENERAL
 });
-
-const FOUNDER_AUTHORITY_TOKENS = Object.freeze([
-  'FOUNDER',
-  'FOUNDER_ARCHITECT',
-  'GLOBAL_ROOT',
-  'OMEGA',
-  'ROOT',
-  'SOVEREIGN',
-  'SOVEREIGN_ACCESS',
-  'SUPERADMIN',
-  'SUPER_ADMIN'
-]);
 
 const WILSY_THEME_STORAGE_KEYS = Object.freeze({
   theme: 'wilsy:account-command-center:theme',
@@ -413,13 +398,9 @@ export const collectDashboardSignals = ({ user = {}, activeTenant = {}, dashboar
  * @function hasFounderReturnAuthority
  * @description True when the identity may return from a standalone shard to the Founder Dashboard.
  */
-export const hasFounderReturnAuthority = ({ user = {}, role = '' } = {}) => {
-  const roleToken = normalizeDashboardToken(role || user.role || user.accountRole || user.tenantRole);
-  return (
-    user.isWilsyFounderIdentity === true
-    || FOUNDER_AUTHORITY_TOKENS.includes(roleToken)
-  );
-};
+export const hasFounderReturnAuthority = ({ user = {} } = {}) => (
+  user.isWilsyFounderIdentity === true
+);
 
 /**
  * @function resolveDashboardKey
@@ -427,10 +408,7 @@ export const hasFounderReturnAuthority = ({ user = {}, role = '' } = {}) => {
  */
 export const resolveDashboardKey = ({ user = {}, manualDashboardKey = '' } = {}) => {
   const roleToken = normalizeDashboardToken(user.role || user.accountRole || user.tenantRole);
-  const roleDashboard = (
-    user.isWilsyFounderIdentity === true
-    || FOUNDER_AUTHORITY_TOKENS.includes(roleToken)
-  )
+  const roleDashboard = user.isWilsyFounderIdentity === true
     ? DASHBOARD_KEYS.FOUNDER
     : (ROLE_DASHBOARD_MAP[roleToken] || DASHBOARD_KEYS.GENERAL);
 

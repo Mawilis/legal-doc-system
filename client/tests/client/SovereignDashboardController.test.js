@@ -51,25 +51,29 @@ describe('SovereignDashboardController resolver', () => {
       user: {
         id: 'wilson-root',
         email: 'wilson@example.com',
-        role: 'FOUNDER'
+        role: 'TENANT_OWNER',
+        isWilsyFounderIdentity: true
       }
     });
 
     expect(dashboardKey).toBe(DASHBOARD_KEYS.FOUNDER);
-    expect(hasFounderReturnAuthority({ user: { role: 'FOUNDER', id: 'wilson-root' } })).toBe(true);
+    expect(hasFounderReturnAuthority({
+      user: { role: 'TENANT_OWNER', id: 'wilson-root', isWilsyFounderIdentity: true }
+    })).toBe(true);
   });
 
   it('honors founder executive intent as a standalone dashboard with return authority', () => {
     const user = {
       id: 'wilson-root',
       email: 'wilson@example.com',
-      role: 'OMEGA',
+      role: 'TENANT_OWNER',
+      isWilsyFounderIdentity: true,
       defaultDashboard: 'EXECUTIVE_OVERSIGHT'
     };
 
     expect(resolveDashboardKey({ user })).toBe(DASHBOARD_KEYS.FOUNDER);
     expect(hasFounderReturnAuthority({ user })).toBe(true);
-    expect(getExecutiveRoleLabel(user)).toBe('CEO');
+    expect(getExecutiveRoleLabel(user)).toBe('OWNER');
   });
 
   it('ignores stale browser and profile dashboard preferences when resolving the authenticated role', () => {

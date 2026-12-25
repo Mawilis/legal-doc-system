@@ -15,7 +15,7 @@
  *                            client/src/components/industry/LegalDashboard.jsx.
  * CERTIFICATION / UPDATE DATE: 2026-09-23
  * CHANGELOG: v60.3.0-WILSY-OS-OFFICIAL-BRANDING replaces the legacy JPEG and tenant-logo override with the registered official WILSY OS brand asset in Founder Headquarters.
- *            2026-09-23 v60.3.0-WILSY-OS-OFFICIAL-BRANDING removes the unused
+ *            2026-09-23 v60.2.1-LEGAL-DASHBOARD-DEDUPE removes the unused
  *            ../legal/LegalDashboard lazy declaration. LEGAL_DASHBOARD already
  *            redirects to /legal and the canonical dashboard registry resolves
  *            that workspace to ../components/industry/LegalDashboard. No Founder
