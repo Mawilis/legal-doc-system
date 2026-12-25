@@ -119,6 +119,7 @@ class EmployeeRelationTransitionCommand(BaseModel):
 
 async def _authorize(
     *,
+    request: Request,
     identity: SovereignIdentity,
     tenant_id: str,
 ) -> TenantAuthorizationContext:
@@ -132,6 +133,7 @@ async def _authorize(
     dependency = RequireTenantAuthorization(permission, OPERATION)
     try:
         return await dependency(
+            request=request,
             identity=identity,
             tenant_id=tenant_id,
             principal_repository=get_principal_authority_repository(),
@@ -220,13 +222,14 @@ def _raise_service_http(error: BaseException) -> None:
 async def transition_employee_relation_http(
     relation_id: str,
     command: EmployeeRelationTransitionCommand,
+    request: Request,
     identity: SovereignIdentity = Depends(get_current_identity),
     tenant_id: str = Header(..., alias="X-Tenant-ID", min_length=1, max_length=160),
 ) -> dict[str, object]:
     """Apply one authorized transition and return committed EOS readback."""
     if _IDENTITY_PATTERN.fullmatch(relation_id) is None:
         raise HTTPException(status_code=422, detail="Employee-relations identifier is invalid.")
-    authorization = await _authorize(identity=identity, tenant_id=tenant_id)
+    authorization = await _authorize(request=request, identity=identity, tenant_id=tenant_id)
     actor = _authorized_actor(authorization, identity, tenant_id)
     _validate_http_transition_target(command.target_status)
     (
