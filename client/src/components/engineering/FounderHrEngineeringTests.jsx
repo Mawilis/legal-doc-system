@@ -458,26 +458,22 @@ export default function FounderHrEngineeringTests() {
           </li>)}
         </ol>
       </details>
-      <details>
-        <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
-          Automated HR source and browser checks
-        </summary>
-        <div style={{display:'grid',gap:7,paddingTop:8}}>
-          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-            <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
-            <button type="button" data-engineering-hr-action="true"
-              style={{...button,background:'#173f75',color:'#fff',
-                opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
-              onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
-              {job.status==='RUNNING'?'Practice checks running…':'Run HR practice checks'}
-            </button>
-          </div>
-          {error&&<p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
-          <p style={neutral}>{catalog.length?catalog.length+' allowlisted checks · ':''}
-            <strong>State: {job.status}</strong>
-            {job.source_revision?' · Source '+job.source_revision.slice(0,12):''}</p>
+      <section aria-label="Automated HR source and browser checks" style={{display:'grid',gap:7,padding:10,border:'1px solid #d5dfef',borderRadius:8,background:'#f8fafc'}}>
+        <h3 style={{margin:0,fontSize:14,color:'#142b49'}}>Automated HR source and browser checks</h3>
+        <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+          <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
+          <button type="button" data-engineering-hr-action="true"
+            style={{...button,background:'#173f75',color:'#fff',
+              opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
+            onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
+            {job.status==='RUNNING'?'Practice checks running…':'Run HR practice checks'}
+          </button>
         </div>
-      </details>
+        {error&&<p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
+        <p style={neutral}>{catalog.length?catalog.length+' allowlisted checks · ':''}
+          <strong>State: {job.status}</strong>
+          {job.source_revision?' · Source '+job.source_revision.slice(0,12):''}</p>
+      </section>
       {job.results?.length>0 && <div aria-label="HR engineering test outcomes"
         style={{display:'grid',gap:5}}>
         {job.results.map(item=><div key={item.suite} style={{display:'flex',
