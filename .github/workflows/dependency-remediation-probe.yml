@@ -51,9 +51,12 @@ jobs:
           exit 0
       - name: Verify lockfile can be installed deterministically
         run: npm ci --legacy-peer-deps --ignore-scripts
+      - name: Install isolated temporary BullMQ v5 migration bridge
+        run: npm install --prefix /tmp/wilsy-bullmq-v5 --no-save bullmq@5.81.6
       - name: Certify BullMQ v5-to-v6 repeatable migration on disposable Redis
         env:
           REDIS_URL: redis://127.0.0.1:6379
+          BULLMQ_V5_PACKAGE_ROOT: /tmp/wilsy-bullmq-v5
         run: node --test tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs
       - name: Certify Agenda 6 Mongo backend on disposable MongoDB
         env:
