@@ -1,7 +1,7 @@
 # WILSY OS 2050 - Quantum Production Dockerfile
-# Version: 10.0.1-quantum-2050 [RECTIFIED: SHIELD INTEGRATION]
+# Version: 10.0.2-node22-bullmq6 [SECURITY RUNTIME BASELINE]
 
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 # Install build dependencies
 RUN apk add --no-cache python3 make g++ git
@@ -19,7 +19,7 @@ RUN npm ci --only=production
 COPY . .
 
 # Production stage
-FROM node:20-alpine
+FROM node:22-alpine
 
 # Install runtime dependencies
 RUN apk add --no-cache tini curl
