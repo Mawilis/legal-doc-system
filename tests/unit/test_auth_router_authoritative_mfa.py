@@ -1,7 +1,7 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.6.4-TENANT-BOUND-LOGIN-AND-MFA-DOUBLES
+VERSION: v1.6.5-EXPLICIT-DISCOVERED-TENANT-BOUNDARY
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
@@ -10,7 +10,7 @@ COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministi
                            registry and tenant doubles.
 CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
-  v1.6.4-TENANT-BOUND-LOGIN-AND-MFA-DOUBLES — Supplies explicit tenant selection to login/MFA HTTP requests and isolates rate-limit persistence with a deterministic allowed test double; runtime rate-limit enforcement remains unchanged.
+  v1.6.5-EXPLICIT-DISCOVERED-TENANT-BOUNDARY — Supplies the tenant binding produced by the preceding organization-discovery step to direct login and MFA tests; rate-limit persistence remains independently isolated.
   v1.6.3-HTTP-REQUEST-READINESS-PYRIGHT-CERT — Types loopback request doubles as ASGI Request and supplies the required request context to direct login tests; no auth behavior is bypassed.
   v1.6.2-TENANT-REGISTRY-READINESS-CERT — Includes the canonical tenants collection in the empty-match readiness probe contract, reflecting login's tenant hydration dependency.
   v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT — Corrects the direct-call test harness to provide a loopback Request projection for every readiness invocation.
@@ -275,7 +275,7 @@ def test_login_exposes_exact_authoritative_mfa_state(
     _allow_rate_limit(monkeypatch)
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
-    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid"), _readiness_request()))
+    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid", tenant_id="TENANT-TEST"), _readiness_request()))
 
     assert response.status == expected_status
     assert bool(response.qrCode) is qr_expected
@@ -304,6 +304,7 @@ def test_legacy_otp_verification_persists_and_rereads_before_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     registry = _Registry(_user(enrolled=False), "SECRET")
+    _allow_rate_limit(monkeypatch)
     monkeypatch.setattr(
         auth_router,
         "_create_factor_current_session",
@@ -350,7 +351,7 @@ def test_reconciled_user_returns_normal_mfa_challenge_on_next_login(
     _allow_rate_limit(monkeypatch)
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
-    _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456")))
+    _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456", tenant_id="TENANT-TEST")))
     response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid"), _readiness_request()))
 
     assert response.status == "MFA_REQUIRED"
@@ -365,6 +366,7 @@ def test_reconciled_user_returns_normal_mfa_challenge_on_next_login(
 
 def test_invalid_otp_fails_closed_without_session(monkeypatch: pytest.MonkeyPatch) -> None:
     registry = _Registry(_user(enrolled=True), "SECRET")
+    _allow_rate_limit(monkeypatch)
     registry.verify_otp = lambda *_args: False  # type: ignore[method-assign]
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
@@ -377,6 +379,7 @@ def test_invalid_otp_fails_closed_without_session(monkeypatch: pytest.MonkeyPatc
 
 def test_setup_persistence_failure_never_creates_session(monkeypatch: pytest.MonkeyPatch) -> None:
     registry = _Registry(_user(enrolled=False), None)
+    _allow_rate_limit(monkeypatch)
     registry.secret = "SECRET"
     registry.update_user = lambda *_args, **_kwargs: None  # type: ignore[method-assign]
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
@@ -531,7 +534,7 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
 
 """
 ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-VERSION: v1.6.4-TENANT-BOUND-LOGIN-AND-MFA-DOUBLES
+VERSION: v1.6.5-EXPLICIT-DISCOVERED-TENANT-BOUNDARY
 AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
 TENANT POSTURE: unknown aliases fail closed without directory enumeration
 FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
