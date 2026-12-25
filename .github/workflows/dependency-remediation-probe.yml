@@ -88,10 +88,11 @@ jobs:
             git commit -m "chore(server): remediate production dependency lockfile"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-      - name: Capture remediated production audit and dependency graph
+      - name: Capture remediated production and full dependency audits
         if: always()
         run: |
           npm audit --omit=dev --json > audit-after.json || true
+          npm audit --json > audit-all.json || true
           npm ls --omit=dev --all --json > dependency-tree.json || true
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -111,6 +112,7 @@ jobs:
             server/package-lock.json
             server/audit-before.json
             server/audit-after.json
+            server/audit-all.json
             server/dependency-tree.json
           if-no-files-found: error
           retention-days: 3
