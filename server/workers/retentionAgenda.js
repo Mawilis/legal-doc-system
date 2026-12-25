@@ -642,7 +642,13 @@ export class RetentionAgenda {
             lastRun: { $max: '$lastRunAt' },
             nextRun: { $min: '$nextRunAt' },
             failed: {
-              $sum: { $cond: [{ $eq: ['$failCount', 0] }, 0, 1] },
+              $sum: {
+                $cond: [
+                  { $gt: [{ $ifNull: ['$failCount', 0] }, 0] },
+                  1,
+                  0,
+                ],
+              },
             },
           },
         },
