@@ -68,7 +68,9 @@
  * - auditLogger assumes tenant context via cls-hooked or async hooks
  */
 
-import Agenda from 'agenda';
+import { Agenda } from 'agenda';
+import { MongoBackend } from '@agendajs/mongo-backend';
+import { MongoClient } from 'mongodb';
 import mongoose from 'mongoose';
 import { AuditLogger } from '../utils/auditLogger.js';
 import loggerRaw from '../utils/logger.js';
@@ -97,6 +99,7 @@ const REDACT_FIELDS = [
 class RetentionAgenda {
   constructor() {
     this.agenda = null;
+    this.mongoClient = null;
     this.initialized = false;
     this.jobDefinitions = new Map();
   }
@@ -109,14 +112,32 @@ class RetentionAgenda {
    */
   async initialize(mongoUri = process.env.MONGODB_URI, options = {}) {
     try {
+      if (!mongoUri) {
+        throw new Error('RETENTION_AGENDA_MONGODB_URI_REQUIRED');
+      }
+
+      const {
+        backend: backendOptions = {},
+        ...agendaOptions
+      } = options;
+
+      this.mongoClient = new MongoClient(mongoUri);
+      await this.mongoClient.connect();
+
+      const backend = new MongoBackend({
+        mongo: this.mongoClient.db(),
+        collection: 'agendaJobs',
+        ...backendOptions,
+      });
+
       const defaultOptions = {
-        db: { address: mongoUri, collection: 'agendaJobs' },
+        backend,
         processEvery: '1 minute',
         maxConcurrency: 5,
         defaultLockLifetime: 10 * 60 * 1000, // 10 minutes
       };
 
-      this.agenda = new Agenda({ ...defaultOptions, ...options });
+      this.agenda = new Agenda({ ...defaultOptions, ...agendaOptions });
 
       await this._defineJobs();
       await this.agenda.start();
@@ -151,6 +172,20 @@ class RetentionAgenda {
 
       return this.agenda;
     } catch (error) {
+      try {
+        await this.agenda?.stop();
+      } catch {
+        // Preserve the original initialization failure.
+      }
+      try {
+        await this.mongoClient?.close();
+      } catch {
+        // Preserve the original initialization failure.
+      }
+      this.mongoClient = null;
+      this.agenda = null;
+      this.initialized = false;
+
       logger.error({
         message: 'Failed to initialize Retention Agenda',
         component: 'RetentionAgenda',
@@ -187,8 +222,8 @@ class RetentionAgenda {
     // Job 1: Retention Cleanup - Permanently delete expired matters
     this.agenda.define(
       'retention.cleanup',
-      { priority: 'high' },
       this._processRetentionCleanup.bind(this),
+      { priority: 'high' },
     );
     this.jobDefinitions.set('retention.cleanup', {
       description: 'Permanently delete matters exceeding retention period',
@@ -199,8 +234,8 @@ class RetentionAgenda {
     // Job 2: Retention Notification - Notify data subjects before deletion
     this.agenda.define(
       'retention.notify',
-      { priority: 'medium' },
       this._processRetentionNotifications.bind(this),
+      { priority: 'medium' },
     );
     this.jobDefinitions.set('retention.notify', {
       description: 'Send notifications for matters approaching retention expiry',
@@ -211,8 +246,8 @@ class RetentionAgenda {
     // Job 3: Retention Archive - Archive matters before deletion (if required)
     this.agenda.define(
       'retention.archive',
-      { priority: 'low' },
       this._processRetentionArchive.bind(this),
+      { priority: 'low' },
     );
     this.jobDefinitions.set('retention.archive', {
       description: 'Archive matters to cold storage before deletion',
@@ -258,7 +293,7 @@ class RetentionAgenda {
    * POPIA Section 14: Records must be destroyed/de-identified once retention period expires
    * @private
    */
-  async _processRetentionCleanup(job, done) {
+  async _processRetentionCleanup(job) {
     const jobId = job.attrs._id.toString();
     const startTime = Date.now();
     const results = {
@@ -438,7 +473,6 @@ class RetentionAgenda {
       job.attrs.data = { results, completedAt: new Date() };
       await job.save();
 
-      done();
     } catch (error) {
       logger.error({
         message: 'Retention cleanup job failed',
@@ -466,7 +500,7 @@ class RetentionAgenda {
         retentionStart: new Date(),
       });
 
-      done(error);
+      throw error;
     }
   }
 
@@ -475,7 +509,7 @@ class RetentionAgenda {
    * POPIA Section 18: Data subjects must be notified of data processing
    * @private
    */
-  async _processRetentionNotifications(job, done) {
+  async _processRetentionNotifications(job) {
     const jobId = job.attrs._id.toString();
     const startTime = Date.now();
     const results = {
@@ -507,7 +541,6 @@ class RetentionAgenda {
         results,
       });
 
-      done();
     } catch (error) {
       logger.error({
         message: 'Retention notification job failed',
@@ -516,7 +549,7 @@ class RetentionAgenda {
         jobId,
         error: error.message,
       });
-      done(error);
+      throw error;
     }
   }
 
@@ -524,9 +557,8 @@ class RetentionAgenda {
    * Process retention archive for matters before deletion
    * @private
    */
-  async _processRetentionArchive(job, done) {
-    // Implementation similar to above
-    done();
+  async _processRetentionArchive() {
+    // Archive implementation remains intentionally unimplemented.
   }
 
   /**
@@ -690,9 +722,12 @@ class RetentionAgenda {
       throw new Error('RetentionAgenda not initialized.');
     }
 
-    const query = jobName ? { name: jobName } : {};
+    if (!this.mongoClient) {
+      throw new Error('RETENTION_AGENDA_MONGODB_CLIENT_UNAVAILABLE');
+    }
 
-    const stats = await this.agenda._collection
+    const query = jobName ? { name: jobName } : {};
+    return this.mongoClient.db().collection('agendaJobs')
       .aggregate([
         { $match: query },
         {
@@ -708,8 +743,6 @@ class RetentionAgenda {
         },
       ])
       .toArray();
-
-    return stats;
   }
 
   /**
@@ -718,6 +751,8 @@ class RetentionAgenda {
   async shutdown() {
     if (this.agenda) {
       await this.agenda.stop();
+      await this.mongoClient?.close();
+      this.mongoClient = null;
       this.initialized = false;
 
       logger.info({
