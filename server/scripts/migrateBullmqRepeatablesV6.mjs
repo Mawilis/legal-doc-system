@@ -113,7 +113,8 @@ function resolveLegacyQueueConstructor() {
   return legacyBullmq.Queue;
 }
 
-async function buildQueuePlan(queueName, connection, LegacyQueue) {
+async function buildQueuePlan(queueName, connectionFactory, LegacyQueue) {
+  const connection = connectionFactory();
   const queue = new LegacyQueue(queueName, { connection });
   try {
     const repeatables = await queue.getRepeatableJobs(0, -1, true);
@@ -179,15 +180,17 @@ async function buildQueuePlan(queueName, connection, LegacyQueue) {
  */
 export async function migrateBullmqRepeatables({
   queueNames = DEFAULT_QUEUE_NAMES,
-  connection,
+  connectionFactory,
   apply = false,
   LegacyQueueClass = resolveLegacyQueueConstructor(),
 } = {}) {
-  if (!connection) throw new Error('BULLMQ_MIGRATION_REDIS_CONNECTION_REQUIRED');
+  if (typeof connectionFactory !== 'function') {
+    throw new Error('BULLMQ_MIGRATION_REDIS_CONNECTION_FACTORY_REQUIRED');
+  }
 
   const plans = [];
   for (const queueName of [...new Set(queueNames)]) {
-    plans.push(...await buildQueuePlan(queueName, connection, LegacyQueueClass));
+    plans.push(...await buildQueuePlan(queueName, connectionFactory, LegacyQueueClass));
   }
 
   const schedulerIds = plans.map((entry) => entry.schedulerId);
@@ -201,6 +204,7 @@ export async function migrateBullmqRepeatables({
 
   const completed = [];
   for (const entry of plans) {
+    const connection = connectionFactory();
     const queue = new LegacyQueueClass(entry.queueName, { connection });
     try {
       await queue.upsertJobScheduler(
@@ -225,7 +229,8 @@ export async function migrateBullmqRepeatables({
       }
       completed.push(sanitizedPlanEntry(entry));
     } finally {
-      await queue.close();
+      await queue.close().catch(() => {});
+      connection.disconnect();
     }
   }
 
@@ -239,19 +244,19 @@ async function main() {
     ? queueArg.split(',').map((value) => value.trim()).filter(Boolean)
     : DEFAULT_QUEUE_NAMES;
 
-  const connection = process.env.REDIS_URL
+  const connectionFactory = () => (process.env.REDIS_URL
     ? new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: null })
     : new Redis({
       host: process.env.REDIS_HOST || '127.0.0.1',
       port: Number(process.env.REDIS_PORT || 6379),
       password: process.env.REDIS_PASSWORD || undefined,
       maxRetriesPerRequest: null,
-    });
+    }));
 
   try {
     const result = await migrateBullmqRepeatables({
       queueNames,
-      connection,
+      connectionFactory,
       apply,
       LegacyQueueClass: resolveLegacyQueueConstructor(),
     });
@@ -259,8 +264,6 @@ async function main() {
     if (!apply && result.count > 0) {
       process.stdout.write('READ-ONLY PLAN ONLY. Re-run with --apply during the approved maintenance window.\\n');
     }
-  } finally {
-    await connection.quit();
   }
 }
 
