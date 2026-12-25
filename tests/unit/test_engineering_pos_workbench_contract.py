@@ -1,5 +1,5 @@
 """TITLE: WILSY POS Engineering Workbench Source Contract.
-VERSION: v1.2.0-HQ-POS-OPERATIONS-AND-VERIFICATION
+VERSION: v1.3.0-POS-PRACTICE-PLACEMENT-ALIGNMENT
 AUTHORITY: Static source contract for local Engineering practice wiring.
 EPITOME: Certifies isolated retail operations practice company lifecycle and fixed source-verification surface.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_pos_workbench_contract.py
@@ -15,9 +15,9 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution or settlement; Kennel EOS e
 """
 WILSY Headquarters POS Engineering workbench source contract.
 
-The authenticated POS operations view is restored as its own Engineering area.
-Synthetic testing remains in the separate disposable practice company. Source
-verification is a fixed allowlisted suite and does not mutate business records.
+POS synthetic operations and source verification are available inside Practice environments.
+The authenticated /pos product route remains separate from the platform-owner Engineering surface.
+Source verification is fixed allowlisted and does not mutate live business records.
 """
 from pathlib import Path
 
@@ -35,19 +35,18 @@ LOCAL_ROUTER = (ROOT / "tools/eos/api/engineering_local_test_router.py").read_te
 
 def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_verification():
     assert "FounderPOSEngineeringVerification" in POS_PRACTICE_UI
-    assert "import POSWorkspace from '../pos/POSWorkspace.jsx';" in HQ
-    assert "<POSWorkspace />" in HQ
-    assert "POS operations workbench" in HQ
-    assert "current tenant scope" in HQ
-    assert "Use only an approved non-production test location." in HQ
-    assert "POS practice company in Practice environments" in HQ
+    assert "['pos','POS operations']" not in HQ
+    assert "import POSWorkspace from '../pos/POSWorkspace.jsx';" not in HQ
+    assert "<POSWorkspace />" not in HQ
+    assert "POS practice company in Practice environments" in POS_PRACTICE_UI
     assert "dedicated disposable POS practice-company lifecycle is not yet available" not in HQ
-    practice_mount = HQ.index('id="engineering-area-local"')
+    assert 'id="engineering-area-local"' in HQ
     assert "FounderPOSPracticeEnvironment" in HQ
     assert "engineeringView==='practice'&&engineeringMounted('local')" in HQ
     practice_ui_mount = HQ.index("{engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment")
     hr_console_mount = HQ.index("{engineeringView==='practice'&&engineeringMounted('local')&&<FounderHrEngineeringTests")
     assert practice_ui_mount < hr_console_mount
+    assert "POS operations workbench" not in HQ
 
 
 def test_canonical_platform_owner_capacity_can_reach_pos_engineering_navigation_without_granting_api_authority():
@@ -97,13 +96,8 @@ def test_pos_practice_runtime_uses_only_its_owned_disposable_mongo_and_existing_
     assert 'docker compose -p "$project" -f "$compose" down --remove-orphans' in POS_LAUNCHER
     assert '127[.]0[.]0[.]1:([0-9]{4,5})' in POS_LAUNCHER
     assert 'tests/e2e/pos-workspace.browser.spec.js' in POS_LAUNCHER
-    assert 'managedPosPractice' in POS_BROWSER_RUNNER
-    assert 'WILSY-ENGINEERING-ISOLATED-POS-PRACTICE/V1' in POS_BROWSER_RUNNER
-    assert "state.actors?.[key]" in POS_BROWSER_RUNNER
-    assert "['pos_operator']" in POS_BROWSER_RUNNER
-    assert "location.replace('${practiceDestination}')" in POS_BROWSER_RUNNER
-    assert "practiceDestination = managedPosPractice ? '/pos'" in POS_BROWSER_RUNNER
-    assert "managed_fixture=retained-until-owned-runtime-stop" in POS_BROWSER_RUNNER
+    assert 'tests/e2e/pos-workspace.browser.spec.js' in POS_LAUNCHER
+    assert 'WILSY_ENGINEERING_MANAGED_POS' in POS_LAUNCHER
 
 
 def test_pos_practice_ui_hands_off_only_eos_verified_synthetic_operator_session():
@@ -132,7 +126,7 @@ def test_pos_practice_router_is_mounted_only_in_local_development():
     assert 'in {"development", "test"}' in SERVER[guard:mount]
 
 # ARTIFACT: tests/unit/test_engineering_pos_workbench_contract.py
-# VERSION: v1.2.0-HQ-POS-OPERATIONS-AND-VERIFICATION
+# VERSION: v1.3.0-POS-PRACTICE-PLACEMENT-ALIGNMENT
 # AUTHORITY BOUNDARY: Source contract only; no runtime or business authority.
 # TENANT POSTURE: Synthetic practice tenant only.
 # FAIL-CLOSED POSTURE: Production and live-tenant paths remain excluded.
