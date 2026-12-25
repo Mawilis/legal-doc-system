@@ -1,6 +1,7 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.5.5-HR21-CALENDAR-SIDECAR-CERT
+VERSION: v1.5.6-POS-ENGINEERING-WORKBENCH-CERT
+CHANGELOG: v1.5.6-POS-ENGINEERING-WORKBENCH-CERT adds the Headquarters POS practice, operations and source-verification contract to the fixed POS allowlist.
 CHANGELOG: v1.5.5-HR21-CALENDAR-SIDECAR-CERT adds a fixed calendar IAM, OAuth callback, worker STS and least-privilege client suite plus real-Mongo outbox/connection/worker evidence.
 CHANGELOG: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT adds candidate enrollment issuer-signed subject/profile/principal proof verification to the isolated unit suite.
 HISTORICAL CHANGELOG: v1.5.2-SES-WORKER-ADMISSION-CERT adds synthetic no-network SES worker STS role, region, verified sender and candidate portal policy checks to the provider-blocked interview suite.
@@ -109,6 +110,7 @@ SUITES: Final[dict[str, tuple[str, ...]]] = {
     "pos-operations": (
         "tests/unit/test_pos_workspace_service.py",
         "tests/unit/test_pos_workspace_router.py",
+        "tests/unit/test_engineering_pos_workbench_contract.py",
     ),
     "sales-execution": (
         "tests/unit/test_sales_lead_follow_up_emitter.py",
