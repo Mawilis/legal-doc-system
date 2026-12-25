@@ -1,8 +1,9 @@
 """WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP
+VERSION: v1.35.0-KENNEL-STARTUP-REANCHOR
 AUTHORITY: Wilsy OS Core Governance
+CHANGELOG: 2026-12-25 v1.35.0-KENNEL-STARTUP-REANCHOR requests the explicitly owned Kernel background re-anchor after transient startup connection failures when a Mongo URI is configured. Missing configuration remains fail-closed; shutdown retains ownership through disconnect_db().
 CHANGELOG: 2026-12-25 composition extension mounts the authenticated employee-relations process-transition router under the existing exact tenant write permission. It creates no sanction, employee-response, closure, admission or financial authority.
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
@@ -163,7 +164,13 @@ from tools.eos.auth.privileged_security_assurance_evidence_registry import (
 from tools.eos.intelligence.providers.reasoning_provider_runtime import (
     build_reasoning_provider_binding_from_environment,
 )
-from tools.eos.kernel.db import connect_db, disconnect_db, get_database, get_client
+from tools.eos.kernel.db import (
+    connect_db,
+    disconnect_db,
+    get_database,
+    get_client,
+    start_background_reanchor,
+)
 from tools.eos.intelligence.tools import ServerOwnedAIToolRegistry
 from tools.eos.intelligence.tools.legal_operations_read_tools import build_legal_read_registrations
 from tools.eos.intelligence.wilsy_ai_tool_orchestrator import WilsyAIToolOrchestrator
@@ -409,6 +416,11 @@ class WilsyAPIServer:
             connected, detail = connect_db()
             if not connected:
                 logger.error("[KENNEL_DB] Explicit startup bootstrap unavailable: %s", detail)
+                if detail != "MONGODB_URI missing" and start_background_reanchor():
+                    logger.warning(
+                        "[KENNEL_DB] Explicit background re-anchor scheduled; "
+                        "authentication persistence remains unavailable until a successful ping."
+                    )
                 return
             app.state.legal_evidence_provider_readonly_reconciliation_composition = None
             app.state.legal_evidence_provider_readonly_reconciliation_audit_client = None
@@ -670,7 +682,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP
+# VERSION: v1.35.0-KENNEL-STARTUP-REANCHOR
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
