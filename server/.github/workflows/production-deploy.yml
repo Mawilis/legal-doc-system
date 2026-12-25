@@ -24,7 +24,7 @@ env:
   IMAGE_NAME: ${{ github.repository }}/predictive-engine
   KUBE_NAMESPACE: wilsy-os
   AWS_REGION: af-south-1
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
 
 jobs:
   security-scan:
@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [18.x, 20.x]
+        node-version: [22.x]
     steps:
       - uses: actions/checkout@v4
 
