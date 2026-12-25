@@ -814,7 +814,7 @@ describe('production People Overview source contracts', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
- * VERSION: v1.17.0-HIRE-TO-EXIT-SOURCE-COVERAGE
+ * VERSION: v1.17.2-LIFECYCLE-MULTISOURCE-DENIAL-ASSERTIONS
  * AUTHORITY BOUNDARY: Source-read regression; Python EOS owns IAM and workforce truth.
  * TENANT POSTURE: Synthetic tenant and employee examples only.
  * FAIL-CLOSED POSTURE: Denied source never materializes false workforce counts.
