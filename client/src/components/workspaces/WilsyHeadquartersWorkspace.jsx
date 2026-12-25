@@ -2116,7 +2116,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 `}</style>
                 <header style={{display:'grid',gap:5}}>
                   <h1 style={{fontSize:18,fontWeight:800,margin:0,color:'#142b49'}}>{platformOwnerWorkspace?'Engineering & verification':'Engineering delivery'}</h1>
-                  <p style={{fontSize:12,fontWeight:500,lineHeight:1.45,margin:0,color:'#334155',WebkitTextFillColor:'#334155'}}>Source-bound engineering work, verification and controlled practice environments.</p>
+                  {platformOwnerWorkspace && <p style={{fontSize:12,fontWeight:500,lineHeight:1.45,margin:0,color:'#334155',WebkitTextFillColor:'#334155'}}>Source-bound engineering work, verification and controlled practice environments.</p>}
                 </header>
                 <nav aria-label="Engineering work areas" data-engineering-navigation="true" style={{display:'flex',gap:5,flexWrap:'wrap',padding:'3px 0 6px',borderBottom:'1px solid #cbd5e1'}}>
                   {engineeringViews.map(([key,label])=><button key={key} type="button" aria-pressed={engineeringView===key}
