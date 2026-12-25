@@ -12,9 +12,12 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createRequire } from 'node:module';
 import Redis from 'ioredis';
-import { Queue as LegacyQueue } from 'bullmq-v5';
 import { Queue as CurrentQueue } from 'bullmq';
+
+const legacyRequire = createRequire(`${process.env.BULLMQ_V5_PACKAGE_ROOT || '/tmp/wilsy-bullmq-v5'}/package.json`);
+const { Queue: LegacyQueue } = legacyRequire('bullmq');
 import { migrateBullmqRepeatables } from '../../scripts/migrateBullmqRepeatablesV6.mjs';
 
 test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losing the template', async () => {
@@ -44,6 +47,7 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
       queueNames: [queueName],
       connection: legacyConnection,
       apply: false,
+      LegacyQueueClass: LegacyQueue,
     });
     assert.equal(preview.applied, false);
     assert.equal(preview.count, 1);
@@ -53,6 +57,7 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
       queueNames: [queueName],
       connection: legacyConnection,
       apply: true,
+      LegacyQueueClass: LegacyQueue,
     });
     assert.equal(migrated.applied, true);
     assert.equal(migrated.count, 1);
@@ -68,6 +73,7 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
       queueNames: [queueName],
       connection: legacyConnection,
       apply: true,
+      LegacyQueueClass: LegacyQueue,
     });
     assert.equal(rerun.count, 0);
   } finally {
