@@ -31,7 +31,7 @@ on:
 
 # Define environment variables for the entire pipeline
 env:
-  NODE_VERSION: '22.x'
+  NODE_VERSION: '24.x'
   NODE_ENV: test
   JWT_SECRET: ${{ secrets.JWT_SECRET }}
   MONGODB_URI: ${{ secrets.MONGODB_URI }}
