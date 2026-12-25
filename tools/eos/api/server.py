@@ -3,7 +3,7 @@
 TITLE: WILSY OS EOS Kernel API Server Factory
 VERSION: v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP
 AUTHORITY: Wilsy OS Core Governance
-CHANGELOG: 2026-12-25 v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP composition extension mounts the authenticated employee-relations process-transition router under the existing exact tenant write permission. It creates no sanction, employee-response, closure, admission or financial authority.
+CHANGELOG: 2026-12-25 composition extension mounts the authenticated employee-relations process-transition router under the existing exact tenant write permission. It creates no sanction, employee-response, closure, admission or financial authority.
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
          fail-closed until its access, binding, and conflict-disposition
