@@ -93,7 +93,7 @@ jobs:
       - name: Certify TensorFlow.js Node 24 CPU and filesystem compatibility
         run: timeout 90s node --test tests/unit/tfjsNode24Compatibility.test.mjs
       - name: Certify ExcelJS and Sequelize patched UUID compatibility
-        run: timeout 90s node --test tests/unit/exceljsDependencyCompatibility.test.mjs tests/unit/tfjsNode24Compatibility.test.mjs utils/tfjsFileSystem.js
+        run: timeout 90s node --test tests/unit/exceljsDependencyCompatibility.test.mjs
       - name: Verify migrated server modules parse and import
         run: |
           node --check middleware/ipMetadata.js
