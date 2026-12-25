@@ -27,6 +27,7 @@ TENANT BOUNDARY: Raw tenant, employee, document and ingestion identifiers
 never appear in provider object keys.
 TRANSACTION BOUNDARY: S3 remains outside Mongo transactions.
 FINANCIAL EXECUTION AUTHORITY: No payroll, payment, release or settlement authority is created.
+FINANCIAL AUTHORITY BOUNDARY: S3 evidence storage does not execute payroll, payment, release or settlement.
 """
 
 from __future__ import annotations
