@@ -7,7 +7,7 @@ EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.4.3-LOCALHOST-SHELL-URI uses an explicit container-local direct connection and phase-specific synthetic shell failures without changing isolation or restore requirements.
+CHANGELOG: v1.4.4-MONGO-SHELL-FAILURE-CLASSIFICATION maps synthetic mongosh stderr to a closed allowlist of phase-specific failure codes; no raw stderr is emitted.
 HISTORICAL CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-disabled MongoDB replica member's localhost identity with the daemon's loopback binding, retaining non-exposure and fail-closed primary-elections.
 HISTORICAL CHANGELOG: v1.4.0-BOUNDED-INIT-READINESS tolerates only temporary Docker shell failure during replica initialization within 12 bounded attempts; explicit Mongo rejection and cleanup still fail closed.
 HISTORICAL CHANGELOG: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT uses MongoDB 7 compatible hostname member identity and refuses failed replSetInitiate responses without enabling networking or weakening rollback verification.
@@ -40,7 +40,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.4.3-LOCALHOST-SHELL-URI"
+VERSION = "v1.4.4-MONGO-SHELL-FAILURE-CLASSIFICATION"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://localhost:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
@@ -85,6 +85,26 @@ def docker(*arguments: str, timeout: int = 35) -> str:
     except (OSError, subprocess.TimeoutExpired) as error:
         raise RecoveryGateError("DOCKER_" + phase + "_UNAVAILABLE") from None
     if result.returncode:
+        if operation == "exec" and len(arguments) >= 3 and arguments[2] == "mongosh":
+            diagnostic = (result.stderr or "").lower()
+            reason = "UNKNOWN"
+            if "not primary" in diagnostic or "not writable primary" in diagnostic:
+                reason = "NOT_PRIMARY"
+            elif "not yet initialized" in diagnostic or "replica set is not initialized" in diagnostic:
+                reason = "REPLICA_NOT_INITIALIZED"
+            elif "server selection" in diagnostic or "serverselectionerror" in diagnostic or "connection refused" in diagnostic:
+                reason = "SERVER_SELECTION"
+            elif "timed out" in diagnostic or "timeout" in diagnostic:
+                reason = "TIMEOUT"
+            elif "authentication failed" in diagnostic:
+                reason = "AUTHENTICATION"
+            elif "not authorized" in diagnostic:
+                reason = "AUTHORIZATION"
+            elif "write concern" in diagnostic:
+                reason = "WRITE_CONCERN"
+            elif "namespace" in diagnostic:
+                reason = "NAMESPACE"
+            raise RecoveryGateError("DOCKER_MONGO_SHELL_FAILED_" + reason)
         raise RecoveryGateError("DOCKER_" + phase + "_FAILED")
     return result.stdout.strip()
 
@@ -106,8 +126,10 @@ def mongo(container: str, expression: str, *, phase: str | None = None) -> str:
     except RecoveryGateError as error:
         if phase is None:
             raise
-        if error.code == "DOCKER_MONGO_SHELL_FAILED":
-            raise RecoveryGateError("MONGO_" + phase + "_FAILED") from None
+        if error.code.startswith("DOCKER_MONGO_SHELL_FAILED"):
+            reason = error.code.removeprefix("DOCKER_MONGO_SHELL_FAILED").lstrip("_")
+            suffix = "_" + reason if reason else ""
+            raise RecoveryGateError("MONGO_" + phase + "_FAILED" + suffix) from None
         if error.code == "DOCKER_MONGO_SHELL_UNAVAILABLE":
             raise RecoveryGateError("MONGO_" + phase + "_UNAVAILABLE") from None
         raise
@@ -313,7 +335,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.4.3-LOCALHOST-SHELL-URI
+# VERSION: v1.4.4-MONGO-SHELL-FAILURE-CLASSIFICATION
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.
