@@ -24,5 +24,7 @@ describe('HR practice hire-to-exit journey readability', () => {
     }
     expect(source).toContain('WebkitTextFillColor');
     expect(source).toContain('EXPLICIT-HIRE-TO-EXIT-JOURNEY-LABELS');
+    expect(source).toContain('Existing practice state is not reset or replaced');
+    expect(source).toContain("'FAILED','SOURCE_CHANGED','SOURCE_UNVERIFIED'");
   });
 });
