@@ -93,6 +93,21 @@ REDIS_URL="$REDIS_URL" node scripts/migrateBullmqRepeatablesV6.mjs --apply
 
 The migration preflights all configured queues, preserves the next job's data and options, verifies scheduler readback, and removes each legacy repeatable key only after the replacement scheduler is confirmed. It fails closed if the next legacy job cannot be resolved. Do not start BullMQ v6 workers until the migration completes and the old repeatable metadata is absent. No production Redis migration has been executed by this change.
 
+## GeoIP database lifecycle
+
+The server uses `geoip-lite@2.0.3` on Node 24. Its bundled GeoLite data is not the current MaxMind release; production data freshness must be maintained through the supported updater. A free MaxMind license key is required for the download.
+
+1. Store the MaxMind key in the approved secret manager. Do not commit it or place it in a source file.
+2. During an approved maintenance window, export the secret as `MAXMIND_LICENSE_KEY` and run:
+
+```bash
+LICENSE_KEY="$MAXMIND_LICENSE_KEY" npm run geoip:update
+```
+
+3. Verify the updater's checksums and generated IPv4/IPv6 data files, then restart or reload the GeoIP runtime so the new data is read into memory.
+
+The dependency-remediation CI runs the upstream GeoIP lookup and mocked database-updater test suite. Those tests certify updater compatibility without downloading MaxMind data and do not claim that the live production database has been refreshed. The GeoIP database is loaded into process memory; include its additional memory footprint in server capacity planning.
+
 ## 🛡️ Wilsy OS v3.0 | Forensic Compliance Badges
 | Category | Badge | Status | Verification |
 | :--- | :--- | :--- | :--- |
