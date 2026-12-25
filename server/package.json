@@ -24,7 +24,8 @@
     "onboard": "node scripts/onboardTenant.js",
     "predev": "lsof -ti:4000 | xargs kill -9 2>/dev/null || true",
     "migrate:bullmq-repeatables:v6": "node scripts/migrateBullmqRepeatablesV6.mjs",
-    "geoip:update": "node ./node_modules/geoip-lite/scripts/updatedb.js"
+    "geoip:update": "node ./node_modules/geoip-lite/scripts/updatedb.js",
+    "install:ci": "npm ci --ignore-scripts && node scripts/patchTfjsNodeTar8.mjs && npm rebuild"
   },
   "dependencies": {
     "@babel/core": "7.29.7",
@@ -200,9 +201,6 @@
     "mongodb": "7.9.0",
     "sequelize": {
       "uuid": "$uuid"
-    },
-    "@tensorflow/tfjs-node": {
-      "tar": "7.5.23"
     }
   }
 }
