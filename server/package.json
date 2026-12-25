@@ -37,7 +37,7 @@
     "@tensorflow/tfjs": "4.11.0",
     "@tensorflow/tfjs-backend-cpu": "4.22.0",
     "@tensorflow/tfjs-backend-webgl": "4.22.0",
-    "agenda": "^5.0.0",
+    "agenda": "6.2.9",
     "asn1js": "3.0.10",
     "async-mutex": "0.5.0",
     "axios": "^1.20.0",
@@ -45,7 +45,7 @@
     "bcrypt": "6.0.0",
     "bcryptjs": "3.0.3",
     "bn.js": "4.12.5",
-    "bullmq": "5.81.3",
+    "bullmq": "5.81.6",
     "canonical-json": "0.2.0",
     "chalk": "5.6.2",
     "compression": "1.8.2",
@@ -68,7 +68,6 @@
     "express-ws": "5.0.2",
     "fast-json-patch": "3.1.1",
     "fast-xml-parser": "^5.8.0",
-    "gpu.js": "^2.15.2",
     "handlebars": "^4.7.9",
     "helmet": "7.1.0",
     "hpp": "0.2.3",
@@ -87,7 +86,7 @@
     "lodash": "4.18.1",
     "lru-cache": "11.2.7",
     "luxon": "^3.4.4",
-    "mammoth": "1.12.0",
+    "mammoth": "1.13.1",
     "merkle-tree-stream": "4.0.0",
     "merkletreejs": "0.6.0",
     "moment": "2.31.0",
@@ -124,7 +123,7 @@
     "speakeasy": "2.0.0",
     "sqlite3": "6.0.1",
     "stopword": "^2.0.8",
-    "tar": "7.5.22",
+    "tar": "8.0.2",
     "twilio": "5.13.0",
     "ua-parser-js": "2.0.10",
     "ulid": "3.0.2",
@@ -133,12 +132,15 @@
     "winston": "3.19.0",
     "winston-daily-rotate-file": "5.0.0",
     "winston-mongodb": "7.0.1",
-    "ws": "8.21.3",
+    "ws": "8.23.4",
     "xml2js": "0.6.2",
     "xss": "^1.0.15",
     "xss-clean": "0.1.4",
     "zod": "4.6.7",
-    "zxcvbn": "4.4.2"
+    "zxcvbn": "4.4.2",
+    "@agendajs/mongo-backend": "4.0.6",
+    "mongodb": "7.9.0",
+    "mongoose": "9.13.6"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",
@@ -160,7 +162,7 @@
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-prettier": "5.5.5",
     "geoip-lite": "1.4.10",
-    "glob": "11.1.0",
+    "glob": "15.0.12",
     "ioredis-mock": "8.13.1",
     "jest": "30.5.2",
     "mocha": "12.0.3",
@@ -184,11 +186,16 @@
   "license": "UNLICENSED",
   "private": true,
   "overrides": {
-    "glob@7.2.3": "^11.1.0",
-    "glob@10.5.0": "^11.1.0",
-    "glob@11.0.0": "^11.1.0",
-    "glob@11.0.3": "^11.1.0",
-    "tar@6.2.1": "^7.5.22",
-    "uuid@8.3.2": "^11.1.1"
+    "glob": "$glob",
+    "minimatch": "11.0.22",
+    "uuid": "$uuid",
+    "tar": "$tar",
+    "exceljs": {
+      "archiver": "8.0.0",
+      "unzipper": "0.12.5"
+    },
+    "winston-mongodb": {
+      "mongodb": "$mongodb"
+    }
   }
 }
