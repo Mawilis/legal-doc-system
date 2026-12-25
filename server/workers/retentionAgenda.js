@@ -1,14 +1,14 @@
 /**
  * TITLE: Retention Agenda Worker — Agenda 6 Mongo Backend
- * VERSION: v2.2.0-AGENDA6-FAIL-CLOSED
+ * VERSION: v2.2.1-AGENDA6-CONNECT-BEFORE-SCHEDULE
  * AUTHORITY: WILSY EOS retention operations; tenant-scoped retention execution only.
  * EPITOME: Runs the defined retention-cleanup schedule with a durable Mongo backend.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/workers/retentionAgenda.js
  * COLLABORATION / OWNERSHIP: WILSY EOS workforce/legal operations engineering.
  * CERTIFICATION / UPDATE DATE: 2026-12-25
- * CHANGELOG: v2.2.0-AGENDA6-FAIL-CLOSED migrates to Agenda 6, binds one explicit
- * MongoClient to the backend, removes unimplemented notification/archive jobs,
- * and cancels their persisted placeholder schedules with an audit receipt.
+ * CHANGELOG: v2.2.1-AGENDA6-CONNECT-BEFORE-SCHEDULE connects the backend before
+ * cancelling/scheduling jobs, binds one explicit MongoClient, and retires
+ * unimplemented notification/archive schedules with an audit receipt.
  * COMPLIANCE ALIGNMENT: POPIA sections 14 and 19; GDPR Article 5(1)(e) and 32.
  * SECURITY / PRIVACY POSTURE: Fail-closed Mongo connection; tenant context is
  * established before each tenant's retention-policy and matter operations.
@@ -675,7 +675,7 @@ export class RetentionAgenda {
 export default new RetentionAgenda();
 
 /*
- * ARTIFACT VERSION: v2.2.0-AGENDA6-FAIL-CLOSED
+ * ARTIFACT VERSION: v2.2.1-AGENDA6-CONNECT-BEFORE-SCHEDULE
  * AUTHORITY BOUNDARY: Retention cleanup only; no notification or archive execution is claimed.
  * TENANT POSTURE: TenantId-scoped retention policy and matter operations.
  * FAIL-CLOSED POSTURE: MongoDB connection, scheduler definition, and audit failures stop initialization.
