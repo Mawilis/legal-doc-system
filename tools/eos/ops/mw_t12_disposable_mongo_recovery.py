@@ -41,7 +41,7 @@ from typing import Any
 
 VERSION = "v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES"
 IMAGE = "mongo:7"
-LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
+LOOPBACK_URI = "mongodb://localhost:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
 
 
