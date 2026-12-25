@@ -1,16 +1,19 @@
 """WILSY OS authenticated EmployeeRelation command transport.
 
 TITLE: Employee Relation HTTP Router
-VERSION: v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS
+VERSION: v1.2.0-P0-HR-RELATION-ERROR-NONDISCLOSURE
 AUTHORITY: Python EOS HTTP composition over frozen tenant IAM.
 EPITOME: Expose authenticated, exact-tenant employee-relation lifecycle
          transition commands with persisted canonical readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_employee_relation_router.py
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering / Python EOS HR and IAM.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS restricts this route to
-           response-request and hearing-scheduling process transitions. It
-           excludes sanction issuance, employee-submitted responses and case
+CHANGELOG: v1.2.0-P0-HR-RELATION-ERROR-NONDISCLOSURE maps employee-binding
+           mismatches to the same non-disclosing 404 as absent employee/case
+           scope. No cross-tenant existence is disclosed.
+HISTORICAL CHANGELOG: v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS restricts this
+           route to response-request and hearing-scheduling process transitions.
+           It excludes sanction issuance, employee-submitted responses and case
            closure pending their own decision/employee authorities.
 HISTORICAL CHANGELOG: v1.0.0-P0-HR-RELATION-AUTHENTICATED-COMMANDS established
            the authenticated tenant-scoped transition transport using the
@@ -69,6 +72,7 @@ from tools.eos.saas.hr.employee_relation_registry import (
 )
 from tools.eos.saas.hr.employee_relation_service import (
     EmployeeRelationServiceConflictError,
+    EmployeeRelationServiceEmployeeBindingError,
     EmployeeRelationServiceEmployeeNotFoundError,
     EmployeeRelationServiceError,
     EmployeeRelationServiceInputError,
@@ -83,7 +87,7 @@ from tools.eos.saas.hr.employee_relation_transition_registry import (
 )
 
 
-VERSION: Final[str] = "v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS"
+VERSION: Final[str] = "v1.2.0-P0-HR-RELATION-ERROR-NONDISCLOSURE"
 OPERATION: Final[str] = "hr_employee_relation_write"
 _PERMISSION: Final[str] = "hr:employee_relation:write"
 _IDENTITY_PATTERN: Final[re.Pattern[str]] = re.compile(
@@ -201,7 +205,7 @@ def _authorized_actor(
 def _raise_service_http(error: BaseException) -> None:
     if isinstance(error, EmployeeRelationServiceConflictError):
         raise HTTPException(status_code=409, detail="Employee-relations revision conflict.") from error
-    if isinstance(error, EmployeeRelationServiceEmployeeNotFoundError):
+    if isinstance(error, (EmployeeRelationServiceEmployeeNotFoundError, EmployeeRelationServiceEmployeeBindingError)):
         raise HTTPException(status_code=404, detail="Employee or relation was not found.") from error
     if isinstance(error, EmployeeRelationServiceInputError):
         raise HTTPException(status_code=422, detail="Employee-relations command is invalid.") from error
@@ -268,7 +272,7 @@ async def transition_employee_relation_http(
 
 
 # ARTIFACT: WILSY OS SOVEREIGN EMPLOYEE RELATION HTTP ROUTER
-# VERSION: v1.1.0-P0-HR-RELATION-PROCESS-COMMANDS
+# VERSION: v1.2.0-P0-HR-RELATION-ERROR-NONDISCLOSURE
 # AUTHORITY BOUNDARY: Existing HR write permission only; no implicit elevation.
 # TENANT POSTURE: Every command is exact-tenant and principal bound.
 # FAIL-CLOSED POSTURE: Denied IAM, stale CAS, invalid evidence and unavailable
