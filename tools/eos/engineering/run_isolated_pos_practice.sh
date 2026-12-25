@@ -1,9 +1,17 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Managed Disposable POS Practice Runtime
-# VERSION: v1.0.0-ISOLATED-POS-PRACTICE
-# AUTHORITY: Local Founder IAM via EOS lifecycle router; synthetic POS fixture only.
-# TENANT: UUID-scoped disposable Mongo database; removed only with this owned Compose project.
-# FINANCIAL AUTHORITY: No payment execution or settlement; Kennel EOS exclusively.
+# VERSION: v1.1.0-SOVEREIGN-HEADER-COMPLETION
+# CHANGELOG: v1.1.0-SOVEREIGN-HEADER-COMPLETION completes the governed artifact metadata and matching end seal; runtime admission, owned Compose teardown and POS financial boundaries are unchanged.
+# AUTHORITY: WILSY OS Core Governance; local Founder IAM via EOS lifecycle router.
+# EPITOME: Start an isolated UUID-scoped disposable POS browser-practice Mongo replica, execute only the canonical cashier browser certificate, and tear down only the owned Compose project.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_pos_practice.sh
+# COLLABORATION / OWNERSHIP: Headquarters POS practice environment, EOS lifecycle router and authenticated Playwright fixture.
+# CERTIFICATION / UPDATE DATE: 2026-12-26
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
+# SECURITY / PRIVACY POSTURE: Synthetic disposable tenant only; no production credentials, external endpoints or customer data.
+# TENANT BOUNDARY: UUID-scoped disposable Mongo database; removed only with this owned Compose project.
+# AUTHORITY BOUNDARY: Local Founder IAM and explicit isolated managed-runner opt-in; no production, tenant admission or business execution authority.
+# FINANCIAL AUTHORITY BOUNDARY: No payment execution or settlement; Kennel EOS exclusively.
 set -Eeuo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd -- "$here/../../.." && pwd)"
@@ -70,3 +78,11 @@ export WILSY_ENGINEERING_MANAGED_POS=1
 export WILSY_ENGINEERING_SOURCE_REVISION="${WILSY_ENGINEERING_SOURCE_REVISION:?}"
 echo "POS practice Mongo bound to owned loopback port ${port}; database is disposable."
 node tests/e2e/run-browser-cert.mjs tests/e2e/pos-workspace.browser.spec.js
+
+# ARTIFACT: tools/eos/engineering/run_isolated_pos_practice.sh
+# VERSION: v1.1.0-SOVEREIGN-HEADER-COMPLETION
+# AUTHORITY BOUNDARY: Explicit local isolated practice only; no production grants
+# TENANT POSTURE: One owned disposable POS browser-practice tenant and database
+# FAIL-CLOSED POSTURE: Exact opt-in, loopback replica and owned Compose teardown required
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
