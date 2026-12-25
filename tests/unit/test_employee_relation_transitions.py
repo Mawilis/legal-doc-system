@@ -57,7 +57,9 @@ def _transition(
     revision: int,
     event_id: str,
     reason: str = "Recorded after review of the current case evidence.",
-    **kwargs: object,
+    employee_response: str | None = None,
+    hearing_date: date | None = None,
+    outcome: str | None = None,
 ):
     return transition_employee_relation(
         current,
@@ -68,7 +70,9 @@ def _transition(
         actor_principal_id="principal-hr-001",
         reason=reason,
         occurred_at=datetime(2026, 12, 25, 10, 0, tzinfo=timezone.utc),
-        **kwargs,
+        employee_response=employee_response,
+        hearing_date=hearing_date,
+        outcome=outcome,
     )
 
 
