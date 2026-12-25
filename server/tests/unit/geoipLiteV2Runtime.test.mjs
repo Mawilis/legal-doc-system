@@ -12,9 +12,13 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createRequire } from 'node:module';
 import geoip from 'geoip-lite';
 import geoBlock from '../../middleware/geoBlock.js';
 import ipMetadata from '../../middleware/ipMetadata.js';
+
+const require = createRequire(import.meta.url);
+const { Address4, Address6 } = require('ip-address');
 
 test('geoip-lite 2 resolves IPv4 and IPv6 using the installed database', () => {
   const ipv4 = geoip.lookup('8.8.4.4');
@@ -26,6 +30,17 @@ test('geoip-lite 2 resolves IPv4 and IPv6 using the installed database', () => {
   assert.equal(typeof ipv6.country, 'string');
   assert.ok(Array.isArray(ipv4.ll));
   assert.ok(Array.isArray(ipv6.ll));
+});
+
+
+test('GeoIP v2 database updater retains the ip-address 10 parser API', () => {
+  const ipv4Start = new Address4('8.8.4.4/24').startAddress();
+  const ipv6Start = new Address6('2001:4860:b002::68/64').startAddress();
+
+  assert.equal(typeof ipv4Start.bigInt, 'function');
+  assert.equal(typeof ipv4Start.bigInt(), 'bigint');
+  assert.equal(typeof ipv6Start.correctForm, 'function');
+  assert.equal(typeof ipv6Start.correctForm(), 'string');
 });
 
 test('GeoBlock returns structured location without asserting identity', () => {
