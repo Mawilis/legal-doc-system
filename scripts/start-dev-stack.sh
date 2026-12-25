@@ -203,7 +203,7 @@ else
   wait "$VITE_PID"
 fi
 # ARTIFACT: start-dev-stack.sh
-# VERSION: v1.4.0-DUAL-MFA-AWS-BOOTSTRAP
+# VERSION: v1.6.0-BOUNDED-DB-STARTUP-RETRY
 # AUTHORITY BOUNDARY: Local process orchestration and verified local AWS/KMS process bootstrap only; Python EOS remains API authority.
 # TENANT POSTURE: No tenant-scoped persistence or authorization is performed.
 # FAIL-CLOSED POSTURE: No cryptographic fallback is created.

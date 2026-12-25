@@ -40,6 +40,7 @@ def test_npm_dev_starts_the_python_only_eos_launcher() -> None:
     assert 'AUTH_READY_URL="http://${LOOPBACK}:9095/api/auth/ready"' in launcher
     assert "READY_TIMEOUT_SECONDS=180" in launcher
     assert "AUTH_READY_TIMEOUT_SECONDS=30" in launcher
+    assert "# VERSION: v1.6.0-BOUNDED-DB-STARTUP-RETRY" in launcher
     assert 'is_ready "$AUTH_READY_URL"' in launcher
     assert "server:start" not in launcher
     assert "Node API BFF" not in launcher
