@@ -230,7 +230,6 @@ export async function migrateBullmqRepeatables({
       }
       completed.push(sanitizedPlanEntry(entry));
     } finally {
-      await queue.close().catch(() => {});
       connection.disconnect();
     }
   }
