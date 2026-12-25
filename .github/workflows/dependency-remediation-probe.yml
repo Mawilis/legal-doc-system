@@ -8,7 +8,7 @@ permissions:
   actions: write
 concurrency:
   group: dependency-remediation-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   resolve:
     runs-on: ubuntu-latest
@@ -98,7 +98,18 @@ jobs:
           node --check workers/sarsFilingWorker.js
           node --check models/TaxRecord.js
           node --check scripts/migrateBullmqRepeatablesV6.mjs
-          node --input-type=module -e "await import('./middleware/ipMetadata.js'); await import('./middleware/geoBlock.js'); await import('./workers/retentionAgenda.js'); await import('./workers/sarsFilingWorker.js')"
+          timeout 90s node --input-type=module <<'NODE'
+          const originalSetInterval = globalThis.setInterval;
+          globalThis.setInterval = (...args) => {
+            const timer = originalSetInterval(...args);
+            timer.unref?.();
+            return timer;
+          };
+          await import('./middleware/ipMetadata.js');
+          await import('./middleware/geoBlock.js');
+          await import('./workers/retentionAgenda.js');
+          await import('./workers/sarsFilingWorker.js');
+          NODE
       - name: Verify the complete production and development dependency tree
         run: npm ls --all
 
