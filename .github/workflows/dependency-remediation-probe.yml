@@ -21,13 +21,8 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - name: Capture baseline production audit
         run: npm audit --omit=dev --json > audit-before.json || true
-      - name: Apply non-breaking lockfile security updates only
-        run: |
-          set +e
-          npm audit fix --package-lock-only --legacy-peer-deps --ignore-scripts
-          status=$?
-          echo "npm audit fix exit code: $status (remaining advisories are captured below)"
-          exit 0
+      - name: Reconcile manifest and lockfile without running lifecycle scripts
+        run: npm install --package-lock-only --legacy-peer-deps --ignore-scripts
       - name: Verify lockfile can be installed deterministically
         run: npm ci --legacy-peer-deps --ignore-scripts
       - name: Capture remediated production audit and dependency graph
