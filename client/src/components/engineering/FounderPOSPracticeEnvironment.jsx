@@ -200,10 +200,11 @@ export default function FounderPOSPracticeEnvironment() {
               borderRadius: 8, background: '#f7f9fc' }} />
         </div>
       </>}
-      <details>
-        <summary style={{ cursor: 'pointer', fontSize: 12, color: '#173c70', fontWeight: 750 }}>POS source verification · fixed allowlisted suite</summary>
-        <div style={{paddingTop:8}}><FounderPOSEngineeringVerification /></div>
-      </details>
+      <section aria-label="POS source verification" style={{display:'grid',gap:8,padding:10,border:'1px solid #d5dfef',borderRadius:8,background:'#f8fafc'}}>
+        <h3 style={{margin:0,fontSize:14,color:'#142b49'}}>Automated POS source checks</h3>
+        <p style={{...neutral}}>Run the fixed allowlisted workspace-service and router suite against this repository revision. These source checks are separate from the disposable retail browser certification above.</p>
+        <FounderPOSEngineeringVerification />
+      </section>
       <details>
         <summary style={{ cursor: 'pointer', fontSize: 12, color: '#173c70', fontWeight: 750 }}>
           Practice scope and safeguards
