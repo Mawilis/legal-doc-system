@@ -196,6 +196,9 @@
     },
     "winston-mongodb": {
       "mongodb": "$mongodb"
+    },
+    "@agendajs/mongo-backend": {
+      "mongodb": "$mongodb"
     }
   }
 }
