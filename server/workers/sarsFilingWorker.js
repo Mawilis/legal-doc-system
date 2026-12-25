@@ -21,7 +21,7 @@ import Redis from 'ioredis';
 
 import tenantContext from '../middleware/tenantContext.js';
 import TaxRecord from '../models/TaxRecord.js';
-import { createSarsService } from '../services/sarsService.js';
+import sarsService from '../services/sarsService.js';
 import auditLogger from '../utils/auditLogger.js';
 import loggerRaw from '../utils/logger.js';
 
@@ -89,7 +89,7 @@ class SarsFilingWorker {
     this.connection = new Redis(this.config.connection);
     this.queues = {};
     this.workers = [];
-    this.sarsService = createSarsService();
+    this.sarsService = sarsService;
     this.initialized = false;
     this.workflowId = randomUUID();
   }
