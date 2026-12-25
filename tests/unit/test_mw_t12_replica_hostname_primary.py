@@ -1,12 +1,12 @@
 """TITLE: WILSY OS MW-T12 Isolated Replica Initialization Certificate
-VERSION: v1.1.0-BOUNDED-MONGO-SHELL-READINESS-CERT
+VERSION: v1.2.0-LOCALHOST-SHELL-URI-CERT
 AUTHORITY: WILSY OS release recovery governance.
 EPITOME: Ensure the synthetic restore drill uses a MongoDB 7-compliant
          localhost replica identity and rejects bad initiation receipts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_mw_t12_replica_hostname_primary.py
 COLLABORATION / OWNERSHIP: Python EOS recovery programme.
 CERTIFICATION / UPDATE DATE: 2026-11-28
-CHANGELOG: v1.1.0-BOUNDED-MONGO-SHELL-READINESS-CERT tests bounded retries for transient Docker shell failure without accepting a refused replica request.
+CHANGELOG: v1.2.0-LOCALHOST-SHELL-URI-CERT requires the isolated mongosh URI to resolve localhost consistently with the replica member and server bind; bounded shell retries remain fail-closed.
 CHANGELOG: v1.0.0-MW-T12-MONGO7-HOSTNAME-INIT-CERT covers success, invalid
            and rejected initiation with isolated synthetic shell mocks.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -17,6 +17,12 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 """
 import pytest
 from tools.eos.ops import mw_t12_disposable_mongo_recovery as subject
+
+
+def test_recovery_shell_uri_matches_localhost_replica_identity():
+    """The isolated shell must target the same localhost identity as mongod."""
+    assert subject.LOOPBACK_URI.startswith("mongodb://localhost:27017/")
+    assert "directConnection=true" in subject.LOOPBACK_URI
 
 
 def test_recovery_replicaset_uses_hostname_and_verifies_primary(monkeypatch):
@@ -103,7 +109,7 @@ def test_recovery_shell_failure_remains_fail_closed_after_bound(monkeypatch):
     assert seen["attempts"] == 12
 
 # ARTIFACT: tests/unit/test_mw_t12_replica_hostname_primary.py
-# VERSION: v1.1.0-BOUNDED-MONGO-SHELL-READINESS-CERT
+# VERSION: v1.2.0-LOCALHOST-SHELL-URI-CERT
 # AUTHORITY BOUNDARY: Synthetic replica test only, not EOS recovery.
 # TENANT POSTURE: No persistent or external tenant state.
 # FAIL-CLOSED POSTURE: Invalid Mongo init receipts reject before primary poll.
