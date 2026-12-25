@@ -18,9 +18,10 @@ CHANGELOG: v1.1.0-P0-C12F7C-B-R2-HR-DOCUMENT-REQUEST-CERT verifies current ASGI
 Request propagation through sensitivity-specific authorization projection.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic tenant and fake provider only.
-TENANT BOUNDARY: Synthetic tenant fixtures; no customer data.
+TENANT POSTURE: Synthetic tenant fixtures only; no customer data or cross-tenant access.
 AUTHORITY BOUNDARY: Test evidence only; no IAM authority is granted.
-FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
+FAIL-CLOSED POSTURE: Denied, missing or unavailable evidence never becomes a successful document operation.
+FINANCIAL EXECUTION AUTHORITY: No payroll, payment, release or settlement authority is created.
 No real Mongo or AWS operation is performed by this certificate.
 """
 
