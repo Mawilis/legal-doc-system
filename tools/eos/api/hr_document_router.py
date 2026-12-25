@@ -132,8 +132,8 @@ from tools.eos.saas.hr.hr_document_storage import (
 
 
 VERSION: Final[str] = (
-    "v1.0.0-P0-C12F7C-"
-    "HR-DOCUMENT-HTTP"
+    "v1.1.0-P0-C12F7C-"
+    "HR-DOCUMENT-PRODUCTION-KMS"
 )
 
 ROUTER_PREFIX: Final[str] = (
