@@ -24,7 +24,7 @@ globalThis.setInterval = (...args) => {
 };
 
 const SarsFilingWorkerModule = await import('../../workers/sarsFilingWorker.js');
-const { SarsFilingWorker } = SarsFilingWorkerModule;
+const { SarsFilingWorker } = SarsFilingWorkerModule.default;
 after(() => {
   globalThis.setInterval = originalSetInterval;
 });
