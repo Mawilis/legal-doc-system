@@ -1162,6 +1162,11 @@ const SovereignRouter = () => {
           ? <ErrorBoundary><POSWorkspace /></ErrorBoundary>
           : <Navigate to="/" replace />
       } />
+      <Route path="/pos" element={
+        isAuthenticated && user && !systemServicesSession
+          ? <ErrorBoundary><POSWorkspace /></ErrorBoundary>
+          : <Navigate to="/" replace />
+      } />
       <Route path="/my-work" element={
         isAuthenticated && user && !systemServicesSession
           ? <ErrorBoundary><MyWorkWorkspace /></ErrorBoundary>
