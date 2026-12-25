@@ -1,7 +1,7 @@
 """Direct certificate for the authorization-role revocation server mount.
 
 TITLE: Authorization Role Revocation Server Mount Certificate
-VERSION: v1.0.2-P1-R3E-SERVER-MOUNT-VERSION-ALIGNMENT
+VERSION: v1.0.3-P1-R3E-SERVER-MOUNT-CHANGELOG-CERT
 AUTHORITY: Wilsy OS Core Governance / sovereign API composition certification.
 EPITOME: Prove the certified revocation router is imported and mounted exactly
          once without importing unrelated privileged-security bootstraps.
