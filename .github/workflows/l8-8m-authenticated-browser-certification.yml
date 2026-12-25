@@ -115,7 +115,7 @@ jobs:
       - name: Install native Pillow source build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential git libjpeg62-turbo-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
       - name: Initialize certification evidence workspace
         if: always()
         run: |
