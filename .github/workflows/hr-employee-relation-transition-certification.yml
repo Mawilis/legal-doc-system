@@ -1,0 +1,179 @@
+# WILSY OS sovereign employee-relations transition certification.
+# TITLE: Employee Relation Lifecycle Domain, HTTP and Real-Mongo CI
+# VERSION: v1.0.1-HR-RELATION-TRANSITION-CI
+# AUTHORITY: Verification only; never grants runtime IAM or HR authority.
+# EPITOME: Compile, type-check and certify the employee-relation state machine,
+#          authenticated tenant command boundary and append-only Mongo audit chain.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-employee-relation-transition-certification.yml
+# COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR, tenant IAM and repository engineering.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: v1.0.1-HR-RELATION-TRANSITION-CI adds pinned Pyright, unit/IAM
+#            certificates and a disposable replica-set integration gate.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Synthetic tenant fixtures; no production credentials.
+# TENANT POSTURE: Uses isolated synthetic tenant and disposable replica-set database.
+# AUTHORITY BOUNDARY: Verification only; never grants runtime IAM or HR authority.
+# FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+
+name: Employee relation transition domain and real-Mongo certification
+
+on:
+  pull_request:
+    branches:
+      - main
+      - eos/hq-owner-people-aggregate-truth-20261225
+    paths:
+      - "tools/eos/saas/domain/hr_employee_relation_transitions.py"
+      - "tools/eos/saas/hr/employee_relation_transition_registry.py"
+      - "tools/eos/saas/hr/employee_relation_service.py"
+      - "tools/eos/api/hr_employee_relation_router.py"
+      - "tools/eos/api/server.py"
+      - "tests/unit/test_employee_relation_transitions.py"
+      - "tests/unit/test_hr_employee_relation_http.py"
+      - "tests/integration/test_employee_relation_transition_registry_real_mongo.py"
+      - "tests/unit/test_employee_relation_service.py"
+      - "tests/integration/test_employee_relation_service_real_mongo.py"
+      - "tests/unit/test_hr_employee_relation_write_iam.py"
+      - ".github/workflows/hr-employee-relation-transition-certification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hr-employee-relation-transition-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  employee-relation-transition:
+    name: Employee relation unit, IAM, and real-Mongo certification
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TEST_VENDOR_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=wilsyVendorCertRS
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Checkout exact pull-request head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node for pinned Pyright
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install bounded certification dependencies
+        run: |
+          python -m pip install --upgrade pip==25.3
+          python -m pip install -r requirements.txt pytest==9.1.1 pymongo==4.18.2
+
+      - name: Start isolated MongoDB replica set
+        run: |
+          docker run --detach --name hr-relation-transition-cert-mongo \
+            --publish 27017:27017 mongo:7.0.37 \
+            mongod --replSet wilsyVendorCertRS --bind_ip_all
+
+      - name: Initialize writable MongoDB replica-set primary
+        run: |
+          python - <<'PY'
+          import time
+          from pymongo import MongoClient
+
+          client = MongoClient(
+              "mongodb://127.0.0.1:27017",
+              directConnection=True,
+              serverSelectionTimeoutMS=2000,
+          )
+          deadline = time.monotonic() + 60
+          initiated = False
+          last_error = None
+          while True:
+              try:
+                  hello = client.admin.command("hello")
+                  if not initiated and not hello.get("setName"):
+                      client.admin.command({
+                          "replSetInitiate": {
+                              "_id": "wilsyVendorCertRS",
+                              "members": [{"_id": 0, "host": "127.0.0.1:27017"}],
+                          }
+                      })
+                      initiated = True
+                  if client.admin.command("hello").get("isWritablePrimary"):
+                      break
+              except Exception as error:
+                  last_error = error
+              if time.monotonic() >= deadline:
+                  raise RuntimeError(
+                      f"HR_RELATION_TRANSITION_MONGO_UNAVAILABLE: {last_error!r}"
+                  ) from last_error
+              time.sleep(1)
+          client.close()
+          PY
+
+      - name: Compile exact employee-relations source and test artifacts
+        run: |
+          python -m py_compile \
+            tools/eos/saas/domain/hr_operations.py \
+            tools/eos/saas/domain/hr_employee_relation_transitions.py \
+            tools/eos/saas/hr/employee_relation_registry.py \
+            tools/eos/saas/hr/employee_relation_transition_registry.py \
+            tools/eos/saas/hr/employee_relation_service.py \
+            tools/eos/api/hr_employee_relation_router.py \
+            tools/eos/api/server.py \
+            tests/unit/test_employee_relation_transitions.py \
+            tests/unit/test_hr_employee_relation_http.py \
+            tests/integration/test_employee_relation_transition_registry_real_mongo.py
+
+      - name: Type-check exact employee-relations source and test artifacts
+        run: |
+          npx --yes pyright@1.1.413 --pythonpath "$(command -v python)" \
+            tools/eos/saas/domain/hr_operations.py \
+            tools/eos/saas/domain/hr_employee_relation_transitions.py \
+            tools/eos/saas/hr/employee_relation_registry.py \
+            tools/eos/saas/hr/employee_relation_transition_registry.py \
+            tools/eos/saas/hr/employee_relation_service.py \
+            tools/eos/api/hr_employee_relation_router.py \
+            tools/eos/api/server.py \
+            tests/unit/test_employee_relation_transitions.py \
+            tests/unit/test_hr_employee_relation_http.py \
+            tests/integration/test_employee_relation_transition_registry_real_mongo.py
+
+      - name: Run employee-relations unit, IAM and real-Mongo certificates with no skips
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          output="$(python -m pytest -q -rs \
+            tests/unit/test_employee_relation_transitions.py \
+            tests/unit/test_hr_employee_relation_http.py \
+            tests/unit/test_employee_relation_service.py \
+            tests/unit/test_hr_employee_relation_write_iam.py \
+            tests/integration/test_employee_relation_service_real_mongo.py \
+            tests/integration/test_employee_relation_transition_registry_real_mongo.py 2>&1)"
+          pytest_status=$?
+          set -e
+          printf '%s\n' "$output"
+          if [ "$pytest_status" -ne 0 ]; then
+            exit "$pytest_status"
+          fi
+          printf '%s\n' "$output" | grep -Eq '[0-9]+ passed'
+          if printf '%s\n' "$output" | grep -qi 'skipped'; then
+            echo "Employee relation certification invalid: skipped tests detected"
+            exit 1
+          fi
+
+      - name: Stop isolated MongoDB replica set
+        if: always()
+        run: docker rm -f hr-relation-transition-cert-mongo 2>/dev/null || true
+
+      - name: Verify patch whitespace
+        run: git diff --check origin/${{ github.base_ref }}...HEAD
+
+# END OF WILSY OS SOVEREIGN ARTIFACT
