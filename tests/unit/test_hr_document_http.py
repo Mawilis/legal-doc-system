@@ -518,8 +518,13 @@ def test_production_s3_configuration_binds_the_explicit_kms_key(
 def test_all_hr_document_iam_paths_pass_the_current_asgi_request() -> None:
     module = load_module()
     assert "request=request" in inspect.getsource(module._authorize)
-    assert "request: Request" in inspect.signature(module.upload_hr_document).parameters
-    assert "request: Request" in str(inspect.signature(module.upload_hr_document))
+    for endpoint in (
+        module.upload_hr_document,
+        module.list_hr_documents,
+        module.list_hr_document_versions,
+        module.download_hr_document,
+    ):
+        assert "request" in inspect.signature(endpoint).parameters
     assert "request=request" in inspect.getsource(module._authorized_projection)
     assert "request=request" in inspect.getsource(module.upload_hr_document)
     assert "request=request" in inspect.getsource(module.list_hr_documents)
