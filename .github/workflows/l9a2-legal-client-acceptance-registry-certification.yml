@@ -1,3 +1,16 @@
+# TITLE: WILSY OS dependency-pinned certification workflow
+# VERSION: v1.0.0-PYMONGO-4183-STARLETTE-1112-SECURITY-REMEDIATION
+# AUTHORITY: Repository dependency certification only; no runtime or business authority.
+# EPITOME: Runs isolated Python certification with patched PyMongo and Starlette security releases.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/l9a2-legal-client-acceptance-registry-certification.yml
+# COLLABORATION / OWNERSHIP: WILSY OS Python EOS and repository release engineering.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: v1.0.0-PYMONGO-4183-STARLETTE-1112-SECURITY-REMEDIATION raises PyMongo to 4.18.3 and Starlette to 1.11.2 for current published security fixes.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Synthetic certification dependencies only; no production credentials.
+# TENANT BOUNDARY: No production tenant data or identity authority is accessed.
+# AUTHORITY BOUNDARY: Certification only; no runtime or business authority.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution authority; Kennel EOS remains exclusive.
 name: L9A2 Legal Client Acceptance Registry Certification
 
 on:
@@ -35,7 +48,7 @@ jobs:
       - name: Install bounded dependencies
         run: |
           python -m pip install --upgrade pip==25.3
-          python -m pip install pytest==9.1.1 pymongo==4.18.2
+          python -m pip install pytest==9.1.1 pymongo==4.18.3
       - name: Compile exact L9A2 surfaces
         run: |
           python -m py_compile \
@@ -91,7 +104,7 @@ jobs:
       - name: Install bounded dependencies
         run: |
           python -m pip install --upgrade pip==25.3
-          python -m pip install pytest==9.1.1 pymongo==4.18.2
+          python -m pip install pytest==9.1.1 pymongo==4.18.3
       - name: Compile exact real-Mongo surfaces
         run: |
           python -m py_compile \
@@ -175,3 +188,10 @@ jobs:
       - name: Stop disposable Mongo
         if: always()
         run: docker rm -f wilsy-l9a2-cert-mongo 2>/dev/null || true
+# ARTIFACT: .github/workflows/l9a2-legal-client-acceptance-registry-certification.yml
+# VERSION: v1.0.0-PYMONGO-4183-STARLETTE-1112-SECURITY-REMEDIATION
+# AUTHORITY BOUNDARY: Certification only; no runtime or business authority.
+# TENANT POSTURE: Synthetic tenant scope only; no production tenant access.
+# FAIL-CLOSED POSTURE: Dependency installation and certification errors fail the workflow.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT

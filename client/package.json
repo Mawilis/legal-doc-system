@@ -70,7 +70,7 @@
     "epitome": "Defines React/Vite application dependencies and browser certification tooling without establishing a Node backend.",
     "canonical_path": "/Users/wilsonkhanyezi/legal-doc-system/client/package.json",
     "ownership": "WILSY OS frontend and Python EOS engineering",
-    "updated": "2026-11-17",
+    "updated": "2026-12-25",
     "changelog": "v2.1.2-AXIOS-REACT-ROUTER-SECURITY-PATCH raises Axios to 1.23.0 and React Router DOM to 7.18.8 to clear published security advisories.",
     "compliance": "WILSY OS AGENTS.md v1.2.0",
     "security_privacy_posture": "Dependency metadata only; no credentials or user data.",
