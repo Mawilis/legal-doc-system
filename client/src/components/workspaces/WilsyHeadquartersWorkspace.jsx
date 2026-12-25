@@ -266,6 +266,7 @@ import {
 
 
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
+import FounderPOSEngineeringVerification from '../engineering/FounderPOSEngineeringVerification.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
 import WilsySystemFooter from '../chrome/WilsySystemFooter.jsx';
 import { unifiedMyWorkSourceLabel } from '../../services/unifiedMyWorkProjection.js';
@@ -916,6 +917,23 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
 
   const workScope = currentUnifiedMyWorkScope(auth, workTenantId);
   const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && operatingCapacity === 'tenant_owner');
+  const engineeringViews = [
+    ['work', 'Assigned work'],
+    ['practice', 'HR practice testing'],
+    ['pos', 'POS operations'],
+    ['pos-verification', 'POS verification'],
+    ['competition', 'Market comparison'],
+  ];
+  const requestedEngineeringView = new URLSearchParams(location.search).get('engineeringView');
+  const engineeringView = engineeringViews.some(([key]) => key === requestedEngineeringView)
+    ? requestedEngineeringView : 'work';
+  const openEngineeringView = (view) => {
+    if (!platformOwnerWorkspace || !engineeringViews.some(([key]) => key === view)) return;
+    const params = new URLSearchParams(location.search);
+    params.set('section', 'engineering');
+    params.set('engineeringView', view);
+    navigate({ pathname: '/headquarters', search: '?' + params.toString() });
+  };
   // A deep-link selects a pre-existing workspace view, not IAM or module
   // admission authority. The Operations form and API enforce their own grants.
   const sectionFromUrl = new URLSearchParams(location.search).get('section');
@@ -2031,7 +2049,41 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <h1 style={{fontSize:18,fontWeight:800,margin:0,color:'#142b49'}}>{platformOwnerWorkspace?'Engineering & verification':'Engineering delivery'}</h1>
                   <p style={{margin:0,fontSize:12,lineHeight:1.4,color:'#334155'}}>{platformOwnerWorkspace?'Daily platform delivery starts with your assigned work. Verification and production release remain separate governed operations.':'Complete your assigned development, change and acceptance tasks. Your tenant role does not grant WILSY internal release authority.'}</p>
                 </header>
-                {platformOwnerWorkspace && <FounderHrEngineeringTests />}
+                {platformOwnerWorkspace && <>
+                  <nav aria-label="Engineering work areas" data-engineering-navigation="true"
+                    style={{display:'flex',gap:6,flexWrap:'wrap',padding:'4px 0 8px',borderBottom:'1px solid #cbd5e1'}}>
+                    {engineeringViews.map(([key,label]) => <button key={key} type="button"
+                      aria-pressed={engineeringView===key} onClick={() => openEngineeringView(key)}
+                      style={{minHeight:34,padding:'6px 10px',borderRadius:6,border:'1px solid #cbd5e1',
+                        background:engineeringView===key?'#173f75':'#fff',color:engineeringView===key?'#fff':'#173f75',fontWeight:700}}>
+                      {label}
+                    </button>)}
+                  </nav>
+                  <section id="engineering-area-practice" hidden={engineeringView!=='practice'}
+                    aria-label="HR practice testing" data-engineering-surface="hr-practice">
+                    <h2 style={{fontSize:15,color:'#142b49'}}>HR Ops · isolated practice and verification</h2>
+                    <p style={{fontSize:12,color:'#475569'}}>Existing HR practice company, role sessions and source verification remain governed by EOS. Opening this view does not start, stop or reset the practice company.</p>
+                    <FounderHrEngineeringTests />
+                  </section>
+                  <section id="engineering-area-pos" hidden={engineeringView!=='pos'}
+                    aria-label="POS Engineering operations" data-engineering-surface="pos-operations">
+                    <h2 style={{fontSize:15,color:'#142b49'}}>POS operations workbench</h2>
+                    <p style={{fontSize:12,color:'#475569'}}>POS workspace v1.9.10 target · authenticated tenant and assigned locations remain EOS-authorized. Use synthetic test records only.</p>
+                    <Suspense fallback={<p role="status">Loading POS workspace…</p>}>
+                      <POSExecutionWorkspace key={workScope || 'no-authenticated-scope'} />
+                    </Suspense>
+                  </section>
+                  <section id="engineering-area-pos-verification" hidden={engineeringView!=='pos-verification'}
+                    aria-label="POS Engineering verification" data-engineering-surface="pos-verification">
+                    <h2 style={{fontSize:15,color:'#142b49'}}>POS source verification</h2>
+                    <FounderPOSEngineeringVerification key={'pos-verification:'+workScope} />
+                  </section>
+                  <section id="engineering-area-competition" hidden={engineeringView!=='competition'}
+                    aria-label="Market and competitor comparison" data-engineering-surface="competition">
+                    <h2 style={{fontSize:15,color:'#142b49'}}>Market & competitor comparison</h2>
+                    <p style={{fontSize:12,color:'#475569'}}>Research and comparison workspace. Vendor claims must be checked against current source evidence; no unsupported competitive ranking is asserted here.</p>
+                  </section>
+                </>}
                 <section aria-label="Engineering assigned execution" style={{display:'grid',gap:8,padding:10,border:'1px solid #cbd5e1',borderRadius:8,background:'#fff'}}>
                   <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
                     <h2 style={{fontSize:14,fontWeight:750,margin:0,color:'#142b49'}}>Today's assigned Engineering work</h2>
