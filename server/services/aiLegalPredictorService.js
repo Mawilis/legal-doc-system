@@ -61,7 +61,7 @@
 require('dotenv').config(); // ENV VAULT MANDATORY
 const crypto = require('crypto');
 const path = require('path');
-const tf = require('@tensorflow/tfjs-node');
+const tf = require('@tensorflow/tfjs');
 const fs = require('fs').promises;
 const { EventEmitter } = require('events');
 const { redisClient } = require('../config/redis');
@@ -600,7 +600,8 @@ class QuantumModelRegistry {
       await fs.access(modelPath);
 
       // Load TensorFlow.js model
-      const model = await tf.loadLayersModel(`file://${modelPath}`);
+      const { fileSystemIOHandler } = await import('../utils/tfjsFileSystem.js');
+      const model = await tf.loadLayersModel(fileSystemIOHandler(`file://${modelPath}`));
 
       // Warm up model with dummy prediction
       await this._warmUpModel(model);
