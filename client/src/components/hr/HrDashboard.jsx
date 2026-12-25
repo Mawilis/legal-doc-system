@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.83.0-ENTERPRISE-LIFECYCLE-COVERAGE-MAP expands People Overview into a Hire-to-Exit coverage map. Only independently verified source reads count as verified; unqueried, denied, unavailable and uncertified sources remain distinct and link to their real lane.
+ * CHANGELOG: v4.83.1-LIFECYCLE-UNQUERIED-STATE distinguishes unqueried default PENDING states from active in-flight source reads; only actively revalidating sources display Verifying.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
@@ -6010,8 +6010,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         : source.state?.status === HR_READ_STATE.ACCESS_DENIED ? 'Access denied'
                         : source.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE ? 'Unavailable'
                         : source.state?.status === HR_READ_STATE.AUTHENTICATION_REQUIRED ? 'Sign in'
-                        : source.state?.status === HR_READ_STATE.PENDING || source.state?.revalidating ? 'Verifying'
-                        : source.state?.status === HR_READ_STATE.IDLE || !source.state ? 'Not checked'
+                        : source.state?.status === HR_READ_STATE.PENDING && source.state?.revalidating ? 'Verifying'
+                        : source.state?.status === HR_READ_STATE.PENDING || !source.state ? 'Not checked'
                         : 'Not verified';
                       return <button key={source.id} type="button" onClick={() => changeTab(source.id)}
                         aria-label={`Open ${source.label} source: ${statusLabel}`}
@@ -6022,8 +6022,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           <strong style={{display:'block',fontSize:13,fontWeight:750,color:'#142b49',opacity:1}}>{source.label}</strong>
                           <span style={{display:'block',fontSize:12,lineHeight:1.4,color:'#50657e',opacity:1,textTransform:'none',letterSpacing:0,fontWeight:450}}>
                             <><span>{source.stage} · {source.note}</span><br />{verified ? 'Current authorized read completed'
-                              : source.state?.status === HR_READ_STATE.PENDING || source.state?.revalidating ? 'Checking this source'
-                              : source.state?.status === HR_READ_STATE.IDLE || !source.state ? 'Not queried in this overview · open to verify'
+                              : source.state?.status === HR_READ_STATE.PENDING && source.state?.revalidating ? 'Checking this source'
+                              : source.state?.status === HR_READ_STATE.PENDING || !source.state ? 'Not queried in this overview · open to verify'
                               : source.state?.status === HR_READ_STATE.ACCESS_DENIED ? 'EOS denied this source for the current capacity'
                               : source.state?.status === HR_READ_STATE.AUTHENTICATION_REQUIRED ? 'Current session must be authenticated'
                               : source.state?.status === HR_READ_STATE.SOURCE_UNAVAILABLE ? 'Source unavailable · no zero inferred'
