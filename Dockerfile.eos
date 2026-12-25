@@ -5,7 +5,7 @@ WORKDIR /build
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-       build-essential git libjpeg62-turbo-dev zlib1g-dev libtiff-dev \
+       build-essential git libjpeg-dev zlib1g-dev libtiff-dev \
        libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev \
        libharfbuzz-dev libfribidi-dev libxcb1-dev \
     && rm -rf /var/lib/apt/lists/*
