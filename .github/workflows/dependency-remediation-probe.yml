@@ -26,11 +26,6 @@ jobs:
         image: mongo:7.0
         ports:
           - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 20
     defaults:
       run:
         working-directory: server
@@ -66,6 +61,30 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           BULLMQ_V5_PACKAGE_ROOT: /tmp/wilsy-bullmq-v5
         run: timeout 90s node --test tests/unit/sarsFilingWorkerAuthority.test.mjs
+      - name: Wait for disposable MongoDB readiness
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
+        run: |
+          node --input-type=module <<'NODE'
+          import { MongoClient } from 'mongodb';
+          const uri = process.env.MONGODB_URI;
+          let lastError;
+          for (let attempt = 1; attempt <= 30; attempt += 1) {
+            const client = new MongoClient(uri, { serverSelectionTimeoutMS: 1000 });
+            try {
+              await client.connect();
+              await client.db().command({ ping: 1 });
+              await client.close();
+              lastError = null;
+              break;
+            } catch (error) {
+              lastError = error;
+              await client.close().catch(() => {});
+              await new Promise((resolve) => setTimeout(resolve, 1000));
+            }
+          }
+          if (lastError) throw lastError;
+          NODE
       - name: Certify Agenda 6 Mongo backend on disposable MongoDB
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
