@@ -37,6 +37,7 @@ from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
+from pymongo.errors import PyMongoError
 
 from tools.eos.api.exceptions import ForbiddenOperationException
 from tools.eos.api.tenant_authorization_http import (
@@ -57,7 +58,11 @@ from tools.eos.saas.domain.hr_employee_relation_transitions import (
     EmployeeRelationTransitionError,
 )
 from tools.eos.saas.employee.employee_registry import get_employee_registry
-from tools.eos.saas.hr.employee_relation_registry import COLLECTION as RELATION_COLLECTION
+from tools.eos.saas.hr.employee_relation_registry import (
+    COLLECTION as RELATION_COLLECTION,
+    EmployeeRelationRegistryError,
+    ensure_indexes as ensure_relation_indexes,
+)
 from tools.eos.saas.hr.employee_relation_service import (
     EmployeeRelationServiceConflictError,
     EmployeeRelationServiceEmployeeNotFoundError,
@@ -69,6 +74,7 @@ from tools.eos.saas.hr.employee_relation_service import (
 from tools.eos.saas.hr.employee_relation_transition_registry import (
     EVENT_COLLECTION,
     REVISION_COLLECTION,
+    EmployeeRelationTransitionRegistryError,
     ensure_indexes as ensure_transition_indexes,
 )
 
@@ -142,8 +148,9 @@ def _runtime_sources() -> tuple[Any, Any, Any, Any, Any]:
     revision_collection = database.get_collection(REVISION_COLLECTION)
     event_collection = database.get_collection(EVENT_COLLECTION)
     try:
+        ensure_relation_indexes(relation_collection)
         ensure_transition_indexes(revision_collection, event_collection)
-    except AttributeError as error:
+    except (EmployeeRelationRegistryError, EmployeeRelationTransitionRegistryError, PyMongoError, AttributeError) as error:
         raise HTTPException(
             status_code=503,
             detail="Employee-relations persistence indexes are unavailable.",
