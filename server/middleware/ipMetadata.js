@@ -90,8 +90,7 @@ export const ipMetadata = (req, res, next) => {
     }
 
     req.ipMetadata = metadata;
-    return next();
-  } catch (error) {
+  } catch {
     // IP enrichment must never block an otherwise authorized request.
     req.ipMetadata = {
       address: 'unknown',
@@ -99,8 +98,8 @@ export const ipMetadata = (req, res, next) => {
       isPrivate: true,
       timestamp: new Date().toISOString(),
     };
-    return next(error);
   }
+  return next();
 };
 
 export default { ipMetadata, hashIp, isPrivateIp };
