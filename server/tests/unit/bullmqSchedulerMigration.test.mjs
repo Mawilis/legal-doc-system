@@ -77,8 +77,7 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
     });
     assert.equal(rerun.count, 0);
   } finally {
-    await currentQueue.obliterate({ force: true }).catch(() => {});
-    await Promise.all([
+    await Promise.allSettled([
       legacyQueue.close(),
       currentQueue.close(),
       legacyConnection.quit(),
