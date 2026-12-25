@@ -8,7 +8,7 @@ EPITOME: Certifies that local development starts Python EOS and Vite only,
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_python_only_dev_stack_contract.py
 COLLABORATION / OWNERSHIP: Local runtime orchestration, Vite transport and EOS authentication owners.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.0.1 adds complete sovereign artifact metadata without changing
+CHANGELOG: v1.0.1-PYTHON-ONLY-DEV-STACK adds complete sovereign artifact metadata without changing
            the Python-only runtime assertions.
 CHANGELOG: v1.0.0 pins the canonical npm dev launcher, direct Vite-to-EOS
            transport and authentication-persistence gate.
