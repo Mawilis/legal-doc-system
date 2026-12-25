@@ -111,7 +111,7 @@
  * INTEGRATION_HINT: imports -> [
  *   'bullmq',
  *   'ioredis',
- *   '@tensorflow/tfjs-node',
+ *   '@tensorflow/tfjs',
  *   '@tensorflow-models/universal-sentence-encoder',
  *   '@huggingface/transformers',
  *   '../../config/embeddingConfig.js',
