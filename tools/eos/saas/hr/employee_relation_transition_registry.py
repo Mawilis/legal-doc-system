@@ -402,6 +402,7 @@ def get_current_relation(
     relation_id: str,
     relation_collection: Any,
     revision_collection: Any,
+    event_collection: Any,
     *,
     session: Any,
 ) -> tuple[EmployeeRelation, int]:
