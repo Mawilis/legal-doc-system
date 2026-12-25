@@ -1,8 +1,9 @@
 """WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP
+VERSION: v1.35.0-HR-EMPLOYEE-RELATION-COMMAND-MOUNT
 AUTHORITY: Wilsy OS Core Governance
+CHANGELOG: 2026-12-25 v1.35.0-HR-EMPLOYEE-RELATION-COMMAND-MOUNT mounts the authenticated employee-relations process-transition router under the existing exact tenant write permission. It creates no sanction, employee-response, closure, admission or financial authority.
 EPITOME: Mount sovereign Python API authorities, including the authenticated
          practitioner-binding command transport, and hold that transport
          fail-closed until its access, binding, and conflict-disposition
@@ -122,6 +123,7 @@ from tools.eos.legal_operations.service.legal_evidence_provider_readonly_reconci
 from .wilsy_ai_legal_gateway_router import MODULE_ID as WILSY_AI_LEGAL_MODULE_ID, _canonical_underlying_context
 from .tenant_authorization_http import TenantAuthorizationContext
 from .hr_document_router import router as hr_document_router
+from .hr_employee_relation_router import router as hr_employee_relation_router
 from tools.eos.auth.authentication import get_principal_authority_repository
 from tools.eos.auth.authorization import get_role_assignment_repository
 from tools.eos.auth.tenant_access import get_tenant_membership_repository
@@ -192,7 +194,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP"
+VERSION = "v1.35.0-HR-EMPLOYEE-RELATION-COMMAND-MOUNT"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -650,10 +652,11 @@ class WilsyAPIServer:
         # Provider evidence ingress is mounted once at its canonical route.
         app.include_router(payshap_webhook_router)
         app.include_router(hr_document_router)
+        app.include_router(hr_employee_relation_router)
 
         logger.info(
             "WilsyAPIServer [%s v%s] initialized with sovereign routers "
-            "(kernel, auth, role revocation, billing, employees, internal authority, PayShap evidence, legal acceptance, Legal Evidence upload, Legal Storefront public intent, tenant branding, legal matter deadlines).",
+            "(kernel, auth, role revocation, billing, employees, employee relations, internal authority, PayShap evidence, legal acceptance, Legal Evidence upload, Legal Storefront public intent, tenant branding, legal matter deadlines).",
             self.title,
             self.version,
         )
@@ -667,7 +670,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP
+# VERSION: v1.35.0-HR-EMPLOYEE-RELATION-COMMAND-MOUNT
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
