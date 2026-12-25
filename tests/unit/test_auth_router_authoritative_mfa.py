@@ -1,7 +1,7 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT
+VERSION: v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
@@ -10,6 +10,7 @@ COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministi
                            registry and tenant doubles.
 CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
+  v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT — Corrects the direct-call test harness to provide a loopback Request projection for every readiness invocation.
   v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT — Certifies that the unauthenticated startup readiness route is available only to loopback callers and remains hidden from remote callers.
   v1.5.0-AUTH-COLLECTION-READINESS-CERT — Certifies that auth readiness checks the canonical users and otp_secrets collection read permissions using empty _id predicates, without selecting or projecting tenant data.
   v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT — Certifies the unauthenticated auth-persistence readiness contract, its fail-closed 503 state, its ready-only bounded response, and login's 503 translation for Mongo persistence outages.
@@ -171,7 +172,7 @@ def test_auth_persistence_readiness_returns_bounded_ready_projection(
     monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
     monkeypatch.setattr(auth_router, "get_database", lambda: _Database())
 
-    response = _run(auth_router.auth_persistence_readiness())
+    response = _run(auth_router.auth_persistence_readiness(_readiness_request()))
 
     assert response == {"status": "READY", "component": "AUTH_PERSISTENCE"}
     assert "database" not in repr(response).lower()
@@ -195,7 +196,7 @@ def test_auth_persistence_readiness_fails_closed_when_login_collection_read_is_d
     monkeypatch.setattr(auth_router, "get_database", lambda: _Database())
 
     with pytest.raises(HTTPException) as error:
-        _run(auth_router.auth_persistence_readiness())
+        _run(auth_router.auth_persistence_readiness(_readiness_request()))
 
     assert error.value.status_code == 503
     assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
@@ -208,7 +209,7 @@ def test_auth_persistence_readiness_fails_closed_when_database_handle_is_missing
     monkeypatch.setattr(auth_router, "get_database", lambda: None)
 
     with pytest.raises(HTTPException) as error:
-        _run(auth_router.auth_persistence_readiness())
+        _run(auth_router.auth_persistence_readiness(_readiness_request()))
 
     assert error.value.status_code == 503
     assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
@@ -506,7 +507,7 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
 
 """
 ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-VERSION: v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT
+VERSION: v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT
 AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
 TENANT POSTURE: unknown aliases fail closed without directory enumeration
 FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
