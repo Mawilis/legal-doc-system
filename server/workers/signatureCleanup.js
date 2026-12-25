@@ -553,39 +553,39 @@ export class SignatureCleanupQueue {
   }
 
   async scheduleRecurringCleanup() {
-    // Schedule daily cleanup at 2 AM
-    await this.queue.add(
-      'process-cleanup',
+    await this.queue.upsertJobScheduler(
+      'daily-cleanup',
       {
-        batchSize: BATCH_SIZE,
-        timestamp: new Date().toISOString(),
+        pattern: '0 2 * * *',
+        tz: 'Africa/Johannesburg',
       },
       {
-        repeat: {
-          pattern: '0 2 * * *', // Every day at 2 AM
-          tz: 'Africa/Johannesburg',
+        name: 'process-cleanup',
+        data: {
+          batchSize: BATCH_SIZE,
+          timestamp: new Date().toISOString(),
         },
-        jobId: 'daily-cleanup',
+        opts: { priority: CLEANUP_PRIORITIES.MEDIUM },
       },
     );
 
-    // Schedule weekly notification run on Mondays
-    await this.queue.add(
-      'send-notifications',
+    await this.queue.upsertJobScheduler(
+      'weekly-notifications',
       {
-        type: NOTIFICATION_TYPES.EXPIRING_SOON,
-        timestamp: new Date().toISOString(),
+        pattern: '0 9 * * 1',
+        tz: 'Africa/Johannesburg',
       },
       {
-        repeat: {
-          pattern: '0 9 * * 1', // Every Monday at 9 AM
-          tz: 'Africa/Johannesburg',
+        name: 'send-notifications',
+        data: {
+          type: NOTIFICATION_TYPES.EXPIRING_SOON,
+          timestamp: new Date().toISOString(),
         },
-        jobId: 'weekly-notifications',
+        opts: { priority: CLEANUP_PRIORITIES.LOW },
       },
     );
 
-    logger.info('Scheduled recurring cleanup jobs');
+    logger.info('Scheduled recurring cleanup job schedulers');
   }
 
   async getStats() {
@@ -594,7 +594,7 @@ export class SignatureCleanupQueue {
     return {
       queue: jobCounts,
       workers: this.worker.isRunning() ? 1 : 0,
-      scheduled: await this.queue.getRepeatableJobs(),
+      scheduled: await this.queue.getJobSchedulers(0, -1, true),
     };
   }
 
