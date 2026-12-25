@@ -286,7 +286,7 @@ export class RetentionAgenda {
           // Get tenant-specific retention policies
           const policies = await RetentionPolicy.find({
             tenantId,
-            isActive: true,
+            status: 'active',
           }).lean();
 
           if (!policies.length) {
