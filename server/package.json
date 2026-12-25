@@ -22,7 +22,8 @@
     "test:helpers": "NODE_ENV=test mocha --experimental-specifier-resolution=node tests/helpers/testDatabaseHelper.test.js --exit",
     "test:pipeline": "node scripts/testOnboardingPipeline.js",
     "onboard": "node scripts/onboardTenant.js",
-    "predev": "lsof -ti:4000 | xargs kill -9 2>/dev/null || true"
+    "predev": "lsof -ti:4000 | xargs kill -9 2>/dev/null || true",
+    "migrate:bullmq-repeatables:v6": "node scripts/migrateBullmqRepeatablesV6.mjs"
   },
   "dependencies": {
     "@babel/core": "7.29.7",
@@ -45,7 +46,7 @@
     "bcrypt": "6.0.0",
     "bcryptjs": "3.0.3",
     "bn.js": "4.12.5",
-    "bullmq": "5.81.6",
+    "bullmq": "6.9.1",
     "canonical-json": "0.2.0",
     "chalk": "5.6.2",
     "compression": "1.8.2",
@@ -175,7 +176,8 @@
     "redis-mock": "0.56.3",
     "rimraf": "5.0.10",
     "sinon": "18.0.0",
-    "supertest": "7.0.0"
+    "supertest": "7.0.0",
+    "bullmq-v5": "npm:bullmq@5.81.6"
   },
   "engines": {
     "node": ">=22.0.0 <27",
