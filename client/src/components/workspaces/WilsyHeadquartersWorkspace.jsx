@@ -11,8 +11,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * VERSION: v4.70.0-SOURCE-BACKED-RELEASE-DESK
- * CHANGELOG: v4.70.0-OWNER-AGGREGATE-POS-OPERATIONS restores the POS operations workbench inside HQ Engineering, retains the isolated POS practice company, and routes Owner workforce indicators through the aggregate-only governance source.
+ * VERSION: v4.71.0-FULL-ENGINEERING-POS-RESTORATION
+ * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
  * CHANGELOG: v4.69.0-SOURCE-BACKED-RELEASE-DESK replaces the release handoff with the existing tenant-scoped Projects source and governed workflow entry, removes duplicate release claims, and keeps unadmitted approval/deployment/rollback state unavailable.
  * HISTORICAL CHANGELOG: v4.68.0-EMPLOYEE-ASSIGNED-TASK-HANDOFF keeps non-owner Engineering task locators in the independently authorized assigned Projects view; owner task detail remains the ordinary project view.
  * CHANGELOG: v4.67.0-AUDITED-ENGINEERING-DEPARTMENT-WORKSPACE admits only independently designated Engineering department work and mounts compact explicit source-authorized named department settings; filters persist as URL locators.
