@@ -38,7 +38,7 @@ def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_veri
     assert "['pos','POS operations']" not in HQ
     assert "import POSWorkspace from '../pos/POSWorkspace.jsx';" not in HQ
     assert "<POSWorkspace />" not in HQ
-    assert "POS practice company in Practice environments" in POS_PRACTICE_UI
+    assert "POS practice company · Retail operations" in POS_PRACTICE_UI
     assert "dedicated disposable POS practice-company lifecycle is not yet available" not in HQ
     assert 'id="engineering-area-local"' in HQ
     assert "FounderPOSPracticeEnvironment" in HQ
