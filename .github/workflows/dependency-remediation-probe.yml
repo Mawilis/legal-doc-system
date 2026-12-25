@@ -23,6 +23,13 @@ jobs:
         run: npm audit --omit=dev --json > audit-before.json || true
       - name: Reconcile manifest and lockfile without running lifecycle scripts
         run: npm install --package-lock-only --legacy-peer-deps --ignore-scripts
+      - name: Apply non-breaking advisory fixes to the reconciled lockfile
+        run: |
+          set +e
+          npm audit fix --package-lock-only --legacy-peer-deps --ignore-scripts
+          status=$?
+          echo "npm audit fix exit code: $status (remaining advisories are captured below)"
+          exit 0
       - name: Verify lockfile can be installed deterministically
         run: npm ci --legacy-peer-deps --ignore-scripts
       - name: Capture remediated production audit and dependency graph
