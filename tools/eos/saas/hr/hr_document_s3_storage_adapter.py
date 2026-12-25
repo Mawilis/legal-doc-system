@@ -9,7 +9,8 @@ COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR document storage.
 CERTIFICATION / UPDATE DATE: 2026-12-25
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Exact-version provider metadata and digest verification.
-TENANT BOUNDARY: Opaque object keys and exact version binding per tenant.
+TENANT POSTURE: Opaque object keys and exact-version binding are tenant-scoped; raw tenant identifiers never enter provider keys.
+FAIL-CLOSED POSTURE: Exact-version encryption, KMS key and digest readback must verify before evidence is accepted.
 CHANGELOG:
 2026-12-25 v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-VERIFICATION verifies the
 server-side encryption algorithm and configured KMS key during exact-version
@@ -25,7 +26,7 @@ Mongo/registry mutation, HTTP, payroll, billing or financial execution.
 TENANT BOUNDARY: Raw tenant, employee, document and ingestion identifiers
 never appear in provider object keys.
 TRANSACTION BOUNDARY: S3 remains outside Mongo transactions.
-FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
+FINANCIAL EXECUTION AUTHORITY: No payroll, payment, release or settlement authority is created.
 """
 
 from __future__ import annotations
