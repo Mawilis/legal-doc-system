@@ -3,8 +3,8 @@
  * CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT matches the source-owned in-progress action's full accessible task-specific name before asserting the real milestone acceptance editor and EOS child persistence.
  * CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT verifies tenant-neutral wording in the source-owned milestone acceptance editor.
  * CHANGELOG: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT verifies milestone acceptance creates a real EOS child with locked parent, required evidence conditions, compact first-step UX and immutable command readback.
- * CHANGELOG: v2.87.6-OVERDUE-LABEL-SEMANTIC-CERT asserts the source-owned overdue label through its visible semantic output without asserting hidden detail projections.
- * VERSION: v2.87.6-OVERDUE-LABEL-SEMANTIC-CERT
+ * CHANGELOG: v2.87.7-VISIBLE-OVERDUE-LABEL-CERT asserts the visible overdue-date label rather than a hidden definition-list projection.
+ * VERSION: v2.87.7-VISIBLE-OVERDUE-LABEL-CERT
  * CHANGELOG: v2.87.3-OVERDUE-DATE-READBACK-CERT asserts the reopened task drawer displays the persisted date with its correct overdue semantic state.
  * CHANGELOG: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT checks the normal unselected Projects H1 explicitly has WebKit dark text fill and nonzero opacity, plus original selection contrast.
  * HISTORICAL CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
@@ -1405,7 +1405,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     revisedRow.focus();
     fireEvent.keyDown(revisedRow, { key: 'Enter' });
     const reopened = screen.getByRole('dialog', { name: 'Work details: Updated task handoff' });
-    expect(reopened).toHaveTextContent('Overdue · 2026-12-11');
+    expect(within(reopened).getByText('Overdue · 2026-12-11', { selector: 'span' })).toBeVisible();
     expect(persisted.status).toBe('planned');
   });
 
@@ -3149,7 +3149,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
 
 /*
  * ARTIFACT: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.87.6-OVERDUE-LABEL-SEMANTIC-CERT
+ * VERSION: v2.87.7-VISIBLE-OVERDUE-LABEL-CERT
  * AUTHORITY BOUNDARY: Synthetic client transport only; EOS remains authoritative.
  * TENANT POSTURE: Tests validate synthetic exact tenant/principal scope; live isolation is not claimed.
  * FAIL-CLOSED POSTURE: Uncertainty and denial cannot create client-side business truth.
