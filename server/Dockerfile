@@ -1,5 +1,5 @@
 # WILSY OS 2050 - Quantum Production Dockerfile
-# Version: 10.0.2-node22-bullmq6 [SECURITY RUNTIME BASELINE]
+# Version: 10.0.3-node24-bullmq6 [SECURITY RUNTIME BASELINE]
 
 FROM node:24-alpine AS builder
 
