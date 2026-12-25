@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.17.1-LIFECYCLE-UNQUERIED-STATE
+ * VERSION: v1.17.2-LIFECYCLE-MULTISOURCE-DENIAL-ASSERTIONS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,7 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.17.1-LIFECYCLE-UNQUERIED-STATE asserts that idle lifecycle modules are shown as Not checked, not falsely Verifying or Unavailable.
+ * CHANGELOG: v1.17.2-LIFECYCLE-MULTISOURCE-DENIAL-ASSERTIONS accommodates repeated per-source Not checked labels and asserts the current explicit HR access-denied feedback without weakening no-zero or no-row guarantees.\n * HISTORICAL CHANGELOG: v1.17.1-LIFECYCLE-UNQUERIED-STATE asserts that idle lifecycle modules are shown as Not checked, not falsely Verifying or Unavailable.
  * HISTORICAL CHANGELOG: v1.16.6-P0-HIRING-OFFERS-NAV-CERT verifies the current Offers navigation name inside the independently source-verified Hiring workspaces, retaining interview read-state and no-synthetic-write assertions.
  * HISTORICAL CHANGELOG: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT verifies the actual Interviews route heading and source-verified empty interview state without inventing an interview queue or candidate.
  * HISTORICAL CHANGELOG: v1.16.4-P0-TASK-FIRST-HIRING-HEADING-CERT checks task-first Hiring heading instead of obsolete pipeline-page title; source routing and admission assertions are unchanged.
@@ -777,7 +777,7 @@ describe('production People Overview source contracts', () => {
     expect(screen.getByRole('button', { name: /Open Onboarding source: Not checked/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Open Exit & offboarding source: Not checked/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Open Employee relations source: Not checked/ })).toBeTruthy();
-    expect(screen.getByText(/Not queried in this overview · open to verify/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Not queried in this overview · open to verify/).length).toBeGreaterThan(1);
     expect(screen.getByRole('button', { name: /Open Headcount requests/ })).toBeInTheDocument();
     expect(mockState.apiGet.mock.calls.some(([path]) => path === '/hr/snapshot')).toBe(false);
     expect(mockState.apiGet.mock.calls.some(([path]) => path === '/hr/headcount-requisitions/overview')).toBe(true);
@@ -805,8 +805,8 @@ describe('production People Overview source contracts', () => {
     mockState.candidateRead.mockRejectedValue(denied);
     mockState.offerRead.mockRejectedValue(denied);
     renderDashboard();
-    expect(await screen.findByText('People source access needs an authorized capacity')).toBeInTheDocument();
-    expect(await screen.findByText(/Founder designation alone does not grant HR permission/)).toBeInTheDocument();
+    expect(await screen.findByText('HR access denied')).toBeInTheDocument();
+    expect(screen.getByText('Python EOS denied this source for the current principal and tenant. No rows or counts are displayed.')).toBeInTheDocument();
     expect(screen.queryByText('0 planned')).not.toBeInTheDocument();
     expect(screen.queryByText('Tenant A Verified Employee')).not.toBeInTheDocument();
   });
