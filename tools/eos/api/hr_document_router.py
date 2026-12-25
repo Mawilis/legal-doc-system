@@ -1289,6 +1289,7 @@ async def list_hr_document_versions(
     )
 
     return await _authorized_projection(
+        request=request,
         identity=identity,
         tenant_id=tenant_id,
         documents=documents,
