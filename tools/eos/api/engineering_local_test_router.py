@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
+VERSION: v1.5.0-POS-ALLOWLISTED-VERIFICATION-AND-PRACTICE
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -12,6 +12,7 @@ TENANT BOUNDARY: The platform Founder controls a separate UUID synthetic browser
 AUTHORITY BOUNDARY: No independent role, token, employment or financial authorization is issued.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS is the sole financial execution authority; this router executes none.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.5.0-POS-ALLOWLISTED-VERIFICATION-AND-PRACTICE adds a separate fixed POS source suite and project-read gated POS practice authority while retaining HR practice custody on source drift.
 CHANGELOG: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT withholds new iframe session tokens on Git source drift without automatically terminating the owned disposable test company; explicit stop and existing time limit remain unchanged.
 HISTORICAL CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
 CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND marks the allowlisted HQ-triggered HR browser subprocess as managed isolated testing, enabling per-run free EOS port and preventing conflict with older fixed-port browser sessions.
@@ -52,6 +53,7 @@ _READ = RequireTenantAuthorization(
     platform_employer_permission_id="platform_employer:headcount_requisition:read",
     platform_employer_operation="platform_employer_headcount_requisition_read",
 )
+_PLATFORM_READ = RequireTenantAuthorization("project:read", "project_list")
 _SUITES = {
     "hiring-client": "Hiring · React UI and consent",
     "interview-access": "Interview · IAM and source",
@@ -59,6 +61,7 @@ _SUITES = {
     "interview-provider-blocked": "Interview · provider denial",
     "workforce-admission": "Workforce · admission boundaries",
     "hr-test-business-browser": "HR practice company · actual People browser",
+    "pos-operations": "POS workspace service and router",
 }
 _lock = threading.Lock()
 _job: dict[str, object] | None = None
@@ -205,7 +208,7 @@ def read_local_hr_tests(
     _admit(request, context)
     with _lock:
         snapshot = _public(_job)
-    return {"catalog": [{"id": key, "label": value} for key, value in _SUITES.items()],
+    return {"catalog": [{"id": key, "label": value} for key, value in _SUITES.items() if key != "pos-operations"],
             "job": snapshot, "scope": "LOCAL_SYNTHETIC_SOURCE_TESTS_ONLY",
             "production_certified": False}
 
@@ -233,8 +236,64 @@ def start_local_hr_tests(
         _job = {"id": job_id, "status": "RUNNING", "suite": "HR",
                 "source_revision": revision, "results": []}
         threading.Thread(
-            target=_execute, args=(job_id, list(_SUITES)), daemon=True,
+            target=_execute, args=(job_id, [key for key in _SUITES if key != "pos-operations"]), daemon=True,
             name="wilsy-engineering-isolated-hr",
+        ).start()
+        return {"job": _public(_job), "production_certified": False}
+
+
+@router.get("/verification")
+def read_pos_verification(
+    request: Request, context: TenantAuthorizationContext = Depends(_PLATFORM_READ),
+) -> dict[str, object]:
+    _admit(request, context)
+    with _lock:
+        snapshot = _public(_job if _job and _job.get("suite") == "pos-operations" else None)
+    return {
+        "catalog": [{"id": "pos-operations", "label": "POS workspace service and router", "kind": "SOURCE"}],
+        "job": snapshot,
+        "scope": "LOCAL_PLATFORM_SYNTHETIC_TESTS_ONLY",
+        "production_certified": False,
+    }
+
+
+@router.post("/verification")
+def start_pos_verification(
+    request: Request, suite: str | None = None,
+    context: TenantAuthorizationContext = Depends(_PLATFORM_READ),
+) -> dict[str, object]:
+    global _job
+    _admit(request, context)
+    if suite != "pos-operations":
+        raise HTTPException(status_code=422, detail="ENGINEERING_POS_SUITE_NOT_ALLOWLISTED")
+    with _lock:
+        if _job and _job["status"] == "RUNNING":
+            raise HTTPException(status_code=409, detail="ENGINEERING_TEST_ALREADY_RUNNING")
+        try:
+            head = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=_ROOT,
+                capture_output=True, text=True, timeout=3, check=False,
+            )
+            status = subprocess.run(
+                ["git", "status", "--porcelain", "--untracked-files=no"], cwd=_ROOT,
+                capture_output=True, text=True, timeout=3, check=False,
+            )
+            revision = head.stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            revision = ""
+            status = None
+        if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
+            raise HTTPException(status_code=503, detail="ENGINEERING_SOURCE_REVISION_UNVERIFIED")
+        if status is None or status.returncode != 0 or status.stdout.strip():
+            raise HTTPException(status_code=409, detail="ENGINEERING_TRACKED_SOURCE_NOT_CLEAN")
+        job_id = "ENG-POS-" + uuid4().hex
+        _job = {
+            "id": job_id, "status": "RUNNING", "suite": "pos-operations",
+            "source_revision": revision, "results": [],
+        }
+        threading.Thread(
+            target=_execute, args=(job_id, ["pos-operations"]), daemon=True,
+            name="wilsy-engineering-isolated-pos-source",
         ).start()
         return {"job": _public(_job), "production_certified": False}
 
