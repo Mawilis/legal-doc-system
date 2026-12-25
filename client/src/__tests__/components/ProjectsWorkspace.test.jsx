@@ -4,6 +4,7 @@
  * CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT verifies tenant-neutral wording in the source-owned milestone acceptance editor.
  * CHANGELOG: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT verifies milestone acceptance creates a real EOS child with locked parent, required evidence conditions, compact first-step UX and immutable command readback.
  * VERSION: v2.87.3-OVERDUE-DATE-READBACK-CERT
+ * CHANGELOG: v2.87.3-OVERDUE-DATE-READBACK-CERT asserts the reopened task drawer displays the persisted date with its correct overdue semantic state.
  * CHANGELOG: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT checks the normal unselected Projects H1 explicitly has WebKit dark text fill and nonzero opacity, plus original selection contrast.
  * HISTORICAL CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
  * HISTORICAL CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
