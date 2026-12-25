@@ -1,6 +1,7 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.6.5-HR-PRACTICE-FAILURE-DIAGNOSTICS
+VERSION: v1.6.6-HR-SUITE-BOUNDARY-ALIGNMENT
+CHANGELOG: v1.6.6-HR-SUITE-BOUNDARY-ALIGNMENT asserts the HR endpoint excludes the independently executed POS suite and tests the exact HR runner list.
 AUTHORITY: Synthetic unit verification of the Founder Engineering local HTTP boundary.
 EPITOME: Verify exact local Founder admission, synthetic role handoff, source drift denial and preserved test company custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
@@ -92,11 +93,12 @@ def test_wilsy_canonical_tenant_owner_with_local_opt_in_is_admitted(monkeypatch)
 
 
 def test_local_engineering_is_fixed_allowlist_and_readonly_scope():
-    assert set(api._SUITES) == {
+    assert set(api._SUITES) - {"pos-operations"} == {
         "hiring-client", "interview-access", "interview-workflow",
         "interview-provider-blocked", "workforce-admission",
         "hr-test-business-browser",
     }
+    assert "pos-operations" in api._SUITES
     assert api._public(None) == {
         "status": "IDLE", "production_certified": False, "results": [],
     }
@@ -133,7 +135,7 @@ def test_hr_practice_run_uses_exact_disposable_browser_and_source_checks(monkeyp
         ),stderr="")
     monkeypatch.setattr(api.subprocess, "run", pretend_run)
     try:
-        api._execute(expected_id, list(api._SUITES))
+        api._execute(expected_id, [key for key in api._SUITES if key != "pos-operations"])
         assert api._job["status"] == "PASSED"
         assert len(api._job["results"]) == len(api._SUITES)
         assert api._job["results"][-1]["scope"] == "ISOLATED_HR_BROWSER_ROUTE_SMOKE_ONLY"
@@ -254,7 +256,7 @@ def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
+# VERSION: v1.6.6-HR-SUITE-BOUNDARY-ALIGNMENT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # TENANT POSTURE: Synthetic exact tenant and owner fixtures only.
 # FAIL-CLOSED POSTURE: Stale or missing authority and source evidence deny handoff.
