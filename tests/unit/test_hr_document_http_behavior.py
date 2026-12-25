@@ -3,6 +3,7 @@
 TITLE: HR Document HTTP Direct Behavior and Composition Certificate
 VERSION: v1.1.0-P0-C12F7C-B-R2-HR-DOCUMENT-REQUEST-CERT
 AUTHORITY: Wilsy OS Core Governance / Python EOS
+EPITOME: Certifies authenticated HR document HTTP request propagation and fail-closed evidence handling.
 
 PURPOSE:
 Certify behavior not proven by structural inspection:
