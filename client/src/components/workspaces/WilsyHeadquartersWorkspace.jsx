@@ -26,7 +26,7 @@
  * HISTORICAL CHANGELOG: v4.59.0-PLATFORM-VERIFICATION-CATALOGUE mounts platform-wide verification above the HR-specific persistent practice, preserving tenant-only work and incident routing.
  * HISTORICAL CHANGELOG: v4.58.0-ENGINEERING-DAILY-WORK-FIRST places source-owned assigned work ahead of the internal HR lab, and links authorized account-security reporting without granting responder rights.
  * HISTORICAL CHANGELOG: v4.57.0-SEPARATE-ENGINEERING-AND-PROJECTS-NAVIGATION removes redundant standalone lab instructions and mounts the actual governed synthetic HR test control directly in Founder Headquarters Engineering.
- * CHANGELOG: v4.58.0-ENGINEERING-POS-OPERATIONS mounts the canonical authenticated POSWorkspace directly inside Founder Headquarters Engineering as a first-class owner-only daily work area, beside the existing HR practice/verification tools and competitor intelligence. URL state, tenant context and EOS authorization remain authoritative.
+ * CHANGELOG: v4.59.0-POS-PRACTICE-NAVIGATION keeps the isolated POS practice company inside Practice environments and removes the duplicate top-level POS operations workbench; the authenticated POS product route and EOS tenant authority remain unchanged.
  * CHANGELOG: v4.54.0-ENGINEERING-DAILY-EXECUTION-DESK prioritizes governed assigned tasks and My Work for every tenant engineer, keeps platform test guidance secondary and collapsed, and separates change execution, evidence verification and production release without inventing deployment status.
  * CHANGELOG: v4.53.0-HANDS-ON-ISOLATED-UI-ENTRY foregrounds hands-on Engineering UI lab while folding secondary test commands into a native disclosure.
  * CHANGELOG: v4.52.0-ENGINEERING-DISPOSABLE-BROWSER-ENTRY exposes an independently owned 27020 authenticated EOS/Chromium test harness for the platform Owner, with synthetic-tenant-only warning and no unsupported in-browser execution.
@@ -278,7 +278,6 @@ import {
 import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
-import POSWorkspace from '../pos/POSWorkspace.jsx';
 import FounderPOSEngineeringVerification from '../engineering/FounderPOSEngineeringVerification.jsx';
 import FounderPOSPracticeEnvironment from '../engineering/FounderPOSPracticeEnvironment.jsx';
  import TenantEngineeringWork from '../engineering/TenantEngineeringWork.jsx';
@@ -931,7 +930,7 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
   const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && ['tenant_owner', 'owner'].includes(String(operatingCapacity || '').trim().toLowerCase()));
   const engineeringViews = [
     ['work','Assigned work'], ['delivery','Projects, Git & incidents'],
-    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['pos','POS operations'],['competition','Market & competitor comparison']] : []),
+    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['competition','Market & competitor comparison']] : []),
     ['release','Release & recovery'],
     ...(platformOwnerWorkspace ? [['modules','Module catalogue']] : []),
   ];
@@ -2194,26 +2193,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <FounderPOSEngineeringVerification key={'pos-verification:'+workScope} />
                   </section>}
                 </div>}
-                {platformOwnerWorkspace && <div id="engineering-area-pos" hidden={engineeringView!=='pos'} style={{display:'grid',gap:8,minWidth:0}}>
-                  {engineeringMounted('pos') && <section aria-label="Engineering POS daily operations" style={{display:'grid',gap:8,minWidth:0,background:'#fff',border:'1px solid #cbd5e1',borderRadius:9,padding:8}}>
-                    <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',padding:'2px 4px'}}>
-                      <div><h2 style={{fontSize:16,fontWeight:800,margin:0,color:'#142b49'}}>POS operations workbench</h2><p style={{fontSize:12,margin:'3px 0 0',color:'#475569'}}>Authenticated POS operations · current tenant scope · EOS-authorized commands</p></div>
-                      <span style={{fontSize:11,fontWeight:700,color:'#334155',background:'#eef2f7',padding:'5px 8px',borderRadius:6}}>No production activation</span>
-                    </header>
-                    <POSWorkspace />
-                    <p role="note" style={{fontSize:12,lineHeight:1.5,margin:'0 4px',padding:'8px 10px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>
-                      This workspace uses the currently authenticated tenant and its assigned POS locations. Use only an approved non-production test location. For synthetic testing, use the isolated POS practice company in Practice environments. This direct workspace remains scoped to the authenticated tenant and its assigned locations.
-                    </p>
-                    <section aria-label="POS EOS source verification" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',borderRadius:8,padding:10,background:'#f8fafc'}}>
-                      <header style={{display:'grid',gap:3}}>
-                        <h3 style={{fontSize:14,fontWeight:800,margin:0,color:'#142b49'}}>POS Engineering verification</h3>
-                        <p style={{fontSize:12,margin:0,color:'#475569'}}>Run the fixed, allowlisted POS workspace-service and router checks against this exact local source revision. These checks do not create sales, change stock or execute payments.</p>
-                      </header>
-                      <FounderPOSEngineeringVerification key={'pos-verification:'+workScope} />
-                    </section>
-                  </section>}
-                </div>}
-                {platformOwnerWorkspace && <div id="engineering-area-competition" hidden={engineeringView!=='competition'} style={{display:'grid',gap:10}}>
+                                {platformOwnerWorkspace && <div id="engineering-area-competition" hidden={engineeringView!=='competition'} style={{display:'grid',gap:10}}>
                   <section aria-label="South African POS competitive intelligence" style={{display:'grid',gap:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
                     <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
                       <div style={{display:'grid',gap:3}}>
