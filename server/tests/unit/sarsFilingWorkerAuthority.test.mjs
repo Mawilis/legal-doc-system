@@ -12,10 +12,22 @@
  */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { test } from 'node:test';
-import SarsFilingWorkerModule from '../../workers/sarsFilingWorker.js';
+import { after, test } from 'node:test';
 
+// Imported audit/metrics services own periodic housekeeping intervals. They
+// must not keep this isolated certification process alive after its tests.
+const originalSetInterval = globalThis.setInterval;
+globalThis.setInterval = (...args) => {
+  const timer = originalSetInterval(...args);
+  timer.unref?.();
+  return timer;
+};
+
+const SarsFilingWorkerModule = await import('../../workers/sarsFilingWorker.js');
 const { SarsFilingWorker } = SarsFilingWorkerModule;
+after(() => {
+  globalThis.setInterval = originalSetInterval;
+});
 
 test('SARS payment queue stages a handoff without registering a local executor', async () => {
   const worker = new SarsFilingWorker({ connection: { lazyConnect: true } });
