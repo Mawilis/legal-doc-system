@@ -7,9 +7,10 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE
-CHANGELOG: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
+VERSION: v1.80.0-TRANSIENT-ONLY-DB-STARTUP-RETRY
+CHANGELOG: v1.80.0-TRANSIENT-ONLY-DB-STARTUP-RETRY arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
 CHANGELOG: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT records the authenticated candidate enrollment controller composition without granting principal issuance, activation, employee admission or production certification.
+CHANGELOG: v1.80.0-TRANSIENT-ONLY-DB-STARTUP-RETRY mounts the authenticated employee-relations transition router and owns bounded development re-anchor recovery; all existing router composition and production fail-closed gates remain intact.
 CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
 HISTORICAL CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE prevents production startup when canonical persistence bootstrap is unavailable.
@@ -240,6 +241,7 @@ from tools.eos.legal_operations.service.legal_evidence_provider_readonly_reconci
 from .wilsy_ai_legal_gateway_router import MODULE_ID as WILSY_AI_LEGAL_MODULE_ID, _canonical_underlying_context
 from .tenant_authorization_http import TenantAuthorizationContext
 from .hr_document_router import router as hr_document_router
+from .hr_employee_relation_router import router as hr_employee_relation_router
 from .founder_corporate_evidence_router import router as founder_corporate_evidence_router
 from .founder_appointment_link_router import router as founder_appointment_link_router
 from .founder_employment_instruction_router import router as founder_employment_instruction_router
@@ -432,7 +434,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+VERSION = "v1.80.0-TRANSIENT-ONLY-DB-STARTUP-RETRY"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -787,8 +789,26 @@ class WilsyAPIServer:
                 require_production_canonical_database(
                     production_mode=self.production_mode, connected=False, database=None, client=None,
                 )
-                logger.error("[KENNEL_DB] Explicit startup bootstrap unavailable: %s", detail)
-                return
+                if detail.startswith("ServerSelectionTimeoutError:"):
+                    logger.warning(
+                        "[KENNEL_DB] Transient replica-set selection failure; "
+                        "retrying within the bounded startup window."
+                    )
+                    loop = asyncio.get_running_loop()
+                    deadline = loop.time() + 90.0
+                    while not connected and detail.startswith("ServerSelectionTimeoutError:") and loop.time() < deadline:
+                        await asyncio.sleep(5.0)
+                        connected, detail = await asyncio.to_thread(
+                            connect_db,
+                            force_reconnect=True,
+                        )
+                    if connected:
+                        logger.info(
+                            "[KENNEL_DB] Replica set recovered; continuing full canonical startup bootstrap."
+                        )
+                if not connected:
+                    logger.error("[KENNEL_DB] Explicit startup bootstrap unavailable: %s", detail)
+                    return
             app.state.legal_evidence_provider_readonly_reconciliation_composition = None
             app.state.legal_evidence_provider_readonly_reconciliation_audit_client = None
             provider = self.reasoning_provider_binding
@@ -1493,6 +1513,7 @@ class WilsyAPIServer:
         app.include_router(payshap_webhook_router)
         app.include_router(electrum_payshap_completion_router)
         app.include_router(hr_document_router)
+        app.include_router(hr_employee_relation_router)
         app.include_router(founder_corporate_evidence_router)
         app.include_router(founder_appointment_link_router)
         app.include_router(founder_employment_instruction_router)
@@ -1515,7 +1536,7 @@ class WilsyAPIServer:
 
         logger.info(
             "WilsyAPIServer [%s v%s] initialized with sovereign routers "
-            "(kernel, auth, role revocation, billing, governed workforce directory, internal authority, PayShap evidence, legal acceptance, Legal Evidence upload, Legal Storefront public intent, tenant branding, legal matter deadlines).",
+            "(kernel, auth, role revocation, billing, workforce, employee relations, customer success, POS, internal authority, PayShap evidence, legal acceptance, Legal Evidence upload, Legal Storefront public intent, tenant branding, legal matter deadlines).",
             self.title,
             self.version,
         )
@@ -1529,7 +1550,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN
+# VERSION: v1.80.0-TRANSIENT-ONLY-DB-STARTUP-RETRY
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.

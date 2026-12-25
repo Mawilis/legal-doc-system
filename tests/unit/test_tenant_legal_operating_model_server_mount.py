@@ -88,7 +88,7 @@ def test_canonical_mount_source_occurs_once() -> None:
 def test_canonical_server_version_and_financial_boundary() -> None:
     assert (
         server_api.VERSION
-        == "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
+        == "v1.79.0-BOUNDED-DB-REANCHOR-STARTUP-CONTINUATION"
     )
 
     source = Path(

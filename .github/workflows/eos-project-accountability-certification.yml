@@ -1,5 +1,6 @@
 # TITLE: WILSY OS Governed Tenant Projects Assignment Certification
-# VERSION: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT
+# VERSION: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT-PILLOW-SOURCE-BUILD-DEPS
+# CHANGELOG ADDENDUM: 2026-12-25 installs native libraries required to build the exact pinned, patched Pillow source commit.-PILLOW-SOURCE-BUILD-DEPS
 # AUTHORITY: WILSY OS Python EOS and authenticated client certification.
 # EPITOME: Verify exact-tenant assignment directory, department provisioning
 #          source currentness, revision CAS, immutable audit and client build.
@@ -7,7 +8,7 @@
 # COLLABORATION / OWNERSHIP: Projects router, ProjectRegistry, ProjectsWorkspace,
 #                           sovereign repository integrity and certification.
 # CERTIFICATION / UPDATE DATE: 2026-12-07
-# CHANGELOG: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT runs exact-head milestone acceptance source tests beside real Mongo child-parent lifecycle, source-workspace tests and production client build. No tenant data or provider secrets used.
+# CHANGELOG: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT-PILLOW-SOURCE-BUILD-DEPS runs exact-head milestone acceptance source tests beside real Mongo child-parent lifecycle, source-workspace tests and production client build. No tenant data or provider secrets used.
 # HISTORICAL CHANGELOG: v1.22.0-EXECUTION-FIRST-SOURCE-UX-CERT certifies the shared compact EOS task-readiness surface, next authorized action and accessibility alongside existing Projects real Mongo and browser-like tests.
 # HISTORICAL CHANGELOG: v1.21.0-MW-T11-DOCK-ROUTE-CERT runs the exact
 #            Dock task source/revision and SPA Projects handoff tests
@@ -184,6 +185,10 @@ jobs:
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@v4
+      - name: Install native Pillow source build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
       - name: Prepare Python
         uses: actions/setup-python@v5
         with:
@@ -259,7 +264,7 @@ jobs:
 
 
 # ARTIFACT: eos-project-accountability-certification.yml
-# VERSION: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT
+# VERSION: v1.23.0-SOURCE-MILESTONE-ACCEPTANCE-CERT-PILLOW-SOURCE-BUILD-DEPS
 # AUTHORITY BOUNDARY: Exact-head CI only; no IAM grant or business mutation.
 # TENANT POSTURE: Synthetic tenant-scoped verification only.
 # FAIL-CLOSED POSTURE: Python, client and build failures block success.

@@ -5,7 +5,7 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Wilsy OS Authentication Router.
-VERSION: v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL
+VERSION: v1.22.0-AUTH-PERSISTENCE-READINESS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Canonical authentication HTTP endpoints, including bounded token verification,
 MFA setup and verification, password-recovery request and reset completion, login,
@@ -15,10 +15,11 @@ COLLABORATION / OWNERSHIP: Authentication service and FastAPI server consume thi
 credential and identity authorities remain in tools.eos.auth.
 CERTIFICATION / UPDATE DATE: 2026-11-27.
 CHANGELOG:
-  v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Tenant-bound workspace bootstrap rereads the exact active AuthRegistry principal and tenant before returning durable account email; missing or divergent evidence fails closed and sign-in/JWT metadata never masquerades as account proof. No role, IAM, MFA, tenant or recovery-contact mutation.
-  v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Workspace bootstrap reads authenticated Global Principal account email from the exact durable PrincipalCredentialRepository rather than optional JWT display metadata. Missing credential email fails closed without inventing contact verification.
-  v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Classifies authenticated recovery status 503 failures into bounded source-stage headers and code-only server logging without identity or email exposure.
-  v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL: Adds independently authenticated SMTP-free recovery-contact evidence read, with bounded source-unavailable responses and no client-supplied email.
+  v1.22.0-AUTH-PERSISTENCE-READINESS: Adds a loopback-only, read-only readiness probe for the exact users, otp_secrets and tenants collections; login persistence failures return 503. No identity, tenant, role, MFA or session authority is created.
+  v1.22.0-AUTH-PERSISTENCE-READINESS: Tenant-bound workspace bootstrap rereads the exact active AuthRegistry principal and tenant before returning durable account email; missing or divergent evidence fails closed and sign-in/JWT metadata never masquerades as account proof. No role, IAM, MFA, tenant or recovery-contact mutation.
+  v1.22.0-AUTH-PERSISTENCE-READINESS: Workspace bootstrap reads authenticated Global Principal account email from the exact durable PrincipalCredentialRepository rather than optional JWT display metadata. Missing credential email fails closed without inventing contact verification.
+  v1.22.0-AUTH-PERSISTENCE-READINESS: Classifies authenticated recovery status 503 failures into bounded source-stage headers and code-only server logging without identity or email exposure.
+  v1.22.0-AUTH-PERSISTENCE-READINESS: Adds independently authenticated SMTP-free recovery-contact evidence read, with bounded source-unavailable responses and no client-supplied email.
   v1.21.2-PRIVACY-SAFE-LOGIN-STAGES: Adds opt-in WILSY_AUTH_TIMING=1 phase timings for admission throttling, credential verification, throttle reset and tenant/MFA evidence. No passwords, emails, user IDs, tokens or tenant identifiers are logged; HTTP responses and enforcement unchanged.
   v1.21.1-LOGIN-WORKER-ISOLATION: Isolates the synchronous tenant-bound login rate-limit, MongoDB identity checks and bcrypt work from the FastAPI event loop through its own worker thread; preserves existing admission, 429/503 semantics and MFA challenge issuance. No credentials are logged, no timeout increased, no identity or IAM mutations added.
   v1.21.0-WORKSPACE-READS-THREADPOOL-ISOLATION: Delegates synchronous
@@ -118,7 +119,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
 
 from __future__ import annotations
 
-VERSION = "v1.20.1-FOUNDER-DESIGNATION-BOOTSTRAP-CURRENTNESS"
+VERSION = "v1.22.0-AUTH-PERSISTENCE-READINESS"
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from datetime import datetime, timezone
@@ -130,6 +131,7 @@ from pydantic import BaseModel, Field, StrictStr
 from typing import Any, Optional
 
 from pymongo.errors import PyMongoError
+from ..kernel.db import get_database, is_db_ready
 
 from ..saas.domain.auth import AuthRequest, VerifyOTPRequest, DiscoverRequest, AuthResponse
 from tools.eos.auth.founder_institutional_designation import read_founder_designation, FounderDesignationRejected
@@ -249,6 +251,27 @@ def _tenant_id_from_user(user: Any) -> str:
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.get("/ready", include_in_schema=False)
+async def auth_persistence_readiness(request: Request) -> dict[str, str]:
+    """Expose bounded, loopback-only readiness for canonical auth persistence."""
+    client_host = request.client.host if request.client is not None else ""
+    if client_host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    if not is_db_ready():
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="AUTH_PERSISTENCE_NOT_READY")
+    database = get_database()
+    if database is None:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="AUTH_PERSISTENCE_NOT_READY")
+    try:
+        for collection_name in ("users", "otp_secrets", "tenants"):
+            result = database[collection_name].find_one({"_id": {"$in": []}}, {"_id": 1})
+            if result is not None:
+                raise PyMongoError("AUTH_PERSISTENCE_READINESS_PROBE_UNEXPECTED_MATCH")
+    except PyMongoError:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="AUTH_PERSISTENCE_NOT_READY") from None
+    return {"status": "READY", "component": "AUTH_PERSISTENCE"}
 
 _LEGAL_PRESENTATION_PERMISSION_BINDINGS = (
     ("legal_operations:conflict_review:write", "legal_conflict_review_write"),
@@ -1682,7 +1705,7 @@ def _login_sync(request: AuthRequest, http_request: Request):
     except PyMongoError as error:
         _log_error(error, "LOGIN_DB_ERROR")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database error during login. Please try again later.",
         ) from None
     except HTTPException:
@@ -2122,7 +2145,7 @@ async def logout():
 
 
 # ARTIFACT: auth_router.py
-# VERSION: v1.21.6-TENANT-DURABLE-WORKSPACE-EMAIL
+# VERSION: v1.22.0-AUTH-PERSISTENCE-READINESS
 # AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, D19 practice fields remain descriptive, and the module manifest exposes only tenant product availability; none creates credential, membership, role, permission, route admission, Legal Practice, G68, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
 # TENANT POSTURE: workspace branding and D21B11 asset bytes are resolved only for the exact server-revalidated tenant under tenant-scoped D21B2B/D21B4B/D21B5B reads; recovery tenant remains lookup scope only and no caller tenant authority is created.
 # FAIL-CLOSED POSTURE: auth fails closed; D21B11 invalid/missing asset returns bounded absence while current-branding outage/corruption fails closed; workspace permission, durable-principal-profile, or configured-branding authority outage/inconsistency fails closed; lawful no-branding is explicit null, never legacy/browser fallback; D24A never infers person names from email/browser state; D19 never infers missing tenant profile values or operating-model authority; recovery initiation is enumeration-safe generic acceptance.

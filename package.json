@@ -16,7 +16,7 @@
     "test:ui": "cd client && vitest --ui --open",
     "test:client": "cd client && vitest --ui --open",
     "test:browser:cert": "node tests/e2e/run-browser-cert.mjs",
-    "install:all": "npm ci --legacy-peer-deps && npm --prefix client ci",
+    "install:all": "npm ci --no-audit --no-fund && npm --prefix client ci --no-audit --no-fund",
     "docs:guard": "node scripts/wilsy-documentation-guard.js",
     "secrets:guard": "node scripts/wilsy-secret-guard.js",
     "prepare": "husky",
@@ -37,7 +37,6 @@
     "@playwright/test": "^1.63.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
-    "@testing-library/react-hooks": "^8.0.1",
     "@vitest/ui": "^4.1.10",
     "husky": "9.1.7",
     "jsdom": "^28.1.0",
@@ -47,23 +46,18 @@
     "vitest": "^4.1.10"
   },
   "dependencies": {},
-  "overrides": {
-    "axios": "^1.7.4",
-    "@remix-run/router": "^1.19.0",
-    "chokidar": "4.0.3",
-    "js-yaml": "4.3.2",
-    "proxy-agent": "8.0.2",
-    "basic-ftp": "6.2.1"
-  },
   "wilsyArtifact": {
     "title": "WILSY OS Frontend and Certification Tooling Manifest",
-    "version": "v2.2.2-FRONTEND-ONLY-RUNTIME-BOUNDARY",
+    "version": "v2.2.5-REMOVE-DORMANT-ROOT-OVERRIDES",
     "authority": "Wilsy OS Core Governance",
     "epitome": "Defines the root Node manifest as frontend, build, test, documentation and certification tooling while Python EOS remains the sole application and business runtime.",
     "canonicalPath": "/Users/wilsonkhanyezi/legal-doc-system/package.json",
     "ownership": "Frontend package and Python EOS runtime owners.",
-    "updated": "2026-11-10",
+    "updated": "2026-12-25",
     "changelog": [
+      "v2.2.5-REMOVE-DORMANT-ROOT-OVERRIDES removes dormant root npm overrides that matched no packages in the root lockfile; client dependencies are patched in the client manifest.",
+      "v2.2.4-REMOVE-UNUSED-REACT-HOOKS removes the unused React 16/17-only hooks testing package so React 19 lockfile generation is deterministic without legacy peer-dependency bypasses.",
+      "v2.2.3-AXIOS-SECURITY-PATCH raises the transitive Axios override floor to the patched 1.23 release while retaining the Python-only EOS runtime boundary.",
       "v2.2.2-FRONTEND-ONLY-RUNTIME-BOUNDARY removes duplicate governance metadata while preserving the Python-only runtime boundary and all package commands.",
       "v2.2.1-FRONTEND-ONLY-RUNTIME-BOUNDARY adds the complete sovereign metadata envelope without changing package commands or dependency authority.",
       "v2.2.0 removes retired Node backend dependencies; Node remains frontend and CI tooling only.",
@@ -75,6 +69,6 @@
     "authorityBoundary": "Node is limited to frontend, build, tests, documentation and certification tooling; Python EOS owns application and business authorization.",
     "financialAuthority": "Kennel EOS exclusively.",
     "failClosedPosture": "No Node API or business runtime command is defined in the root package manifest.",
-    "seal": "ARTIFACT: package.json; VERSION: v2.2.2-FRONTEND-ONLY-RUNTIME-BOUNDARY; AUTHORITY BOUNDARY: Node is limited to frontend and certification tooling; TENANT POSTURE: No tenant authority; FAIL-CLOSED POSTURE: No Node business runtime; FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; END OF WILSY OS SOVEREIGN ARTIFACT"
+    "seal": "ARTIFACT: package.json; VERSION: v2.2.5-REMOVE-DORMANT-ROOT-OVERRIDES; AUTHORITY BOUNDARY: Node is limited to frontend and certification tooling; TENANT POSTURE: No tenant authority; FAIL-CLOSED POSTURE: No Node business runtime; FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; END OF WILSY OS SOVEREIGN ARTIFACT"
   }
 }

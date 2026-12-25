@@ -1,12 +1,24 @@
 """TITLE: WILSY OS HR Document S3 Storage Adapter.
-VERSION: v1.0.0-P0-C12F5D-HR-S3-ADAPTER
+VERSION: v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-VERIFICATION
 AUTHORITY: Authority-stateless AWS S3 execution for HR document bytes.
 EPITOME: Implements the certified HR binary write and read contracts
 using opaque server-derived S3 coordinates, encrypted multipart writes,
 exact-version inspection and GET-based readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/hr_document_s3_storage_adapter.py
-CERTIFICATION/UPDATE DATE: 2026-10-04.
+COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR document storage.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Exact-version provider metadata and digest verification.
+TENANT POSTURE: Opaque object keys and exact-version binding are tenant-scoped; raw tenant identifiers never enter provider keys.
+FAIL-CLOSED POSTURE: Exact-version encryption, KMS key and digest readback must verify before evidence is accepted.
 CHANGELOG:
+2026-12-25 v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-VERIFICATION verifies the
+server-side encryption algorithm and configured KMS key during exact-version
+HEAD inspection and every exact-version GET. It does not apply or verify
+Object Lock retention or legal hold.
+2026-12-25 v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-READBACK verifies the exact
+server-side encryption algorithm and configured KMS key on the precise
+persisted S3 object version during HEAD inspection.
 2026-10-04 v1.0.0-P0-C12F5D-HR-S3-ADAPTER
 establishes the first HR S3 provider execution adapter.
 AUTHORITY BOUNDARY: S3 execution only. No IAM, HR business authority,
@@ -14,6 +26,8 @@ Mongo/registry mutation, HTTP, payroll, billing or financial execution.
 TENANT BOUNDARY: Raw tenant, employee, document and ingestion identifiers
 never appear in provider object keys.
 TRANSACTION BOUNDARY: S3 remains outside Mongo transactions.
+FINANCIAL EXECUTION AUTHORITY: No payroll, payment, release or settlement authority is created.
+FINANCIAL AUTHORITY BOUNDARY: S3 evidence storage does not execute payroll, payment, release or settlement.
 """
 
 from __future__ import annotations
@@ -53,7 +67,7 @@ from tools.eos.saas.hr.hr_document_storage import (
 
 
 VERSION: Final[str] = (
-    "v1.0.0-P0-C12F5D-HR-S3-ADAPTER"
+    "v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-VERIFICATION"
 )
 
 PROVIDER_NAME: Final[str] = "aws_s3"
@@ -696,6 +710,20 @@ class HrDocumentS3StorageAdapter:
             "ContentLength"
         )
 
+        server_side_encryption = response.get(
+            "ServerSideEncryption"
+        )
+        observed_kms_key_id = response.get(
+            "SSEKMSKeyId"
+        )
+        encryption_matches = (
+            server_side_encryption == "aws:kms"
+            and observed_kms_key_id == self._config.kms_key_id
+            if self._config.kms_key_id is not None
+            else server_side_encryption == "AES256"
+            and observed_kms_key_id is None
+        )
+
         metadata = response.get(
             "Metadata"
         )
@@ -707,6 +735,7 @@ class HrDocumentS3StorageAdapter:
             != evidence.provider_integrity_reference
             or content_length
             != evidence.content_length
+            or not encryption_matches
             or not isinstance(
                 metadata,
                 dict,
@@ -840,6 +869,20 @@ class HrDocumentS3ReadStorageAdapter:
             "ContentLength"
         )
 
+        server_side_encryption = response.get(
+            "ServerSideEncryption"
+        )
+        observed_kms_key_id = response.get(
+            "SSEKMSKeyId"
+        )
+        encryption_matches = (
+            server_side_encryption == "aws:kms"
+            and observed_kms_key_id == self._config.kms_key_id
+            if self._config.kms_key_id is not None
+            else server_side_encryption == "AES256"
+            and observed_kms_key_id is None
+        )
+
         body = response.get(
             "Body"
         )
@@ -849,6 +892,7 @@ class HrDocumentS3ReadStorageAdapter:
             != intent.object_version_reference
             or content_length
             != intent.expected_byte_length
+            or not encryption_matches
             or body is None
             or not hasattr(
                 body,
@@ -1080,10 +1124,13 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/hr_document_s3_storage_adapter.py
-# VERSION: v1.0.0-P0-C12F5D-HR-S3-ADAPTER
+# VERSION: v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-VERIFICATION
 # PROVIDER: AWS S3 execution only
 # OBJECT KEYS: server-derived opaque digests only
-# ENCRYPTION: AES256 default, optional AWS KMS
+# ENCRYPTION: Exact-version AES256 or configured AWS KMS key verified on HEAD and GET
 # AUTHORITY BOUNDARY: no IAM, HR business, registry or financial authority
+# TENANT POSTURE: Exact tenant-bound document custody scope; no cross-tenant reads.
+# FAIL-CLOSED POSTURE: Configuration, scope, object-version, encryption and readback mismatches fail closed.
+# FINANCIAL EXECUTION AUTHORITY: None; this adapter provides document storage only.
 # TRANSACTION BOUNDARY: S3 remains outside Mongo transactions
 # END OF WILSY OS SOVEREIGN ARTIFACT

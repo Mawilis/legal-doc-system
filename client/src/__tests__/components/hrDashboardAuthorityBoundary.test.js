@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS HR Dashboard Authority and Read-State Regression Certificate
- * VERSION: v1.11.1-CURRENT-PEOPLE-QUEUE-CERT
+ * VERSION: v1.11.2-PEOPLE-COVERAGE-HEADING-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Prevents dashboard consumers from presenting unavailable or stale HR
  *          sources as empty success and guards the exact session invalidation boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrDashboardAuthorityBoundary.test.js
  * COLLABORATION / OWNERSHIP: Client HR dashboard and hrService contract maintainers.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.11.1-CURRENT-PEOPLE-QUEUE-CERT aligns queue label assertions with the verified source-backed task-first heading and retains the ordering invariant.
+ * CHANGELOG: v1.11.2-PEOPLE-COVERAGE-HEADING-CERT asserts the exact visible People lifecycle coverage heading alongside the source-backed work queue and lifecycle overview.
  * CHANGELOG: v1.11.1-CURRENT-PEOPLE-QUEUE-CERT requires the constrained EOS-source empty-state disclosure and prevents false global all-clear claims.
  * HISTORICAL CHANGELOG: v1.12.0-P0-PEOPLE-TASK-FIRST-TRUTH-CERT remains in prior source history.
  * CHANGELOG:
@@ -296,7 +296,7 @@ describe('HR dashboard authority and read-state boundary', () => {
     expect(dashboard).toContain('Open Headcount requests');
     expect(dashboard).toContain('Your source-backed work queue');
     expect(dashboard).toContain('People lifecycle at a glance');
-    expect(dashboard).toContain('Lifecycle coverage');
+    expect(dashboard).toContain('People lifecycle coverage');
     expect(dashboard.indexOf('Your source-backed work queue')).toBeLessThan(dashboard.indexOf('People lifecycle at a glance'));
     expect(dashboard).toContain('aria-label="People operating functions"');
     expect(dashboard).not.toContain('aria-label="People work navigation"');
@@ -374,7 +374,7 @@ describe('HR dashboard authority and read-state boundary', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hrDashboardAuthorityBoundary.test.js
- * VERSION: v1.11.1-CURRENT-PEOPLE-QUEUE-CERT
+ * VERSION: v1.11.2-PEOPLE-COVERAGE-HEADING-CERT
  * AUTHORITY BOUNDARY: Regression assertions only; Python EOS owns HR authorization and truth.
  * TENANT POSTURE: Checks exact principal, tenant and session scope without fixture credentials.
  * FAIL-CLOSED POSTURE: Prevents denied, unavailable, malformed and unauthenticated reads from becoming empty success.

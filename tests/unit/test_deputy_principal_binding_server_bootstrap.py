@@ -150,7 +150,7 @@ def test_index_bootstrap_failure_propagates_fail_closed(
 
 def test_server_version_is_exact_l8_6b_bootstrap_release() -> None:
     """Certificate remains bound to the intended production startup release."""
-    assert server.VERSION == "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
+    assert server.VERSION == "v1.79.0-BOUNDED-DB-REANCHOR-STARTUP-CONTINUATION"
     assert VERSION == "v1.0.2-L8-6B-CURRENT-SERVER-CERT"
 
 

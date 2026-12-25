@@ -82,7 +82,7 @@ def test_startup_bootstrap_creates_no_security_or_business_authority() -> None:
 def test_server_version_is_tranche_b_bootstrap_version() -> None:
     assert (
         server.VERSION
-        == "v1.75.2-ENGINEERING-SERVER-VERSION-ALIGNMENT"
+        == "v1.79.0-BOUNDED-DB-REANCHOR-STARTUP-CONTINUATION"
     )
 
 

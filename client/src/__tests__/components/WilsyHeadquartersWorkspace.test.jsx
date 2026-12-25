@@ -4,13 +4,16 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * CHANGELOG: v1.65.0-OWNER-AGGREGATE-PEOPLE-ROUTING-CERT verifies Owner employee and active-department indicators use the authorized aggregate projection and routes Owner People entry to governance without reading the HR directory.
+ * CHANGELOG: v1.65.4-OWNER-PEOPLE-FOCUSED-REMOUNT-CERT certifies the People-owned navigation handoff and a clean Headquarters remount with its collapsed quick-action disclosure state.
+ * CHANGELOG: v1.65.2-SCOPED-PEOPLE-QUICK-ACTION-CERT scopes the People governance quick-action assertion to its destination region when the same destination is also present in global navigation.
+
  * HISTORICAL CHANGELOG: v1.64.3-BOUNDED-ASYNC-HEADQUARTERS-TESTS applies a bounded 15-second CI budget to the remaining async Headquarters projection/navigation regressions after their 5-second defaults expired.
  * HISTORICAL CHANGELOG: v1.64.2-ASYNC-SOURCE-HANDOFF-TIMEOUT gives async source-record/My Work handoff regressions a bounded 15-second CI budget after the 5-second default expired.
  * HISTORICAL CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual lazy-loaded source sections and aligns the leading changelog provenance.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.65.0-OWNER-AGGREGATE-PEOPLE-ROUTING-CERT
+ * HISTORICAL CHANGELOG: v1.65.3-OWNER-PEOPLE-GOVERNANCE-DESTINATION-CERT asserts the Owner destination renders the Owner People governance surface rather than the separately authorized HR Director application.
+ * VERSION: v1.65.4-OWNER-PEOPLE-FOCUSED-REMOUNT-CERT
  * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT awaits the actual lazy section before asserting its source-owned content and retains exact navigation and readback requirements.
  * HISTORICAL CHANGELOG: v1.63.0-OWNER-AGGREGATE-ROUTE-CERT tests the independent exact Owner aggregate route; preserves separate directory reads and malformed source denial.
  * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
@@ -575,7 +578,7 @@ describe('WILSY Headquarters authenticated shell', () => {
   });
 
   it('reveals additional existing destinations through View more without inventing project actions', async () => {
-    renderHeadquarters();
+    const { unmount } = renderHeadquarters();
     const toggle = screen.getByRole('button', { name: 'View more' });
     const additionalActions = document.getElementById('hq-quick-actions-more');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -584,7 +587,18 @@ describe('WILSY Headquarters authenticated shell', () => {
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: 'Customer Success cases' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Organisation directory' })).toBeVisible();
+    const peopleQuickAction = within(additionalActions).getByRole('button', { name: 'People governance' });
+    expect(peopleQuickAction).toBeVisible();
+    fireEvent.click(peopleQuickAction);
+    expect(await screen.findByRole('heading', { name: 'People governance' })).toBeVisible();
+    // The People destination owns its own application shell; it does not render
+    // Headquarters navigation inside the focused People workspace.
+    expect(screen.queryByRole('button', { name: 'Headquarters' })).toBeNull();
+
+    unmount();
+    renderHeadquarters();
+    fireEvent.click(await screen.findByRole('button', { name: 'View more' }));
+    expect(await screen.findByRole('button', { name: 'Show less' })).toBeVisible();
     expect(screen.getAllByRole('button', { name: 'Open My Work' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /create project/i })).toBeNull();
 
@@ -1392,7 +1406,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.65.0-OWNER-AGGREGATE-PEOPLE-ROUTING-CERT
+ * VERSION: v1.65.4-OWNER-PEOPLE-FOCUSED-REMOUNT-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.

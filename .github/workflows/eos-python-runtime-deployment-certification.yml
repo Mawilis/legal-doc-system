@@ -1,5 +1,5 @@
 # TITLE: Python EOS Runtime Deployment and MW-T12 Secure Metadata Certification
-# VERSION: v1.3.0-MWT12-DISPOSABLE-BACKUP-RESTORE-CI
+# VERSION: v1.3.1-PATCHED-PILLOW-SOURCE-BUILD-CI
 # AUTHORITY: WILSY OS Core Governance / AGENTS.md
 # EPITOME: Compile, test and build Python EOS with independently enforced
 #          dormant scoped SSM-backed MW-T12 task-definition regression.
@@ -7,7 +7,7 @@
 # COLLABORATION / OWNERSHIP: Python EOS runtime image; task definition registrar;
 #                            existing MW-T12 tests and CI gates.
 # CERTIFICATION / UPDATE DATE: 2026-11-27
-# CHANGELOG: v1.3.0-MWT12-DISPOSABLE-BACKUP-RESTORE-CI runs an actual
+# CHANGELOG: v1.3.1-PATCHED-PILLOW-SOURCE-BUILD-CI builds the pinned upstream Pillow ImageMath fix from its exact commit before runtime image certification. runs an actual
 #            isolated no-network disposable MongoDB backup, fault, restore,
 #            unchanged evidence readback and mandatory owned cleanup on CI.
 #            It does not certify ECS, Atlas restoration or production recovery.
@@ -99,6 +99,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Install native Pillow build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
       - name: Install Python EOS test dependencies
         run: |
           python -m pip install --disable-pip-version-check -r requirements.txt
@@ -139,7 +143,7 @@ jobs:
         run: docker build --file Dockerfile.eos --tag wilsy-eos-python:certification .
 
 # ARTIFACT: .github/workflows/eos-python-runtime-deployment-certification.yml
-# VERSION: v1.3.0-MWT12-DISPOSABLE-BACKUP-RESTORE-CI
+# VERSION: v1.3.1-PATCHED-PILLOW-SOURCE-BUILD-CI
 # AUTHORITY BOUNDARY: Exact-head Python CI only; no AWS registration or launch.
 # TENANT POSTURE: Disposable Mongo and synthetic IAM only.
 # FAIL-CLOSED POSTURE: Any compile, unit, replica or image build failure denies.

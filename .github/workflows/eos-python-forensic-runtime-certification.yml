@@ -1,6 +1,7 @@
 # WILSY OS Python EOS Forensic, QR, and Runtime Certification
 # TITLE: Python EOS Forensic Runtime and Historical QR Certification
-# VERSION: v1.3.0-PYTHON-QR-TENANT-BOUNDARY-CERTIFICATION
+# VERSION: v1.3.0-PYTHON-QR-TENANT-BOUNDARY-CERTIFICATION-PILLOW-SOURCE-BUILD-DEPS-PILLOW-SOURCE-BUILD-DEPS
+# CHANGELOG ADDENDUM: 2026-12-25 installs native libraries required to build the exact pinned, patched Pillow source commit.
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Runs the Python forensic and billing QR byte-contract, authenticated
 #          tenant-bound route, runtime retirement, and PDF regression certificates.
@@ -8,7 +9,7 @@
 # COLLABORATION / OWNERSHIP: Python EOS auth, billing, forensic and CI owners.
 # CERTIFICATION / UPDATE DATE: 2026-11-10
 # CHANGELOG:
-#   v1.3.0-PYTHON-QR-TENANT-BOUNDARY-CERTIFICATION runs QR payload compatibility,
+#   v1.3.0-PYTHON-QR-TENANT-BOUNDARY-CERTIFICATION-PILLOW-SOURCE-BUILD-DEPS runs QR payload compatibility,
 #   authentication, tenant, tamper, persisted identity and source-owner tests.
 #   v1.2.0 added physical Python-only runtime retirement certification.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -80,6 +81,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Install native Pillow source build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -111,7 +116,7 @@ jobs:
             tests/unit/test_system_services_case_startup.py
 
 # ARTIFACT: eos-python-forensic-runtime-certification.yml
-# VERSION: v1.3.0-PYTHON-QR-TENANT-BOUNDARY-CERTIFICATION
+# VERSION: v1.3.0-PYTHON-QR-TENANT-BOUNDARY-CERTIFICATION-PILLOW-SOURCE-BUILD-DEPS
 # AUTHORITY BOUNDARY: CI certification only.
 # TENANT POSTURE: synthetic authenticated contexts only; no live tenant records.
 # FAIL-CLOSED POSTURE: compile and certificate failures fail this workflow.

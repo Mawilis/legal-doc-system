@@ -1,8 +1,8 @@
 """WILSY OS system-services startup regression certificate.
 
 TITLE: System Services Case Startup Certificate
-VERSION: v1.0.12-LOCAL-RUNNER-VERSION-ALIGNMENT
-CHANGELOG: v1.0.12-LOCAL-RUNNER-VERSION-ALIGNMENT pins the verified server composition version without modifying readiness, IAM or index tests.
+VERSION: v1.0.13-DB-STARTUP-RETRY-VERSION-ALIGNMENT
+CHANGELOG: v1.0.13-DB-STARTUP-RETRY-VERSION-ALIGNMENT pins the server version after the bounded transient Mongo startup retry; readiness, IAM and index assertions remain unchanged.
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Proves canonical startup installs system-service case indexes without
          creating cases, permission grants, or tenant authority.
@@ -79,11 +79,11 @@ def test_system_services_startup_does_not_create_cases_or_grants() -> None:
 
 def test_system_services_server_version_tracks_governed_router_composition() -> None:
     """Require the independently reviewed composition version."""
-    assert server.VERSION == "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+    assert server.VERSION == "v1.80.0-TRANSIENT-ONLY-DB-STARTUP-RETRY"
 
 
 # ARTIFACT: System Services Case Startup Certificate
-# VERSION: v1.0.12-LOCAL-RUNNER-VERSION-ALIGNMENT
+# VERSION: v1.0.13-DB-STARTUP-RETRY-VERSION-ALIGNMENT
 # AUTHORITY BOUNDARY: startup index ownership and composition version only
 # TENANT POSTURE: no tenant data is read or mutated
 # FAIL-CLOSED POSTURE: readiness is not converted into case or IAM authority

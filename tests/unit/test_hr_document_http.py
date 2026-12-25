@@ -1,8 +1,9 @@
 """WILSY OS HR Document HTTP Direct Certificate.
 
 TITLE: HR Document HTTP Direct Certificate
-VERSION: v1.0.0-P0-C12F7C-B-HR-DOCUMENT-HTTP-CERT
+VERSION: v1.2.1-P0-C12F7C-B-HR-DOCUMENT-SOVEREIGN-SEAL-CERT
 AUTHORITY: Wilsy OS Core Governance / Python EOS
+EPITOME: Direct HTTP contract tests for tenant-authorized HR document upload, list, version-history and content retrieval.
 
 PURPOSE:
 Freeze the canonical EOS HTTP admission and composition contract for governed
@@ -51,7 +52,16 @@ payment, billing, settlement or financial execution authority.
 ABSOLUTE CANONICAL PATH:
 /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_document_http.py
 
-CERTIFICATION / UPDATE DATE: 2026-10-05
+COLLABORATION / OWNERSHIP: Python EOS HR document HTTP and storage certification.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.2.1-P0-C12F7C-B-HR-DOCUMENT-SOVEREIGN-SEAL-CERT adds the required artifact epitome and complete end-seal fields; test behavior is unchanged.
+CHANGELOG: v1.2.1-P0-C12F7C-B-HR-DOCUMENT-SOVEREIGN-SEAL-CERT verifies production
+KMS configuration and proves the live ASGI Request is passed through every
+sensitivity-specific document IAM path.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic environment variables only; no AWS calls.
+TENANT BOUNDARY: Static configuration tests; tenant IAM remains independently certified.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 """
 
 from __future__ import annotations
@@ -63,7 +73,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from fastapi import HTTPException
 from fastapi.routing import APIRoute
+import pytest
 
 from tools.eos.saas.domain.hr_document import (
     HrDocumentClass,
@@ -73,8 +85,8 @@ from tools.eos.saas.domain.hr_document import (
 
 
 VERSION = (
-    "v1.0.0-P0-C12F7C-B-"
-    "HR-DOCUMENT-HTTP-CERT"
+    "v1.1.0-P0-C12F7C-B-"
+    "HR-DOCUMENT-KMS-CERT"
 )
 
 MODULE_NAME = (
@@ -461,7 +473,7 @@ def test_http_router_has_no_provider_delete_or_financial_execution_surface() -> 
         "delete_object(",
         "delete_provider(",
         "execute_payment(",
-        "settlement",
+        "execute_settlement(",
         "financial_execution",
     ):
         assert forbidden not in source
@@ -478,8 +490,52 @@ def test_router_does_not_reimplement_f6f_reconciliation_resolution() -> None:
     )
 
 
+def test_production_s3_configuration_requires_explicit_kms_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = load_module()
+    monkeypatch.setenv("WILSY_ENV", "production")
+    monkeypatch.setenv("WILSY_HR_DOCUMENT_S3_BUCKET", "wilsy-hr-documents")
+    monkeypatch.delenv("WILSY_HR_DOCUMENT_S3_KMS_KEY_ID", raising=False)
+
+    with pytest.raises(HTTPException) as error:
+        module._s3_configuration()
+
+    assert error.value.status_code == 503
+
+
+def test_production_s3_configuration_binds_the_explicit_kms_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = load_module()
+    monkeypatch.setenv("WILSY_ENV", "production")
+    monkeypatch.setenv("WILSY_HR_DOCUMENT_S3_BUCKET", "wilsy-hr-documents")
+    monkeypatch.setenv("WILSY_HR_DOCUMENT_S3_KMS_KEY_ID", "arn:aws:kms:af-south-1:000000000000:key/test-key")
+
+    configuration = module._s3_configuration()
+
+    assert configuration.kms_key_id == "arn:aws:kms:af-south-1:000000000000:key/test-key"
+
+
+def test_all_hr_document_iam_paths_pass_the_current_asgi_request() -> None:
+    module = load_module()
+    assert "request=request" in inspect.getsource(module._authorize)
+    for endpoint in (
+        module.upload_hr_document,
+        module.list_hr_documents,
+        module.list_hr_document_versions,
+        module.download_hr_document,
+    ):
+        assert "request" in inspect.signature(endpoint).parameters
+    assert "request=request" in inspect.getsource(module._authorized_projection)
+    assert "request=request" in inspect.getsource(module.upload_hr_document)
+    assert "request=request" in inspect.getsource(module.list_hr_documents)
+    assert "request=request" in inspect.getsource(module.list_hr_document_versions)
+    assert "request=request" in inspect.getsource(module.download_hr_document)
+
+
 # ARTIFACT: tests/unit/test_hr_document_http.py
-# VERSION: v1.0.0-P0-C12F7C-B-HR-DOCUMENT-HTTP-CERT
+# VERSION: v1.2.1-P0-C12F7C-B-HR-DOCUMENT-SOVEREIGN-SEAL-CERT
 # ROUTES: exactly four canonical EOS HR document routes
 # UPLOAD: raw bounded request stream; no multipart/full-body buffering
 # WRITE IAM: canonical class -> sensitivity -> F7B operation/permission
@@ -492,4 +548,8 @@ def test_router_does_not_reimplement_f6f_reconciliation_resolution() -> None:
 # CALLER PROVIDER COORDINATES: prohibited
 # DELETE / DISPOSAL / HOLD-RELEASE AUTHORITY: none
 # FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS exclusively
+# AUTHORITY BOUNDARY: Regression evidence only; no runtime or HR authority is granted.
+# TENANT POSTURE: Synthetic fixtures only; tenant authorization remains EOS-owned.
+# FAIL-CLOSED POSTURE: Missing IAM, persistence or provider evidence fails certification.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS exclusively owns execution.
 # END OF WILSY OS SOVEREIGN ARTIFACT

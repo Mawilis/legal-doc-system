@@ -1,3 +1,16 @@
+# TITLE: WILSY OS Python EOS certification workflow
+# VERSION: v1.0.0-PILLOW-SOURCE-BUILD-DEPS
+# AUTHORITY: Isolated repository certification only; no production business or financial authority.
+# EPITOME: Certifies tenant-scoped Python EOS commands and MongoDB-backed journeys using pinned dependencies.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/tenant-business-role-multi-capacity-real-mongo-certification.yml
+# COLLABORATION / OWNERSHIP: Python EOS, tenant IAM and repository release engineering.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: Adds native libraries required to build the exact pinned, patched Pillow ImageMath fix commit.
+# SECURITY / PRIVACY POSTURE: Synthetic fixtures only; no production credentials.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# TENANT BOUNDARY: Tests reject cross-tenant reads and writes.
+# AUTHORITY BOUNDARY: Certification only; no runtime or business authority.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution authority; Kennel EOS remains exclusive.
 name: Tenant business-role multi-capacity real-Mongo certification
 
 on:
@@ -34,6 +47,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install native Pillow source build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -107,3 +124,11 @@ jobs:
       - name: Stop isolated Mongo replica set
         if: always()
         run: docker rm -f tenant-business-role-cert-mongo 2>/dev/null || true
+
+# ARTIFACT: .github/workflows/tenant-business-role-multi-capacity-real-mongo-certification.yml
+# VERSION: v1.0.0-PILLOW-SOURCE-BUILD-DEPS
+# AUTHORITY BOUNDARY: Certification only; no runtime or business authority.
+# TENANT POSTURE: Synthetic fixtures only.
+# FAIL-CLOSED POSTURE: Dependency build and certification failures block the gate.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT

@@ -1,3 +1,16 @@
+# TITLE: WILSY OS dependency-pinned certification workflow
+# VERSION: v1.0.0-PYMONGO-4183-STARLETTE-1112-SECURITY-REMEDIATION
+# AUTHORITY: Repository dependency certification only; no runtime or business authority.
+# EPITOME: Runs isolated Python certification with patched PyMongo and Starlette security releases.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/l9a4-p2b2-matter-acceptance-instrument-approval-registry-certification.yml
+# COLLABORATION / OWNERSHIP: WILSY OS Python EOS and repository release engineering.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: v1.0.0-PYMONGO-4183-STARLETTE-1112-SECURITY-REMEDIATION raises PyMongo to 4.18.3 and Starlette to 1.11.2 for current published security fixes.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Synthetic certification dependencies only; no production credentials.
+# TENANT BOUNDARY: No production tenant data or identity authority is accessed.
+# AUTHORITY BOUNDARY: Certification only; no runtime or business authority.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution authority; Kennel EOS remains exclusive.
 # WILSY OS Matter Acceptance Instrument Approval Registry Certification Workflow
 # VERSION: v1.0.0-L9A4-P2B2-MATTER-ACCEPTANCE-INSTRUMENT-APPROVAL-REGISTRY-CERT-WORKFLOW
 # AUTHORITY: Wilsy OS Core Governance
@@ -49,7 +62,7 @@ jobs:
       - name: Install bounded dependencies
         run: |
           python -m pip install --upgrade pip==25.3
-          python -m pip install pytest==9.1.1 pymongo==4.18.2
+          python -m pip install pytest==9.1.1 pymongo==4.18.3
       - name: Compile exact surfaces
         run: |
           python -m py_compile \
@@ -103,7 +116,7 @@ jobs:
       - name: Install bounded dependencies
         run: |
           python -m pip install --upgrade pip==25.3
-          python -m pip install pytest==9.1.1 pymongo==4.18.2
+          python -m pip install pytest==9.1.1 pymongo==4.18.3
       - name: Compile and type-check real-Mongo surface
         run: |
           python -m py_compile \
@@ -168,4 +181,11 @@ jobs:
 # TENANT POSTURE: UUID-isolated database; canonical/shared databases are forbidden
 # FAIL-CLOSED POSTURE: compile/type/test failures and skipped required tests fail
 # FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS exclusively
+# END OF WILSY OS SOVEREIGN ARTIFACT
+# ARTIFACT: .github/workflows/l9a4-p2b2-matter-acceptance-instrument-approval-registry-certification.yml
+# VERSION: v1.0.0-PYMONGO-4183-STARLETTE-1112-SECURITY-REMEDIATION
+# AUTHORITY BOUNDARY: Certification only; no runtime or business authority.
+# TENANT POSTURE: Synthetic tenant scope only; no production tenant access.
+# FAIL-CLOSED POSTURE: Dependency installation and certification errors fail the workflow.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
 # END OF WILSY OS SOVEREIGN ARTIFACT
