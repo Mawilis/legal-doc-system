@@ -1,7 +1,7 @@
 """Direct certificate for the authorization-role revocation server mount.
 
 TITLE: Authorization Role Revocation Server Mount Certificate
-VERSION: v1.0.3-P1-R3E-SERVER-MOUNT-CHANGELOG-CERT
+VERSION: v1.0.4-P1-R3E-CURRENT-SERVER-VERSION-CERT
 AUTHORITY: Wilsy OS Core Governance / sovereign API composition certification.
 EPITOME: Prove the certified revocation router is imported and mounted exactly
          once without importing unrelated privileged-security bootstraps.
@@ -129,7 +129,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
     """Certify one current version across header, runtime, changelog, and seal."""
     source = SERVER.read_text(encoding="utf-8")
     current = server_api.VERSION
-    assert current == "v1.35.0-KENNEL-STARTUP-REANCHOR"
+    assert current == "v1.80.0-TRANSIENT-ONLY-DB-STARTUP-RETRY"
     assert f"VERSION: {current}" in source
     assert f'VERSION = "{current}"' in source
     assert f"# VERSION: {current}" in source
