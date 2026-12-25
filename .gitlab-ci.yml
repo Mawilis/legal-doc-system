@@ -14,7 +14,7 @@ stages:
   - deploy
 
 variables:
-  NODE_VERSION: "22"
+  NODE_VERSION: "24"
   NODE_ENV: "test"
   FORENSIC_HMAC_KEY: "test-key-for-signature-verification"
   JWT_SECRET: "test-jwt-secret"
@@ -34,7 +34,7 @@ cache:
 # ============================================================================
 vendor-registry-certification:
   stage: vendor_certification
-  image: node:22-bookworm
+  image: node:24-bookworm
   services:
     - name: mongo:7.0.37
       alias: mongo
@@ -84,7 +84,7 @@ vendor-registry-certification:
 # ==========================================================================
 vendor-bill-approval-projection-certification:
   stage: vendor_certification
-  image: node:22-bookworm
+  image: node:24-bookworm
   allow_failure: false
   services:
     - name: mongo:7.0.37
