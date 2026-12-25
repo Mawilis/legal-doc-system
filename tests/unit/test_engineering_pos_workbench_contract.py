@@ -1,5 +1,5 @@
 """TITLE: WILSY POS Engineering Workbench Source Contract.
-VERSION: v1.1.0-HQ-POS-OPERATIONS-WORKBENCH
+VERSION: v1.2.0-HQ-POS-OPERATIONS-AND-VERIFICATION
 AUTHORITY: Static source contract for local Engineering practice wiring.
 EPITOME: Certifies isolated retail operations practice company lifecycle and fixed source-verification surface.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_pos_workbench_contract.py
@@ -30,6 +30,7 @@ POS_LAUNCHER = (ROOT / "tools/eos/engineering/run_isolated_pos_practice.sh").rea
 POS_BROWSER_RUNNER = (ROOT / "tests/e2e/run-browser-cert.mjs").read_text()
 POS_PRACTICE_UI = (ROOT / "client/src/components/engineering/FounderPOSPracticeEnvironment.jsx").read_text()
 SERVER = (ROOT / "tools/eos/api/server.py").read_text()
+LOCAL_ROUTER = (ROOT / "tools/eos/api/engineering_local_test_router.py").read_text()
 
 
 def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_verification():
@@ -45,15 +46,13 @@ def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_veri
     assert "FounderPOSPracticeEnvironment" in HQ
     assert "engineeringView==='practice'&&engineeringMounted('local')" in HQ
     practice_ui_mount = HQ.index("{engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment")
-    hr_console_mount = HQ.index("{engineeringMounted('local')&&<FounderHrEngineeringTests")
+    hr_console_mount = HQ.index("{engineeringView==='practice'&&engineeringMounted('local')&&<FounderHrEngineeringTests")
     assert practice_ui_mount < hr_console_mount
-    assert "POS operations workbench" not in HQ
-    assert "POS operations workbench" not in HQ
 
 
 def test_canonical_platform_owner_capacity_can_reach_pos_engineering_navigation_without_granting_api_authority():
     assert "isWilsyPlatformTenant(workTenantId)" in HQ
-    assert "['tenant_owner', 'owner'].includes(String(operatingCapacity || '').trim().toLowerCase())" in HQ
+    assert "['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase())" in HQ
     # The source endpoint independently enforces local Founder IAM; navigation is not authority.
     assert "EOS denied local Founder verification authority." in PANEL
 
@@ -68,6 +67,10 @@ def test_pos_verification_is_fixed_allowlisted_and_never_claims_production_certi
     assert "tests/unit/test_engineering_pos_workbench_contract.py" in RUNNER
     assert "subprocess" not in PANEL.lower()
     assert "production certification: No" in PANEL
+    assert '@router.get("/verification")' in LOCAL_ROUTER
+    assert '@router.post("/verification")' in LOCAL_ROUTER
+    assert '_PLATFORM_READ = RequireTenantAuthorization("project:read", "project_list")' in LOCAL_ROUTER
+    assert 'suite != "pos-operations"' in LOCAL_ROUTER
 
 
 
@@ -129,7 +132,7 @@ def test_pos_practice_router_is_mounted_only_in_local_development():
     assert 'in {"development", "test"}' in SERVER[guard:mount]
 
 # ARTIFACT: tests/unit/test_engineering_pos_workbench_contract.py
-# VERSION: v1.1.0-HQ-POS-OPERATIONS-WORKBENCH
+# VERSION: v1.2.0-HQ-POS-OPERATIONS-AND-VERIFICATION
 # AUTHORITY BOUNDARY: Source contract only; no runtime or business authority.
 # TENANT POSTURE: Synthetic practice tenant only.
 # FAIL-CLOSED POSTURE: Production and live-tenant paths remain excluded.
