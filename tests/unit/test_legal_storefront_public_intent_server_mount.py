@@ -1,7 +1,7 @@
 """Direct mount certificate for Legal Storefront public-intent admission.
 
 TITLE: Wilsy OS Legal Storefront Public Intent Server Mount Certificate
-VERSION: v1.0.0-L8-9C-LEGAL-STOREFRONT-PUBLIC-INTENT-SERVER-MOUNT-CERT
+VERSION: v1.0.1-L8-9C-LEGAL-STOREFRONT-PUBLIC-INTENT-SERVER-MOUNT-CERT
 AUTHORITY: Wilsy OS Core Governance / application-composition certification.
 EPITOME: Prove server.py mounts the directly and Real-Mongo-certified L8-9C
          public-intent router exactly once under /api and bootstraps the L8-9B
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Certificate owns only application-composition and
                             infrastructure-bootstrap observations.
 CERTIFICATION / UPDATE DATE: 2026-10-12
-CHANGELOG: 2026-10-12 v1.0.0-L8-9C-LEGAL-STOREFRONT-PUBLIC-INTENT-SERVER-MOUNT-CERT
+CHANGELOG: 2026-10-12 v1.0.1-L8-9C-LEGAL-STOREFRONT-PUBLIC-INTENT-SERVER-MOUNT-CERT
            establishes the exact effective POST route, one canonical /api mount,
            current server-version alignment, and both required Storefront index
            bootstrap registrations.
@@ -39,11 +39,11 @@ from tools.eos.api.legal_storefront_public_intent_router import (
 
 
 VERSION = (
-    "v1.0.0-L8-9C-LEGAL-STOREFRONT-PUBLIC-INTENT-SERVER-MOUNT-CERT"
+    "v1.0.1-L8-9C-LEGAL-STOREFRONT-PUBLIC-INTENT-SERVER-MOUNT-CERT"
 )
 
 EXPECTED_SERVER_VERSION = (
-    "v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP"
+    "v1.35.0-KENNEL-STARTUP-REANCHOR"
 )
 
 EXPECTED_PATH = "/api/legal-storefront/public-intents"
@@ -225,7 +225,7 @@ def test_storefront_mount_does_not_widen_method_or_route_surface() -> None:
 
 
 # ARTIFACT: test_legal_storefront_public_intent_server_mount.py
-# VERSION: v1.0.0-L8-9C-LEGAL-STOREFRONT-PUBLIC-INTENT-SERVER-MOUNT-CERT
+# VERSION: v1.0.1-L8-9C-LEGAL-STOREFRONT-PUBLIC-INTENT-SERVER-MOUNT-CERT
 # AUTHORITY BOUNDARY: canonical server composition and bootstrap evidence only
 # TENANT POSTURE: explicitly pre-tenant; no tenant authority created by mount
 # AI POSTURE: no WILSY AI invocation, inference, entitlement or authority
