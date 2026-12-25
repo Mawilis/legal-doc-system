@@ -163,7 +163,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const zstd = require('@mongodb-js/zstd');
 const msgpack = require('msgpack-lite');
-const tf = require('@tensorflow/tfjs-node');
+const tf = require('@tensorflow/tfjs');
 
 // QUANTUM CONFIG
 const embeddingConfig = require('../../config/embeddingConfig');
