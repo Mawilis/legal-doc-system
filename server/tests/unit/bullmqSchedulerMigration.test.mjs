@@ -1,11 +1,11 @@
 /**
  * TITLE: BullMQ v5-to-v6 Scheduler Migration Certification
- * VERSION: v1.0.1-BULLMQ-SCHEDULER-REDIS-CERT
+ * VERSION: v1.0.2-BULLMQ-SCHEDULER-REDIS-CERT
  * AUTHORITY: Synthetic certification only; no production Redis access.
  * EPITOME: Proves scheduler readback, legacy metadata removal and migration idempotency.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/tests/unit/bullmqSchedulerMigration.test.mjs
  * CERTIFICATION / UPDATE DATE: 2026-12-25
- * CHANGELOG: v1.0.1-BULLMQ-SCHEDULER-REDIS-CERT verifies an isolated-connection
+ * CHANGELOG: v1.0.2-BULLMQ-SCHEDULER-REDIS-CERT verifies an isolated-connection
  * legacy v5 repeatable job migrates to one v6 scheduler without losing its template.
  * TENANT BOUNDARY: Synthetic tenant identifier only.
  * FINANCIAL AUTHORITY BOUNDARY: None.
@@ -77,17 +77,13 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
     });
     assert.equal(rerun.count, 0);
   } finally {
-    await Promise.allSettled([
-      legacyQueue.close(),
-      currentQueue.close(),
-      Promise.resolve().then(() => legacyConnection.disconnect()),
-      Promise.resolve().then(() => currentConnection.disconnect()),
-    ]);
+    legacyConnection.disconnect();
+    currentConnection.disconnect();
   }
 });
 
 /*
- * ARTIFACT VERSION: v1.0.1-BULLMQ-SCHEDULER-REDIS-CERT
+ * ARTIFACT VERSION: v1.0.2-BULLMQ-SCHEDULER-REDIS-CERT
  * AUTHORITY BOUNDARY: Synthetic test evidence only.
  * FAIL-CLOSED POSTURE: Assertions fail on missing scheduler readback or legacy key persistence.
  * FINANCIAL EXECUTION AUTHORITY: None.
