@@ -1,6 +1,7 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION
-# CHANGELOG: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION includes the authenticated candidate principal activation HTTP boundary suite in exact-head Engineering verification and its path filters.
+# VERSION: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION-PILLOW-SOURCE-BUILD-DEPS-PILLOW-SOURCE-BUILD-DEPS
+# CHANGELOG ADDENDUM: 2026-12-25 installs native libraries required to build the exact pinned, patched Pillow source commit.
+# CHANGELOG: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION-PILLOW-SOURCE-BUILD-DEPS includes the authenticated candidate principal activation HTTP boundary suite in exact-head Engineering verification and its path filters.
 # CHANGELOG: v2.16.0-HR-PERSISTENCE-RESTART-GATE executes the real managed shell launcher with a bounded storage-only probe and verifies Mongo records and named volume after a Docker restart, separately from browser admission.
 # HISTORICAL CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT pins the authenticated Playwright browser job to Ubuntu 24.04 to avoid Ubuntu 26.04 package-name drift in Playwright system-dependency installation.
 # CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT adds an exact-head push trigger for the enrollment hardening branch so calendar, IAM and candidate-admission suites cannot remain unexecuted.
@@ -361,6 +362,10 @@ jobs:
       PYTHONPATH: .
     steps:
       - uses: actions/checkout@v4
+      - name: Install native Pillow source build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -632,7 +637,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION
+# VERSION: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION-PILLOW-SOURCE-BUILD-DEPS
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation

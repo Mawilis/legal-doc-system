@@ -1,12 +1,13 @@
 # TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
-# VERSION: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT
+# VERSION: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT-PILLOW-SOURCE-BUILD-DEPS-PILLOW-SOURCE-BUILD-DEPS
+# CHANGELOG ADDENDUM: 2026-12-25 installs native libraries required to build the exact pinned, patched Pillow source commit.
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
 # COLLABORATION / OWNERSHIP: GitHub Actions hiring lifecycle and custody regression gates.
 # CERTIFICATION / UPDATE DATE: 2026-12-01
 # CHANGELOG: v1.13.0-HR18-FINANCE-REVISION-CERT compiles and runs exact Finance task revision ownership and client projection validation alongside the task-first decision UI.
-# CHANGELOG: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT extends exact-head disposable Mongo certification through synthetic candidate portal admission, cryptographic offer acceptance/signing custody and employee identity issuer trust; no real candidate activation or employment is inferred.
+# CHANGELOG: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT-PILLOW-SOURCE-BUILD-DEPS extends exact-head disposable Mongo certification through synthetic candidate portal admission, cryptographic offer acceptance/signing custody and employee identity issuer trust; no real candidate activation or employment is inferred.
 # HISTORICAL CHANGELOG: v1.12.0-HR18-TASK-FIRST-FINANCE-UX-CERT adds My Work Finance approval/rejection action component and authenticated queue readback UI tests.
 # HISTORICAL CHANGELOG: v1.11.0-HR18-FINANCE-HTTP-IAM-DENIAL-CERT adds anonymous-denial HTTP tests for budget, delegation, offer decision and Finance queue routes.
 # HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-MY-WORK-INTEGRATION-CERT adds independently authorized Finance My Work source checks and isolated real Mongo regression tests.
@@ -29,8 +30,8 @@
 # AUTHORITY BOUNDARY: CI is verification only and cannot grant hiring privileges.
 # FINANCIAL AUTHORITY BOUNDARY: No financial execution.
 name: WILSY Headquarters Candidate and Offer Lifecycle
-# CHANGELOG: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT includes the exact calendar IAM, HTTPS callback and candidate activation regression paths in branch-push and PR certification.
-# CHANGELOG: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT runs the synthetic candidate, offer and admission regression on the enrollment hardening branch as well as PR updates.
+# CHANGELOG: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT-PILLOW-SOURCE-BUILD-DEPS includes the exact calendar IAM, HTTPS callback and candidate activation regression paths in branch-push and PR certification.
+# CHANGELOG: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT-PILLOW-SOURCE-BUILD-DEPS runs the synthetic candidate, offer and admission regression on the enrollment hardening branch as well as PR updates.
 
 on:
   push:
@@ -189,6 +190,10 @@ jobs:
       HIRING_TEST_MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
     steps:
       - uses: actions/checkout@v4
+      - name: Install native Pillow source build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -275,7 +280,7 @@ jobs:
         run: docker rm --force hiring-mongo || true
 
 # ARTIFACT: .github/workflows/headquarters-hiring-candidate-offer.yml
-# VERSION: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT
+# VERSION: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT-PILLOW-SOURCE-BUILD-DEPS
 # AUTHORITY BOUNDARY: CI verification only; EOS owns HR authorization.
 # TENANT POSTURE: Synthetic exact-tenant cases; no production data.
 # FAIL-CLOSED POSTURE: Compile or focused tests failing blocks certification.

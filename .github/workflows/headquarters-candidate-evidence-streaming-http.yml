@@ -1,3 +1,16 @@
+# TITLE: WILSY OS Python certification workflow
+# VERSION: v1.0.0-PILLOW-SOURCE-BUILD-DEPS
+# AUTHORITY: Isolated repository certification only; no production business or financial authority.
+# EPITOME: Runs source-owned Python EOS certification with the pinned upstream Pillow security patch.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-candidate-evidence-streaming-http.yml
+# COLLABORATION / OWNERSHIP: Python EOS runtime and repository certification.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: Adds native libraries required to build the exact pinned Pillow ImageMath fix commit.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Synthetic fixtures only; no production credentials.
+# TENANT BOUNDARY: No production tenant data or identity authority.
+# AUTHORITY BOUNDARY: Certification only; no business or financial authority.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution authority; Kennel EOS remains exclusive.
 name: WILSY Headquarters Authenticated Candidate Evidence Streaming
 on:
   pull_request:
@@ -32,6 +45,10 @@ jobs:
       WILSY_JWT_SECRET: CANDIDATE-EVIDENCE-HTTP-REPLICA-SET-TEST-SECRET
     steps:
       - uses: actions/checkout@v4
+      - name: Install native Pillow source build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -86,3 +103,11 @@ jobs:
             tests/unit/test_candidate_evidence_iam_policy.py \
             tests/integration/test_candidate_evidence_upload_authenticated_http.py \
             tests/integration/test_candidate_evidence_upload_reconciliation_real_mongo.py
+
+# ARTIFACT: .github/workflows/headquarters-candidate-evidence-streaming-http.yml
+# VERSION: v1.0.0-PILLOW-SOURCE-BUILD-DEPS
+# AUTHORITY BOUNDARY: Certification only; no runtime or business authority.
+# TENANT POSTURE: Synthetic fixtures only.
+# FAIL-CLOSED POSTURE: Dependency build and certification failures block the gate.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT
