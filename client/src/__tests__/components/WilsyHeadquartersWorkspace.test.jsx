@@ -578,7 +578,7 @@ describe('WILSY Headquarters authenticated shell', () => {
   });
 
   it('reveals additional existing destinations through View more without inventing project actions', async () => {
-    renderHeadquarters();
+    const { unmount } = renderHeadquarters();
     const toggle = screen.getByRole('button', { name: 'View more' });
     const additionalActions = document.getElementById('hq-quick-actions-more');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -595,7 +595,6 @@ describe('WILSY Headquarters authenticated shell', () => {
     // Headquarters navigation inside the focused People workspace.
     expect(screen.queryByRole('button', { name: 'Headquarters' })).toBeNull();
 
-    const { unmount } = renderHeadquarters();
     unmount();
     renderHeadquarters();
     expect(await screen.findByRole('button', { name: 'Show less' })).toBeVisible();
