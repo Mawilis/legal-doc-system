@@ -345,56 +345,73 @@ def _current(
             EmployeeRelationTransitionRegistryPersistenceError,
             "P0_HR_RELATION_TRANSITION_REVISION_CORRELATION_INVALID",
         )
-    try:
-        event_row = event_collection.find_one(
-            {
-                "tenant_id": tenant_id,
-                "relation_id": relation_id,
-                "revision": raw["revision"],
-                "fingerprint": raw["event_fingerprint"],
-            },
-            session=session,
-        )
-    except PyMongoError as error:
-        _raise(
-            EmployeeRelationTransitionRegistryPersistenceError,
-            "P0_HR_RELATION_TRANSITION_AUDIT_READ_FAILED",
-            error,
-        )
-    event = _hydrate_event(event_row)
-    if (
-        event.relation_fingerprint != relation.fingerprint
-        or event.revision != raw["revision"]
-    ):
-        _raise(
-            EmployeeRelationTransitionRegistryPersistenceError,
-            "P0_HR_RELATION_TRANSITION_AUDIT_CORRELATION_INVALID",
-        )
-    if event.revision == 2:
-        previous = get_relation(
-            tenant_id, relation_id, relation_collection, session=session
-        )
-    else:
-        previous_row = revision_collection.find_one(
-            {
-                "tenant_id": tenant_id,
-                "relation_id": relation_id,
-                "revision": event.revision - 1,
-            },
-            session=session,
-        )
-        if previous_row is None:
+    previous = get_relation(
+        tenant_id, relation_id, relation_collection, session=session
+    )
+    latest_revision_number = cast(int, raw["revision"])
+    for revision_number in range(2, latest_revision_number + 1):
+        try:
+            revision_row = revision_collection.find_one(
+                {
+                    "tenant_id": tenant_id,
+                    "relation_id": relation_id,
+                    "revision": revision_number,
+                },
+                session=session,
+            )
+            if revision_row is None:
+                _raise(
+                    EmployeeRelationTransitionRegistryPersistenceError,
+                    "P0_HR_RELATION_TRANSITION_REVISION_GAP",
+                )
+            revision_payload = dict(revision_row)
+            revision_payload.pop("_id", None)
+            if set(revision_payload) != _REVISION_FIELDS:
+                _raise(
+                    EmployeeRelationTransitionRegistryPersistenceError,
+                    "P0_HR_RELATION_TRANSITION_REVISION_SCHEMA_INVALID",
+                )
+            revision_value = _hydrate_relation(revision_payload["relation"])
+            event_row = event_collection.find_one(
+                {
+                    "tenant_id": tenant_id,
+                    "relation_id": relation_id,
+                    "revision": revision_number,
+                    "fingerprint": revision_payload["event_fingerprint"],
+                },
+                session=session,
+            )
+        except PyMongoError as error:
             _raise(
                 EmployeeRelationTransitionRegistryPersistenceError,
-                "P0_HR_RELATION_TRANSITION_PREVIOUS_REVISION_MISSING",
+                "P0_HR_RELATION_TRANSITION_AUDIT_READ_FAILED",
+                error,
             )
-        previous = _hydrate_relation(previous_row.get("relation"))
-    if event.previous_fingerprint != previous.fingerprint:
+        event = _hydrate_event(event_row)
+        if (
+            revision_payload.get("tenant_id") != tenant_id
+            or revision_payload.get("relation_id") != relation_id
+            or revision_payload.get("revision") != revision_number
+            or revision_value.tenant_id != tenant_id
+            or revision_value.relation_id != relation_id
+            or revision_value.fingerprint != revision_payload.get("relation_fingerprint")
+            or event.tenant_id != tenant_id
+            or event.relation_id != relation_id
+            or event.revision != revision_number
+            or event.previous_fingerprint != previous.fingerprint
+            or event.relation_fingerprint != revision_value.fingerprint
+        ):
+            _raise(
+                EmployeeRelationTransitionRegistryPersistenceError,
+                "P0_HR_RELATION_TRANSITION_CHAIN_INVALID",
+            )
+        previous = revision_value
+    if previous.fingerprint != relation.fingerprint:
         _raise(
             EmployeeRelationTransitionRegistryPersistenceError,
-            "P0_HR_RELATION_TRANSITION_CHAIN_INVALID",
+            "P0_HR_RELATION_TRANSITION_CHAIN_TAIL_INVALID",
         )
-    return relation, cast(int, raw["revision"])
+    return relation, latest_revision_number
 
 
 def get_current_relation(
