@@ -9,7 +9,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Certifies only server composition of the already
                             certified authorization-role revocation router.
 CERTIFICATION / UPDATE DATE: 2026-10-18
-CHANGELOG: v1.0.2 aligns the server-version assertion with the Kernel startup re-anchor release; v1.0.0 establishes exact import, mount, route, preservation,
+CHANGELOG: v1.0.4-P1-R3E-CURRENT-SERVER-VERSION-CERT aligns the mount certificate with the current EOS server composition version; v1.0.0 establishes exact import, mount, route, preservation,
            version-alignment, and privileged-bootstrap exclusion evidence.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
 SECURITY / PRIVACY POSTURE: Static/runtime composition observation only.
@@ -140,7 +140,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
 
 
 # ARTIFACT: test_authorization_role_revocation_server_mount.py
-# VERSION: v1.0.2-P1-R3E-SERVER-MOUNT-VERSION-ALIGNMENT
+# VERSION: v1.0.4-P1-R3E-CURRENT-SERVER-VERSION-CERT
 # AUTHORITY BOUNDARY: server composition verification only; no IAM or mutation authority
 # TENANT POSTURE: mounted router retains authenticated tenant admission ownership
 # FAIL-CLOSED POSTURE: absent, duplicate, widened, or mixed-authority mounts fail
