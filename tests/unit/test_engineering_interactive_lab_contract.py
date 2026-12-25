@@ -139,7 +139,7 @@ def test_engineering_browser_cert_exercises_real_hr_entry_routes_without_mutatin
     assert "expect(writes).toEqual([])" in HR_BROWSER
     assert "expect(browserErrors).toEqual([])" in HR_BROWSER
     assert "Today's assigned Engineering work" in HR_BROWSER
-    assert "Release evidence not connected" in HR_BROWSER
+    assert "Projects assignment source not independently admitted" in HR_BROWSER
 
 
 def test_hr_synthetic_runner_is_allowlisted_and_nonproduction():
