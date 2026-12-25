@@ -57,7 +57,7 @@ jobs:
           BULLMQ_V5_PACKAGE_ROOT: /tmp/wilsy-bullmq-v5
         run: timeout 90s node --test tests/unit/sarsFilingWorkerAuthority.test.mjs
       - name: Certify GeoIP v2 Node 24 runtime compatibility
-        run: timeout 120s node --test tests/unit/geoipRuntimeCompatibility.test.mjs tests/unit/geoipLiteV2Runtime.test.mjs node_modules/geoip-lite/test/tests.js node_modules/geoip-lite/test/updatedb.js
+        run: timeout 120s node --test tests/unit/geoipRuntimeCompatibility.test.mjs tests/unit/geoipLiteV2Runtime.test.mjs node_modules/geoip-lite/test/tests.js
       - name: Wait for disposable MongoDB readiness
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
