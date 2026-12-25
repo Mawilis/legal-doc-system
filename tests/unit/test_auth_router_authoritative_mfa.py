@@ -254,7 +254,7 @@ def test_login_exposes_exact_authoritative_mfa_state(
     registry = _Registry(_user(enrolled=enrolled), secret)
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
-    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid")))
+    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid"), _readiness_request()))
 
     assert response.status == expected_status
     assert bool(response.qrCode) is qr_expected
@@ -329,7 +329,7 @@ def test_reconciled_user_returns_normal_mfa_challenge_on_next_login(
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
     _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456")))
-    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid")))
+    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid"), _readiness_request()))
 
     assert response.status == "MFA_REQUIRED"
     assert response.qrCode is None
