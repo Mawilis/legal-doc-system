@@ -1,6 +1,6 @@
 /**
  * WILSY OS — SECURE WORKSPACE DISCOVERY
- * VERSION: v3.2.0-INSTITUTIONAL-AUTH-BRAND
+ * VERSION: v3.3.0-OFFICIAL-PLATFORM-MARK-SHARED-SOURCE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Resolves one organization/workspace through the bounded server
  *          discovery contract; never downloads or filters a tenant directory.
@@ -8,7 +8,10 @@
  * COLLABORATION / OWNERSHIP: authContext owns the exact `/api/auth/discover`
  *                            transport; this component is presentation only.
  * CERTIFICATION / UPDATE DATE: 2026-09-17
- * CHANGELOG: v3.2.0-INSTITUTIONAL-AUTH-BRAND — Uses the established WILSY
+ * CHANGELOG: v3.3.0-OFFICIAL-PLATFORM-MARK-SHARED-SOURCE — Uses the same approved
+ *            shared platform-mark source as SovereignLogin, removing the stale
+ *            legacy JPEG import without changing tenant identity or discovery.
+ *            v3.2.0-INSTITUTIONAL-AUTH-BRAND — Uses the established WILSY
  *            brand asset and a restrained institutional discovery panel.
  *            v3.1.0-PREMIUM-TENANT-IDENTITY — Restored the real WILSY OS
  *            platform mark and added a bounded premium tenant identity slot.
@@ -28,7 +31,7 @@ import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/authContext.jsx';
 import TenantIdentityCard from '../auth/TenantIdentityCard.jsx';
-import wilsyBrandAsset from '../../assets/logo/wilsy.jpeg';
+import { WILSY_PLATFORM_LOGO_SRC } from '../os/wilsyDashboardChromeConfig.js';
 
 export default function TenantDiscovery({ savedTenant }) {
   const navigate = useNavigate();
@@ -64,7 +67,7 @@ export default function TenantDiscovery({ savedTenant }) {
     <main style={pageStyle}>
       <section style={cardStyle} aria-labelledby="discovery-title">
         <div style={platformBrandStyle}>
-          <img src={wilsyBrandAsset} alt="WILSY OS platform mark" style={platformMarkStyle} />
+          <img src={WILSY_PLATFORM_LOGO_SRC} alt="WILSY OS platform mark" style={platformMarkStyle} />
           <div style={brandCopyStyle}><strong>WILSY OS</strong><span>Institutional access</span></div>
         </div>
         <h1 id="discovery-title" style={titleStyle}>Secure Workspace Access</h1>
@@ -126,7 +129,7 @@ const errorStyle = { display: 'flex', gap: '9px', alignItems: 'flex-start', marg
 
 /**
  * ARTIFACT: client/src/components/sovereign/TenantDiscovery.jsx
- * VERSION: v3.2.0-INSTITUTIONAL-AUTH-BRAND
+ * VERSION: v3.3.0-OFFICIAL-PLATFORM-MARK-SHARED-SOURCE
  * AUTHORITY BOUNDARY: bounded discovery projection only
  * TENANT POSTURE: no client-side directory enumeration or fallback tenant
  * FAIL-CLOSED POSTURE: discovery failure leaves tenant unresolved
