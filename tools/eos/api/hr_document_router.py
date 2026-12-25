@@ -1,8 +1,9 @@
 """WILSY OS HR Document HTTP Boundary.
 
 TITLE: HR Document HTTP Router
-VERSION: v1.2.0-P0-C12F7C-HR-DOCUMENT-REQUEST-IAM
+VERSION: v1.2.1-P0-C12F7C-HR-DOCUMENT-EPITOME-CERT
 AUTHORITY: Python EOS HTTP admission and projection only.
+EPITOME: Tenant-authorized HR document upload, list, version-history and content-read HTTP boundary.
 
 PURPOSE:
 Expose four canonical tenant-scoped HR document operations while composing the
@@ -29,6 +30,7 @@ ABSOLUTE CANONICAL PATH:
 
 COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR document authority.
 CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.2.1-P0-C12F7C-HR-DOCUMENT-EPITOME-CERT adds the missing required artifact epitome; HTTP authorization behavior is unchanged.
 CHANGELOG: v1.2.0-P0-C12F7C-HR-DOCUMENT-REQUEST-IAM passes the current ASGI
 Request to the canonical tenant authorization dependency on upload, list,
 version-history and content-read paths; no direct dependency call omits it.
@@ -1376,7 +1378,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/api/hr_document_router.py
-# VERSION: v1.2.0-P0-C12F7C-HR-DOCUMENT-REQUEST-IAM
+# VERSION: v1.2.1-P0-C12F7C-HR-DOCUMENT-EPITOME-CERT
 # ROUTES: exactly four canonical HR document operations
 # UPLOAD: bounded raw-stream ingress to one F6F worker
 # WRITE AUTHORITY: canonical class -> persisted sensitivity policy
