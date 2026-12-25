@@ -190,4 +190,10 @@ jobs:
       - name: Verify patch whitespace
         run: git diff --check origin/${{ github.base_ref }}...HEAD
 
+# ARTIFACT: HR Document Exact-Version, Sensitivity and Metadata Certification
+# VERSION: v1.0.2-HR-DOCUMENT-CUSTODY-BOUNDARY-CI
+# AUTHORITY BOUNDARY: Verification only; no retention, disposal or provider authority.
+# TENANT POSTURE: Synthetic tenant and disposable Mongo replica set only.
+# FAIL-CLOSED POSTURE: Missing, skipped or failed custody evidence blocks certification.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
 # END OF WILSY OS SOVEREIGN ARTIFACT
