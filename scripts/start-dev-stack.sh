@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Kennel EOS Local Development Stack Launcher
-# VERSION: v1.4.0-DUAL-MFA-AWS-BOOTSTRAP
+# VERSION: v1.5.0-AUTH-PERSISTENCE-READY-PYTHON-ONLY
 # AUTHORITY: Local development process orchestration and AWS/KMS runtime bootstrap only; Kennel EOS owns API and business authority.
 # EPITOME: Starts the Python EOS API and Vite presentation client while loading local non-committed environment configuration through python-dotenv.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.sh
 # COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 # CERTIFICATION / UPDATE DATE: 2026-11-24.
-# CHANGELOG: v1.4.0-DUAL-MFA-AWS-BOOTSTRAP shares the governed MFA/CIPC AWS identity bootstrap with the backend-only launcher, requires the live EOS process to carry that verified runtime before reuse, and retains the single EOS + Vite dual-start lifecycle.
+# CHANGELOG: v1.5.0-AUTH-PERSISTENCE-READY-PYTHON-ONLY starts only Python EOS and Vite, and requires loopback /api/auth/ready before exposing the client; the Kernel-owned re-anchor may recover transient Atlas outages within the bounded startup window.
 # HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART also replaces healthy but non-reloading EOS workers from this exact checkout, preventing stale Python policy after Git sync even when an old endpoint exists.
 # HISTORICAL CHANGELOG: v1.3.0-ROUTE-VERIFIED-LIVE-EOS-BOOT prevents the React hot-reload / Python stale-route split, validates the Founder API in OpenAPI, enables scoped Python reload and safely restarts only an exact matching local Uvicorn listener on the same checkout; no IAM or business command executed.
 # HISTORICAL CHANGELOG: v1.3.1-NONRELOADING-PYTHON-RESTART allows up to 90 seconds
@@ -26,6 +26,7 @@ cd "$ROOT_DIR"
 
 LOOPBACK="127.0.0.1"
 EOS_URL="http://${LOOPBACK}:9095/kernel"
+AUTH_READY_URL="http://${LOOPBACK}:9095/api/auth/ready"
 VITE_URL="http://${LOOPBACK}:5173/"
 READY_TIMEOUT_SECONDS=90
 SLOW_START_OBSERVATION_SECONDS=30
@@ -120,7 +121,21 @@ start_eos() {
     echo "[WILSY] EOS is healthy but the Founder review endpoint is not mounted. Refusing a false green runtime." >&2
     exit 1
   fi
-  echo "[WILSY] Python EOS ready with verified Founder interview review route and local AWS/KMS bootstrap."
+  echo "[WILSY] Waiting for canonical EOS authentication persistence."
+  auth_ready=0
+  for ((second=0; second<READY_TIMEOUT_SECONDS*3; second++)); do
+    if is_ready "$AUTH_READY_URL"; then auth_ready=1; break; fi
+    if ! kill -0 "$EOS_PID" 2>/dev/null; then
+      echo "[WILSY] EOS exited while authentication persistence was unavailable." >&2
+      exit 1
+    fi
+    sleep 0.333
+  done
+  if [[ "$auth_ready" -ne 1 ]]; then
+    echo "[WILSY] Authentication persistence did not become ready within ${READY_TIMEOUT_SECONDS}s. Vite was not started; inspect the sanitised [KENNEL_DB] diagnostics." >&2
+    exit 1
+  fi
+  echo "[WILSY] Python EOS and authentication persistence are ready; starting the Vite presentation client."
 }
 
 EOS_LISTENER="$(listener_pid 9095)"
