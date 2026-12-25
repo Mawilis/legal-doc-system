@@ -1129,5 +1129,8 @@ __all__ = [
 # OBJECT KEYS: server-derived opaque digests only
 # ENCRYPTION: Exact-version AES256 or configured AWS KMS key verified on HEAD and GET
 # AUTHORITY BOUNDARY: no IAM, HR business, registry or financial authority
+# TENANT POSTURE: Exact tenant-bound document custody scope; no cross-tenant reads.
+# FAIL-CLOSED POSTURE: Configuration, scope, object-version, encryption and readback mismatches fail closed.
+# FINANCIAL EXECUTION AUTHORITY: None; this adapter provides document storage only.
 # TRANSACTION BOUNDARY: S3 remains outside Mongo transactions
 # END OF WILSY OS SOVEREIGN ARTIFACT
