@@ -1,11 +1,11 @@
 # TITLE: WILSY OS Authentication Runtime Readiness Certification
-# VERSION: v1.0.2-AUTH-PERSISTENCE-READINESS-CERT
+# VERSION: v1.0.3-AUTH-PERSISTENCE-READINESS-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Certifies that the auth readiness probe fails closed without canonical Mongo persistence and that local startup waits for this probe.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/auth-runtime-readiness-certification.yml
 # COLLABORATION / OWNERSHIP: Python EOS owns auth and database truth; this workflow executes focused certification only.
 # CERTIFICATION / UPDATE DATE: 2026-12-25
-# CHANGELOG: v1.0.2-AUTH-PERSISTENCE-READINESS-CERT captures and prints pytest output before propagating failures, preserving the actual failing assertion in CI logs. v1.0.1 fetches full Git history for exact event-base whitespace checks. v1.0.0 adds Python compile, focused auth-router unit, Node launcher syntax, and whitespace checks.
+# CHANGELOG: v1.0.3-AUTH-PERSISTENCE-READINESS-CERT adds Kernel startup re-anchor lifecycle certification and compiles the canonical API server. v1.0.2 captures pytest output before propagating failures. v1.0.1 fetches full Git history for exact event-base whitespace checks. v1.0.0 adds focused auth-router unit, Node launcher syntax, and whitespace checks.
 # COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
 # SECURITY / PRIVACY POSTURE: Synthetic identities only; no live credentials, database URI, tenant data, or production database access.
 # TENANT BOUNDARY: Tests use synthetic tenant identifiers only; readiness reports no tenant information.
@@ -23,6 +23,8 @@ on:
     branches: [main]
     paths:
       - "tools/eos/api/auth_router.py"
+      - "tools/eos/api/server.py"
+      - "tests/unit/test_auth_database_startup_reanchor.py"
       - "tests/unit/test_auth_router_authoritative_mfa.py"
       - "scripts/start-dev-stack.mjs"
       - ".github/workflows/auth-runtime-readiness-certification.yml"
@@ -66,15 +68,17 @@ jobs:
         run: |
           python -m py_compile \
             tools/eos/api/auth_router.py \
+            tools/eos/api/server.py \
             tools/eos/kernel/db.py \
             tools/eos/saas/auth/auth_registry.py \
-            tests/unit/test_auth_router_authoritative_mfa.py
+            tests/unit/test_auth_router_authoritative_mfa.py \
+            tests/unit/test_auth_database_startup_reanchor.py
 
       - name: Certify auth persistence readiness and MFA regressions
         shell: bash
         run: |
           set +e
-          output="$(python -m pytest -q tests/unit/test_auth_router_authoritative_mfa.py 2>&1)"
+          output="$(python -m pytest -q tests/unit/test_auth_router_authoritative_mfa.py tests/unit/test_auth_database_startup_reanchor.py 2>&1)"
           status=$?
           set -e
           printf '%s\n' "$output"
@@ -94,7 +98,7 @@ jobs:
         run: git diff --check ${{ github.event.pull_request.base.sha || github.event.before }}...HEAD
 
 # ARTIFACT: auth-runtime-readiness-certification.yml
-# VERSION: v1.0.2-AUTH-PERSISTENCE-READINESS-CERT
+# VERSION: v1.0.3-AUTH-PERSISTENCE-READINESS-CERT
 # AUTHORITY BOUNDARY: Focused CI certification only.
 # TENANT POSTURE: Synthetic test tenant only; no production tenant is selected.
 # FAIL-CLOSED POSTURE: Compile, zero-skip tests, launcher syntax, and diff checks must all pass.
