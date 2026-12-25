@@ -1,5 +1,5 @@
 #!const fs = require('fs');
-const tf = require('@tensorflow/tfjs-node');
+const tf = require('@tensorflow/tfjs');
 
 async function trainRiskModel() {
   // Generate synthetic training data
@@ -33,7 +33,8 @@ async function trainRiskModel() {
     },
   });
 
-  await model.save(`file://${__dirname}/../models/risk-prediction`);
+  const { fileSystemIOHandler } = await import('../utils/tfjsFileSystem.js');
+  await model.save(fileSystemIOHandler(`file://${__dirname}/../models/risk-prediction`));
   console.log('✅ Risk prediction model trained and saved');
 }
 

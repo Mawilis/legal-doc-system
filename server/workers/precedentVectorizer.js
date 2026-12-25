@@ -111,7 +111,7 @@
  * INTEGRATION_HINT: imports -> [
  *   'bullmq',
  *   'ioredis',
- *   '@tensorflow/tfjs-node',
+ *   '@tensorflow/tfjs',
  *   '@tensorflow-models/universal-sentence-encoder',
  *   '@huggingface/transformers',
  *   '../../config/embeddingConfig.js',
@@ -163,7 +163,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const zstd = require('@mongodb-js/zstd');
 const msgpack = require('msgpack-lite');
-const tf = require('@tensorflow/tfjs-node');
+const tf = require('@tensorflow/tfjs');
 
 // QUANTUM CONFIG
 const embeddingConfig = require('../../config/embeddingConfig');

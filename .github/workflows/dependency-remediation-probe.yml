@@ -37,18 +37,14 @@ jobs:
           node-version: "24.x"
           cache: npm
           cache-dependency-path: server/package-lock.json
-      - name: Install Linux native build prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libxi-dev libglu1-mesa-dev libglew-dev pkg-config libx11-dev libxext-dev libgl1-mesa-dev
       - name: Capture baseline production audit
         run: npm audit --omit=dev --json > audit-before.json || true
       - name: Reconcile manifest and lockfile without running lifecycle scripts
         run: npm install --package-lock-only --ignore-scripts
       - name: Apply compatible advisory fixes to the reconciled lockfile
         run: npm audit fix --package-lock-only --ignore-scripts
-      - name: Verify lockfile and run dependency lifecycle scripts
-        run: npm run install:ci
+      - name: Verify lockfile can be installed deterministically
+        run: npm ci
       - name: Install isolated temporary BullMQ v5 migration bridge
         run: npm install --prefix /tmp/wilsy-bullmq-v5 --no-save bullmq@5.81.6
       - name: Certify BullMQ v5-to-v6 repeatable migration on disposable Redis
@@ -95,11 +91,14 @@ jobs:
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
         run: timeout 90s node --test tests/unit/winstonMongoDriverCompatibility.test.mjs
+      - name: Certify TensorFlow.js Node 24 CPU and filesystem compatibility
+        run: timeout 90s node --test tests/unit/tfjsNode24Compatibility.test.mjs
       - name: Certify ExcelJS and Sequelize patched UUID compatibility
-        run: timeout 90s node --test tests/unit/exceljsDependencyCompatibility.test.mjs scripts/patchTfjsNodeTar8.mjs tests/unit/tfjsNodeNode24Compatibility.test.mjs
+        run: timeout 90s node --test tests/unit/exceljsDependencyCompatibility.test.mjs
       - name: Verify migrated server modules parse and import
         run: |
           node --check middleware/ipMetadata.js
+          node --check utils/tfjsFileSystem.js
           node --check workers/retentionAgenda.js
           node --check workers/signatureCleanup.js
           node --check workers/sarsFilingWorker.js
@@ -128,12 +127,7 @@ jobs:
       - name: Lint migrated server modules
         run: ./node_modules/.bin/eslint middleware/ipMetadata.js workers/retentionAgenda.js workers/signatureCleanup.js workers/sarsFilingWorker.js models/TaxRecord.js scripts/migrateBullmqRepeatablesV6.mjs tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/agenda6MongoBackend.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs tests/unit/geoipRuntimeCompatibility.test.mjs tests/unit/geoipLiteV2Runtime.test.mjs tests/unit/winstonMongoDriverCompatibility.test.mjs tests/unit/exceljsDependencyCompatibility.test.mjs
       - name: Commit validated dependency lockfile
-        if: >-
-          success() &&
-          (
-            github.ref == 'refs/heads/eos/dependency-security-remediation-20261225' ||
-            github.ref == 'refs/heads/eos/hr-lifecycle-production-main-20261225'
-          )
+        if: success() && github.ref == 'refs/heads/eos/dependency-security-remediation-20261225'
         run: |
           remote_sha="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)"
           if [ "$remote_sha" != "$GITHUB_SHA" ]; then

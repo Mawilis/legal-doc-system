@@ -56,7 +56,7 @@
  *
  * DEPENDENCIES INSTALLATION PATH:
  * Run in /server directory:
- * npm install @tensorflow/tfjs-node@^4.10.0 @tensorflow/tfjs@^4.10.0
+ * npm install @tensorflow/tfjs@^4.22.0
  * npm install natural@^6.6.0 compromise@^14.0.0
  * npm install axios@^1.4.0 redis@^4.6.0
  * npm install -D @types/natural @types/redis
@@ -67,7 +67,8 @@
 // 🔷 QUANTUM IMPORTS: DEPENDENCY ENTANGLEMENT
 import dotenv from 'dotenv';
 import crypto from 'crypto';
-import * as tf from '@tensorflow/tfjs-node';
+import * as tf from '@tensorflow/tfjs';
+import { fileSystemIOHandler } from '../utils/tfjsFileSystem.js';
 import axios from 'axios';
 import nlp from 'compromise';
 import mongoose from 'mongoose';
@@ -283,7 +284,7 @@ class RiskPredictionModel {
    */
   async loadModel() {
     try {
-      this.model = await tf.loadLayersModel(`file://${this.modelPath}/model.json`);
+      this.model = await tf.loadLayersModel(fileSystemIOHandler(`file://${this.modelPath}/model.json`));
       console.log('✅ Risk prediction model loaded successfully');
     } catch (error) {
       console.warn('⚠️  Could not load pre-trained model, initializing new model:', error.message);

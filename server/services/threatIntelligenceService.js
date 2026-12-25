@@ -91,7 +91,8 @@ HORIZON EXPANSION:
 // QUANTUM IMPORTS: SECURE, PINNED DEPENDENCIES
 // =============================================================================
 import crypto from 'crypto';
-import tf from '@tensorflow/tfjs-node';
+import * as tf from '@tensorflow/tfjs';
+import { fileSystemIOHandler } from '../utils/tfjsFileSystem.js';
 import mongoose from 'mongoose';
 import fetch from 'node-fetch';
 import dotenv from 'dotenv';
@@ -412,9 +413,9 @@ class ThreatDetectionEngine {
   }
 
   async loadModel() {
-    this.model = await tf.loadLayersModel(
+    this.model = await tf.loadLayersModel(fileSystemIOHandler(
       `file://${THREAT_INTELLIGENCE_CONFIG.ML.MODEL_PATH}/model.json`
-    );
+    ));
     await this.warmUpModel();
   }
 
@@ -491,7 +492,7 @@ class ThreatDetectionEngine {
     if (!fs.existsSync(THREAT_INTELLIGENCE_CONFIG.ML.MODEL_PATH)) {
       fs.mkdirSync(THREAT_INTELLIGENCE_CONFIG.ML.MODEL_PATH, { recursive: true });
     }
-    await this.model.save(`file://${THREAT_INTELLIGENCE_CONFIG.ML.MODEL_PATH}`);
+    await this.model.save(fileSystemIOHandler(THREAT_INTELLIGENCE_CONFIG.ML.MODEL_PATH));
     const metadata = {
       version: this.modelVersion,
       createdAt: new Date().toISOString(),
