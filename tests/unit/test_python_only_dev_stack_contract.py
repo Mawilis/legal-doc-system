@@ -38,6 +38,8 @@ def test_npm_dev_starts_the_python_only_eos_launcher() -> None:
     launcher = (ROOT / "scripts/start-dev-stack.sh").read_text(encoding="utf-8")
     assert "uvicorn tools.eos.api.server:app" in launcher
     assert 'AUTH_READY_URL="http://${LOOPBACK}:9095/api/auth/ready"' in launcher
+    assert "READY_TIMEOUT_SECONDS=180" in launcher
+    assert "AUTH_READY_TIMEOUT_SECONDS=30" in launcher
     assert 'is_ready "$AUTH_READY_URL"' in launcher
     assert "server:start" not in launcher
     assert "Node API BFF" not in launcher

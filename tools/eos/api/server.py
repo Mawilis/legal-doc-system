@@ -386,7 +386,7 @@ from tools.eos.auth.privileged_security_assurance_evidence_registry import (
 from tools.eos.intelligence.providers.reasoning_provider_runtime import (
     build_reasoning_provider_binding_from_environment,
 )
-from tools.eos.kernel.db import connect_db, disconnect_db, get_database, get_client, is_db_ready
+from tools.eos.kernel.db import connect_db, disconnect_db, get_database, get_client
 from tools.eos.system_services.support_case_registry import SupportCaseRegistry
 from tools.eos.system_services.security_incident_registry import (
     COLLECTION as SECURITY_INCIDENT_COLLECTION,
