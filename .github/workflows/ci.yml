@@ -8,14 +8,14 @@ name: 🏛️ WILSY OS 2050 Unified Pipeline
 
 on:
   push:
-    branches: [main, master, develop, production, fg108o4b-knowledge-operating-room]
+    branches: [main, master, develop, production, fg108o4b-knowledge-operating-room, eos/dependency-security-remediation-20261225]
     tags: ["v*"]
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
 
 env:
-  NODE_VERSION: "22.x"
+  NODE_VERSION: "24.x"
   NODE_ENV: test
 
 permissions:
