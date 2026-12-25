@@ -7,10 +7,11 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE
-CHANGELOG: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
-CHANGELOG: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT records the authenticated candidate enrollment controller composition without granting principal issuance, activation, employee admission or production certification.
-CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
+VERSION: v1.78.0-CALENDAR-WORKER-MOUNT
+CHANGELOG: v1.78.0-CALENDAR-WORKER-MOUNT mounts an explicit tenant-scoped calendar outbox worker with controlled shutdown.
+HISTORICAL CHANGELOG: v1.77.1-CANDIDATE-ENROLLMENT-AUTHORITY mounts the existing governed maker-checker candidate enrollment and identity-proof HTTP authority without granting activation or consent by implication.
+CHANGELOG: v1.77.0-ENGINEERING-CATALOGUE-INDEX adds the project-bound engineering catalogue source index to existing Projects startup readiness without granting permissions.
+HISTORICAL CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
 HISTORICAL CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE prevents production startup when canonical persistence bootstrap is unavailable.
 HISTORICAL CHANGELOG: v1.74.0-TESTABLE-PRODUCTION-AUTHORITY-GATE requires source-backed System Services and separately provisioned Legal reconciliation runtime on production startup.
@@ -27,7 +28,7 @@ EPITOME: Mount sovereign Python API authorities, including the authenticated
          authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/server.py
 COLLABORATION / OWNERSHIP: Wilson Khanyezi / Wilsy OS Core Engineering
-CERTIFICATION / UPDATE DATE: 2026-12-07
+CERTIFICATION / UPDATE DATE: 2026-12-15
 CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS mounts HR protected accredited external identity issuer key proposal, approval, revocation and audit without creating external accreditation.
 HISTORICAL CHANGELOG: v1.70.0-HR-IDENTITY-BINDING-INDEPENDENT-ISSUER-MOUNT mounts governed employee-principal binding proposal, independent checker and readback endpoints without admitting any employee.
 HISTORICAL CHANGELOG: v1.69.0-HR23-SOURCE-ADMITTED-ISSUANCE-INTENT mounts tenant HR agreement preparation under independent hiring permissions without granting Founder authority to customers.
@@ -145,7 +146,6 @@ from collections.abc import Mapping
 import hashlib
 import logging
 import os
-import re
 import time
 import uuid
 from contextlib import suppress
@@ -160,7 +160,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from .engineering_local_test_router import router as engineering_local_test_router
-from tools.eos.runtime.hr21_calendar_worker_service import run_interview_calendar_worker_service
+from .engineering_pos_practice_router import router as engineering_pos_practice_router
 from .auth_router import router as auth_router
 from .global_principal_auth_router import router as global_principal_auth_router
 from .authority_bridge_router import router as authority_bridge_router
@@ -195,11 +195,9 @@ from .tenant_router import tenant_router
 from .legal_operations_router import router as legal_operations_router
 from .owner_commercial_workspace_router import router as owner_commercial_workspace_router
 from .headcount_requisition_router import router as headcount_requisition_router
-from .employer_employee_admission_router import router as employer_employee_admission_router
-from .staged_employee_identity_binding_router import router as staged_employee_identity_binding_router
-from .candidate_capacity_router import router as candidate_capacity_router
 from .hiring_lifecycle_router import router as hiring_lifecycle_router
 from .candidate_enrollment_router import router as candidate_enrollment_router
+from .candidate_capacity_router import router as candidate_capacity_router
 from .candidate_principal_activation_router import router as candidate_principal_activation_router
 from .candidate_evidence_upload_router import router as candidate_evidence_upload_router
 from .tenant_module_workspace_router import router as tenant_module_workspace_router
@@ -299,6 +297,7 @@ from tools.eos.saas.projects.project_participant_registry import (
     EVENT_COLLECTION as PROJECT_PARTICIPANT_EVENT_COLLECTION,
     ProjectParticipantRegistry,
 )
+from tools.eos.saas.projects import project_engineering_catalogue
 from tools.eos.saas.projects.project_note_registry import (
     COLLECTION as PROJECT_NOTE_COLLECTION,
     EVENT_COLLECTION as PROJECT_NOTE_EVENT_COLLECTION,
@@ -432,7 +431,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+VERSION = "v1.78.0-CALENDAR-WORKER-MOUNT"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -857,6 +856,7 @@ class WilsyAPIServer:
                     database[PROJECT_ATTACHMENT_CLEARANCE_COLLECTION],
                     database[PROJECT_ATTACHMENT_CLEARANCE_EVENT_COLLECTION],
                 )
+                project_engineering_catalogue.ensure_indexes(database[project_engineering_catalogue.COLLECTION])
                 app.state.projects_indexes_ready = True
             except Exception as error:
                 app.state.projects_indexes_ready = False
@@ -1247,54 +1247,6 @@ class WilsyAPIServer:
             # Only completed startup establishes binding readiness.
             app.state.p12c_binding_indexes_ready = client is not None
 
-        @app.on_event("startup")
-        async def start_hr21_calendar_worker() -> None:
-            """Arm the governed Google event worker only after explicit opt-in and source/config preflight."""
-            app.state.hr21_calendar_worker_enabled = False
-            app.state.hr21_calendar_worker_status = "DISABLED"
-            enabled = os.getenv("WILSY_HR21_CALENDAR_WORKER_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
-            if not enabled:
-                return
-            database, client = get_database(), get_client()
-            role_arn = os.getenv("WILSY_HR21_CALENDAR_WORKER_ROLE_ARN", "")
-            key_id = os.getenv("WILSY_HR21_CALENDAR_KMS_KEY_ID", "")
-            region = os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION", "")
-            worker_id = os.getenv("WILSY_HR21_CALENDAR_WORKER_ID", "wilsy-eos-hr21-calendar-worker")
-            if database is None or client is None or getattr(database, "client", None) is not client:
-                app.state.hr21_calendar_worker_status = "SOURCE_UNAVAILABLE"
-                logger.warning("[HR21_CALENDAR] Worker not armed: canonical Mongo source unavailable")
-                return
-            if (not re.fullmatch(r"arn:aws:iam::[0-9]{12}:role/WilsyCalendarEventWorker", role_arn)
-                or not key_id or not re.fullmatch(r"[a-z]{2}-[a-z]+-[0-9]", region)
-                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,179}", worker_id)):
-                app.state.hr21_calendar_worker_status = "CONFIGURATION_UNAVAILABLE"
-                logger.warning("[HR21_CALENDAR] Worker not armed: required role, KMS key, region or worker identity is not configured")
-                return
-            stop_event = asyncio.Event()
-            app.state.hr21_calendar_worker_stop_event = stop_event
-            app.state.hr21_calendar_worker_task = asyncio.create_task(
-                run_interview_calendar_worker_service(
-                    database=database, mongo_client=client, worker_id=worker_id,
-                    stop_event=stop_event,
-                )
-            )
-            app.state.hr21_calendar_worker_enabled = True
-            app.state.hr21_calendar_worker_status = "ARMED"
-            logger.info("[HR21_CALENDAR] Google event worker armed under dedicated worker-role policy")
-
-        @app.on_event("shutdown")
-        async def stop_hr21_calendar_worker() -> None:
-            """Stop the calendar worker before canonical Mongo disconnect."""
-            stop_event = getattr(app.state, "hr21_calendar_worker_stop_event", None)
-            task = getattr(app.state, "hr21_calendar_worker_task", None)
-            app.state.hr21_calendar_worker_enabled = False
-            if stop_event is not None:
-                stop_event.set()
-            if task is not None:
-                with suppress(Exception):
-                    await task
-            app.state.hr21_calendar_worker_status = "STOPPED"
-
         @app.on_event("shutdown")
         async def stop_database() -> None:
             """Release the kernel database during controlled application shutdown."""
@@ -1333,7 +1285,65 @@ class WilsyAPIServer:
             if audit_client is not None:
                 with suppress(Exception):
                     audit_client.close()
+            calendar_task = getattr(app.state, "hr_calendar_worker_task", None)
+            if calendar_task is not None:
+                app.state.hr_calendar_worker_stop.set()
+                await calendar_task
             disconnect_db()
+
+        @app.on_event("startup")
+        async def start_hr_calendar_worker() -> None:
+            """Run the existing outbox executor only for an explicitly enrolled runtime tenant."""
+            if os.getenv("WILSY_HR21_CALENDAR_WORKER_ENABLED") != "1":
+                return
+            tenant = os.getenv("WILSY_HR21_CALENDAR_WORKER_TENANT", "").strip()
+            if not tenant or tenant.startswith("browser-tenant-"):
+                logger.error("[HR_CALENDAR] Worker denied: invalid runtime tenant")
+                return
+            from tools.eos.api.interview_calendar_oauth_router import _calendar_setting
+            from tools.eos.saas.hr.interview_calendar_event_worker import InterviewCalendarEventWorker, JOBS
+            import boto3
+            db, client = get_database(), get_client()
+            try:
+                if db is None or client is None:
+                    raise RuntimeError("CALENDAR_DATABASE_UNAVAILABLE")
+                key = await asyncio.to_thread(_calendar_setting, "WILSY_HR21_CALENDAR_KMS_KEY_ID")
+                if not key:
+                    raise RuntimeError("CALENDAR_KEY_UNAVAILABLE")
+                worker = InterviewCalendarEventWorker(client=client, database=db,
+                    kms_client=boto3.client("kms"), kms_key_id=key)
+            except Exception:
+                logger.error("[HR_CALENDAR] Worker configuration unavailable")
+                return
+            stop = asyncio.Event()
+            app.state.hr_calendar_worker_stop = stop
+
+            def process_batch() -> None:
+                # Never reclaim IN_FLIGHT or UNCERTAIN jobs. The existing executor
+                # independently checks source authority and claims atomically.
+                jobs = list(db[JOBS].find(
+                    {"tenant_id": tenant, "status": "QUEUED", "action": "CREATE"},
+                    {"_id": 0, "job_id": 1},
+                ).sort("created_at", 1).limit(20))
+                for job in jobs:
+                    try:
+                        worker.execute(tenant_id=tenant, job_id=job["job_id"])
+                    except Exception:
+                        logger.warning("[HR_CALENDAR] Job not executable; existing custody retained")
+
+            async def run_calendar_worker() -> None:
+                while not stop.is_set():
+                    try:
+                        await asyncio.to_thread(process_batch)
+                    except Exception:
+                        logger.warning("[HR_CALENDAR] Outbox read unavailable")
+                    try:
+                        await asyncio.wait_for(stop.wait(), timeout=15)
+                    except asyncio.TimeoutError:
+                        pass
+
+            app.state.hr_calendar_worker_task = asyncio.create_task(run_calendar_worker())
+            logger.info("[HR_CALENDAR] Tenant-scoped outbox worker armed")
 
         @app.on_event("startup")
         async def start_dunning_scheduler() -> None:
@@ -1409,6 +1419,7 @@ class WilsyAPIServer:
             and str(os.environ.get("WILSY_ENV", "")).lower() in {"development", "test"}
         ):
             app.include_router(engineering_local_test_router, prefix="/api")
+            app.include_router(engineering_pos_practice_router, prefix="/api")
         app.include_router(kernel_router)
         app.include_router(kernel_router, prefix="/api")
         app.include_router(institutional_pki_router, prefix="/api")
@@ -1420,11 +1431,9 @@ class WilsyAPIServer:
         app.include_router(legal_operations_router, prefix="/api")
         app.include_router(owner_commercial_workspace_router, prefix="/api")
         app.include_router(headcount_requisition_router, prefix="/api")
-        app.include_router(employer_employee_admission_router, prefix="/api")
-        app.include_router(staged_employee_identity_binding_router, prefix="/api")
-        app.include_router(candidate_capacity_router, prefix="/api")
         app.include_router(hiring_lifecycle_router, prefix="/api")
         app.include_router(candidate_enrollment_router, prefix="/api")
+        app.include_router(candidate_capacity_router, prefix="/api")
         app.include_router(candidate_principal_activation_router, prefix="/api")
         app.include_router(candidate_evidence_upload_router, prefix="/api")
         app.include_router(tenant_module_workspace_router, prefix="/api")
@@ -1529,7 +1538,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN
+# VERSION: v1.78.0-CALENDAR-WORKER-MOUNT
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
