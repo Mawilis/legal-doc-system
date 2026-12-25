@@ -1,6 +1,6 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.4.3-LOCALHOST-SHELL-URI
-CHANGELOG: v1.4.3-LOCALHOST-SHELL-URI aligns mongosh's direct connection host with the isolated mongod localhost bind and replica member identity.
+VERSION: v1.4.4-MONGO-SHELL-FAILURE-CLASSIFICATION
+HISTORICAL CHANGELOG: v1.4.3-LOCALHOST-SHELL-URI aligns mongosh's direct connection host with the isolated mongod localhost bind and replica member identity.
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
