@@ -1,11 +1,11 @@
 # TITLE: WILSY OS client dependency security remediation
-# VERSION: v1.0.0-CLIENT-NPM-AUDIT-LOCK-REMEDIATION
+# VERSION: v1.0.1-CLIENT-NPM-AUDIT-LOCK-REMEDIATION-PR
 # AUTHORITY: Client dependency metadata and lockfile maintenance only.
 # EPITOME: Regenerates and audits the client npm lockfile using the supported Node 20 runtime.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/client-dependency-security-remediation.yml
 # COLLABORATION / OWNERSHIP: WILSY OS frontend and repository release engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-25
-# CHANGELOG: v1.0.0-CLIENT-NPM-AUDIT-LOCK-REMEDIATION applies npm's non-force security updates after jsdom is moved to 29.1.1.
+# CHANGELOG: v1.0.1-CLIENT-NPM-AUDIT-LOCK-REMEDIATION-PR applies npm's non-force security updates after jsdom is moved to 29.1.1.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # SECURITY / PRIVACY POSTURE: No production credentials or tenant data; dependency metadata only.
 # TENANT BOUNDARY: No production tenant identity or records are accessed.
@@ -16,6 +16,12 @@ on:
   push:
     branches:
       - eos/hr-lifecycle-production-integration-20261225
+    paths:
+      - "client/package.json"
+      - "client/package-lock.json"
+      - ".github/workflows/client-dependency-security-remediation.yml"
+  pull_request:
+    types: [opened, synchronize, reopened]
     paths:
       - "client/package.json"
       - "client/package-lock.json"
@@ -32,7 +38,7 @@ jobs:
       - name: Checkout branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
       - name: Set up Node 20
         uses: actions/setup-node@v4
@@ -62,9 +68,9 @@ jobs:
             exit 0
           fi
           git commit -m "fix(deps): remediate client npm security advisories"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
 # ARTIFACT: .github/workflows/client-dependency-security-remediation.yml
-# VERSION: v1.0.0-CLIENT-NPM-AUDIT-LOCK-REMEDIATION
+# VERSION: v1.0.1-CLIENT-NPM-AUDIT-LOCK-REMEDIATION-PR
 # AUTHORITY BOUNDARY: Dependency maintenance only; no runtime or business authority.
 # TENANT POSTURE: No tenant data or identity authority is accessed.
 # FAIL-CLOSED POSTURE: npm audit, install, build and push failures stop remediation.
