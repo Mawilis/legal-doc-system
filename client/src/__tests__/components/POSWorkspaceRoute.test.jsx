@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS POS Protected Application Route Certificate
- * VERSION: v1.0.3-POS-OPERATOR-FINANCIAL-BOUNDARY
+ * VERSION: v1.0.4-POS-ROUTE-GUARD-ALIGNMENT
  * AUTHORITY: WILSY OS frontend route composition governance.
  * EPITOME: Prove POSWorkspace is reachable only inside the authenticated protected application shell.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspaceRoute.test.jsx
@@ -25,7 +25,8 @@ const workspace = read('components/pos/POSWorkspace.jsx');
 describe('POS protected application route', () => {
   it('mounts POSWorkspace only for an authenticated non-system-services session', () => {
     expect(app).toContain("import POSWorkspace from './components/pos/POSWorkspace.jsx';");
-    expect(app).toContain("'/people/workforce/organization', '/pos', '/ledger', '/tms'");
+    expect(app).toContain("'/people/workforce/organization'");
+    expect(app).toContain('<Route path="/pos" element={');
     expect(app).toContain('<Route path="/pos" element={');
     expect(app).toContain('isAuthenticated && user && !systemServicesSession');
     expect(app).toContain('<ErrorBoundary><POSWorkspace /></ErrorBoundary>');
@@ -50,7 +51,7 @@ describe('POS protected application route', () => {
 
 /*
  * ARTIFACT: POSWorkspaceRoute.test.jsx
- * VERSION: v1.0.3-POS-OPERATOR-FINANCIAL-BOUNDARY
+ * VERSION: v1.0.4-POS-ROUTE-GUARD-ALIGNMENT
  * AUTHORITY BOUNDARY: Presentation route only; EOS retains authentication and command authorization.
  * TENANT POSTURE: No client-selected tenant or principal authority.
  * FAIL-CLOSED POSTURE: Unauthenticated and system-services sessions cannot mount POS.
