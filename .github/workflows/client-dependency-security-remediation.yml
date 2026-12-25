@@ -1,0 +1,72 @@
+# TITLE: WILSY OS client dependency security remediation
+# VERSION: v1.0.0-CLIENT-NPM-AUDIT-LOCK-REMEDIATION
+# AUTHORITY: Client dependency metadata and lockfile maintenance only.
+# EPITOME: Regenerates and audits the client npm lockfile using the supported Node 20 runtime.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/client-dependency-security-remediation.yml
+# COLLABORATION / OWNERSHIP: WILSY OS frontend and repository release engineering.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: v1.0.0-CLIENT-NPM-AUDIT-LOCK-REMEDIATION applies npm's non-force security updates after jsdom is moved to 29.1.1.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: No production credentials or tenant data; dependency metadata only.
+# TENANT BOUNDARY: No production tenant identity or records are accessed.
+# AUTHORITY BOUNDARY: No runtime or business authority.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution authority; Kennel EOS remains exclusive.
+name: WILSY client dependency security remediation
+on:
+  push:
+    branches:
+      - eos/hr-lifecycle-production-integration-20261225
+    paths:
+      - "client/package.json"
+      - "client/package-lock.json"
+      - ".github/workflows/client-dependency-security-remediation.yml"
+permissions:
+  contents: write
+concurrency:
+  group: wilsy-client-dependency-security-remediation
+  cancel-in-progress: false
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Apply non-breaking npm security updates
+        working-directory: client
+        run: npm audit fix --package-lock-only --ignore-scripts --no-fund
+      - name: Install exact reviewed lockfile
+        working-directory: client
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Enforce zero high or critical client advisories
+        working-directory: client
+        run: npm audit --audit-level=high
+      - name: Verify production frontend build
+        working-directory: client
+        run: npm run build
+      - name: Commit regenerated client lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Client lockfile already current."
+            exit 0
+          fi
+          git commit -m "fix(deps): remediate client npm security advisories"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+# ARTIFACT: .github/workflows/client-dependency-security-remediation.yml
+# VERSION: v1.0.0-CLIENT-NPM-AUDIT-LOCK-REMEDIATION
+# AUTHORITY BOUNDARY: Dependency maintenance only; no runtime or business authority.
+# TENANT POSTURE: No tenant data or identity authority is accessed.
+# FAIL-CLOSED POSTURE: npm audit, install, build and push failures stop remediation.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT
