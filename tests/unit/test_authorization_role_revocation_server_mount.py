@@ -30,7 +30,7 @@ from fastapi.routing import APIRoute, _iter_routes_with_context
 import tools.eos.api.server as server_api
 
 
-VERSION = "v1.0.2-P1-R3E-SERVER-MOUNT-VERSION-ALIGNMENT"
+VERSION = "v1.0.4-P1-R3E-CURRENT-SERVER-VERSION-CERT"
 SERVER = Path("tools/eos/api/server.py")
 ROUTE = "/api/tenants/role-assignments/revocations"
 
