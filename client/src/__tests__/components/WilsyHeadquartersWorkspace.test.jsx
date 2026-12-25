@@ -12,6 +12,7 @@
  * HISTORICAL CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual lazy-loaded source sections and aligns the leading changelog provenance.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
+ * CHANGELOG: v1.65.3-OWNER-PEOPLE-GOVERNANCE-DESTINATION-CERT asserts the Owner destination renders the Owner People governance surface rather than the separately authorized HR Director application.
  * VERSION: v1.65.3-OWNER-PEOPLE-GOVERNANCE-DESTINATION-CERT
  * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT awaits the actual lazy section before asserting its source-owned content and retains exact navigation and readback requirements.
  * HISTORICAL CHANGELOG: v1.63.0-OWNER-AGGREGATE-ROUTE-CERT tests the independent exact Owner aggregate route; preserves separate directory reads and malformed source denial.
@@ -1399,7 +1400,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.65.1-OWNER-PEOPLE-GOVERNANCE-DESTINATION-CERT
+ * VERSION: v1.65.3-OWNER-PEOPLE-GOVERNANCE-DESTINATION-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
