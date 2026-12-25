@@ -106,6 +106,7 @@ def test_complete_transition_chain_is_revisioned_and_hash_linked() -> None:
         employee_response="I acknowledge receipt and provide this written response.",
     )
     assert response.event.event_type is EmployeeRelationEventType.RESPONSE_RECORDED
+    assert response.relation.employee_response is not None
     assert response.relation.employee_response.startswith("I acknowledge")
 
     hearing = _transition(
@@ -125,6 +126,7 @@ def test_complete_transition_chain_is_revisioned_and_hash_linked() -> None:
         outcome="Case closed after the hearing outcome was recorded.",
     )
     assert closed.relation.status is EmployeeRelationStatus.CLOSED
+    assert closed.relation.outcome is not None
     assert closed.relation.outcome.startswith("Case closed")
     assert len(closed.event.fingerprint) == 128
 
