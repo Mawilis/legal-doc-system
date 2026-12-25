@@ -15,16 +15,16 @@
  * AUTHORITY BOUNDARY: Filing orchestration only; payment jobs are staged, not executed.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns payment execution and settlement.
  */
-const crypto = require('crypto');
-const { Queue, Worker } = require('bullmq');
-const Redis = require('ioredis');
-const { DateTime } = require('luxon');
+import { randomUUID } from 'node:crypto';
+import { Queue, Worker } from 'bullmq';
+import Redis from 'ioredis';
 
-const tenantContext = require('../middleware/tenantContext');
-const TaxRecord = require('../models/TaxRecord');
-const { createSarsService } = require('../services/sarsService');
-const auditLogger = require('../utils/auditLogger');
-const loggerRaw = require('../utils/logger');
+import tenantContext from '../middleware/tenantContext.js';
+import TaxRecord from '../models/TaxRecord.js';
+import { createSarsService } from '../services/sarsService.js';
+import auditLogger from '../utils/auditLogger.js';
+import loggerRaw from '../utils/logger.js';
+
 const logger = loggerRaw.default || loggerRaw;
 
 // ====================================================================
@@ -91,7 +91,7 @@ class SarsFilingWorker {
     this.workers = [];
     this.sarsService = createSarsService();
     this.initialized = false;
-    this.workflowId = crypto.randomUUID();
+    this.workflowId = randomUUID();
   }
 
   /*
@@ -99,7 +99,7 @@ class SarsFilingWorker {
    */
   async initialize() {
     const startTime = Date.now();
-    const correlationId = crypto.randomUUID();
+    const correlationId = randomUUID();
 
     try {
       logger.info('Initializing SARS Filing Worker', {
