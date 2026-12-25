@@ -464,8 +464,9 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import tempfile
           from pathlib import Path
-          root=Path('/tmp/wilsy-engineering-verification')
+          root=Path(tempfile.gettempdir())/'wilsy-engineering-verification'
           names=('engineering-ui','hiring-client','interview-access','legal-storefront-intent','iam-revocation','interview-workflow','interview-provider-blocked','workforce-admission','crm-relationships','billing-boundaries','customer-success','projects-delivery','pos-operations','sales-execution','security-response','subscription-authority','ai-tool-governance','employee-admission','interview-calendar','interview-mongo')
           invalid=[]
           for name in names:
