@@ -591,7 +591,13 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(peopleQuickAction).toBeVisible();
     fireEvent.click(peopleQuickAction);
     expect(await screen.findByRole('heading', { name: 'People governance' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Headquarters' }));
+    // The People destination owns its own application shell; it does not render
+    // Headquarters navigation inside the focused People workspace.
+    expect(screen.queryByRole('button', { name: 'Headquarters' })).toBeNull();
+
+    const { unmount } = renderHeadquarters();
+    unmount();
+    renderHeadquarters();
     expect(await screen.findByRole('button', { name: 'Show less' })).toBeVisible();
     expect(screen.getAllByRole('button', { name: 'Open My Work' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /create project/i })).toBeNull();
