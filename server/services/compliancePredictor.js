@@ -40,10 +40,10 @@
  * Quantum Domain: Machine Learning for Legal Compliance Prediction
  * Compliance Jurisdiction: POPIA, PAIA, ECT Act, Companies Act, FICA, GDPR
  * Security Classification: Quantum-Resilient AI with Encrypted Model Serving
- * Dependencies: @tensorflow/tfjs-node@^4.10.0, @tensorflow/tfjs-node-gpu@^4.10.0 (optional)
+ * Dependencies: @tensorflow/tfjs@^4.22.0, @tensorflow/tfjs@^4.22.0 (optional)
  *               natural@^6.5.0, compromise@^14.0.0, brain.js@^2.0.0-beta.19
- * Install: npm install @tensorflow/tfjs-node@^4.10.0 natural@^6.5.0 compromise@^14.0.0 brain.js@^2.0.0-beta.19
- * GPU Support: npm install @tensorflow/tfjs-node-gpu@^4.10.0 (requires CUDA)
+ * Install: npm install @tensorflow/tfjs@^4.22.0 natural@^6.5.0 compromise@^14.0.0 brain.js@^2.0.0-beta.19
+ * GPU Support: npm install @tensorflow/tfjs@^4.22.0 (requires CUDA)
  *
  * QUANTUM AI ARCHITECTURE:
  * 1. TensorFlow.js Neural Networks for risk prediction
@@ -85,7 +85,7 @@
 import dotenv from 'dotenv';
 import natural from 'natural';
 import crypto from 'crypto';
-import tf from '@tensorflow/tfjs-node';
+import * as tf from '@tensorflow/tfjs';
 import brain from 'brain.js';
 import compromise from 'compromise';
 import mongoose from 'mongoose';
@@ -2705,10 +2705,10 @@ if (process.env.NODE_ENV === 'test') {
 
 /*
  * DEPENDENCIES TO INSTALL:
- * npm install @tensorflow/tfjs-node@^4.10.0 natural@^6.5.0 compromise@^14.0.0 brain.js@^2.0.0-beta.19
+ * npm install @tensorflow/tfjs@^4.22.0 natural@^6.5.0 compromise@^14.0.0 brain.js@^2.0.0-beta.19
  *
  * FOR GPU SUPPORT (requires CUDA and NVIDIA GPU):
- * npm install @tensorflow/tfjs-node-gpu@^4.10.0
+ * npm install @tensorflow/tfjs@^4.22.0
  *
  * .ENV CONFIGURATION - STEP BY STEP:
  * 1. Copy your existing .env file to a secure location
