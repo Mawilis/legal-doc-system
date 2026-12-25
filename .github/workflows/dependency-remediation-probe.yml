@@ -6,6 +6,9 @@ on:
 permissions:
   contents: write
   actions: write
+concurrency:
+  group: dependency-remediation-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   resolve:
     runs-on: ubuntu-latest
@@ -81,6 +84,11 @@ jobs:
       - name: Commit validated dependency lockfile
         if: success() && github.ref == 'refs/heads/eos/dependency-security-remediation-20261225'
         run: |
+          remote_sha="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)"
+          if [ "$remote_sha" != "$GITHUB_SHA" ]; then
+            echo "Stale run; the branch advanced, so this run will not commit a lockfile."
+            exit 0
+          fi
           if ! git diff --quiet -- package-lock.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
