@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR S3 Storage Adapter Direct Certification.
-VERSION: v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-CERT
+VERSION: v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-CERT
 AUTHORITY: Direct provider-execution certificate for HR S3 binary storage.
 EPITOME: Certifies opaque server-derived keys, encrypted multipart writes,
 exact provider evidence, scoped HEAD inspection, GET-based retrieval,
@@ -9,6 +9,8 @@ CERTIFICATION/UPDATE DATE: 2026-10-04.
 COLLABORATION / OWNERSHIP: Python EOS HR document storage certification.
 CERTIFICATION / UPDATE DATE: 2026-12-25
 CHANGELOG:
+2026-12-25 v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-CERT verifies exact-version
+AES256 or configured AWS KMS key evidence during both S3 HEAD and GET.
 2026-12-25 v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-CERT verifies exact-version
 AES256 or configured AWS KMS key evidence during S3 HEAD inspection.
 2026-10-04 v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-CERT
@@ -292,6 +294,10 @@ class FakeS3Client:
                 dict(
                     current["Metadata"]
                 ),
+            "ServerSideEncryption":
+                current["ServerSideEncryption"],
+            "SSEKMSKeyId":
+                current["SSEKMSKeyId"],
         }
 
     def abort_multipart_upload(
@@ -928,8 +934,45 @@ def test_aes256_fallback_is_verified_when_no_kms_key_is_configured() -> None:
     assert adapter.inspect(intent, evidence) == evidence
 
 
+def test_kms_key_is_verified_on_every_exact_version_read() -> None:
+    client = FakeS3Client()
+    configuration = HrDocumentS3Configuration(
+        bucket="wilsy-hr-documents",
+        kms_key_id="kms-key-001",
+    )
+    write_adapter = HrDocumentS3StorageAdapter(
+        configuration,
+        client=client,  # type: ignore[arg-type]
+    )
+    _, evidence = upload(write_adapter)
+    read_adapter = HrDocumentS3ReadStorageAdapter(
+        configuration,
+        client=client,  # type: ignore[arg-type]
+    )
+    request = HrDocumentBinaryReadIntent(
+        tenant_id="tenant-hr-s3",
+        employee_id="employee-001",
+        document_id="document-001",
+        document_version_id="document-version-001",
+        storage_provider_id=evidence.provider_name,
+        storage_object_reference=evidence.storage_reference,
+        object_version_reference=evidence.object_version_reference,
+        expected_byte_length=evidence.content_length,
+        expected_sha3_512=evidence.content_fingerprint,
+    )
+
+    read_session = read_adapter.begin(request)
+    assert read_session.object_version_reference == evidence.object_version_reference
+
+    client.objects[(configuration.bucket, evidence.storage_reference)][
+        "SSEKMSKeyId"
+    ] = "kms-key-substituted"
+    with pytest.raises(HrDocumentS3StorageAdapterError):
+        read_adapter.begin(request)
+
+
 # ARTIFACT: tests/unit/test_hr_document_s3_storage_adapter.py
-# VERSION: v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-CERT
+# VERSION: v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-CERT
 # PROVIDER: AWS S3 execution only
 # AUTHORITY BOUNDARY: no IAM, HR business, registry or financial authority
 # READBACK: get_object-based real-byte retrieval path
