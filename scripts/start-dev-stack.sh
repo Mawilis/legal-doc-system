@@ -34,7 +34,7 @@ EOS_PID=""
 VITE_PID=""
 # An authenticated route missing from OpenAPI is a stale backend binary, not a
 # reason to change IAM or to retry a Founder approval blindly.
-REQUIRED_EOS_ROUTE="/api/hr/hiring/founder-interview-plans/pending-decisions"
+REQUIRED_EOS_ROUTE="/api/hr/employee-relations/{relation_id}/transitions"
 
 listener_pid() {
   lsof -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null | head -n 1 || true
