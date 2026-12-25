@@ -24,7 +24,7 @@ env:
   IMAGE_NAME: ${{ github.repository }}/predictive-engine
   KUBE_NAMESPACE: wilsy-os
   AWS_REGION: af-south-1
-  NODE_VERSION: '22'
+  NODE_VERSION: '24'
 
 jobs:
   security-scan:
