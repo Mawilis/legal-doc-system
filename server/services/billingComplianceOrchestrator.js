@@ -32,7 +32,7 @@
  */
 
 import crypto from 'node:crypto';
-import tf from '@tensorflow/tfjs-node';
+import * as tf from '@tensorflow/tfjs';
 import axios from 'axios';
 import moment from 'moment';
 import natural from 'natural';
