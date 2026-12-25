@@ -1,16 +1,17 @@
 """WILSY OS authenticated EmployeeRelation HTTP contract certificate.
 
 TITLE: Employee Relation HTTP Router Unit Certificate
-VERSION: v1.0.0-P0-HR-RELATION-HTTP-UNIT-CERT
+VERSION: v1.1.0-P0-HR-RELATION-HTTP-UNIT-CERT
 AUTHORITY: Wilsy OS EOS unit-test authority; no runtime permissions granted.
 EPITOME: Certify exact HTTP route surface, request schema, tenant/principal
          dependencies, canonical write permission and readback projection.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_relation_http.py
 COLLABORATION / OWNERSHIP: Python EOS HR HTTP and IAM certification.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.0.0-P0-HR-RELATION-HTTP-UNIT-CERT verifies the transition-only
+CHANGELOG: v1.1.0-P0-HR-RELATION-HTTP-UNIT-CERT verifies the transition-only
            route, exact operation/permission binding, strict command schema,
-           tenant/principal admission and absence of unauthorized read routes.
+           tenant/principal admission, process-only target restrictions and
+           absence of unauthorized read, creation or sanction routes.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic identities and request values only.
 TENANT BOUNDARY: Static contract tests only; runtime tenant isolation requires
@@ -147,7 +148,7 @@ def test_transition_response_never_infers_admission_or_iam() -> None:
 
 
 # ARTIFACT: WILSY OS EMPLOYEE RELATION HTTP ROUTER UNIT CERTIFICATE
-# VERSION: v1.0.0-P0-HR-RELATION-HTTP-UNIT-CERT
+# VERSION: v1.1.0-P0-HR-RELATION-HTTP-UNIT-CERT
 # AUTHORITY BOUNDARY: Test evidence only; no production authority.
 # TENANT POSTURE: Synthetic static contract checks only.
 # FAIL-CLOSED POSTURE: Invalid routes, schema or IAM bindings fail certification.
