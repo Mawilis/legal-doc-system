@@ -116,8 +116,8 @@ function resolveLegacyQueueConstructor() {
 
 async function buildQueuePlan(queueName, connectionFactory, LegacyQueue) {
   const connection = connectionFactory();
-  const queue = new LegacyQueue(queueName, { connection });
   try {
+    const queue = new LegacyQueue(queueName, { connection });
     const repeatables = await queue.getRepeatableJobs(0, -1, true);
     const plan = [];
 
@@ -206,8 +206,8 @@ export async function migrateBullmqRepeatables({
   const completed = [];
   for (const entry of plans) {
     const connection = connectionFactory();
-    const queue = new LegacyQueueClass(entry.queueName, { connection });
     try {
+      const queue = new LegacyQueueClass(entry.queueName, { connection });
       await queue.upsertJobScheduler(
         entry.schedulerId,
         entry.repeatOptions,
