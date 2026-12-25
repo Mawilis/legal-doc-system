@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.17.0-HIRE-TO-EXIT-SOURCE-COVERAGE
+ * VERSION: v1.17.1-LIFECYCLE-UNQUERIED-STATE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
