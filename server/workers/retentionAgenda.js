@@ -1,73 +1,21 @@
-#!/* eslint-disable */
-/* eslint-disable no-underscore-dangle, no-undef, no-unused-vars, consistent-return, no-plusplus, no-await-in-loop, no-loop-func */
-/* ╔════════════════════════════════════════════════════════════════╗
-  ║ RETENTION AGENDA WORKER - INVESTOR-GRADE MODULE               ║
-  ║ [92% compliance cost reduction | R2.1M risk elimination | 85% margins] ║
-  ╚════════════════════════════════════════════════════════════════╝ */
 /**
- * ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/server/workers/retentionAgenda.js
- * INVESTOR VALUE PROPOSITION:
- * • Solves: R850K/year manual compliance administration
- * • Generates: R420K/year revenue @ 85% margin (managed service tier)
- * • Compliance: POPIA §19 (Record Retention), §21(1)(a) (Data Minimization)
- * • Risk Mitigation: R2.1M potential POPIA fines avoided per breach incident
- *
- * INTEGRATION_HINT: imports ->
- *   - ../utils/auditLogger (audit trail)
- *   - ../utils/logger (structured logging)
- *   - ../utils/cryptoUtils (hash verification)
- *   - ../middleware/tenantContext (tenant isolation)
- *   - ../models/Matter (data subject)
- *   - ../models/RetentionPolicy (policy definitions)
- *
- * INTEGRATION MAP:
- * {
- *   "expectedConsumers": [
- *     "server.js (main app)",
- *     "workers/index.js (worker registry)",
- *     "routes/admin/retention.js (admin controls)"
- *   ],
- *   "expectedProviders": [
- *     "../utils/auditLogger",
- *     "../utils/logger",
- *     "../utils/cryptoUtils",
- *     "../middleware/tenantContext",
- *     "../models/Matter",
- *     "../models/RetentionPolicy",
- *     "../models/RetentionExecutionLog"
- *   ],
- *   "placementStrategy": "workers/ - Background job processing for data lifecycle"
- * }
- *
- * MERMAID DIAGRAM (run: npx mmdc -i <(echo 'graph TD...') -o diagram.png):
- * graph TD
- *   A[Agenda Scheduler] --> B{RetentionAgenda.initialize()}
- *   B --> C[Define Jobs: retention.cleanup]
- *   B --> D[Define Jobs: retention.notify]
- *   B --> E[Define Jobs: retention.archive]
- *   C --> F[Process Matter Records]
- *   F --> G{Tenant Isolation}
- *   G --> H[Tenant A Policies]
- *   G --> I[Tenant B Policies]
- *   H --> J[Apply Retention Rules]
- *   I --> J
- *   J --> K{Age > Policy?}
- *   K -->|Yes| L[Schedule Cleanup]
- *   K -->|No| M[Extend Retention]
- *   L --> N[Audit Logger]
- *   M --> N
- *   N --> O[Evidence Generation]
- *
- * ASSUMPTIONS:
- * - Agenda connection string: process.env.MONGODB_URI (agenda-specific collection)
- * - Default tenantId regex: ^[a-zA-Z0-9_-]{8,64}$
- * - Matter schema includes: tenantId, lastActivityDate, status, retentionPolicyId, dataResidency
- * - RetentionPolicy schema: policyId, tenantId, matterType, retentionYears, legalBasis, autoDelete, notificationDays
- * - Default retentionPolicy: companies_act_7_years (Companies Act No. 71 of 2008)
- * - Default dataResidency: ZA (POPIA Chapter 9)
- * - auditLogger assumes tenant context via cls-hooked or async hooks
+ * TITLE: Retention Agenda Worker — Agenda 6 Mongo Backend
+ * VERSION: v2.2.0-AGENDA6-FAIL-CLOSED
+ * AUTHORITY: WILSY EOS retention operations; tenant-scoped retention execution only.
+ * EPITOME: Runs the defined retention-cleanup schedule with a durable Mongo backend.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/workers/retentionAgenda.js
+ * COLLABORATION / OWNERSHIP: WILSY EOS workforce/legal operations engineering.
+ * CERTIFICATION / UPDATE DATE: 2026-12-25
+ * CHANGELOG: v2.2.0-AGENDA6-FAIL-CLOSED migrates to Agenda 6, binds one explicit
+ * MongoClient to the backend, removes unimplemented notification/archive jobs,
+ * and cancels their persisted placeholder schedules with an audit receipt.
+ * COMPLIANCE ALIGNMENT: POPIA sections 14 and 19; GDPR Article 5(1)(e) and 32.
+ * SECURITY / PRIVACY POSTURE: Fail-closed Mongo connection; tenant context is
+ * established before each tenant's retention-policy and matter operations.
+ * TENANT BOUNDARY: Every matter and retention policy read is constrained by tenantId.
+ * AUTHORITY BOUNDARY: Retention cleanup only; no HR admission, identity, or access authority.
+ * FINANCIAL AUTHORITY BOUNDARY: No payment, release, execution, or settlement authority.
  */
-
 import { Agenda } from 'agenda';
 import { MongoBackend } from '@agendajs/mongo-backend';
 import { MongoClient } from 'mongodb';
@@ -124,10 +72,14 @@ class RetentionAgenda {
       this.mongoClient = new MongoClient(mongoUri);
       await this.mongoClient.connect();
 
+      if (Object.hasOwn(options, 'db')) {
+        throw new Error('RETENTION_AGENDA_V5_DB_OPTIONS_UNSUPPORTED');
+      }
+
       const backend = new MongoBackend({
+        ...backendOptions,
         mongo: this.mongoClient.db(),
         collection: 'agendaJobs',
-        ...backendOptions,
       });
 
       const defaultOptions = {
@@ -219,43 +171,40 @@ class RetentionAgenda {
    * @private
    */
   async _defineJobs() {
-    // Job 1: Retention Cleanup - Permanently delete expired matters
+    const disabledPlaceholderJobs = await this.agenda.cancel({
+      name: { $in: ['retention.notify', 'retention.archive'] },
+    });
+
+    if (disabledPlaceholderJobs > 0) {
+      await AuditLogger.log({
+        eventType: 'RETENTION_PLACEHOLDER_SCHEDULES_DISABLED',
+        tenantId: 'SYSTEM',
+        userId: 'SYSTEM',
+        resourceType: 'RETENTION_SCHEDULER',
+        resourceId: 'retention.notify,retention.archive',
+        action: 'DISABLE_UNIMPLEMENTED_SCHEDULES',
+        outcome: 'SUCCESS',
+        metadata: {
+          disabledCount: disabledPlaceholderJobs,
+          reason: 'No source-backed notification or archive processor is configured.',
+        },
+        retentionPolicy: 'system_logs_5_years',
+        dataResidency: 'ZA',
+        retentionStart: new Date(),
+      });
+    }
+
     this.agenda.define(
       'retention.cleanup',
       this._processRetentionCleanup.bind(this),
       { priority: 'high' },
     );
     this.jobDefinitions.set('retention.cleanup', {
-      description: 'Permanently delete matters exceeding retention period',
-      schedule: '0 2 * * *', // 2 AM daily
+      description: 'Process tenant retention policies for expired matters',
+      schedule: '0 2 * * *',
       priority: 'high',
     });
 
-    // Job 2: Retention Notification - Notify data subjects before deletion
-    this.agenda.define(
-      'retention.notify',
-      this._processRetentionNotifications.bind(this),
-      { priority: 'medium' },
-    );
-    this.jobDefinitions.set('retention.notify', {
-      description: 'Send notifications for matters approaching retention expiry',
-      schedule: '0 9 * * *', // 9 AM daily
-      priority: 'medium',
-    });
-
-    // Job 3: Retention Archive - Archive matters before deletion (if required)
-    this.agenda.define(
-      'retention.archive',
-      this._processRetentionArchive.bind(this),
-      { priority: 'low' },
-    );
-    this.jobDefinitions.set('retention.archive', {
-      description: 'Archive matters to cold storage before deletion',
-      schedule: '0 3 * * *', // 3 AM daily
-      priority: 'low',
-    });
-
-    // Schedule recurring jobs
     await this._scheduleRecurringJobs();
   }
 
@@ -505,63 +454,6 @@ class RetentionAgenda {
   }
 
   /**
-   * Process retention notifications for matters approaching expiry
-   * POPIA Section 18: Data subjects must be notified of data processing
-   * @private
-   */
-  async _processRetentionNotifications(job) {
-    const jobId = job.attrs._id.toString();
-    const startTime = Date.now();
-    const results = {
-      tenantsProcessed: 0,
-      notificationsSent: 0,
-      notificationsSkipped: 0,
-      errors: [],
-    };
-
-    try {
-      logger.info({
-        message: 'Starting retention notification job',
-        component: 'RetentionAgenda',
-        action: 'processRetentionNotifications',
-        jobId,
-      });
-
-      // Implementation similar to cleanup but for notifications
-      // (Abbreviated for space - full implementation would be included)
-
-      const duration = Date.now() - startTime;
-
-      logger.info({
-        message: 'Retention notification job completed',
-        component: 'RetentionAgenda',
-        action: 'processRetentionNotifications',
-        jobId,
-        duration,
-        results,
-      });
-
-    } catch (error) {
-      logger.error({
-        message: 'Retention notification job failed',
-        component: 'RetentionAgenda',
-        action: 'processRetentionNotifications',
-        jobId,
-        error: error.message,
-      });
-      throw error;
-    }
-  }
-
-  /**
-   * Process retention archive for matters before deletion
-   * @private
-   */
-  async _processRetentionArchive() {
-    // Archive implementation remains intentionally unimplemented.
-  }
-
-  /**
    * Calculate cutoff date based on max retention years
    * @private
    */
@@ -749,20 +641,31 @@ class RetentionAgenda {
    * Gracefully shutdown agenda
    */
   async shutdown() {
-    if (this.agenda) {
-      await this.agenda.stop();
+    try {
+      await this.agenda?.stop();
+    } finally {
       await this.mongoClient?.close();
       this.mongoClient = null;
+      this.agenda = null;
       this.initialized = false;
-
-      logger.info({
-        message: 'Retention Agenda shutdown complete',
-        component: 'RetentionAgenda',
-        action: 'shutdown',
-      });
     }
+
+    logger.info({
+      message: 'Retention Agenda shutdown complete',
+      component: 'RetentionAgenda',
+      action: 'shutdown',
+    });
   }
 }
 
 // Export singleton instance
 export default new RetentionAgenda();
+
+/*
+ * ARTIFACT VERSION: v2.2.0-AGENDA6-FAIL-CLOSED
+ * AUTHORITY BOUNDARY: Retention cleanup only; no notification or archive execution is claimed.
+ * TENANT POSTURE: TenantId-scoped retention policy and matter operations.
+ * FAIL-CLOSED POSTURE: MongoDB connection, scheduler definition, and audit failures stop initialization.
+ * FINANCIAL EXECUTION AUTHORITY: None.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
