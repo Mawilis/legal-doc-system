@@ -148,7 +148,7 @@ def test_index_bootstrap_failure_propagates_fail_closed(
 
 def test_server_version_is_exact_l8_6b_bootstrap_release() -> None:
     """Certificate remains bound to the intended production startup release."""
-    assert server.VERSION == "v1.35.0-KENNEL-STARTUP-REANCHOR"
+    assert server.VERSION == "v1.78.0-HR-EMPLOYEE-RELATION-TRANSITIONS-DB-REANCHOR"
     assert VERSION == "v1.0.1-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT"
 
 

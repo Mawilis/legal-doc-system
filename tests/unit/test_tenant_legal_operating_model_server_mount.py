@@ -77,7 +77,7 @@ def test_canonical_mount_source_occurs_once() -> None:
 def test_canonical_server_version_and_financial_boundary() -> None:
     assert (
         server_api.VERSION
-        == "v1.35.0-KENNEL-STARTUP-REANCHOR"
+        == "v1.78.0-HR-EMPLOYEE-RELATION-TRANSITIONS-DB-REANCHOR"
     )
 
     source = Path(

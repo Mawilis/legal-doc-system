@@ -70,7 +70,7 @@ def test_startup_bootstrap_creates_no_security_or_business_authority() -> None:
 def test_server_version_is_tranche_b_bootstrap_version() -> None:
     assert (
         server.VERSION
-        == "v1.35.0-KENNEL-STARTUP-REANCHOR"
+        == "v1.78.0-HR-EMPLOYEE-RELATION-TRANSITIONS-DB-REANCHOR"
     )
 
 
