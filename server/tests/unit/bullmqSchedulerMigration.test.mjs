@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import Redis from 'ioredis';
+import { Queue as LegacyQueue } from 'bullmq-v5';
+import { Queue as CurrentQueue } from 'bullmq';
+import { migrateBullmqRepeatables } from '../../scripts/migrateBullmqRepeatablesV6.mjs';
+
+test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losing the template', async () => {
+  const redisUrl = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
+  const queueName = `bullmq-v6-migration-cert-${process.pid}`;
+  const legacyConnection = new Redis(redisUrl, { maxRetriesPerRequest: null });
+  const currentConnection = new Redis(redisUrl, { maxRetriesPerRequest: null });
+  const legacyQueue = new LegacyQueue(queueName, { connection: legacyConnection });
+  const currentQueue = new CurrentQueue(queueName, { connection: currentConnection });
+
+  try {
+    await legacyQueue.add(
+      'migration-certification-job',
+      { tenantId: 'SYNTHETIC-TENANT', source: 'CERTIFICATION' },
+      {
+        repeat: { pattern: '*/5 * * * * *', tz: 'Africa/Johannesburg' },
+        priority: 4,
+        attempts: 2,
+      },
+    );
+
+    const before = await legacyQueue.getRepeatableJobs(0, -1, true);
+    assert.equal(before.length, 1);
+
+    const preview = await migrateBullmqRepeatables({
+      queueNames: [queueName],
+      connection: legacyConnection,
+      apply: false,
+    });
+    assert.equal(preview.applied, false);
+    assert.equal(preview.count, 1);
+    assert.equal((await legacyQueue.getRepeatableJobs(0, -1, true)).length, 1);
+
+    const migrated = await migrateBullmqRepeatables({
+      queueNames: [queueName],
+      connection: legacyConnection,
+      apply: true,
+    });
+    assert.equal(migrated.applied, true);
+    assert.equal(migrated.count, 1);
+
+    const schedulers = await currentQueue.getJobSchedulers(0, -1, true);
+    assert.equal(schedulers.length, 1);
+    assert.equal(schedulers[0].name, 'migration-certification-job');
+    assert.equal(schedulers[0].key, migrated.plan[0].schedulerId);
+    assert.equal((await legacyQueue.getRepeatableJobs(0, -1, true)).length, 0);
+  } finally {
+    await currentQueue.obliterate({ force: true }).catch(() => {});
+    await Promise.all([
+      legacyQueue.close(),
+      currentQueue.close(),
+      legacyConnection.quit(),
+      currentConnection.quit(),
+    ]);
+  }
+});
