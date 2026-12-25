@@ -1,7 +1,7 @@
 """WILSY OS HR Document HTTP Boundary.
 
 TITLE: HR Document HTTP Router
-VERSION: v1.0.0-P0-C12F7C-HR-DOCUMENT-HTTP
+VERSION: v1.1.0-P0-C12F7C-HR-DOCUMENT-PRODUCTION-KMS
 AUTHORITY: Python EOS HTTP admission and projection only.
 
 PURPOSE:
@@ -27,7 +27,17 @@ fails the request closed.
 ABSOLUTE CANONICAL PATH:
 /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hr_document_router.py
 
-CERTIFICATION / UPDATE DATE: 2026-10-05
+COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR document authority.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.1.0-P0-C12F7C-HR-DOCUMENT-PRODUCTION-KMS rejects production
+uploads and reads when an explicit KMS key is not configured. Exact object
+version encryption evidence is independently verified by the S3 adapter.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Fail-closed tenant-scoped HR document content.
+TENANT BOUNDARY: Explicit tenant scope, employee binding and persisted sensitivity.
+AUTHORITY BOUNDARY: Existing sensitivity-specific HR document IAM only; no
+retention/disposal execution or financial authority.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 """
 
 from __future__ import annotations
@@ -307,6 +317,18 @@ def _s3_configuration() -> HrDocumentS3Configuration:
         or not kms_raw.strip()
         else kms_raw.strip()
     )
+
+    production_mode = (
+        os.getenv(
+            "WILSY_ENV",
+            os.getenv("ENV", ""),
+        ).strip().lower()
+        == "production"
+    )
+    if production_mode and kms is None:
+        raise _unavailable(
+            "HR document KMS encryption is required in production."
+        )
 
     try:
         return HrDocumentS3Configuration(
@@ -1340,7 +1362,7 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/api/hr_document_router.py
-# VERSION: v1.0.0-P0-C12F7C-HR-DOCUMENT-HTTP
+# VERSION: v1.1.0-P0-C12F7C-HR-DOCUMENT-PRODUCTION-KMS
 # ROUTES: exactly four canonical HR document operations
 # UPLOAD: bounded raw-stream ingress to one F6F worker
 # WRITE AUTHORITY: canonical class -> persisted sensitivity policy
