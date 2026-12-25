@@ -1,11 +1,11 @@
 # TITLE: WILSY OS repository dependency security certification
-# VERSION: v1.0.2-REPOSITORY-DEPENDENCY-AUDIT-PYTHON
+# VERSION: v1.0.3-REPOSITORY-DEPENDENCY-AUDIT-PYTHON-BASE-BRANCH
 # AUTHORITY: Dependency verification only; no runtime or business authority.
 # EPITOME: Audits root and client npm dependencies plus root and server Python requirements.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/ci.yml
 # COLLABORATION / OWNERSHIP: WILSY OS Python EOS and frontend release engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-25
-# CHANGELOG: v1.0.2-REPOSITORY-DEPENDENCY-AUDIT-PYTHON runs npm audit for root and client and installs pip-audit 2.10.1 to scan both Python requirement sets on Python 3.14.
+# CHANGELOG: v1.0.3-REPOSITORY-DEPENDENCY-AUDIT-PYTHON-BASE-BRANCH runs npm audit for root and client and pip-audit for both Python requirement sets; the pull-request base filter remains main/develop.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # SECURITY / PRIVACY POSTURE: Dependency metadata only; no production credentials or tenant data.
 # TENANT BOUNDARY: No tenant identity or records are accessed.
@@ -24,7 +24,7 @@ on:
     branches: [main, master, develop, production, fg108o4b-knowledge-operating-room]
     tags: ["v*"]
   pull_request:
-    branches: [main, develop, eos/hr-lifecycle-coverage-command-centre-20261225]
+    branches: [main, develop]
   workflow_dispatch:
 
 env:
@@ -356,7 +356,7 @@ jobs:
           fi
           echo "✅ All retained and sovereign production gates passed."
 # ARTIFACT: .github/workflows/ci.yml
-# VERSION: v1.0.2-REPOSITORY-DEPENDENCY-AUDIT-PYTHON
+# VERSION: v1.0.3-REPOSITORY-DEPENDENCY-AUDIT-PYTHON-BASE-BRANCH
 # AUTHORITY BOUNDARY: Dependency audit only; no runtime or business authority.
 # TENANT POSTURE: No tenant data or identity access.
 # FAIL-CLOSED POSTURE: High/critical npm and Python dependency findings fail certification.
