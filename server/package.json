@@ -179,7 +179,7 @@
     "supertest": "7.0.0"
   },
   "engines": {
-    "node": ">=20.11.0 <27",
+    "node": ">=22.0.0 <27",
     "npm": ">=10.2.0"
   },
   "author": "Wilson Khanyezi",
