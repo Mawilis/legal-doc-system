@@ -13,7 +13,7 @@ COPY server/package-lock.json ./server/
 
 # Install dependencies
 WORKDIR /app/server
-RUN npm ci --legacy-peer-deps
+RUN npm ci
 
 # ============================================================================
 # Test Runner Stage
