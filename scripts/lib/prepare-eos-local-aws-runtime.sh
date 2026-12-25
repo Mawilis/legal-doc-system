@@ -14,16 +14,6 @@
 # FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains exclusive financial execution authority.
 set -euo pipefail
 
-# TITLE: WILSY EOS shared local AWS/KMS runtime bootstrap
-# VERSION: v1.0.0-DUAL-STARTUP-SHARED-MFA-CUSTODY
-# AUTHORITY: Local-development process environment only; EOS retains all authority.
-# EPITOME: Bind the existing dedicated MFA and CIPC custody AWS identities to the
-#          calling EOS process before either supported local launcher starts it.
-# SECURITY: No static credentials, secrets, tenant records or Mongo data are read or printed.
-# FAIL-CLOSED: Missing stacks, unexpected roles, unavailable KMS or custody fail startup.
-# Usage: source this file from a governed local EOS launcher after dotenv loading.
-set -euo pipefail
-
 : "${PYTHON:?The governed EOS Python executable must be selected before sourcing this file.}"
 
 AWS_REGION="${WILSY_GLOBAL_MFA_KMS_REGION:-af-south-1}"
