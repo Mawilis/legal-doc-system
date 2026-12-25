@@ -13,6 +13,11 @@ import { fileURLToPath } from 'node:url';
 function resolvePath(location) {
   if (location instanceof URL) return fileURLToPath(location);
   const value = String(location);
+  if (value.startsWith('file://')) {
+    const parsed = new URL(value);
+    if (!parsed.host || parsed.host === 'localhost') return fileURLToPath(parsed);
+    return path.resolve(decodeURIComponent(value.slice('file://'.length)));
+  }
   return value.startsWith('file:') ? fileURLToPath(new URL(value)) : path.resolve(value);
 }
 
@@ -34,6 +39,21 @@ function asArrayBuffer(buffer) {
   return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
 }
 
+async function resolveWeightPath(directory, relativePath) {
+  if (typeof relativePath !== 'string' || !relativePath || path.isAbsolute(relativePath)) {
+    throw new Error('TFJS_WEIGHT_PATH_INVALID');
+  }
+
+  const root = await fs.realpath(directory);
+  const candidate = await fs.realpath(path.resolve(root, relativePath));
+  const relative = path.relative(root, candidate);
+  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    throw new Error('TFJS_WEIGHT_PATH_OUTSIDE_MODEL_DIRECTORY');
+  }
+
+  return candidate;
+}
+
 /**
  * TensorFlow.js IOHandler compatible with tf.loadLayersModel and model.save.
  * Supports the standard model.json + weights shard layout emitted by LayersModel.
@@ -48,7 +68,7 @@ export function fileSystemIOHandler(location) {
       const weightSpecs = manifests.flatMap((manifest) => manifest.weights || []);
       const weightPaths = manifests.flatMap((manifest) => manifest.paths || []);
       const weightBuffers = await Promise.all(
-        weightPaths.map((relativePath) => fs.readFile(path.resolve(directory, relativePath))),
+        weightPaths.map(async (relativePath) => fs.readFile(await resolveWeightPath(directory, relativePath))),
       );
       const weightData = asArrayBuffer(Buffer.concat(weightBuffers));
 
