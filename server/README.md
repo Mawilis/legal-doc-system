@@ -25,7 +25,7 @@ Wilsy OS operates on a highly strict, hyper-optimized V8 Engine configuration. W
 
 ## 🚀 Developer Onboarding & Setup
 
-Due to the deep native modules and AI toolchains (TensorFlow, GPU.js), setting up the environment requires specific bindings.
+Due to native modules and AI toolchains (including TensorFlow.js), setting up the environment requires the supported Node 22 runtime and native build tools.
 
 ### 1. Prerequisites
 
