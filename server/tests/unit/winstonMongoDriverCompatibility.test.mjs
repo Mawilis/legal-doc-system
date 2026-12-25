@@ -46,7 +46,8 @@ test('Winston MongoDB transport writes and reads back using MongoDB driver 7', a
     });
 
     logger.info('synthetic-winston-mongodb-driver-compat', {
-      meta: { tenantId: 'SYNTHETIC-TENANT', source: 'CERTIFICATION' },
+      tenantId: 'SYNTHETIC-TENANT',
+      source: 'CERTIFICATION',
     });
     await logged;
     logger.close();
