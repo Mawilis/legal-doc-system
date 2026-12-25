@@ -1,7 +1,7 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.5.0-AUTH-COLLECTION-READINESS-CERT
+VERSION: v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
@@ -10,6 +10,7 @@ COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministi
                            registry and tenant doubles.
 CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
+  v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT — Certifies that the unauthenticated startup readiness route is available only to loopback callers and remains hidden from remote callers.
   v1.5.0-AUTH-COLLECTION-READINESS-CERT — Certifies that auth readiness checks the canonical users and otp_secrets collection read permissions using empty _id predicates, without selecting or projecting tenant data.
   v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT — Certifies the unauthenticated auth-persistence readiness contract, its fail-closed 503 state, its ready-only bounded response, and login's 503 translation for Mongo persistence outages.
   v1.3.0-R10C2F8A1-AUTH-ROUTER-AUTHORITATIVE-MFA-CERT-METADATA-REPAIR —
@@ -127,13 +128,25 @@ def _run(coro: Any) -> Any:
     return asyncio.run(coro)
 
 
+def _readiness_request(host: str = "127.0.0.1") -> SimpleNamespace:
+    return SimpleNamespace(client=SimpleNamespace(host=host))
+
+
+def test_auth_persistence_readiness_is_hidden_from_remote_callers() -> None:
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness(_readiness_request("203.0.113.10")))
+
+    assert error.value.status_code == 404
+    assert error.value.detail == "NOT_FOUND"
+
+
 def test_auth_persistence_readiness_fails_closed_without_database(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(auth_router, "is_db_ready", lambda: False)
 
     with pytest.raises(HTTPException) as error:
-        _run(auth_router.auth_persistence_readiness())
+        _run(auth_router.auth_persistence_readiness(_readiness_request()))
 
     assert error.value.status_code == 503
     assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
@@ -493,7 +506,7 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
 
 """
 ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-VERSION: v1.5.0-AUTH-COLLECTION-READINESS-CERT
+VERSION: v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT
 AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
 TENANT POSTURE: unknown aliases fail closed without directory enumeration
 FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
