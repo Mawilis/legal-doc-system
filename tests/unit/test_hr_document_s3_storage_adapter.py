@@ -975,5 +975,8 @@ def test_kms_key_is_verified_on_every_exact_version_read() -> None:
 # VERSION: v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-CERT
 # PROVIDER: AWS S3 execution only
 # AUTHORITY BOUNDARY: no IAM, HR business, registry or financial authority
+# TENANT POSTURE: Synthetic tenant-scoped object coordinates only.
 # READBACK: get_object-based real-byte retrieval path
+# FAIL-CLOSED POSTURE: Exact-version, encryption and provider-read mismatches reject the read.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
 # END OF WILSY OS SOVEREIGN ARTIFACT
