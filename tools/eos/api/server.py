@@ -201,7 +201,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP"
+VERSION = "v1.35.0-KENNEL-STARTUP-REANCHOR"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
