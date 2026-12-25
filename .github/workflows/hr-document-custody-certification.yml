@@ -1,14 +1,15 @@
 # WILSY OS sovereign HR document custody boundary certification.
 # TITLE: HR Document Exact-Version, Sensitivity and Metadata Certification
-# VERSION: v1.0.1-HR-DOCUMENT-CUSTODY-BOUNDARY-CI
+# VERSION: v1.0.2-HR-DOCUMENT-CUSTODY-BOUNDARY-CI
 # AUTHORITY: Verification only; no retention, disposal or provider authority.
 # EPITOME: Compile, type-check and certify HR document domain metadata,
 #          exact-version provider adapters and tenant-scoped HTTP readback.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-document-custody-certification.yml
 # COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR documents, storage and security.
 # CERTIFICATION / UPDATE DATE: 2026-12-25
-# CHANGELOG: v1.0.1-HR-DOCUMENT-CUSTODY-BOUNDARY-CI certifies domain, registry,
-#            S3 mock, exact-version read-port and real-Mongo HTTP behavior.
+# CHANGELOG: v1.0.2-HR-DOCUMENT-CUSTODY-BOUNDARY-CI adds the direct HTTP behavior
+#            certificate so every projection path's ASGI Request propagation
+#            is exercised alongside domain, registry, S3 mock and real-Mongo HTTP.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # SECURITY / PRIVACY POSTURE: Synthetic tenant fixtures; no production AWS credentials.
 # TENANT POSTURE: Synthetic tenant and disposable Mongo replica set only.
@@ -36,6 +37,7 @@ on:
       - "tests/unit/test_hr_document_s3_storage_adapter.py"
       - "tests/unit/test_hr_document_read_storage.py"
       - "tests/unit/test_hr_document_http.py"
+      - "tests/unit/test_hr_document_http_behavior.py"
       - "tests/integration/test_hr_document_http_real_mongo.py"
       - ".github/workflows/hr-document-custody-certification.yml"
   workflow_dispatch:
@@ -134,6 +136,7 @@ jobs:
             tests/unit/test_hr_document_s3_storage_adapter.py \
             tests/unit/test_hr_document_read_storage.py \
             tests/unit/test_hr_document_http.py \
+            tests/unit/test_hr_document_http_behavior.py \
             tests/integration/test_hr_document_http_real_mongo.py
 
       - name: Type-check HR document custody sources and certificates
@@ -151,6 +154,7 @@ jobs:
             tests/unit/test_hr_document_s3_storage_adapter.py \
             tests/unit/test_hr_document_read_storage.py \
             tests/unit/test_hr_document_http.py \
+            tests/unit/test_hr_document_http_behavior.py \
             tests/integration/test_hr_document_http_real_mongo.py
 
       - name: Run HR document domain, provider-mock and real-Mongo HTTP certificates with no skips
@@ -165,6 +169,7 @@ jobs:
             tests/unit/test_hr_document_s3_storage_adapter.py \
             tests/unit/test_hr_document_read_storage.py \
             tests/unit/test_hr_document_http.py \
+            tests/unit/test_hr_document_http_behavior.py \
             tests/integration/test_hr_document_http_real_mongo.py 2>&1)"
           pytest_status=$?
           set -e
