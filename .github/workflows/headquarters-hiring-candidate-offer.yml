@@ -1,6 +1,6 @@
 # TITLE: WILSY Headquarters Candidate, Applicant Profile and Offer CI
-# VERSION: v1.16.0-EXACT-HEAD-CALENDAR-AND-IAM-CERT-PILLOW-SOURCE-BUILD-DEPS-PILLOW-SOURCE-BUILD-DEPS
-# CHANGELOG ADDENDUM: 2026-12-25 installs native libraries required to build the exact pinned, patched Pillow source commit.
+# VERSION: v1.16.1-PILLOW-SOURCE-BUILD-DEPS
+# CHANGELOG: v1.16.1-PILLOW-SOURCE-BUILD-DEPS installs the native build libraries required for the exact pinned, patched Pillow source commit while preserving source-build verification.
 # AUTHORITY: WILSY OS Core Governance
 # EPITOME: Exact-head Python EOS compile and authenticated MongoDB hiring tests.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-hiring-candidate-offer.yml
