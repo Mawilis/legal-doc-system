@@ -1,11 +1,11 @@
 # TITLE: WILSY OS repository dependency security certification
-# VERSION: v1.0.4-REPOSITORY-DEPENDENCY-AUDIT-CANONICAL-BASE
+# VERSION: v1.0.5-REPOSITORY-DEPENDENCY-AUDIT-PATCHED-PILLOW
 # AUTHORITY: Dependency verification only; no runtime or business authority.
 # EPITOME: Audits root and client npm dependencies plus root and server Python requirements.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/ci.yml
 # COLLABORATION / OWNERSHIP: WILSY OS Python EOS and frontend release engineering.
 # CERTIFICATION / UPDATE DATE: 2026-12-25
-# CHANGELOG: v1.0.4-REPOSITORY-DEPENDENCY-AUDIT-CANONICAL-BASE restores the PR base filter for the active coverage command-centre integration branch and audits root/client npm plus both Python requirement sets.
+# CHANGELOG: v1.0.5-REPOSITORY-DEPENDENCY-AUDIT-PATCHED-PILLOW audits the installed Python environment after building the exact upstream Pillow ImageMath fix commit; npm audits and canonical PR base filter remain enforced.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # SECURITY / PRIVACY POSTURE: Dependency metadata only; no production credentials or tenant data.
 # TENANT BOUNDARY: No tenant identity or records are accessed.
@@ -58,11 +58,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Audit Python EOS dependencies
+      - name: Install native Pillow build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg62-turbo-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
+      - name: Install and audit Python EOS dependencies
         run: |
           python -m pip install pip-audit==2.10.1
-          pip-audit -r requirements.txt
-          pip-audit -r server/requirements.txt
+          python -m pip install -r requirements.txt -r server/requirements.txt
+          python -c "import PIL; from PIL import Image, ImageMath; a=Image.new('I',(1,1),-(2**31)); b=Image.new('I',(1,1),-1); assert PIL.__version__ == '13.1.0.dev0'; assert ImageMath.lambda_eval(lambda args: args['a']/args['b'],a=a,b=b).getpixel((0,0)) == -(2**31); assert ImageMath.lambda_eval(lambda args: args['a']%args['b'],a=a,b=b).getpixel((0,0)) == 0"
+          pip-audit
       - name: Scan frontend-to-EOS transport configuration
         run: |
           node scripts/wilsy-secret-guard.js \
@@ -356,7 +361,7 @@ jobs:
           fi
           echo "✅ All retained and sovereign production gates passed."
 # ARTIFACT: .github/workflows/ci.yml
-# VERSION: v1.0.4-REPOSITORY-DEPENDENCY-AUDIT-CANONICAL-BASE
+# VERSION: v1.0.5-REPOSITORY-DEPENDENCY-AUDIT-PATCHED-PILLOW
 # AUTHORITY BOUNDARY: Dependency audit only; no runtime or business authority.
 # TENANT POSTURE: No tenant data or identity access.
 # FAIL-CLOSED POSTURE: High/critical npm and Python dependency findings fail certification.
