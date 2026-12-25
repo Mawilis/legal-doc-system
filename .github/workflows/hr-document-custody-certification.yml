@@ -1,0 +1,188 @@
+# WILSY OS sovereign HR document custody boundary certification.
+# TITLE: HR Document Exact-Version, Sensitivity and Metadata Certification
+# VERSION: v1.0.1-HR-DOCUMENT-CUSTODY-BOUNDARY-CI
+# AUTHORITY: Verification only; no retention, disposal or provider authority.
+# EPITOME: Compile, type-check and certify HR document domain metadata,
+#          exact-version provider adapters and tenant-scoped HTTP readback.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr-document-custody-certification.yml
+# COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR documents, storage and security.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: v1.0.1-HR-DOCUMENT-CUSTODY-BOUNDARY-CI certifies domain, registry,
+#            S3 mock, exact-version read-port and real-Mongo HTTP behavior.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Synthetic tenant fixtures; no production AWS credentials.
+# TENANT POSTURE: Synthetic tenant and disposable Mongo replica set only.
+# AUTHORITY BOUNDARY: Verification only; no retention, disposal or provider authority.
+# FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+
+name: HR document custody boundary and exact-version certification
+
+on:
+  pull_request:
+    branches:
+      - main
+      - eos/hq-owner-people-aggregate-truth-20261225
+    paths:
+      - "tools/eos/saas/domain/hr_document.py"
+      - "tools/eos/saas/hr/hr_document_registry.py"
+      - "tools/eos/saas/hr/hr_document_service.py"
+      - "tools/eos/saas/hr/hr_document_s3_storage_adapter.py"
+      - "tools/eos/saas/hr/hr_document_read_storage.py"
+      - "tools/eos/api/hr_document_router.py"
+      - "tests/unit/test_hr_document.py"
+      - "tests/unit/test_hr_document_registry.py"
+      - "tests/unit/test_hr_document_service.py"
+      - "tests/unit/test_hr_document_s3_storage_adapter.py"
+      - "tests/unit/test_hr_document_read_storage.py"
+      - "tests/unit/test_hr_document_http.py"
+      - "tests/integration/test_hr_document_http_real_mongo.py"
+      - ".github/workflows/hr-document-custody-certification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hr-document-custody-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  hr-document-custody-boundary:
+    name: HR document domain, exact-version and real-Mongo certification
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TEST_VENDOR_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=wilsyVendorCertRS
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Checkout exact pull-request head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node for pinned Pyright
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install bounded certification dependencies
+        run: |
+          python -m pip install --upgrade pip==25.3
+          python -m pip install -r requirements.txt pytest==9.1.1 pymongo==4.18.2
+
+      - name: Start isolated MongoDB replica set
+        run: |
+          docker run --detach --name hr-document-custody-cert-mongo \
+            --publish 27017:27017 mongo:7.0.37 \
+            mongod --replSet wilsyVendorCertRS --bind_ip_all
+
+      - name: Initialize writable MongoDB replica-set primary
+        run: |
+          python - <<'PY'
+          import time
+          from pymongo import MongoClient
+
+          client = MongoClient(
+              "mongodb://127.0.0.1:27017",
+              directConnection=True,
+              serverSelectionTimeoutMS=2000,
+          )
+          deadline = time.monotonic() + 60
+          initiated = False
+          last_error = None
+          while True:
+              try:
+                  hello = client.admin.command("hello")
+                  if not initiated and not hello.get("setName"):
+                      client.admin.command({
+                          "replSetInitiate": {
+                              "_id": "wilsyVendorCertRS",
+                              "members": [{"_id": 0, "host": "127.0.0.1:27017"}],
+                          }
+                      })
+                      initiated = True
+                  if client.admin.command("hello").get("isWritablePrimary"):
+                      break
+              except Exception as error:
+                  last_error = error
+              if time.monotonic() >= deadline:
+                  raise RuntimeError(
+                      f"HR_DOCUMENT_CUSTODY_MONGO_UNAVAILABLE: {last_error!r}"
+                  ) from last_error
+              time.sleep(1)
+          client.close()
+          PY
+
+      - name: Compile HR document custody sources and certificates
+        run: |
+          python -m py_compile \
+            tools/eos/saas/domain/hr_document.py \
+            tools/eos/saas/hr/hr_document_registry.py \
+            tools/eos/saas/hr/hr_document_service.py \
+            tools/eos/saas/hr/hr_document_s3_storage_adapter.py \
+            tools/eos/saas/hr/hr_document_read_storage.py \
+            tools/eos/api/hr_document_router.py \
+            tests/unit/test_hr_document.py \
+            tests/unit/test_hr_document_registry.py \
+            tests/unit/test_hr_document_service.py \
+            tests/unit/test_hr_document_s3_storage_adapter.py \
+            tests/unit/test_hr_document_read_storage.py \
+            tests/unit/test_hr_document_http.py \
+            tests/integration/test_hr_document_http_real_mongo.py
+
+      - name: Type-check HR document custody sources and certificates
+        run: |
+          npx --yes pyright@1.1.413 --pythonpath "$(command -v python)" \
+            tools/eos/saas/domain/hr_document.py \
+            tools/eos/saas/hr/hr_document_registry.py \
+            tools/eos/saas/hr/hr_document_service.py \
+            tools/eos/saas/hr/hr_document_s3_storage_adapter.py \
+            tools/eos/saas/hr/hr_document_read_storage.py \
+            tools/eos/api/hr_document_router.py \
+            tests/unit/test_hr_document.py \
+            tests/unit/test_hr_document_registry.py \
+            tests/unit/test_hr_document_service.py \
+            tests/unit/test_hr_document_s3_storage_adapter.py \
+            tests/unit/test_hr_document_read_storage.py \
+            tests/unit/test_hr_document_http.py \
+            tests/integration/test_hr_document_http_real_mongo.py
+
+      - name: Run HR document domain, provider-mock and real-Mongo HTTP certificates with no skips
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          output="$(python -m pytest -q -rs \
+            tests/unit/test_hr_document.py \
+            tests/unit/test_hr_document_registry.py \
+            tests/unit/test_hr_document_service.py \
+            tests/unit/test_hr_document_s3_storage_adapter.py \
+            tests/unit/test_hr_document_read_storage.py \
+            tests/unit/test_hr_document_http.py \
+            tests/integration/test_hr_document_http_real_mongo.py 2>&1)"
+          pytest_status=$?
+          set -e
+          printf '%s\n' "$output"
+          if [ "$pytest_status" -ne 0 ]; then
+            exit "$pytest_status"
+          fi
+          printf '%s\n' "$output" | grep -Eq '[0-9]+ passed'
+          if printf '%s\n' "$output" | grep -qi 'skipped'; then
+            echo "HR document custody boundary certification invalid: skipped tests detected"
+            exit 1
+          fi
+
+      - name: Stop isolated MongoDB replica set
+        if: always()
+        run: docker rm -f hr-document-custody-cert-mongo 2>/dev/null || true
+
+      - name: Verify patch whitespace
+        run: git diff --check origin/${{ github.base_ref }}...HEAD
+
+# END OF WILSY OS SOVEREIGN ARTIFACT
