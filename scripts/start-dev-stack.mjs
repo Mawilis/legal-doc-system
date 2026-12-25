@@ -4,8 +4,8 @@
  * ║ WILSY OS - LOCAL SOVEREIGN RUNTIME ORCHESTRATOR [V1.1.0-AUTH-PERSISTENCE-READINESS]                                                           ║
  * ║ [NODE BFF | EOS KERNEL | VITE CLIENT | READINESS GATE | GRACEFUL SHUTDOWN]                                                           ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ VERSION: 1.1.0-AUTH-PERSISTENCE-READINESS | DEVELOPMENT RUNTIME CONTRACT                                                                      ║
- * ║ CHANGELOG: 1.1.0-AUTH-PERSISTENCE-READINESS requires the canonical EOS auth-persistence probe to return READY before BFF/Vite startup. ║
+ * ║ VERSION: 1.2.0-SHARED-MONGODB-URI | DEVELOPMENT RUNTIME CONTRACT                                                                      ║
+ * ║ CHANGELOG: 1.2.0-SHARED-MONGODB-URI loads server/.env then root .env once before child startup so EOS and BFF inherit one canonical MONGODB_URI; the auth-persistence probe remains mandatory. ║
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.mjs                                                     ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ EPITOME: Starts local services and requires the canonical EOS auth-persistence readiness probe before exposing the Vite client.      ║
@@ -19,6 +19,24 @@
 
 import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import dotenv from 'dotenv';
+
+// Resolve the local development database configuration once, before either
+// service is spawned. The BFF runs from server/ and historically loaded
+// server/.env, while the EOS kernel loaded the repository-root .env. That
+// allowed two processes in one stack to silently connect to different Atlas
+// clusters. Preserve inherited deployment/shell values, prefer the BFF's
+// canonical MONGODB_URI for local development, then use root .env as fallback.
+const REPOSITORY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+if (!['production', 'prod'].includes(String(process.env.ENV || '').trim().toLowerCase())) {
+  dotenv.config({ path: path.join(REPOSITORY_ROOT, 'server', '.env'), override: false, quiet: true });
+  dotenv.config({ path: path.join(REPOSITORY_ROOT, '.env'), override: false, quiet: true });
+}
+if (process.env.MONGODB_URI) {
+  console.info('[WILSY-DEV-STACK] Shared canonical MongoDB configuration loaded for EOS and BFF; URI withheld.');
+}
 
 const LOOPBACK = '127.0.0.1';
 const KERNEL_URL = `http://${LOOPBACK}:9095/kernel`;
