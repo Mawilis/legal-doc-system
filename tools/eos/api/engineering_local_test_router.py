@@ -1,6 +1,6 @@
 """WILSY EOS local-only Engineering HR test execution.
 TITLE: WILSY OS Founder Engineering Development Test Router
-VERSION: v1.5.0-POS-ALLOWLISTED-VERIFICATION-AND-PRACTICE
+VERSION: v1.5.1-HR-PRACTICE-FAILURE-DIAGNOSTICS
 AUTHORITY: EOS session + current-tenant IAM; process execution isolated to local development.
 EPITOME: Founder runs allowlisted HR synthetic source suites from Headquarters,
   without business writes, live candidate identities or arbitrary shell execution.
@@ -12,6 +12,7 @@ TENANT BOUNDARY: The platform Founder controls a separate UUID synthetic browser
 AUTHORITY BOUNDARY: No independent role, token, employment or financial authorization is issued.
 FINANCIAL AUTHORITY BOUNDARY: Kennel EOS is the sole financial execution authority; this router executes none.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.5.1-HR-PRACTICE-FAILURE-DIAGNOSTICS returns bounded runner exit/descriptor failure codes and log-availability evidence without exposing paths, tokens or raw logs.
 CHANGELOG: v1.5.0-POS-ALLOWLISTED-VERIFICATION-AND-PRACTICE adds a separate fixed POS source suite and project-read gated POS practice authority while retaining HR practice custody on source drift.
 CHANGELOG: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT withholds new iframe session tokens on Git source drift without automatically terminating the owned disposable test company; explicit stop and existing time limit remain unchanged.
 HISTORICAL CHANGELOG: v1.3.3-FOUR-HOUR-PRACTICE-SESSION-BOUND gives Founder HQ lifecycle control over a real disposable, HR-entitled test business within an embedded separate-origin iframe; current HR Manager and Director tokens are issued only to currently authorized local Founder. Fixed runner owns EOS/Vite/Mongo. Auto expiry and exact owned-process cleanup; never connects production.
@@ -466,10 +467,18 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
         descriptor_path = _practice_descriptor
         started_at = _practice_started_at
         revision = _practice_revision
+        logfile = _practice_logfile
     if process is None:
         return _recover_running_hr_practice()
     if process.poll() is not None:
-        return {"status": "FAILED", "production_certified": False}, None
+        return {
+            "status": "FAILED",
+            "failure_code": "HR_PRACTICE_RUNNER_EXITED",
+            "exit_code": process.returncode,
+            "log_available": bool(logfile and logfile.is_file()),
+            "source_revision": revision,
+            "production_certified": False,
+        }, None
     if time.monotonic() - started_at > _PRACTICE_TTL_SECONDS:
         threading.Thread(target=_close_practice, daemon=True).start()
         return {"status": "EXPIRING", "production_certified": False}, None
@@ -509,7 +518,14 @@ def _practice_details() -> tuple[dict[str, object], dict[str, object] | None]:
         ):
             raise ValueError("ENGINEERING_HR_PRACTICE_DESCRIPTOR_UNTRUSTED")
     except (OSError, ValueError, TypeError):
-        return {"status": "FAILED", "production_certified": False}, None
+        return {
+            "status": "FAILED",
+            "failure_code": "ENGINEERING_HR_PRACTICE_DESCRIPTOR_UNTRUSTED",
+            "exit_code": process.poll(),
+            "log_available": bool(logfile and logfile.is_file()),
+            "source_revision": revision,
+            "production_certified": False,
+        }, None
     return {
         "status": "READY",
         "origin": data["origin"],
