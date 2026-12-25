@@ -1,4 +1,6 @@
 #!/*
+ * VERSION: v1.0.1-GEOIP-LITE2-ESM-NODE24
+ * CHANGELOG: Use Node 24-compatible geoip-lite 2.x through native ESM imports.
  * File: server/middleware/ipMetadata.js
  * STATUS: PRODUCTION-READY | FORENSIC INTELLIGENCE GRADE
  * -----------------------------------------------------------------------------
@@ -14,8 +16,8 @@
  * -----------------------------------------------------------------------------
  */
 
-const crypto = require('crypto');
-const geoip = require('geoip-lite');
+import crypto from 'node:crypto';
+import geoip from 'geoip-lite';
 
 /*
  * PRIVACY UTILITY:
