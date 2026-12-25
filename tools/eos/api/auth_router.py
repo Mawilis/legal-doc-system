@@ -9,6 +9,7 @@ COLLABORATION / OWNERSHIP: Authentication service and FastAPI server consume thi
 credential and identity authorities remain in tools.eos.auth.
 CERTIFICATION/UPDATE DATE: 2026-10-16.
 CHANGELOG:
+  v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE: Exposes a bounded unauthenticated auth-persistence readiness probe for the local runtime orchestrator, backed only by the canonical Kernel database readiness state. Database persistence failures during login now use HTTP 503 rather than HTTP 500; credentials, tenant, principal, role, MFA and session authority are unchanged.
   v1.15.0-P3-R3G-S5-A2-FACTOR-CURRENTNESS-ATOMIC-SESSION-WIRING: Atomically binds successful MFA setup and OTP verification session creation to one privileged factor-currentness evidence write in the same caller-owned Mongo transaction. Canonical application startup owns factor-currentness index DDL; request paths perform no index creation. All current-main Legal presentation, tenant discovery, branding, recovery, IAM, billing, and financial boundaries are preserved.
   v1.14.0-LEGAL-CONFLICT-REVIEW-PRESENTATION-PROJECTION: Adds the existing legal_operations:conflict_review:write authority to the bounded workspace presentation projection. Every projection remains independently re-evaluated by the canonical tenant authorization compositor, so only currently authorized Partner and Attorney principals receive the browser presentation capability; Paralegal and Secretary remain excluded. This creates no IAM, role, command, conflict decision, billing, payment, execution, or settlement authority.
   v1.13.0-D21B11-TENANT-BRANDING-ASSET-HTTP: Adds authenticated current-branding asset delivery at /auth/workspace-branding/{logo|favicon}. The browser may select only the closed asset kind; tenant, reference, fingerprint and media identity are server-derived from the revalidated workspace and D21B10 current-branding delivery chain. Each bounded attempt owns a fresh read transaction, retries only governed whole-transaction races, and returns exact immutable D21B5B bytes with private/no-store, nosniff and same-origin response headers. Missing current branding/asset returns bounded 404; authority outage/corruption returns 503. No public URL, filesystem path, base64, upload, IAM, legal-command or financial authority is created.
@@ -90,7 +91,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
 
 from __future__ import annotations
 
-VERSION = "v1.15.0-P3-R3G-S5-A2-FACTOR-CURRENTNESS-ATOMIC-SESSION-WIRING"
+VERSION = "v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE"
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from datetime import datetime, timezone
@@ -102,6 +103,8 @@ from pydantic import BaseModel, Field, StrictStr
 from typing import Any, Optional
 
 from pymongo.errors import PyMongoError
+
+from ..kernel.db import is_db_ready
 
 from ..saas.domain.auth import AuthRequest, VerifyOTPRequest, DiscoverRequest, AuthResponse
 from ..saas.auth.auth_registry import get_auth_registry
@@ -212,6 +215,22 @@ def _tenant_id_from_user(user: Any) -> str:
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.get("/ready", include_in_schema=False)
+async def auth_persistence_readiness() -> dict[str, str]:
+    """Expose only whether canonical auth persistence is ready.
+
+    This unauthenticated probe returns no database URI, database name, topology,
+    tenant, principal, credential, or error detail. It grants no authentication
+    or authorization authority and is intended for local runtime readiness.
+    """
+    if not is_db_ready():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AUTH_PERSISTENCE_NOT_READY",
+        )
+    return {"status": "READY", "component": "AUTH_PERSISTENCE"}
 
 _LEGAL_PRESENTATION_PERMISSION_BINDINGS = (
     ("legal_operations:conflict_review:write", "legal_conflict_review_write"),
@@ -1132,7 +1151,7 @@ async def login(request: AuthRequest):
     except PyMongoError as e:
         _log_error(e, "LOGIN_DB_ERROR")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database error during login. Please try again later.",
         )
     except HTTPException:
@@ -1568,7 +1587,7 @@ async def logout():
 
 
 # ARTIFACT: auth_router.py
-# VERSION: v1.15.0-P3-R3G-S5-A2-FACTOR-CURRENTNESS-ATOMIC-SESSION-WIRING
+# VERSION: v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE
 # AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, and D19 practice fields remain descriptive; none creates credential, membership, role, permission, entitlement, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
 # TENANT POSTURE: workspace branding and D21B11 asset bytes are resolved only for the exact server-revalidated tenant under tenant-scoped D21B2B/D21B4B/D21B5B reads; recovery tenant remains lookup scope only and no caller tenant authority is created.
 # FAIL-CLOSED POSTURE: auth fails closed; D21B11 invalid/missing asset returns bounded absence while current-branding outage/corruption fails closed; workspace permission, durable-principal-profile, or configured-branding authority outage/inconsistency fails closed; lawful no-branding is explicit null, never legacy/browser fallback; D24A never infers person names from email/browser state; D19 never infers missing tenant profile values or operating-model authority; recovery initiation is enumeration-safe generic acceptance.
