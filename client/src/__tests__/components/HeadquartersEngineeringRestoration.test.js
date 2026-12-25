@@ -11,7 +11,7 @@ describe('Headquarters Engineering HR and POS restoration contract', () => {
     expect(workspace).toContain("['pos', 'POS operations']");
     expect(workspace).toContain("['pos-verification', 'POS verification']");
     expect(workspace).toContain("['competition', 'Market comparison']");
-    expect(workspace).toContain("platformOwnerWorkspace && engineeringViews.some");
+    expect(workspace).toContain('if (!platformOwnerWorkspace || !engineeringViews.some');
   });
 
   it('mounts the existing HR practice console without auto-starting its company', () => {
