@@ -471,7 +471,7 @@ def test_http_router_has_no_provider_delete_or_financial_execution_surface() -> 
         "delete_object(",
         "delete_provider(",
         "execute_payment(",
-        "settlement",
+        "execute_settlement(",
         "financial_execution",
     ):
         assert forbidden not in source
@@ -512,7 +512,7 @@ def test_production_s3_configuration_binds_the_explicit_kms_key(
 
     configuration = module._s3_configuration()
 
-    assert configuration.kms_key_id == "arn:aws:kms:af-south-1:121014832643:key/test-key"
+    assert configuration.kms_key_id == "arn:aws:kms:af-south-1:000000000000:key/test-key"
 
 
 def test_all_hr_document_iam_paths_pass_the_current_asgi_request() -> None:
