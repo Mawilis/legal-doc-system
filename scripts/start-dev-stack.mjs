@@ -5,6 +5,7 @@
  * ║ [NODE BFF | EOS KERNEL | VITE CLIENT | READINESS GATE | GRACEFUL SHUTDOWN]                                                           ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ VERSION: 1.1.0-AUTH-PERSISTENCE-READINESS | DEVELOPMENT RUNTIME CONTRACT                                                                      ║
+ * ║ CHANGELOG: 1.1.0-AUTH-PERSISTENCE-READINESS requires the canonical EOS auth-persistence probe to return READY before BFF/Vite startup. ║
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.mjs                                                     ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ EPITOME: Starts local services and requires the canonical EOS auth-persistence readiness probe before exposing the Vite client.      ║
