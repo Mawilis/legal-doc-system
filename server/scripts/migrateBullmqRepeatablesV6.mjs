@@ -170,7 +170,7 @@ async function buildQueuePlan(queueName, connectionFactory, LegacyQueue) {
 
     return plan;
   } finally {
-    await queue.close();
+    connection.disconnect();
   }
 }
 
@@ -253,17 +253,15 @@ async function main() {
       maxRetriesPerRequest: null,
     }));
 
-  try {
-    const result = await migrateBullmqRepeatables({
-      queueNames,
-      connectionFactory,
-      apply,
-      LegacyQueueClass: resolveLegacyQueueConstructor(),
-    });
-    process.stdout.write(`${JSON.stringify(result, null, 2)}\\n`);
-    if (!apply && result.count > 0) {
-      process.stdout.write('READ-ONLY PLAN ONLY. Re-run with --apply during the approved maintenance window.\\n');
-    }
+  const result = await migrateBullmqRepeatables({
+    queueNames,
+    connectionFactory,
+    apply,
+    LegacyQueueClass: resolveLegacyQueueConstructor(),
+  });
+  process.stdout.write(`${JSON.stringify(result, null, 2)}\\n`);
+  if (!apply && result.count > 0) {
+    process.stdout.write('READ-ONLY PLAN ONLY. Re-run with --apply during the approved maintenance window.\\n');
   }
 }
 
