@@ -24,6 +24,7 @@ from __future__ import annotations
 import importlib
 import inspect
 
+from fastapi import HTTPException
 from fastapi.routing import APIRoute
 from pydantic import ValidationError
 import pytest
@@ -96,7 +97,7 @@ def test_transition_command_is_strict_and_requires_compare_and_swap() -> None:
         )
 
 
-def test_hearing_and_closure_commands_carry_required_evidence_fields() -> None:
+def test_hearing_command_carries_required_schedule_evidence() -> None:
     module = _module()
     hearing = module.EmployeeRelationTransitionCommand.model_validate(
         _command(
@@ -105,13 +106,24 @@ def test_hearing_and_closure_commands_carry_required_evidence_fields() -> None:
         )
     )
     assert hearing.hearing_date is not None
-    closure = module.EmployeeRelationTransitionCommand.model_validate(
-        _command(
-            target_status=EmployeeRelationStatus.CLOSED,
-            outcome="Case closed after the hearing outcome was recorded.",
-        )
+
+
+def test_http_route_blocks_sanction_issuance_and_case_closure() -> None:
+    module = _module()
+    for target in (
+        EmployeeRelationStatus.ISSUED,
+        EmployeeRelationStatus.CLOSED,
+    ):
+        with pytest.raises(HTTPException) as error:
+            module._validate_http_transition_target(target)
+        assert error.value.status_code == 403
+
+    module._validate_http_transition_target(
+        EmployeeRelationStatus.EMPLOYEE_RESPONSE_PENDING
     )
-    assert closure.outcome is not None
+    module._validate_http_transition_target(
+        EmployeeRelationStatus.HEARING_SCHEDULED
+    )
 
 
 def test_route_uses_current_identity_and_explicit_tenant_header() -> None:
