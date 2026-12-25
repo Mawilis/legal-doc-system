@@ -1,5 +1,6 @@
 # TITLE: WILSY OS Real Mongo and Authenticated Daily Work Certification
-# VERSION: v1.2.0-CONSOLIDATION-AUTH-IDENTITY-CERT
+# VERSION: v1.2.0-CONSOLIDATION-AUTH-IDENTITY-CERT-PILLOW-SOURCE-BUILD-DEPS
+# CHANGELOG ADDENDUM: 2026-12-25 installs native libraries required to build the exact pinned, patched Pillow source commit.-PILLOW-SOURCE-BUILD-DEPS
 # AUTHORITY: Disposable GitHub test runtime, not production IAM or commerce.
 # EPITOME: Certify current EOS source-owned create/read/complete transactions
 #          through a real replica set and desktop/mobile authenticated browser.
@@ -7,7 +8,7 @@
 # COLLABORATION / OWNERSHIP: Python EOS /api/my-work, Operations source,
 #                           run-browser-cert.mjs, Playwright and Mongo fixtures.
 # CERTIFICATION / UPDATE DATE: 2026-11-10
-# CHANGELOG: v1.2.0-CONSOLIDATION-AUTH-IDENTITY-CERT extends this existing
+# CHANGELOG: v1.2.0-CONSOLIDATION-AUTH-IDENTITY-CERT-PILLOW-SOURCE-BUILD-DEPS extends this existing
 #            gate with strict identity, credential revision, legacy MFA, session
 #            and membership certificates on the exact integrated source.
 #            v1.1.1-COMPLETE-CERTIFICATION-PATH-TRIGGERS expanded path triggers.
@@ -79,6 +80,10 @@ jobs:
       - name: Checkout exact reviewed commit
         uses: actions/checkout@v4
 
+      - name: Install native Pillow source build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential git libjpeg62-turbo-dev zlib1g-dev libtiff-dev libfreetype6-dev liblcms2-dev libwebp-dev libopenjp2-7-dev libharfbuzz-dev libfribidi-dev libxcb1-dev
       - name: Prepare isolated Python environment
         uses: actions/setup-python@v5
         with:
@@ -230,7 +235,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: eos-daily-work-durable-journey-certification.yml
-# VERSION: v1.2.0-CONSOLIDATION-AUTH-IDENTITY-CERT
+# VERSION: v1.2.0-CONSOLIDATION-AUTH-IDENTITY-CERT-PILLOW-SOURCE-BUILD-DEPS
 # AUTHORITY BOUNDARY: GitHub disposable synthetic browser + EOS only.
 # TENANT POSTURE: UUID test database, never production or other tenants.
 # FAIL-CLOSED POSTURE: Absent, skipped or failed tests do not certify.
