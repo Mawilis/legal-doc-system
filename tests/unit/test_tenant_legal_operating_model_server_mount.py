@@ -1,4 +1,10 @@
-"""Tenant Legal Operating Model WilsyAPIServer mount certificate."""
+"""Tenant Legal Operating Model WilsyAPIServer mount certificate.
+VERSION: v1.0.1-CX26-R3-WILSY-API-SERVER-MOUNT-CERT
+CHANGELOG: v1.0.1 aligns the exact server-version assertion with the Kernel startup re-anchor release; route and financial-boundary assertions are unchanged.
+AUTHORITY BOUNDARY: Canonical server composition only.
+TENANT BOUNDARY: Existing tenant authority remains unchanged.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains exclusive.
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -71,7 +77,7 @@ def test_canonical_mount_source_occurs_once() -> None:
 def test_canonical_server_version_and_financial_boundary() -> None:
     assert (
         server_api.VERSION
-        == "v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP"
+        == "v1.35.0-KENNEL-STARTUP-REANCHOR"
     )
 
     source = Path(
@@ -88,5 +94,5 @@ def test_canonical_server_version_and_financial_boundary() -> None:
 
 
 # ARTIFACT: test_tenant_legal_operating_model_server_mount.py
-# VERSION: v1.0.0-CX26-R3-WILSY-API-SERVER-MOUNT-CERT
+# VERSION: v1.0.1-CX26-R3-WILSY-API-SERVER-MOUNT-CERT
 # END OF WILSY OS SOVEREIGN ARTIFACT

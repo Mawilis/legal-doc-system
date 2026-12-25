@@ -1,5 +1,5 @@
 """TITLE: Wilsy OS Authentication Router.
-VERSION: v1.15.0-P3-R3G-S5-A2-FACTOR-CURRENTNESS-ATOMIC-SESSION-WIRING
+VERSION: v1.20.0-WILSY-FOUNDER-LANDING-PROJECTION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Canonical authentication HTTP endpoints, including bounded token verification,
 MFA setup and verification, password-recovery request and reset completion, login,
@@ -9,6 +9,11 @@ COLLABORATION / OWNERSHIP: Authentication service and FastAPI server consume thi
 credential and identity authorities remain in tools.eos.auth.
 CERTIFICATION/UPDATE DATE: 2026-10-16.
 CHANGELOG:
+  v1.20.0-WILSY-FOUNDER-LANDING-PROJECTION: Adds the exact EOS-revalidated WILSY Founder identity marker to workspace-bootstrap solely for default landing selection. The marker is bound to the canonical WILSY principal, tenant, ACTIVE membership, ACTIVE tenant-owner business role and canonical tenant; it grants no IAM, API, Legal, financial, or command authority.
+  v1.19.0-TENANT-REGISTRY-READINESS: Extends the same empty-match read-only probe to the canonical tenants collection because login hydrates the user's tenant through TenantRegistry before MFA. No tenant record is selected or projected.
+  v1.18.0-LOOPBACK-ONLY-AUTH-READINESS: Restricts the unauthenticated local startup probe to loopback callers so public production clients cannot observe database readiness. The existing empty-match collection read checks and bounded 503 response remain unchanged.
+  v1.17.0-AUTH-COLLECTION-READINESS-PROBE: Extends the readiness probe beyond Mongo ping to perform non-matching, read-only permission probes against the exact users and otp_secrets collections used by login. Collection authorization or database-unavailable failures remain bounded 503 responses; no user document, tenant, credential, or MFA secret is read or projected.
+  v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE: Exposes a bounded unauthenticated auth-persistence readiness probe for the local runtime orchestrator, backed only by the canonical Kernel database readiness state. Database persistence failures during login now use HTTP 503 rather than HTTP 500; credentials, tenant, principal, role, MFA and session authority are unchanged.
   v1.15.0-P3-R3G-S5-A2-FACTOR-CURRENTNESS-ATOMIC-SESSION-WIRING: Atomically binds successful MFA setup and OTP verification session creation to one privileged factor-currentness evidence write in the same caller-owned Mongo transaction. Canonical application startup owns factor-currentness index DDL; request paths perform no index creation. All current-main Legal presentation, tenant discovery, branding, recovery, IAM, billing, and financial boundaries are preserved.
   v1.14.0-LEGAL-CONFLICT-REVIEW-PRESENTATION-PROJECTION: Adds the existing legal_operations:conflict_review:write authority to the bounded workspace presentation projection. Every projection remains independently re-evaluated by the canonical tenant authorization compositor, so only currently authorized Partner and Attorney principals receive the browser presentation capability; Paralegal and Secretary remain excluded. This creates no IAM, role, command, conflict decision, billing, payment, execution, or settlement authority.
   v1.13.0-D21B11-TENANT-BRANDING-ASSET-HTTP: Adds authenticated current-branding asset delivery at /auth/workspace-branding/{logo|favicon}. The browser may select only the closed asset kind; tenant, reference, fingerprint and media identity are server-derived from the revalidated workspace and D21B10 current-branding delivery chain. Each bounded attempt owns a fresh read transaction, retries only governed whole-transaction races, and returns exact immutable D21B5B bytes with private/no-store, nosniff and same-origin response headers. Missing current branding/asset returns bounded 404; authority outage/corruption returns 503. No public URL, filesystem path, base64, upload, IAM, legal-command or financial authority is created.
@@ -90,9 +95,9 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns financial execution.
 
 from __future__ import annotations
 
-VERSION = "v1.15.0-P3-R3G-S5-A2-FACTOR-CURRENTNESS-ATOMIC-SESSION-WIRING"
+VERSION = "v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE"
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from datetime import datetime, timezone
 from functools import lru_cache
 import logging
@@ -102,6 +107,8 @@ from pydantic import BaseModel, Field, StrictStr
 from typing import Any, Optional
 
 from pymongo.errors import PyMongoError
+
+from ..kernel.db import get_database, is_db_ready
 
 from ..saas.domain.auth import AuthRequest, VerifyOTPRequest, DiscoverRequest, AuthResponse
 from ..saas.auth.auth_registry import get_auth_registry
@@ -212,6 +219,53 @@ def _tenant_id_from_user(user: Any) -> str:
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.get("/ready", include_in_schema=False)
+async def auth_persistence_readiness(request: Request) -> dict[str, str]:
+    """Expose only whether canonical auth persistence is ready.
+
+    This unauthenticated probe returns no database URI, database name, topology,
+    tenant, principal, credential, or error detail. It grants no authentication
+    or authorization authority and is intended for local runtime readiness.
+    """
+    client_host = request.client.host if request.client is not None else ""
+    if client_host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="NOT_FOUND",
+        )
+
+    if not is_db_ready():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AUTH_PERSISTENCE_NOT_READY",
+        )
+
+    database = get_database()
+    if database is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AUTH_PERSISTENCE_NOT_READY",
+        )
+
+    # These impossible _id predicates prove the exact read privileges used by
+    # login without selecting or projecting any tenant's real user/OTP record.
+    try:
+        for collection_name in ("users", "otp_secrets", "tenants"):
+            result = database[collection_name].find_one(
+                {"_id": {"$in": []}},
+                {"_id": 1},
+            )
+            if result is not None:
+                raise PyMongoError("AUTH_PERSISTENCE_READINESS_PROBE_UNEXPECTED_MATCH")
+    except PyMongoError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AUTH_PERSISTENCE_NOT_READY",
+        ) from None
+
+    return {"status": "READY", "component": "AUTH_PERSISTENCE"}
 
 _LEGAL_PRESENTATION_PERMISSION_BINDINGS = (
     ("legal_operations:conflict_review:write", "legal_conflict_review_write"),
@@ -681,6 +735,9 @@ async def workspace_bootstrap(
             "businessRole": projection.business_role,
             "membershipRevision": projection.membership_revision,
             "businessRoleRevision": projection.business_role_revision,
+            "isWilsyFounderIdentity": (
+                getattr(projection, "is_wilsy_founder_identity", False) is True
+            ),
             "legalPermissions": list(legal_permissions),
             "branding": branding,
             "tenant": {
@@ -1132,7 +1189,7 @@ async def login(request: AuthRequest):
     except PyMongoError as e:
         _log_error(e, "LOGIN_DB_ERROR")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database error during login. Please try again later.",
         )
     except HTTPException:
@@ -1568,8 +1625,8 @@ async def logout():
 
 
 # ARTIFACT: auth_router.py
-# VERSION: v1.15.0-P3-R3G-S5-A2-FACTOR-CURRENTNESS-ATOMIC-SESSION-WIRING
-# AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, and D19 practice fields remain descriptive; none creates credential, membership, role, permission, entitlement, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
+# VERSION: v1.20.0-WILSY-FOUNDER-LANDING-PROJECTION
+# AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, D19 practice fields remain descriptive, and the exact WILSY Founder marker is landing provenance only; none creates credential, membership, role, permission, entitlement, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
 # TENANT POSTURE: workspace branding and D21B11 asset bytes are resolved only for the exact server-revalidated tenant under tenant-scoped D21B2B/D21B4B/D21B5B reads; recovery tenant remains lookup scope only and no caller tenant authority is created.
 # FAIL-CLOSED POSTURE: auth fails closed; D21B11 invalid/missing asset returns bounded absence while current-branding outage/corruption fails closed; workspace permission, durable-principal-profile, or configured-branding authority outage/inconsistency fails closed; lawful no-branding is explicit null, never legacy/browser fallback; D24A never infers person names from email/browser state; D19 never infers missing tenant profile values or operating-model authority; recovery initiation is enumeration-safe generic acceptance.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS remains exclusive.

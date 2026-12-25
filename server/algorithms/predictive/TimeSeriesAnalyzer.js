@@ -5,7 +5,8 @@
   ║ Features: Memory safety (tf.tidy), Scaler persistence, Phase-shifted FFT  ║
   ╚═══════════════════════════════════════════════════════════════════════════╝ */
 
-import * as tf from '@tensorflow/tfjs-node';
+import * as tf from '@tensorflow/tfjs';
+import { fileSystemIOHandler } from '../../utils/tfjsFileSystem.js';
 import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -215,7 +216,7 @@ export class TimeSeriesAnalyzer {
       if (!fs.existsSync(this.modelPath)) {
         fs.mkdirSync(this.modelPath, { recursive: true });
       }
-      await this.model.save(`file://${this.modelPath}`);
+      await this.model.save(fileSystemIOHandler(this.modelPath));
 
       // FORENSIC FIX: Persist scalers to prevent Amnesia State on reboot
       const scalers = { min: this.min, max: this.max };
@@ -229,7 +230,7 @@ export class TimeSeriesAnalyzer {
       fs.existsSync(`${this.modelPath}/model.json`)
       && fs.existsSync(`${this.modelPath}/scalers.json`)
     ) {
-      this.model = await tf.loadLayersModel(`file://${this.modelPath}/model.json`);
+      this.model = await tf.loadLayersModel(fileSystemIOHandler(`${this.modelPath}/model.json`));
 
       const scalers = JSON.parse(fs.readFileSync(`${this.modelPath}/scalers.json`, 'utf8'));
       this.min = scalers.min;

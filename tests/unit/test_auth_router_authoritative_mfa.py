@@ -1,7 +1,7 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.3.0-R10C2F8A1-AUTH-ROUTER-AUTHORITATIVE-MFA-CERT-METADATA-REPAIR
+VERSION: v1.6.2-TENANT-REGISTRY-READINESS-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
@@ -10,6 +10,11 @@ COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministi
                            registry and tenant doubles.
 CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
+  v1.6.2-TENANT-REGISTRY-READINESS-CERT — Includes the canonical tenants collection in the empty-match readiness probe contract, reflecting login's tenant hydration dependency.
+  v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT — Corrects the direct-call test harness to provide a loopback Request projection for every readiness invocation.
+  v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT — Certifies that the unauthenticated startup readiness route is available only to loopback callers and remains hidden from remote callers.
+  v1.5.0-AUTH-COLLECTION-READINESS-CERT — Certifies that auth readiness checks the canonical users and otp_secrets collection read permissions using empty _id predicates, without selecting or projecting tenant data.
+  v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT — Certifies the unauthenticated auth-persistence readiness contract, its fail-closed 503 state, its ready-only bounded response, and login's 503 translation for Mongo persistence outages.
   v1.3.0-R10C2F8A1-AUTH-ROUTER-AUTHORITATIVE-MFA-CERT-METADATA-REPAIR —
   Preserves the F8A PRE_AUTH fixture reconciliation unchanged and repairs
   only its accidentally regressed certificate version lineage and metadata;
@@ -37,6 +42,7 @@ from typing import Any
 
 import pytest
 from fastapi import HTTPException
+from pymongo.errors import ConnectionFailure
 
 from tools.eos.api import auth_router
 from tools.eos.saas.domain.auth import AuthRequest, DiscoverRequest, VerifyOTPRequest
@@ -122,6 +128,111 @@ class _Registry:
 
 def _run(coro: Any) -> Any:
     return asyncio.run(coro)
+
+
+def _readiness_request(host: str = "127.0.0.1") -> SimpleNamespace:
+    return SimpleNamespace(client=SimpleNamespace(host=host))
+
+
+def test_auth_persistence_readiness_is_hidden_from_remote_callers() -> None:
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness(_readiness_request("203.0.113.10")))
+
+    assert error.value.status_code == 404
+    assert error.value.detail == "NOT_FOUND"
+
+
+def test_auth_persistence_readiness_fails_closed_without_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: False)
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness(_readiness_request()))
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
+
+
+def test_auth_persistence_readiness_returns_bounded_ready_projection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Collection:
+        @staticmethod
+        def find_one(query: dict[str, Any], projection: dict[str, int]) -> None:
+            assert query == {"_id": {"$in": []}}
+            assert projection == {"_id": 1}
+            return None
+
+    class _Database:
+        @staticmethod
+        def __getitem__(name: str) -> _Collection:
+            assert name in {"users", "otp_secrets", "tenants"}
+            return _Collection()
+
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+    monkeypatch.setattr(auth_router, "get_database", lambda: _Database())
+
+    response = _run(auth_router.auth_persistence_readiness(_readiness_request()))
+
+    assert response == {"status": "READY", "component": "AUTH_PERSISTENCE"}
+    assert "database" not in repr(response).lower()
+    assert "tenant" not in repr(response).lower()
+
+
+def test_auth_persistence_readiness_fails_closed_when_login_collection_read_is_denied(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Collection:
+        @staticmethod
+        def find_one(_query: dict[str, Any], _projection: dict[str, int]) -> None:
+            raise ConnectionFailure("AUTH_COLLECTION_READ_DENIED")
+
+    class _Database:
+        @staticmethod
+        def __getitem__(_name: str) -> _Collection:
+            return _Collection()
+
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+    monkeypatch.setattr(auth_router, "get_database", lambda: _Database())
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness(_readiness_request()))
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
+
+
+def test_auth_persistence_readiness_fails_closed_when_database_handle_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+    monkeypatch.setattr(auth_router, "get_database", lambda: None)
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness(_readiness_request()))
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
+
+
+def test_login_maps_mongo_persistence_outage_to_service_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _UnavailableRegistry:
+        @staticmethod
+        def authenticate(_email: str, _password: str) -> None:
+            raise ConnectionFailure("AUTH_DATABASE_UNAVAILABLE")
+
+    monkeypatch.setattr(
+        auth_router, "get_auth_registry", lambda _tenant: _UnavailableRegistry()
+    )
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.login(AuthRequest(email="person@example.com", password="valid")))
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "Database error during login. Please try again later."
 
 
 @pytest.mark.parametrize(
@@ -397,7 +508,7 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
 
 """
 ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-VERSION: v1.3.0-R10C2F8A1-AUTH-ROUTER-AUTHORITATIVE-MFA-CERT-METADATA-REPAIR
+VERSION: v1.6.2-TENANT-REGISTRY-READINESS-CERT
 AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
 TENANT POSTURE: unknown aliases fail closed without directory enumeration
 FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session

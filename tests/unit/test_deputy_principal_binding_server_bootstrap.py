@@ -1,7 +1,7 @@
 """Direct certificate for L8-6B binding-index server bootstrap.
 
 TITLE: WILSY OS Deputy Principal Binding Index Bootstrap Certificate
-VERSION: v1.0.0-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT
+VERSION: v1.0.1-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT
 AUTHORITY: Direct ASGI-startup certification for binding schema readiness only.
 EPITOME: Prove successful database startup ensures the immutable L8-6B binding
          indexes on the exact canonical collection, failed database bootstrap
@@ -11,7 +11,7 @@ COLLABORATION / OWNERSHIP: Certificate for server startup composition only;
                             binding registry owns indexes/persistence and L8-6B
                             orchestration owns identity composition.
 CERTIFICATION / UPDATE DATE: 2026-09-23
-CHANGELOG: 2026-09-23 v1.0.0-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT
+CHANGELOG: 2026-12-25 v1.0.1 aligns the exact server-version assertion with the Kernel startup re-anchor release; binding index and authority assertions are unchanged.\nCHANGELOG: 2026-09-23 v1.0.1-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT
            establishes successful-connect index invocation, failed-connect
            no-op, exact collection ownership, no binding creation, and server
            production-version binding.
@@ -34,7 +34,7 @@ import pytest
 import tools.eos.api.server as server
 
 
-VERSION = "v1.0.0-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT"
+VERSION = "v1.0.1-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT"
 
 
 class FakeDatabase:
@@ -148,12 +148,12 @@ def test_index_bootstrap_failure_propagates_fail_closed(
 
 def test_server_version_is_exact_l8_6b_bootstrap_release() -> None:
     """Certificate remains bound to the intended production startup release."""
-    assert server.VERSION == "v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP"
-    assert VERSION == "v1.0.0-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT"
+    assert server.VERSION == "v1.35.0-KENNEL-STARTUP-REANCHOR"
+    assert VERSION == "v1.0.1-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT"
 
 
 # ARTIFACT: test_deputy_principal_binding_server_bootstrap.py
-# VERSION: v1.0.0-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT
+# VERSION: v1.0.1-L8-6B-DEPUTY-BINDING-INDEX-BOOTSTRAP-CERT
 # AUTHORITY BOUNDARY: direct server startup binding-index readiness certificate only
 # TENANT POSTURE: startup creates indexes only and no tenant binding records
 # FAIL-CLOSED POSTURE: DB/index bootstrap failure never masquerades as ready

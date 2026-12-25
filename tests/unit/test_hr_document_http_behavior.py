@@ -1,7 +1,7 @@
 """WILSY OS HR Document HTTP Direct Behavior Certificate.
 
 TITLE: HR Document HTTP Direct Behavior and Composition Certificate
-VERSION: v1.0.0-P0-C12F7C-B-R2-HR-DOCUMENT-HTTP-BEHAVIOR-CERT
+VERSION: v1.1.0-P0-C12F7C-B-R2-HR-DOCUMENT-REQUEST-CERT
 AUTHORITY: Wilsy OS Core Governance / Python EOS
 
 PURPOSE:
@@ -10,6 +10,16 @@ bounded async-to-sync ingress, fail-closed runtime configuration,
 201/202 distinction, mixed-sensitivity filtering, unavailable-authority
 propagation, and persisted-only provider coordinates.
 
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_document_http_behavior.py
+COLLABORATION / OWNERSHIP: Python EOS HR document HTTP behavior certification.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.1.0-P0-C12F7C-B-R2-HR-DOCUMENT-REQUEST-CERT verifies current ASGI
+Request propagation through sensitivity-specific authorization projection.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic tenant and fake provider only.
+TENANT BOUNDARY: Synthetic tenant fixtures; no customer data.
+AUTHORITY BOUNDARY: Test evidence only; no IAM authority is granted.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 No real Mongo or AWS operation is performed by this certificate.
 """
 
@@ -38,8 +48,8 @@ from tools.eos.saas.hr.hr_document_service import (
 
 
 VERSION = (
-    "v1.0.0-P0-C12F7C-B-R2-"
-    "HR-DOCUMENT-HTTP-BEHAVIOR-CERT"
+    "v1.1.0-P0-C12F7C-B-R2-"
+    "HR-DOCUMENT-REQUEST-CERT"
 )
 
 
@@ -402,6 +412,7 @@ async def test_mixed_sensitivity_projection_omits_denied_rows(
     )
 
     projected = await subject._authorized_projection(
+        request=_request(),
         identity=_identity(),
         tenant_id="tenant-http-cert",
         documents=cast(
@@ -463,6 +474,7 @@ async def test_projection_authority_unavailable_fails_entire_request(
         HTTPException,
     ) as captured:
         await subject._authorized_projection(
+            request=_request(),
             identity=_identity(),
             tenant_id="tenant-http-cert",
             documents=cast(
@@ -823,7 +835,7 @@ def test_download_read_intent_uses_persisted_coordinates_only(
 
 
 # ARTIFACT: tests/unit/test_hr_document_http_behavior.py
-# VERSION: v1.0.0-P0-C12F7C-B-R2-HR-DOCUMENT-HTTP-BEHAVIOR-CERT
+# VERSION: v1.1.0-P0-C12F7C-B-R2-HR-DOCUMENT-REQUEST-CERT
 # REAL AWS: none
 # REAL MONGO: none
 # PROVIDER DELETE AUTHORITY: none

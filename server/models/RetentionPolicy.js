@@ -55,6 +55,16 @@ const retentionPolicySchema = new mongoose.Schema(
       min: 0,
       max: 30,
     },
+    autoDelete: {
+      type: Boolean,
+      default: false,
+    },
+    notificationDays: {
+      type: Number,
+      default: 30,
+      min: 0,
+      max: 365,
+    },
     legalBasis: {
       type: String,
       required: true,
@@ -65,6 +75,11 @@ const retentionPolicySchema = new mongoose.Schema(
       type: String,
       default: 'ZA',
       enum: ['ZA', 'UK', 'EU', 'US'],
+    },
+    dataResidency: {
+      type: String,
+      default: 'ZA',
+      enum: ['ZA', 'UK', 'EU', 'US', 'GB', 'AU', 'OTHER'],
     },
     status: {
       type: String,

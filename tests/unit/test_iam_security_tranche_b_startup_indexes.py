@@ -1,4 +1,10 @@
-"""IAM security Tranche-B canonical startup index certification."""
+"""IAM security Tranche-B canonical startup index certification.
+VERSION: v1.0.1-P3-R3G-S6-A2-IAM-SECURITY-STARTUP-INDEX-BOOTSTRAP
+CHANGELOG: v1.0.1 aligns the exact server-version assertion with the Kernel startup re-anchor release; index and authority assertions are unchanged.
+AUTHORITY BOUNDARY: Startup index observation only; no IAM/security issuance.
+TENANT BOUNDARY: No tenant authority created.
+FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains exclusive.
+"""
 from __future__ import annotations
 
 import inspect
@@ -64,12 +70,12 @@ def test_startup_bootstrap_creates_no_security_or_business_authority() -> None:
 def test_server_version_is_tranche_b_bootstrap_version() -> None:
     assert (
         server.VERSION
-        == "v1.34.0-L10A2R-C4D7-RECONCILIATION-RUNTIME-BOOTSTRAP"
+        == "v1.35.0-KENNEL-STARTUP-REANCHOR"
     )
 
 
 # ARTIFACT: test_iam_security_tranche_b_startup_indexes.py
-# VERSION: v1.0.0-P3-R3G-S6-A2-IAM-SECURITY-STARTUP-INDEX-BOOTSTRAP
+# VERSION: v1.0.1-P3-R3G-S6-A2-IAM-SECURITY-STARTUP-INDEX-BOOTSTRAP
 # AUTHORITY BOUNDARY: Startup index observation only; no IAM/security issuance.
 # TENANT POSTURE: No tenant authority created.
 # FAIL-CLOSED POSTURE: Missing startup ownership or authority-bearing behavior fails.

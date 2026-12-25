@@ -89,7 +89,7 @@ import crypto, { createHmac } from 'crypto';
 import { performance } from 'perf_hooks';
 import { v4 as uuidv4 } from 'uuid';
 import EventEmitter from 'events';
-import * as tf from '@tensorflow/tfjs-node';
+import * as tf from '@tensorflow/tfjs';
 import { RandomForest } from 'ml-random-forest';
 import { IsolationForest } from 'isolation-forest';
 

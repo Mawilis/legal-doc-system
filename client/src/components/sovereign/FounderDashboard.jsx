@@ -3,7 +3,7 @@
  * WILSY OS — Founder Command Center
  *
  * TITLE: WILSY OS Founder Command Center
- * VERSION: v60.2.1-LEGAL-DASHBOARD-DEDUPE
+ * VERSION: v60.3.0-WILSY-OS-OFFICIAL-BRANDING
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Preserve strict Founder command isolation while removing the stale
  *          legacy LegalDashboard lazy reference so every Founder Legal route
@@ -14,7 +14,8 @@
  *                            canonical Legal Operations client surface remains
  *                            client/src/components/industry/LegalDashboard.jsx.
  * CERTIFICATION / UPDATE DATE: 2026-09-23
- * CHANGELOG: 2026-09-23 v60.2.1-LEGAL-DASHBOARD-DEDUPE removes the unused
+ * CHANGELOG: v60.3.0-WILSY-OS-OFFICIAL-BRANDING replaces the legacy JPEG and tenant-logo override with the registered official WILSY OS brand asset in Founder Headquarters.
+ *            2026-09-23 v60.2.1-LEGAL-DASHBOARD-DEDUPE removes the unused
  *            ../legal/LegalDashboard lazy declaration. LEGAL_DASHBOARD already
  *            redirects to /legal and the canonical dashboard registry resolves
  *            that workspace to ../components/industry/LegalDashboard. No Founder
@@ -233,12 +234,13 @@ class SovereignErrorBoundary extends Component {
 // ============================================================================
 import MetricCard from './MetricCard';
 import styles from './FounderDashboard.module.css';
-import wilsyLogo from '../../assets/logo/wilsy.jpeg';
 import iconManifest from '../../assets/iconManifest';
 import CommandPalette from './CommandPalette';
 import QuickPanel from './QuickPanel';
 import FounderAppBar from './FounderAppBar';
 import { CommandUsageProvider } from '../../contexts/CommandUsageContext';
+
+const wilsyLogo = '/brand/wilsy-os-official.png';
 
 // ============================================================================
 // LAZY-LOADED SOVEREIGN HUDS – FULL LIST
@@ -1260,7 +1262,7 @@ const FounderDashboard = memo(({ onSwitchDashboard }) => {
           <div className={styles.scanline}></div>
           <header className={styles.boardroomTheatreHeader}>
             <div className={styles.theatreBrand}>
-              <img src={activeTenant?.logoUrl || wilsyLogo} alt="Wilsy OS" />
+              <img src={wilsyLogo} alt="Wilsy OS" />
               <div><span>WILSY OS BOARDROOM</span><strong>Investor Theatre Mode</strong></div>
             </div>
             <div className={styles.theatreStatus}><span>FOUNDER ACCESS</span><span>{systemHealth}</span></div>
@@ -1426,7 +1428,7 @@ const FounderDashboard = memo(({ onSwitchDashboard }) => {
 
               <div className={styles.sidebarHeader} style={{ display: 'grid', gridTemplateColumns: '72px 1fr', alignItems: 'center', gap: '14px', marginBottom: '24px', padding: '14px 16px', border: '1px solid rgba(212,175,55,0.25)', borderRadius: '12px', background: 'linear-gradient(135deg, rgba(212,175,55,0.1), rgba(24,183,255,0.05))', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 8px 32px rgba(0,0,0,0.4)' }}>
                 <div className={styles.logoBezel} style={{ width: '64px', height: '64px', borderRadius: '16px', border: '1px solid rgba(212,175,55,0.6)', overflow: 'hidden', boxShadow: '0 0 30px rgba(212,175,55,0.2), inset 0 0 20px rgba(212,175,55,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
-                  <img src={activeTenant?.logoUrl || wilsyLogo} alt="Wilsy OS" style={{ width: '85%', height: '85%', objectFit: 'contain', filter: 'brightness(1.1) contrast(1.1)' }} />
+                  <img src={wilsyLogo} alt="Wilsy OS" style={{ width: '85%', height: '85%', objectFit: 'contain', filter: 'brightness(1.1) contrast(1.1)' }} />
                 </div>
                 <div>
                   <div className={styles.brand} style={{ fontSize: '1.1rem', fontWeight: 900, letterSpacing: '0.08em', color: '#fff', textShadow: '0 0 20px rgba(212,175,55,0.15)' }}>{activeTenant?.name || 'WILSY OS'}</div>
@@ -1630,7 +1632,7 @@ export default FounderDashboard;
 /**
  * SOVEREIGN ARTIFACT SEAL
  * ARTIFACT: FounderDashboard.jsx
- * VERSION: v60.2.1-LEGAL-DASHBOARD-DEDUPE
+ * VERSION: v60.3.0-WILSY-OS-OFFICIAL-BRANDING
  * AUTHORITY BOUNDARY: Founder command/navigation composition only; canonical Legal Operations truth remains Python EOS-owned
  * TENANT POSTURE: Existing authenticated active-tenant scope preserved; no fallback or cross-tenant inference introduced
  * FAIL-CLOSED POSTURE: All non-Founder dashboards remain standalone workspace redirects; no legacy Legal dashboard fallback

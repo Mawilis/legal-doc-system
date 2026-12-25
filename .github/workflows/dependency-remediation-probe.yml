@@ -1,0 +1,171 @@
+name: Dependency remediation probe
+on:
+  push:
+    branches:
+      - eos/dependency-security-remediation-20261225
+      - eos/hr-lifecycle-production-main-20261225
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: dependency-remediation-v2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.x"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Capture baseline production audit
+        run: npm audit --omit=dev --json > audit-before.json || true
+      - name: Reconcile manifest and lockfile without running lifecycle scripts
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Apply compatible advisory fixes to the reconciled lockfile
+        run: npm audit fix --package-lock-only --ignore-scripts
+      - name: Verify lockfile can be installed deterministically
+        run: npm ci
+      - name: Install isolated temporary BullMQ v5 migration bridge
+        run: npm install --prefix /tmp/wilsy-bullmq-v5 --no-save bullmq@5.81.6
+      - name: Certify BullMQ v5-to-v6 repeatable migration on disposable Redis
+        env:
+          REDIS_URL: redis://127.0.0.1:6379
+          BULLMQ_V5_PACKAGE_ROOT: /tmp/wilsy-bullmq-v5
+        run: timeout 90s node --test tests/unit/bullmqSchedulerMigration.test.mjs
+      - name: Certify SARS worker authority boundary
+        env:
+          REDIS_URL: redis://127.0.0.1:6379
+          BULLMQ_V5_PACKAGE_ROOT: /tmp/wilsy-bullmq-v5
+        run: timeout 90s node --test tests/unit/sarsFilingWorkerAuthority.test.mjs
+      - name: Certify GeoIP v2 Node 24 runtime compatibility
+        run: timeout 120s node --test tests/unit/geoipRuntimeCompatibility.test.mjs tests/unit/geoipLiteV2Runtime.test.mjs node_modules/geoip-lite/test/tests.js
+      - name: Wait for disposable MongoDB readiness
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
+        run: |
+          node --input-type=module <<'NODE'
+          import { MongoClient } from 'mongodb';
+          const uri = process.env.MONGODB_URI;
+          let lastError;
+          for (let attempt = 1; attempt <= 30; attempt += 1) {
+            const client = new MongoClient(uri, { serverSelectionTimeoutMS: 1000 });
+            try {
+              await client.connect();
+              await client.db().command({ ping: 1 });
+              await client.close();
+              lastError = null;
+              break;
+            } catch (error) {
+              lastError = error;
+              await client.close().catch(() => {});
+              await new Promise((resolve) => setTimeout(resolve, 1000));
+            }
+          }
+          if (lastError) throw lastError;
+          NODE
+      - name: Certify Agenda 6 Mongo backend on disposable MongoDB
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
+        run: timeout 90s node --test tests/unit/agenda6MongoBackend.test.mjs
+      - name: Certify Winston MongoDB driver compatibility on disposable MongoDB
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
+        run: timeout 90s node --test tests/unit/winstonMongoDriverCompatibility.test.mjs
+      - name: Certify TensorFlow.js Node 24 CPU and filesystem compatibility
+        run: timeout 90s node --test tests/unit/tfjsNode24Compatibility.test.mjs
+      - name: Certify ExcelJS and Sequelize patched UUID compatibility
+        run: timeout 90s node --test tests/unit/exceljsDependencyCompatibility.test.mjs
+      - name: Verify migrated server modules parse and import
+        run: |
+          node --check middleware/ipMetadata.js
+          node --check utils/tfjsFileSystem.js
+          node --check workers/retentionAgenda.js
+          node --check workers/signatureCleanup.js
+          node --check workers/sarsFilingWorker.js
+          node --check models/TaxRecord.js
+          node --check scripts/migrateBullmqRepeatablesV6.mjs
+          timeout 90s node --input-type=module <<'NODE'
+          const originalSetInterval = globalThis.setInterval;
+          globalThis.setInterval = (...args) => {
+            const timer = originalSetInterval(...args);
+            timer.unref?.();
+            return timer;
+          };
+          await import('./middleware/ipMetadata.js');
+          await import('./middleware/geoBlock.js');
+          await import('./workers/retentionAgenda.js');
+          await import('./workers/sarsFilingWorker.js');
+          NODE
+      - name: Verify the complete production and development dependency tree
+        run: npm ls --all
+
+      - name: Enforce zero production dependency advisories
+        run: npm audit --omit=dev --audit-level=low
+
+      - name: Enforce zero production and development dependency advisories
+        run: npm audit --audit-level=low
+      - name: Lint migrated server modules
+        run: ./node_modules/.bin/eslint middleware/ipMetadata.js workers/retentionAgenda.js workers/signatureCleanup.js workers/sarsFilingWorker.js models/TaxRecord.js scripts/migrateBullmqRepeatablesV6.mjs tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/agenda6MongoBackend.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs tests/unit/geoipRuntimeCompatibility.test.mjs tests/unit/geoipLiteV2Runtime.test.mjs tests/unit/winstonMongoDriverCompatibility.test.mjs tests/unit/exceljsDependencyCompatibility.test.mjs
+      - name: Commit validated dependency lockfile
+        if: success() && github.ref == 'refs/heads/eos/dependency-security-remediation-20261225'
+        run: |
+          remote_sha="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)"
+          if [ "$remote_sha" != "$GITHUB_SHA" ]; then
+            echo "Stale run; the branch advanced, so this run will not commit a lockfile."
+            exit 0
+          fi
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore(server): remediate production dependency lockfile"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Capture remediated production and full dependency audits
+        if: always()
+        run: |
+          npm audit --omit=dev --json > audit-after.json || true
+          npm audit --json > audit-all.json || true
+          npm ls --all --json > dependency-tree.json || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          for (const name of ['audit-before.json', 'audit-after.json']) {
+            const report = JSON.parse(fs.readFileSync(name, 'utf8'));
+            const meta = report.metadata?.vulnerabilities ?? {};
+            console.log(name, JSON.stringify(meta));
+          }
+          NODE
+      - name: Upload candidate lockfile and audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-dependency-remediation-candidate
+          path: |
+            server/package.json
+            server/package-lock.json
+            server/audit-before.json
+            server/audit-after.json
+            server/audit-all.json
+            server/dependency-tree.json
+          if-no-files-found: error
+          retention-days: 3

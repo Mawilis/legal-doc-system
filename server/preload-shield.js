@@ -153,6 +153,24 @@ import { createRequire } from 'node:module';
 try {
   const require = createRequire(import.meta.url);
   const buffer = require('node:buffer');
+  const nodeUtil = require('node:util');
+
+  // TensorFlow.js 4.22 still calls two util type guards removed in Node 24.
+  // Restore only their original predicates before legacy CJS modules load.
+  if (typeof nodeUtil.isNullOrUndefined !== 'function') {
+    Object.defineProperty(nodeUtil, 'isNullOrUndefined', {
+      value: (value) => value === null || value === undefined,
+      configurable: true,
+      writable: true,
+    });
+  }
+  if (typeof nodeUtil.isArray !== 'function') {
+    Object.defineProperty(nodeUtil, 'isArray', {
+      value: Array.isArray,
+      configurable: true,
+      writable: true,
+    });
+  }
 
   // 🏛️ RECTIFIED: Mutate the Native Buffer Prototype & Exports
   if (!buffer.SlowBuffer) {

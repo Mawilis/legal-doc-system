@@ -2,18 +2,17 @@
 // @vitest-environment node
 /**
  * TITLE: WILSY OS Sovereign Dashboard Controller Legal Role Routing Certificate
- * VERSION: v1.2.0-AUTHENTICATED-ROLE-LANDING-CERT
+ * VERSION: v1.3.0-WILSY-FOUNDER-IDENTITY-LANDING-CERT
  * AUTHORITY: Client routing/resolver certification only.
- * EPITOME: Certifies SovereignDashboardController resolves every published Legal
- *          business role to the single canonical Legal OS shard, preserves
- *          existing non-Legal dashboard mappings, accepts canonical Legal OS
- *          aliases, and forwards normalized authenticated role only as
- *          presentation roleView.
+ * EPITOME: Certifies EOS-projected WILSY Founder landing, tenant-owner isolation,
+ *          canonical Legal OS routing, official WILSY OS branding, and the
+ *          authenticated presentation-only roleView contract.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/tests/client/SovereignDashboardController.test.js
  * COLLABORATION / OWNERSHIP: Controller owns client routing; Python EOS owns IAM
  *                            and Legal Operations authority.
- * CERTIFICATION / UPDATE DATE: 2026-09-23
- * CHANGELOG: 2026-09-23 v1.1.0-L8-7D10-LEGAL-ROLE-CONVERGENCE-CERT adds exact routing coverage for
+ * CERTIFICATION / UPDATE DATE: 2026-12-25
+ * CHANGELOG: v1.3.0-WILSY-FOUNDER-IDENTITY-LANDING-CERT verifies the exact EOS-projected Founder landing marker, rejects browser permission claims and stale local-storage identities, routes ordinary tenant owners to their tenant command center, and checks the official WILSY OS logo in Founder/CRM shells.
+ *            2026-09-23 v1.1.0-L8-7D10-LEGAL-ROLE-CONVERGENCE-CERT adds exact routing coverage for
  *            LEGAL_PARTNER, LEGAL_ATTORNEY, LEGAL_PARALEGAL, LEGAL_SECRETARY,
  *            LEGAL_FINANCE, LEGAL_CLIENT and TENANT_* aliases while retaining
  *            SHERIFF/DEPUTY and all existing non-Legal mappings.
@@ -39,6 +38,12 @@ const CONTROLLER_SOURCE = resolve(
   process.cwd(),
   'src/components/sovereign/SovereignDashboardController.jsx',
 );
+const AUTH_CONTEXT_SOURCE = resolve(process.cwd(), 'src/contexts/authContext.jsx');
+const CRM_SOURCE = resolve(process.cwd(), 'src/components/crm/CRMDashboard.jsx');
+const FOUNDER_DASHBOARD_SOURCE = resolve(
+  process.cwd(),
+  'src/components/sovereign/FounderDashboard.jsx',
+);
 
 describe('SovereignDashboardController resolver', () => {
   it('defaults founder authority to the Founder Dashboard when no explicit dashboard is requested', () => {
@@ -46,25 +51,29 @@ describe('SovereignDashboardController resolver', () => {
       user: {
         id: 'wilson-root',
         email: 'wilson@example.com',
-        role: 'FOUNDER'
+        role: 'TENANT_OWNER',
+        isWilsyFounderIdentity: true
       }
     });
 
     expect(dashboardKey).toBe(DASHBOARD_KEYS.FOUNDER);
-    expect(hasFounderReturnAuthority({ user: { role: 'FOUNDER', id: 'wilson-root' } })).toBe(true);
+    expect(hasFounderReturnAuthority({
+      user: { role: 'TENANT_OWNER', id: 'wilson-root', isWilsyFounderIdentity: true }
+    })).toBe(true);
   });
 
   it('honors founder executive intent as a standalone dashboard with return authority', () => {
     const user = {
       id: 'wilson-root',
       email: 'wilson@example.com',
-      role: 'OMEGA',
+      role: 'TENANT_OWNER',
+      isWilsyFounderIdentity: true,
       defaultDashboard: 'EXECUTIVE_OVERSIGHT'
     };
 
     expect(resolveDashboardKey({ user })).toBe(DASHBOARD_KEYS.FOUNDER);
     expect(hasFounderReturnAuthority({ user })).toBe(true);
-    expect(getExecutiveRoleLabel(user)).toBe('CEO');
+    expect(getExecutiveRoleLabel(user)).toBe('OWNER');
   });
 
   it('ignores stale browser and profile dashboard preferences when resolving the authenticated role', () => {
@@ -79,12 +88,12 @@ describe('SovereignDashboardController resolver', () => {
       activeTenant: { dashboardKey: 'LEGAL_DASHBOARD', defaultDashboard: 'FOUNDER' },
       manualDashboardKey: 'FOUNDER_DASHBOARD',
       dashboardIntent: 'LEGAL_DASHBOARD'
-    })).toBe(DASHBOARD_KEYS.CRM);
+    })).toBe(DASHBOARD_KEYS.GENERAL);
 
     expect(resolveDashboardKey({
       user: { id: 'owner-2', role: 'TENANT_OWNER' },
       manualDashboardKey: 'SHERIFF'
-    })).toBe(DASHBOARD_KEYS.CRM);
+    })).toBe(DASHBOARD_KEYS.GENERAL);
 
     // Product navigation changes presentation only; Legal EOS still authorizes
     // every commercial-context and workspace request for the exact identity.
@@ -100,22 +109,30 @@ describe('SovereignDashboardController resolver', () => {
     })).toBe(DASHBOARD_KEYS.LEGAL);
   });
 
-  it('keeps tenant owners in CRM when a stale Founder return is requested', () => {
+  it('keeps ordinary tenant owners out of Founder Headquarters and rejects browser permission claims', () => {
     expect(resolveDashboardKey({
       user: { id: 'tenant-owner-1', role: 'TENANT_OWNER' },
       manualDashboardKey: 'FOUNDER_DASHBOARD'
-    })).toBe(DASHBOARD_KEYS.CRM);
+    })).toBe(DASHBOARD_KEYS.GENERAL);
 
     expect(resolveDashboardKey({
-      user: { id: 'founder-return-1', role: 'TENANT_OWNER', permissions: ['FOUNDER'] },
+      user: { id: 'tenant-owner-2', role: 'TENANT_OWNER', permissions: ['FOUNDER'] },
       manualDashboardKey: 'FOUNDER_DASHBOARD'
-    })).toBe(DASHBOARD_KEYS.FOUNDER);
+    })).toBe(DASHBOARD_KEYS.GENERAL);
+
+    const founder = {
+      id: '695e423c9d355c0675c6835d',
+      role: 'TENANT_OWNER',
+      isWilsyFounderIdentity: true
+    };
+    expect(resolveDashboardKey({ user: founder })).toBe(DASHBOARD_KEYS.FOUNDER);
+    expect(hasFounderReturnAuthority({ user: founder })).toBe(true);
   });
 
   it('routes executive and owner identities to the standalone executive surface', () => {
     expect(resolveDashboardKey({ user: { id: 'ceo-1', role: 'CEO' } })).toBe(DASHBOARD_KEYS.EXECUTIVE);
-    expect(resolveDashboardKey({ user: { id: 'owner-1', role: 'TENANT_OWNER' } })).toBe(DASHBOARD_KEYS.CRM);
-    expect(resolveDashboardKey({ user: { id: 'owner-2', role: 'OWNER' } })).toBe(DASHBOARD_KEYS.CRM);
+    expect(resolveDashboardKey({ user: { id: 'owner-1', role: 'TENANT_OWNER' } })).toBe(DASHBOARD_KEYS.GENERAL);
+    expect(resolveDashboardKey({ user: { id: 'owner-2', role: 'OWNER' } })).toBe(DASHBOARD_KEYS.GENERAL);
   });
 
   it('routes specialist roles to their own dashboards before falling back to general', () => {
@@ -163,6 +180,26 @@ describe('SovereignDashboardController resolver', () => {
     expect(mapDashboardAlias('LEGAL_OS')).toBe(DASHBOARD_KEYS.LEGAL);
   });
 
+  it('accepts Founder landing provenance only from EOS workspace bootstrap and never stale browser identity', () => {
+    const authSource = readFileSync(AUTH_CONTEXT_SOURCE, 'utf8');
+    const controllerSource = readFileSync(CONTROLLER_SOURCE, 'utf8');
+    expect(authSource).toContain('isWilsyFounderIdentity: workspace?.isWilsyFounderIdentity === true');
+    expect(authSource).toContain('isWilsyFounderIdentity: user.isWilsyFounderIdentity === true');
+    expect(controllerSource).not.toContain("localStorage.getItem('wilsy_user')");
+    expect(controllerSource).not.toContain("localStorage.getItem('user')");
+  });
+
+  it('uses the official WILSY OS logo in Founder Headquarters and the WILSY tenant CRM shell', () => {
+    const crmSource = readFileSync(CRM_SOURCE, 'utf8');
+    const founderSource = readFileSync(FOUNDER_DASHBOARD_SOURCE, 'utf8');
+    expect(crmSource).toContain("const wilsyLogo = '/brand/wilsy-os-official.png';");
+    expect(crmSource).toContain('tenantId === WILSY_OS_TENANT_ID');
+    expect(crmSource).not.toContain("assets/logo/wilsy.jpeg");
+    expect(founderSource).toContain("const wilsyLogo = '/brand/wilsy-os-official.png';");
+    expect(founderSource).not.toContain("assets/logo/wilsy.jpeg");
+    expect(founderSource).not.toContain('activeTenant?.logoUrl || wilsyLogo');
+  });
+
   it('forwards normalized authenticated role as presentation roleView', () => {
     const source = readFileSync(CONTROLLER_SOURCE, 'utf8');
     expect(source).toContain("const LegalDashboard = React.lazy(() => import('../industry/LegalDashboard'))");
@@ -176,7 +213,7 @@ describe('SovereignDashboardController resolver', () => {
 
 /**
  * ARTIFACT: SovereignDashboardController.test.js
- * VERSION: v1.2.0-AUTHENTICATED-ROLE-LANDING-CERT
+ * VERSION: v1.3.0-WILSY-FOUNDER-IDENTITY-LANDING-CERT
  * AUTHORITY BOUNDARY: client resolver and Legal OS routing certification only
  * TENANT POSTURE: routing evidence does not create or widen tenant authority
  * FAIL-CLOSED POSTURE: role routing never substitutes browser authority for Python EOS IAM

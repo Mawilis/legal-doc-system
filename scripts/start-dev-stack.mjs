@@ -1,13 +1,14 @@
 /* eslint-disable */
 /**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS - LOCAL SOVEREIGN RUNTIME ORCHESTRATOR [V1.0.0-LOGIN-AVAILABILITY]                                                           ║
+ * ║ WILSY OS - LOCAL SOVEREIGN RUNTIME ORCHESTRATOR [V1.1.0-AUTH-PERSISTENCE-READINESS]                                                           ║
  * ║ [NODE BFF | EOS KERNEL | VITE CLIENT | READINESS GATE | GRACEFUL SHUTDOWN]                                                           ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ VERSION: 1.0.0-LOGIN-AVAILABILITY | DEVELOPMENT RUNTIME CONTRACT                                                                      ║
+ * ║ VERSION: 1.1.0-AUTH-PERSISTENCE-READINESS | DEVELOPMENT RUNTIME CONTRACT                                                                      ║
+ * ║ CHANGELOG: 1.1.0-AUTH-PERSISTENCE-READINESS requires the canonical EOS auth-persistence probe to return READY before BFF/Vite startup. ║
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/scripts/start-dev-stack.mjs                                                     ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ EPITOME: Starts and verifies every local service required by Sovereign Login before exposing the Vite client.                          ║
+ * ║ EPITOME: Starts local services and requires the canonical EOS auth-persistence readiness probe before exposing the Vite client.      ║
  * ║ BIBLICAL ANCHOR: Psalm 1:3 - "And he shall be like a tree planted by the rivers of water..."                                         ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ 👥 COLLABORATION & SOVEREIGN SIGN-OFF:                                                                                                 ║
@@ -21,6 +22,7 @@ import { createConnection } from 'node:net';
 
 const LOOPBACK = '127.0.0.1';
 const KERNEL_URL = `http://${LOOPBACK}:9095/kernel`;
+const AUTH_READINESS_URL = `http://${LOOPBACK}:9095/api/auth/ready`;
 const BFF_URL = `http://${LOOPBACK}:4000/api/kernel`;
 const CLIENT_URL = `http://${LOOPBACK}:5173`;
 const CLIENT_PORT = 5173;
@@ -57,6 +59,27 @@ async function isOperational(url) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/**
+ * @function waitForOperational
+ * @description Wait for a service's explicit operational contract without starting a duplicate process.
+ * @param {string} url - Readiness endpoint that must return a 2xx response.
+ * @param {string} name - Service label used in bounded failure output.
+ * @returns {Promise<void>} Resolves only after the readiness contract succeeds.
+ * @throws {Error} When the service remains unavailable for the fixed readiness window.
+ * @institutional A live HTTP listener is not database readiness; authentication persistence must be ready before login is exposed.
+ */
+async function waitForOperational(url, name) {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (await isOperational(url)) {
+      console.info(`[WILSY-DEV-STACK] ${name} is ready: ${url}`);
+      return;
+    }
+    await sleep(RETRY_INTERVAL_MS);
+  }
+  throw new Error(`${name} did not become ready at ${url}. Check the EOS database bootstrap and canonical MONGODB_URI; no credentials or connection details were printed.`);
 }
 
 /**
@@ -184,6 +207,7 @@ try {
     command: 'python3',
     args: ['-m', 'uvicorn', 'tools.eos.api.server:app', '--host', LOOPBACK, '--port', '9095'],
   });
+  await waitForOperational(AUTH_READINESS_URL, 'EOS authentication persistence');
   await ensureService({
     name: 'Node API BFF',
     url: BFF_URL,
@@ -204,3 +228,13 @@ try {
   shutdown();
   process.exitCode = 1;
 }
+
+/*
+ * ARTIFACT: start-dev-stack.mjs
+ * VERSION: 1.1.0-AUTH-PERSISTENCE-READINESS
+ * AUTHORITY BOUNDARY: Local process orchestration and readiness gating only.
+ * TENANT POSTURE: No tenant identity, membership, or authorization is created.
+ * FAIL-CLOSED POSTURE: Vite is not started by this launcher until EOS auth persistence returns READY.
+ * FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

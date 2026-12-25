@@ -69,10 +69,13 @@ class SovereignAuditLogger {
     this._initializeLedger();
 
     // Fire periodic Quantum Snapshots every hour
-    setInterval(() => this.createQuantumSnapshot(), 3600000);
+    // Background housekeeping must not pin short-lived CLI and certification processes.
+    const quantumSnapshotTimer = setInterval(() => this.createQuantumSnapshot(), 3600000);
+    quantumSnapshotTimer.unref?.();
 
-    // Fire periodic compliance seal refresh every 6 hours
-    setInterval(() => this._refreshComplianceSeals(), 21600000);
+    // Fire periodic compliance seal refresh every 6 hours.
+    const complianceSealTimer = setInterval(() => this._refreshComplianceSeals(), 21600000);
+    complianceSealTimer.unref?.();
   }
 
   /**

@@ -11,7 +11,9 @@ ABSOLUTE CANONICAL PATH:
 AUTHORITY BOUNDARY:
     This artifact owns composition only. Authentication/current principal truth,
     tenant membership, tenant business-role persistence, and canonical tenant
-    identity remain owned by their existing authorities.
+    identity remain owned by their existing authorities. The exact WILSY Founder
+    identity marker is presentation-only landing provenance; it grants no API,
+    IAM, tenant, Legal, financial, or command authority.
 
 TENANT BOUNDARY:
     The authenticated identity tenant claim is candidate scope only. It becomes
@@ -49,7 +51,9 @@ from tools.eos.auth.tenant_membership_repository import (
 from tools.eos.saas.tenancy.tenant_registry import TenantRegistry
 
 
-VERSION = "v1.0.0-WILSY-WORKSPACE-BOOTSTRAP-PROJECTION"
+VERSION = "v1.1.0-WILSY-FOUNDER-LANDING-PROVENANCE"
+WILSY_FOUNDER_PRINCIPAL_ID = "695e423c9d355c0675c6835d"
+WILSY_FOUNDER_TENANT_ID = "WILSYTENANT-4CD2FZ4O"
 
 
 class WorkspaceBootstrapProjectionError(RuntimeError):
@@ -67,6 +71,7 @@ class WorkspaceBootstrapProjection:
     membership_revision: int
     business_role_revision: int
     tenant: Any
+    is_wilsy_founder_identity: bool
 
 
 def _exact_text(value: object) -> str | None:
@@ -224,6 +229,14 @@ def build_workspace_bootstrap_projection(
     if email is not None and not isinstance(email, str):
         email = None
 
+    # This exact, already revalidated principal/tenant pair identifies the
+    # WILSY Founder landing surface. It is not an authorization decision.
+    is_wilsy_founder_identity = (
+        principal_id == WILSY_FOUNDER_PRINCIPAL_ID
+        and tenant_id == WILSY_FOUNDER_TENANT_ID
+        and business_role == "tenant_owner"
+    )
+
     return WorkspaceBootstrapProjection(
         principal_id=principal_id,
         email=email,
@@ -232,6 +245,7 @@ def build_workspace_bootstrap_projection(
         membership_revision=membership_revision,
         business_role_revision=business_role_revision,
         tenant=tenant,
+        is_wilsy_founder_identity=is_wilsy_founder_identity,
     )
 
 
@@ -244,8 +258,8 @@ __all__ = [
 
 
 # ARTIFACT: workspace_bootstrap_projection.py
-# VERSION: v1.0.0-WILSY-WORKSPACE-BOOTSTRAP-PROJECTION
-# AUTHORITY BOUNDARY: read-only composition; underlying authorities remain sovereign
+# VERSION: v1.1.0-WILSY-FOUNDER-LANDING-PROVENANCE
+# AUTHORITY BOUNDARY: read-only composition; Founder marker is landing provenance only
 # TENANT POSTURE: JWT tenant is candidate scope until durable workspace revalidation
 # FAIL-CLOSED POSTURE: absent, inactive, malformed, mismatched, or unavailable truth denies
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS remains exclusive

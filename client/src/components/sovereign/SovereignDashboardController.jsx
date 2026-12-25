@@ -1,7 +1,7 @@
 /* eslint-disable */
 /**
  * TITLE: WILSY OS Sovereign Dashboard Controller
- * VERSION: v18.7.0-AUTHENTICATED-ROLE-LANDING
+ * VERSION: v18.8.0-WILSY-FOUNDER-LANDING
  * AUTHORITY: Authenticated client dashboard routing and presentation composition.
  * EPITOME: Resolves the existing WILSY OS dashboard shard from authenticated
  *          identity and tenant context. L8-7D10 converges every published Legal
@@ -14,7 +14,8 @@
  *                            Python EOS owns authorization and Legal Operations
  *                            truth; dashboard components own presentation only.
  * CERTIFICATION / UPDATE DATE: 2026-09-23
- * CHANGELOG: 2026-09-23 v18.6.0-CANONICAL-KERNEL-HEALTH-TRANSPORT maps LEGAL_PARTNER, LEGAL_ATTORNEY,
+ * CHANGELOG: v18.8.0-WILSY-FOUNDER-LANDING uses the EOS-revalidated exact WILSY Founder identity marker for the Founder Headquarters landing, sends ordinary tenant owners to their tenant command center, and removes untrusted local-storage identity fallback.
+ *            2026-09-23 v18.6.0-CANONICAL-KERNEL-HEALTH-TRANSPORT maps LEGAL_PARTNER,
  *            LEGAL_PARALEGAL, LEGAL_SECRETARY, LEGAL_FINANCE, LEGAL_CLIENT and
  *            their TENANT_* business-role aliases to the canonical Legal OS
  *            shard. Existing SHERIFF/DEPUTY mappings remain unchanged. Browser
@@ -141,9 +142,6 @@ const DASHBOARD_ALIASES = Object.freeze({
 });
 
 const ROLE_DASHBOARD_MAP = Object.freeze({
-  FOUNDER_ARCHITECT: DASHBOARD_KEYS.FOUNDER,
-  SUPER_ADMIN: DASHBOARD_KEYS.FOUNDER,
-  SUPERADMIN: DASHBOARD_KEYS.FOUNDER,
   ACCOUNT_EXECUTIVE: DASHBOARD_KEYS.SALES,
   ACCOUNTANT: DASHBOARD_KEYS.FINANCE,
   ADMIN: DASHBOARD_KEYS.GENERAL,
@@ -162,13 +160,13 @@ const ROLE_DASHBOARD_MAP = Object.freeze({
   IT: DASHBOARD_KEYS.IT,
   IT_ADMIN: DASHBOARD_KEYS.IT,
   MANAGER: DASHBOARD_KEYS.GENERAL,
-  OWNER: DASHBOARD_KEYS.CRM,
+  OWNER: DASHBOARD_KEYS.GENERAL,
   SALES: DASHBOARD_KEYS.SALES,
   SALES_MANAGER: DASHBOARD_KEYS.SALES,
   SALES_REP: DASHBOARD_KEYS.SALES,
   SALES_REPRESENTATIVE: DASHBOARD_KEYS.SALES,
   TENANT_ADMIN: DASHBOARD_KEYS.GENERAL,
-  TENANT_OWNER: DASHBOARD_KEYS.CRM,
+  TENANT_OWNER: DASHBOARD_KEYS.GENERAL,
   LEGAL_PARTNER: DASHBOARD_KEYS.LEGAL,
   TENANT_LEGAL_PARTNER: DASHBOARD_KEYS.LEGAL,
   LEGAL_ATTORNEY: DASHBOARD_KEYS.LEGAL,
@@ -187,18 +185,6 @@ const ROLE_DASHBOARD_MAP = Object.freeze({
   TENANT_DEPUTY: DASHBOARD_KEYS.LEGAL,
   USER: DASHBOARD_KEYS.GENERAL
 });
-
-const FOUNDER_AUTHORITY_TOKENS = Object.freeze([
-  'FOUNDER',
-  'FOUNDER_ARCHITECT',
-  'GLOBAL_ROOT',
-  'OMEGA',
-  'ROOT',
-  'SOVEREIGN',
-  'SOVEREIGN_ACCESS',
-  'SUPERADMIN',
-  'SUPER_ADMIN'
-]);
 
 const WILSY_THEME_STORAGE_KEYS = Object.freeze({
   theme: 'wilsy:account-command-center:theme',
@@ -412,26 +398,9 @@ export const collectDashboardSignals = ({ user = {}, activeTenant = {}, dashboar
  * @function hasFounderReturnAuthority
  * @description True when the identity may return from a standalone shard to the Founder Dashboard.
  */
-export const hasFounderReturnAuthority = ({ user = {}, role = '' } = {}) => {
-  const roleToken = normalizeDashboardToken(role || user.role || user.accountRole || user.tenantRole);
-  const permissionTokens = [
-    roleToken,
-    user.accessLevel,
-    user.authority,
-    user.rank,
-    user.sovereignAccess ? 'SOVEREIGN_ACCESS' : '',
-    user.isFounder ? 'FOUNDER' : '',
-    user.isOmega ? 'OMEGA' : '',
-    user.omegaAccess ? 'OMEGA' : '',
-    ...(Array.isArray(user.roles) ? user.roles : []),
-    ...(Array.isArray(user.permissions) ? user.permissions : []),
-    ...(Array.isArray(user.scopes) ? user.scopes : [])
-  ].map(normalizeDashboardToken).filter(Boolean);
-
-  return permissionTokens.some(
-    (token) => FOUNDER_AUTHORITY_TOKENS.includes(token) || token.includes('FOUNDER')
-  );
-};
+export const hasFounderReturnAuthority = ({ user = {} } = {}) => (
+  user.isWilsyFounderIdentity === true
+);
 
 /**
  * @function resolveDashboardKey
@@ -439,14 +408,7 @@ export const hasFounderReturnAuthority = ({ user = {}, role = '' } = {}) => {
  */
 export const resolveDashboardKey = ({ user = {}, manualDashboardKey = '' } = {}) => {
   const roleToken = normalizeDashboardToken(user.role || user.accountRole || user.tenantRole);
-  const roleDashboard = (
-    roleToken.includes('FOUNDER') ||
-    roleToken.includes('SOVEREIGN') ||
-    roleToken === 'SUPER_ADMIN' ||
-    roleToken === 'SUPERADMIN' ||
-    roleToken === 'OMEGA' ||
-    roleToken === 'GLOBAL_ROOT'
-  )
+  const roleDashboard = user.isWilsyFounderIdentity === true
     ? DASHBOARD_KEYS.FOUNDER
     : (ROLE_DASHBOARD_MAP[roleToken] || DASHBOARD_KEYS.GENERAL);
 
@@ -662,20 +624,10 @@ const SovereignDashboardController = ({ user: propUser, onLogout }) => {
   });
   const probeRef = useRef(null);
 
-  const user = useMemo(() => {
-    if (isValidDashboardUser(propUser)) return propUser;
-    const vaultData = localStorage.getItem('wilsy_user') || localStorage.getItem('user');
-    if (vaultData) {
-      try {
-        const parsed = JSON.parse(vaultData);
-        if (isValidDashboardUser(parsed)) return parsed;
-        console.error('[SOVEREIGN-CONTROLLER] Vault schema validation failed.');
-      } catch (error) {
-        console.error('[SOVEREIGN-CONTROLLER] Vault data corruption detected.', error);
-      }
-    }
-    return null;
-  }, [propUser]);
+  const user = useMemo(
+    () => (isValidDashboardUser(propUser) ? propUser : null),
+    [propUser],
+  );
 
     const role = normalizeDashboardToken(user?.role || user?.accountRole || user?.tenantRole);
   const traceId = localStorage.getItem('traceId') || 'SYSTEM_CORE_INIT';
@@ -973,9 +925,9 @@ export default SovereignDashboardController;
 
 /**
  * ARTIFACT: SovereignDashboardController.jsx
- * VERSION: v18.6.0-CANONICAL-KERNEL-HEALTH-TRANSPORT
+ * VERSION: v18.8.0-WILSY-FOUNDER-LANDING
  * AUTHORITY BOUNDARY: authenticated client dashboard routing and presentation composition only
- * TENANT POSTURE: active tenant projection is preserved; Legal OS role routing cannot widen server tenant scope
+ * TENANT POSTURE: active tenant projection is preserved; only the exact EOS-projected WILSY Founder identity lands in Founder Headquarters; ordinary tenant owners remain tenant-scoped
  * FAIL-CLOSED POSTURE: unknown roles/dashboards do not manufacture Legal Operations access or cross-role fallback
  * FINANCIAL EXECUTION AUTHORITY: none; Kennel EOS remains exclusive
  * END OF WILSY OS SOVEREIGN ARTIFACT

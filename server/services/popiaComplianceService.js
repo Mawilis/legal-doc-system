@@ -103,7 +103,8 @@ import Redis from 'ioredis';
 import { Queue, Worker } from 'bullmq';
 
 // QUANTUM AI: TensorFlow.js for privacy impact assessment
-import tf from '@tensorflow/tfjs-node';
+import * as tf from '@tensorflow/tfjs';
+import { fileSystemIOHandler } from '../utils/tfjsFileSystem.js';
 
 // QUANTUM BLOCKCHAIN: Hyperledger Fabric for immutable consent ledgers
 // Note: These are optional; we'll import dynamically to avoid missing module errors
@@ -783,12 +784,12 @@ class PopiaComplianceService {
 
   async initializeAIModels() {
     try {
-      this.piaModel = await tf.loadLayersModel(`file://${__dirname}/../ai-models/pia-assessment/model.json`).catch(() => {
+      this.piaModel = await tf.loadLayersModel(fileSystemIOHandler(`file://${__dirname}/../ai-models/pia-assessment/model.json`)).catch(() => {
         console.log('⚠️  PIA AI model not available, using rule-based assessment');
         return null;
       });
 
-      this.riskModel = await tf.loadLayersModel(`file://${__dirname}/../ai-models/compliance-risk/model.json`).catch(() => {
+      this.riskModel = await tf.loadLayersModel(fileSystemIOHandler(`file://${__dirname}/../ai-models/compliance-risk/model.json`)).catch(() => {
         console.log('⚠️  Risk assessment AI model not available');
         return null;
       });
