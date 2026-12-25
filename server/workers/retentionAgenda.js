@@ -44,7 +44,7 @@ const REDACT_FIELDS = [
  * Handles automated data retention scheduling, notifications, and secure deletion
  * Compliant with POPIA Sections 14 (Retention of Records) and 19 (Security Measures)
  */
-class RetentionAgenda {
+export class RetentionAgenda {
   constructor() {
     this.agenda = null;
     this.mongoClient = null;
