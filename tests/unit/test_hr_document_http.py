@@ -59,7 +59,7 @@ COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic environment variables only; no AWS calls.
 TENANT BOUNDARY: Static configuration tests; tenant IAM remains independently certified.
 FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
-""
+"""
 
 from __future__ import annotations
 
@@ -507,7 +507,7 @@ def test_production_s3_configuration_binds_the_explicit_kms_key(
     module = load_module()
     monkeypatch.setenv("WILSY_ENV", "production")
     monkeypatch.setenv("WILSY_HR_DOCUMENT_S3_BUCKET", "wilsy-hr-documents")
-    monkeypatch.setenv("WILSY_HR_DOCUMENT_S3_KMS_KEY_ID", "arn:aws:kms:af-south-1:121014832643:key/test-key")
+    monkeypatch.setenv("WILSY_HR_DOCUMENT_S3_KMS_KEY_ID", "arn:aws:kms:af-south-1:000000000000:key/test-key")
 
     configuration = module._s3_configuration()
 
