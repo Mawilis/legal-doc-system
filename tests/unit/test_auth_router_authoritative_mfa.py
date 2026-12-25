@@ -1,7 +1,7 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT
+VERSION: v1.5.0-AUTH-COLLECTION-READINESS-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
@@ -10,6 +10,7 @@ COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministi
                            registry and tenant doubles.
 CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
+  v1.5.0-AUTH-COLLECTION-READINESS-CERT — Certifies that auth readiness checks the canonical users and otp_secrets collection read permissions using empty _id predicates, without selecting or projecting tenant data.
   v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT — Certifies the unauthenticated auth-persistence readiness contract, its fail-closed 503 state, its ready-only bounded response, and login's 503 translation for Mongo persistence outages.
   v1.3.0-R10C2F8A1-AUTH-ROUTER-AUTHORITATIVE-MFA-CERT-METADATA-REPAIR —
   Preserves the F8A PRE_AUTH fixture reconciliation unchanged and repairs
@@ -141,13 +142,63 @@ def test_auth_persistence_readiness_fails_closed_without_database(
 def test_auth_persistence_readiness_returns_bounded_ready_projection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    class _Collection:
+        @staticmethod
+        def find_one(query: dict[str, Any], projection: dict[str, int]) -> None:
+            assert query == {"_id": {"$in": []}}
+            assert projection == {"_id": 1}
+            return None
+
+    class _Database:
+        @staticmethod
+        def __getitem__(name: str) -> _Collection:
+            assert name in {"users", "otp_secrets"}
+            return _Collection()
+
     monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+    monkeypatch.setattr(auth_router, "get_database", lambda: _Database())
 
     response = _run(auth_router.auth_persistence_readiness())
 
     assert response == {"status": "READY", "component": "AUTH_PERSISTENCE"}
     assert "database" not in repr(response).lower()
     assert "tenant" not in repr(response).lower()
+
+
+def test_auth_persistence_readiness_fails_closed_when_login_collection_read_is_denied(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Collection:
+        @staticmethod
+        def find_one(_query: dict[str, Any], _projection: dict[str, int]) -> None:
+            raise ConnectionFailure("AUTH_COLLECTION_READ_DENIED")
+
+    class _Database:
+        @staticmethod
+        def __getitem__(_name: str) -> _Collection:
+            return _Collection()
+
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+    monkeypatch.setattr(auth_router, "get_database", lambda: _Database())
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness())
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
+
+
+def test_auth_persistence_readiness_fails_closed_when_database_handle_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
+    monkeypatch.setattr(auth_router, "get_database", lambda: None)
+
+    with pytest.raises(HTTPException) as error:
+        _run(auth_router.auth_persistence_readiness())
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "AUTH_PERSISTENCE_NOT_READY"
 
 
 def test_login_maps_mongo_persistence_outage_to_service_unavailable(
@@ -442,7 +493,7 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
 
 """
 ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-VERSION: v1.4.0-LOGIN-PERSISTENCE-READINESS-CERT
+VERSION: v1.5.0-AUTH-COLLECTION-READINESS-CERT
 AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
 TENANT POSTURE: unknown aliases fail closed without directory enumeration
 FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
