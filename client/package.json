@@ -78,6 +78,6 @@
     "authority_boundary": "Python EOS exclusively governs backend business operations.",
     "financial_authority_boundary": "Kennel EOS exclusively owns financial execution.",
     "fail_closed_posture": "Security and repository governance checks must pass before release.",
-    "end_seal": "ARTIFACT: client/package.json; VERSION: v2.1.2-AXIOS-REACT-ROUTER-SECURITY-PATCH; AUTHORITY BOUNDARY: Frontend tooling only; TENANT POSTURE: No tenant authorization; FAIL-CLOSED POSTURE: Governed release checks required; FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; END OF WILSY OS SOVEREIGN ARTIFACT"
+    "end_seal": "ARTIFACT: client/package.json; VERSION: v2.1.3-JSDOM-29-SECURITY-BASELINE; AUTHORITY BOUNDARY: Frontend tooling only; TENANT POSTURE: No tenant authorization; FAIL-CLOSED POSTURE: Governed release checks required; FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; END OF WILSY OS SOVEREIGN ARTIFACT"
   }
 }
