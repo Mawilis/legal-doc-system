@@ -1,0 +1,62 @@
+# TITLE: WILSY OS reproducible npm lockfile refresh
+# VERSION: v1.0.0-DEPENDENCY-LOCK-REFRESH
+# AUTHORITY: Repository dependency certification only; no runtime or business authority.
+# EPITOME: Regenerates npm lockfiles from the reviewed root and client manifests on an isolated GitHub runner.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/dependency-lock-refresh.yml
+# COLLABORATION / OWNERSHIP: WILSY OS frontend and Python EOS release engineering.
+# CERTIFICATION / UPDATE DATE: 2026-12-25
+# CHANGELOG: v1.0.0-DEPENDENCY-LOCK-REFRESH creates reproducible lockfile artifacts without changing source manifests or committing generated output.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Isolated GitHub-hosted runner; no secrets or production credentials.
+# TENANT BOUNDARY: No tenant records, identities or runtime authority are accessed.
+# AUTHORITY BOUNDARY: Lockfile generation only; no application or business execution.
+# FINANCIAL AUTHORITY BOUNDARY: No financial execution authority; Kennel EOS remains exclusive.
+
+name: WILSY dependency lockfile refresh
+
+on:
+  push:
+    branches:
+      - eos/hr-lifecycle-production-integration-20261225
+  pull_request:
+    branches:
+      - eos/hr-lifecycle-coverage-command-centre-20261225
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-lockfiles:
+    name: Regenerate npm lockfiles from reviewed manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Regenerate root lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Regenerate client lockfile
+        working-directory: client
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Upload regenerated lockfiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: wilsy-regenerated-npm-lockfiles
+          path: |
+            package-lock.json
+            client/package-lock.json
+          if-no-files-found: error
+          retention-days: 3
+
+# ARTIFACT: .github/workflows/dependency-lock-refresh.yml
+# VERSION: v1.0.0-DEPENDENCY-LOCK-REFRESH
+# AUTHORITY BOUNDARY: Lockfile generation only; no runtime or business authority.
+# TENANT POSTURE: No tenant data or identity access.
+# FAIL-CLOSED POSTURE: Missing manifests, lockfiles or artifact output fail the job.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT
