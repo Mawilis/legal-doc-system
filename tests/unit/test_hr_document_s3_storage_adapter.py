@@ -1,16 +1,24 @@
 """TITLE: WILSY OS HR S3 Storage Adapter Direct Certification.
-VERSION: v1.0.0-P0-C12F5D-HR-S3-ADAPTER-CERT
+VERSION: v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-CERT
 AUTHORITY: Direct provider-execution certificate for HR S3 binary storage.
 EPITOME: Certifies opaque server-derived keys, encrypted multipart writes,
 exact provider evidence, scoped HEAD inspection, GET-based retrieval,
 ordered read chunks and fail-closed provider/scope behavior.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_document_s3_storage_adapter.py
 CERTIFICATION/UPDATE DATE: 2026-10-04.
+COLLABORATION / OWNERSHIP: Python EOS HR document storage certification.
+CERTIFICATION / UPDATE DATE: 2026-12-25
 CHANGELOG:
-2026-10-04 v1.0.0-P0-C12F5D-HR-S3-ADAPTER-CERT
+2026-12-25 v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-CERT verifies exact-version
+AES256 or configured AWS KMS key evidence during S3 HEAD inspection.
+2026-10-04 v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-CERT
 establishes the first HR S3 write/read adapter direct certificate.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Fake provider only; no live AWS credentials.
+TENANT BOUNDARY: Synthetic tenant-scoped object coordinates only.
 AUTHORITY BOUNDARY: S3 execution only; no IAM, HR business authority,
 registry mutation, HTTP, billing, payment or settlement authority.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 """
 
 from __future__ import annotations
@@ -174,6 +182,8 @@ class FakeS3Client:
             "Metadata": dict(
                 create["Metadata"]
             ),
+            "ServerSideEncryption": create["ServerSideEncryption"],
+            "SSEKMSKeyId": create.get("SSEKMSKeyId"),
         }
 
         return {
@@ -227,6 +237,10 @@ class FakeS3Client:
                 dict(
                     current["Metadata"]
                 ),
+            "ServerSideEncryption":
+                current["ServerSideEncryption"],
+            "SSEKMSKeyId":
+                current["SSEKMSKeyId"],
         }
 
     def get_object(
@@ -883,8 +897,39 @@ def test_source_has_no_hr_iam_registry_http_or_financial_authority() -> None:
     )
 
 
+
+def test_kms_key_is_verified_on_the_exact_completed_object_version() -> None:
+    client = FakeS3Client()
+    adapter = HrDocumentS3StorageAdapter(
+        HrDocumentS3Configuration(
+            bucket="wilsy-hr-documents",
+            kms_key_id="kms-key-001",
+        ),
+        client=client,  # type: ignore[arg-type]
+    )
+    intent, evidence = upload(adapter)
+    stored = client.objects[(adapter._config.bucket, evidence.storage_reference)]
+    assert stored["ServerSideEncryption"] == "aws:kms"
+    assert stored["SSEKMSKeyId"] == "kms-key-001"
+
+    client.objects[(adapter._config.bucket, evidence.storage_reference)][
+        "SSEKMSKeyId"
+    ] = "kms-key-substituted"
+    with pytest.raises(HrDocumentS3StorageAdapterError):
+        adapter.inspect(intent, evidence)
+
+
+def test_aes256_fallback_is_verified_when_no_kms_key_is_configured() -> None:
+    adapter, client = build_adapter()
+    intent, evidence = upload(adapter)
+    stored = client.objects[(adapter._config.bucket, evidence.storage_reference)]
+    assert stored["ServerSideEncryption"] == "AES256"
+    assert stored["SSEKMSKeyId"] is None
+    assert adapter.inspect(intent, evidence) == evidence
+
+
 # ARTIFACT: tests/unit/test_hr_document_s3_storage_adapter.py
-# VERSION: v1.0.0-P0-C12F5D-HR-S3-ADAPTER-CERT
+# VERSION: v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-CERT
 # PROVIDER: AWS S3 execution only
 # AUTHORITY BOUNDARY: no IAM, HR business, registry or financial authority
 # READBACK: get_object-based real-byte retrieval path
