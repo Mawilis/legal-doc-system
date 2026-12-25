@@ -352,7 +352,7 @@ def test_reconciled_user_returns_normal_mfa_challenge_on_next_login(
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
     _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456", tenant_id="TENANT-TEST")))
-    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid"), _readiness_request()))
+    response = _run(auth_router.login(AuthRequest(email="person@example.com", password="valid", tenant_id="TENANT-TEST"), _readiness_request()))
 
     assert response.status == "MFA_REQUIRED"
     assert response.qrCode is None
@@ -371,7 +371,7 @@ def test_invalid_otp_fails_closed_without_session(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
     with pytest.raises(HTTPException) as error:
-        _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456")))
+        _run(auth_router.verify_otp(VerifyOTPRequest(email="person@example.com", code="123456", tenant_id="TENANT-TEST")))
 
     assert error.value.status_code == 401
     assert registry.session_calls == 0
