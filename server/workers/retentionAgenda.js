@@ -20,7 +20,7 @@ import { Agenda } from 'agenda';
 import { MongoBackend } from '@agendajs/mongo-backend';
 import { MongoClient } from 'mongodb';
 import mongoose from 'mongoose';
-import { AuditLogger } from '../utils/auditLogger.js';
+import AuditLogger from '../utils/auditLogger.js';
 import loggerRaw from '../utils/logger.js';
 import cryptoUtils from '../utils/cryptoUtils.js';
 import { tenantContext } from '../middleware/tenantContext.js';
