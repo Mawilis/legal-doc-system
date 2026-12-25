@@ -1,6 +1,6 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION-PILLOW-SOURCE-BUILD-DEPS-PILLOW-SOURCE-BUILD-DEPS
-# CHANGELOG ADDENDUM: 2026-12-25 installs native libraries required to build the exact pinned, patched Pillow source commit.
+# VERSION: v2.17.1-PILLOW-SOURCE-BUILD-DEPS
+# CHANGELOG: v2.17.1-PILLOW-SOURCE-BUILD-DEPS installs the native build libraries required for the exact pinned, patched Pillow source commit while preserving source-build verification.
 # CHANGELOG: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION-PILLOW-SOURCE-BUILD-DEPS includes the authenticated candidate principal activation HTTP boundary suite in exact-head Engineering verification and its path filters.
 # CHANGELOG: v2.16.0-HR-PERSISTENCE-RESTART-GATE executes the real managed shell launcher with a bounded storage-only probe and verifies Mongo records and named volume after a Docker restart, separately from browser admission.
 # HISTORICAL CHANGELOG: v2.15.0-PINNED-BROWSER-RUNNER-CERT pins the authenticated Playwright browser job to Ubuntu 24.04 to avoid Ubuntu 26.04 package-name drift in Playwright system-dependency installation.
