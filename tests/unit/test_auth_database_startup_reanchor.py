@@ -1,12 +1,12 @@
 """Certify explicit Kernel database re-anchor ownership at API startup.
 TITLE: WILSY OS Authentication Database Startup Re-anchor Certification
-VERSION: v1.0.1-AUTH-DATABASE-REANCHOR-CERT
+VERSION: v1.0.2-AUTH-DATABASE-REANCHOR-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Proves transient Mongo startup failures request the existing explicit retry worker while missing configuration remains fail-closed.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_auth_database_startup_reanchor.py
 COLLABORATION / OWNERSHIP: FastAPI runtime owns the Kernel connection lifecycle; the database module owns the retry worker.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.0.1-AUTH-DATABASE-REANCHOR-CERT targets the canonical stop_database lifecycle hook for shutdown cleanup. v1.0.0 certifies startup re-anchor ownership.
+CHANGELOG: v1.0.2-AUTH-DATABASE-REANCHOR-CERT proves bounded startup waits for re-anchor recovery and continues canonical indexes only after readiness; v1.0.1 targets shutdown cleanup; v1.0.0 certifies startup re-anchor ownership.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: AST-only contract test; no URI, credentials, database, or network access.
 TENANT BOUNDARY: No tenant data is selected.
@@ -29,7 +29,10 @@ def test_kernel_startup_requests_owned_reanchor_only_for_configured_uri() -> Non
     )
     startup_source = ast.get_source_segment(SERVER.read_text(encoding="utf-8"), startup)
     assert startup_source is not None
-    assert 'detail != "MONGODB_URI missing" and start_background_reanchor()' in startup_source
+    assert 'detail.startswith("ServerSelectionTimeoutError:") and start_background_reanchor()' in startup_source
+    assert "while not is_db_ready()" in startup_source
+    assert "await asyncio.sleep(0.25)" in startup_source
+    assert "continuing full canonical startup bootstrap" in startup_source
     assert "authentication persistence remains unavailable until a successful ping" in startup_source
 
 
@@ -47,7 +50,7 @@ def test_kernel_shutdown_retains_explicit_database_lifecycle_cleanup() -> None:
 
 
 # ARTIFACT: test_auth_database_startup_reanchor.py
-# VERSION: v1.0.1-AUTH-DATABASE-REANCHOR-CERT
+# VERSION: v1.0.2-AUTH-DATABASE-REANCHOR-CERT
 # AUTHORITY BOUNDARY: Static lifecycle certification only.
 # TENANT POSTURE: No tenant data is selected.
 # FAIL-CLOSED POSTURE: Missing Mongo configuration does not start retries; shutdown owns cleanup.
