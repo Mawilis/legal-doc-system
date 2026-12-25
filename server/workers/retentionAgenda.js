@@ -329,7 +329,7 @@ export class RetentionAgenda {
 
               // Check if matter has been notified
               const notificationWindow = policy.notificationDays || 30;
-              const notified = await this._checkNotificationSent(matter._id, notificationWindow);
+              const notified = await this._checkNotificationSent(matter._id, tenantId, notificationWindow);
 
               if (!notified && notificationWindow > 0) {
                 // Schedule notification instead of deletion
@@ -481,11 +481,15 @@ export class RetentionAgenda {
    * Check if notification was sent within window
    * @private
    */
-  async _checkNotificationSent(matterId, daysWindow) {
+  async _checkNotificationSent(matterId, tenantId, daysWindow) {
+    if (!tenantId || typeof tenantId !== 'string') {
+      throw new Error('RETENTION_EXECUTION_TENANT_REQUIRED');
+    }
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - daysWindow);
 
     const notification = await RetentionExecutionLog.findOne({
+      tenantId,
       matterId,
       executionType: 'NOTIFY',
       executionDate: { $gte: cutoff },
