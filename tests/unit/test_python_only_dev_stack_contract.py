@@ -1,11 +1,27 @@
-"""Certify that local WILSY OS development runs Python EOS only.
-VERSION: v1.0.0-PYTHON-ONLY-DEV-STACK
-CHANGELOG: Pins the canonical npm dev launcher, direct Vite-to-EOS transport,
-and authentication-persistence gate; prevents reintroduction of the Node BFF
-into the local WILSY OS runtime.
-AUTHORITY BOUNDARY: Static development-runtime contract only.
-TENANT BOUNDARY: No tenant data is accessed or mutated.
-FINANCIAL AUTHORITY BOUNDARY: Kennel EOS remains exclusive.
+"""WILSY OS Python-only local development runtime contract certificate.
+TITLE: Python-only EOS Development Stack Contract
+VERSION: v1.0.1-PYTHON-ONLY-DEV-STACK
+AUTHORITY: Wilsy OS Core Governance
+EPITOME: Certifies that local development starts Python EOS and Vite only,
+         routes application API traffic directly to EOS, and gates the client
+         on authenticated persistence readiness.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_python_only_dev_stack_contract.py
+COLLABORATION / OWNERSHIP: Local runtime orchestration, Vite transport and EOS authentication owners.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.0.1 adds complete sovereign artifact metadata without changing
+           the Python-only runtime assertions.
+CHANGELOG: v1.0.0 pins the canonical npm dev launcher, direct Vite-to-EOS
+           transport and authentication-persistence gate.
+COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Static source inspection only; no credentials,
+                            environment values, tenant data or database rows
+                            are read.
+TENANT BOUNDARY: No tenant identity, membership or tenant data is accessed.
+AUTHORITY BOUNDARY: Static development-runtime contract only; no IAM or
+                    business authority is created.
+FINANCIAL AUTHORITY BOUNDARY: None; Kennel EOS remains exclusive.
+FAIL-CLOSED POSTURE: Vite cannot start before canonical EOS authentication
+                     persistence readiness succeeds.
 """
 from __future__ import annotations
 
@@ -42,7 +58,7 @@ def test_login_uses_the_shared_platform_identity_and_pos_workspace_exists() -> N
 
 
 # ARTIFACT: tests/unit/test_python_only_dev_stack_contract.py
-# VERSION: v1.0.0-PYTHON-ONLY-DEV-STACK
+# VERSION: v1.0.1-PYTHON-ONLY-DEV-STACK
 # AUTHORITY BOUNDARY: Static development-runtime contract only.
 # FAIL-CLOSED POSTURE: Vite cannot start before EOS authentication persistence is ready.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
