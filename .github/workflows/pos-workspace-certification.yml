@@ -7,6 +7,7 @@
 # CERTIFICATION / UPDATE DATE: 2026-12-25
 # CHANGELOG: Adds native libraries required to build the exact pinned Pillow ImageMath fix commit.
 # SECURITY / PRIVACY POSTURE: Synthetic fixtures only; no production credentials.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # TENANT BOUNDARY: Tests reject foreign tenant reads and writes.
 # AUTHORITY BOUNDARY: Certification only; no runtime or business authority.
 # FINANCIAL AUTHORITY BOUNDARY: No financial execution authority; Kennel EOS remains exclusive.
