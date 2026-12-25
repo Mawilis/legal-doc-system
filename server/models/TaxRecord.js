@@ -1,24 +1,21 @@
-#!/*
- * ====================================================================
- * TAX RECORD MODEL - SARS eFILING INTEGRATION
- * ====================================================================
- *
- * @file server/models/TaxRecord.js
- * @version 6.0.1
- * @author Wilson Khanyezi - Chief Quantum Sentinel
- * @date 2026-02-14
- *
- * @description
- *   COMPREHENSIVE TAX RECORD MODEL FOR SARS eFILING INTEGRATION
- *   This model provides forensic-grade tracking of all tax filings,
- *   assessments, payments, and compliance flags with multi-tenant isolation.
- *
- * ====================================================================
+/**
+ * TITLE: Tenant-Scoped SARS Tax Record Model
+ * VERSION: v6.0.2-NODE22-NATIVE-ESM
+ * AUTHORITY: Tax record persistence and read models only; no payment execution authority.
+ * EPITOME: Persists tenant-scoped filing, assessment, balance and compliance evidence.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/models/TaxRecord.js
+ * COLLABORATION / OWNERSHIP: WILSY EOS tax operations engineering.
+ * CERTIFICATION / UPDATE DATE: 2026-12-25
+ * CHANGELOG: v6.0.2-NODE22-NATIVE-ESM repairs the malformed comment prologue,
+ * removes CommonJS require calls from the ESM module and removes an unused Luxon import.
+ * SECURITY / PRIVACY POSTURE: TenantId is required on tax record documents.
+ * TENANT BOUNDARY: Tenant-scoped model queries must always supply tenantId.
+ * AUTHORITY BOUNDARY: Recordkeeping only; no SARS submission, payment or settlement authority.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns payment execution.
  */
 
-const crypto = require('crypto');
-const { DateTime } = require('luxon');
-const mongoose = require('mongoose');
+import * as crypto from 'node:crypto';
+import mongoose from 'mongoose';
 
 // ====================================================================
 // TAX RECORD SCHEMA DEFINITION
@@ -498,3 +495,11 @@ TaxRecordSchema.statics.getEconomicMetrics = async function (tenantId) {
 // ====================================================================
 const TaxRecord = mongoose.model('TaxRecord', TaxRecordSchema);
 export default TaxRecord;
+
+/*
+ * ARTIFACT VERSION: v6.0.2-NODE22-NATIVE-ESM
+ * AUTHORITY BOUNDARY: Tenant-scoped tax record persistence only.
+ * FAIL-CLOSED POSTURE: TenantId remains required for record persistence and tenant reads.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

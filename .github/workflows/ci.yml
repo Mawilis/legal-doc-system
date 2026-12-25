@@ -8,14 +8,14 @@ name: 🏛️ WILSY OS 2050 Unified Pipeline
 
 on:
   push:
-    branches: [main, master, develop, production, fg108o4b-knowledge-operating-room]
+    branches: [main, master, develop, production, fg108o4b-knowledge-operating-room, eos/dependency-security-remediation-20261225, eos/hr-lifecycle-production-main-20261225]
     tags: ["v*"]
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
 
 env:
-  NODE_VERSION: "20.x"
+  NODE_VERSION: "24.x"
   NODE_ENV: test
 
 permissions:
@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci
       - name: Run security audit
         run: npm audit --omit=dev --audit-level=high
       - name: Run retained production lint

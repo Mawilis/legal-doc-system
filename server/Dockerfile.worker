@@ -1,18 +1,21 @@
 # ============================================================================
 # WILSY OS 2050 - WORKER DOCKERFILE
-# VERSION: 42.0.0 | GENERATION: 10
+# VERSION: 42.2.0 | GENERATION: 10
+# CHANGELOG: Node 24 runtime for geoip-lite 2.x and patched production dependency graph.
+# CHANGELOG: Node 24 runtime and deterministic npm ci --omit=dev --legacy-peer-deps --legacy-peer-deps from server/package-lock.json.
 # ============================================================================
 
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
 # Copy package files
 COPY package*.json ./
-COPY yarn.lock* ./
 
 # Install dependencies
-RUN yarn install --frozen-lockfile --production
+RUN apk add --no-cache python3 make g++ \
+    && npm ci --omit=dev \
+    && apk del python3 make g++
 
 # Copy source code
 COPY . .

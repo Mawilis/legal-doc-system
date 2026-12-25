@@ -15,23 +15,23 @@ Wilsy OS is a multi-tenant, AI-driven legal operating system engineered for the 
 
 Wilsy OS operates on a highly strict, hyper-optimized V8 Engine configuration. We have successfully migrated the entire legacy monolith to **100% Native ES Modules (ESM)**.
 
-- **Runtime:** Node.js v20+ (Strict ESM Mode)
+- **Runtime:** Node.js v24+ (Strict ESM Mode)
 - **Database:** MongoDB Atlas (Multi-tenant isolated)
-- **Cache/Queues:** Redis & BullMQ v3+
-- **AI Toolchain:** TensorFlow.js, Brain.js, GPU.js, Natural
+- **Cache/Queues:** Redis & BullMQ v6+
+- **AI Toolchain:** TensorFlow.js, Brain.js, Natural
 - **Cryptography:** AES-256-GCM & SHA-256 Forensic Hashing
 
 ---
 
 ## 🚀 Developer Onboarding & Setup
 
-Due to the deep native modules and AI toolchains (TensorFlow, GPU.js), setting up the environment requires specific bindings.
+Due to native modules and AI toolchains (including TensorFlow.js), setting up the environment requires the supported Node 24 runtime and native build tools.
 
 ### 1. Prerequisites
 
 Ensure you have the following installed on your machine:
 
-- **Node.js:** v20.x or higher
+- **Node.js:** v24.x or higher
 - **Python:** v3.x (Crucial for `node-gyp` native compilation)
 - **Make/GCC:** standard build tools (Xcode Command Line Tools on macOS)
 
@@ -66,6 +66,47 @@ Mongoose Indexes: Do not declare index: true inside schemas. Use the explicit sc
 Wilsy OS: Engineering the Future of Law.
 
 ---
+
+## BullMQ v6 pre-deployment migration
+
+The server now uses BullMQ v6 Job Schedulers. Existing BullMQ v5 repeatable-job metadata in Redis must be migrated before any v6 worker is started. The SARS payment-processing queue is a non-executing handoff stage; no local payment worker is registered, and Kennel EOS exclusively owns execution and settlement. Reminder dispatch and penalty calculation reject until their own source adapters are configured.
+
+1. Stop all BullMQ v5 producers and workers for the affected queues, and take an approved Redis backup.
+2. Install the legacy reader outside the application dependency tree:
+
+```bash
+npm install --prefix /tmp/wilsy-bullmq-v5 --no-save bullmq@5.81.6
+export BULLMQ_V5_PACKAGE_ROOT=/tmp/wilsy-bullmq-v5
+```
+
+3. Run the default read-only plan and review every queue, legacy key and scheduler ID:
+
+```bash
+REDIS_URL="$REDIS_URL" node scripts/migrateBullmqRepeatablesV6.mjs
+```
+
+4. Only after the plan is reviewed and the maintenance window is approved, apply it:
+
+```bash
+REDIS_URL="$REDIS_URL" node scripts/migrateBullmqRepeatablesV6.mjs --apply
+```
+
+The migration preflights all configured queues, preserves the next job's data and options, verifies scheduler readback, and removes each legacy repeatable key only after the replacement scheduler is confirmed. It fails closed if the next legacy job cannot be resolved. Do not start BullMQ v6 workers until the migration completes and the old repeatable metadata is absent. No production Redis migration has been executed by this change.
+
+## GeoIP database lifecycle
+
+The server uses `geoip-lite@2.0.3` on Node 24. Its bundled GeoLite data is not the current MaxMind release; production data freshness must be maintained through the supported updater. A free MaxMind license key is required for the download.
+
+1. Store the MaxMind key in the approved secret manager. Do not commit it or place it in a source file.
+2. During an approved maintenance window, export the secret as `MAXMIND_LICENSE_KEY` and run:
+
+```bash
+LICENSE_KEY="$MAXMIND_LICENSE_KEY" npm run geoip:update
+```
+
+3. Verify the updater's checksums and generated IPv4/IPv6 data files, then restart or reload the GeoIP runtime so the new data is read into memory.
+
+The dependency-remediation CI runs the upstream GeoIP lookup suite and verifies the exact `ip-address` parser methods used by the GeoIP database updater. These tests certify updater API compatibility without downloading MaxMind data and do not claim that the live production database has been refreshed. The GeoIP database is loaded into process memory; include its additional memory footprint in server capacity planning. The request IP hash also requires an `IP_HASH_SALT` secret; without it, the middleware reports the hash as unavailable rather than using a hard-coded fallback. Store this secret in the approved secret manager. Client IP metadata uses Express `req.ip`; configure the trusted-proxy chain explicitly and never treat an untrusted raw `X-Forwarded-For` header as authoritative. The current server entrypoint trusts one proxy hop; change that setting only to match the verified ingress topology.
 
 ## 🛡️ Wilsy OS v3.0 | Forensic Compliance Badges
 | Category | Badge | Status | Verification |

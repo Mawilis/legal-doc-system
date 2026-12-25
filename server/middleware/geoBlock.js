@@ -1,20 +1,16 @@
 /* eslint-disable */
 /**
- * ╔═══════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS - SOVEREIGN GEOGRAPHIC BLOCKING MIDDLEWARE                      ║
- * ║ [IP GEOLOCATION | REGIONAL RESTRICTIONS | COMPLIANCE ENFORCEMENT]        ║
- * ║ EPITOME: BIBLICAL WORTH BILLIONS | INSTITUTIONAL GRADE                   ║
- * ╚═══════════════════════════════════════════════════════════════════════════╝
- *
- * @team Collaboration Notes:
- * - Enforces geographic access restrictions based on IP location
- * - Supports allowlists and blocklists by country/region
- * - Integrates with MaxMind GeoIP2 database
- * - Compliance with POPIA, GDPR, and other regional regulations
- * - 101/10 security standard
- *
- * @last_updated: 2026-03-18
- * @lead_architect: Wilson Khanyezi
+ * TITLE: Geographic Access Policy Middleware
+ * VERSION: v1.0.0-NODE24-GEOIP-LITE2
+ * AUTHORITY: Applies configured country/region allow and deny policies using GeoIP data.
+ * EPITOME: Provides request geolocation, POPIA/GDPR region classification and access-policy helpers.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/middleware/geoBlock.js
+ * CERTIFICATION / UPDATE DATE: 2026-12-25
+ * CHANGELOG: v1.0.0-NODE24-GEOIP-LITE2 migrates the runtime dependency to geoip-lite 2.x
+ * and records the Node 24 requirement for secure, supported database conversion.
+ * SECURITY / PRIVACY POSTURE: GeoIP is an enrichment signal; unknown location is not identity proof.
+ * AUTHORITY BOUNDARY: This middleware enforces configured geographic policy only; it does not replace tenant IAM.
+ * DATA FRESHNESS BOUNDARY: MaxMind GeoLite database freshness requires an authorized license-key update.
  */
 
 import geoip from 'geoip-lite';
@@ -487,3 +483,11 @@ export default {
   isInRegion,
   REGIONS
 };
+
+/*
+ * ARTIFACT VERSION: v1.0.0-NODE24-GEOIP-LITE2
+ * AUTHORITY BOUNDARY: Configured geographic access policy only; no identity or tenant IAM authority.
+ * FAIL-CLOSED POSTURE: Unknown geolocation is not represented as a verified country.
+ * DATA FRESHNESS: Requires approved MaxMind database refresh; package installation alone is not a freshness claim.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
