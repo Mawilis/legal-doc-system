@@ -32,6 +32,7 @@ test('Agenda 6 MongoBackend persists and reads the sole implemented retention sc
     assert.equal(stats.length, 1);
     assert.equal(stats[0]._id, 'retention.cleanup');
     assert.equal(stats[0].count, 1);
+    assert.equal(stats[0].failed, 0);
 
     const jobs = await retention.mongoClient.db().collection('agendaJobs')
       .find({ name: { $in: ['retention.notify', 'retention.archive'] } })
