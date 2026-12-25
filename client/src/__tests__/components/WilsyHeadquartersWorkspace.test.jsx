@@ -4,6 +4,7 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
+ * CHANGELOG: v1.65.3-OWNER-PEOPLE-GOVERNANCE-DESTINATION-CERT asserts the Owner destination renders the Owner People governance surface rather than the separately authorized HR Director application.
  * CHANGELOG: v1.65.2-SCOPED-PEOPLE-QUICK-ACTION-CERT scopes the People governance quick-action assertion to its destination region when the same destination is also present in global navigation.
 
  * HISTORICAL CHANGELOG: v1.64.3-BOUNDED-ASYNC-HEADQUARTERS-TESTS applies a bounded 15-second CI budget to the remaining async Headquarters projection/navigation regressions after their 5-second defaults expired.
@@ -11,7 +12,7 @@
  * HISTORICAL CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual lazy-loaded source sections and aligns the leading changelog provenance.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.65.1-OWNER-PEOPLE-GOVERNANCE-DESTINATION-CERT
+ * VERSION: v1.65.3-OWNER-PEOPLE-GOVERNANCE-DESTINATION-CERT
  * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT awaits the actual lazy section before asserting its source-owned content and retains exact navigation and readback requirements.
  * HISTORICAL CHANGELOG: v1.63.0-OWNER-AGGREGATE-ROUTE-CERT tests the independent exact Owner aggregate route; preserves separate directory reads and malformed source denial.
  * CHANGELOG: v1.64.1-SECTION-BOUNDARY-HEADER-CERT verifies the actual Founder-only HR run control replaces old CLI instructions and is absent for a paying tenant.
@@ -588,8 +589,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     const peopleQuickAction = within(additionalActions).getByRole('button', { name: 'People governance' });
     expect(peopleQuickAction).toBeVisible();
     fireEvent.click(peopleQuickAction);
-    expect(await screen.findByRole('heading', { name: 'Canonical HR operating workspace' })).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
+    expect(await screen.findByRole('heading', { name: 'People governance' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Headquarters' }));
     expect(await screen.findByRole('button', { name: 'Show less' })).toBeVisible();
     expect(screen.getAllByRole('button', { name: 'Open My Work' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /create project/i })).toBeNull();
