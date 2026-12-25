@@ -488,11 +488,12 @@ class QuantumPOPIAReportGenerator {
   async initializeAIModels() {
     try {
       // Load pre-trained models for compliance analytics
-      const tf = require('@tensorflow/tfjs-node');
+      const tf = require('@tensorflow/tfjs');
+      const { fileSystemIOHandler } = await import('./tfjsFileSystem.js');
 
       // RISK SCORING MODEL
       this.aiModels.riskScoring = await tf
-        .loadLayersModel(`file://${__dirname}/../ai-models/compliance-risk/model.json`)
+        .loadLayersModel(fileSystemIOHandler(`file://${__dirname}/../ai-models/compliance-risk/model.json`))
         .catch(() => {
           console.warn('⚠️  Risk scoring AI model not available, using rule-based scoring');
           return null;
@@ -500,7 +501,7 @@ class QuantumPOPIAReportGenerator {
 
       // COMPLIANCE GAP ANALYSIS MODEL
       this.aiModels.complianceGap = await tf
-        .loadLayersModel(`file://${__dirname}/../ai-models/compliance-gap/model.json`)
+        .loadLayersModel(fileSystemIOHandler(`file://${__dirname}/../ai-models/compliance-gap/model.json`))
         .catch(() => {
           console.warn('⚠️  Compliance gap AI model not available');
           return null;
@@ -508,7 +509,7 @@ class QuantumPOPIAReportGenerator {
 
       // PREDICTIVE ANALYTICS MODEL
       this.aiModels.predictiveAnalytics = await tf
-        .loadLayersModel(`file://${__dirname}/../ai-models/predictive-compliance/model.json`)
+        .loadLayersModel(fileSystemIOHandler(`file://${__dirname}/../ai-models/predictive-compliance/model.json`))
         .catch(() => {
           console.warn('⚠️  Predictive analytics AI model not available');
           return null;
@@ -1781,7 +1782,7 @@ class QuantumPOPIAReportGenerator {
       // Risk scoring
       if (this.aiModels.riskScoring) {
         const features = this.extractRiskFeatures(data, template);
-        const tensor = require('@tensorflow/tfjs-node').tensor2d([features]);
+        const tensor = require('@tensorflow/tfjs').tensor2d([features]);
         const prediction = this.aiModels.riskScoring.predict(tensor);
         insights.riskScore = (await prediction.data())[0];
 
@@ -1792,7 +1793,7 @@ class QuantumPOPIAReportGenerator {
       // Compliance gap analysis
       if (this.aiModels.complianceGap) {
         const gapFeatures = this.extractGapFeatures(data, template);
-        const gapTensor = require('@tensorflow/tfjs-node').tensor2d([gapFeatures]);
+        const gapTensor = require('@tensorflow/tfjs').tensor2d([gapFeatures]);
         const gapPrediction = this.aiModels.complianceGap.predict(gapTensor);
         const gapScore = (await gapPrediction.data())[0];
 
