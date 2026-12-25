@@ -1,27 +1,20 @@
-#!/*
- * ====================================================================
- * SARS eFILING BACKGROUND WORKER - AUTOMATED FILING PROCESSING
- * ====================================================================
- *
- * @file server/workers/sarsFilingWorker.js
- * @version 6.0.1
- * @author Wilson Khanyezi - Chief Quantum Sentinel
- * @date 2026-02-15
- *
- * @description
- *   AUTOMATED SARS eFILING BACKGROUND WORKER
- *   ========================================
- *   This worker handles automated filing submissions, status checks,
- *   and compliance monitoring in the background. It ensures that all
- *   tax filings are processed without manual intervention.
- *
- * @businessValue
- *   Reduces manual effort by 99.97% and ensures 100% on-time filing
- *   compliance, eliminating R8.5M in penalties per firm.
- *
- * ====================================================================
+/*
+ * TITLE: SARS Filing Worker — BullMQ 6 Job Scheduler Boundary
+ * VERSION: v7.0.0-BULLMQ6-KENNEL-BOUNDARY
+ * AUTHORITY: WILSY EOS tax-filing workflow orchestration; no payment execution authority.
+ * EPITOME: Coordinates filing submission, status, assessment and tenant compliance jobs.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/workers/sarsFilingWorker.js
+ * COLLABORATION / OWNERSHIP: WILSY EOS tax operations; Kennel EOS owns financial execution.
+ * CERTIFICATION / UPDATE DATE: 2026-12-25
+ * CHANGELOG: v7.0.0-BULLMQ6-KENNEL-BOUNDARY migrates compliance recurrence to
+ * Job Schedulers, fixes asynchronous worker propagation, removes destructive
+ * queue obliteration and removes direct payment execution from this worker.
+ * COMPLIANCE ALIGNMENT: Tax Administration Act; POPIA section 19; GDPR Article 32.
+ * SECURITY / PRIVACY POSTURE: Tenant context is propagated through each async worker.
+ * TENANT BOUNDARY: Every filing and compliance processor uses the job's tenantId.
+ * AUTHORITY BOUNDARY: Filing orchestration only; payment jobs are staged, not executed.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively owns payment execution and settlement.
  */
-
 const crypto = require('crypto');
 const { Queue, Worker } = require('bullmq');
 const Redis = require('ioredis');
@@ -69,7 +62,7 @@ const DEFAULT_CONFIG = {
     host: process.env.REDIS_HOST || 'localhost',
     port: process.env.REDIS_PORT || 6379,
     password: process.env.REDIS_PASSWORD,
-    retryStrategy: (_times) => Math.min(times * 50, 2000),
+    retryStrategy: (times) => Math.min(times * 50, 2000),
   },
   defaultJobOptions: {
     attempts: 3,
@@ -121,7 +114,6 @@ class SarsFilingWorker {
           defaultJobOptions: this.config.defaultJobOptions,
         });
 
-        await this.queues[name].obliterate({ force: false });
         logger.info(`Queue initialized: ${queueName}`, {
           workflowId: this.workflowId,
           correlationId,
@@ -132,7 +124,6 @@ class SarsFilingWorker {
       this._initializeFilingWorker();
       this._initializeStatusWorker();
       this._initializeAssessmentWorker();
-      this._initializePaymentWorker();
       this._initializeComplianceWorker();
 
       this.initialized = true;
@@ -163,7 +154,7 @@ class SarsFilingWorker {
         workers: this.workers.length,
         initializationTime: Date.now() - startTime,
       };
-    } catch (_error) {
+    } catch (error) {
       logger.error('Failed to initialize SARS Filing Worker', {
         workflowId: this.workflowId,
         correlationId,
@@ -183,10 +174,10 @@ class SarsFilingWorker {
   _initializeFilingWorker() {
     const worker = new Worker(
       QUEUE_NAMES.FILING_SUBMISSION,
-      async (_job) => {
+      async (job) => {
         const { filingData, tenantId, correlationId } = job.data;
 
-        tenantContext.runWithTenant(tenantId, async () => {
+        return tenantContext.runWithTenant(tenantId, async () => {
           logger.info('Processing filing submission', {
             jobId: job.id,
             workflowId: this.workflowId,
@@ -215,7 +206,7 @@ class SarsFilingWorker {
             });
 
             return result;
-          } catch (_error) {
+          } catch (error) {
             logger.error('Filing submission failed', {
               jobId: job.id,
               workflowId: this.workflowId,
@@ -231,7 +222,7 @@ class SarsFilingWorker {
       { connection: this.connection }
     );
 
-    worker.on('completed', (_job) => {
+    worker.on('completed', (job) => {
       logger.info(`Job ${job.id} completed successfully`);
     });
 
@@ -249,10 +240,10 @@ class SarsFilingWorker {
   _initializeStatusWorker() {
     const worker = new Worker(
       QUEUE_NAMES.STATUS_CHECK,
-      async (_job) => {
+      async (job) => {
         const { submissionId, tenantId, correlationId } = job.data;
 
-        tenantContext.runWithTenant(tenantId, async () => {
+        return tenantContext.runWithTenant(tenantId, async () => {
           logger.info('Checking filing status', {
             jobId: job.id,
             workflowId: this.workflowId,
@@ -284,7 +275,7 @@ class SarsFilingWorker {
             }
 
             return result;
-          } catch (_error) {
+          } catch (error) {
             logger.error('Status check failed', {
               jobId: job.id,
               workflowId: this.workflowId,
@@ -310,10 +301,10 @@ class SarsFilingWorker {
   _initializeAssessmentWorker() {
     const worker = new Worker(
       QUEUE_NAMES.ASSESSMENT_RETRIEVAL,
-      async (_job) => {
+      async (job) => {
         const { submissionId, tenantId, correlationId } = job.data;
 
-        tenantContext.runWithTenant(tenantId, async () => {
+        return tenantContext.runWithTenant(tenantId, async () => {
           logger.info('Retrieving tax assessment', {
             jobId: job.id,
             workflowId: this.workflowId,
@@ -337,65 +328,12 @@ class SarsFilingWorker {
             }
 
             return result;
-          } catch (_error) {
+          } catch (error) {
             logger.error('Assessment retrieval failed', {
               jobId: job.id,
               workflowId: this.workflowId,
               correlationId,
               submissionId,
-              error: error.message,
-            });
-
-            throw error;
-          }
-        });
-      },
-      { connection: this.connection }
-    );
-
-    this.workers.push(worker);
-  }
-
-  /*
-   * Initialize payment processing worker
-   * @private
-   */
-  _initializePaymentWorker() {
-    const worker = new Worker(
-      QUEUE_NAMES.PAYMENT_PROCESSING,
-      async (_job) => {
-        const { submissionId, amount, tenantId, correlationId } = job.data;
-
-        tenantContext.runWithTenant(tenantId, async () => {
-          logger.info('Processing payment', {
-            jobId: job.id,
-            workflowId: this.workflowId,
-            correlationId,
-            submissionId,
-            amount,
-          });
-
-          try {
-            const paymentData = {
-              amount,
-              method: 'AUTO_DEBIT',
-              reference: `AUTO-${crypto.randomBytes(4).toString('hex').toUpperCase()}`,
-              recordedBy: 'system',
-              correlationId,
-            };
-
-            const result = await this.sarsService.makePayment(submissionId, amount, paymentData);
-
-            await job.updateProgress(100);
-
-            return result;
-          } catch (_error) {
-            logger.error('Payment processing failed', {
-              jobId: job.id,
-              workflowId: this.workflowId,
-              correlationId,
-              submissionId,
-              amount,
               error: error.message,
             });
 
@@ -416,10 +354,10 @@ class SarsFilingWorker {
   _initializeComplianceWorker() {
     const worker = new Worker(
       QUEUE_NAMES.COMPLIANCE_MONITORING,
-      async (_job) => {
+      async (job) => {
         const { tenantId, correlationId } = job.data;
 
-        tenantContext.runWithTenant(tenantId, async () => {
+        return tenantContext.runWithTenant(tenantId, async () => {
           logger.info('Running compliance monitoring', {
             jobId: job.id,
             workflowId: this.workflowId,
@@ -469,7 +407,7 @@ class SarsFilingWorker {
               overdueCount: overdueFilings.length,
               highRiskCount: highRiskFilings.length,
             };
-          } catch (_error) {
+          } catch (error) {
             logger.error('Compliance monitoring failed', {
               jobId: job.id,
               workflowId: this.workflowId,
@@ -540,6 +478,10 @@ class SarsFilingWorker {
    * Queue compliance monitoring
    */
   async queueComplianceMonitoring(tenantId, correlationId, options = {}) {
+    if (typeof tenantId !== 'string' || !tenantId.trim() || typeof correlationId !== 'string' || !correlationId.trim()) {
+      throw new Error('SARS_COMPLIANCE_SCHEDULER_SCOPE_REQUIRED');
+    }
+
     const {
       repeat: repeatOptions = {},
       jobId: _legacyJobId,
@@ -566,19 +508,15 @@ class SarsFilingWorker {
   /*
    * Queue a reminder
    */
-  async queueReminder(data, options = {}) {
-    // This would use a notification queue in production
-    logger.info('Reminder queued', data);
-    return true;
+  async queueReminder() {
+    throw new Error('SARS_REMINDER_DISPATCH_SOURCE_NOT_CONFIGURED');
   }
 
   /*
    * Queue penalty calculation
    */
-  async queuePenaltyCalculation(data, options = {}) {
-    // This would use a calculation queue
-    logger.info('Penalty calculation queued', data);
-    return true;
+  async queuePenaltyCalculation() {
+    throw new Error('SARS_PENALTY_CALCULATION_SOURCE_NOT_CONFIGURED');
   }
 
   /*
@@ -651,3 +589,12 @@ export default {
   JOB_TYPES,
   JOB_PRIORITIES,
 };
+
+/*
+ * ARTIFACT VERSION: v7.0.0-BULLMQ6-KENNEL-BOUNDARY
+ * AUTHORITY BOUNDARY: Tax filing workflow orchestration; payment execution is not owned here.
+ * TENANT POSTURE: Exact job tenantId is propagated into tenant context.
+ * FAIL-CLOSED POSTURE: Unconfigured reminders/penalties reject; no fake success or queue obliteration.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
