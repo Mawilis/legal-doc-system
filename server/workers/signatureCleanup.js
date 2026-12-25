@@ -576,7 +576,6 @@ export class SignatureCleanupQueue {
           batchSize: BATCH_SIZE,
           timestamp: new Date().toISOString(),
         },
-        opts: { priority: CLEANUP_PRIORITIES.MEDIUM },
       },
     );
 
@@ -592,7 +591,6 @@ export class SignatureCleanupQueue {
           type: NOTIFICATION_TYPES.EXPIRING_SOON,
           timestamp: new Date().toISOString(),
         },
-        opts: { priority: CLEANUP_PRIORITIES.LOW },
       },
     );
 
