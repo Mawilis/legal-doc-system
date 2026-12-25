@@ -11,7 +11,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * VERSION: v4.69.0-SOURCE-BACKED-RELEASE-DESK
+ * VERSION: v4.70.0-SOURCE-BACKED-RELEASE-DESK
+ * CHANGELOG: v4.70.0-OWNER-AGGREGATE-POS-OPERATIONS restores the POS operations workbench inside HQ Engineering, retains the isolated POS practice company, and routes Owner workforce indicators through the aggregate-only governance source.
  * CHANGELOG: v4.69.0-SOURCE-BACKED-RELEASE-DESK replaces the release handoff with the existing tenant-scoped Projects source and governed workflow entry, removes duplicate release claims, and keeps unadmitted approval/deployment/rollback state unavailable.
  * HISTORICAL CHANGELOG: v4.68.0-EMPLOYEE-ASSIGNED-TASK-HANDOFF keeps non-owner Engineering task locators in the independently authorized assigned Projects view; owner task detail remains the ordinary project view.
  * CHANGELOG: v4.67.0-AUDITED-ENGINEERING-DEPARTMENT-WORKSPACE admits only independently designated Engineering department work and mounts compact explicit source-authorized named department settings; filters persist as URL locators.
@@ -277,6 +278,8 @@ import {
 import MyWorkWorkspace from './MyWorkWorkspace.jsx';
 import ProjectsWorkspace from './ProjectsWorkspace.jsx';
 import FounderHrEngineeringTests from '../engineering/FounderHrEngineeringTests.jsx';
+import POSWorkspace from '../pos/POSWorkspace.jsx';
+import FounderPOSEngineeringVerification from '../engineering/FounderPOSEngineeringVerification.jsx';
 import FounderPOSPracticeEnvironment from '../engineering/FounderPOSPracticeEnvironment.jsx';
  import TenantEngineeringWork from '../engineering/TenantEngineeringWork.jsx';
 import EngineeringDepartmentSettings from '../engineering/EngineeringDepartmentSettings.jsx';
@@ -928,7 +931,7 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
   const platformOwnerWorkspace = Boolean(workScope && isWilsyPlatformTenant(workTenantId) && ['tenant_owner', 'owner'].includes(String(operatingCapacity || '').trim().toLowerCase()));
   const engineeringViews = [
     ['work','Assigned work'], ['delivery','Projects, Git & incidents'],
-    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['competition','Market & competitor comparison']] : []),
+    ...(platformOwnerWorkspace ? [['verification','Git & verification'],['practice','Practice environments'],['pos','POS operations'],['competition','Market & competitor comparison']] : []),
     ['release','Release & recovery'],
     ...(platformOwnerWorkspace ? [['modules','Module catalogue']] : []),
   ];
@@ -1231,7 +1234,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     let current = true;
     setWorkforceOverviewLoading(true);
     setWorkforceOverviewError('');
-    api.get('/hr/workforce/overview', {
+    api.get(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? '/hr/workforce/owner-overview' : '/hr/workforce/overview', {
       headers: { 'X-Tenant-ID': workTenantId },
       signal: controller.signal,
       forceNetworkRetry: true,
@@ -1797,7 +1800,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       : currentFounderHeadcountSummary.submitted > 0 ? 'Review pending decisions'
                       : `${currentFounderHeadcountSummary.approved} approved · ${currentFounderHeadcountSummary.rejected} rejected · View history`
                     : pendingApprovalCount === null ? 'Verify authorized source' : 'Submitted requisitions'} <ArrowUpRight size={12}/></em></span></button>
-                  <button type="button" onClick={() => setSection('people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>Team</small><strong>{Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
+                  <button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Employees' : 'Team'}</small><strong>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError) : Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
                 </section>
                 <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
                   <div className="hq-operating-column hq-work-column" data-hq-column="work">
@@ -1847,8 +1850,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   </div>
                   <div className="hq-operating-column hq-organisation-column" data-hq-column="organisation">
                 <section className="hq-panel hq-organisation" aria-labelledby="hq-organization-title">
-                  <div className="hq-panel-heading"><h2 id="hq-organization-title">Organisation overview</h2><button type="button" onClick={() => navigateSection('people')}>View directory <ArrowUpRight size={12}/></button></div>
-                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.active_employees) ? currentWorkforceOverview.metrics.active_employees.toLocaleString() : '—'}</strong><small>People</small></div><span className="hq-org-divider"/><div><strong>{departments.length}</strong><small>Listed workspace destinations</small></div></div>
+                  <div className="hq-panel-heading"><h2 id="hq-organization-title">Organisation overview</h2><button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')}>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : 'View directory'} <ArrowUpRight size={12}/></button></div>
+                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.active_employees) ? currentWorkforceOverview.metrics.active_employees.toLocaleString() : '—'}</strong><small>Active employees</small></div><span className="hq-org-divider"/><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.departments) ? currentWorkforceOverview.metrics.departments.toLocaleString() : '—'}</strong><small>Active departments</small></div></div>
                   <p className="hq-muted">{workforceOverviewMetricDetail(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</p>
                   {operatingCapacity && <div className="hq-org-capacity"><ShieldCheck size={15}/><span>Current capacity · {operatingCapacity.replace(/^tenant_/, '').replace(/_/g, ' ')}</span></div>}
                 </section>
@@ -2185,6 +2188,25 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 {platformOwnerWorkspace && <div id="engineering-area-local" hidden={!['verification','practice'].includes(engineeringView)}>
                   {engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment key={'pos-practice:'+workScope} />}
                   {engineeringMounted('local')&&<FounderHrEngineeringTests key={workScope || 'no-authenticated-scope'} allComponents tenantId={workTenantId} principalId={authUser.id} area={['practice','verification'].includes(engineeringView)?engineeringView:'inactive'} />}
+                </div>}
+                {platformOwnerWorkspace && <div id="engineering-area-pos" hidden={engineeringView!=='pos'} style={{display:'grid',gap:8,minWidth:0}}>
+                  {engineeringMounted('pos') && <section aria-label="Engineering POS daily operations" style={{display:'grid',gap:8,minWidth:0,background:'#fff',border:'1px solid #cbd5e1',borderRadius:9,padding:8}}>
+                    <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap',padding:'2px 4px'}}>
+                      <div><h2 style={{fontSize:16,fontWeight:800,margin:0,color:'#142b49'}}>POS operations workbench</h2><p style={{fontSize:12,margin:'3px 0 0',color:'#475569'}}>Authenticated POS operations · current tenant scope · EOS-authorized commands</p></div>
+                      <span style={{fontSize:11,fontWeight:700,color:'#334155',background:'#eef2f7',padding:'5px 8px',borderRadius:6}}>No production activation</span>
+                    </header>
+                    <POSWorkspace />
+                    <p role="note" style={{fontSize:12,lineHeight:1.5,margin:'0 4px',padding:'8px 10px',border:'1px solid #f2d39b',borderRadius:7,background:'#fff8e8',color:'#744210'}}>
+                      This workspace uses the currently authenticated tenant and its assigned POS locations. Use only an approved non-production test location. For synthetic testing, use the isolated POS practice company in Practice environments. This direct workspace remains scoped to the authenticated tenant and its assigned locations.
+                    </p>
+                    <section aria-label="POS EOS source verification" style={{display:'grid',gap:8,border:'1px solid #cbd5e1',borderRadius:8,padding:10,background:'#f8fafc'}}>
+                      <header style={{display:'grid',gap:3}}>
+                        <h3 style={{fontSize:14,fontWeight:800,margin:0,color:'#142b49'}}>POS Engineering verification</h3>
+                        <p style={{fontSize:12,margin:0,color:'#475569'}}>Run the fixed, allowlisted POS workspace-service and router checks against this exact local source revision. These checks do not create sales, change stock or execute payments.</p>
+                      </header>
+                      <FounderPOSEngineeringVerification key={'pos-verification:'+workScope} />
+                    </section>
+                  </section>}
                 </div>}
                 {platformOwnerWorkspace && <div id="engineering-area-competition" hidden={engineeringView!=='competition'} style={{display:'grid',gap:10}}>
                   <section aria-label="South African POS competitive intelligence" style={{display:'grid',gap:8,padding:12,border:'1px solid #cbd5e1',borderRadius:9,background:'#fff',color:'#142b49'}}>
