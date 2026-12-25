@@ -1,6 +1,6 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
+VERSION: v1.6.5-HR-PRACTICE-FAILURE-DIAGNOSTICS
 AUTHORITY: Synthetic unit verification of the Founder Engineering local HTTP boundary.
 EPITOME: Verify exact local Founder admission, synthetic role handoff, source drift denial and preserved test company custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
@@ -11,6 +11,7 @@ TENANT BOUNDARY: Canonical Founder and separate disposable synthetic tenant fixt
 AUTHORITY BOUNDARY: Tests never grant IAM, employment or deployment authority.
 FINANCIAL AUTHORITY BOUNDARY: None.
 CERTIFICATION / UPDATE DATE: 2026-12-09
+CHANGELOG: v1.6.5-HR-PRACTICE-FAILURE-DIAGNOSTICS proves runner exit diagnostics are bounded and do not delete or replace the existing log.
 CHANGELOG: v1.6.4-SOVEREIGN-TEST-CUSTODY completes sovereign test metadata and preserves the source-drift custody regression.
 HISTORICAL CHANGELOG: v1.6.3-SOURCE-DRIFT-PRESERVATION verifies source drift denies new session admission without destroying the existing company; retains owner-only start, stop and session gates.
 HISTORICAL CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
@@ -204,6 +205,24 @@ def test_local_engineering_receipt_cannot_claim_production():
     assert evidence["production_certified"] is False
     assert evidence["source_revision"] == "a"*40
 
+
+
+def test_exited_hr_runner_exposes_bounded_diagnostics_without_deleting_log(monkeypatch, tmp_path):
+    log = tmp_path / "wilsy-hr-practice.log"
+    log.write_text("synthetic diagnostic only")
+    process = SimpleNamespace(poll=lambda: 17, returncode=17)
+    monkeypatch.setattr(api, "_practice_process", process)
+    monkeypatch.setattr(api, "_practice_descriptor", None)
+    monkeypatch.setattr(api, "_practice_logfile", log)
+    monkeypatch.setattr(api, "_practice_revision", "a" * 40)
+    status, evidence = api._practice_details()
+    assert status["status"] == "FAILED"
+    assert status["failure_code"] == "HR_PRACTICE_RUNNER_EXITED"
+    assert status["exit_code"] == 17
+    assert status["log_available"] is True
+    assert status["production_certified"] is False
+    assert evidence is None
+    assert log.exists()
 
 
 def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch, tmp_path):
