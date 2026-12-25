@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR Document S3 Storage Adapter.
-VERSION: v1.0.0-P0-C12F5D-HR-S3-ADAPTER
+VERSION: v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-READBACK
 AUTHORITY: Authority-stateless AWS S3 execution for HR document bytes.
 EPITOME: Implements the certified HR binary write and read contracts
 using opaque server-derived S3 coordinates, encrypted multipart writes,
@@ -7,6 +7,10 @@ exact-version inspection and GET-based readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/hr_document_s3_storage_adapter.py
 CERTIFICATION/UPDATE DATE: 2026-10-04.
 CHANGELOG:
+2026-12-25 v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-READBACK verifies the exact
+server-side encryption algorithm and configured KMS key on the precise
+persisted S3 object version during HEAD inspection. It does not apply or
+verify Object Lock retention or legal hold.
 2026-10-04 v1.0.0-P0-C12F5D-HR-S3-ADAPTER
 establishes the first HR S3 provider execution adapter.
 AUTHORITY BOUNDARY: S3 execution only. No IAM, HR business authority,
@@ -53,7 +57,7 @@ from tools.eos.saas.hr.hr_document_storage import (
 
 
 VERSION: Final[str] = (
-    "v1.0.0-P0-C12F5D-HR-S3-ADAPTER"
+    "v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-READBACK"
 )
 
 PROVIDER_NAME: Final[str] = "aws_s3"
@@ -696,6 +700,20 @@ class HrDocumentS3StorageAdapter:
             "ContentLength"
         )
 
+        server_side_encryption = response.get(
+            "ServerSideEncryption"
+        )
+        observed_kms_key_id = response.get(
+            "SSEKMSKeyId"
+        )
+        encryption_matches = (
+            server_side_encryption == "aws:kms"
+            and observed_kms_key_id == self._config.kms_key_id
+            if self._config.kms_key_id is not None
+            else server_side_encryption == "AES256"
+            and observed_kms_key_id is None
+        )
+
         metadata = response.get(
             "Metadata"
         )
@@ -707,6 +725,7 @@ class HrDocumentS3StorageAdapter:
             != evidence.provider_integrity_reference
             or content_length
             != evidence.content_length
+            or not encryption_matches
             or not isinstance(
                 metadata,
                 dict,
@@ -1080,10 +1099,10 @@ __all__ = [
 
 
 # ARTIFACT: tools/eos/saas/hr/hr_document_s3_storage_adapter.py
-# VERSION: v1.0.0-P0-C12F5D-HR-S3-ADAPTER
+# VERSION: v1.1.0-P0-C12F5D-HR-S3-ENCRYPTION-READBACK
 # PROVIDER: AWS S3 execution only
 # OBJECT KEYS: server-derived opaque digests only
-# ENCRYPTION: AES256 default, optional AWS KMS
+# ENCRYPTION: Exact-version AES256 or configured AWS KMS key verified on HEAD
 # AUTHORITY BOUNDARY: no IAM, HR business, registry or financial authority
 # TRANSACTION BOUNDARY: S3 remains outside Mongo transactions
 # END OF WILSY OS SOVEREIGN ARTIFACT
