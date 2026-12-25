@@ -124,7 +124,12 @@ jobs:
       - name: Lint migrated server modules
         run: ./node_modules/.bin/eslint middleware/ipMetadata.js workers/retentionAgenda.js workers/signatureCleanup.js workers/sarsFilingWorker.js models/TaxRecord.js scripts/migrateBullmqRepeatablesV6.mjs tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/agenda6MongoBackend.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs tests/unit/geoipRuntimeCompatibility.test.mjs tests/unit/geoipLiteV2Runtime.test.mjs tests/unit/winstonMongoDriverCompatibility.test.mjs tests/unit/exceljsDependencyCompatibility.test.mjs
       - name: Commit validated dependency lockfile
-        if: success() && github.ref == 'refs/heads/eos/dependency-security-remediation-20261225'
+        if: >-
+          success() &&
+          (
+            github.ref == 'refs/heads/eos/dependency-security-remediation-20261225' ||
+            github.ref == 'refs/heads/eos/hr-lifecycle-production-main-20261225'
+          )
         run: |
           remote_sha="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)"
           if [ "$remote_sha" != "$GITHUB_SHA" ]; then
