@@ -45,7 +45,7 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
 
     const preview = await migrateBullmqRepeatables({
       queueNames: [queueName],
-      connection: legacyConnection,
+      connectionFactory: () => new Redis(redisUrl, { maxRetriesPerRequest: null }),
       apply: false,
       LegacyQueueClass: LegacyQueue,
     });
@@ -55,7 +55,7 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
 
     const migrated = await migrateBullmqRepeatables({
       queueNames: [queueName],
-      connection: legacyConnection,
+      connectionFactory: () => new Redis(redisUrl, { maxRetriesPerRequest: null }),
       apply: true,
       LegacyQueueClass: LegacyQueue,
     });
@@ -80,8 +80,8 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
     await Promise.allSettled([
       legacyQueue.close(),
       currentQueue.close(),
-      legacyConnection.quit(),
-      currentConnection.quit(),
+      Promise.resolve().then(() => legacyConnection.disconnect()),
+      Promise.resolve().then(() => currentConnection.disconnect()),
     ]);
   }
 });
