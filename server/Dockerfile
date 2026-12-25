@@ -13,7 +13,7 @@ COPY package*.json ./
 COPY .env* ./
 
 # Install dependencies
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev --legacy-peer-deps
 
 # Copy source code
 COPY . .
