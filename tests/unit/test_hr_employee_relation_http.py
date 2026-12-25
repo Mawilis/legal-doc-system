@@ -1,0 +1,143 @@
+"""WILSY OS authenticated EmployeeRelation HTTP contract certificate.
+
+TITLE: Employee Relation HTTP Router Unit Certificate
+VERSION: v1.0.0-P0-HR-RELATION-HTTP-UNIT-CERT
+AUTHORITY: Wilsy OS EOS unit-test authority; no runtime permissions granted.
+EPITOME: Certify exact HTTP route surface, request schema, tenant/principal
+         dependencies, canonical write permission and readback projection.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_relation_http.py
+COLLABORATION / OWNERSHIP: Python EOS HR HTTP and IAM certification.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.0.0-P0-HR-RELATION-HTTP-UNIT-CERT verifies the transition-only
+           route, exact operation/permission binding, strict command schema,
+           tenant/principal admission and absence of unauthorized read routes.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic identities and request values only.
+TENANT BOUNDARY: Static contract tests only; runtime tenant isolation requires
+                 HTTP authorization and real-Mongo integration certificates.
+AUTHORITY BOUNDARY: Tests do not grant HR capacity, Founder elevation or IAM.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
+"""
+
+from __future__ import annotations
+
+import importlib
+import inspect
+
+from fastapi.routing import APIRoute
+from pydantic import ValidationError
+import pytest
+
+from tools.eos.saas.domain.hr_operations import EmployeeRelationStatus
+
+
+MODULE_NAME = "tools.eos.api.hr_employee_relation_router"
+EXPECTED_PATH = "/api/hr/employee-relations/{relation_id}/transitions"
+
+
+def _module():
+    return importlib.import_module(MODULE_NAME)
+
+
+def _route_pairs(module):
+    return {
+        (method, route.path)
+        for route in module.router.routes
+        if isinstance(route, APIRoute)
+        for method in (route.methods or set())
+        if method not in {"HEAD", "OPTIONS"}
+    }
+
+
+def _command(**overrides):
+    values = {
+        "target_status": EmployeeRelationStatus.ISSUED,
+        "expected_revision": 1,
+        "expected_fingerprint": "a" * 128,
+        "event_id": "event-001",
+        "reason": "Recorded after review of the current case evidence.",
+    }
+    values.update(overrides)
+    return values
+
+
+def test_router_exposes_only_the_authenticated_transition_command() -> None:
+    module = _module()
+    assert _route_pairs(module) == {("POST", EXPECTED_PATH)}
+
+
+def test_route_uses_exact_existing_employee_relation_write_authority() -> None:
+    module = _module()
+    assert module.OPERATION == "hr_employee_relation_write"
+    assert module._PERMISSION == "hr:employee_relation:write"
+    assert "RequireTenantAuthorization" in inspect.getsource(module._authorize)
+    assert "get_principal_authority_repository" in inspect.getsource(module._authorize)
+    assert "get_tenant_membership_repository" in inspect.getsource(module._authorize)
+    assert "get_role_assignment_repository" in inspect.getsource(module._authorize)
+
+
+def test_transition_command_is_strict_and_requires_compare_and_swap() -> None:
+    module = _module()
+    valid = module.EmployeeRelationTransitionCommand.model_validate(_command())
+    assert valid.expected_revision == 1
+    assert valid.target_status is EmployeeRelationStatus.ISSUED
+
+    with pytest.raises(ValidationError):
+        module.EmployeeRelationTransitionCommand.model_validate(
+            _command(expected_revision=0)
+        )
+    with pytest.raises(ValidationError):
+        module.EmployeeRelationTransitionCommand.model_validate(
+            _command(unrecognized_authority=True)
+        )
+    with pytest.raises(ValidationError):
+        module.EmployeeRelationTransitionCommand.model_validate(
+            _command(expected_fingerprint="not-a-fingerprint")
+        )
+
+
+def test_hearing_and_closure_commands_carry_required_evidence_fields() -> None:
+    module = _module()
+    hearing = module.EmployeeRelationTransitionCommand.model_validate(
+        _command(
+            target_status=EmployeeRelationStatus.HEARING_SCHEDULED,
+            hearing_date="2027-01-05",
+        )
+    )
+    assert hearing.hearing_date is not None
+    closure = module.EmployeeRelationTransitionCommand.model_validate(
+        _command(
+            target_status=EmployeeRelationStatus.CLOSED,
+            outcome="Case closed after the hearing outcome was recorded.",
+        )
+    )
+    assert closure.outcome is not None
+
+
+def test_route_uses_current_identity_and_explicit_tenant_header() -> None:
+    module = _module()
+    route = next(
+        route
+        for route in module.router.routes
+        if isinstance(route, APIRoute) and route.path == EXPECTED_PATH
+    )
+    parameters = inspect.signature(route.endpoint).parameters
+    assert "identity" in parameters
+    assert "tenant_id" in parameters
+    assert "Depends" in inspect.getsource(route.endpoint)
+
+
+def test_transition_response_never_infers_admission_or_iam() -> None:
+    source = inspect.getsource(_module().transition_employee_relation_http)
+    assert '"audit_readback_verified": True' in source
+    assert '"employee_admitted": False' in source
+    assert '"iam_granted": False' in source
+
+
+# ARTIFACT: WILSY OS EMPLOYEE RELATION HTTP ROUTER UNIT CERTIFICATE
+# VERSION: v1.0.0-P0-HR-RELATION-HTTP-UNIT-CERT
+# AUTHORITY BOUNDARY: Test evidence only; no production authority.
+# TENANT POSTURE: Synthetic static contract checks only.
+# FAIL-CLOSED POSTURE: Invalid routes, schema or IAM bindings fail certification.
+# FINANCIAL EXECUTION AUTHORITY: None; Kennel EOS remains exclusive.
+# END OF WILSY OS SOVEREIGN ARTIFACT
