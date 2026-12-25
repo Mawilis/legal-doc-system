@@ -7,10 +7,10 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.79.0-BOUNDED-DB-REANCHOR-STARTUP-CONTINUATION
-CHANGELOG: v1.79.0-BOUNDED-DB-REANCHOR-STARTUP-CONTINUATION arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
+VERSION: v1.79.0-BOUNDED-DB-STARTUP-RETRY
+CHANGELOG: v1.79.0-BOUNDED-DB-STARTUP-RETRY arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
 CHANGELOG: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT records the authenticated candidate enrollment controller composition without granting principal issuance, activation, employee admission or production certification.
-CHANGELOG: v1.79.0-BOUNDED-DB-REANCHOR-STARTUP-CONTINUATION mounts the authenticated employee-relations transition router and owns bounded development re-anchor recovery; all existing router composition and production fail-closed gates remain intact.
+CHANGELOG: v1.79.0-BOUNDED-DB-STARTUP-RETRY mounts the authenticated employee-relations transition router and owns bounded development re-anchor recovery; all existing router composition and production fail-closed gates remain intact.
 CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
 HISTORICAL CHANGELOG: v1.75.1-PRODUCTION-CANONICAL-CLIENT-CURRENTNESS requires both canonical database and client/session authority in production; missing client is no longer masked by a database object.
 HISTORICAL CHANGELOG: v1.75.0-PRODUCTION-CANONICAL-DATABASE-BOOTSTRAP-GATE prevents production startup when canonical persistence bootstrap is unavailable.
@@ -386,7 +386,7 @@ from tools.eos.auth.privileged_security_assurance_evidence_registry import (
 from tools.eos.intelligence.providers.reasoning_provider_runtime import (
     build_reasoning_provider_binding_from_environment,
 )
-from tools.eos.kernel.db import connect_db, disconnect_db, get_database, get_client, is_db_ready, start_background_reanchor, stop_background_reanchor
+from tools.eos.kernel.db import connect_db, disconnect_db, get_database, get_client, is_db_ready
 from tools.eos.system_services.support_case_registry import SupportCaseRegistry
 from tools.eos.system_services.security_incident_registry import (
     COLLECTION as SECURITY_INCIDENT_COLLECTION,
@@ -434,7 +434,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.79.0-BOUNDED-DB-REANCHOR-STARTUP-CONTINUATION"
+VERSION = "v1.79.0-BOUNDED-DB-STARTUP-RETRY"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -789,20 +789,26 @@ class WilsyAPIServer:
                 require_production_canonical_database(
                     production_mode=self.production_mode, connected=False, database=None, client=None,
                 )
-                if detail.startswith("ServerSelectionTimeoutError:") and start_background_reanchor():
+                if detail.startswith("ServerSelectionTimeoutError:"):
                     logger.warning(
-                        "[KENNEL_DB] Explicit background re-anchor scheduled; "
-                        "startup will continue only after a successful canonical ping."
+                        "[KENNEL_DB] Transient replica-set selection failure; "
+                        "retrying within the bounded startup window."
                     )
                     loop = asyncio.get_running_loop()
                     deadline = loop.time() + 90.0
-                    while not is_db_ready() and loop.time() < deadline:
-                        await asyncio.sleep(0.25)
-                    connected = is_db_ready()
+                    while not connected and loop.time() < deadline:
+                        await asyncio.sleep(5.0)
+                        connected, detail = await asyncio.to_thread(
+                            connect_db,
+                            force_reconnect=True,
+                        )
+                    if connected:
+                        logger.info(
+                            "[KENNEL_DB] Replica set recovered; continuing full canonical startup bootstrap."
+                        )
                 if not connected:
                     logger.error("[KENNEL_DB] Explicit startup bootstrap unavailable: %s", detail)
                     return
-                logger.info("[KENNEL_DB] Replica set recovered; continuing full canonical startup bootstrap.")
             app.state.legal_evidence_provider_readonly_reconciliation_composition = None
             app.state.legal_evidence_provider_readonly_reconciliation_audit_client = None
             provider = self.reasoning_provider_binding
@@ -1347,7 +1353,6 @@ class WilsyAPIServer:
             if audit_client is not None:
                 with suppress(Exception):
                     audit_client.close()
-            stop_background_reanchor()
             disconnect_db()
 
         @app.on_event("startup")
@@ -1545,7 +1550,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.79.0-BOUNDED-DB-REANCHOR-STARTUP-CONTINUATION
+# VERSION: v1.79.0-BOUNDED-DB-STARTUP-RETRY
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.
