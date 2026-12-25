@@ -1,11 +1,18 @@
 /**
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
+ * SECURITY / PRIVACY POSTURE: Fixed allowlisted source checks; no credentials, customer records or raw logs exposed.
+ * TENANT BOUNDARY: Synthetic platform-owner verification only; live tenant POS data is excluded.
+ * AUTHORITY BOUNDARY: EOS enforces current Founder IAM; this component creates no tenant or business authority.
+ * FINANCIAL AUTHORITY BOUNDARY: No payment, refund, settlement or production execution; Kennel EOS exclusively.
  * TITLE: WILSY Headquarters POS Engineering Verification
- * VERSION: v1.0.0-POS-ALLOWLISTED-SOURCE-CHECK
+ * VERSION: v1.0.1-POS-SOVEREIGN-METADATA
  * AUTHORITY: Local EOS platform verification endpoint; current Founder IAM is enforced by EOS.
- * EPITOME: Run only the fixed POS source suite from the Headquarters POS workbench.
+ * EPITOME: Run the fixed POS source suite from the isolated POS practice environment.
  * SECURITY: No shell input, arbitrary suite IDs, customer data or raw logs are exposed.
- * TENANT: Local platform-owner verification scope only; no POS business mutations.
- * FINANCIAL AUTHORITY: Kennel EOS exclusively.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/engineering/FounderPOSEngineeringVerification.jsx
+ * COLLABORATION / OWNERSHIP: FounderPOSPracticeEnvironment owns presentation; Python EOS owns verification job and evidence.
+ * CERTIFICATION / UPDATE DATE: 2026-12-26
+ * CHANGELOG: v1.0.1-POS-SOVEREIGN-METADATA completes artifact governance metadata only; verification behavior and allowlist remain unchanged.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../services/api.js';
@@ -118,3 +125,13 @@ export default function FounderPOSEngineeringVerification() {
     </section>
   );
 }
+
+/*
+ * ARTIFACT: client/src/components/engineering/FounderPOSEngineeringVerification.jsx
+ * VERSION: v1.0.1-POS-SOVEREIGN-METADATA
+ * AUTHORITY BOUNDARY: Fixed EOS verification controls only; no business authority.
+ * TENANT POSTURE: Synthetic platform-owner verification scope.
+ * FAIL-CLOSED POSTURE: Missing or invalid source evidence is never represented as passed.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
