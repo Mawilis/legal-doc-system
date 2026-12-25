@@ -7,6 +7,7 @@
 # CERTIFICATION / UPDATE DATE: 2026-12-25
 # CHANGELOG: v1.0.1-PYTHON-DEPENDENCY-SECURITY-PATCHES pins dnspython 2.9.2 and the exact upstream Pillow commit f1d7ae17507a9131ee5f7599dd045a6ef4d40e08 (13.1.0.dev0), which includes the ImageMath integer overflow fix.
 # SECURITY / PRIVACY POSTURE: Exact upstream source commit; no advisory suppression.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # TENANT BOUNDARY: Dependency metadata only; no tenant data or credentials.
 # AUTHORITY BOUNDARY: No business or financial authority.
 # END OF WILSY OS SOVEREIGN ARTIFACT
