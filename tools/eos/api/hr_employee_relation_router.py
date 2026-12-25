@@ -224,7 +224,7 @@ async def create_employee_relation(
     """Create a tenant-bound DRAFT relation under the existing HR write IAM."""
     authorization = await _authorize(identity=identity, tenant_id=tenant_id)
     _authorized_actor(authorization, identity, tenant_id)
-    if command.source_artifact_id is None != (command.source_artifact_fingerprint is None):
+    if (command.source_artifact_id is None) != (command.source_artifact_fingerprint is None):
         raise HTTPException(
             status_code=422,
             detail="Source artifact identifier and fingerprint must be supplied together.",
