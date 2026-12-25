@@ -7,7 +7,7 @@
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/l8-8m-authenticated-browser-certification.yml
 # COLLABORATION / OWNERSHIP: EOS owns auth, tenant and asset truth; CI owns only
 #                            disposable setup, test orchestration and teardown.
-# CERTIFICATION / UPDATE DATE: 2026-11-09
+# CERTIFICATION / UPDATE DATE: 2026-12-25
 # CHANGELOG: v1.1.3-ENTERPRISE-LIFECYCLE-INTEGRATION-CERT-PILLOW-SOURCE-BUILD-DEPS enables the existing
 #            unchanged disposable browser jobs for the exact PR #402 integration
 #            base. No test command, assertion, provisioning or cleanup is weakened.
