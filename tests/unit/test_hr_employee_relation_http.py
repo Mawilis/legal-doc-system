@@ -1,18 +1,18 @@
 """WILSY OS authenticated EmployeeRelation HTTP contract certificate.
 
 TITLE: Employee Relation HTTP Router Unit Certificate
-VERSION: v1.2.0-P0-HR-RELATION-HTTP-UNIT-CERT
+VERSION: v1.3.0-P0-HR-RELATION-HTTP-UNIT-CERT
 AUTHORITY: Wilsy OS EOS unit-test authority; no runtime permissions granted.
 EPITOME: Certify exact HTTP route surface, request schema, tenant/principal
          dependencies, canonical write permission and readback projection.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_relation_http.py
 COLLABORATION / OWNERSHIP: Python EOS HR HTTP and IAM certification.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.2.0-P0-HR-RELATION-HTTP-UNIT-CERT verifies the transition-only
+CHANGELOG: v1.3.0-P0-HR-RELATION-HTTP-UNIT-CERT verifies the transition-only
            route, exact operation/permission binding, strict command schema,
            tenant/principal/repository composition, denied-request fail-closed
-           behavior, process-only target restrictions and absence of
-           unauthorized read, creation or sanction routes.
+           behavior, process-only target restrictions and hearing-date
+           evidence binding; no unauthorized read, creation or sanction routes.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic identities and request values only.
 TENANT BOUNDARY: Static contract tests only; runtime tenant isolation requires
@@ -26,6 +26,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import inspect
+from datetime import date
 from types import SimpleNamespace
 
 from fastapi import HTTPException
@@ -119,15 +120,29 @@ def test_http_route_blocks_sanction_issuance_and_case_closure() -> None:
         EmployeeRelationStatus.CLOSED,
     ):
         with pytest.raises(HTTPException) as error:
-            module._validate_http_transition_target(target)
+            module._validate_http_transition_target(target, None)
         assert error.value.status_code == 403
 
     module._validate_http_transition_target(
-        EmployeeRelationStatus.EMPLOYEE_RESPONSE_PENDING
+        EmployeeRelationStatus.EMPLOYEE_RESPONSE_PENDING,
+        None,
     )
     module._validate_http_transition_target(
-        EmployeeRelationStatus.HEARING_SCHEDULED
+        EmployeeRelationStatus.HEARING_SCHEDULED,
+        date(2027, 1, 5),
     )
+    with pytest.raises(HTTPException) as missing_hearing_date:
+        module._validate_http_transition_target(
+            EmployeeRelationStatus.HEARING_SCHEDULED,
+            None,
+        )
+    assert missing_hearing_date.value.status_code == 422
+    with pytest.raises(HTTPException) as misplaced_hearing_date:
+        module._validate_http_transition_target(
+            EmployeeRelationStatus.EMPLOYEE_RESPONSE_PENDING,
+            date(2027, 1, 5),
+        )
+    assert misplaced_hearing_date.value.status_code == 422
 
 
 def test_route_uses_current_identity_and_explicit_tenant_header() -> None:
@@ -231,7 +246,7 @@ def test_authorization_denial_is_http_403_and_fails_closed(
 
 
 # ARTIFACT: WILSY OS EMPLOYEE RELATION HTTP ROUTER UNIT CERTIFICATE
-# VERSION: v1.2.0-P0-HR-RELATION-HTTP-UNIT-CERT
+# VERSION: v1.3.0-P0-HR-RELATION-HTTP-UNIT-CERT
 # AUTHORITY BOUNDARY: Test evidence only; no production authority.
 # TENANT POSTURE: Synthetic static contract checks only.
 # FAIL-CLOSED POSTURE: Invalid routes, schema or IAM bindings fail certification.
