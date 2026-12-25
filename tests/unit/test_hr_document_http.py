@@ -1,7 +1,7 @@
 """WILSY OS HR Document HTTP Direct Certificate.
 
 TITLE: HR Document HTTP Direct Certificate
-VERSION: v1.0.0-P0-C12F7C-B-HR-DOCUMENT-HTTP-CERT
+VERSION: v1.1.0-P0-C12F7C-B-HR-DOCUMENT-KMS-CERT
 AUTHORITY: Wilsy OS Core Governance / Python EOS
 
 PURPOSE:
@@ -51,8 +51,15 @@ payment, billing, settlement or financial execution authority.
 ABSOLUTE CANONICAL PATH:
 /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_document_http.py
 
-CERTIFICATION / UPDATE DATE: 2026-10-05
-"""
+COLLABORATION / OWNERSHIP: Python EOS HR document HTTP and storage certification.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.1.0-P0-C12F7C-B-HR-DOCUMENT-KMS-CERT verifies production
+configuration rejects missing KMS and accepts an explicit KMS key.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic environment variables only; no AWS calls.
+TENANT BOUNDARY: Static configuration tests; tenant IAM remains independently certified.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
+""
 
 from __future__ import annotations
 
@@ -63,7 +70,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from fastapi import HTTPException
 from fastapi.routing import APIRoute
+import pytest
 
 from tools.eos.saas.domain.hr_document import (
     HrDocumentClass,
@@ -73,8 +82,8 @@ from tools.eos.saas.domain.hr_document import (
 
 
 VERSION = (
-    "v1.0.0-P0-C12F7C-B-"
-    "HR-DOCUMENT-HTTP-CERT"
+    "v1.1.0-P0-C12F7C-B-"
+    "HR-DOCUMENT-KMS-CERT"
 )
 
 MODULE_NAME = (
@@ -478,8 +487,35 @@ def test_router_does_not_reimplement_f6f_reconciliation_resolution() -> None:
     )
 
 
+def test_production_s3_configuration_requires_explicit_kms_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = load_module()
+    monkeypatch.setenv("WILSY_ENV", "production")
+    monkeypatch.setenv("WILSY_HR_DOCUMENT_S3_BUCKET", "wilsy-hr-documents")
+    monkeypatch.delenv("WILSY_HR_DOCUMENT_S3_KMS_KEY_ID", raising=False)
+
+    with pytest.raises(HTTPException) as error:
+        module._s3_configuration()
+
+    assert error.value.status_code == 503
+
+
+def test_production_s3_configuration_binds_the_explicit_kms_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = load_module()
+    monkeypatch.setenv("WILSY_ENV", "production")
+    monkeypatch.setenv("WILSY_HR_DOCUMENT_S3_BUCKET", "wilsy-hr-documents")
+    monkeypatch.setenv("WILSY_HR_DOCUMENT_S3_KMS_KEY_ID", "arn:aws:kms:af-south-1:121014832643:key/test-key")
+
+    configuration = module._s3_configuration()
+
+    assert configuration.kms_key_id == "arn:aws:kms:af-south-1:121014832643:key/test-key"
+
+
 # ARTIFACT: tests/unit/test_hr_document_http.py
-# VERSION: v1.0.0-P0-C12F7C-B-HR-DOCUMENT-HTTP-CERT
+# VERSION: v1.1.0-P0-C12F7C-B-HR-DOCUMENT-KMS-CERT
 # ROUTES: exactly four canonical EOS HR document routes
 # UPLOAD: raw bounded request stream; no multipart/full-body buffering
 # WRITE IAM: canonical class -> sensitivity -> F7B operation/permission
