@@ -1,12 +1,12 @@
 /**
  * TITLE: BullMQ v5-to-v6 Scheduler Migration Certification
- * VERSION: v1.0.2-BULLMQ-SCHEDULER-REDIS-CERT
+ * VERSION: v1.0.3-BULLMQ-SCHEDULER-REDIS-CERT
  * AUTHORITY: Synthetic certification only; no production Redis access.
  * EPITOME: Proves scheduler readback, legacy metadata removal and migration idempotency.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/tests/unit/bullmqSchedulerMigration.test.mjs
  * CERTIFICATION / UPDATE DATE: 2026-12-25
- * CHANGELOG: v1.0.2-BULLMQ-SCHEDULER-REDIS-CERT verifies an isolated-connection
- * legacy v5 repeatable job migrates to one v6 scheduler without losing its template.
+ * CHANGELOG: v1.0.3-BULLMQ-SCHEDULER-REDIS-CERT verifies preview, apply and
+ * idempotent rerun with isolated Redis connections and preserved job templates.
  * TENANT BOUNDARY: Synthetic tenant identifier only.
  * FINANCIAL AUTHORITY BOUNDARY: None.
  */
@@ -83,7 +83,7 @@ test('BullMQ v5 repeatable definitions migrate to v6 job schedulers without losi
 });
 
 /*
- * ARTIFACT VERSION: v1.0.2-BULLMQ-SCHEDULER-REDIS-CERT
+ * ARTIFACT VERSION: v1.0.3-BULLMQ-SCHEDULER-REDIS-CERT
  * AUTHORITY BOUNDARY: Synthetic test evidence only.
  * FAIL-CLOSED POSTURE: Assertions fail on missing scheduler readback or legacy key persistence.
  * FINANCIAL EXECUTION AUTHORITY: None.
