@@ -385,7 +385,7 @@ def test_setup_persistence_failure_never_creates_session(monkeypatch: pytest.Mon
     monkeypatch.setattr(auth_router, "get_auth_registry", lambda _tenant: registry)
 
     with pytest.raises(HTTPException) as error:
-        _run(auth_router.validate_mfa_setup(VerifyOTPRequest(email="person@example.com", code="123456")))
+        _run(auth_router.validate_mfa_setup(VerifyOTPRequest(email="person@example.com", code="123456", tenant_id="TENANT-TEST"))
 
     assert error.value.status_code == 500
     assert registry.session_calls == 0
