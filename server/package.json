@@ -35,7 +35,7 @@
     "@noble/post-quantum": "0.6.1",
     "@pagerduty/pdjs": "2.2.4",
     "@react-pdf/renderer": "3.0.0",
-    "@tensorflow/tfjs": "4.11.0",
+    "@tensorflow/tfjs": "4.22.0",
     "@tensorflow/tfjs-backend-cpu": "4.22.0",
     "@tensorflow/tfjs-backend-webgl": "4.22.0",
     "agenda": "6.2.9",
@@ -52,7 +52,6 @@
     "compression": "1.8.2",
     "compromise": "^14.14.0",
     "compromise-dates": "3.7.1",
-    "compromise-ngrams": "0.0.6",
     "compromise-numbers": "1.4.0",
     "cors": "2.8.5",
     "crypto": "1.0.1",
@@ -141,7 +140,9 @@
     "zxcvbn": "4.4.2",
     "@agendajs/mongo-backend": "4.0.6",
     "mongodb": "7.9.0",
-    "mongoose": "9.13.6"
+    "mongoose": "9.13.6",
+    "geoip-lite": "2.0.3",
+    "react": "16.14.0"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",
@@ -162,7 +163,6 @@
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-prettier": "5.5.5",
-    "geoip-lite": "1.4.10",
     "glob": "15.0.12",
     "ioredis-mock": "8.13.1",
     "jest": "30.5.2",
@@ -176,10 +176,11 @@
     "redis-mock": "0.56.3",
     "rimraf": "5.0.10",
     "sinon": "18.0.0",
-    "supertest": "7.0.0"
+    "supertest": "7.0.0",
+    "@emnapi/core": "1.10.0"
   },
   "engines": {
-    "node": ">=22.12.0 <27",
+    "node": ">=24.0.0 <27",
     "npm": ">=10.2.0"
   },
   "author": "Wilson Khanyezi",
@@ -199,6 +200,7 @@
     },
     "@agendajs/mongo-backend": {
       "mongodb": "$mongodb"
-    }
+    },
+    "adm-zip": "0.6.1"
   }
 }
