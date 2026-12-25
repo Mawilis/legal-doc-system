@@ -5,7 +5,11 @@ EPITOME: Implements the certified HR binary write and read contracts
 using opaque server-derived S3 coordinates, encrypted multipart writes,
 exact-version inspection and GET-based readback.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/hr_document_s3_storage_adapter.py
-CERTIFICATION/UPDATE DATE: 2026-10-04.
+COLLABORATION / OWNERSHIP: WILSY OS Python EOS HR document storage.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Exact-version provider metadata and digest verification.
+TENANT BOUNDARY: Opaque object keys and exact version binding per tenant.
 CHANGELOG:
 2026-12-25 v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-VERIFICATION verifies the
 server-side encryption algorithm and configured KMS key during exact-version
@@ -21,6 +25,7 @@ Mongo/registry mutation, HTTP, payroll, billing or financial execution.
 TENANT BOUNDARY: Raw tenant, employee, document and ingestion identifiers
 never appear in provider object keys.
 TRANSACTION BOUNDARY: S3 remains outside Mongo transactions.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 """
 
 from __future__ import annotations
