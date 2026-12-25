@@ -63,6 +63,7 @@ def test_login_uses_the_shared_platform_identity_and_pos_workspace_exists() -> N
 # ARTIFACT: tests/unit/test_python_only_dev_stack_contract.py
 # VERSION: v1.0.1-PYTHON-ONLY-DEV-STACK
 # AUTHORITY BOUNDARY: Static development-runtime contract only.
+# TENANT POSTURE: No tenant identity or tenant data is accessed or mutated.
 # FAIL-CLOSED POSTURE: Vite cannot start before EOS authentication persistence is ready.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
