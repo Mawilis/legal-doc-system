@@ -540,16 +540,26 @@ class SarsFilingWorker {
    * Queue compliance monitoring
    */
   async queueComplianceMonitoring(tenantId, correlationId, options = {}) {
-    return this.queues.COMPLIANCE_MONITORING.add(
-      JOB_TYPES.MONITOR_COMPLIANCE,
-      { tenantId, correlationId },
+    const {
+      repeat: repeatOptions = {},
+      jobId: _legacyJobId,
+      ...jobOptions
+    } = options;
+
+    return this.queues.COMPLIANCE_MONITORING.upsertJobScheduler(
+      `sars-compliance-monitoring:${tenantId}`,
       {
-        priority: JOB_PRIORITIES.BACKGROUND,
-        repeat: {
-          pattern: '0 0 * * *', // Daily at midnight
+        pattern: '0 0 * * *',
+        ...repeatOptions,
+      },
+      {
+        name: JOB_TYPES.MONITOR_COMPLIANCE,
+        data: { tenantId, correlationId },
+        opts: {
+          priority: JOB_PRIORITIES.BACKGROUND,
+          ...jobOptions,
         },
-        ...options,
-      }
+      },
     );
   }
 
