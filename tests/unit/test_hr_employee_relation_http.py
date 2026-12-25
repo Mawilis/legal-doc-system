@@ -1,17 +1,18 @@
 """WILSY OS authenticated EmployeeRelation HTTP contract certificate.
 
 TITLE: Employee Relation HTTP Router Unit Certificate
-VERSION: v1.1.0-P0-HR-RELATION-HTTP-UNIT-CERT
+VERSION: v1.2.0-P0-HR-RELATION-HTTP-UNIT-CERT
 AUTHORITY: Wilsy OS EOS unit-test authority; no runtime permissions granted.
 EPITOME: Certify exact HTTP route surface, request schema, tenant/principal
          dependencies, canonical write permission and readback projection.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr_employee_relation_http.py
 COLLABORATION / OWNERSHIP: Python EOS HR HTTP and IAM certification.
 CERTIFICATION / UPDATE DATE: 2026-12-25
-CHANGELOG: v1.1.0-P0-HR-RELATION-HTTP-UNIT-CERT verifies the transition-only
+CHANGELOG: v1.2.0-P0-HR-RELATION-HTTP-UNIT-CERT verifies the transition-only
            route, exact operation/permission binding, strict command schema,
-           tenant/principal admission, process-only target restrictions and
-           absence of unauthorized read, creation or sanction routes.
+           tenant/principal/repository composition, denied-request fail-closed
+           behavior, process-only target restrictions and absence of
+           unauthorized read, creation or sanction routes.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Synthetic identities and request values only.
 TENANT BOUNDARY: Static contract tests only; runtime tenant isolation requires
@@ -22,8 +23,10 @@ FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement.
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 import inspect
+from types import SimpleNamespace
 
 from fastapi import HTTPException
 from fastapi.routing import APIRoute
@@ -147,8 +150,85 @@ def test_transition_response_never_infers_admission_or_iam() -> None:
     assert '"iam_granted": False' in source
 
 
+def test_authorization_composes_exact_permission_principal_tenant_and_repositories(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = _module()
+    identity = SimpleNamespace(identity_id="principal-hr-001")
+    captured = {}
+
+    class CapturingDependency:
+        def __init__(self, permission, operation):
+            captured["permission"] = permission
+            captured["operation"] = operation
+
+        async def __call__(self, **kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(
+                tenant_id="tenant-acme",
+                identity=identity,
+                decision=SimpleNamespace(business_role="tenant_employee_relations_manager"),
+            )
+
+    monkeypatch.setattr(
+        module,
+        "permission_for_business_role_operation",
+        lambda operation: "hr:employee_relation:write",
+    )
+    monkeypatch.setattr(module, "RequireTenantAuthorization", CapturingDependency)
+    monkeypatch.setattr(module, "get_principal_authority_repository", lambda: "principal-repo")
+    monkeypatch.setattr(module, "get_tenant_membership_repository", lambda: "membership-repo")
+    monkeypatch.setattr(module, "get_role_assignment_repository", lambda: "role-repo")
+
+    result = asyncio.run(
+        module._authorize(identity=identity, tenant_id="tenant-acme")
+    )
+    assert result.tenant_id == "tenant-acme"
+    assert captured["permission"] == "hr:employee_relation:write"
+    assert captured["operation"] == "hr_employee_relation_write"
+    assert captured["identity"] is identity
+    assert captured["tenant_id"] == "tenant-acme"
+    assert captured["principal_repository"] == "principal-repo"
+    assert captured["membership_repository"] == "membership-repo"
+    assert captured["role_assignment_repository"] == "role-repo"
+
+
+def test_authorization_denial_is_http_403_and_fails_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = _module()
+
+    class Denied(Exception):
+        pass
+
+    class DenyingDependency:
+        def __init__(self, permission, operation):
+            assert permission == "hr:employee_relation:write"
+            assert operation == "hr_employee_relation_write"
+
+        async def __call__(self, **kwargs):
+            raise Denied("denied")
+
+    monkeypatch.setattr(module, "ForbiddenOperationException", Denied)
+    monkeypatch.setattr(
+        module,
+        "permission_for_business_role_operation",
+        lambda operation: "hr:employee_relation:write",
+    )
+    monkeypatch.setattr(module, "RequireTenantAuthorization", DenyingDependency)
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(
+            module._authorize(
+                identity=SimpleNamespace(identity_id="principal-denied"),
+                tenant_id="tenant-acme",
+            )
+        )
+    assert error.value.status_code == 403
+
+
 # ARTIFACT: WILSY OS EMPLOYEE RELATION HTTP ROUTER UNIT CERTIFICATE
-# VERSION: v1.1.0-P0-HR-RELATION-HTTP-UNIT-CERT
+# VERSION: v1.2.0-P0-HR-RELATION-HTTP-UNIT-CERT
 # AUTHORITY BOUNDARY: Test evidence only; no production authority.
 # TENANT POSTURE: Synthetic static contract checks only.
 # FAIL-CLOSED POSTURE: Invalid routes, schema or IAM bindings fail certification.
