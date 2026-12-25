@@ -115,7 +115,7 @@ spec:
     spec:
       containers:
       - name: test-runner
-        image: node:24
+        image: node:20
         envFrom:
         - configMapRef:
             name: wilsy-test-config

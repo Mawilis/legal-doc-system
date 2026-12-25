@@ -3,7 +3,7 @@
 # Multi-stage build for optimal test execution
 # ============================================================================
 
-FROM node:24-slim AS builder
+FROM node:20-slim AS builder
 
 WORKDIR /app
 
@@ -13,12 +13,12 @@ COPY server/package-lock.json ./server/
 
 # Install dependencies
 WORKDIR /app/server
-RUN npm ci --legacy-peer-deps
+RUN npm ci
 
 # ============================================================================
 # Test Runner Stage
 # ============================================================================
-FROM node:24-slim
+FROM node:20-slim
 
 # Install dependencies for native modules
 RUN apt-get update && apt-get install -y \
