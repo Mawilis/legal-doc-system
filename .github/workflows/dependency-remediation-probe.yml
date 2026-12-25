@@ -60,15 +60,15 @@ jobs:
         env:
           REDIS_URL: redis://127.0.0.1:6379
           BULLMQ_V5_PACKAGE_ROOT: /tmp/wilsy-bullmq-v5
-        run: node --test tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs
+        run: timeout 90s node --test tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs
       - name: Certify Agenda 6 Mongo backend on disposable MongoDB
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
-        run: node --test tests/unit/agenda6MongoBackend.test.mjs
+        run: timeout 90s node --test tests/unit/agenda6MongoBackend.test.mjs
       - name: Certify Winston MongoDB driver compatibility on disposable MongoDB
         env:
           MONGODB_URI: mongodb://127.0.0.1:27017/wilsy_agenda_cert
-        run: node --test tests/unit/winstonMongoDriverCompatibility.test.mjs
+        run: timeout 90s node --test tests/unit/winstonMongoDriverCompatibility.test.mjs
       - name: Verify migrated server modules parse and import
         run: |
           node --check workers/retentionAgenda.js
