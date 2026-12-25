@@ -155,6 +155,7 @@ def test_authorization_composes_exact_permission_principal_tenant_and_repositori
 ) -> None:
     module = _module()
     identity = SimpleNamespace(identity_id="principal-hr-001")
+    request = SimpleNamespace()
     captured = {}
 
     class CapturingDependency:
@@ -181,11 +182,12 @@ def test_authorization_composes_exact_permission_principal_tenant_and_repositori
     monkeypatch.setattr(module, "get_role_assignment_repository", lambda: "role-repo")
 
     result = asyncio.run(
-        module._authorize(identity=identity, tenant_id="tenant-acme")
+        module._authorize(request=request, identity=identity, tenant_id="tenant-acme")
     )
     assert result.tenant_id == "tenant-acme"
     assert captured["permission"] == "hr:employee_relation:write"
     assert captured["operation"] == "hr_employee_relation_write"
+    assert captured["request"] is request
     assert captured["identity"] is identity
     assert captured["tenant_id"] == "tenant-acme"
     assert captured["principal_repository"] == "principal-repo"
@@ -220,6 +222,7 @@ def test_authorization_denial_is_http_403_and_fails_closed(
     with pytest.raises(HTTPException) as error:
         asyncio.run(
             module._authorize(
+                request=SimpleNamespace(),
                 identity=SimpleNamespace(identity_id="principal-denied"),
                 tenant_id="tenant-acme",
             )
