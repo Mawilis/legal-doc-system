@@ -33,20 +33,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22.x"
+          node-version: "24.x"
           cache: npm
           cache-dependency-path: server/package-lock.json
       - name: Capture baseline production audit
         run: npm audit --omit=dev --json > audit-before.json || true
       - name: Reconcile manifest and lockfile without running lifecycle scripts
         run: npm install --package-lock-only --legacy-peer-deps --ignore-scripts
-      - name: Apply non-breaking advisory fixes to the reconciled lockfile
-        run: |
-          set +e
-          npm audit fix --package-lock-only --legacy-peer-deps --ignore-scripts
-          status=$?
-          echo "npm audit fix exit code: $status (remaining advisories are captured below)"
-          exit 0
+      - name: Apply compatible advisory fixes to the reconciled lockfile
+        run: npm audit fix --package-lock-only --legacy-peer-deps --ignore-scripts
       - name: Verify lockfile can be installed deterministically
         run: npm ci --legacy-peer-deps --ignore-scripts
       - name: Install isolated temporary BullMQ v5 migration bridge
@@ -101,8 +96,14 @@ jobs:
           node --check models/TaxRecord.js
           node --check scripts/migrateBullmqRepeatablesV6.mjs
           node --input-type=module -e "await import('./workers/retentionAgenda.js'); await import('./workers/sarsFilingWorker.js')"
+      - name: Verify the complete production and development dependency tree
+        run: npm ls --all
+
       - name: Enforce zero production dependency advisories
         run: npm audit --omit=dev --audit-level=low
+
+      - name: Enforce zero production and development dependency advisories
+        run: npm audit --audit-level=low
       - name: Lint migrated server modules
         run: ./node_modules/.bin/eslint workers/retentionAgenda.js workers/signatureCleanup.js workers/sarsFilingWorker.js models/TaxRecord.js scripts/migrateBullmqRepeatablesV6.mjs tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/agenda6MongoBackend.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs tests/unit/winstonMongoDriverCompatibility.test.mjs
       - name: Commit validated dependency lockfile
