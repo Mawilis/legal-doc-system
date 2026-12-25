@@ -1,5 +1,5 @@
 """TITLE: Wilsy OS Authentication Router.
-VERSION: v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE
+VERSION: v1.17.0-AUTH-COLLECTION-READINESS-PROBE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Canonical authentication HTTP endpoints, including bounded token verification,
 MFA setup and verification, password-recovery request and reset completion, login,
@@ -9,6 +9,7 @@ COLLABORATION / OWNERSHIP: Authentication service and FastAPI server consume thi
 credential and identity authorities remain in tools.eos.auth.
 CERTIFICATION/UPDATE DATE: 2026-10-16.
 CHANGELOG:
+  v1.17.0-AUTH-COLLECTION-READINESS-PROBE: Extends the readiness probe beyond Mongo ping to perform non-matching, read-only permission probes against the exact users and otp_secrets collections used by login. Collection authorization or database-unavailable failures remain bounded 503 responses; no user document, tenant, credential, or MFA secret is read or projected.
   v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE: Exposes a bounded unauthenticated auth-persistence readiness probe for the local runtime orchestrator, backed only by the canonical Kernel database readiness state. Database persistence failures during login now use HTTP 503 rather than HTTP 500; credentials, tenant, principal, role, MFA and session authority are unchanged.
   v1.15.0-P3-R3G-S5-A2-FACTOR-CURRENTNESS-ATOMIC-SESSION-WIRING: Atomically binds successful MFA setup and OTP verification session creation to one privileged factor-currentness evidence write in the same caller-owned Mongo transaction. Canonical application startup owns factor-currentness index DDL; request paths perform no index creation. All current-main Legal presentation, tenant discovery, branding, recovery, IAM, billing, and financial boundaries are preserved.
   v1.14.0-LEGAL-CONFLICT-REVIEW-PRESENTATION-PROJECTION: Adds the existing legal_operations:conflict_review:write authority to the bounded workspace presentation projection. Every projection remains independently re-evaluated by the canonical tenant authorization compositor, so only currently authorized Partner and Attorney principals receive the browser presentation capability; Paralegal and Secretary remain excluded. This creates no IAM, role, command, conflict decision, billing, payment, execution, or settlement authority.
@@ -104,7 +105,7 @@ from typing import Any, Optional
 
 from pymongo.errors import PyMongoError
 
-from ..kernel.db import is_db_ready
+from ..kernel.db import get_database, is_db_ready
 
 from ..saas.domain.auth import AuthRequest, VerifyOTPRequest, DiscoverRequest, AuthResponse
 from ..saas.auth.auth_registry import get_auth_registry
@@ -230,6 +231,30 @@ async def auth_persistence_readiness() -> dict[str, str]:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="AUTH_PERSISTENCE_NOT_READY",
         )
+
+    database = get_database()
+    if database is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AUTH_PERSISTENCE_NOT_READY",
+        )
+
+    # These impossible _id predicates prove the exact read privileges used by
+    # login without selecting or projecting any tenant's real user/OTP record.
+    try:
+        for collection_name in ("users", "otp_secrets"):
+            result = database[collection_name].find_one(
+                {"_id": {"$in": []}},
+                {"_id": 1},
+            )
+            if result is not None:
+                raise PyMongoError("AUTH_PERSISTENCE_READINESS_PROBE_UNEXPECTED_MATCH")
+    except PyMongoError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AUTH_PERSISTENCE_NOT_READY",
+        ) from None
+
     return {"status": "READY", "component": "AUTH_PERSISTENCE"}
 
 _LEGAL_PRESENTATION_PERMISSION_BINDINGS = (
@@ -1587,7 +1612,7 @@ async def logout():
 
 
 # ARTIFACT: auth_router.py
-# VERSION: v1.16.0-LOGIN-PERSISTENCE-READINESS-GATE
+# VERSION: v1.17.0-AUTH-COLLECTION-READINESS-PROBE
 # AUTHORITY BOUNDARY: Authentication/recovery/contact-verification HTTP routing and bounded projections only; D21B11 serves only exact current logo/favicon bytes after workspace revalidation plus D21B10/D21B6/D21B5B proof, D21B7 workspace branding is a read-only D21B6 projection after current durable entitlement/profile/asset correlation, D24A names are descriptive durable rereads, workspace legalPermissions remain authorization-compositor presentation outputs, and D19 practice fields remain descriptive; none creates credential, membership, role, permission, entitlement, asset-upload, legal-command, operating-model, billing, payment, execution, settlement, or financial authority.
 # TENANT POSTURE: workspace branding and D21B11 asset bytes are resolved only for the exact server-revalidated tenant under tenant-scoped D21B2B/D21B4B/D21B5B reads; recovery tenant remains lookup scope only and no caller tenant authority is created.
 # FAIL-CLOSED POSTURE: auth fails closed; D21B11 invalid/missing asset returns bounded absence while current-branding outage/corruption fails closed; workspace permission, durable-principal-profile, or configured-branding authority outage/inconsistency fails closed; lawful no-branding is explicit null, never legacy/browser fallback; D24A never infers person names from email/browser state; D19 never infers missing tenant profile values or operating-model authority; recovery initiation is enumeration-safe generic acceptance.
