@@ -43,7 +43,7 @@ jobs:
       - name: Apply compatible advisory fixes to the reconciled lockfile
         run: npm audit fix --package-lock-only --ignore-scripts
       - name: Verify lockfile can be installed deterministically
-        run: npm ci --ignore-scripts
+        run: npm ci
       - name: Install isolated temporary BullMQ v5 migration bridge
         run: npm install --prefix /tmp/wilsy-bullmq-v5 --no-save bullmq@5.81.6
       - name: Certify BullMQ v5-to-v6 repeatable migration on disposable Redis
