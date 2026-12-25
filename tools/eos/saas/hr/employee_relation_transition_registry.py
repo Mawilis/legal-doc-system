@@ -296,6 +296,7 @@ def _current(
     relation_id: str,
     relation_collection: Any,
     revision_collection: Any,
+    event_collection: Any,
     *,
     session: Any,
 ) -> tuple[EmployeeRelation, int]:
@@ -344,6 +345,55 @@ def _current(
             EmployeeRelationTransitionRegistryPersistenceError,
             "P0_HR_RELATION_TRANSITION_REVISION_CORRELATION_INVALID",
         )
+    try:
+        event_row = event_collection.find_one(
+            {
+                "tenant_id": tenant_id,
+                "relation_id": relation_id,
+                "revision": raw["revision"],
+                "fingerprint": raw["event_fingerprint"],
+            },
+            session=session,
+        )
+    except PyMongoError as error:
+        _raise(
+            EmployeeRelationTransitionRegistryPersistenceError,
+            "P0_HR_RELATION_TRANSITION_AUDIT_READ_FAILED",
+            error,
+        )
+    event = _hydrate_event(event_row)
+    if (
+        event.relation_fingerprint != relation.fingerprint
+        or event.revision != raw["revision"]
+    ):
+        _raise(
+            EmployeeRelationTransitionRegistryPersistenceError,
+            "P0_HR_RELATION_TRANSITION_AUDIT_CORRELATION_INVALID",
+        )
+    if event.revision == 2:
+        previous = get_relation(
+            tenant_id, relation_id, relation_collection, session=session
+        )
+    else:
+        previous_row = revision_collection.find_one(
+            {
+                "tenant_id": tenant_id,
+                "relation_id": relation_id,
+                "revision": event.revision - 1,
+            },
+            session=session,
+        )
+        if previous_row is None:
+            _raise(
+                EmployeeRelationTransitionRegistryPersistenceError,
+                "P0_HR_RELATION_TRANSITION_PREVIOUS_REVISION_MISSING",
+            )
+        previous = _hydrate_relation(previous_row.get("relation"))
+    if event.previous_fingerprint != previous.fingerprint:
+        _raise(
+            EmployeeRelationTransitionRegistryPersistenceError,
+            "P0_HR_RELATION_TRANSITION_CHAIN_INVALID",
+        )
     return relation, cast(int, raw["revision"])
 
 
@@ -362,6 +412,7 @@ def get_current_relation(
         relation_id,
         _collection(relation_collection, "initial_relation"),
         _collection(revision_collection, "revision"),
+        _collection(event_collection, "event"),
         session=tx,
     )
 
@@ -403,6 +454,7 @@ def persist_transition(
         relation.relation_id,
         initial,
         revisions,
+        events,
         session=tx,
     )
     if (
