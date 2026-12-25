@@ -3,25 +3,27 @@
 TITLE: Employee Relation Service
 VERSION: v1.1.0-P0-HR-RELATION-TRANSITION-ORCHESTRATION
 AUTHORITY: Wilsy OS Core Governance / Python EOS
-
-PURPOSE:
-Bind one immutable EmployeeRelation to an existing authoritative
-employee and persist it under a service-owned Mongo transaction.
-
-CONSISTENCY BOUNDARY:
-EmployeeRegistry does not accept a caller-owned Mongo session.
-Employee identity is verified immediately before opening the
-EmployeeRelation persistence transaction. No stronger atomic
-employee+relation observation is claimed.
-
-AUTHORITY EXCLUSIONS:
-This service grants no IAM authority and exposes no HTTP/BFF route.
-Initial relation evidence remains immutable. A separate transition method
-appends revisions/events through the transition registry under a caller-
-independent service-owned transaction. EmployeeRegistry still does not accept
-a caller-owned Mongo session, so employee binding is rechecked immediately
-before the transition transaction; no stronger atomic employee+relation
-observation is claimed. No payroll, payment, release or settlement authority.
+EPITOME: Bind immutable EmployeeRelation evidence to authoritative employee
+         identity and orchestrate CAS-guarded lifecycle revisions and audit
+         events under service-owned Mongo transactions.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/hr/employee_relation_service.py
+COLLABORATION / OWNERSHIP: WILSY OS Core Engineering / Python EOS HR.
+CERTIFICATION / UPDATE DATE: 2026-12-25
+CHANGELOG: v1.1.0-P0-HR-RELATION-TRANSITION-ORCHESTRATION adds a distinct
+           transition command that revalidates employee/tenant binding,
+           appends a CAS-guarded relation revision and event atomically,
+           commits, then verifies canonical relation and audit readback.
+COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Fail-closed; employee identity reads remain outside
+                            the relation transaction and no stronger atomic
+                            employee+relation observation is claimed.
+TENANT BOUNDARY: Every relation lookup, employee binding, revision and event
+                 uses the exact authenticated tenant supplied by the caller.
+AUTHORITY BOUNDARY: The caller must authenticate and authorize the operation.
+                    This service grants no IAM or HR capacity and exposes no
+                    HTTP route. Initial relation evidence remains immutable.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, release or settlement
+                              authority; Kennel EOS remains exclusive.
 """
 
 from __future__ import annotations
