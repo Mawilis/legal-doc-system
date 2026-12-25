@@ -1,7 +1,7 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.6.2-TENANT-REGISTRY-READINESS-CERT
+VERSION: v1.6.3-HTTP-REQUEST-READINESS-PYRIGHT-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
@@ -10,6 +10,7 @@ COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministi
                            registry and tenant doubles.
 CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
+  v1.6.3-HTTP-REQUEST-READINESS-PYRIGHT-CERT — Types loopback request doubles as ASGI Request and supplies the required request context to direct login tests; no auth behavior is bypassed.
   v1.6.2-TENANT-REGISTRY-READINESS-CERT — Includes the canonical tenants collection in the empty-match readiness probe contract, reflecting login's tenant hydration dependency.
   v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT — Corrects the direct-call test harness to provide a loopback Request projection for every readiness invocation.
   v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT — Certifies that the unauthenticated startup readiness route is available only to loopback callers and remains hidden from remote callers.
@@ -38,10 +39,10 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from pymongo.errors import ConnectionFailure
 
 from tools.eos.api import auth_router
@@ -130,8 +131,8 @@ def _run(coro: Any) -> Any:
     return asyncio.run(coro)
 
 
-def _readiness_request(host: str = "127.0.0.1") -> SimpleNamespace:
-    return SimpleNamespace(client=SimpleNamespace(host=host))
+def _readiness_request(host: str = "127.0.0.1") -> Request:
+    return cast(Request, SimpleNamespace(client=SimpleNamespace(host=host)))
 
 
 def test_auth_persistence_readiness_is_hidden_from_remote_callers() -> None:
@@ -229,7 +230,7 @@ def test_login_maps_mongo_persistence_outage_to_service_unavailable(
     )
 
     with pytest.raises(HTTPException) as error:
-        _run(auth_router.login(AuthRequest(email="person@example.com", password="valid")))
+        _run(auth_router.login(AuthRequest(email="person@example.com", password="valid"), _readiness_request()))
 
     assert error.value.status_code == 503
     assert error.value.detail == "Database error during login. Please try again later."
