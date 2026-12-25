@@ -1,14 +1,14 @@
 /**
  * TITLE: BullMQ v5-to-v6 Repeatable Job Migration
- * VERSION: v1.0.2-BULLMQ-DIRECT-REDIS-CLOSE
+ * VERSION: v1.0.3-BULLMQ-MIGRATION-CONTROL-FLOW
  * AUTHORITY: WILSY OS operational migration utility; explicit operator apply flag required.
  * EPITOME: Preflights legacy repeatable jobs and migrates them to durable Job Schedulers.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/scripts/migrateBullmqRepeatablesV6.mjs
  * COLLABORATION / OWNERSHIP: WILSY OS queue operations; Redis remains the queue data authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-25
- * CHANGELOG: v1.0.2-BULLMQ-DIRECT-REDIS-CLOSE adds read-only default,
- * full preflight, per-queue isolated Redis connections, deterministic scheduler
- * IDs, readback verification, legacy-key removal and explicit client closure.
+ * CHANGELOG: v1.0.3-BULLMQ-MIGRATION-CONTROL-FLOW fixes ESM control flow,
+ * uses per-queue isolated Redis clients, preflights all repeatables, verifies
+ * scheduler readback, and removes legacy keys only after confirmation.
  * COMPLIANCE ALIGNMENT: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Redis connection supplied by operator; output omits job payload values.
  * TENANT BOUNDARY: Queue and scheduler identities are preserved; tenant identifiers are not logged.
@@ -273,7 +273,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 
 /*
- * ARTIFACT VERSION: v1.0.2-BULLMQ-DIRECT-REDIS-CLOSE
+ * ARTIFACT VERSION: v1.0.3-BULLMQ-MIGRATION-CONTROL-FLOW
  * AUTHORITY BOUNDARY: Explicitly authorized queue metadata migration only.
  * TENANT POSTURE: Preserves tenant scheduler identities; never emits payload values.
  * FAIL-CLOSED POSTURE: Preflight and scheduler readback must pass before legacy metadata is removed.
