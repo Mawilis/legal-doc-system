@@ -1125,7 +1125,7 @@ __all__ = [
 # VERSION: v1.2.0-P0-C12F5D-HR-S3-READ-ENCRYPTION-VERIFICATION
 # PROVIDER: AWS S3 execution only
 # OBJECT KEYS: server-derived opaque digests only
-# ENCRYPTION: Exact-version AES256 or configured AWS KMS key verified on HEAD
+# ENCRYPTION: Exact-version AES256 or configured AWS KMS key verified on HEAD and GET
 # AUTHORITY BOUNDARY: no IAM, HR business, registry or financial authority
 # TRANSACTION BOUNDARY: S3 remains outside Mongo transactions
 # END OF WILSY OS SOVEREIGN ARTIFACT
