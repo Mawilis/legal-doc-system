@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL
- * CHANGELOG: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL shares one in-flight renewal across React effect replay for the same company, role and refresh generation, preventing duplicate credential rotations and out-of-order iframe tokens.
+ * VERSION: v1.4.8-EXPLICIT-HIRE-TO-EXIT-JOURNEY-LABELS
+ * CHANGELOG: v1.4.8-EXPLICIT-HIRE-TO-EXIT-JOURNEY-LABELS forces each of the nine evidence-stage labels and status lines to remain readable inside HQ theme overrides.
+CHANGELOG: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL shares one in-flight renewal across React effect replay for the same company, role and refresh generation, preventing duplicate credential rotations and out-of-order iframe tokens.
  * CHANGELOG: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL sends durable-company session refresh through the explicit POST renewal command after Founder refresh; legacy session reads remain read-only.
  * CHANGELOG: v1.4.5-PRACTICE-SESSION-REFRESH re-requests the exact selected HR actor session after every successful company status refresh, including explicit Founder refresh, without starting or stopping the company.
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
@@ -445,9 +446,9 @@ export default function FounderHrEngineeringTests() {
           Hire-to-exit journey · evidence requirements
         </summary>
         <ol style={{margin:'7px 0 0',paddingLeft:20,display:'grid',gap:4,fontSize:12,color:'#344563'}}>
-          {HR_JOURNEY.map(stage=><li key={stage}>
-            <span>{stage}</span>
-            <span style={{marginLeft:8,color:'#854d0e'}}>Not certified</span>
+          {HR_JOURNEY.map(stage=><li key={stage} style={{display:'grid',gap:3,alignItems:'start'}}>
+            <strong style={{display:'block',fontSize:12,fontWeight:650,color:'#344563',WebkitTextFillColor:'#344563',opacity:1,visibility:'visible'}}>{stage}</strong>
+            <span style={{display:'block',fontSize:11,marginLeft:0,color:'#854d0e',WebkitTextFillColor:'#854d0e',opacity:1,visibility:'visible'}}>Not certified</span>
           </li>)}
         </ol>
       </details>
