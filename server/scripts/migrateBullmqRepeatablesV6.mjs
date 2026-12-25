@@ -21,9 +21,22 @@ const REPEAT_OPTION_KEYS = [
   'tz',
 ];
 
-function schedulerIdFor(queueName, legacyKey) {
+function schedulerIdFor(queueName, legacyKey, job) {
+  if (queueName === 'signature-cleanup' && job.name === 'process-cleanup') {
+    return 'daily-cleanup';
+  }
+  if (queueName === 'signature-cleanup' && job.name === 'send-notifications') {
+    return 'weekly-notifications';
+  }
+  if (
+    queueName === 'sars-compliance-monitoring'
+    && job.name === 'monitor-compliance'
+    && job.data?.tenantId
+  ) {
+    return `sars-compliance-monitoring:${job.data.tenantId}`;
+  }
   const digest = createHash('sha256')
-    .update(`${queueName}: ${legacyKey}`)
+    .update(`${queueName}:${legacyKey}`)
     .digest('hex')
     .slice(0, 32);
   return `legacy-${digest}`;
@@ -103,7 +116,7 @@ async function buildQueuePlan(queueName, connection) {
       plan.push({
         queueName,
         legacyKey: repeatable.key,
-        schedulerId: schedulerIdFor(queueName, repeatable.key),
+        schedulerId: schedulerIdFor(queueName, repeatable.key, job),
         jobName: job.name,
         data: job.data,
         repeatOptions,
