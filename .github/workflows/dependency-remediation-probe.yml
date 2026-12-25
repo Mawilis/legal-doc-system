@@ -45,7 +45,7 @@ jobs:
       - name: Certify BullMQ v5-to-v6 repeatable migration on disposable Redis
         env:
           REDIS_URL: redis://127.0.0.1:6379
-        run: node --test tests/unit/bullmqSchedulerMigration.test.mjs
+        run: node --test tests/unit/bullmqSchedulerMigration.test.mjs tests/unit/sarsFilingWorkerAuthority.test.mjs
       - name: Verify migrated server modules parse and import
         run: |
           node --check workers/retentionAgenda.js
