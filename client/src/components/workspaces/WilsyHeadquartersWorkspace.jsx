@@ -2063,20 +2063,20 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     aria-label="HR practice testing" data-engineering-surface="hr-practice">
                     <h2 style={{fontSize:15,color:'#142b49'}}>HR Ops · isolated practice and verification</h2>
                     <p style={{fontSize:12,color:'#475569'}}>Existing HR practice company, role sessions and source verification remain governed by EOS. Opening this view does not start, stop or reset the practice company.</p>
-                    <FounderHrEngineeringTests />
+                    {engineeringView==='practice' && <FounderHrEngineeringTests />}
                   </section>
                   <section id="engineering-area-pos" hidden={engineeringView!=='pos'}
                     aria-label="POS Engineering operations" data-engineering-surface="pos-operations">
                     <h2 style={{fontSize:15,color:'#142b49'}}>POS operations workbench</h2>
                     <p style={{fontSize:12,color:'#475569'}}>POS workspace v1.9.10 target · authenticated tenant and assigned locations remain EOS-authorized. Use synthetic test records only.</p>
                     <Suspense fallback={<p role="status">Loading POS workspace…</p>}>
-                      <POSExecutionWorkspace key={workScope || 'no-authenticated-scope'} />
+                      {engineeringView==='pos' && <POSExecutionWorkspace key={workScope || 'no-authenticated-scope'} />}
                     </Suspense>
                   </section>
                   <section id="engineering-area-pos-verification" hidden={engineeringView!=='pos-verification'}
                     aria-label="POS Engineering verification" data-engineering-surface="pos-verification">
                     <h2 style={{fontSize:15,color:'#142b49'}}>POS source verification</h2>
-                    <FounderPOSEngineeringVerification key={'pos-verification:'+workScope} />
+                    {engineeringView==='pos-verification' && <FounderPOSEngineeringVerification key={'pos-verification:'+workScope} />}
                   </section>
                   <section id="engineering-area-competition" hidden={engineeringView!=='competition'}
                     aria-label="Market and competitor comparison" data-engineering-surface="competition">
