@@ -15,8 +15,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No payment, release, execution, or settlement authority.
  */
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { Queue as LegacyQueue } from 'bullmq-v5';
 import Redis from 'ioredis';
 
 export const DEFAULT_QUEUE_NAMES = Object.freeze([
@@ -100,7 +100,20 @@ async function resolveNextJob(queue, repeatable) {
   return matches[0];
 }
 
-async function buildQueuePlan(queueName, connection) {
+function resolveLegacyQueueConstructor() {
+  const packageRoot = process.env.BULLMQ_V5_PACKAGE_ROOT;
+  if (!packageRoot) {
+    throw new Error('BULLMQ_V5_PACKAGE_ROOT_REQUIRED');
+  }
+  const require = createRequire(`${packageRoot}/package.json`);
+  const legacyBullmq = require('bullmq');
+  if (typeof legacyBullmq.Queue !== 'function') {
+    throw new Error('BULLMQ_V5_QUEUE_CONSTRUCTOR_UNAVAILABLE');
+  }
+  return legacyBullmq.Queue;
+}
+
+async function buildQueuePlan(queueName, connection, LegacyQueue) {
   const queue = new LegacyQueue(queueName, { connection });
   try {
     const repeatables = await queue.getRepeatableJobs(0, -1, true);
@@ -168,12 +181,13 @@ export async function migrateBullmqRepeatables({
   queueNames = DEFAULT_QUEUE_NAMES,
   connection,
   apply = false,
+  LegacyQueueClass = resolveLegacyQueueConstructor(),
 } = {}) {
   if (!connection) throw new Error('BULLMQ_MIGRATION_REDIS_CONNECTION_REQUIRED');
 
   const plans = [];
   for (const queueName of [...new Set(queueNames)]) {
-    plans.push(...await buildQueuePlan(queueName, connection));
+    plans.push(...await buildQueuePlan(queueName, connection, LegacyQueueClass));
   }
 
   const schedulerIds = plans.map((entry) => entry.schedulerId);
@@ -187,7 +201,7 @@ export async function migrateBullmqRepeatables({
 
   const completed = [];
   for (const entry of plans) {
-    const queue = new LegacyQueue(entry.queueName, { connection });
+    const queue = new LegacyQueueClass(entry.queueName, { connection });
     try {
       await queue.upsertJobScheduler(
         entry.schedulerId,
@@ -235,7 +249,12 @@ async function main() {
     });
 
   try {
-    const result = await migrateBullmqRepeatables({ queueNames, connection, apply });
+    const result = await migrateBullmqRepeatables({
+      queueNames,
+      connection,
+      apply,
+      LegacyQueueClass: resolveLegacyQueueConstructor(),
+    });
     process.stdout.write(`${JSON.stringify(result, null, 2)}\\n`);
     if (!apply && result.count > 0) {
       process.stdout.write('READ-ONLY PLAN ONLY. Re-run with --apply during the approved maintenance window.\\n');
