@@ -1,0 +1,57 @@
+{
+  "timestamp": "2026-03-04T04:38:08.104Z",
+  "quantumSystem": {
+    "totalPrecedents": 5,
+    "totalEntanglements": 10,
+    "averageSimilarity": 0.2683229798663038,
+    "cacheHits": 0,
+    "cacheMisses": 2,
+    "cacheSize": 2,
+    "entanglementDensity": 1
+  },
+  "courts": [
+    {
+      "name": "Constitutional Court",
+      "tier": "constitutional"
+    },
+    {
+      "name": "Supreme Court of Appeal",
+      "tier": "supreme_appeal"
+    },
+    {
+      "name": "Gauteng Division - Pretoria",
+      "tier": "high"
+    },
+    {
+      "name": "Johannesburg High Court",
+      "tier": "high"
+    },
+    {
+      "name": "Durban High Court",
+      "tier": "high"
+    },
+    {
+      "name": "Cape Town High Court",
+      "tier": "high"
+    },
+    {
+      "name": "Labour Court - Johannesburg",
+      "tier": "specialist"
+    },
+    {
+      "name": "Land Claims Court - Randburg",
+      "tier": "specialist"
+    },
+    {
+      "name": "Pretoria Magistrate Court - District",
+      "tier": "magistrate"
+    },
+    {
+      "name": "Pretoria Magistrate Court - Regional",
+      "tier": "magistrate"
+    }
+  ],
+  "precedentsLoaded": 5,
+  "testResults": "PASSED",
+  "hash": "f18a1b7efae26b60ce521aa8a1ca3b6aa92e1ad5aab615934fa79f8dcb807415"
+}
