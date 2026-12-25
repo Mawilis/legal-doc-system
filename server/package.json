@@ -193,9 +193,13 @@
     "tar": "$tar",
     "exceljs": {
       "archiver": "8.0.0",
-      "unzipper": "0.12.5"
+      "unzipper": "0.12.5",
+      "uuid": "$uuid"
     },
     "adm-zip": "0.6.1",
-    "mongodb": "7.9.0"
+    "mongodb": "7.9.0",
+    "sequelize": {
+      "uuid": "$uuid"
+    }
   }
 }
