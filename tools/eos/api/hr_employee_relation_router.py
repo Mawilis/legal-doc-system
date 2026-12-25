@@ -85,6 +85,10 @@ _PERMISSION: Final[str] = "hr:employee_relation:write"
 _IDENTITY_PATTERN: Final[re.Pattern[str]] = re.compile(
     r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$"
 )
+_ALLOWED_HTTP_TARGETS: Final[frozenset[EmployeeRelationStatus]] = frozenset({
+    EmployeeRelationStatus.EMPLOYEE_RESPONSE_PENDING,
+    EmployeeRelationStatus.HEARING_SCHEDULED,
+})
 
 router = APIRouter(
     prefix="/api/hr/employee-relations",
@@ -102,9 +106,7 @@ class EmployeeRelationTransitionCommand(BaseModel):
     expected_fingerprint: str = Field(pattern=r"^[0-9a-f]{128}$")
     event_id: str = Field(min_length=1, max_length=160, pattern=_IDENTITY_PATTERN.pattern)
     reason: str = Field(min_length=30, max_length=2000)
-    employee_response: str | None = Field(default=None, min_length=1, max_length=4096)
     hearing_date: date | None = None
-    outcome: str | None = Field(default=None, min_length=10, max_length=2000)
 
 
 async def _authorize(
@@ -164,6 +166,15 @@ def _runtime_sources() -> tuple[Any, Any, Any, Any, Any]:
     )
 
 
+def _validate_http_transition_target(target_status: EmployeeRelationStatus) -> None:
+    """Keep sanction issuance, employee statements and closure off this route."""
+    if target_status not in _ALLOWED_HTTP_TARGETS:
+        raise HTTPException(
+            status_code=403,
+            detail="This employee-relations transition requires a separately governed authority.",
+        )
+
+
 def _authorized_actor(
     authorization: TenantAuthorizationContext,
     identity: SovereignIdentity,
@@ -209,6 +220,7 @@ async def transition_employee_relation_http(
         raise HTTPException(status_code=422, detail="Employee-relations identifier is invalid.")
     authorization = await _authorize(identity=identity, tenant_id=tenant_id)
     actor = _authorized_actor(authorization, identity, tenant_id)
+    _validate_http_transition_target(command.target_status)
     (
         client,
         relation_collection,
@@ -232,9 +244,7 @@ async def transition_employee_relation_http(
             revision_collection=revision_collection,
             event_collection=event_collection,
             mongo_client=client,
-            employee_response=command.employee_response,
             hearing_date=command.hearing_date,
-            outcome=command.outcome,
         )
     except (
         EmployeeRelationServiceError,
