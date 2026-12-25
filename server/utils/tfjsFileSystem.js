@@ -1,0 +1,101 @@
+/**
+ * TITLE: Node 24 TensorFlow.js CPU Runtime and Filesystem IO
+ * VERSION: v1.0.0-TFJS-NODE24-FILESYSTEM-IO
+ * AUTHORITY: In-process model inference/training only.
+ * DATA POSTURE: Model artifacts are stored only at caller-selected local paths.
+ * RUNTIME: Pure JavaScript TensorFlow.js CPU backend; no native libtensorflow download.
+ */
+import * as tf from '@tensorflow/tfjs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+function resolvePath(location) {
+  if (location instanceof URL) return fileURLToPath(location);
+  const value = String(location);
+  return value.startsWith('file:') ? fileURLToPath(new URL(value)) : path.resolve(value);
+}
+
+function resolveModelLocation(location) {
+  const target = resolvePath(location);
+  if (path.extname(target).toLowerCase() === '.json') {
+    return { modelJsonPath: target, directory: path.dirname(target) };
+  }
+  return { modelJsonPath: path.join(target, 'model.json'), directory: target };
+}
+
+function asBuffer(value) {
+  if (Buffer.isBuffer(value)) return value;
+  if (ArrayBuffer.isView(value)) return Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+  return Buffer.from(value);
+}
+
+function asArrayBuffer(buffer) {
+  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+}
+
+/**
+ * TensorFlow.js IOHandler compatible with tf.loadLayersModel and model.save.
+ * Supports the standard model.json + weights shard layout emitted by LayersModel.
+ */
+export function fileSystemIOHandler(location) {
+  const { modelJsonPath, directory } = resolveModelLocation(location);
+
+  return {
+    async load() {
+      const model = JSON.parse(await fs.readFile(modelJsonPath, 'utf8'));
+      const manifests = Array.isArray(model.weightsManifest) ? model.weightsManifest : [];
+      const weightSpecs = manifests.flatMap((manifest) => manifest.weights || []);
+      const weightPaths = manifests.flatMap((manifest) => manifest.paths || []);
+      const weightBuffers = await Promise.all(
+        weightPaths.map((relativePath) => fs.readFile(path.resolve(directory, relativePath))),
+      );
+      const weightData = asArrayBuffer(Buffer.concat(weightBuffers));
+
+      return {
+        modelTopology: model.modelTopology,
+        weightSpecs,
+        weightData,
+        format: model.format,
+        generatedBy: model.generatedBy,
+        convertedBy: model.convertedBy,
+        userDefinedMetadata: model.userDefinedMetadata,
+      };
+    },
+
+    async save(artifacts) {
+      await fs.mkdir(directory, { recursive: true });
+      const weightBuffers = Array.isArray(artifacts.weightData)
+        ? artifacts.weightData.map(asBuffer)
+        : [asBuffer(artifacts.weightData)];
+      const weightData = Buffer.concat(weightBuffers);
+      const modelJson = {
+        format: artifacts.format,
+        generatedBy: artifacts.generatedBy,
+        convertedBy: artifacts.convertedBy,
+        modelTopology: artifacts.modelTopology,
+        weightsManifest: [{
+          paths: ['weights.bin'],
+          weights: artifacts.weightSpecs || [],
+        }],
+      };
+      if (artifacts.userDefinedMetadata) {
+        modelJson.userDefinedMetadata = artifacts.userDefinedMetadata;
+      }
+
+      await fs.writeFile(path.join(directory, 'model.json'), JSON.stringify(modelJson));
+      await fs.writeFile(path.join(directory, 'weights.bin'), weightData);
+
+      return {
+        modelArtifactsInfo: tf.io.getModelArtifactsInfoForJSON(artifacts),
+      };
+    },
+  };
+}
+
+export default fileSystemIOHandler;
+
+/*
+ * ARTIFACT VERSION: v1.0.0-TFJS-NODE24-FILESYSTEM-IO
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
