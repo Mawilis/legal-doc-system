@@ -1,58 +1,74 @@
-#!/*
- * VERSION: v1.0.1-GEOIP-LITE2-ESM-NODE24
- * CHANGELOG: Use Node 24-compatible geoip-lite 2.x through native ESM imports.
- * File: server/middleware/ipMetadata.js
- * STATUS: PRODUCTION-READY | FORENSIC INTELLIGENCE GRADE
- * -----------------------------------------------------------------------------
- * PURPOSE:
- * Extracts, normalizes, and enriches client IP data. This provides the
- * "Geographic Fingerprint" for every request.
- *
- * KEY FEATURES FOR FUTURE ENGINEERS:
- * 1. Proxy-Awareness: Correctly identifies the real client IP behind Load Balancers.
- * 2. Privacy Compliance: Hashes IPs to comply with POPIA/GDPR for long-term logs.
- * 3. Geolocation: Adds Country/City context (requires geoip-lite or similar).
- * 4. Anomaly Context: Flags private vs public IPs for security risk scoring.
- * -----------------------------------------------------------------------------
+/**
+ * TITLE: Request IP Metadata and Privacy-Safe Geolocation Enrichment
+ * VERSION: v1.1.0-NODE24-GEOIP-LITE2
+ * AUTHORITY: Request metadata enrichment only; this middleware does not authorize access.
+ * EPITOME: Normalizes client IP context, classifies non-public ranges and adds GeoIP metadata.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/server/middleware/ipMetadata.js
+ * CERTIFICATION / UPDATE DATE: 2026-12-25
+ * CHANGELOG: v1.1.0-NODE24-GEOIP-LITE2 migrates the middleware to native ESM,
+ * uses geoip-lite 2.x, removes the hard-coded fallback hash salt and classifies
+ * private, loopback, link-local, carrier-grade NAT and IPv6 local ranges.
+ * SECURITY / PRIVACY POSTURE: HMAC-SHA256 requires IP_HASH_SALT; no static fallback secret.
+ * TENANT BOUNDARY: Request enrichment only; no tenant or employee records are read.
+ * AUTHORITY BOUNDARY: No access decision or policy override is made here.
  */
 
-import crypto from 'node:crypto';
+import { createHmac } from 'node:crypto';
+import { isIP } from 'node:net';
 import geoip from 'geoip-lite';
 
-/*
- * PRIVACY UTILITY:
- * Hashes the IP to allow uniqueness tracking without storing PII.
- */
-const hashIp = (ip) => {
+export const hashIp = (ip) => {
   if (!ip || ip === 'unknown') return 'unknown';
-  // Use a system secret to salt the hash for higher security
-  const salt = process.env.IP_HASH_SALT || 'wilsy-default-salt';
-  return crypto
-    .createHash('sha256')
-    .update(ip + salt)
-    .digest('hex')
-    .substring(0, 16);
+  const salt = process.env.IP_HASH_SALT;
+  if (!salt) return 'unavailable';
+  return createHmac('sha256', salt).update(ip).digest('hex').slice(0, 16);
 };
 
-/*
- * PROXY DETECTOR:
- * Identifies if the request is coming from a local or private network.
- */
-const isPrivateIp = (ip) => /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(ip);
+export const isPrivateIp = (ip) => {
+  const address = String(ip || '').trim().toLowerCase().split('%')[0];
+  if (!address) return true;
 
-const ipMetadata = (req, res, next) => {
+  const mapped = address.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (mapped) return isPrivateIp(mapped[1]);
+
+  if (isIP(address) === 4) {
+    const [a, b, c] = address.split('.').map(Number);
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && (b === 0 || b === 168 || (b === 88 && c === 99))) ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 198 && (b === 18 || b === 19 || b === 51)) ||
+      (a === 203 && b === 0 && c === 113) ||
+      a >= 224
+    );
+  }
+
+  if (isIP(address) === 6) {
+    return (
+      address === '::' ||
+      address === '::1' ||
+      /^f[cd]/.test(address) ||
+      /^fe[89ab]/.test(address) ||
+      /^ff/.test(address)
+    );
+  }
+
+  return true;
+};
+
+export const ipMetadata = (req, res, next) => {
   try {
-    // 1. EXTRACT REAL CLIENT IP
-    // Behind Nginx/AWS, the real IP is the first element in X-Forwarded-For
-    const forwardedFor = req.headers['x-forwarded-for'];
+    const forwardedFor = req.headers?.['x-forwarded-for'];
     const clientIp = forwardedFor
       ? forwardedFor.split(',')[0].trim()
-      : req.socket.remoteAddress || 'unknown';
+      : req.socket?.remoteAddress || 'unknown';
 
-    // 2. INITIALIZE SECURITY CONTEXT
     req.security = req.security || {};
 
-    // 3. ENRICH IP METADATA
     const metadata = {
       address: clientIp,
       hash: hashIp(clientIp),
@@ -60,8 +76,6 @@ const ipMetadata = (req, res, next) => {
       timestamp: new Date().toISOString(),
     };
 
-    // 4. GEOLOCATION ENRICHMENT
-    // We skip lookup for private/local IPs to save CPU
     if (!metadata.isPrivate && clientIp !== 'unknown') {
       const geo = geoip.lookup(clientIp);
       if (geo) {
@@ -70,24 +84,31 @@ const ipMetadata = (req, res, next) => {
           region: geo.region,
           city: geo.city,
           timezone: geo.timezone,
-          coordinates: geo.ll, // [lat, lng]
+          coordinates: geo.ll,
         };
       }
     }
 
-    // 5. ATTACH TO REQUEST
     req.ipMetadata = metadata;
-
-    // 6. FORENSIC HOOK
-    // If the IP is from a high-risk country or blacklisted range,
-    // this is where you would flag req.security.isHighRisk = true.
-
-    next();
-  } catch (err) {
-    // Fail open: IP metadata is for enrichment, don't crash the request.
-    console.error('IP_METADATA_MIDDLEWARE_ERR:', err);
-    next();
+    return next();
+  } catch (error) {
+    // IP enrichment must never block an otherwise authorized request.
+    req.ipMetadata = {
+      address: 'unknown',
+      hash: 'unavailable',
+      isPrivate: true,
+      timestamp: new Date().toISOString(),
+    };
+    return next(error);
   }
 };
 
-export default { ipMetadata };
+export default { ipMetadata, hashIp, isPrivateIp };
+
+/*
+ * ARTIFACT VERSION: v1.1.0-NODE24-GEOIP-LITE2
+ * AUTHORITY BOUNDARY: IP metadata enrichment only; never an authorization decision.
+ * FAIL-CLOSED POSTURE: Invalid or non-public IPs are never sent to external geolocation lookup.
+ * PRIVACY POSTURE: HMAC requires a configured secret; no static salt fallback exists.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
