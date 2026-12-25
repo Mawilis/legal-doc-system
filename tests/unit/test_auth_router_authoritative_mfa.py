@@ -1,7 +1,7 @@
 """WILSY OS authoritative MFA router certificate.
 
 TITLE: Authentication Router Authoritative MFA Certificate
-VERSION: v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT
+VERSION: v1.6.2-TENANT-REGISTRY-READINESS-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies exact setup, reconciliation, verification, persistence, and
          bounded tenant-discovery behavior without a live database.
@@ -10,6 +10,7 @@ COLLABORATION / OWNERSHIP: Exercises tools.eos.api.auth_router with deterministi
                            registry and tenant doubles.
 CERTIFICATION / UPDATE DATE: 2026-09-17
 CHANGELOG:
+  v1.6.2-TENANT-REGISTRY-READINESS-CERT — Includes the canonical tenants collection in the empty-match readiness probe contract, reflecting login's tenant hydration dependency.
   v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT — Corrects the direct-call test harness to provide a loopback Request projection for every readiness invocation.
   v1.6.0-LOOPBACK-ONLY-AUTH-READINESS-CERT — Certifies that the unauthenticated startup readiness route is available only to loopback callers and remains hidden from remote callers.
   v1.5.0-AUTH-COLLECTION-READINESS-CERT — Certifies that auth readiness checks the canonical users and otp_secrets collection read permissions using empty _id predicates, without selecting or projecting tenant data.
@@ -166,7 +167,7 @@ def test_auth_persistence_readiness_returns_bounded_ready_projection(
     class _Database:
         @staticmethod
         def __getitem__(name: str) -> _Collection:
-            assert name in {"users", "otp_secrets"}
+            assert name in {"users", "otp_secrets", "tenants"}
             return _Collection()
 
     monkeypatch.setattr(auth_router, "is_db_ready", lambda: True)
@@ -507,7 +508,7 @@ def test_direct_terminal_or_financial_authority_is_not_exposed() -> None:
 
 """
 ARTIFACT: tests/unit/test_auth_router_authoritative_mfa.py
-VERSION: v1.6.1-LOOPBACK-ONLY-AUTH-READINESS-CERT
+VERSION: v1.6.2-TENANT-REGISTRY-READINESS-CERT
 AUTHORITY BOUNDARY: deterministic HTTP-state certificate only
 TENANT POSTURE: unknown aliases fail closed without directory enumeration
 FAIL-CLOSED POSTURE: persistence uncertainty cannot issue a session
