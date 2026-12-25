@@ -839,7 +839,7 @@ def test_download_read_intent_uses_persisted_coordinates_only(
 
 
 # ARTIFACT: tests/unit/test_hr_document_http_behavior.py
-# VERSION: v1.1.1-HR-DOCUMENT-FINANCIAL-BOUNDARY-METADATA
+# VERSION: v1.1.2-HR-DOCUMENT-HTTP-SOVEREIGN-SEAL
 # REAL AWS: none
 # REAL MONGO: none
 # AUTHORITY BOUNDARY: Test evidence only; no IAM authority is granted.
