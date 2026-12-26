@@ -27,7 +27,7 @@ name: L8-8M Authenticated Browser and D21B13 Branding Certification
 
 on:
   pull_request:
-    branches: [main, eos/atomic-owner-genesis-integration, eos/executive-command-workbench, cert/l8-8m-exact-head-20261106, eos/pr401-synced-checkpoint-20261109]
+    branches: [main, eos/atomic-owner-genesis-integration, eos/executive-command-workbench, cert/l8-8m-exact-head-20261106, eos/pr401-synced-checkpoint-20261109, eos/hq-owner-people-aggregate-truth-20261225]
     paths:
       - "tests/e2e/browser_cert_fixture.py"
       - "tests/e2e/**"
