@@ -1,0 +1,98 @@
+/**
+ * TITLE: WILSY OS isolated canonical-Founder People Governance browser journey
+ * VERSION: v1.0.0-DISPOSABLE-CANONICAL-FOUNDER-HISTORY
+ * AUTHORITY: Browser navigation certification against a disposable Mongo principal.
+ * TENANT: Exact canonical WILSY tenant identifier; no production principal or records.
+ * SECURITY: No approval, requisition, employment, invitation or employee-admission writes.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+
+const state = JSON.parse(fs.readFileSync(process.env.BROWSER_CERT_STATE, 'utf8'));
+if (!/^wilsy_l8_8m_r3_[a-zA-Z0-9_-]+$/.test(state.database_name || '')) {
+  throw new Error('PEOPLE_GOVERNANCE_DISPOSABLE_DATABASE_REQUIRED');
+}
+const actor = state.actors?.founder_owner;
+if (!actor?.access_token || !actor?.principal_id || actor.business_role !== 'tenant_owner') {
+  throw new Error('DISPOSABLE_CANONICAL_FOUNDER_OWNER_SESSION_REQUIRED');
+}
+const evidence = process.env.WILSY_HEADQUARTERS_EVIDENCE_DIR;
+if (!evidence) throw new Error('PEOPLE_GOVERNANCE_EVIDENCE_DIRECTORY_REQUIRED');
+fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
+
+test('canonical Founder returns from both People Governance destinations and browser history preserves section and session', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    timezoneId: 'Africa/Johannesburg',
+  });
+  const page = await context.newPage();
+  const writes = [];
+  const browserErrors = [];
+  page.on('pageerror', error => browserErrors.push(error.name));
+  page.on('request', request => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
+      const pathname = new URL(request.url()).pathname;
+      if (/^\/api\/(hr|people|workforce|employees)(\/|$)/.test(pathname)) writes.push(pathname);
+    }
+  });
+  const assertGovernance = async () => {
+    await expect(page).toHaveURL(/\/headquarters\?section=hr-workspace(?:&|$)/);
+    await expect(page.getByTestId('owner-people-governance')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'People governance', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => Boolean(localStorage.getItem('wilsy_auth_token')))).toBe(true);
+  };
+  const assertHistory = async () => {
+    await page.goBack();
+    await expect(page).toHaveURL(/\/headquarters\/organization-approvals|\/headquarters\?section=hiring/);
+    await expect(page.getByRole('button', { name: 'Back to People Governance', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => Boolean(localStorage.getItem('wilsy_auth_token')))).toBe(true);
+    await page.goForward();
+    await assertGovernance();
+  };
+  try {
+    await page.addInitScript(({ token }) => {
+      localStorage.setItem('wilsy_auth_token', token);
+      localStorage.setItem('token', token);
+    }, { token: actor.access_token });
+
+    await page.goto('/headquarters?section=hr-workspace', { waitUntil: 'domcontentloaded' });
+    await assertGovernance();
+
+    await page.getByRole('button', { name: 'Review organization decisions', exact: true }).click();
+    await expect(page).toHaveURL(/\/headquarters\/organization-approvals\?returnTo=people-governance$/);
+    await expect(page.getByRole('heading', { name: 'Organization approvals', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to People Governance', exact: true }).click();
+    await assertGovernance();
+    await assertHistory();
+    await page.screenshot({ path: path.join(evidence, 'people-governance-organization-decisions-history.png') });
+
+    await page.getByRole('button', { name: 'Founder headcount decisions', exact: true }).click();
+    await expect(page).toHaveURL(/\/headquarters\?section=hiring&returnTo=people-governance$/);
+    await expect(page.getByTestId('founder-headcount-decisions')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Founder headcount decisions', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to People Governance', exact: true }).click();
+    await assertGovernance();
+    await assertHistory();
+    await page.screenshot({ path: path.join(evidence, 'people-governance-founder-headcount-history.png') });
+
+    expect(writes).toEqual([]);
+    expect(browserErrors).toEqual([]);
+    expect(await page.evaluate(() => ({
+      tokenPresent: Boolean(localStorage.getItem('wilsy_auth_token')),
+      url: location.pathname + location.search,
+    }))).toEqual({
+      tokenPresent: true,
+      url: '/headquarters?section=hr-workspace',
+    });
+  } finally {
+    await context.close();
+  }
+});
+
+// ARTIFACT: tests/e2e/people-governance-founder-navigation.browser.spec.js
+// VERSION: v1.0.0-DISPOSABLE-CANONICAL-FOUNDER-HISTORY
+// AUTHORITY: read-only navigation and session continuity
+// TENANT: disposable database; exact canonical tenant designation
+// FINANCIAL EXECUTION: none
+// END OF WILSY OS SOVEREIGN ARTIFACT
