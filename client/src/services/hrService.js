@@ -1263,6 +1263,13 @@ export const getHiringInterviewSelectionAuthority = async (candidateId, intervie
  * @param {string} tenantId - Current authenticated tenant.
  * @returns {Promise<Object>} Selection with evidence-bound fingerprint.
  */
+export const decideFounderFirstHireInterviewSelection = (
+  candidateId, interviewId, payload, tenantId, idempotencyKey,
+) => hrRequest(
+  `/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/founder-selection`,
+  {method:'POST',headers:{'Idempotency-Key':idempotencyKey},data:payload,tenantId},
+);
+
 export const getHiringInterviewSelection = async (candidateId, interviewId, tenantId) => {
   const tenant = requireTenantScope(tenantId);
   const response = await api.get(
@@ -2112,6 +2119,7 @@ export default {
   recordHiringInterviewRecommendation,
   getHiringInterviewRecommendations,
   decideHiringInterviewSelection,
+  decideFounderFirstHireInterviewSelection,
   getHiringInterviewSelection,
   getHiringInterviewSelectionAuthority,
   acknowledgeHiringInterviewPanelAttendance,
