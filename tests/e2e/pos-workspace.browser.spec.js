@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.12.6-POS-SHIFT-OPEN-422-DIAGNOSTIC
+ * VERSION: v1.12.7-POS-EXACT-CHECKOUT-QUANTITY
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
- * CHANGELOG: v1.12.6-POS-SHIFT-OPEN-422-DIAGNOSTIC includes the actual EOS response body in a failed shift-open assertion so schema/admission rejection is diagnosable; no expected success or authority boundary is weakened.
+ * CHANGELOG: v1.12.7-POS-EXACT-CHECKOUT-QUANTITY scopes the checkout quantity selector exactly so it cannot match the similarly labelled return-quantity input; cashier journey and business assertions remain unchanged.
  * CHANGELOG: v1.12.5-POS-OPERATOR-SHIFT-LABELS drives the authenticated journey through the neutral Open shift action and POS operator workspace language.
  * CHANGELOG: v1.12.4-RETAIL-OPERATIONS-PRESENTATION-CERT asserts the authenticated POS operator is presented with product-wide retail-operations language, not a cashier-only product description.
  * CHANGELOG: v1.12.3-POS-RETAIL-WORKSPACE-CERT verifies the authenticated POS exposes business overview, checkout, shifts, sale lookup, tender evidence and returns/refunds as distinct retail-operation workspaces.
@@ -109,7 +109,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     const saleId = await page.locator('[data-pos-sale-reference]').getAttribute('data-pos-sale-reference');
     expect(saleId).toMatch(/^sale_[a-f0-9-]+$/);
     await page.getByLabel('Product ID or barcode').fill('4006381333931');
-    await page.getByLabel('Quantity').fill('2');
+    await page.getByRole('spinbutton', { name: 'Quantity', exact: true }).fill('2');
     await page.getByRole('button', { name: 'Add item to sale', exact: true }).click();
 
     const createPromise = page.waitForResponse((response) => (
@@ -305,7 +305,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.12.6-POS-SHIFT-OPEN-422-DIAGNOSTIC
+ * VERSION: v1.12.7-POS-EXACT-CHECKOUT-QUANTITY
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, shift open, sale, cash evidence, drawer arithmetic, close, replay-safe readback and persisted closeout must all succeed.
