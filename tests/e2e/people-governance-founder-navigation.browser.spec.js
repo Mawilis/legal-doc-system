@@ -7,6 +7,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/people-governance-founder-navigation.browser.spec.js
  * COLLABORATION / OWNERSHIP: WILSY OS Core Engineering; Headquarters / People Governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-26
+ * CHANGELOG: v1.5.0-FOUNDER-BOOTSTRAP-RESPONSE-DIAGNOSTICS captures the EOS bootstrap response and rejection detail before asserting authenticated navigation; it does not bypass session or tenant authority.
  * CHANGELOG: v1.4.0-AUTHENTICATED-FOUNDER-BOOTSTRAP seeds the same untrusted tenant/principal continuity hints used by existing authenticated browser certificates; EOS workspace bootstrap remains the sole authority.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA (browser evidence surface).
  * SECURITY / PRIVACY POSTURE: Disposable synthetic identity; no production credentials or personal records.
