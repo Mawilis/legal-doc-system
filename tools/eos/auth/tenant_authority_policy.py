@@ -1198,9 +1198,14 @@ ELIGIBILITY = MappingProxyType(_pos_eligibility)
 # separate per-principal/per-location conjunct.
 TENANT_ROLES = frozenset((*TENANT_ROLES, "tenant_pos_operator", "tenant_pos_procurement_operator"))
 _pos_eligibility = dict(ELIGIBILITY)
+_POS_CASHIER_OPERATIONS = (
+    "pos_sale_read", "pos_sale_create", "pos_tender_create", "pos_cash_record",
+    "pos_return_create", "pos_refund_create", "pos_inventory_read",
+    "pos_shift_open", "pos_shift_read", "pos_shift_close",
+)
 _pos_eligibility["tenant_pos_operator"] = MappingProxyType({
     **{operation: DENY for operation in OPERATIONS},
-    **{operation: ELIGIBLE for operation in POS_OPERATIONS[1:]},
+    **{operation: ELIGIBLE for operation in _POS_CASHIER_OPERATIONS},
 })
 ELIGIBILITY = MappingProxyType(_pos_eligibility)
 _pos_eligibility = dict(ELIGIBILITY)
