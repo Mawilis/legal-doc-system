@@ -288,6 +288,7 @@ class InterviewOutcomeRegistry:
         candidate_revision: int, selector_principal_id: str,
         panel_principal_ids: list[str], decision: str, reason_code: str,
         authority_basis: str = "INDEPENDENT_HR_DIRECTOR",
+        founder_exception_acknowledged: bool = False,
         idempotency_key: str, session: object,
     ) -> dict[str, object]:
         """Commit independent decision only with all current reviewer judgments.
@@ -309,7 +310,12 @@ class InterviewOutcomeRegistry:
         if (decision not in _SELECTIONS or authority_basis not in {
                 "SOLE_HR_DIRECTOR", "INDEPENDENT_HR_DIRECTOR",
                 "CANONICAL_FOUNDER_FIRST_HIRE",
-            } or not isinstance(panel_principal_ids, list) or not panel_principal_ids
+            } or type(founder_exception_acknowledged) is not bool
+            or (authority_basis == "CANONICAL_FOUNDER_FIRST_HIRE"
+                and founder_exception_acknowledged is not True)
+            or (authority_basis != "CANONICAL_FOUNDER_FIRST_HIRE"
+                and founder_exception_acknowledged is not False)
+            or not isinstance(panel_principal_ids, list) or not panel_principal_ids
             or len(set(panel_principal_ids)) != len(panel_principal_ids)
             or (authority_basis != "SOLE_HR_DIRECTOR" and selector in panel_principal_ids)):
             raise InterviewOutcomeConflict("INTERVIEW_SELECTION_GOVERNANCE_INDEPENDENCE_REQUIRED")
@@ -326,6 +332,7 @@ class InterviewOutcomeRegistry:
             "candidate_revision": revision, "selector_principal_id": selector,
             "panel_basis": basis, "panel_disagreement": disagreement,
             "authority_basis": authority_basis,
+            "founder_exception_acknowledged": founder_exception_acknowledged,
             "decision": decision, "reason_code": reason,
         }
         fingerprint = _digest({"action": "DECIDE", **source})
