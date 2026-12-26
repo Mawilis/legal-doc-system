@@ -2040,7 +2040,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           ) : section === 'hiring' && platformOwnerWorkspace && operatingCapacity === 'tenant_owner' ? (
             <section className="hq-people-app" aria-label="Founder headcount decisions" data-workspace-ownership="PEOPLE">
               <Suspense fallback={<section role="status" className="hq-people-loading">Verifying Founder headcount decisions…</section>}>
-                <FounderHeadcountApprovals embedded onReturnToHeadquarters={() => navigateSection('overview')}/>
+                <FounderHeadcountApprovals embedded onReturnToHeadquarters={() => navigateSection('hr-workspace')}/>
               </Suspense>
             </section>
           ) : section === 'hiring' ? (
