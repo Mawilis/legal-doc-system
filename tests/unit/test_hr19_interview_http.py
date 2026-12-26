@@ -1,5 +1,5 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.8.0-UTC-AWARE-DIRECTOR-SOURCE-CERT
+VERSION: v1.13.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
