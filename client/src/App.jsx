@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.21.0-ENTERPRISE-CAPACITY-HEADQUARTERS
+ * VERSION: v20.21.1-DESIGNATION-BOUND-FOUNDER-HANDOFF
  * CHANGELOG: v20.21.1-DESIGNATION-BOUND-FOUNDER-HANDOFF requires the explicit Founder institutional designation only for the legacy Founder-to-People handoff event; ordinary tenant Owner/HR operating-capacity navigation remains available across enterprises.
  * CHANGELOG: v20.21.0-ENTERPRISE-CAPACITY-HEADQUARTERS admits the governed Headquarters/People capacity switcher for tenant-scoped Owner, HR Manager and HR Director sessions across customer enterprises; cross-capacity transitions still require sign-out, EOS selection and MFA. Founder designation remains identity metadata, not the Headquarters product boundary.
  * CHANGELOG: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE preserves the authenticated POS cashier route through the protected application shell without changing session, tenant or EOS authorization.
