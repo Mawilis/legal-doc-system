@@ -659,8 +659,30 @@ def test_founder_first_hire_selection_rejects_customer_owner_and_unacknowledged_
         )
 
 
+def test_founder_first_hire_route_uses_canonical_headcount_decision_iam():
+    """Founder first-hire selection is a separate canonical-WILSY authority path."""
+    from fastapi.routing import APIRoute
+    from tools.eos.api.headcount_requisition_router import _DECIDE
+    routes = [
+        item for item in route.router.routes
+        if isinstance(item, APIRoute)
+        and item.path.endswith("/founder-selection")
+        and "POST" in item.methods
+    ]
+    assert len(routes) == 1
+    dependencies = [item.call for item in routes[0].dependant.dependencies]
+    assert route._FOUNDER_FIRST_HIRE in dependencies
+    assert _DECIDE.platform_employer_permission_id == (
+        route._FOUNDER_FIRST_HIRE.platform_employer_permission_id
+    )
+    assert route._FOUNDER_FIRST_HIRE.platform_employer_permission_id == (
+        "platform_employer:headcount_requisition:decide"
+    )
+    assert route._SELECTION_DECIDE not in dependencies
+
+
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.9.0-FOUNDER-FIRST-HIRE-SELECTION
+# VERSION: v1.10.0-FOUNDER-FIRST-HIRE-IAM-AND-SELECTION
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
