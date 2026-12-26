@@ -81,7 +81,7 @@ jobs:
           python -m pip install -r requirements.txt pytest==9.1.1
       - name: Start isolated Mongo replica set
         run: |
-          docker run --detach --name pos-workspace-cert-mongo --publish 27017:27017 quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z --replSet wilsyVendorCertRS --bind_ip_all
+          docker run --detach --name pos-workspace-cert-mongo --publish 27017:27017 quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z --replSet wilsyVendorCertRS
       - name: Initialize writable replica set
         run: |
           python - <<'PY'
@@ -224,7 +224,7 @@ jobs:
         if: always()
         run: docker rm -f pos-workspace-cert-mongo 2>/dev/null || true
 # ARTIFACT: pos-workspace-certification.yml
-# VERSION: v1.18.1-POS-GLIBC-RSEQ-DISABLED
+# VERSION: v1.19.0-POS-MONGO-KERNEL-COMPAT-RUNNER
 # AUTHORITY BOUNDARY: CI compilation, disposable fixture and browser test execution only.
 # TENANT POSTURE: Isolated synthetic tenant fixtures only; no real tenant records.
 # FAIL-CLOSED POSTURE: Missing dependencies, test failures or unavailable replica set do not certify.
