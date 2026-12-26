@@ -21,6 +21,7 @@ CRM source-work editing permission to TENANT_OWNER and ENTERPRISE_ADMIN;
 AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
+CHANGELOG: v1.82.0-POS-PROCUREMENT-ROLE adds a separate POS procurement maker/receiver role with no purchase-order approval or payment authority.
 TITLE: WILSY OS Role Definition Policy.
 CHANGELOG: v1.82.0-POS-PROCUREMENT-ROLE adds a separate POS procurement maker/receiver role with no purchase-order approval or payment authority.\nCHANGELOG: v1.81.0-HR-PRACTICE-RECOVERY-ROLE adds the separate practice recovery decision permission to HR Director only; no role assignment or production route authority.
 CHANGELOG: v1.80.0-HR21-CALENDAR-ROLE-GRANTS adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
