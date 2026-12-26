@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
  * VERSION: v20.21.0-ENTERPRISE-CAPACITY-HEADQUARTERS
+ * CHANGELOG: v20.21.1-DESIGNATION-BOUND-FOUNDER-HANDOFF requires the explicit Founder institutional designation only for the legacy Founder-to-People handoff event; ordinary tenant Owner/HR operating-capacity navigation remains available across enterprises.
  * CHANGELOG: v20.21.0-ENTERPRISE-CAPACITY-HEADQUARTERS admits the governed Headquarters/People capacity switcher for tenant-scoped Owner, HR Manager and HR Director sessions across customer enterprises; cross-capacity transitions still require sign-out, EOS selection and MFA. Founder designation remains identity metadata, not the Headquarters product boundary.
  * CHANGELOG: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE preserves the authenticated POS cashier route through the protected application shell without changing session, tenant or EOS authorization.
  * CHANGELOG: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE admits the configured HTTPS callback path and preserves the OAuth query only through the authenticated HR Manager/Director redirect.
@@ -380,14 +381,14 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
   useEffect(() => {
     const handleOwnerPeopleSwitchIntent = (event) => {
       if (event?.detail?.destination !== 'people' || !canSwitchFounderWorkspaces
-        || !isOwnerCapacity) return;
+        || !isOwnerCapacity || sessionUser?.institutionalDesignation !== 'Founder') return;
       setUserMenuOpen(true);
       setWorkspaceSwitchError('');
       setRequestedWorkspaceSwitch('people');
     };
     window.addEventListener('wilsy:request-founder-workspace-switch', handleOwnerPeopleSwitchIntent);
     return () => window.removeEventListener('wilsy:request-founder-workspace-switch', handleOwnerPeopleSwitchIntent);
-  }, [canSwitchFounderWorkspaces, isOwnerCapacity]);
+  }, [canSwitchFounderWorkspaces, isOwnerCapacity, sessionUser?.institutionalDesignation]);
   const confirmFounderWorkspaceSwitch = async () => {
     const destination = requestedWorkspaceSwitch;
     if (!canSwitchFounderWorkspaces || !['headquarters', 'people', 'change-hr'].includes(destination)
@@ -1542,7 +1543,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE
+ * VERSION: v20.21.1-DESIGNATION-BOUND-FOUNDER-HANDOFF
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime
