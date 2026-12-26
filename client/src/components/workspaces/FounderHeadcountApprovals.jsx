@@ -355,7 +355,7 @@ export default function FounderHeadcountApprovals(){
           <h1 className="fh-title">Founder headcount decisions</h1>
           <p className="fh-description fh-muted">Review submitted requisitions and record an accountable Founder decision. A compensating Founder review is not independent approval.</p>
         </div>
-        <button type="button" onClick={()=>navigate('/headquarters')} className="fh-button">Back to Headquarters</button>
+        <button type="button" onClick={()=>navigate(new URLSearchParams(window.location.search).get('returnTo')==='people-governance'?'/headquarters?section=hr-workspace':'/headquarters')} className="fh-button">Back to Headquarters</button>
       </header>
       <section className="fh-panel" aria-label="Authorized headcount review">
         <div className="fh-panel-header">
