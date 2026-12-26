@@ -87,7 +87,7 @@ export default function HrInterviewDecisionWorkspace({
   const [reviewReason, setReviewReason] = useState('ROLE_COMPETENCIES_ASSESSED');
   const [checkerChoice, setCheckerChoice] = useState('APPROVE');
   const [checkerReason, setCheckerReason] = useState('PANEL_EVIDENCE_REVIEWED');
-  const [founderReason, setFounderReason] = useState('Founder reviewed completed interview and panel evidence for the company's first hire.');
+  const [founderReason, setFounderReason] = useState("Founder reviewed completed interview and panel evidence for the company's first hire.");
   const [founderAck, setFounderAck] = useState(false);
   const fence = useRef(0);
   const commandKey = useRef(null);
