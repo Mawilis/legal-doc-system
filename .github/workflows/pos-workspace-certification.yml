@@ -1,12 +1,11 @@
 # TITLE: POS Authenticated Workspace and Evidence Certification Workflow
-# VERSION: v1.18.1-POS-GLIBC-RSEQ-DISABLED
+# VERSION: v1.19.0-POS-MONGO-KERNEL-COMPAT-RUNNER
 # AUTHORITY: CI certification orchestration only; application and financial authority remain in EOS/Kennel.
 # EPITOME: Compile, test and certify POS domain, IAM boundaries, durable evidence and real replica-set persistence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/pos-workspace-certification.yml
 # COLLABORATION / OWNERSHIP: POS domain, POS API, tenant IAM and Kennel integration certification.
 # CERTIFICATION / UPDATE DATE: 2026-12-19
-# CHANGELOG: v1.18.1-POS-GLIBC-RSEQ-DISABLED disables glibc rseq registration inside the disposable Mongo container after exact-head CI proved the prior enabled setting did not resolve the newer-kernel startup failure; no host or production environment is changed.
-# CHANGELOG: sets the documented glibc rseq compatibility tunable only inside the disposable POS Mongo container for newer CI kernels; no host or production environment is changed.
+# CHANGELOG: v1.19.0-POS-MONGO-KERNEL-COMPAT-RUNNER pins the disposable POS Mongo certification to Ubuntu 22.04 (kernel 6.8); MongoDB 7.0.37's startup guard rejects 6.19+ kernels before GLIBC_TUNABLES can affect allocator behavior.
 # CHANGELOG: v1.17.0-POS-MONGO-ENTRYPOINT-ARGS passes MongoDB daemon flags as container arguments to the official Community Server image entrypoint; disposable replica-set startup now matches the image contract and remains loopback/synthetic only.
 # CHANGELOG: v1.17.0-POS-MONGO-ENTRYPOINT-ARGS uses the official MongoDB Community Server 7.0.37 Quay image for the disposable POS replica set, avoiding Docker Hub anonymous pull limits while preserving the same version and replica topology.\n# CHANGELOG: v1.15.0-POS-ATOMIC-RETAIL-INVENTORY-BROWSER-CERTIFICATION compiles and certifies server-resolved POS retail sale pricing/tax snapshots, atomic sale-to-stock deduction and insufficient-stock rollback, tenant-scoped procurement maker-checker receiving, read-only cashier inventory refresh and the full authenticated Chromium cashier journey on disposable Mongo replica set.
 # HISTORICAL CHANGELOG: v1.3.0-POS-REDACTED-BROWSER-EVIDENCE-CERTIFICATION adds strict POS request-interceptor regression tests and captures only synthetic browser screenshots/JUnit; bearer-bearing Playwright traces and HTML reports are excluded from uploaded artifacts.
@@ -66,7 +65,7 @@ concurrency:
 jobs:
   pos-evidence:
     name: POS domain, authority, durable evidence and real replica set
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
     env:
       TEST_VENDOR_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=wilsyVendorCertRS
@@ -82,7 +81,7 @@ jobs:
           python -m pip install -r requirements.txt pytest==9.1.1
       - name: Start isolated Mongo replica set
         run: |
-          docker run --detach --name pos-workspace-cert-mongo --publish 27017:27017 --env GLIBC_TUNABLES=glibc.pthread.rseq=0 quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z --replSet wilsyVendorCertRS --bind_ip_all
+          docker run --detach --name pos-workspace-cert-mongo --publish 27017:27017 quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z --replSet wilsyVendorCertRS --bind_ip_all
       - name: Initialize writable replica set
         run: |
           python - <<'PY'
