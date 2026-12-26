@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.10.0-DISPOSABLE-POS-RETAIL-PROFILE
+VERSION: v1.11.0-DISPOSABLE-POS-RETAIL-CATALOGUE
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.10.0-DISPOSABLE-POS-RETAIL-PROFILE seeds an explicit ZAR/Africa-Johannesburg/ZA-GP retail-location profile for the synthetic assigned shop inside the fixture-owned Mongo transaction; POS shift opening now exercises the required source configuration rather than relying on implicit defaults.
+CHANGELOG: v1.11.0-DISPOSABLE-POS-RETAIL-CATALOGUE seeds an explicit tenant retail product, GS1 barcode, ZAR price snapshot and synthetic ZA-GP tax policy for the assigned shop inside the fixture-owned Mongo transaction; the cashier journey now exercises authoritative catalogue, pricing and tax resolution rather than relying on legacy product fallbacks.
 CHANGELOG: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY separates
            screening-only seed evidence from conflict reviews created by
            subsequent authenticated browser actions. The seed verifier
@@ -247,6 +247,14 @@ from tools.eos.saas.domain.pos_retail_location_profile import POSRetailLocationP
 from tools.eos.saas.billing.pos_retail_location_profile_registry import (
     POSRetailLocationProfileRegistry,
 )
+from tools.eos.saas.domain.pos_retail_catalogue import (
+    POSProductStatus, POSRetailBarcode, POSRetailPriceSnapshot, POSRetailProduct,
+)
+from tools.eos.saas.billing.pos_retail_catalogue_registry import POSRetailCatalogueRegistry
+from tools.eos.saas.domain.pos_retail_tax import (
+    POSRetailTaxRounding, POSRetailTaxSnapshot, POSRetailTaxTreatment,
+)
+from tools.eos.saas.billing.pos_retail_tax_registry import POSRetailTaxRegistry
 from tools.eos.saas.entitlement.tenant_product_entitlement_composer import (
     derive_tenant_product_entitlement_id,
 )
@@ -1002,6 +1010,9 @@ def seed(state_path: Path) -> None:
             "pos_location_history": database["pos_location_assignment_history"],
             "pos_location_current": database["pos_location_assignment_current"],
             "pos_retail_profiles": database["pos_retail_location_profiles"],
+            "pos_retail_products": database["pos_retail_products"],
+            "pos_retail_prices": database["pos_retail_price_snapshots"],
+            "pos_retail_taxes": database["pos_retail_tax_snapshots"],
             "branding_entitlement_history": database[branding_entitlement_registry.HISTORY_COLLECTION],
             "branding_entitlement_current": database[branding_entitlement_registry.CURRENT_COLLECTION],
             "branding_profiles": database[branding_profile_registry.PROFILE_COLLECTION],
@@ -1045,6 +1056,10 @@ def seed(state_path: Path) -> None:
         POSRetailLocationProfileRegistry.ensure_indexes(
             collections["pos_retail_profiles"],
         )
+        POSRetailCatalogueRegistry.ensure_indexes(
+            collections["pos_retail_products"], collections["pos_retail_prices"],
+        )
+        POSRetailTaxRegistry.ensure_indexes(collections["pos_retail_taxes"])
         branding_entitlement_registry.ensure_indexes(
             collections["branding_entitlement_history"],
             collections["branding_entitlement_current"],
@@ -1109,6 +1124,49 @@ def seed(state_path: Path) -> None:
                 ),
                 collections["pos_retail_profiles"],
                 session=session,
+            )
+            synthetic_product = POSRetailProduct(
+                tenant_id=tenant_id,
+                product_id="synthetic-product-bread-001",
+                sku="SYN-BREAD-001",
+                name="Synthetic Bread",
+                base_unit="EACH",
+                tax_category_id="ZA-STANDARD",
+                revision=1,
+                status=POSProductStatus.ACTIVE,
+                barcodes=(POSRetailBarcode("4006381333931"),),
+            )
+            POSRetailCatalogueRegistry.create_product(
+                synthetic_product, collections["pos_retail_products"], session=session,
+            )
+            POSRetailCatalogueRegistry.append_price_snapshot(
+                POSRetailPriceSnapshot(
+                    tenant_id=tenant_id,
+                    product_id=synthetic_product.product_id,
+                    product_revision=1,
+                    price_book_id="za-retail",
+                    currency="ZAR",
+                    unit_price_minor=1250,
+                    tax_inclusive=True,
+                    effective_from=now.isoformat(),
+                ),
+                collections["pos_retail_products"], collections["pos_retail_prices"],
+                session=session,
+            )
+            POSRetailTaxRegistry.append(
+                POSRetailTaxSnapshot(
+                    tenant_id=tenant_id,
+                    tax_policy_id="synthetic-za-gp-standard-v1",
+                    revision=1,
+                    jurisdiction_code="ZA-GP",
+                    tax_category_id="ZA-STANDARD",
+                    treatment=POSRetailTaxTreatment.TAXABLE,
+                    rate_basis_points=1500,
+                    tax_inclusive=True,
+                    rounding=POSRetailTaxRounding.HALF_UP,
+                    effective_from=now.isoformat(),
+                ),
+                collections["pos_retail_taxes"], session=session,
             )
             for target_key in ("pos_operator", "tenant_owner"):
                 pos_assignment = POSLocationAssignment(
