@@ -100,7 +100,7 @@ describe('Founder organization approval route',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrFounderApprovalNavigation.test.js
- * VERSION: v1.6.0-TENANT-OWNER-ORGANIZATION-ROUTE
+ * VERSION: v1.8.0-CANONICAL-FOUNDER-APPROVAL-SCOPE
  * AUTHORITY BOUNDARY: No client-granted permissions.
  * TENANT POSTURE: Exact canonical company guard and EOS readback.
  * FAIL-CLOSED POSTURE: No unverified approval or rejection success.
