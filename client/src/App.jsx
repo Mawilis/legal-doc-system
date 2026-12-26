@@ -1103,7 +1103,7 @@ const SovereignRouter = () => {
       } />
       <Route path="/headquarters/organization-approvals" element={
         isAuthenticated && user && !systemServicesSession
-          && user.role === 'tenant_owner'
+          && user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
           ? <ErrorBoundary><FounderOrganizationApprovals /></ErrorBoundary>
           : <Navigate to="/headquarters" replace />
       } />
