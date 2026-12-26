@@ -1011,7 +1011,7 @@ def seed(state_path: Path) -> None:
                 "business_role": business_role,
             }
 
-        founder_email = f"browser-founder-owner-{suffix}@example.invalid"
+        founder_email = f"browser-founder-owner-{suffix}@example.com"
         founder_user = registry.register_user(
             email=founder_email,
             password=f"Bcert-founder-owner-{suffix[:12]}!",
