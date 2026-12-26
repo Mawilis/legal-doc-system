@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT\nCHANGELOG: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT persists the explicitly authenticated canonical Founder first-hire authority basis while retaining immutable panel evidence and no automatic candidate advancement.
+VERSION: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT\nCHANGELOG: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT requires and fingerprints explicit Founder exception acknowledgement with the canonical first-hire authority basis.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
@@ -35,7 +35,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"
+VERSION = "v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT"
 LEGACY_VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
 REVIEW_COLLECTION = "wilsy_hr_interview_recommendations"
 SELECTION_COLLECTION = "wilsy_hr_interview_selection_decisions"
