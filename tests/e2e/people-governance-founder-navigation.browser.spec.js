@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS isolated canonical-Founder People Governance browser journey
- * VERSION: v1.2.0-COMPLETE-SOVEREIGN-END-SEAL
+ * VERSION: v1.3.0-PLAYWRIGHT-SPEC-CLEANUP
  * AUTHORITY: Read-only browser certification; disposable synthetic principal only.
  * EPITOME: Certifies People Governance return navigation, exact browser history,
  *          authenticated session continuity, and absence of HR/employee writes.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/people-governance-founder-navigation.browser.spec.js
  * COLLABORATION / OWNERSHIP: WILSY OS Core Engineering; Headquarters / People Governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-26
- * CHANGELOG: v1.2.0-COMPLETE-SOVEREIGN-END-SEAL completes all required end-seal fields; no test behavior changed.
+ * CHANGELOG: v1.3.0-PLAYWRIGHT-SPEC-CLEANUP completes all required end-seal fields; no test behavior changed.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA (browser evidence surface).
  * SECURITY / PRIVACY POSTURE: Disposable synthetic identity; no production credentials or personal records.
  * TENANT BOUNDARY: Isolated certification database and canonical tenant designation; no cross-tenant access.
@@ -57,7 +57,7 @@ test('canonical Founder returns from both People Governance destinations and bro
     expect(await page.evaluate(() => Boolean(localStorage.getItem('wilsy_auth_token')))).toBe(true);
     await page.goForward();
     await assertGovernance();
-  };;
+  };
   try {
     await page.addInitScript(({ token }) => {
       localStorage.setItem('wilsy_auth_token', token);
@@ -99,7 +99,7 @@ test('canonical Founder returns from both People Governance destinations and bro
 });
 
 // ARTIFACT: tests/e2e/people-governance-founder-navigation.browser.spec.js
-// VERSION: v1.2.0-COMPLETE-SOVEREIGN-END-SEAL
+// VERSION: v1.3.0-PLAYWRIGHT-SPEC-CLEANUP
 // AUTHORITY BOUNDARY: Read-only navigation; no approval, requisition, employment, invitation, or admission authority.
 // TENANT POSTURE: Isolated disposable certification database; no cross-tenant access.
 // FAIL-CLOSED POSTURE: Missing actor authority, session continuity, expected route, or evidence fails certification.
