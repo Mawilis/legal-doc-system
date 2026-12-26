@@ -1,18 +1,15 @@
 /**
- * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
- * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
- * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
- * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
- * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * VERSION: v1.12.0-POS-ISOLATED-DURABLE-SCOPE\n * CHANGELOG: v1.12.0-POS-ISOLATED-DURABLE-SCOPE routes the POS-only authenticated cashier browser run to its own durable verifier, avoiding unrelated Legal human-review assertions while preserving the seeded-source and employee-admission negatives.\n * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.7-MANAGED-RECOVERY-RETENTION
+ * TITLE: WILSY OS browser-certificate runner
+ * VERSION: v1.20.8-POS-ISOLATED-DURABLE-SCOPE
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
- * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CERTIFICATION / UPDATE DATE: 2026-12-26
+ * CHANGELOG: v1.20.8-POS-ISOLATED-DURABLE-SCOPE routes the POS-only authenticated cashier browser run to its dedicated durable verifier while preserving seeded-source and employee-admission denial checks.
+ * HISTORICAL CHANGELOG: v1.20.7-MANAGED-RECOVERY-RETENTION preserves managed HR fixture records on shutdown; disposable CI cleanup is unchanged. Storage persistence is separately owned by the launcher.
  * CHANGELOG: v1.20.7-MANAGED-RECOVERY-RETENTION preserves managed HR fixture records on shutdown; disposable CI cleanup is unchanged. Storage persistence is separately owned by the launcher.
  * HISTORICAL CHANGELOG: v1.20.6-MANAGED-STOP-PIPE-RELEASE releases the managed runner's owned stop pipe after the explicit stop instruction, allowing normal process exit after child and database cleanup even while the controller retains its write end; no readiness or IAM gate changes.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
@@ -1075,7 +1072,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.20.7-MANAGED-RECOVERY-RETENTION
+// VERSION: v1.20.8-POS-ISOLATED-DURABLE-SCOPE
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
