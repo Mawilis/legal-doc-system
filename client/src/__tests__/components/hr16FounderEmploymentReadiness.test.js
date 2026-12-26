@@ -271,7 +271,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(owner).toContain('FounderEmploymentReadiness');
     expect(owner).toContain('organizationVerified={currentSource.status===\'VERIFIED\'}');
     expect(owner).toContain('organizationRecords={rows}');
-    expect(owner).toContain("onOpenHeadcount={()=>navigate('/headquarters?section=hiring')}");
+    expect(owner).toContain("onOpenHeadcount={()=>navigate('/headquarters?section=hiring&returnTo=people-governance')}");
     expect(owner).toContain('onEnterHrCapacity={onEnterHrCapacity}');
   });
 });
