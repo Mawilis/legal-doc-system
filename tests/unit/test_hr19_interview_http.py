@@ -580,7 +580,7 @@ def test_reference_check_evidence_binds_completed_round_panel_scorecard_and_reco
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.7.0-SELECTION-APPROVER-PROJECTION
+# VERSION: v1.8.0-UTC-AWARE-DIRECTOR-SOURCE-CERT
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
