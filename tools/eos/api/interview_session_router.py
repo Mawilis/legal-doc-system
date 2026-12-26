@@ -1190,6 +1190,14 @@ async def list_interview_recommendations(
     return _source_transaction(query, mutate=False)
 
 
+def _is_first_hire(*, database: Any, tenant_id: str, session: Any) -> bool:
+    """Use the canonical admitted employee ledger; missing source is unavailable."""
+    employees = database.get_collection("employees")
+    try:
+        return employees.count_documents({"tenantId": tenant_id}, session=session) == 0
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="FOUNDER_FIRST_HIRE_EMPLOYEE_SOURCE_UNAVAILABLE") from error
+
 def _active_hr_director_principals(*, database: Any, tenant_id: str, session: Any) -> set[str]:
     """Resolve the current exact-tenant active HR Director office-holder set.
 
@@ -1321,6 +1329,11 @@ def decide_founder_first_hire_selection(
         _require_canonical_founder_designation(
             principal_id=context.identity.identity_id, session=tx,
         )
+        database = get_database()
+        if database is None:
+            raise HTTPException(status_code=503, detail="FOUNDER_FIRST_HIRE_EMPLOYEE_SOURCE_UNAVAILABLE")
+        if not _is_first_hire(database=database, tenant_id=context.tenant_id, session=tx):
+            raise HTTPException(status_code=409, detail="FOUNDER_FIRST_HIRE_ALREADY_CONSUMED")
         source = sessions.get(
             tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
         )
@@ -1400,7 +1413,11 @@ async def read_interview_selection_authority(
             _require_canonical_founder_designation(
                 principal_id=context.identity.identity_id, session=tx,
             )
-            return {
+            database = get_database()
+            if database is None:
+                raise HTTPException(status_code=503, detail="FOUNDER_FIRST_HIRE_EMPLOYEE_SOURCE_UNAVAILABLE")
+            if _is_first_hire(database=database, tenant_id=context.tenant_id, session=tx):
+                return {
                 "tenant_id": context.tenant_id,
                 "candidate_id": candidate_id,
                 "interview_id": interview_id,
