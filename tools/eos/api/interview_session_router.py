@@ -1199,6 +1199,7 @@ def _is_first_hire(*, database: Any, tenant_id: str, session: Any) -> bool:
         prior_founder_decisions = selections.count_documents({
             "tenant_id": tenant_id,
             "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE",
+            "decision": "APPROVE",
         }, session=session)
         return admitted == 0 and prior_founder_decisions == 0
     except Exception as error:
