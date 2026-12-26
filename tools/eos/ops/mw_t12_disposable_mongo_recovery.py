@@ -1,11 +1,12 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION
+VERSION: v1.7.0-STANDALONE-DISPOSABLE-RESTORE
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.7.0-STANDALONE-DISPOSABLE-RESTORE removes unnecessary replica-set initiation from the isolated mongodump/mongorestore rehearsal; replica-set transaction and worker guarantees remain independently certified by the real-replica worker suite.
 CHANGELOG: v1.6.0-UID-INDEPENDENT-DISPOSABLE-TMPFS removes fixed container UID assumptions from disposable Mongo data/config tmpfs permissions; isolated synthetic recovery remains network-disabled and ephemeral.
 CHANGELOG: v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION emits only allowlisted Mongo shell error categories for failed synthetic phases; raw stderr and database data remain suppressed.
 HISTORICAL CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-disabled MongoDB replica member's localhost identity with the daemon's loopback binding, retaining non-exposure and fail-closed primary-elections.
@@ -40,7 +41,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.6.0-UID-INDEPENDENT-DISPOSABLE-TMPFS"
+VERSION = "v1.7.0-STANDALONE-DISPOSABLE-RESTORE"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
@@ -206,6 +207,24 @@ def primary(container: str) -> None:
     raise RecoveryGateError("MONGO_PRIMARY_UNAVAILABLE")
 
 
+def standalone_ready(container: str) -> None:
+    """Wait for the isolated standalone Mongo process used only for dump/restore.
+
+    Replica-set transaction semantics are certified separately by the real
+    replica-set worker integration suite. A standalone daemon is sufficient
+    for this independent physical backup/restore rehearsal and avoids adding
+    an unrelated replica-election dependency to mongodump/mongorestore.
+    """
+    for _ in range(45):
+        try:
+            if mongo(container, "db.adminCommand({ping:1}).ok") == "1":
+                return
+        except RecoveryGateError:
+            pass
+        time.sleep(1)
+    raise _startup_failure(container)
+
+
 def exercise() -> dict[str, Any]:
     """Backup, alter, restore and independently read synthetic Mongo data.
 
@@ -236,8 +255,7 @@ def exercise() -> dict[str, Any]:
             "--tmpfs", "/data/configdb:rw,size=32m,mode=1777",
             "--tmpfs", "/tmp:rw,size=128m,mode=1777",
             "--memory", "768m", "--cpus", "1",
-            IMAGE, "mongod", "--replSet", "mwT12",
-            "--bind_ip", "localhost", "--ipv6",
+            IMAGE, "mongod", "--bind_ip", "localhost", "--ipv6",
             timeout=45,
         )
         started = True
@@ -245,7 +263,7 @@ def exercise() -> dict[str, Any]:
         ports = docker("inspect", name, "--format", "{{json .HostConfig.PortBindings}}")
         if network != "none" or ports not in ("null", "{}"):
             raise RecoveryGateError("ISOLATION_UNVERIFIED")
-        primary(name)
+        standalone_ready(name)
         mongo(name, f'db.getSiblingDB("{dbname}").evidence.insertOne({canonical})',
               phase="BASELINE_INSERT")
         def read() -> dict[str, Any]:
@@ -331,7 +349,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION
+# VERSION: v1.7.0-STANDALONE-DISPOSABLE-RESTORE
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.
