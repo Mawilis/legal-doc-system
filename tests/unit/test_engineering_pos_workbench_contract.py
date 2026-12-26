@@ -46,7 +46,7 @@ def test_headquarters_pos_view_contains_daily_workspace_and_separate_source_veri
     practice_ui_mount = HQ.index("{engineeringView==='practice'&&engineeringMounted('local')&&<FounderPOSPracticeEnvironment")
     hr_console_mount = HQ.index("{engineeringView==='practice'&&engineeringMounted('local')&&<FounderHrEngineeringTests")
     assert practice_ui_mount < hr_console_mount
-    assert "POS operations workbench" not in HQ
+    assert "id=\"engineering-area-pos\"" not in HQ
 
 
 def test_canonical_platform_owner_capacity_can_reach_pos_engineering_navigation_without_granting_api_authority():
