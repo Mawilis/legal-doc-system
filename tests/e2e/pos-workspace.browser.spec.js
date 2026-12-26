@@ -176,9 +176,9 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     const shiftAfterCash = await attachResponse.json();
     expect(shiftAfterCash.expected_drawer_balance_minor).toBe(52500);
     expect(shiftAfterCash.cash_entries).toHaveLength(1);
-    await expect(page.getByText(/Expected drawer balance:/)).toBeVisible();
 
     await page.getByRole('tab', { name: 'Shift & cash-up' }).click();
+    await expect(page.getByText(/Expected drawer balance:/)).toBeVisible();
     await page.getByLabel('Closing counted cash (minor units)').fill('52400');
     const closePromise = page.waitForResponse((response) => (
       new URL(response.url()).pathname === `/api/pos/locations/${expectedLocation}/shifts/${shiftId}/close`
