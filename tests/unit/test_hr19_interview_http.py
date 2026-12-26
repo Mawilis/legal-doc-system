@@ -617,6 +617,16 @@ def test_canonical_founder_first_hire_selection_uses_durable_designation_not_hr_
             assert kwargs["decision"] == "APPROVE"
             assert kwargs["candidate_revision"] == 5
             return {"status": "APPROVED", "authority_basis": kwargs["authority_basis"]}
+    class Employees:
+        def count_documents(self, predicate, *, session):
+            assert predicate == {"tenantId": WILSY_COMPANY_TENANT_ID}
+            assert session is not None
+            return 0
+    class Database:
+        def get_collection(self, name):
+            assert name == "employees"
+            return Employees()
+    monkeypatch.setattr(route, "get_database", lambda: Database())
     monkeypatch.setattr(route, "_require_canonical_founder_designation",
                         lambda **kwargs: None)
     monkeypatch.setattr(route, "_outcomes", lambda: Outcomes())
