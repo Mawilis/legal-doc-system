@@ -1,11 +1,19 @@
 /**
  * TITLE: WILSY OS isolated canonical-Founder People Governance browser journey
- * VERSION: v1.0.0-DISPOSABLE-CANONICAL-FOUNDER-HISTORY
- * AUTHORITY: Browser navigation certification against a disposable Mongo principal.
- * TENANT: Exact canonical WILSY tenant identifier; no production principal or records.
- * SECURITY: No approval, requisition, employment, invitation or employee-admission writes.
- */
-import fs from 'node:fs';
+ * VERSION: v1.1.0-SOVEREIGN-HEADER-COMPLIANCE
+ * AUTHORITY: Read-only browser certification; disposable synthetic principal only.
+ * EPITOME: Certifies People Governance return navigation, exact browser history,
+ *          authenticated session continuity, and absence of HR/employee writes.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/people-governance-founder-navigation.browser.spec.js
+ * COLLABORATION / OWNERSHIP: WILSY OS Core Engineering; Headquarters / People Governance.
+ * CERTIFICATION / UPDATE DATE: 2026-12-26
+ * CHANGELOG: v1.1.0-SOVEREIGN-HEADER-COMPLIANCE adds mandatory sovereign artifact metadata; no test behavior changed.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA (browser evidence surface).
+ * SECURITY / PRIVACY POSTURE: Disposable synthetic identity; no production credentials or personal records.
+ * TENANT BOUNDARY: Isolated certification database and canonical tenant designation; no cross-tenant access.
+ * AUTHORITY BOUNDARY: Navigation only; no approval, requisition, employment, invitation, or admission authority.
+ * FINANCIAL AUTHORITY BOUNDARY: No financial operations; Kennel EOS remains exclusive execution authority.
+ */import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 
