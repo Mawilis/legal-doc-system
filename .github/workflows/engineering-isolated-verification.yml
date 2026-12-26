@@ -1,6 +1,6 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION
-# CHANGELOG: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION includes the authenticated candidate principal activation HTTP boundary suite in exact-head Engineering verification and its path filters.
+# VERSION: v2.18.0-MONGO-KERNEL-COMPAT-RUNNER
+# CHANGELOG: v2.18.0-MONGO-KERNEL-COMPAT-RUNNER pins authenticated Engineering Mongo browser certification to Ubuntu 22.04 (kernel 6.8) because MongoDB 7.0.37 refuses newer 6.19+ kernels before allocator tunables can take effect.
 # CHANGELOG: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION reruns exact-head Engineering and Repository Integrity gates after restoring the readable Engineering heading and source-bound assignment assertions.
 # CHANGELOG: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION watches the isolated POS practice launcher so changes to its disposable browser boundary are covered by the exact-head Engineering gate.
 # CHANGELOG: v2.16.0-HR-PERSISTENCE-RESTART-GATE executes the real managed shell launcher with a bounded storage-only probe and verifies Mongo records and named volume after a Docker restart, separately from browser admission.
@@ -500,7 +500,7 @@ jobs:
 
   authenticated-engineering-browser:
     name: Authenticated Engineering and EOS browser acceptance
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 35
     permissions:
       contents: read
