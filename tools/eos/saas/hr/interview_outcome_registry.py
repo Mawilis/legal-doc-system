@@ -37,6 +37,7 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 
 VERSION = "v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT"
 LEGACY_VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
+PRE_FOUNDER_VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"
 REVIEW_COLLECTION = "wilsy_hr_interview_recommendations"
 SELECTION_COLLECTION = "wilsy_hr_interview_selection_decisions"
 EVENT_COLLECTION = "wilsy_hr_interview_outcome_events"
@@ -248,11 +249,19 @@ class InterviewOutcomeRegistry:
                 "decision", "reason_code",
             )
             compatible = True
-        else:
+        elif row.get("schema") == SCHEMA and row.get("version") == PRE_FOUNDER_VERSION:
             fields = (
                 "tenant_id", "interview_id", "candidate_id", "candidate_revision",
                 "selector_principal_id", "panel_basis", "panel_disagreement",
                 "authority_basis", "decision", "reason_code",
+            )
+            compatible = True
+        else:
+            fields = (
+                "tenant_id", "interview_id", "candidate_id", "candidate_revision",
+                "selector_principal_id", "panel_basis", "panel_disagreement",
+                "authority_basis", "founder_exception_acknowledged",
+                "decision", "reason_code",
             )
             compatible = row.get("schema") == SCHEMA and row.get("version") == VERSION
         if (any(field not in row for field in fields)
