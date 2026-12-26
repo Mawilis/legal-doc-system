@@ -1,7 +1,7 @@
 """Direct certificate for the authorization-role revocation server mount.
 
 TITLE: Authorization Role Revocation Server Mount Certificate
-VERSION: v1.0.4-EXPLICIT-LOCAL-RUNNER-OPTIN
+VERSION: v1.0.5-EXPLICIT-LOCAL-RUNNER-OPTIN
 AUTHORITY: Wilsy OS Core Governance / sovereign API composition certification.
 EPITOME: Prove the certified revocation router is imported and mounted exactly
          once without importing unrelated privileged-security bootstraps.
@@ -9,7 +9,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Certifies only server composition of the already
                             certified authorization-role revocation router.
 CERTIFICATION / UPDATE DATE: 2026-10-18
-CHANGELOG: v1.0.4-EXPLICIT-LOCAL-RUNNER-OPTIN aligns the server composition assertion with the current explicit development-only local runner mount; production route and IAM assertions remain unchanged.
+CHANGELOG: v1.0.5-EXPLICIT-LOCAL-RUNNER-OPTIN restores the server-version assertion to the actual v1.76.1 header rather than a later changelog entry; production route and IAM assertions remain unchanged.
 HISTORICAL CHANGELOG: v1.0.3-ENGINEERING-CURRENT-SERVER-ALIGNMENT pins the certificate to the current v1.43 server composition; router assertions are unchanged.
 CHANGELOG: v1.0.1-P1-R3E-SERVER-MOUNT-PRESERVATION-HARNESS-REPAIR corrects the composition harness without changing router authority.
 CHANGELOG: v1.0.0-P1-R3E establishes exact import, mount, route, preservation,
@@ -132,7 +132,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
     """Certify one current version across header, runtime, changelog, and seal."""
     source = SERVER.read_text(encoding="utf-8")
     current = server_api.VERSION
-    assert current == "v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT"
+    assert current == "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
     assert f"VERSION: {current}" in source
     assert f'VERSION = "{current}"' in source
     assert f"# VERSION: {current}" in source
@@ -143,7 +143,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
 
 
 # ARTIFACT: test_authorization_role_revocation_server_mount.py
-# VERSION: v1.0.4-EXPLICIT-LOCAL-RUNNER-OPTIN
+# VERSION: v1.0.5-EXPLICIT-LOCAL-RUNNER-OPTIN
 # AUTHORITY BOUNDARY: server composition verification only; no IAM or mutation authority
 # TENANT POSTURE: mounted router retains authenticated tenant admission ownership
 # FAIL-CLOSED POSTURE: absent, duplicate, widened, or mixed-authority mounts fail
