@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.15.0-HEX-CANONICAL-FOUNDER-TENANT
+VERSION: v1.16.0-SYNTHETIC-FOUNDER-AGREEMENT-EVIDENCE
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.15.0-HEX-CANONICAL-FOUNDER-TENANT derives the synthetic Founder tenant ID from the runner UUID's eight hexadecimal characters, satisfying canonical tenant identity validation without a fixed non-hex fixture ID.
+CHANGELOG: v1.16.0-SYNTHETIC-FOUNDER-AGREEMENT-EVIDENCE seeds the synthetic Founder Owner's six platform workspace agreement acknowledgements in the disposable canonical tenant, allowing the authenticated browser journey to pass the real legal-acceptance barrier without fabricating production consent.
 CHANGELOG: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY commits the synthetic Founder principal, membership, Owner role and non-granting designation transaction before issuing its disposable session; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.13.0-DISPOSABLE-CANONICAL-FOUNDER-BROWSER-ACTOR seeds one isolated exact-tenant Founder Owner principal, designation, membership and session for authenticated People Governance navigation; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.12.1-DISPOSABLE-POS-INVENTORY-OPENING-STOCK-SEAL preserves the synthetic canonical opening RECEIPT movement and on-hand projection inside the fixture-owned Mongo transaction; aligns the repository integrity end seal.
@@ -1170,7 +1170,9 @@ def seed(state_path: Path) -> None:
                 read_concern=ReadConcern("snapshot"),
                 write_concern=WriteConcern(w="majority", j=True),
             )
-            for actor in actors.values():
+            acceptance_actors = [(actor, tenant_id) for actor in actors.values()]
+            acceptance_actors.append((founder_actor, canonical_founder_tenant_id))
+            for actor, acceptance_tenant_id in acceptance_actors:
                 principal_id = actor["principal_id"]
                 PrincipalAuthorityRepository.create(
                     PrincipalAuthority(principal_id, PrincipalStatus.ACTIVE, 0),
@@ -1420,7 +1422,7 @@ def seed(state_path: Path) -> None:
                         else AcceptanceMethod.ACCEPTANCE
                     )
                     fingerprint = LegalAcceptanceEvidence.fingerprint_payload(
-                        tenant_id=tenant_id,
+                        tenant_id=acceptance_tenant_id,
                         principal_id=principal_id,
                         agreement_type=document.agreement_type,
                         document_id=document.document_id,
@@ -1431,7 +1433,7 @@ def seed(state_path: Path) -> None:
                     )
                     evidence = LegalAcceptanceEvidence(
                         acceptance_id=f"BROWSER-ACCEPT-{uuid4().hex}",
-                        tenant_id=tenant_id,
+                        tenant_id=acceptance_tenant_id,
                         principal_id=principal_id,
                         agreement_type=document.agreement_type,
                         document_id=document.document_id,
