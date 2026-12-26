@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT\nCHANGELOG: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT requires and fingerprints explicit Founder exception acknowledgement with the canonical first-hire authority basis.
+VERSION: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK\nCHANGELOG: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK verifies the Founder acknowledgement in the immutable fingerprint while preserving v1.3 selection receipt compatibility.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
@@ -35,7 +35,7 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT"
+VERSION = "v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK"
 LEGACY_VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
 PRE_FOUNDER_VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"
 REVIEW_COLLECTION = "wilsy_hr_interview_recommendations"
@@ -388,7 +388,7 @@ class InterviewOutcomeRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_outcome_registry.py
-# VERSION: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT
+# VERSION: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK
 # AUTHORITY BOUNDARY: Tenant office-holder policy determines single-office-holder versus distinct-selector admission; immutable panel evidence remains required.
 # TENANT POSTURE: Exact-tenant, reviewer/decision identity, immutable event keys.
 # FAIL-CLOSED POSTURE: No incomplete panel, self-checking or fabricated offer authority.
