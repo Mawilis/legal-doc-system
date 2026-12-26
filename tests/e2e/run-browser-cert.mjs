@@ -4,7 +4,7 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * TITLE: WILSY OS browser-certificate runner
+ * VERSION: v1.12.0-POS-ISOLATED-DURABLE-SCOPE\n * CHANGELOG: v1.12.0-POS-ISOLATED-DURABLE-SCOPE routes the POS-only authenticated cashier browser run to its own durable verifier, avoiding unrelated Legal human-review assertions while preserving the seeded-source and employee-admission negatives.\n * TITLE: WILSY OS browser-certificate runner
  * VERSION: v1.20.7-MANAGED-RECOVERY-RETENTION
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
@@ -906,7 +906,9 @@ if(window.parent===window){
     && browserTestArguments[0] === 'tests/e2e/headquarters-operating-workspace.browser.spec.js';
   const engineeringSuite = browserTestArguments.length === 1
     && browserTestArguments[0] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js';
-  const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
+  const posSuite = browserTestArguments.length === 1
+    && browserTestArguments[0] === 'tests/e2e/pos-workspace.browser.spec.js';
+  const verificationScope = engineeringSuite ? 'engineering' : posSuite ? 'pos' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
     : dailySuite ? 'daily'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
   await runAndWait(
