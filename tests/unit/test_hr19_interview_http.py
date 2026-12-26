@@ -579,8 +579,88 @@ def test_reference_check_evidence_binds_completed_round_panel_scorecard_and_reco
 
 
 
+def test_canonical_founder_first_hire_selection_uses_durable_designation_not_hr_director(monkeypatch):
+    """Canonical Founder can record an explicit first-hire decision without inventing an HR Director."""
+    from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
+
+    interview_id = "IVS-" + "A" * 32
+    candidate_id = "CND-A"
+    principal_id = "founder-A"
+    context = SimpleNamespace(
+        tenant_id=WILSY_COMPANY_TENANT_ID,
+        identity=SimpleNamespace(identity_id=principal_id),
+        decision=SimpleNamespace(business_role="tenant_owner"),
+    )
+    class Sessions:
+        def get(self, *, tenant_id, interview_id, session):
+            assert tenant_id == WILSY_COMPANY_TENANT_ID
+            assert session is not None
+            return {
+                "candidate_id": candidate_id, "requisition_id": "REQ-A",
+                "status": "COMPLETED", "booking": {"panel_principal_ids": ["reviewer-A"]},
+            }
+    class Hiring:
+        def get_candidate(self, *, tenant_id, candidate_id, session):
+            assert tenant_id == WILSY_COMPANY_TENANT_ID
+            return SimpleNamespace(stage=CandidateStage.REFERENCE_CHECK,
+                                   revision=5, requisition_id="REQ-A")
+    class Requisitions:
+        def get(self, *, tenant_id, requisition_id, session):
+            assert tenant_id == WILSY_COMPANY_TENANT_ID
+            return SimpleNamespace(status=RequisitionStatus.APPROVED)
+    class Outcomes:
+        def panel(self, **kwargs):
+            return [{"recommendation": "ADVANCE"}]
+        def decide(self, **kwargs):
+            assert kwargs["authority_basis"] == "CANONICAL_FOUNDER_FIRST_HIRE"
+            assert kwargs["selector_principal_id"] == principal_id
+            assert kwargs["decision"] == "APPROVE"
+            assert kwargs["candidate_revision"] == 5
+            return {"status": "APPROVED", "authority_basis": kwargs["authority_basis"]}
+    monkeypatch.setattr(route, "_require_canonical_founder_designation",
+                        lambda **kwargs: None)
+    monkeypatch.setattr(route, "_outcomes", lambda: Outcomes())
+    monkeypatch.setattr(route, "_source_transaction",
+        lambda callback, *, mutate: callback(Sessions(), Hiring(), Requisitions(), object()))
+    body = route.FounderFirstHireSelectionBody(
+        expected_candidate_revision=5, decision="APPROVE",
+        reason_code="Founder first-hire decision after completed panel review",
+        founder_exception_acknowledged=True,
+    )
+    result = route.decide_founder_first_hire_selection(
+        candidate_id, interview_id, body, "founder-first-hire-5", context,
+    )
+    assert result["authority_basis"] == "CANONICAL_FOUNDER_FIRST_HIRE"
+
+
+def test_founder_first_hire_selection_rejects_customer_owner_and_unacknowledged_override():
+    """The exception is canonical-WILSY-only and requires explicit acknowledgement."""
+    from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
+    invalid_context = SimpleNamespace(
+        tenant_id="customer-tenant",
+        identity=SimpleNamespace(identity_id="owner-A"),
+        decision=SimpleNamespace(business_role="tenant_owner"),
+    )
+    body = route.FounderFirstHireSelectionBody(
+        expected_candidate_revision=5, decision="APPROVE",
+        reason_code="Reasoned Founder selection after evidence review",
+        founder_exception_acknowledged=True,
+    )
+    with pytest.raises(HTTPException) as denied:
+        route.decide_founder_first_hire_selection(
+            "CND-A", "IVS-" + "A" * 32, body, "founder-first-hire-5", invalid_context,
+        )
+    assert denied.value.status_code == 403
+    with pytest.raises(Exception):
+        route.FounderFirstHireSelectionBody(
+            expected_candidate_revision=5, decision="APPROVE",
+            reason_code="Reasoned Founder selection after evidence review",
+            founder_exception_acknowledged=False,
+        )
+
+
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.8.0-UTC-AWARE-DIRECTOR-SOURCE-CERT
+# VERSION: v1.9.0-FOUNDER-FIRST-HIRE-SELECTION
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
