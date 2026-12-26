@@ -1,12 +1,12 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES
+VERSION: v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES uses an explicit container-local direct connection and phase-specific synthetic shell failures without changing isolation or restore requirements.
+CHANGELOG: v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION emits only allowlisted Mongo shell error categories for failed synthetic phases; raw stderr and database data remain suppressed.
 HISTORICAL CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-disabled MongoDB replica member's localhost identity with the daemon's loopback binding, retaining non-exposure and fail-closed primary-elections.
 HISTORICAL CHANGELOG: v1.4.0-BOUNDED-INIT-READINESS tolerates only temporary Docker shell failure during replica initialization within 12 bounded attempts; explicit Mongo rejection and cleanup still fail closed.
 HISTORICAL CHANGELOG: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT uses MongoDB 7 compatible hostname member identity and refuses failed replSetInitiate responses without enabling networking or weakening rollback verification.
@@ -39,7 +39,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES"
+VERSION = "v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
@@ -84,6 +84,23 @@ def docker(*arguments: str, timeout: int = 35) -> str:
     except (OSError, subprocess.TimeoutExpired) as error:
         raise RecoveryGateError("DOCKER_" + phase + "_UNAVAILABLE") from None
     if result.returncode:
+        if operation == "exec" and len(arguments) >= 3 and arguments[2] == "mongosh":
+            diagnostic = (result.stderr + "\n" + result.stdout).lower()
+            categories = (
+                ("not writable primary", "NOT_PRIMARY"),
+                ("not primary", "NOT_PRIMARY"),
+                ("not authorized", "AUTHORIZATION_DENIED"),
+                ("authentication failed", "AUTHENTICATION_FAILED"),
+                ("duplicate key", "DUPLICATE_KEY"),
+                ("e11000", "DUPLICATE_KEY"),
+                ("document failed validation", "DOCUMENT_VALIDATION"),
+                ("server selection timed out", "SERVER_SELECTION_TIMEOUT"),
+                ("connection refused", "CONNECTION_REFUSED"),
+                ("no route to host", "NETWORK_UNAVAILABLE"),
+                ("replica set", "REPLICA_SET_STATE"),
+            )
+            category = next((code for phrase, code in categories if phrase in diagnostic), "UNCLASSIFIED")
+            raise RecoveryGateError("DOCKER_MONGO_SHELL_FAILED_" + category)
         raise RecoveryGateError("DOCKER_" + phase + "_FAILED")
     return result.stdout.strip()
 
@@ -105,8 +122,9 @@ def mongo(container: str, expression: str, *, phase: str | None = None) -> str:
     except RecoveryGateError as error:
         if phase is None:
             raise
-        if error.code == "DOCKER_MONGO_SHELL_FAILED":
-            raise RecoveryGateError("MONGO_" + phase + "_FAILED") from None
+        if error.code.startswith("DOCKER_MONGO_SHELL_FAILED"):
+            category = error.code.removeprefix("DOCKER_MONGO_SHELL_FAILED").lstrip("_") or "UNCLASSIFIED"
+            raise RecoveryGateError("MONGO_" + phase + "_" + category) from None
         if error.code == "DOCKER_MONGO_SHELL_UNAVAILABLE":
             raise RecoveryGateError("MONGO_" + phase + "_UNAVAILABLE") from None
         raise
@@ -166,7 +184,7 @@ def primary(container: str) -> None:
             )
             break
         except RecoveryGateError as error:
-            if error.code != "DOCKER_MONGO_SHELL_FAILED" or attempt == 11:
+            if not error.code.startswith("DOCKER_MONGO_SHELL_FAILED") or attempt == 11:
                 raise
             time.sleep(1)
     if initiated is None:
