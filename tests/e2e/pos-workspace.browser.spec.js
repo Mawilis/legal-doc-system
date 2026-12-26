@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.12.5-POS-OPERATOR-SHIFT-LABELS
+ * VERSION: v1.12.6-POS-SHIFT-OPEN-422-DIAGNOSTIC
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.12.6-POS-SHIFT-OPEN-422-DIAGNOSTIC includes the actual EOS response body in a failed shift-open assertion so schema/admission rejection is diagnosable; no expected success or authority boundary is weakened.
  * CHANGELOG: v1.12.5-POS-OPERATOR-SHIFT-LABELS drives the authenticated journey through the neutral Open shift action and POS operator workspace language.
  * CHANGELOG: v1.12.4-RETAIL-OPERATIONS-PRESENTATION-CERT asserts the authenticated POS operator is presented with product-wide retail-operations language, not a cashier-only product description.
  * CHANGELOG: v1.12.3-POS-RETAIL-WORKSPACE-CERT verifies the authenticated POS exposes business overview, checkout, shifts, sale lookup, tender evidence and returns/refunds as distinct retail-operation workspaces.
@@ -95,8 +96,9 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
     ));
     await page.getByRole('button', { name: 'Open shift', exact: true }).click();
     const openedResponse = await openShiftPromise;
-    expect(openedResponse.status()).toBe(201);
-    const openedShift = await openedResponse.json();
+    const openedBody = await openedResponse.json();
+    expect(openedResponse.status(), JSON.stringify(openedBody)).toBe(201);
+    const openedShift = openedBody;
     expect(openedShift.shift_id).toBe(shiftId);
     expect(openedShift.status).toBe('OPEN');
     expect(openedShift.cashier_principal_id).toBe(actor.principal_id);
