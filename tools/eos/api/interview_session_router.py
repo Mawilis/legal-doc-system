@@ -280,7 +280,7 @@ class FounderFirstHireSelectionBody(StrictBody):
 
     expected_candidate_revision: int = Field(strict=True, ge=1)
     decision: Literal["APPROVE", "REJECT"]
-    reason_code: str = Field(min_length=20, max_length=240)
+    reason_code: str = Field(min_length=20, max_length=120)
     founder_exception_acknowledged: Literal[True]
 
 
