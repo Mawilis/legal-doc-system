@@ -1,5 +1,5 @@
 """TITLE: WILSY HR19 immutable interview outcome and checker regression.
-VERSION: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT
+VERSION: v1.1.0-FOUNDER-FIRST-HIRE-ACK-AUDIT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify distinct reviewer recommendations, independent selection,
     disagreement and immutable event readback under tenant scope.
@@ -201,3 +201,30 @@ def test_multi_director_governance_still_requires_distinct_selector():
 # FAIL-CLOSED POSTURE: Missing review, self-checker and tampering reject.
 # FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
 # END OF WILSY OS SOVEREIGN ARTIFACT
+
+def test_founder_first_hire_acknowledgement_is_required_and_fingerprinted():
+    """Founder exception acknowledgement is durable, required and tamper-evident."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "manager-1", "ADVANCE")
+    with pytest.raises(InterviewOutcomeConflict, match="GOVERNANCE_INDEPENDENCE_REQUIRED"):
+        registry.decide(
+            tenant_id="tenant-A", interview_id="IVS-A", candidate_id="CND-A",
+            candidate_revision=4, selector_principal_id="founder-A",
+            panel_principal_ids=["manager-1"], decision="APPROVE",
+            reason_code="founder-reviewed-first-hire-evidence",
+            authority_basis="CANONICAL_FOUNDER_FIRST_HIRE",
+            idempotency_key="founder-missing-ack", session=tx,
+        )
+    verdict = registry.decide(
+        tenant_id="tenant-A", interview_id="IVS-A", candidate_id="CND-A",
+        candidate_revision=4, selector_principal_id="founder-A",
+        panel_principal_ids=["manager-1"], decision="APPROVE",
+        reason_code="founder-reviewed-first-hire-evidence",
+        authority_basis="CANONICAL_FOUNDER_FIRST_HIRE",
+        founder_exception_acknowledged=True,
+        idempotency_key="founder-first-hire", session=tx,
+    )
+    assert verdict["founder_exception_acknowledged"] is True
+    selections.rows[0]["founder_exception_acknowledged"] = False
+    with pytest.raises(InterviewOutcomeError, match="FINGERPRINT_MISMATCH"):
+        registry.get_selection(tenant_id="tenant-A", interview_id="IVS-A", session=tx)
