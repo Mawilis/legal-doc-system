@@ -1,7 +1,8 @@
 """WILSY OS system-services startup regression certificate.
 
 TITLE: System Services Case Startup Certificate
-VERSION: v1.0.12-LOCAL-RUNNER-VERSION-ALIGNMENT
+VERSION: v1.0.13-CURRENT-SERVER-COMPOSITION-VERSION
+CHANGELOG: v1.0.13-CURRENT-SERVER-COMPOSITION-VERSION pins the independently verified v1.78.0 server composition version while preserving readiness, IAM and index assertions.
 CHANGELOG: v1.0.12-LOCAL-RUNNER-VERSION-ALIGNMENT pins the verified server composition version without modifying readiness, IAM or index tests.
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Proves canonical startup installs system-service case indexes without
@@ -79,11 +80,11 @@ def test_system_services_startup_does_not_create_cases_or_grants() -> None:
 
 def test_system_services_server_version_tracks_governed_router_composition() -> None:
     """Require the independently reviewed composition version."""
-    assert server.VERSION == "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+    assert server.VERSION == "v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT"
 
 
 # ARTIFACT: System Services Case Startup Certificate
-# VERSION: v1.0.12-LOCAL-RUNNER-VERSION-ALIGNMENT
+# VERSION: v1.0.13-CURRENT-SERVER-COMPOSITION-VERSION
 # AUTHORITY BOUNDARY: startup index ownership and composition version only
 # TENANT POSTURE: no tenant data is read or mutated
 # FAIL-CLOSED POSTURE: readiness is not converted into case or IAM authority
