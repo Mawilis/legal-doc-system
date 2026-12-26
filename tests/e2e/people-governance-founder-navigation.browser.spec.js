@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS isolated canonical-Founder People Governance browser journey
- * VERSION: v1.3.0-PLAYWRIGHT-SPEC-CLEANUP
+ * VERSION: v1.4.0-AUTHENTICATED-FOUNDER-BOOTSTRAP
  * AUTHORITY: Read-only browser certification; disposable synthetic principal only.
  * EPITOME: Certifies People Governance return navigation, exact browser history,
  *          authenticated session continuity, and absence of HR/employee writes.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/people-governance-founder-navigation.browser.spec.js
  * COLLABORATION / OWNERSHIP: WILSY OS Core Engineering; Headquarters / People Governance.
  * CERTIFICATION / UPDATE DATE: 2026-12-26
- * CHANGELOG: v1.3.0-PLAYWRIGHT-SPEC-CLEANUP completes all required end-seal fields; no test behavior changed.
+ * CHANGELOG: v1.4.0-AUTHENTICATED-FOUNDER-BOOTSTRAP seeds the same untrusted tenant/principal continuity hints used by existing authenticated browser certificates; EOS workspace bootstrap remains the sole authority.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA (browser evidence surface).
  * SECURITY / PRIVACY POSTURE: Disposable synthetic identity; no production credentials or personal records.
  * TENANT BOUNDARY: Isolated certification database and canonical tenant designation; no cross-tenant access.
@@ -59,10 +59,22 @@ test('canonical Founder returns from both People Governance destinations and bro
     await assertGovernance();
   };
   try {
-    await page.addInitScript(({ token }) => {
-      localStorage.setItem('wilsy_auth_token', token);
-      localStorage.setItem('token', token);
-    }, { token: actor.access_token });
+    await page.addInitScript(({ accessToken, tenantId, principalId, email }) => {
+      // These values are navigation/comparison hints only. AuthProvider must
+      // revalidate the bearer through EOS workspace-bootstrap before mounting
+      // any authenticated Headquarters surface.
+      localStorage.setItem('wilsy_auth_token', accessToken);
+      localStorage.setItem('token', accessToken);
+      localStorage.setItem('tenantId', tenantId);
+      localStorage.setItem('wilsy_tenant_id', tenantId);
+      localStorage.setItem('wilsy_active_tenant', JSON.stringify({ tenantId, id: tenantId }));
+      localStorage.setItem('wilsy_sovereign_user', JSON.stringify({ id: principalId, email, tenantId }));
+    }, {
+      accessToken: actor.access_token,
+      tenantId: actor.tenant_id,
+      principalId: actor.principal_id,
+      email: actor.email,
+    });
 
     await page.goto('/headquarters?section=hr-workspace', { waitUntil: 'domcontentloaded' });
     await assertGovernance();
@@ -99,7 +111,7 @@ test('canonical Founder returns from both People Governance destinations and bro
 });
 
 // ARTIFACT: tests/e2e/people-governance-founder-navigation.browser.spec.js
-// VERSION: v1.3.0-PLAYWRIGHT-SPEC-CLEANUP
+// VERSION: v1.4.0-AUTHENTICATED-FOUNDER-BOOTSTRAP
 // AUTHORITY BOUNDARY: Read-only navigation; no approval, requisition, employment, invitation, or admission authority.
 // TENANT POSTURE: Isolated disposable certification database; no cross-tenant access.
 // FAIL-CLOSED POSTURE: Missing actor authority, session continuity, expected route, or evidence fails certification.
