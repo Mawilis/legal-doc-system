@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Founder approvals route and authorization certification
- * VERSION: v1.7.0-ROUTE-SCOPED-TENANT-OWNER-ASSERTION
+ * VERSION: v1.8.0-CANONICAL-FOUNDER-APPROVAL-SCOPE
  * AUTHORITY: WILSY OS Core Governance, source-owned approval journey
  * EPITOME: Direct Owner entry, source readback, graph identity, and auditable approval/rejection.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrFounderApprovalNavigation.test.js
  * COLLABORATION / OWNERSHIP: WILSY OS Founder decision and Headquarters components
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.8.0-CANONICAL-FOUNDER-APPROVAL-SCOPE asserts the canonical WILSY tenant Owner gate for Founder compensating decisions, matching the backend's explicit canonical-only exception; ordinary Headquarters and People navigation remain separately tenant-scoped.
  * CHANGELOG: v1.7.0-ROUTE-SCOPED-TENANT-OWNER-ASSERTION scopes the no-hard-coded-tenant assertion to the organization-approvals route, leaving intentionally platform-specific Founder corporate evidence and HR routes intact.
  * CHANGELOG: v1.6.0-TENANT-OWNER-ORGANIZATION-ROUTE keeps organization approvals tenant-owner routed rather than hard-coding the WILSY platform tenant; EOS remains the command authority.
  * CHANGELOG: v1.5.0-DECISION-FIRST-FOUNDER-QUEUE-CERT covers compact queue, source facts, responsive action layout and preserved governance readback.
@@ -35,7 +36,7 @@ describe('Founder organization approval route',()=>{
     const approvalRouteEnd = app.indexOf('/>', approvalRouteStart);
     const approvalRoute = app.slice(approvalRouteStart, approvalRouteEnd);
     expect(approvalRoute).toContain("user.role === 'tenant_owner'");
-    expect(approvalRoute).not.toContain('WILSYTENANT-4CD2FZ4O');
+    expect(approvalRoute).toContain("user.tenantId === 'WILSYTENANT-4CD2FZ4O'");
     expect(app).toContain('<FounderOrganizationApprovals />');
     expect(app).toMatch(/['"]\/headquarters\/organization-approvals['"][^;]*\.includes\(location\.pathname\)/);
     expect(headquarters).toContain('Organization approvals</button>');
