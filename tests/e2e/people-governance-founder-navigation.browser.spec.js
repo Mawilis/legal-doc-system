@@ -99,7 +99,7 @@ test('canonical Founder returns from both People Governance destinations and bro
 });
 
 // ARTIFACT: tests/e2e/people-governance-founder-navigation.browser.spec.js
-// VERSION: v1.0.0-DISPOSABLE-CANONICAL-FOUNDER-HISTORY
+// VERSION: v1.1.0-SOVEREIGN-HEADER-COMPLIANCE
 // AUTHORITY: read-only navigation and session continuity
 // TENANT: disposable database; exact canonical tenant designation
 // FINANCIAL EXECUTION: none
