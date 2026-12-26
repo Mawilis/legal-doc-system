@@ -169,12 +169,12 @@ export default function HrInterviewDecisionWorkspace({
     && JSON.stringify(selection.panel_basis) === JSON.stringify(currentPanelBasis)
     && evidenceComplete);
   const canAdvanceToSelected = state==='VERIFIED' && !busy
-    && capacity==='tenant_hr_manager' && candidate?.stage==='REFERENCE_CHECK'
+    && (capacity==='tenant_hr_manager' || isFounderApprover) && candidate?.stage==='REFERENCE_CHECK'
     && selection?.decision==='APPROVE' && selectionEvidenceBound
     && typeof onOpenStageTransition==='function';
   const nextWork = selection
     ? selectionEvidenceBound
-      ? 'Independent selection approval is current against the candidate revision, active HR Director authority and exact panel fingerprints. HR Manager must complete the separate reference-evidence transition.'
+      ? 'Selection approval is current against the candidate revision, verified Founder or HR Director authority and exact panel fingerprints. The authorized decision-maker must complete the separate candidate-stage transition.'
       : 'A selection record exists, but its current HR Director authority or panel evidence could not be verified. Candidate advancement remains blocked; refresh the source and resolve the stale approval.'
     : sessionStatus === 'SCHEDULED'
       ? 'This session is booked, but booking alone does not prove attendance. Record the actual arrangement and start the interview through the interview operations actions.'
@@ -185,7 +185,7 @@ export default function HrInterviewDecisionWorkspace({
             ? isFounderApprover ? 'You are the verified canonical Founder for this first-hire decision. Review the exact panel evidence and record an explicit Founder decision.'
               : isChecker ? 'You are the current eligible HR Director. Review the exact panel evidence and record the independent selection decision.'
               : approverNames.length ? `Awaiting independent selection approval from ${approverNames.join(', ')} in active HR Director capacity.`
-                : 'No eligible active HR Director is currently verified. Establish the required office-holder before selection can proceed.'
+                : 'For WILSY's first hire, switch to the verified Founder/Owner capacity to record the canonical Founder first-hire decision. Other tenants must use their active HR Director office-holder.'
             : evidenceComplete ? 'Panel recommendations are present. HR Manager must advance the completed interview to reference checks; the HR Director then records the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Progression must remain blocked.'
           : 'This interview is not in a decision-ready state. Review its source status and available interview operations.';
 
