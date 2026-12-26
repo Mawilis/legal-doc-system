@@ -6,12 +6,13 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters authenticated executive workspace
  * AUTHORITY: WILSY EOS client projection; Python EOS remains the business authority
- * EPITOME: Presents a responsive founder Headquarters with verified work,
+ * EPITOME: Presents WILSY OS Headquarters as an enterprise leadership workspace with verified work,
  *          tenant-scoped workforce truth, and operational destinations.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * VERSION: v4.72.0-ENGINEERING-READABILITY-RESTORATION
+ * VERSION: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS
+ * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
  * CHANGELOG: v4.69.0-SOURCE-BACKED-RELEASE-DESK replaces the release handoff with the existing tenant-scoped Projects source and governed workflow entry, removes duplicate release claims, and keeps unadmitted approval/deployment/rollback state unavailable.
@@ -1752,7 +1753,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 <section className="hq-hero hq-hero--command" aria-labelledby="hq-title" data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}>
                   <div className="hq-hero-copy">
                     <p className="hq-command-eyebrow">{platformOwnerWorkspace
-                      ? 'Founder operating desk' : operatingCapacity === 'tenant_owner'
+                      ? 'Enterprise leadership operating desk' : operatingCapacity === 'tenant_owner'
                         ? 'Company owner operating desk' : 'Team operating desk'} · authenticated source work</p>
                     <h1 id="hq-title">{platformOwnerWorkspace && ownerPriorityWork?.kind !== 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Your next decision' : 'Your next action'}</h1>
                     {ownerPriorityWork ? (
@@ -2947,7 +2948,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.72.0-ENGINEERING-READABILITY-RESTORATION
+ * VERSION: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
