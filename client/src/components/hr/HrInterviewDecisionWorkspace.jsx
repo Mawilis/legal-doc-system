@@ -87,7 +87,7 @@ export default function HrInterviewDecisionWorkspace({
   const [reviewReason, setReviewReason] = useState('ROLE_COMPETENCIES_ASSESSED');
   const [checkerChoice, setCheckerChoice] = useState('APPROVE');
   const [checkerReason, setCheckerReason] = useState('PANEL_EVIDENCE_REVIEWED');
-  const [founderReason, setFounderReason] = useState('I reviewed the completed Senior Architect interview and the recorded panel evidence for the company first hire.');
+  const [founderReason, setFounderReason] = useState('Founder reviewed completed interview and panel evidence for the company's first hire.');
   const [founderAck, setFounderAck] = useState(false);
   const fence = useRef(0);
   const commandKey = useRef(null);
@@ -627,8 +627,8 @@ export default function HrInterviewDecisionWorkspace({
             </select>
           </label>}
           {isFounderApprover&&<>
-            <label style={{fontSize:12,color:ink}}>Founder decision rationale (20–240 characters)
-              <textarea required minLength={20} maxLength={240} rows={3} value={founderReason}
+            <label style={{fontSize:12,color:ink}}>Founder decision rationale (20–120 characters)
+              <textarea required minLength={20} maxLength={120} rows={3} value={founderReason}
                 onChange={e=>{setFounderReason(e.target.value);commandKey.current=null;}}
                 style={{...base,width:'100%',minHeight:76}}/>
             </label>
