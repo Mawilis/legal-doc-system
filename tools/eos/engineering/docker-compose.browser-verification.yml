@@ -18,7 +18,7 @@
 services:
   browser-mongo:
     image: quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z
-    environment:
+    environment: {}
     command: ["--replSet", "wilsyVendorCertRS", "--bind_ip_all", "--port", "27017"]
     ports:
       - "127.0.0.1::27017"
