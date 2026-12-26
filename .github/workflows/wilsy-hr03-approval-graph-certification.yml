@@ -1,10 +1,11 @@
 # TITLE: WILSY OS — HR03 Canonical Approval Work Graph Certification
-# VERSION: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT
+# VERSION: v1.5.0-ENTERPRISE-TENANT-OWNER-NAV-CERT
 # AUTHORITY: WILSY OS Core Governance — CI evidence only
 # EPITOME: Compile, source-policy and My Work tests, client navigation, sovereign integrity and build.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-hr03-approval-graph-certification.yml
 # COLLABORATION / OWNERSHIP: Python EOS HR03 source owners and WILSY CI
 # CERTIFICATION / UPDATE DATE: 2026-11-28
+# CHANGELOG: v1.5.0-ENTERPRISE-TENANT-OWNER-NAV-CERT runs the organization-approval navigation contract whenever the authenticated app shell or tenant-owner route test changes; no tenant ID is hard-coded into route admission.
 # CHANGELOG: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT mounts real Owner People page with EOS-shaped verified and denied source evidence.
 # CHANGELOG: v1.3.0-HR03-OWNER-PEOPLE-ENTRY-CERT certifies Owner People governance route as distinct from HR-operating scope.
 # CHANGELOG: v1.2.0-HR03-ANCESTOR-VERIFIED-SOURCE-CERT fetches head and its parent to ensure commit-changed artifact integrity never falls back to a shallow root snapshot.
@@ -29,6 +30,8 @@ on:
       - 'tools/eos/api/unified_my_work_router.py'
       - 'tools/eos/api/server.py'
       - 'client/src/components/workspaces/FounderOrganizationApprovals.jsx'
+      - 'client/src/App.jsx'
+      - 'client/src/__tests__/components/hrFounderApprovalNavigation.test.js'
       - 'tests/unit/test_hr03_approval_work_graph.py'
       - 'tests/unit/test_hr03_approval_my_work_bridge.py'
       - 'tests/unit/test_hr03_founder_decision_policy.py'
@@ -105,7 +108,7 @@ jobs:
         run: npm --prefix client run build
 
 # ARTIFACT: .github/workflows/wilsy-hr03-approval-graph-certification.yml
-# VERSION: v1.4.0-HR03-OWNER-PEOPLE-MOUNT-CERT
+# VERSION: v1.5.0-ENTERPRISE-TENANT-OWNER-NAV-CERT
 # AUTHORITY BOUNDARY: Nonproduction automated certification only.
 # TENANT POSTURE: No live tenant data or credentials.
 # FAIL-CLOSED POSTURE: A failed check blocks certification.
