@@ -1403,7 +1403,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     revisedRow.focus();
     fireEvent.keyDown(revisedRow, { key: 'Enter' });
     const reopened = screen.getByRole('dialog', { name: 'Work details: Updated task handoff' });
-    expect(within(reopened).getByText('Due 2026-12-11')).toBeVisible();
+    expect(within(reopened).getAllByText('Overdue · 2026-12-11').length).toBeGreaterThan(0);
     expect(persisted.status).toBe('planned');
   });
 

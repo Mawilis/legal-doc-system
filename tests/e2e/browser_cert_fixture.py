@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS
+VERSION: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,12 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS enrolls separate HR Manager and HR Director synthetic users with canonical durable tenant business/IAM roles and independent active tenant workforce facts in the same UUID-disposable company. The real HR entitlement already exists; no applicant, employee offer or approval is faked.
+CHANGELOG: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED seeds the exact non-IAM Founder title and matching immutable ratification audit expected by the production readback verifier, using only the disposable canonical-tenant actor; no permission is granted.
+CHANGELOG: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION exposes the canonical tenant identifier on the synthetic Founder actor so browser bootstrap can seed non-authoritative session comparison metadata; EOS still revalidates the bearer and tenant.
+CHANGELOG: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY commits the synthetic Founder principal, membership, Owner role and non-granting designation transaction before issuing its disposable session; no live Founder, company, requisition or employee record is used.
+CHANGELOG: v1.13.0-DISPOSABLE-CANONICAL-FOUNDER-BROWSER-ACTOR seeds one isolated exact-tenant Founder Owner principal, designation, membership and session for authenticated People Governance navigation; no live Founder, company, requisition or employee record is used.
+CHANGELOG: v1.12.1-DISPOSABLE-POS-INVENTORY-OPENING-STOCK-SEAL preserves the synthetic canonical opening RECEIPT movement and on-hand projection inside the fixture-owned Mongo transaction; aligns the repository integrity end seal.
+CHANGELOG: v1.12.0-DISPOSABLE-POS-INVENTORY-OPENING-STOCK seeds a canonical opening RECEIPT movement and on-hand projection for the synthetic retail product inside the fixture-owned Mongo transaction, allowing the authenticated sale journey to prove stock decrement against the append-only ledger.
 CHANGELOG: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY separates
            screening-only seed evidence from conflict reviews created by
            subsequent authenticated browser actions. The seed verifier
@@ -73,6 +78,7 @@ from pymongo import MongoClient
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
+from tools.eos.auth import founder_institutional_designation as founder_designation
 from tools.eos.auth.principal_authority import PrincipalAuthority
 from tools.eos.auth.principal_authority_repository import PrincipalAuthorityRepository
 from tools.eos.auth.principal_status import PrincipalStatus
@@ -243,6 +249,22 @@ from tools.eos.saas.domain.pos_location_assignment import (
 from tools.eos.saas.billing.pos_location_assignment_registry import (
     POSLocationAssignmentRegistry,
 )
+from tools.eos.saas.domain.pos_retail_location_profile import POSRetailLocationProfile
+from tools.eos.saas.billing.pos_retail_location_profile_registry import (
+    POSRetailLocationProfileRegistry,
+)
+from tools.eos.saas.domain.pos_retail_catalogue import (
+    POSProductStatus, POSRetailBarcode, POSRetailPriceSnapshot, POSRetailProduct,
+)
+from tools.eos.saas.billing.pos_retail_catalogue_registry import POSRetailCatalogueRegistry
+from tools.eos.saas.domain.pos_retail_tax import (
+    POSRetailTaxRounding, POSRetailTaxSnapshot, POSRetailTaxTreatment,
+)
+from tools.eos.saas.billing.pos_retail_tax_registry import POSRetailTaxRegistry
+from tools.eos.saas.domain.pos_inventory_movement import (
+    POSInventoryMovement, POSInventoryMovementType,
+)
+from tools.eos.saas.billing.pos_inventory_movement_registry import POSInventoryMovementRegistry
 from tools.eos.saas.entitlement.tenant_product_entitlement_composer import (
     derive_tenant_product_entitlement_id,
 )
@@ -921,6 +943,18 @@ def seed(state_path: Path) -> None:
                 "verified": True,
             }
         )
+        canonical_founder_tenant_id = "WILSYTENANT-4CD2FZ4O"
+        TenantRegistry.create(
+            {
+                "tenant_id": canonical_founder_tenant_id,
+                "name": "Synthetic Canonical Founder Browser Tenant",
+                "alias": f"browser-founder-{suffix}",
+                "industry": "Technology",
+                "region": "ZA",
+                "status": "ACTIVE",
+                "verified": True,
+            }
+        )
         foreign_tenant_id = f"browser-foreign-{suffix}"
         TenantRegistry.create(
             {
@@ -982,6 +1016,23 @@ def seed(state_path: Path) -> None:
                 "business_role": business_role,
             }
 
+        founder_email = founder_designation.EMAIL
+        founder_user = registry.register_user(
+            email=founder_email,
+            password=f"Bcert-founder-owner-{suffix[:12]}!",
+            firstName="Synthetic",
+            lastName="FounderOwner",
+            role="TENANT_OWNER",
+            tenantId=canonical_founder_tenant_id,
+        )
+        founder_actor = {
+            "principal_id": founder_user.id,
+            "email": founder_email,
+            "grant_role": "TENANT_OWNER",
+            "business_role": "tenant_owner",
+            "tenant_id": canonical_founder_tenant_id,
+        }
+
         collections = {
             "principal": database["principal_authorities"],
             "membership": database["tenant_memberships"],
@@ -997,6 +1048,12 @@ def seed(state_path: Path) -> None:
             "entitlement_current": database["tenant_product_entitlement_current"],
             "pos_location_history": database["pos_location_assignment_history"],
             "pos_location_current": database["pos_location_assignment_current"],
+            "pos_retail_profiles": database["pos_retail_location_profiles"],
+            "pos_retail_products": database["pos_retail_products"],
+            "pos_retail_prices": database["pos_retail_price_snapshots"],
+            "pos_retail_taxes": database["pos_retail_tax_snapshots"],
+            "pos_inventory_movements": database["pos_inventory_movements"],
+            "pos_inventory_positions": database["pos_inventory_positions"],
             "branding_entitlement_history": database[branding_entitlement_registry.HISTORY_COLLECTION],
             "branding_entitlement_current": database[branding_entitlement_registry.CURRENT_COLLECTION],
             "branding_profiles": database[branding_profile_registry.PROFILE_COLLECTION],
@@ -1037,6 +1094,16 @@ def seed(state_path: Path) -> None:
         POSLocationAssignmentRegistry.ensure_indexes(
             collections["pos_location_history"], collections["pos_location_current"],
         )
+        POSRetailLocationProfileRegistry.ensure_indexes(
+            collections["pos_retail_profiles"],
+        )
+        POSRetailCatalogueRegistry.ensure_indexes(
+            collections["pos_retail_products"], collections["pos_retail_prices"],
+        )
+        POSRetailTaxRegistry.ensure_indexes(collections["pos_retail_taxes"])
+        POSInventoryMovementRegistry.ensure_indexes(
+            collections["pos_inventory_movements"], collections["pos_inventory_positions"],
+        )
         branding_entitlement_registry.ensure_indexes(
             collections["branding_entitlement_history"],
             collections["branding_entitlement_current"],
@@ -1052,6 +1119,69 @@ def seed(state_path: Path) -> None:
             database,
             platform_workforce_scope_id=SYSTEM_WORKFORCE_SCOPE_ID,
         )
+
+        # This synthetic principal is admitted only inside the disposable
+        # replica-set database. Its exact tenant designation satisfies the
+        # production route's independent Owner/Founder checks without using
+        # the real Founder principal, credentials, ownership ledger or data.
+        with client.start_session() as session:
+            session.start_transaction(
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+            )
+            PrincipalAuthorityRepository.create(
+                PrincipalAuthority(founder_actor["principal_id"], PrincipalStatus.ACTIVE, 0),
+                collections["principal"], session=session,
+            )
+            TenantMembershipRepository.insert(
+                TenantMembershipAuthority(
+                    founder_actor["principal_id"], canonical_founder_tenant_id,
+                    TenantMembershipStatus.ACTIVE, 0,
+                ),
+                collections["membership"], session=session,
+            )
+            TenantBusinessRoleRepository.insert(
+                TenantBusinessRoleAuthority(
+                    founder_actor["principal_id"], canonical_founder_tenant_id,
+                    "tenant_owner", TenantBusinessRoleStatus.ACTIVE, 0, now, None,
+                ),
+                collections["business"], session=session,
+            )
+            for role_id in ("TENANT_OWNER", "ENTERPRISE_ADMIN"):
+                RoleAssignmentRepository.insert(
+                    RoleAssignmentAuthority(
+                        founder_actor["principal_id"], canonical_founder_tenant_id,
+                        role_id, RoleAssignmentStatus.ACTIVE, 0,
+                    ),
+                    collections["roles"], session=session,
+                )
+            designation_record = {
+                "tenant_id": canonical_founder_tenant_id,
+                "principal_id": founder_actor["principal_id"],
+                "decision": founder_designation.DECISION,
+                "designation": "Founder",
+                "business_role": founder_designation.BUSINESS_ROLE,
+                "state": "ACTIVE",
+                "ratified_at": now.isoformat(),
+                "authority_basis": "EXPLICIT_FOUNDER_OPERATOR_DIRECTION_20261120",
+                "grants_permissions": False,
+            }
+            designation_proof = founder_designation._digest(designation_record)
+            database[founder_designation.COLLECTION].insert_one({
+                **designation_record,
+                "proof_sha3_512": designation_proof,
+            }, session=session)
+            database[founder_designation.AUDIT].insert_one({
+                "tenant_id": canonical_founder_tenant_id,
+                "principal_id": founder_actor["principal_id"],
+                "decision": founder_designation.DECISION,
+                "proof_sha3_512": designation_proof,
+                "event": "FOUNDER_TITLE_RATIFIED",
+                "occurred_at": now.isoformat(),
+                "grants_permissions": False,
+            }, session=session)
+            session.commit_transaction()
+        founder_actor["access_token"] = registry.create_session(founder_user).token
 
         with client.start_session() as session:
             session.start_transaction(
@@ -1088,6 +1218,83 @@ def seed(state_path: Path) -> None:
                     collections["roles"],
                     session=session,
                 )
+            POSRetailLocationProfileRegistry.append(
+                POSRetailLocationProfile(
+                    tenant_id=tenant_id,
+                    location_id="browser-cert-store-01",
+                    revision=1,
+                    currency="ZAR",
+                    timezone_name="Africa/Johannesburg",
+                    jurisdiction_code="ZA-GP",
+                    price_book_id="za-retail",
+                    effective_from=now.isoformat(),
+                ),
+                collections["pos_retail_profiles"],
+                session=session,
+            )
+            synthetic_product = POSRetailProduct(
+                tenant_id=tenant_id,
+                product_id="synthetic-product-bread-001",
+                sku="SYN-BREAD-001",
+                name="Synthetic Bread",
+                base_unit="EACH",
+                tax_category_id="ZA-STANDARD",
+                revision=1,
+                status=POSProductStatus.ACTIVE,
+                barcodes=(POSRetailBarcode("4006381333931"),),
+            )
+            POSRetailCatalogueRegistry.create_product(
+                synthetic_product, collections["pos_retail_products"], session=session,
+            )
+            POSRetailCatalogueRegistry.append_price_snapshot(
+                POSRetailPriceSnapshot(
+                    tenant_id=tenant_id,
+                    product_id=synthetic_product.product_id,
+                    product_revision=1,
+                    price_book_id="za-retail",
+                    currency="ZAR",
+                    unit_price_minor=1250,
+                    tax_inclusive=True,
+                    effective_from=now.isoformat(),
+                ),
+                collections["pos_retail_products"], collections["pos_retail_prices"],
+                session=session,
+            )
+            POSRetailTaxRegistry.append(
+                POSRetailTaxSnapshot(
+                    tenant_id=tenant_id,
+                    tax_policy_id="synthetic-za-gp-standard-v1",
+                    revision=1,
+                    jurisdiction_code="ZA-GP",
+                    tax_category_id="ZA-STANDARD",
+                    treatment=POSRetailTaxTreatment.TAXABLE,
+                    rate_basis_points=1500,
+                    tax_inclusive=True,
+                    rounding=POSRetailTaxRounding.HALF_UP,
+                    effective_from=now.isoformat(),
+                ),
+                collections["pos_retail_taxes"], session=session,
+            )
+            POSInventoryMovementRegistry.append(
+                POSInventoryMovement(
+                    tenant_id=tenant_id,
+                    location_id="browser-cert-store-01",
+                    movement_id=f"browser-pos-opening-stock-{suffix}",
+                    product_id=synthetic_product.product_id,
+                    product_revision=1,
+                    movement_type=POSInventoryMovementType.RECEIPT,
+                    quantity=100,
+                    unit="EACH",
+                    source_type="SYNTHETIC_FIXTURE_OPENING_STOCK",
+                    source_id=f"browser-pos-opening-stock-source-{suffix}",
+                    idempotency_key=f"browser-pos-opening-stock:{suffix}",
+                    occurred_at=now.isoformat(),
+                    recorded_by_principal_id=actors["pos_operator"]["principal_id"],
+                ),
+                collections["pos_inventory_movements"],
+                collections["pos_inventory_positions"],
+                session=session,
+            )
             for target_key in ("pos_operator", "tenant_owner"):
                 pos_assignment = POSLocationAssignment(
                     tenant_id=tenant_id,
@@ -1211,7 +1418,9 @@ def seed(state_path: Path) -> None:
                     collections["documents"],
                     session=session,
                 )
-            for actor in actors.values():
+            acceptance_actors = [(actor, tenant_id) for actor in actors.values()]
+            acceptance_actors.append((founder_actor, canonical_founder_tenant_id))
+            for actor, acceptance_tenant_id in acceptance_actors:
                 principal_id = actor["principal_id"]
                 for document in documents:
                     # The server policy requires this sixth document only for
@@ -1231,7 +1440,7 @@ def seed(state_path: Path) -> None:
                         else AcceptanceMethod.ACCEPTANCE
                     )
                     fingerprint = LegalAcceptanceEvidence.fingerprint_payload(
-                        tenant_id=tenant_id,
+                        tenant_id=acceptance_tenant_id,
                         principal_id=principal_id,
                         agreement_type=document.agreement_type,
                         document_id=document.document_id,
@@ -1242,7 +1451,7 @@ def seed(state_path: Path) -> None:
                     )
                     evidence = LegalAcceptanceEvidence(
                         acceptance_id=f"BROWSER-ACCEPT-{uuid4().hex}",
-                        tenant_id=tenant_id,
+                        tenant_id=acceptance_tenant_id,
                         principal_id=principal_id,
                         agreement_type=document.agreement_type,
                         document_id=document.document_id,
@@ -1418,7 +1627,7 @@ def seed(state_path: Path) -> None:
                     "principal_id": partner["principal_id"],
                     "email": partner["email"],
                     "access_token": partner["access_token"],
-                    "actors": actors,
+                    "actors": {**actors, "founder_owner": founder_actor},
                     "system_actors": system_actors,
                     "system_incident_id": incident_id,
                     "system_assignment_id": seeded_assignment.assignment_id,
@@ -1835,7 +2044,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY
+# VERSION: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop

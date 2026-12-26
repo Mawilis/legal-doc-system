@@ -7,7 +7,8 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS sovereign Python API server composition root.
 
 TITLE: WILSY OS EOS Kernel API Server Factory
-VERSION: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE
+VERSION: v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT
+CHANGELOG: v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT mounts the isolated POS practice-company router beside the development-only Engineering test router; both retain loopback, current platform Owner, explicit opt-in and disposable synthetic-session admission. No production route, tenant admission, payment, refund or settlement authority is added.
 CHANGELOG: v1.77.0-HR21-CALENDAR-WORKER-LIFECYCLE arms the existing privileged Google event worker only after explicit opt-in, canonical Mongo binding and dedicated role/KMS/region preflight; shutdown signals and drains it before Mongo disconnect. No worker runs by default and no dual-launcher topology changes.
 CHANGELOG: v1.76.2-CANDIDATE-ENROLLMENT-CONTROLLER-MOUNT records the authenticated candidate enrollment controller composition without granting principal issuance, activation, employee admission or production certification.
 CHANGELOG: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN mounts only in development the loopback/current Owner IAM guarded synthetic HR test router; excludes the router from production. Prior alignment the runtime VERSION constant to the sovereign current header and end seal without changing application mounts, IAM or persistence.
@@ -160,6 +161,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from .engineering_local_test_router import router as engineering_local_test_router
+from .engineering_pos_practice_router import router as engineering_pos_practice_router
 from tools.eos.runtime.hr21_calendar_worker_service import run_interview_calendar_worker_service
 from .auth_router import router as auth_router
 from .global_principal_auth_router import router as global_principal_auth_router
@@ -432,7 +434,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+VERSION = "v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
@@ -1409,6 +1411,7 @@ class WilsyAPIServer:
             and str(os.environ.get("WILSY_ENV", "")).lower() in {"development", "test"}
         ):
             app.include_router(engineering_local_test_router, prefix="/api")
+            app.include_router(engineering_pos_practice_router, prefix="/api")
         app.include_router(kernel_router)
         app.include_router(kernel_router, prefix="/api")
         app.include_router(institutional_pki_router, prefix="/api")
@@ -1529,7 +1532,7 @@ class WilsyAPIServer:
 app = WilsyAPIServer().get_app()
 
 # ARTIFACT: server.py
-# VERSION: v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN
+# VERSION: v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT
 # AUTHORITY BOUNDARY: HTTP application composition only; domain authorities remain separate.
 # TENANT POSTURE: Mounted routers retain their canonical tenant isolation and admission rules.
 # FAIL-CLOSED POSTURE: Unmounted or failed router composition is never represented as operational authority.

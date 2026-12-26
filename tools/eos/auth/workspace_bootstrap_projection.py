@@ -1,10 +1,15 @@
 """WILSY OS server-owned workspace bootstrap projection.
 
 TITLE: Workspace Bootstrap Projection
-VERSION: v1.2.0-WILSY-CANONICAL-HEADQUARTERS-WORKSPACE-RESOLUTION
+VERSION: v1.3.0-POS-PROCUREMENT-WORKSPACE-MAPPING
+CHANGELOG: v1.3.0-POS-PROCUREMENT-WORKSPACE-MAPPING routes the separately authorized POS procurement operator to the same POS presentation workspace as cashier capacity; this remains a presentation projection and creates no additional permissions or workflow authority.
 AUTHORITY: Read-only composition of current workspace authority facts.
+EPITOME: Resolve the authenticated tenant's presentation workspace from exact durable membership and business-role authority.
+COLLABORATION / OWNERSHIP: EOS identity, tenant membership, tenant business-role registry and workspace bootstrap API.
+CERTIFICATION / UPDATE DATE: 2026-12-26
+COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 CHANGELOG:
-    2026-11-08 v1.2.0-WILSY-CANONICAL-HEADQUARTERS-WORKSPACE-RESOLUTION scopes tenant_owner presentation to
+    2026-11-08 v1.3.0-POS-PROCUREMENT-WORKSPACE-MAPPING scopes tenant_owner presentation to
     WILSY_HEADQUARTERS only for the exact canonical WILSY company tenant.
     Customer tenant owners retain EXECUTIVE_COMMAND_CENTRE. No IAM permission,
     tenant membership, legal practice capacity, or domain authority is granted.
@@ -58,7 +63,7 @@ from tools.eos.auth.hr_business_role_catalog import ALL_HR_BUSINESS_ROLES
 from tools.eos.saas.tenancy.tenant_registry import TenantRegistry
 
 
-VERSION = "v1.2.0-WILSY-CANONICAL-HEADQUARTERS-WORKSPACE-RESOLUTION"
+VERSION = "v1.3.0-POS-PROCUREMENT-WORKSPACE-MAPPING"
 WILSY_COMPANY_TENANT_ID = "WILSYTENANT-4CD2FZ4O"
 WORKSPACE_CONTRACT_VERSION = "v1.0.0-WILSY-EOS-WORKSPACE-RESOLUTION"
 
@@ -85,6 +90,7 @@ _WORKSPACE_BY_BUSINESS_ROLE = MappingProxyType({
     "tenant_sheriff": "PROCESS_SERVICE",
     "tenant_deputy": "PROCESS_SERVICE",
     "tenant_pos_operator": "POINT_OF_SALE",
+    "tenant_pos_procurement_operator": "POINT_OF_SALE",
 })
 
 
@@ -377,7 +383,7 @@ __all__ = [
 
 
 # ARTIFACT: workspace_bootstrap_projection.py
-# VERSION: v1.2.0-WILSY-CANONICAL-HEADQUARTERS-WORKSPACE-RESOLUTION
+# VERSION: v1.3.0-POS-PROCUREMENT-WORKSPACE-MAPPING
 # AUTHORITY BOUNDARY: read-only composition; underlying authorities remain sovereign
 # TENANT POSTURE: JWT tenant is candidate scope until durable workspace revalidation
 # FAIL-CLOSED POSTURE: absent, inactive, malformed, mismatched, or unavailable truth denies

@@ -1,13 +1,13 @@
 """Certification for the authenticated Python EOS Projects HTTP boundary.
 
 TITLE: WILSY OS Projects Router Contract Certificate
-VERSION: v1.41.0-CURRENT-PARTICIPANT-ACCEPTANCE-DENIAL
+VERSION: v1.42.0-AUDITED-DEPARTMENT-ROUTE-CERT
 AUTHORITY: Test-only certification of existing EOS Projects route composition.
 EPITOME: Pins the HTTP contract, exact IAM operation pairs, session-owned tenant
          binding, internal-role tenant fence, strict payloads and server mount.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_projects_router_contract.py
 COLLABORATION / OWNERSHIP: Consumes projects_router.py and server.py; no runtime authority.
-CERTIFICATION / UPDATE DATE: 2026-12-07.
+CERTIFICATION / UPDATE DATE: 2026-12-14.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Pure in-process checks; no credentials, Mongo
                             connection, tenant records or mutation.
@@ -16,7 +16,8 @@ TENANT BOUNDARY: Test identities use non-production values and assert exact
 AUTHORITY BOUNDARY: Certificate asserts transport composition only; it does not
                     claim a live role assignment, entitlement or database write.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
-CHANGELOG: v1.41.0-CURRENT-PARTICIPANT-ACCEPTANCE-DENIAL ensures revoked project participants fail before milestone source read and current exact-scoped participants can read only their authorized project.
+CHANGELOG: v1.42.0-AUDITED-DEPARTMENT-ROUTE-CERT extends the closed route inventory with explicit audited department workspace configuration and both independent IAM gates.
+HISTORICAL CHANGELOG: v1.41.0-CURRENT-PARTICIPANT-ACCEPTANCE-DENIAL ensures revoked project participants fail before milestone source read and current exact-scoped participants can read only their authorized project.
 HISTORICAL CHANGELOG: v1.40.0-MILESTONE-ACCEPTANCE-IAM-CONTRACT pins Owner and independently verified active-participant milestone acceptance reads in the closed route inventory with exact IAM permissions.
 HISTORICAL CHANGELOG: v1.39.0-TASK-COMMAND-RECEIPT-ROUTES-CERT adds the two source-owned read-only receipt routes to the closed inventory.
 CHANGELOG:
@@ -168,7 +169,7 @@ from tools.eos.auth.tenant_authorization import (
 from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 
 
-VERSION = "v1.41.0-READ-PHASE-INSTRUMENTATION-CERT"
+VERSION = "v1.42.0-AUDITED-DEPARTMENT-ROUTE-CERT"
 
 
 def test_customer_projects_owner_role_is_explicit_and_platform_role_remains_fenced() -> None:
@@ -527,10 +528,27 @@ def test_projects_router_exposes_only_the_accepted_lifecycle_contract() -> None:
         ("/projects", ("GET",)),
         ("/projects", ("POST",)),
         ("/projects/summary", ("GET",)),
+        ('/projects/{project_id}/engineering-catalogue', ('GET',)),
+        ('/projects/{project_id}/my-project/engineering-catalogue', ('GET',)),
+        ('/projects/{project_id}/engineering-catalogue', ('POST',)),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/revisions/{revision}', ('GET',)),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/github', ('GET',)),
+        ('/projects/{project_id}/my-project/engineering-catalogue/{record_id}/github', ('GET',)),
+        ('/projects/{project_id}/engineering-incidents', ('GET',)),
+        ('/projects/{project_id}/my-project/engineering-incidents', ('GET',)),
+        ('/projects/{project_id}/engineering-incidents', ('POST',)),
+        ('/projects/{project_id}/engineering-incidents/{incident_id}/revisions/{revision}', ('GET',)),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/execution-targets', ('GET',)),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/execution-approval', ('GET',)),
+        ('/projects/{project_id}/engineering-execution', ('GET',)),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/execution', ('POST',)),
+        ('/projects/{project_id}/engineering-execution/{command_id}', ('GET',)),
         ("/projects/templates", ("GET",)),
         ("/projects/templates/{slug}/activate", ("POST",)),
         ("/projects/assignment-options", ("GET",)),
         ("/projects/departments", ("POST",)),
+        ("/projects/operating-workspaces/engineering/departments", ("GET",)),
+        ("/projects/departments/{department_id}/operating-workspaces/engineering", ("POST",)),
         ("/projects/{project_id}/assignment", ("PATCH",)),
         ("/projects/founder-projects-admission", ("POST",)),
         ("/projects/{project_id}/founder-contributor-iam-admission", ("POST",)),
@@ -588,10 +606,27 @@ def test_projects_router_exposes_only_the_accepted_lifecycle_contract() -> None:
     expected = {
         ("/projects", "GET"): ("project:read", "project_list"),
         ("/projects/summary", "GET"): ("project:read", "project_list"),
+        ('/projects/{project_id}/engineering-catalogue', 'GET'): ('project:read', 'project_detail'),
+        ('/projects/{project_id}/my-project/engineering-catalogue', 'GET'): ('project:participant:read', 'project_participant_detail'),
+        ('/projects/{project_id}/engineering-catalogue', 'POST'): ('project:update', 'project_update'),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/revisions/{revision}', 'GET'): ('project:read', 'project_detail'),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/github', 'GET'): ('project:read', 'project_detail'),
+        ('/projects/{project_id}/my-project/engineering-catalogue/{record_id}/github', 'GET'): ('project:participant:read', 'project_participant_detail'),
+        ('/projects/{project_id}/engineering-incidents', 'GET'): ('project:read', 'project_detail'),
+        ('/projects/{project_id}/my-project/engineering-incidents', 'GET'): ('project:participant:read', 'project_participant_detail'),
+        ('/projects/{project_id}/engineering-incidents', 'POST'): ('project:update', 'project_update'),
+        ('/projects/{project_id}/engineering-incidents/{incident_id}/revisions/{revision}', 'GET'): ('project:read', 'project_detail'),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/execution-targets', 'GET'): ('project:read', 'project_detail'),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/execution-approval', 'GET'): ('project:read', 'project_detail'),
+        ('/projects/{project_id}/engineering-execution', 'GET'): ('project:read', 'project_detail'),
+        ('/projects/{project_id}/engineering-catalogue/{record_id}/execution', 'POST'): ('project:update', 'project_update'),
+        ('/projects/{project_id}/engineering-execution/{command_id}', 'GET'): ('project:read', 'project_detail'),
         ("/projects/templates", "GET"): ("project:read", "project_list"),
         ("/projects/templates/{slug}/activate", "POST"): ("project:create", "project_create"),
         ("/projects/assignment-options", "GET"): ("project:read", "project_list"),
         ("/projects/departments", "POST"): ("tenant:profile:write", "profile_update"),
+        ("/projects/operating-workspaces/engineering/departments", "GET"): ("tenant:profile:write", "profile_update"),
+        ("/projects/departments/{department_id}/operating-workspaces/engineering", "POST"): ("tenant:profile:write", "profile_update"),
         ("/projects/{project_id}/assignment", "PATCH"): ("project:update", "project_update"),
         ("/projects/founder-projects-admission", "POST"): ("tenant:membership:write", "membership_invite"),
         ("/projects/{project_id}/founder-contributor-iam-admission", "POST"): ("tenant:membership:write", "membership_invite"),
@@ -665,6 +700,11 @@ def test_projects_router_exposes_only_the_accepted_lifecycle_contract() -> None:
         ("tenant:profile:write", "profile_update"),
         ("project:create", "project_create"),
     }
+    for route_key in (("/projects/operating-workspaces/engineering/departments", ("GET",)),
+                      ("/projects/departments/{department_id}/operating-workspaces/engineering", ("POST",))):
+        assert {(dependency.call.permission_id, dependency.call.operation)
+                for dependency in routes[route_key].dependant.dependencies
+                if isinstance(dependency.call, RequireTenantAuthorization)} == department_pairs
     template_activation = routes[("/projects/templates/{slug}/activate", ("POST",))]
     template_pairs = {
         (dependency.call.permission_id, dependency.call.operation)
@@ -1758,7 +1798,7 @@ def test_profiled_projects_get_preserves_entitlement_denial(
 
 
 # ARTIFACT: test_projects_router_contract.py
-# VERSION: v1.41.0-CURRENT-PARTICIPANT-ACCEPTANCE-DENIAL
+# VERSION: v1.42.0-AUDITED-DEPARTMENT-ROUTE-CERT
 # AUTHORITY BOUNDARY: in-process route contract assertions only; no live role, entitlement, or persistence claim
 # TENANT POSTURE: selected session tenant equality is tested with synthetic identities; no tenant records are touched
 # FAIL-CLOSED POSTURE: mismatched tenant and foreign internal-role scope must deny

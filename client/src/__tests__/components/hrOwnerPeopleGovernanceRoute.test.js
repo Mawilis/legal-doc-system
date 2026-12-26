@@ -49,7 +49,7 @@ describe('Canonical Owner People surface',()=>{
     expect(owner).toContain("items:[],message:");
   });
   it('keeps governed approval and HR capacity actions separate',()=>{
-    expect(owner).toContain("navigate('/headquarters/organization-approvals')");
+    expect(owner).toContain("navigate('/headquarters/organization-approvals?approval='+encodeURIComponent(item.approval_id)+'&returnTo=people-governance')");
     expect(owner).toContain("onEnterHrCapacity");
     expect(owner).not.toContain("api.get('/hr/workforce/directory'");
     expect(owner).not.toContain("api.get('/hr/hiring");

@@ -23,6 +23,11 @@
   --wilsy-label-weight: 700;
   --wilsy-heading-weight: 850;
   --wilsy-receipt-font: "SFMono-Regular", "Cascadia Mono", "Roboto Mono", "Menlo", monospace;
+  --wilsy-status-success-text-inverse: #86efac;
+  --wilsy-status-attention-text-inverse: #fcd34d;
+  --wilsy-status-danger-text-inverse: #fca5a5;
+  --wilsy-status-progress-text-inverse: #93c5fd;
+  --wilsy-status-neutral-text-inverse: #e2e8f0;
 }
 
 /* Universal typography discipline */

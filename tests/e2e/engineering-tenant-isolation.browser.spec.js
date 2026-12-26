@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.2.1-HR-BROWSER-REGEX-CORRECTION
+ * VERSION: v1.2.2-ENGINEERING-ASSIGNMENT-STATUS-ASSERTION
+ * CHANGELOG: v1.2.2-ENGINEERING-ASSIGNMENT-STATUS-ASSERTION checks the actual source-admission status rendered in the Engineering assigned-work desk rather than release text owned by a separate hidden view.
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
  *   tenant, while source-owned delivery stays accessible and readable.
@@ -59,7 +60,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(desk.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeVisible();
       await expect(desk.getByRole('button', { name: 'Open Projects task execution' })).toBeVisible();
       await expect(desk.getByRole('button', { name: 'Open My Work' })).toBeVisible();
-      await expect(desk.getByText('Release evidence not connected')).toBeVisible();
+      await expect(desk.getByRole('status')).toContainText('Projects assignment source not independently admitted');
       await expect(desk.getByRole('button', { name: 'Browse and search all modules' })).toHaveCount(0);
       await expect(desk.getByText('WILSY OS Product Storefront', { exact: true })).toHaveCount(0);
       await expect(desk.getByRole('heading', { name: 'Local isolated verification runner' })).toHaveCount(0);
@@ -192,7 +193,7 @@ for (const [actorKey, roleLabel] of [
 }
 
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.2.1-HR-BROWSER-REGEX-CORRECTION
+// VERSION: v1.2.2-ENGINEERING-ASSIGNMENT-STATUS-ASSERTION
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails

@@ -115,7 +115,7 @@ def test_complete_511_assigned_project_tasks_and_revocation(monkeypatch: Any) ->
             examined.append(project_id)
             if not current["active"]:
                 raise attention.projects.ProjectParticipantNotFound("NOT_FOUND")
-            return object(), ParticipantStore()
+            return SimpleNamespace(department_id=None, revision=1), ParticipantStore()
         monkeypatch.setattr(attention.projects, "_require_current_project_participation", verify)
         context = SimpleNamespace(
             tenant_id=TENANT,

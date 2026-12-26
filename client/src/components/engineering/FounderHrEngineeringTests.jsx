@@ -1,7 +1,10 @@
 /**
  * TITLE: WILSY Headquarters Founder HR Engineering Test Console
- * VERSION: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL
- * CHANGELOG: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL shares one in-flight renewal across React effect replay for the same company, role and refresh generation, preventing duplicate credential rotations and out-of-order iframe tokens.
+ * VERSION: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE
+ * CHANGELOG: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE keeps the current header and sovereign end-seal versions identical while retaining existing HR practice custody.
+ * CHANGELOG: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE surfaces bounded runner failure diagnostics and disables replacement/relaunch until the existing practice state is inspected; no data reset or new company is triggered.
+CHANGELOG: v1.4.8-EXPLICIT-HIRE-TO-EXIT-JOURNEY-LABELS forces each of the nine evidence-stage labels and status lines to remain readable inside HQ theme overrides.
+CHANGELOG: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL shares one in-flight renewal across React effect replay for the same company, role and refresh generation, preventing duplicate credential rotations and out-of-order iframe tokens.
  * CHANGELOG: v1.4.6-EXPLICIT-PRACTICE-SESSION-RENEWAL sends durable-company session refresh through the explicit POST renewal command after Founder refresh; legacy session reads remain read-only.
  * CHANGELOG: v1.4.5-PRACTICE-SESSION-REFRESH re-requests the exact selected HR actor session after every successful company status refresh, including explicit Founder refresh, without starting or stopping the company.
  * AUTHORITY: EOS owns current Founder IAM and local source test execution.
@@ -193,8 +196,13 @@ export default function FounderHrEngineeringTests() {
       if (data.status === 'READY') setPracticeSessionGeneration(generation => generation + 1);
       setPracticeChecked(true);setPracticeRetry(false);
       if (data.status !== 'READY') setPracticeSession(null);
-      if (data.status === 'FAILED') setPracticeError('The isolated HR company runner exited or its session descriptor failed verification. Inspect local EOS logs; no test business is admitted.');
-      else setPracticeError('');
+      if (data.status === 'FAILED') {
+        const failureCode = /^[A-Z][A-Z0-9_]{1,63}$/.test(data.failure_code || '')
+          ? data.failure_code : 'HR_PRACTICE_RUNNER_FAILED';
+        const exitCode = Number.isInteger(data.exit_code) ? ` (exit ${data.exit_code})` : '';
+        const logHint = data.log_available === true ? ' A local runner log is available.' : ' No local runner log is attached.';
+        setPracticeError(`HR practice verification failed: ${failureCode}${exitCode}.${logHint} Existing practice state is not reset or replaced. Inspect local EOS logs before retrying.`);
+      } else setPracticeError('');
     } catch(failure) {
       if (companyModeRef.current !== companyMode) return;
       setPractice({status:'UNAVAILABLE'});
@@ -392,13 +400,13 @@ export default function FounderHrEngineeringTests() {
             <button type="button" data-engineering-hr-action="true"
               style={{...button,background:'#173f75',color:'#fff'}}
               onClick={startPractice}
-              disabled={practiceBusy||practiceRefreshing||['CHECKING','STARTING','STOPPING','EXPIRING','UNAVAILABLE'].includes(practice.status)}>
+              disabled={practiceBusy||practiceRefreshing||['CHECKING','STARTING','STOPPING','EXPIRING','UNAVAILABLE','FAILED','SOURCE_CHANGED','SOURCE_UNVERIFIED'].includes(practice.status)}>
               {practice.status==='STARTING'?'Preparing test company…':companyMode==='durable'?'Prepare Screening practice':'Start HR test business'}
             </button>}
         </div>
       </div>
       {(bridge||companyMode==='durable')&&<label style={{...neutral,fontWeight:700}}>Test company
-        <select aria-label="Test company selection" value={companyMode} disabled={practiceBusy||practiceRefreshing}
+        <select aria-label="Test company selection" value={companyMode} disabled={practiceBusy||practiceRefreshing||['FAILED','SOURCE_CHANGED','SOURCE_UNVERIFIED'].includes(practice.status)}
           onChange={event=>selectCompany(event.target.value)} style={{marginLeft:8,padding:'7px 9px',border:'1px solid #94a3b8',borderRadius:6,color:'#172b46',background:'#fff'}}>
           <option value="legacy">Original company — preserve</option>
           <option value="durable">Durable HR company — new isolated records</option>
@@ -445,32 +453,28 @@ export default function FounderHrEngineeringTests() {
           Hire-to-exit journey · evidence requirements
         </summary>
         <ol style={{margin:'7px 0 0',paddingLeft:20,display:'grid',gap:4,fontSize:12,color:'#344563'}}>
-          {HR_JOURNEY.map(stage=><li key={stage}>
-            <span>{stage}</span>
-            <span style={{marginLeft:8,color:'#854d0e'}}>Not certified</span>
+          {HR_JOURNEY.map(stage=><li key={stage} style={{display:'grid',gap:3,alignItems:'start'}}>
+            <strong style={{display:'block',fontSize:12,fontWeight:650,color:'#344563',WebkitTextFillColor:'#344563',opacity:1,visibility:'visible'}}>{stage}</strong>
+            <span style={{display:'block',fontSize:11,marginLeft:0,color:'#854d0e',WebkitTextFillColor:'#854d0e',opacity:1,visibility:'visible'}}>Not certified</span>
           </li>)}
         </ol>
       </details>
-      <details>
-        <summary style={{fontSize:12,color:'#173c70',fontWeight:700,cursor:'pointer'}}>
-          Automated HR source and browser checks
-        </summary>
-        <div style={{display:'grid',gap:7,paddingTop:8}}>
-          <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-            <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
-            <button type="button" data-engineering-hr-action="true"
-              style={{...button,background:'#173f75',color:'#fff',
-                opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
-              onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
-              {job.status==='RUNNING'?'Practice checks running…':'Run HR practice checks'}
-            </button>
-          </div>
-          {error&&<p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
-          <p style={neutral}>{catalog.length?catalog.length+' allowlisted checks · ':''}
-            <strong>State: {job.status}</strong>
-            {job.source_revision?' · Source '+job.source_revision.slice(0,12):''}</p>
+      <section aria-label="Automated HR source and browser checks" style={{display:'grid',gap:7,padding:10,border:'1px solid #d5dfef',borderRadius:8,background:'#f8fafc'}}>
+        <h3 style={{margin:0,fontSize:14,color:'#142b49'}}>Automated HR source and browser checks</h3>
+        <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+          <button type="button" data-engineering-hr-action="true" style={button} onClick={refresh}>Refresh tests</button>
+          <button type="button" data-engineering-hr-action="true"
+            style={{...button,background:'#173f75',color:'#fff',
+              opacity:(!available || busy || job.status==='RUNNING') ? 0.55 : 1}}
+            onClick={run} disabled={!available||busy||job.status==='RUNNING'}>
+            {job.status==='RUNNING'?'Practice checks running…':'Run HR practice checks'}
+          </button>
         </div>
-      </details>
+        {error&&<p role="alert" style={{...neutral,color:'#94321d'}}>{error}</p>}
+        <p style={neutral}>{catalog.length?catalog.length+' allowlisted checks · ':''}
+          <strong>State: {job.status}</strong>
+          {job.source_revision?' · Source '+job.source_revision.slice(0,12):''}</p>
+      </section>
       {job.results?.length>0 && <div aria-label="HR engineering test outcomes"
         style={{display:'grid',gap:5}}>
         {job.results.map(item=><div key={item.suite} style={{display:'flex',
@@ -491,7 +495,7 @@ export default function FounderHrEngineeringTests() {
   );
 }
 /* ARTIFACT: client/src/components/engineering/FounderHrEngineeringTests.jsx
- * VERSION: v1.4.7-SINGLE-FLIGHT-PRACTICE-SESSION-RENEWAL
+ * VERSION: v1.4.9-PRESERVE-FAILED-PRACTICE-STATE
  * AUTHORITY BOUNDARY: EOS-only job admission; never browser authority.
  * TENANT POSTURE: Exact selected isolated company; no real business writes.
  * FAIL-CLOSED POSTURE: Missing bridge, instance, origin or authority denies handoff.
