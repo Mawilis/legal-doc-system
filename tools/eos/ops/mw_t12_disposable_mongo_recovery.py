@@ -1,11 +1,12 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.8.0-MONGO-SHELL-ERROR-IDENTITY
+VERSION: v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION consumes the allowlisted mongosh exception identity emitted by v1.8 and maps it to fixed failure codes; no raw stderr or fixture data escapes.
 CHANGELOG: v1.8.0-MONGO-SHELL-ERROR-IDENTITY emits only allowlisted Mongo shell exception identity for failed disposable fixture operations, enabling evidence-based correction without exposing raw stderr or data.
 CHANGELOG: v1.7.0-STANDALONE-DISPOSABLE-RESTORE removes unnecessary replica-set initiation from the isolated mongodump/mongorestore rehearsal; replica-set transaction and worker guarantees remain independently certified by the real-replica worker suite.
 CHANGELOG: v1.6.0-UID-INDEPENDENT-DISPOSABLE-TMPFS removes fixed container UID assumptions from disposable Mongo data/config tmpfs permissions; isolated synthetic recovery remains network-disabled and ephemeral.
@@ -42,7 +43,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.8.0-MONGO-SHELL-ERROR-IDENTITY"
+VERSION = "v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
@@ -89,20 +90,46 @@ def docker(*arguments: str, timeout: int = 35) -> str:
     if result.returncode:
         if operation == "exec" and len(arguments) >= 3 and arguments[2] == "mongosh":
             diagnostic = (result.stderr + "\n" + result.stdout).lower()
-            categories = (
-                ("not writable primary", "NOT_PRIMARY"),
-                ("not primary", "NOT_PRIMARY"),
-                ("not authorized", "AUTHORIZATION_DENIED"),
-                ("authentication failed", "AUTHENTICATION_FAILED"),
-                ("duplicate key", "DUPLICATE_KEY"),
-                ("e11000", "DUPLICATE_KEY"),
-                ("document failed validation", "DOCUMENT_VALIDATION"),
-                ("server selection timed out", "SERVER_SELECTION_TIMEOUT"),
-                ("connection refused", "CONNECTION_REFUSED"),
-                ("no route to host", "NETWORK_UNAVAILABLE"),
-                ("replica set", "REPLICA_SET_STATE"),
-            )
-            category = next((code for phrase, code in categories if phrase in diagnostic), "UNCLASSIFIED")
+            safe_codes = {
+                "notwritableprimary": "NOT_PRIMARY",
+                "unauthorized": "AUTHORIZATION_DENIED",
+                "duplicatekey": "DUPLICATE_KEY",
+                "documentvalidationfailure": "DOCUMENT_VALIDATION",
+                "badvalue": "BAD_VALUE",
+                "invalidnamespace": "INVALID_NAMESPACE",
+                "networktimeout": "NETWORK_TIMEOUT",
+                "hostunreachable": "NETWORK_UNAVAILABLE",
+                "mongoservererror": "SERVER_ERROR",
+                "mongonetworkerror": "NETWORK_ERROR",
+                "mongoparseerror": "PARSE_ERROR",
+                "mongoinvalidargumenterror": "INVALID_ARGUMENT",
+                "mongoruntimeerror": "RUNTIME_ERROR",
+                "bsonerror": "BSON_ERROR",
+                "syntaxerror": "SHELL_SYNTAX_ERROR",
+                "referenceerror": "SHELL_REFERENCE_ERROR",
+                "typeerror": "SHELL_TYPE_ERROR",
+                "other": "OTHER",
+            }
+            marker = re.search(r"mw_t12_mongo_error_code=([a-z]+)", diagnostic)
+            if marker is None:
+                marker = re.search(r"mw_t12_mongo_error_name=([a-z]+)", diagnostic)
+            if marker is not None:
+                category = safe_codes.get(marker.group(1), "OTHER")
+            else:
+                categories = (
+                    ("not writable primary", "NOT_PRIMARY"),
+                    ("not primary", "NOT_PRIMARY"),
+                    ("not authorized", "AUTHORIZATION_DENIED"),
+                    ("authentication failed", "AUTHENTICATION_FAILED"),
+                    ("duplicate key", "DUPLICATE_KEY"),
+                    ("e11000", "DUPLICATE_KEY"),
+                    ("document failed validation", "DOCUMENT_VALIDATION"),
+                    ("server selection timed out", "SERVER_SELECTION_TIMEOUT"),
+                    ("connection refused", "CONNECTION_REFUSED"),
+                    ("no route to host", "NETWORK_UNAVAILABLE"),
+                    ("replica set", "REPLICA_SET_STATE"),
+                )
+                category = next((code for phrase, code in categories if phrase in diagnostic), "UNCLASSIFIED")
             raise RecoveryGateError("DOCKER_MONGO_SHELL_FAILED_" + category)
         raise RecoveryGateError("DOCKER_" + phase + "_FAILED")
     return result.stdout.strip()
@@ -321,7 +348,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.8.0-MONGO-SHELL-ERROR-IDENTITY
+# VERSION: v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.
