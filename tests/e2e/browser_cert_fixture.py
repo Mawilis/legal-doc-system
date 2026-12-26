@@ -2027,7 +2027,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.17.0-CANONICAL-FOUNDER-TENANT-BROWSER-FIXTURE
+# VERSION: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
