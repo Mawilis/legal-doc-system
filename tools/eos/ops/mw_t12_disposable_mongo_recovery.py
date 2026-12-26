@@ -1,11 +1,12 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.7.0-STANDALONE-DISPOSABLE-RESTORE
+VERSION: v1.8.0-MONGO-SHELL-ERROR-IDENTITY
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.8.0-MONGO-SHELL-ERROR-IDENTITY emits only allowlisted Mongo shell exception identity for failed disposable fixture operations, enabling evidence-based correction without exposing raw stderr or data.
 CHANGELOG: v1.7.0-STANDALONE-DISPOSABLE-RESTORE removes unnecessary replica-set initiation from the isolated mongodump/mongorestore rehearsal; replica-set transaction and worker guarantees remain independently certified by the real-replica worker suite.
 CHANGELOG: v1.6.0-UID-INDEPENDENT-DISPOSABLE-TMPFS removes fixed container UID assumptions from disposable Mongo data/config tmpfs permissions; isolated synthetic recovery remains network-disabled and ephemeral.
 CHANGELOG: v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION emits only allowlisted Mongo shell error categories for failed synthetic phases; raw stderr and database data remain suppressed.
@@ -41,7 +42,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.7.0-STANDALONE-DISPOSABLE-RESTORE"
+VERSION = "v1.8.0-MONGO-SHELL-ERROR-IDENTITY"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
@@ -116,10 +117,28 @@ def mongo(container: str, expression: str, *, phase: str | None = None) -> str:
     """
     if phase is not None and phase not in SHELL_PHASES:
         raise RecoveryGateError("MONGO_SHELL_PHASE_INVALID")
+    # mongosh exception identity is allowlisted before crossing the
+    # Docker boundary; raw stderr and fixture data remain suppressed.
+    safe_expression = (
+        "try { const __wilsyResult = (" + expression + "); "
+        "if (__wilsyResult !== undefined) print(__wilsyResult); "
+        "} catch (__wilsyError) { "
+        "const __names = ['MongoServerError','MongoNetworkError','MongoParseError',"
+        "'MongoInvalidArgumentError','MongoRuntimeError','BSONError','SyntaxError',"
+        "'ReferenceError','TypeError']; "
+        "const __codes = ['NotWritablePrimary','Unauthorized','DuplicateKey',"
+        "'DocumentValidationFailure','BadValue','InvalidNamespace',"
+        "'NetworkTimeout','HostUnreachable']; "
+        "print('MW_T12_MONGO_ERROR_NAME=' + "
+        "(__names.includes(__wilsyError.name) ? __wilsyError.name : 'OTHER')); "
+        "print('MW_T12_MONGO_ERROR_CODE=' + "
+        "(__codes.includes(__wilsyError.codeName) ? __wilsyError.codeName : 'OTHER')); "
+        "quit(2); }"
+    )
     try:
         return docker(
             "exec", container, "mongosh", "--quiet", LOOPBACK_URI,
-            "--eval", expression,
+            "--eval", safe_expression,
         )
     except RecoveryGateError as error:
         if phase is None:
@@ -302,7 +321,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.7.0-STANDALONE-DISPOSABLE-RESTORE
+# VERSION: v1.8.0-MONGO-SHELL-ERROR-IDENTITY
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.
