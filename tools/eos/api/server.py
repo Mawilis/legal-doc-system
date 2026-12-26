@@ -434,7 +434,7 @@ from tools.eos.legal_operations.service.legal_storefront_public_intent_rate_limi
     LegalStorefrontPublicIntentRateLimit,
 )
 
-VERSION = "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+VERSION = "v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT"
 logger = logging.getLogger("WilsyOS.API.Server")
 
 
