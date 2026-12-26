@@ -115,7 +115,7 @@ if [[ "$durable" == true ]]; then
     --label "wilsy.database=$database" --publish '127.0.0.1::27017' \
     --mount "type=volume,source=$volume,target=/data/db" \
     --security-opt no-new-privileges:true quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z \
-    --replSet wilsyVendorCertRS --bind_ip_all --port 27017 --wiredTigerCacheSizeGB 0.5 >/dev/null
+    --replSet wilsyVendorCertRS --port 27017 --wiredTigerCacheSizeGB 0.5 >/dev/null
   mongo_exec() { docker exec "$project" "$@"; }
 else
   docker compose -p "$project" -f "$compose" up -d --wait browser-mongo
@@ -268,7 +268,7 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.10.1-GLIBC-RSEQ-DISABLED
+# VERSION: v1.11.0-MONGO-KERNEL-COMPAT-RUNNER
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture only; interactive HR named volume retained, CI ephemeral
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
