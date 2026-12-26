@@ -308,6 +308,7 @@ class InterviewOutcomeRegistry:
         revision = _positive(candidate_revision, "INTERVIEW_OUTCOME_CANDIDATE_REVISION_INVALID")
         if (decision not in _SELECTIONS or authority_basis not in {
                 "SOLE_HR_DIRECTOR", "INDEPENDENT_HR_DIRECTOR",
+                "CANONICAL_FOUNDER_FIRST_HIRE",
             } or not isinstance(panel_principal_ids, list) or not panel_principal_ids
             or len(set(panel_principal_ids)) != len(panel_principal_ids)
             or (authority_basis != "SOLE_HR_DIRECTOR" and selector in panel_principal_ids)):
