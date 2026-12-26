@@ -631,7 +631,8 @@ def test_canonical_founder_first_hire_selection_uses_durable_designation_not_hr_
                 return CountSource({"tenantId": WILSY_COMPANY_TENANT_ID})
             if name == route.SELECTION_COLLECTION:
                 return CountSource({"tenant_id": WILSY_COMPANY_TENANT_ID,
-                                    "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE"})
+                                    "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE",
+                                    "decision": "APPROVE"})
             raise AssertionError("unexpected collection " + name)
     monkeypatch.setattr(route, "get_database", lambda: Database())
     monkeypatch.setattr(route, "_require_canonical_founder_designation",
