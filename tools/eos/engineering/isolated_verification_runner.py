@@ -1,6 +1,7 @@
 """
 TITLE: WILSY OS Engineering Isolated Verification Runner
-VERSION: v1.5.6-POS-ENGINEERING-WORKBENCH-CERT
+VERSION: v1.5.7-POS-ENGINEERING-WORKBENCH-CERT
+CHANGELOG: v1.5.7-POS-ENGINEERING-WORKBENCH-CERT aligns the sovereign artifact end seal with the certified runner version; no execution or admission behavior changes.
 CHANGELOG: v1.5.6-POS-ENGINEERING-WORKBENCH-CERT adds the Headquarters POS practice, operations and source-verification contract to the fixed POS allowlist.
 CHANGELOG: v1.5.5-HR21-CALENDAR-SIDECAR-CERT adds a fixed calendar IAM, OAuth callback, worker STS and least-privilege client suite plus real-Mongo outbox/connection/worker evidence.
 CHANGELOG: v1.5.3-CANDIDATE-IDENTITY-PROOF-CERT adds candidate enrollment issuer-signed subject/profile/principal proof verification to the isolated unit suite.
@@ -329,7 +330,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/isolated_verification_runner.py
-# VERSION: v1.5.5-HR21-CALENDAR-SIDECAR-CERT
+# VERSION: v1.5.7-POS-ENGINEERING-WORKBENCH-CERT
 # AUTHORITY BOUNDARY: Local tests only; no production EOS or business grant
 # TENANT POSTURE: Synthetic fixture tests; optional isolated local replica-set
 # FAIL-CLOSED POSTURE: Explicit mode, named suite and safe Mongo URI required
