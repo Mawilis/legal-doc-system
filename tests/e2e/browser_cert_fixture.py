@@ -1402,7 +1402,9 @@ def seed(state_path: Path) -> None:
                     collections["documents"],
                     session=session,
                 )
-            for actor in actors.values():
+            acceptance_actors = [(actor, tenant_id) for actor in actors.values()]
+            acceptance_actors.append((founder_actor, canonical_founder_tenant_id))
+            for actor, acceptance_tenant_id in acceptance_actors:
                 principal_id = actor["principal_id"]
                 for document in documents:
                     # The server policy requires this sixth document only for
