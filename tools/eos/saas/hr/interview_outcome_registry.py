@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.4.0-CANONICAL-FOUNDER-FIRST-HIRE-BASIS\nCHANGELOG: v1.4.0-CANONICAL-FOUNDER-FIRST-HIRE-BASIS persists the explicitly authenticated canonical Founder first-hire authority basis while retaining immutable panel evidence and no automatic candidate advancement.
+VERSION: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT\nCHANGELOG: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT persists the explicitly authenticated canonical Founder first-hire authority basis while retaining immutable panel evidence and no automatic candidate advancement.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
@@ -379,7 +379,7 @@ class InterviewOutcomeRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_outcome_registry.py
-# VERSION: v1.4.0-CANONICAL-FOUNDER-FIRST-HIRE-BASIS
+# VERSION: v1.5.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT
 # AUTHORITY BOUNDARY: Tenant office-holder policy determines single-office-holder versus distinct-selector admission; immutable panel evidence remains required.
 # TENANT POSTURE: Exact-tenant, reviewer/decision identity, immutable event keys.
 # FAIL-CLOSED POSTURE: No incomplete panel, self-checking or fabricated offer authority.
