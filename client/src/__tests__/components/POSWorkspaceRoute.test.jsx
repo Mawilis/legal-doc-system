@@ -6,6 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/POSWorkspaceRoute.test.jsx
  * COLLABORATION / OWNERSHIP: App router, POS workspace and EOS authorization boundary.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.0.4-POS-ROUTE-GUARD-ALIGNMENT aligns the route test with the explicit protected /pos route assertion.
  * CHANGELOG: v1.0.3-POS-OPERATOR-FINANCIAL-BOUNDARY aligns the protected-route financial authority assertion with POS operator-facing retail operations language.
  * CHANGELOG: v1.0.2-POS-FINANCIAL-BOUNDARY-ASSERTION aligns the refund authority contract with the current cashier wording: refund intent only; authorization, payout and settlement are unavailable to the cashier. v1.0.1-POS-PROTECTED-ROUTE-CERT verifies the protected /pos route and server-owned location/sale API use.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
