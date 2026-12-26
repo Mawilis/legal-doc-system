@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS
+VERSION: v1.10.0-DISPOSABLE-POS-RETAIL-PROFILE
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.9.0-DISPOSABLE-HR-BUSINESS-ACTORS enrolls separate HR Manager and HR Director synthetic users with canonical durable tenant business/IAM roles and independent active tenant workforce facts in the same UUID-disposable company. The real HR entitlement already exists; no applicant, employee offer or approval is faked.
+CHANGELOG: v1.10.0-DISPOSABLE-POS-RETAIL-PROFILE seeds an explicit ZAR/Africa-Johannesburg/ZA-GP retail-location profile for the synthetic assigned shop inside the fixture-owned Mongo transaction; POS shift opening now exercises the required source configuration rather than relying on implicit defaults.
 CHANGELOG: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY separates
            screening-only seed evidence from conflict reviews created by
            subsequent authenticated browser actions. The seed verifier
@@ -242,6 +242,10 @@ from tools.eos.saas.domain.pos_location_assignment import (
 )
 from tools.eos.saas.billing.pos_location_assignment_registry import (
     POSLocationAssignmentRegistry,
+)
+from tools.eos.saas.domain.pos_retail_location_profile import POSRetailLocationProfile
+from tools.eos.saas.billing.pos_retail_location_profile_registry import (
+    POSRetailLocationProfileRegistry,
 )
 from tools.eos.saas.entitlement.tenant_product_entitlement_composer import (
     derive_tenant_product_entitlement_id,
@@ -997,6 +1001,7 @@ def seed(state_path: Path) -> None:
             "entitlement_current": database["tenant_product_entitlement_current"],
             "pos_location_history": database["pos_location_assignment_history"],
             "pos_location_current": database["pos_location_assignment_current"],
+            "pos_retail_profiles": database["pos_retail_location_profiles"],
             "branding_entitlement_history": database[branding_entitlement_registry.HISTORY_COLLECTION],
             "branding_entitlement_current": database[branding_entitlement_registry.CURRENT_COLLECTION],
             "branding_profiles": database[branding_profile_registry.PROFILE_COLLECTION],
@@ -1036,6 +1041,9 @@ def seed(state_path: Path) -> None:
         )
         POSLocationAssignmentRegistry.ensure_indexes(
             collections["pos_location_history"], collections["pos_location_current"],
+        )
+        POSRetailLocationProfileRegistry.ensure_indexes(
+            collections["pos_retail_profiles"],
         )
         branding_entitlement_registry.ensure_indexes(
             collections["branding_entitlement_history"],
@@ -1088,6 +1096,20 @@ def seed(state_path: Path) -> None:
                     collections["roles"],
                     session=session,
                 )
+            POSRetailLocationProfileRegistry.append(
+                POSRetailLocationProfile(
+                    tenant_id=tenant_id,
+                    location_id="browser-cert-store-01",
+                    revision=1,
+                    currency="ZAR",
+                    timezone_name="Africa/Johannesburg",
+                    jurisdiction_code="ZA-GP",
+                    price_book_id="za-retail",
+                    effective_from=now.isoformat(),
+                ),
+                collections["pos_retail_profiles"],
+                session=session,
+            )
             for target_key in ("pos_operator", "tenant_owner"):
                 pos_assignment = POSLocationAssignment(
                     tenant_id=tenant_id,
