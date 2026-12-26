@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE
+ * VERSION: v20.21.0-ENTERPRISE-CAPACITY-HEADQUARTERS
+ * CHANGELOG: v20.21.0-ENTERPRISE-CAPACITY-HEADQUARTERS admits the governed Headquarters/People capacity switcher for tenant-scoped Owner, HR Manager and HR Director sessions across customer enterprises; cross-capacity transitions still require sign-out, EOS selection and MFA. Founder designation remains identity metadata, not the Headquarters product boundary.
  * CHANGELOG: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE preserves the authenticated POS cashier route through the protected application shell without changing session, tenant or EOS authorization.
  * CHANGELOG: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE admits the configured HTTPS callback path and preserves the OAuth query only through the authenticated HR Manager/Director redirect.
  * AUTHORITY: Wilsy OS Core Governance
@@ -340,8 +341,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
     ? exactChromeText(sessionUser.businessRole || sessionUser.role)
     : '';
   const selectedCapacityLabel = capacityLabel(currentCapacity);
-  const canSwitchFounderWorkspaces = sessionUser?.tenantId === 'WILSYTENANT-4CD2FZ4O'
-    && ['tenant_owner', 'tenant_hr_manager', 'tenant_hr_director'].includes(currentCapacity);
+  const canSwitchFounderWorkspaces = ['tenant_owner', 'tenant_hr_manager', 'tenant_hr_director'].includes(currentCapacity);
   const isHrCapacity = currentCapacity === 'tenant_hr_manager'
     || currentCapacity === 'tenant_hr_director';
   const isOwnerCapacity = currentCapacity === 'tenant_owner';
@@ -351,7 +351,6 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
     ? '/people/overview'
     : currentCapacity === 'tenant_owner' ? '/headquarters' : '/';
   const institutionalTitle = sessionUser?.institutionalDesignation === 'Founder'
-    && sessionUser?.tenantId === 'WILSYTENANT-4CD2FZ4O'
     && currentCapacity === 'tenant_owner'
     ? 'Founder'
     : '';
@@ -724,7 +723,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                   </div>
                 </div>
                 {!accountDetail && canSwitchFounderWorkspaces && (
-                  <div className="mt-2 border-b border-white/10 px-1 pb-3" aria-label="Founder workspace switcher">
+                  <div className="mt-2 border-b border-white/10 px-1 pb-3" aria-label="Operating capacity switcher">
                     <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-300">Workspaces</p>
                     {currentWorkScope && (
                       <button type="button" role="menuitem"
@@ -738,7 +737,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                     <button type="button" role="menuitem"
                       onClick={() => requestFounderWorkspaceSwitch('headquarters')} disabled={workspaceSwitchBusy}
                       className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
-                      <span>Headquarters <span className="block text-xs text-slate-300">Owner operating capacity</span></span>
+                      <span>Headquarters <span className="block text-xs text-slate-300">Enterprise leadership capacity</span></span>
                       <span className="text-xs text-slate-300">{isOwnerCapacity ? 'Current' : 'Sign in'}</span>
                     </button>
                     <button type="button" role="menuitem"
@@ -760,7 +759,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                         <p className="text-sm font-medium text-white">Switch operating capacity?</p>
                         <p className="mt-1 text-xs leading-relaxed text-slate-200">
                           This signs out the current session. You must sign in again and complete MFA
-                          for {requestedWorkspaceSwitch === 'headquarters' ? 'Owner' : 'HR'} authority.
+                          for {requestedWorkspaceSwitch === 'headquarters' ? 'enterprise leadership' : 'HR'} authority.
                           Assigned roles and permissions stay separate.
                         </p>
                         {workspaceSwitchError && <p role="alert" className="mt-2 text-xs text-red-200">{workspaceSwitchError}</p>}
@@ -1103,7 +1102,7 @@ const SovereignRouter = () => {
       } />
       <Route path="/headquarters/organization-approvals" element={
         isAuthenticated && user && !systemServicesSession
-          && user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
+          && user.role === 'tenant_owner' && user.institutionalDesignation === 'Founder'
           ? <ErrorBoundary><FounderOrganizationApprovals /></ErrorBoundary>
           : <Navigate to="/headquarters" replace />
       } />
