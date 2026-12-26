@@ -1141,13 +1141,14 @@ def seed(state_path: Path) -> None:
                 ),
                 collections["business"], session=session,
             )
-            RoleAssignmentRepository.insert(
-                RoleAssignmentAuthority(
-                    founder_actor["principal_id"], canonical_founder_tenant_id,
-                    "TENANT_OWNER", RoleAssignmentStatus.ACTIVE, 0,
-                ),
-                collections["roles"], session=session,
-            )
+            for role_id in ("TENANT_OWNER", "ENTERPRISE_ADMIN"):
+                RoleAssignmentRepository.insert(
+                    RoleAssignmentAuthority(
+                        founder_actor["principal_id"], canonical_founder_tenant_id,
+                        role_id, RoleAssignmentStatus.ACTIVE, 0,
+                    ),
+                    collections["roles"], session=session,
+                )
             database["institutional_principal_designations"].insert_one({
                 "principal_id": founder_actor["principal_id"],
                 "tenant_id": canonical_founder_tenant_id,
