@@ -613,6 +613,7 @@ def test_canonical_founder_first_hire_selection_uses_durable_designation_not_hr_
             return [{"recommendation": "ADVANCE"}]
         def decide(self, **kwargs):
             assert kwargs["authority_basis"] == "CANONICAL_FOUNDER_FIRST_HIRE"
+            assert kwargs["founder_exception_acknowledged"] is True
             assert kwargs["selector_principal_id"] == principal_id
             assert kwargs["decision"] == "APPROVE"
             assert kwargs["candidate_revision"] == 5
