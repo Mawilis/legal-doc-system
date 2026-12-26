@@ -676,7 +676,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tenant_product_entitlement_composer.py
-# VERSION: v1.5.0-FOUNDER-HR-INTERNAL-ENTITLEMENT
+# VERSION: v1.6.0-FOUNDER-POS-INTERNAL-ENTITLEMENT
 # AUTHORITY BOUNDARY: positive catalogue-mapped subscription-to-entitlement composition only; no commercial mutation, reconciliation, IAM, route or classification authority
 # TENANT POSTURE: exact tenant-scoped subscription read and entitlement lineage inside one caller-owned transaction
 # FAIL-CLOSED POSTURE: invalid/ambiguous commercial proof, divergent evidence, terminal lifecycle, stale CAS and persistence failures reject
