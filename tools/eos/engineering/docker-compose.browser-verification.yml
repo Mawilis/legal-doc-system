@@ -1,10 +1,11 @@
 # TITLE: WILSY OS Disposable Authenticated Engineering Browser Mongo
-# VERSION: v1.7.0-IMAGE-ENTRYPOINT-BIND-DEFAULT
+# VERSION: v1.8.0-UID-INDEPENDENT-DISPOSABLE-TMPFS
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Dedicated loopback-only synthetic browser certification replica set.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/docker-compose.browser-verification.yml
 # COLLABORATION / OWNERSHIP: Existing L8-8M authenticated browser fixture and Engineering lab.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.8.0-UID-INDEPENDENT-DISPOSABLE-TMPFS uses sticky world-writable permissions on the isolated ephemeral /data/db tmpfs so the official image's non-root mongodb UID can write without assuming a distro-specific numeric UID; the single-process disposable container remains isolated and non-persistent.
 # CHANGELOG: v1.7.0-IMAGE-ENTRYPOINT-BIND-DEFAULT removes the duplicate --bind_ip_all argument; the official Community Server image entrypoint already supplies the bind option, and mongod rejects duplicate occurrences.
 # CHANGELOG: v1.6.0-MONGO-TMPFS-OWNERSHIP assigns disposable Mongo tmpfs to the MongoDB image user so mongod can initialize its database directory; scope remains synthetic and ephemeral.
 # CHANGELOG: v1.5.0-MONGO-KERNEL-COMPAT-RUNNER removes the ineffective GLIBC_TUNABLES override; the authenticated Engineering browser workflow pins disposable Mongo certification to Ubuntu 22.04/kernel 6.8.
@@ -25,7 +26,7 @@ services:
     ports:
       - "127.0.0.1::27017"
     tmpfs:
-      - /data/db:size=512m,mode=0700,uid=999,gid=999
+      - /data/db:size=512m,mode=1777
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok"]
       interval: 3s
