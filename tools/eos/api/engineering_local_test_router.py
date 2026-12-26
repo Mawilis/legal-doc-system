@@ -648,7 +648,7 @@ def stop_hr_practice_company(
 
 
 # ARTIFACT: tools/eos/api/engineering_local_test_router.py
-# VERSION: v1.4.1-PRESERVE-PRACTICE-ON-SOURCE-DRIFT
+# VERSION: v1.5.1-HR-PRACTICE-FAILURE-DIAGNOSTICS
 # AUTHORITY BOUNDARY: No remote, production, nonowner, non-WILSY execution.
 # TENANT POSTURE: Current real Owner is only a launcher; all suites synthetic.
 # FAIL-CLOSED POSTURE: Unknown suites, host, IAM, scope or source fail.
