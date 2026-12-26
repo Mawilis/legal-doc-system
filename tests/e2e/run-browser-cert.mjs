@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.8-POS-ISOLATED-DURABLE-SCOPE
+ * VERSION: v1.20.9-PEOPLE-GOVERNANCE-READ-ONLY-SCOPE
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -892,6 +892,8 @@ if(window.parent===window){
   const broadSuite = browserTestArguments.includes('--grep-invert');
   const hrDashboardSuite = browserTestArguments.length === 1
     && browserTestArguments[0] === 'tests/e2e/hr-dashboard-read-state.browser.spec.js';
+  const peopleGovernanceSuite = browserTestArguments.length === 1
+    && browserTestArguments[0] === 'tests/e2e/people-governance-founder-navigation.browser.spec.js';
   // A selected HR dashboard suite is read-only and verifies only its own
   // employee-admission boundary; it must not demand unrelated Legal evidence.
   // A selected daily-only suite must be certified against its own durable
@@ -907,6 +909,7 @@ if(window.parent===window){
     && browserTestArguments[0] === 'tests/e2e/pos-workspace.browser.spec.js';
   const verificationScope = engineeringSuite ? 'engineering' : posSuite ? 'pos' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
     : dailySuite ? 'daily'
+      : peopleGovernanceSuite ? 'hr'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
   await runAndWait(
     python,
