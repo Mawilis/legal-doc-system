@@ -372,7 +372,7 @@ class InterviewOutcomeRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_outcome_registry.py
-# VERSION: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION
+# VERSION: v1.4.0-CANONICAL-FOUNDER-FIRST-HIRE-BASIS
 # AUTHORITY BOUNDARY: Tenant office-holder policy determines single-office-holder versus distinct-selector admission; immutable panel evidence remains required.
 # TENANT POSTURE: Exact-tenant, reviewer/decision identity, immutable event keys.
 # FAIL-CLOSED POSTURE: No incomplete panel, self-checking or fabricated offer authority.
