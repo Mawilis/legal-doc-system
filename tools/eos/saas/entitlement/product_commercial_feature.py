@@ -1,7 +1,7 @@
 """WILSY OS canonical product-to-commercial-feature mapping.
 
 TITLE: Product Commercial Feature Mapping Domain
-VERSION: v1.2.0-PROJECTS-COMMERCIAL-FEATURE
+VERSION: v1.3.0-POS-COMMERCIAL-FEATURE
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Bind selected D22A tenant-product identities to exact commercial
          subscription feature identities without deciding tenant ownership.
