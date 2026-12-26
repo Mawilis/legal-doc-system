@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY
+VERSION: v1.15.0-HEX-CANONICAL-FOUNDER-TENANT
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,6 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
+CHANGELOG: v1.15.0-HEX-CANONICAL-FOUNDER-TENANT derives the synthetic Founder tenant ID from the runner UUID's eight hexadecimal characters, satisfying canonical tenant identity validation without a fixed non-hex fixture ID.
 CHANGELOG: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY commits the synthetic Founder principal, membership, Owner role and non-granting designation transaction before issuing its disposable session; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.13.0-DISPOSABLE-CANONICAL-FOUNDER-BROWSER-ACTOR seeds one isolated exact-tenant Founder Owner principal, designation, membership and session for authenticated People Governance navigation; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.12.1-DISPOSABLE-POS-INVENTORY-OPENING-STOCK-SEAL preserves the synthetic canonical opening RECEIPT movement and on-hand projection inside the fixture-owned Mongo transaction; aligns the repository integrity end seal.
@@ -940,7 +941,7 @@ def seed(state_path: Path) -> None:
                 "verified": True,
             }
         )
-        canonical_founder_tenant_id = "WILSYTENANT-4CD2FZ4O"
+        canonical_founder_tenant_id = f"WILSYTENANT-{suffix[:8].upper()}"
         TenantRegistry.create(
             {
                 "tenant_id": canonical_founder_tenant_id,
@@ -2023,7 +2024,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY
+# VERSION: v1.15.0-HEX-CANONICAL-FOUNDER-TENANT
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
