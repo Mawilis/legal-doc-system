@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.17.0-CANONICAL-FOUNDER-TENANT-BROWSER-FIXTURE
+VERSION: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.17.0-CANONICAL-FOUNDER-TENANT-BROWSER-FIXTURE uses the exact canonical WILSY tenant identifier inside the disposable browser-cert database, so the Founder navigation journey exercises the same route scope as production without touching production data.
+CHANGELOG: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION exposes the canonical tenant identifier on the synthetic Founder actor so browser bootstrap can seed non-authoritative session comparison metadata; EOS still revalidates the bearer and tenant.
 CHANGELOG: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY commits the synthetic Founder principal, membership, Owner role and non-granting designation transaction before issuing its disposable session; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.13.0-DISPOSABLE-CANONICAL-FOUNDER-BROWSER-ACTOR seeds one isolated exact-tenant Founder Owner principal, designation, membership and session for authenticated People Governance navigation; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.12.1-DISPOSABLE-POS-INVENTORY-OPENING-STOCK-SEAL preserves the synthetic canonical opening RECEIPT movement and on-hand projection inside the fixture-owned Mongo transaction; aligns the repository integrity end seal.
@@ -1028,6 +1028,7 @@ def seed(state_path: Path) -> None:
             "email": founder_email,
             "grant_role": "TENANT_OWNER",
             "business_role": "tenant_owner",
+            "tenant_id": canonical_founder_tenant_id,
         }
 
         collections = {
