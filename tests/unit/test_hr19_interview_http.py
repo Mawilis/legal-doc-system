@@ -1,5 +1,5 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.13.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT
+VERSION: v1.14.0-FOUNDER-FIRST-HIRE-APPROVAL-LOCK
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
@@ -700,7 +700,7 @@ def test_founder_first_hire_route_uses_canonical_headcount_decision_iam():
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.13.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT
+# VERSION: v1.14.0-FOUNDER-FIRST-HIRE-APPROVAL-LOCK
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
