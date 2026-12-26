@@ -1,10 +1,11 @@
 # TITLE: WILSY OS Disposable Authenticated Engineering Browser Mongo
-# VERSION: v1.6.0-MONGO-TMPFS-OWNERSHIP
+# VERSION: v1.7.0-IMAGE-ENTRYPOINT-BIND-DEFAULT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Dedicated loopback-only synthetic browser certification replica set.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/docker-compose.browser-verification.yml
 # COLLABORATION / OWNERSHIP: Existing L8-8M authenticated browser fixture and Engineering lab.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.7.0-IMAGE-ENTRYPOINT-BIND-DEFAULT removes the duplicate --bind_ip_all argument; the official Community Server image entrypoint already supplies the bind option, and mongod rejects duplicate occurrences.
 # CHANGELOG: v1.6.0-MONGO-TMPFS-OWNERSHIP assigns disposable Mongo tmpfs to the MongoDB image user so mongod can initialize its database directory; scope remains synthetic and ephemeral.
 # CHANGELOG: v1.5.0-MONGO-KERNEL-COMPAT-RUNNER removes the ineffective GLIBC_TUNABLES override; the authenticated Engineering browser workflow pins disposable Mongo certification to Ubuntu 22.04/kernel 6.8.
 # CHANGELOG: v1.3.0-QUAY-MONGO-ENTRYPOINT-ARGS passes MongoDB daemon flags as container arguments to the official Community Server image entrypoint; disposable replica-set startup now matches the image contract and remains loopback/synthetic only.
@@ -20,7 +21,7 @@ services:
   browser-mongo:
     image: quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z
     environment: {}
-    command: ["--replSet", "wilsyVendorCertRS", "--bind_ip_all", "--port", "27017"]
+    command: ["--replSet", "wilsyVendorCertRS", "--port", "27017"]
     ports:
       - "127.0.0.1::27017"
     tmpfs:
@@ -39,7 +40,7 @@ networks:
     driver: bridge
 
 # ARTIFACT: tools/eos/engineering/docker-compose.browser-verification.yml
-# VERSION: v1.6.0-MONGO-TMPFS-OWNERSHIP
+# VERSION: v1.7.0-IMAGE-ENTRYPOINT-BIND-DEFAULT
 # AUTHORITY BOUNDARY: Disposable browser Mongo only
 # TENANT POSTURE: Synthetic and isolated
 # FAIL-CLOSED POSTURE: No shared volume, no non-loopback port, no production URI
