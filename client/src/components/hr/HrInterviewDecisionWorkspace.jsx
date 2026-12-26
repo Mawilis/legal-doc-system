@@ -638,7 +638,7 @@ export default function HrInterviewDecisionWorkspace({
             </label>
           </>}
           <button type="submit" style={{...action,background:'#173c70',color:'#fff',justifySelf:'start'}}
-            disabled={busy||reviews.length!==(selected?.booking?.panel_principal_ids?.length||0)||(isFounderApprover&&(founderReason.trim().length<20||!founderAck))}>
+            disabled={busy||!evidenceComplete||reviews.length!==(selected?.booking?.panel_principal_ids?.length||0)||(isFounderApprover&&(founderReason.trim().length<20||!founderAck))}>
             {busy?'Recording…':isFounderApprover?'Record Founder first-hire decision':'Record independent decision'}
           </button>
         </form>}
