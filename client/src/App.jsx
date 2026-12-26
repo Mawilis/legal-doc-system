@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.21.1-DESIGNATION-BOUND-FOUNDER-HANDOFF
+ * VERSION: v20.21.2-CANONICAL-FOUNDER-APPROVAL-SCOPE
+ * CHANGELOG: v20.21.2-CANONICAL-FOUNDER-APPROVAL-SCOPE retains the exact canonical WILSY tenant Owner boundary for the exceptional Founder compensating-approval workspace, matching EOS policy while the general Headquarters and People shell remains tenant-scoped.
  * CHANGELOG: v20.21.1-DESIGNATION-BOUND-FOUNDER-HANDOFF requires the explicit Founder institutional designation only for the legacy Founder-to-People handoff event; ordinary tenant Owner/HR operating-capacity navigation remains available across enterprises.
  * CHANGELOG: v20.21.0-ENTERPRISE-CAPACITY-HEADQUARTERS admits the governed Headquarters/People capacity switcher for tenant-scoped Owner, HR Manager and HR Director sessions across customer enterprises; cross-capacity transitions still require sign-out, EOS selection and MFA. Founder designation remains identity metadata, not the Headquarters product boundary.
  * CHANGELOG: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE preserves the authenticated POS cashier route through the protected application shell without changing session, tenant or EOS authorization.
@@ -1543,7 +1544,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.21.1-DESIGNATION-BOUND-FOUNDER-HANDOFF
+ * VERSION: v20.21.2-CANONICAL-FOUNDER-APPROVAL-SCOPE
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime
