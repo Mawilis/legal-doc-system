@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.12.1-DISPOSABLE-POS-INVENTORY-OPENING-STOCK-SEAL
+VERSION: v1.13.0-DISPOSABLE-CANONICAL-FOUNDER-BROWSER-ACTOR
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.12.1-DISPOSABLE-POS-INVENTORY-OPENING-STOCK-SEAL preserves the synthetic canonical opening RECEIPT movement and on-hand projection inside the fixture-owned Mongo transaction; aligns the repository integrity end seal.
+CHANGELOG: v1.13.0-DISPOSABLE-CANONICAL-FOUNDER-BROWSER-ACTOR seeds one isolated exact-tenant Founder Owner principal, designation, membership and session for authenticated People Governance navigation; no live Founder, company, requisition or employee record is used.\nCHANGELOG: v1.12.1-DISPOSABLE-POS-INVENTORY-OPENING-STOCK-SEAL preserves the synthetic canonical opening RECEIPT movement and on-hand projection inside the fixture-owned Mongo transaction; aligns the repository integrity end seal.
 CHANGELOG: v1.12.0-DISPOSABLE-POS-INVENTORY-OPENING-STOCK seeds a canonical opening RECEIPT movement and on-hand projection for the synthetic retail product inside the fixture-owned Mongo transaction, allowing the authenticated sale journey to prove stock decrement against the append-only ledger.
 CHANGELOG: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY separates
            screening-only seed evidence from conflict reviews created by
@@ -938,6 +938,18 @@ def seed(state_path: Path) -> None:
                 "verified": True,
             }
         )
+        canonical_founder_tenant_id = "WILSYTENANT-4CD2FZ4O"
+        TenantRegistry.create(
+            {
+                "tenant_id": canonical_founder_tenant_id,
+                "name": "Synthetic Canonical Founder Browser Tenant",
+                "alias": f"browser-founder-{suffix}",
+                "industry": "Technology",
+                "region": "ZA",
+                "status": "ACTIVE",
+                "verified": True,
+            }
+        )
         foreign_tenant_id = f"browser-foreign-{suffix}"
         TenantRegistry.create(
             {
@@ -998,6 +1010,22 @@ def seed(state_path: Path) -> None:
                 "grant_role": grant_role,
                 "business_role": business_role,
             }
+
+        founder_email = f"browser-founder-owner-{suffix}@example.invalid"
+        founder_user = registry.register_user(
+            email=founder_email,
+            password=f"Bcert-founder-owner-{suffix[:12]}!",
+            firstName="Synthetic",
+            lastName="FounderOwner",
+            role="TENANT_OWNER",
+            tenantId=canonical_founder_tenant_id,
+        )
+        founder_actor = {
+            "principal_id": founder_user.id,
+            "email": founder_email,
+            "grant_role": "TENANT_OWNER",
+            "business_role": "tenant_owner",
+        }
 
         collections = {
             "principal": database["principal_authorities"],
@@ -1085,6 +1113,52 @@ def seed(state_path: Path) -> None:
             database,
             platform_workforce_scope_id=SYSTEM_WORKFORCE_SCOPE_ID,
         )
+
+        # This synthetic principal is admitted only inside the disposable
+        # replica-set database. Its exact tenant designation satisfies the
+        # production route's independent Owner/Founder checks without using
+        # the real Founder principal, credentials, ownership ledger or data.
+        with client.start_session() as session:
+            session.start_transaction(
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+            )
+            PrincipalAuthorityRepository.create(
+                PrincipalAuthority(founder_actor["principal_id"], PrincipalStatus.ACTIVE, 0),
+                collections["principal"], session=session,
+            )
+            TenantMembershipRepository.insert(
+                TenantMembershipAuthority(
+                    founder_actor["principal_id"], canonical_founder_tenant_id,
+                    TenantMembershipStatus.ACTIVE, 0,
+                ),
+                collections["membership"], session=session,
+            )
+            TenantBusinessRoleRepository.insert(
+                TenantBusinessRoleAuthority(
+                    founder_actor["principal_id"], canonical_founder_tenant_id,
+                    "tenant_owner", TenantBusinessRoleStatus.ACTIVE, 0, now, None,
+                ),
+                collections["business"], session=session,
+            )
+            RoleAssignmentRepository.insert(
+                RoleAssignmentAuthority(
+                    founder_actor["principal_id"], canonical_founder_tenant_id,
+                    "TENANT_OWNER", RoleAssignmentStatus.ACTIVE, 0,
+                ),
+                collections["roles"], session=session,
+            )
+            database["institutional_principal_designations"].insert_one({
+                "principal_id": founder_actor["principal_id"],
+                "tenant_id": canonical_founder_tenant_id,
+                "designation": "Founder",
+                "state": "ACTIVE",
+                "business_role": "tenant_owner",
+                "grants_permissions": False,
+                "synthetic_fixture": True,
+                "created_at": now,
+            }, session=session)
+        founder_actor["access_token"] = registry.create_session(founder_user).token
 
         with client.start_session() as session:
             session.start_transaction(
@@ -1528,7 +1602,7 @@ def seed(state_path: Path) -> None:
                     "principal_id": partner["principal_id"],
                     "email": partner["email"],
                     "access_token": partner["access_token"],
-                    "actors": actors,
+                    "actors": {**actors, "founder_owner": founder_actor},
                     "system_actors": system_actors,
                     "system_incident_id": incident_id,
                     "system_assignment_id": seeded_assignment.assignment_id,
