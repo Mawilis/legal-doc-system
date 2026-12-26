@@ -186,9 +186,9 @@ export default function OwnerPeopleGovernanceWorkspace({
         </div>
         <div className="ownerPeople__toolbar" aria-label="Owner People actions">
           <button type="button" className="ownerPeople__button ownerPeople__button--primary" onClick={()=>navigate('/my-work')}>Open My Work</button>
-          <button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters/organization-approvals')}>Review organization decisions</button>
+          <button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters/organization-approvals?returnTo=people-governance')}>Review organization decisions</button>
           {tenantId===FOUNDER_COMPANY_TENANT && operatingCapacity==='tenant_owner' &&
-            <button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters?section=hiring')}>Founder headcount decisions</button>}
+            <button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters?section=hiring&returnTo=people-governance')}>Founder headcount decisions</button>}
           {tenantId===FOUNDER_COMPANY_TENANT && typeof onEnterHrCapacity==='function' &&
             <button type="button" className="ownerPeople__button" onClick={onEnterHrCapacity}>Enter authorized HR capacity</button>}
           <button type="button" className="ownerPeople__button" onClick={()=>{void refresh();void refreshApprovals();}} disabled={!permitted||currentSource.status==='PENDING'||currentApprovals.status==='PENDING'}>Refresh People sources</button>
@@ -206,7 +206,7 @@ export default function OwnerPeopleGovernanceWorkspace({
         tenantId={tenantId} principalId={principalId} operatingCapacity={operatingCapacity}
         sessionScope={sessionScope} organizationVerified={currentSource.status==='VERIFIED'}
         organizationRecords={rows} onEnterHrCapacity={onEnterHrCapacity}
-        onOpenHeadcount={()=>navigate('/headquarters?section=hiring')}/>}
+        onOpenHeadcount={()=>navigate('/headquarters?section=hiring&returnTo=people-governance')}/>}
       <section className="ownerPeople__workSection" aria-label="Owner pending organization approval work">
         <div className="ownerPeople__head">
           <div className="ownerPeople__workTitle"><h2>Organization decisions</h2>
@@ -219,7 +219,7 @@ export default function OwnerPeopleGovernanceWorkspace({
             {currentApprovals.items.map(item=><div role="listitem" className="ownerPeople__row" key={item.approval_id}>
               <div><strong>{item.title}</strong><p className="ownerPeople__meta">{item.kind.replaceAll('_',' ')} · Revision {item.revision}</p></div>
               <button type="button" className="ownerPeople__button ownerPeople__button--primary"
-                onClick={()=>navigate('/headquarters/organization-approvals?approval='+encodeURIComponent(item.approval_id))}>Review decision</button>
+                onClick={()=>navigate('/headquarters/organization-approvals?approval='+encodeURIComponent(item.approval_id)+'&returnTo=people-governance')}>Review decision</button>
             </div>)}
           </div>
         ) : <p className="ownerPeople__verifiedLine" role="status">
@@ -258,7 +258,7 @@ export default function OwnerPeopleGovernanceWorkspace({
             <div><strong>{row.name}</strong><p className="ownerPeople__meta">{row.kind==='DEPARTMENT'?'Department':'Position'} · {row.record_id} · Revision {row.revision}</p></div>
             <div className="ownerPeople__actions">
               <span className="ownerPeople__status" data-status={row.status}>{row.status}</span>
-              {row.status==='SUBMITTED'&&<button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters/organization-approvals')}>Review decision</button>}
+              {row.status==='SUBMITTED'&&<button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters/organization-approvals?returnTo=people-governance')}>Review decision</button>}
             </div>
           </div>)}
         </div>}
