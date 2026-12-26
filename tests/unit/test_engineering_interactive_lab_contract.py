@@ -1,11 +1,16 @@
 """TITLE: WILSY OS Engineering Interactive Browser Safety Contract.
-VERSION: v1.12.1-KERNEL-EVIDENCE-CONTRACT
+VERSION: v1.12.2-KERNEL-EVIDENCE-CONTRACT
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Guard hands-on test UI against uncontrolled tenants, production mode
   and bypass of the real browser verifier.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_interactive_lab_contract.py
 COLLABORATION / OWNERSHIP: Disposable Engineering browser launcher and CI.
-CERTIFICATION / UPDATE DATE: 2026-12-08.
+CERTIFICATION / UPDATE DATE: 2026-12-26.
+SECURITY / PRIVACY POSTURE: Source-contract tests only; no credentials, applicant data or external service access.
+TENANT BOUNDARY: Test reads repository source only; no tenant is created or accessed.
+AUTHORITY BOUNDARY: Source assertions; no business access, IAM grant or execution authority.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
+CHANGELOG: v1.12.2-KERNEL-EVIDENCE-CONTRACT completes missing sovereign test metadata and aligns the end seal; interactive-lab safety assertions remain unchanged.
 CHANGELOG: v1.12.1-KERNEL-EVIDENCE-CONTRACT validates the existing exact kernel_proxy_status receipt key without whitespace-sensitive formatting expectations.
 CHANGELOG: v1.12.0-HR-BROWSER-ROUTE-COVERAGE requires disposable authenticated UI smoke checks for Hiring, Offers, Onboarding, no business writes and consistent daily Engineering task links.
 CHANGELOG: v1.11.0-HR-DRAWER-NAVIGATION-CONTRACT checks the single-window HR drawer mounts after DOM content exists on every route navigation and that visual test controls do not alter production release privileges.
@@ -192,7 +197,7 @@ def test_lab_uses_real_ui_not_mocked_webpage_or_live_services():
 
 
 # ARTIFACT: tests/unit/test_engineering_interactive_lab_contract.py
-# VERSION: v1.12.0-HR-BROWSER-ROUTE-COVERAGE
+# VERSION: v1.12.2-KERNEL-EVIDENCE-CONTRACT
 # AUTHORITY BOUNDARY: Source assertions; no business access.
 # TENANT POSTURE: Test reads repository source only.
 # FAIL-CLOSED POSTURE: Missing manual isolation requirements reject CI.
