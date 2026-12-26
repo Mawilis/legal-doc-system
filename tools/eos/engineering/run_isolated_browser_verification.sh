@@ -111,7 +111,7 @@ if [[ "$durable" == true ]]; then
   docker run -d --name "$project" --restart=no --label wilsy.purpose=durable-hr-practice \
     --label "wilsy.database=$database" --publish '127.0.0.1::27017' \
     --mount "type=volume,source=$volume,target=/data/db" \
-    --security-opt no-new-privileges:true mongo:7.0.37 \
+    --security-opt no-new-privileges:true public.ecr.aws/docker/library/mongo:7.0.37 \
     mongod --replSet wilsyVendorCertRS --bind_ip_all --port 27017 --wiredTigerCacheSizeGB 0.5 >/dev/null
   mongo_exec() { docker exec "$project" "$@"; }
 else
