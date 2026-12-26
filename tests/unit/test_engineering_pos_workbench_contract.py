@@ -1,10 +1,11 @@
 """TITLE: WILSY POS Engineering Workbench Source Contract.
-VERSION: v1.3.0-POS-PRACTICE-PLACEMENT-ALIGNMENT
+VERSION: v1.3.1-POS-PRACTICE-PLACEMENT-ALIGNMENT
 AUTHORITY: Static source contract for local Engineering practice wiring.
 EPITOME: Certifies isolated retail operations practice company lifecycle and fixed source-verification surface.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_pos_workbench_contract.py
 COLLABORATION / OWNERSHIP: WILSY OS Engineering, Python EOS and POS workspace owners.
 CERTIFICATION / UPDATE DATE: 2026-12-23.
+CHANGELOG: v1.3.1-POS-PRACTICE-PLACEMENT-ALIGNMENT records the exact practice-environment placement, source-verification and isolated-launcher contract; no runtime or financial authority changes.
 CHANGELOG: v1.0.0-RETAIL-OPERATIONS-PRACTICE-CONTRACT certifies product-wide POS practice-company wiring and source-owned synthetic verification without live tenant access.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Repository source assertions only; no credentials or tenant records.
@@ -126,7 +127,7 @@ def test_pos_practice_router_is_mounted_only_in_local_development():
     assert 'in {"development", "test"}' in SERVER[guard:mount]
 
 # ARTIFACT: tests/unit/test_engineering_pos_workbench_contract.py
-# VERSION: v1.3.0-POS-PRACTICE-PLACEMENT-ALIGNMENT
+# VERSION: v1.3.1-POS-PRACTICE-PLACEMENT-ALIGNMENT
 # AUTHORITY BOUNDARY: Source contract only; no runtime or business authority.
 # TENANT POSTURE: Synthetic practice tenant only.
 # FAIL-CLOSED POSTURE: Production and live-tenant paths remain excluded.
