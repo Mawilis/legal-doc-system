@@ -22,9 +22,9 @@ AUDITOR remains read-only. Static grants require independent current
 membership, eligible capacity and active role assignment.
 CHANGELOG: v1.56.0-PROJECTS-PLATFORM-OWNER-ROLE — Consolidated sovereign documentation without executable changes.
 TITLE: WILSY OS Role Definition Policy.
-CHANGELOG: v1.81.0-HR-PRACTICE-RECOVERY-ROLE adds the separate practice recovery decision permission to HR Director only; no role assignment or production route authority.
+CHANGELOG: v1.82.0-POS-PROCUREMENT-ROLE adds a separate POS procurement maker/receiver role with no purchase-order approval or payment authority.\nCHANGELOG: v1.81.0-HR-PRACTICE-RECOVERY-ROLE adds the separate practice recovery decision permission to HR Director only; no role assignment or production route authority.
 CHANGELOG: v1.80.0-HR21-CALENDAR-ROLE-GRANTS adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
-VERSION: v1.81.0-HR-PRACTICE-RECOVERY-ROLE
+VERSION: v1.82.0-POS-PROCUREMENT-ROLE
 CHANGELOG: v1.80.0-HR21-CALENDAR-ROLE-GRANTS Adds HR Manager/Director capacity maker/checker grants and a zero-permission EMPLOYEE role marker; no principal assignments are created.
 AUTHORITY: Canonical Python role identifiers and explicit permission grants.
 EPITOME: Defines current tenant-scoped authorization roles, including
@@ -835,8 +835,17 @@ ROLE_PERMISSIONS_MAP["TENANT_OWNER"].extend((
 ROLE_PERMISSIONS_MAP["POS_OPERATOR"] = [
     "pos:sale:read", "pos:sale:create", "pos:tender:create",
     "pos:cash:record", "pos:return:create", "pos:refund:create",
+    "pos:inventory:read", "pos:shift:open", "pos:shift:read", "pos:shift:close",
 ]
 
+
+# POS procurement is a separately assignable maker/receiver role. It cannot
+# approve purchase orders or execute payments; owner-checker remains distinct.
+ROLE_PERMISSIONS_MAP["POS_PROCUREMENT_OPERATOR"] = [
+    "pos:inventory:read",
+    "pos:procurement:purchase_order:create",
+    "pos:procurement:goods_receipt:post",
+]
 
 # Institutional signer governance is restricted to the tenant-owner authorization
 # role. Two-person approval is enforced by the durable signer registry.
@@ -929,7 +938,7 @@ ROLE_PERMISSIONS_MAP["ENTERPRISE_ADMIN"].extend((
 ))
 
 # ARTIFACT: tools/eos/auth/roles.py
-# VERSION: v1.81.0-HR-PRACTICE-RECOVERY-ROLE
+# VERSION: v1.82.0-POS-PROCUREMENT-ROLE
 # AUTHORITY BOUNDARY: static read permission only; current assignment and operation authorization remain separate
 # TENANT POSTURE: company-document reading is hard-fenced to the canonical WILSY company tenant after separately governed active assignments
 # FAIL-CLOSED POSTURE: unknown, inactive, foreign, unpublished-review, author and publisher paths deny; this definition creates no assignment, route, admission, IAM, payroll, or entitlement authority
