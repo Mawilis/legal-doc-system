@@ -7,9 +7,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/services/api.test.js
  * COLLABORATION / OWNERSHIP: api.js transport, server-owned EOS session truth.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
- * CHANGELOG: v1.12.1-POS-STRICT-BODY-CERT verifies exact authorized non-Founder tenant agreement preparation JSON and unchanged forensic/idempotency headers.
+ * CHANGELOG: v1.12.1-POS-STRICT-BODY-CERT verifies strict POS shift-open JSON remains exact while the Idempotency-Key and signed forensic headers survive Axios transport.
+ * HISTORICAL CHANGELOG: v1.12.0-HR23-TENANT-STRICT-BODY-CERT verifies exact authorized non-Founder tenant agreement preparation JSON and unchanged forensic/idempotency headers.
  * HISTORICAL CHANGELOG: v1.11.0-HR16-FOUNDER-STRICT-BODY-CERT certifies that current CIPC Founder declaration JSON rejects injected forensic timestamp while headers and idempotency remain intact.\n * HISTORICAL CHANGELOG: v1.9.0-FOUNDER-LINK-STRICT-TRANSPORT-CERT verifies exact staffing-link POST bodies, idempotency and forensic headers without an injected timestamp.
- * CHANGELOG: v1.12.1-POS-STRICT-BODY-CERT exercises Axios interceptors for patch and cancel strict schemas, preserving forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
+ * HISTORICAL CHANGELOG: v1.12.0-HR23-TENANT-STRICT-BODY-CERT exercises Axios interceptors for patch and cancel strict schemas, preserving forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.9.0-HR17-STRICT-BODY-TRANSPORT-CERT exercises actual Axios interceptor against EOS four-field employment-instruction schema and verifies idempotency and forensic headers without body.timestamp.\n * HISTORICAL CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT verifies strict history body and tenant-bound Dock reads.
  * CHANGELOG: v1.8.0-ENCRYPTED-HISTORY-TRANSPORT-CERT asserts that
  *            authenticated Projects, My Work, attention and CRM cannot
  *            leave the browser without an EOS-verified transport tenant;
