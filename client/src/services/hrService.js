@@ -1246,10 +1246,10 @@ export const getHiringInterviewSelectionAuthority = async (candidateId, intervie
   const row = response?.data;
   if (!row || row.tenant_id !== tenant || row.candidate_id !== candidateId
       || row.interview_id !== interviewId || !Number.isSafeInteger(row.candidate_revision)
-      || !['SOLE_HR_DIRECTOR','INDEPENDENT_HR_DIRECTOR'].includes(row.authority_basis)
+      || !['SOLE_HR_DIRECTOR','INDEPENDENT_HR_DIRECTOR','CANONICAL_FOUNDER_FIRST_HIRE'].includes(row.authority_basis)
       || !Array.isArray(row.items)
       || row.items.some(item => !item || typeof item.principal_id !== 'string'
-        || !item.principal_id || item.capacity !== 'tenant_hr_director'
+        || !item.principal_id || !['tenant_hr_director','founder_first_hire'].includes(item.capacity)
         || typeof item.display_name !== 'string' || !item.display_name)) {
     throw createHrTransportError('HR_INTERVIEW_SELECTION_AUTHORITY_READBACK_INVALID', 502);
   }
@@ -1265,9 +1265,9 @@ export const getHiringInterviewSelectionAuthority = async (candidateId, intervie
  */
 export const decideFounderFirstHireInterviewSelection = (
   candidateId, interviewId, payload, tenantId, idempotencyKey,
-) => hrRequest(
-  `/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/founder-selection`,
-  {method:'POST',headers:{'Idempotency-Key':idempotencyKey},data:payload,tenantId},
+) => postHiringCommand(
+  `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/founder-selection`,
+  payload, tenantId, idempotencyKey,
 );
 
 export const getHiringInterviewSelection = async (candidateId, interviewId, tenantId) => {
