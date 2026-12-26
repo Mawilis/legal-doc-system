@@ -1217,7 +1217,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     fireEvent.click(within(navigation).getByRole('button', { name: /Engineering/ }));
     expect(screen.getByRole('heading', { name: 'Engineering delivery', exact: true })).toBeTruthy();
     expect(screen.getByRole('heading', { name: "Today's assigned Engineering work" })).toBeTruthy();
-    expect(document.querySelector('[data-hq-engineering-desk] header p')).toBeNull();
+    expect(document.querySelector('[data-hq-engineering-desk] header p')).toHaveTextContent('Source-bound engineering work, verification and controlled practice environments.');
     expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('section=engineering');
     expect(api.post).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Open My Work' })).toBeTruthy();
