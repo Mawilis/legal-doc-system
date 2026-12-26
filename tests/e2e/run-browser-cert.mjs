@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.9-PEOPLE-GOVERNANCE-READ-ONLY-SCOPE
+ * VERSION: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -8,6 +8,8 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-26
+ * CHANGELOG: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL records the exact selected Founder People Governance navigation scope in the runner's integrity changelog; tenant and HR employee denial checks remain read-only.
+ * CHANGELOG: v1.20.9-PEOPLE-GOVERNANCE-READ-ONLY-SCOPE selects the exact authenticated People Governance browser journey and its read-only employee-admission verifier.
  * CHANGELOG: v1.20.8-POS-ISOLATED-DURABLE-SCOPE routes the POS-only authenticated cashier browser run to its dedicated durable verifier while preserving seeded-source and employee-admission denial checks.
  * HISTORICAL CHANGELOG: v1.20.7-MANAGED-RECOVERY-RETENTION preserves managed HR fixture records on shutdown; disposable CI cleanup is unchanged. Storage persistence is separately owned by the launcher.
  * CHANGELOG: v1.20.7-MANAGED-RECOVERY-RETENTION preserves managed HR fixture records on shutdown; disposable CI cleanup is unchanged. Storage persistence is separately owned by the launcher.
@@ -1075,7 +1077,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.20.8-POS-ISOLATED-DURABLE-SCOPE
+// VERSION: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
