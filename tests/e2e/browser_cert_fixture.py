@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.11.0-DISPOSABLE-POS-RETAIL-CATALOGUE
+VERSION: v1.12.0-DISPOSABLE-POS-INVENTORY-OPENING-STOCK
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.11.0-DISPOSABLE-POS-RETAIL-CATALOGUE seeds an explicit tenant retail product, GS1 barcode, ZAR price snapshot and synthetic ZA-GP tax policy for the assigned shop inside the fixture-owned Mongo transaction; the cashier journey now exercises authoritative catalogue, pricing and tax resolution rather than relying on legacy product fallbacks.
+CHANGELOG: v1.12.0-DISPOSABLE-POS-INVENTORY-OPENING-STOCK seeds a canonical opening RECEIPT movement and on-hand projection for the synthetic retail product inside the fixture-owned Mongo transaction, allowing the authenticated sale journey to prove stock decrement against the append-only ledger.
 CHANGELOG: v1.8.0-ACTUAL-SEED-EVIDENCE-CONTINUITY separates
            screening-only seed evidence from conflict reviews created by
            subsequent authenticated browser actions. The seed verifier
@@ -255,6 +255,10 @@ from tools.eos.saas.domain.pos_retail_tax import (
     POSRetailTaxRounding, POSRetailTaxSnapshot, POSRetailTaxTreatment,
 )
 from tools.eos.saas.billing.pos_retail_tax_registry import POSRetailTaxRegistry
+from tools.eos.saas.domain.pos_inventory_movement import (
+    POSInventoryMovement, POSInventoryMovementType,
+)
+from tools.eos.saas.billing.pos_inventory_movement_registry import POSInventoryMovementRegistry
 from tools.eos.saas.entitlement.tenant_product_entitlement_composer import (
     derive_tenant_product_entitlement_id,
 )
@@ -1013,6 +1017,8 @@ def seed(state_path: Path) -> None:
             "pos_retail_products": database["pos_retail_products"],
             "pos_retail_prices": database["pos_retail_price_snapshots"],
             "pos_retail_taxes": database["pos_retail_tax_snapshots"],
+            "pos_inventory_movements": database["pos_inventory_movements"],
+            "pos_inventory_positions": database["pos_inventory_positions"],
             "branding_entitlement_history": database[branding_entitlement_registry.HISTORY_COLLECTION],
             "branding_entitlement_current": database[branding_entitlement_registry.CURRENT_COLLECTION],
             "branding_profiles": database[branding_profile_registry.PROFILE_COLLECTION],
@@ -1060,6 +1066,9 @@ def seed(state_path: Path) -> None:
             collections["pos_retail_products"], collections["pos_retail_prices"],
         )
         POSRetailTaxRegistry.ensure_indexes(collections["pos_retail_taxes"])
+        POSInventoryMovementRegistry.ensure_indexes(
+            collections["pos_inventory_movements"], collections["pos_inventory_positions"],
+        )
         branding_entitlement_registry.ensure_indexes(
             collections["branding_entitlement_history"],
             collections["branding_entitlement_current"],
@@ -1167,6 +1176,26 @@ def seed(state_path: Path) -> None:
                     effective_from=now.isoformat(),
                 ),
                 collections["pos_retail_taxes"], session=session,
+            )
+            POSInventoryMovementRegistry.append(
+                POSInventoryMovement(
+                    tenant_id=tenant_id,
+                    location_id="browser-cert-store-01",
+                    movement_id=f"browser-pos-opening-stock-{suffix}",
+                    product_id=synthetic_product.product_id,
+                    product_revision=1,
+                    movement_type=POSInventoryMovementType.RECEIPT,
+                    quantity=100,
+                    unit="EACH",
+                    source_type="SYNTHETIC_FIXTURE_OPENING_STOCK",
+                    source_id=f"browser-pos-opening-stock-source-{suffix}",
+                    idempotency_key=f"browser-pos-opening-stock:{suffix}",
+                    occurred_at=now.isoformat(),
+                    recorded_by_principal_id=actors["pos_operator"]["principal_id"],
+                ),
+                collections["pos_inventory_movements"],
+                collections["pos_inventory_positions"],
+                session=session,
             )
             for target_key in ("pos_operator", "tenant_owner"):
                 pos_assignment = POSLocationAssignment(
