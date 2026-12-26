@@ -1,7 +1,7 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
 VERSION: v1.28.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT
 CHANGELOG: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION permits a narrowly scoped assigned-reviewer repair for legacy completed interviews with missing exact-revision scorecard and recommendation evidence; late scorecards seal their completion-time provenance.
-CHANGELOG: v1.28.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT permits one Founder selection decision per tenant and blocks reuse after the first recorded decision.\nCHANGELOG: v1.26.0-FOUNDER-FIRST-HIRE-EMPLOYEE-LEDGER-GATE restricts the exception to zero admitted employees in the canonical tenant employee ledger.\nCHANGELOG: v1.25.0-CANONICAL-FOUNDER-FIRST-HIRE-SELECTION adds a separately authenticated canonical Founder first-hire decision route and exact Founder authority projection; HR Director governance remains unchanged.\nCHANGELOG: v1.24.0-UTC-AWARE-DIRECTOR-SOURCE-READ decodes persisted HR Director effective_at timestamps with explicit UTC-aware BSON options, preventing valid active office-holder records from failing closed as malformed.\nCHANGELOG: v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS exposes the current exact-tenant HR Director office-holder(s) eligible under the maker/checker rule, with strictly validated tenant-bound names and no implied IAM grant.
+CHANGELOG: v1.28.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT persists explicit Founder exception acknowledgement in the immutable decision.\nCHANGELOG: v1.27.0-SINGLE-USE-FOUNDER-FIRST-HIRE permits one Founder selection decision per tenant and blocks reuse after the first recorded decision.\nCHANGELOG: v1.26.0-FOUNDER-FIRST-HIRE-EMPLOYEE-LEDGER-GATE restricts the exception to zero admitted employees in the canonical tenant employee ledger.\nCHANGELOG: v1.25.0-CANONICAL-FOUNDER-FIRST-HIRE-SELECTION adds a separately authenticated canonical Founder first-hire decision route and exact Founder authority projection; HR Director governance remains unchanged.\nCHANGELOG: v1.24.0-UTC-AWARE-DIRECTOR-SOURCE-READ decodes persisted HR Director effective_at timestamps with explicit UTC-aware BSON options, preventing valid active office-holder records from failing closed as malformed.\nCHANGELOG: v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS exposes the current exact-tenant HR Director office-holder(s) eligible under the maker/checker rule, with strictly validated tenant-bound names and no implied IAM grant.
 CHANGELOG: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION resolves the exact tenant's active HR Director office-holder set in the selection transaction; a sole active director may make the separately recorded selection despite also being the interviewer, while multiple-director tenants retain distinct selector and reviewer/creator checks.
 CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
 AUTHORITY: Wilsy OS Core Governance.
@@ -1919,7 +1919,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.25.0-CANONICAL-FOUNDER-FIRST-HIRE-SELECTION
+# VERSION: v1.28.0-FOUNDER-ACKNOWLEDGEMENT-AUDIT
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
