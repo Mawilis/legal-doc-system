@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Founder approvals route and authorization certification
- * VERSION: v1.5.0-DECISION-FIRST-FOUNDER-QUEUE-CERT
+ * VERSION: v1.6.0-TENANT-OWNER-ORGANIZATION-ROUTE
  * AUTHORITY: WILSY OS Core Governance, source-owned approval journey
  * EPITOME: Direct Owner entry, source readback, graph identity, and auditable approval/rejection.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrFounderApprovalNavigation.test.js
  * COLLABORATION / OWNERSHIP: WILSY OS Founder decision and Headquarters components
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.6.0-TENANT-OWNER-ORGANIZATION-ROUTE keeps organization approvals tenant-owner routed rather than hard-coding the WILSY platform tenant; EOS remains the command authority.
  * CHANGELOG: v1.5.0-DECISION-FIRST-FOUNDER-QUEUE-CERT covers compact queue, source facts, responsive action layout and preserved governance readback.
  * CHANGELOG: v1.4.0-HR16-FOUNDER-ROUTER-CERT asserts exact source graph admission before decision mutation and stale backend 404 recovery.
  * CHANGELOG: v1.5.0-DECISION-FIRST-FOUNDER-QUEUE-CERT checks that the canonical route is in the expanded authenticated route allowlist without assuming it is the last entry.
@@ -29,7 +30,8 @@ const approvals=src('components/workspaces/FounderOrganizationApprovals.jsx');
 describe('Founder organization approval route',()=>{
   it('is reachable as a direct signed-in Owner path and not redirected to Headquarters',()=>{
     expect(app).toContain('<Route path="/headquarters/organization-approvals"');
-    expect(app).toContain("user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'");
+    expect(app).toContain("user.role === 'tenant_owner'");
+    expect(app).not.toContain("user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'");
     expect(app).toContain('<FounderOrganizationApprovals />');
     expect(app).toMatch(/['"]\/headquarters\/organization-approvals['"][^;]*\.includes\(location\.pathname\)/);
     expect(headquarters).toContain('Organization approvals</button>');
@@ -93,7 +95,7 @@ describe('Founder organization approval route',()=>{
 
 /*
  * ARTIFACT: client/src/__tests__/components/hrFounderApprovalNavigation.test.js
- * VERSION: v1.5.0-DECISION-FIRST-FOUNDER-QUEUE-CERT
+ * VERSION: v1.6.0-TENANT-OWNER-ORGANIZATION-ROUTE
  * AUTHORITY BOUNDARY: No client-granted permissions.
  * TENANT POSTURE: Exact canonical company guard and EOS readback.
  * FAIL-CLOSED POSTURE: No unverified approval or rejection success.
