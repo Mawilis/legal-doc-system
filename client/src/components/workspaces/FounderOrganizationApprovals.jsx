@@ -393,7 +393,7 @@ export default function FounderOrganizationApprovals() {
           <p className="founderApproval__subtle">Decisions that need your approval, with verified context and a recorded reason.</p>
         </div>
         <div className="founderApproval__toolbar">
-          <button className="founderApproval__btn" type="button" onClick={()=>navigate('/headquarters')}>Back to Headquarters</button>
+          <button className="founderApproval__btn" type="button" onClick={()=>navigate(new URLSearchParams(window.location.search).get('returnTo')==='people-governance'?'/headquarters?section=hr-workspace':'/headquarters')}>Back to Headquarters</button>
           <button className="founderApproval__btn" type="button" onClick={()=>void load()} disabled={!permitted || sources.status==='PENDING' || command.status==='PENDING'}>Refresh queue</button>
         </div>
       </header>
@@ -437,7 +437,7 @@ export default function FounderOrganizationApprovals() {
                 <span><strong>{sources.graph?.count ?? 0}</strong> pending approval-work records</span>
               </div>
               <div className="founderApproval__actions">
-                <button type="button" className="founderApproval__btn founderApproval__btn--primary" onClick={()=>navigate('/headquarters')}>Return to Headquarters</button>
+                <button type="button" className="founderApproval__btn founderApproval__btn--primary" onClick={()=>navigate(new URLSearchParams(window.location.search).get('returnTo')==='people-governance'?'/headquarters?section=hr-workspace':'/headquarters')}>Return to Headquarters</button>
               </div>
             </section>
           : <div className="founderApproval__columns">
