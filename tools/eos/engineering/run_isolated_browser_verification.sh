@@ -255,7 +255,7 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.6.0-HR-PERSISTENT-STORAGE
+# VERSION: v1.7.0-HR-QUAY-MONGODB-IMAGE
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture only; interactive HR named volume retained, CI ephemeral
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
