@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS authenticated synthetic POS cashier browser certificate
- * VERSION: v1.12.7-POS-EXACT-CHECKOUT-QUANTITY
+ * VERSION: v1.12.8-POS-ACTIVE-SHIFT-CASHUP-VISIBILITY
  * AUTHORITY: Canonical EOS authentication, tenant IAM, POS entitlement and location assignment.
  * EPITOME: Exercise the protected /pos workspace with the existing disposable authenticated cashier and prove persisted sale and cash evidence readback.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/pos-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: POS workspace, browser certification runner and EOS POS API.
  * CERTIFICATION / UPDATE DATE: 2026-12-19
+ * CHANGELOG: v1.12.8-POS-ACTIVE-SHIFT-CASHUP-VISIBILITY checks the expected drawer balance only after navigating to the Shift & cash-up panel, respecting the compact tabbed workspace visibility contract.
  * CHANGELOG: v1.12.7-POS-EXACT-CHECKOUT-QUANTITY scopes the checkout quantity selector exactly so it cannot match the similarly labelled return-quantity input; cashier journey and business assertions remain unchanged.
  * CHANGELOG: v1.12.5-POS-OPERATOR-SHIFT-LABELS drives the authenticated journey through the neutral Open shift action and POS operator workspace language.
  * CHANGELOG: v1.12.4-RETAIL-OPERATIONS-PRESENTATION-CERT asserts the authenticated POS operator is presented with product-wide retail-operations language, not a cashier-only product description.
@@ -305,7 +306,7 @@ test('authenticated synthetic cashier completes sale, cash-up and immutable shif
 
 /*
  * ARTIFACT: pos-workspace.browser.spec.js
- * VERSION: v1.12.7-POS-EXACT-CHECKOUT-QUANTITY
+ * VERSION: v1.12.8-POS-ACTIVE-SHIFT-CASHUP-VISIBILITY
  * AUTHORITY BOUNDARY: Canonical EOS authentication and POS IAM; browser presentation only.
  * TENANT POSTURE: Exact UUID-disposable synthetic tenant and cashier; assigned shop comes from EOS.
  * FAIL-CLOSED POSTURE: Bootstrap, location, shift open, sale, cash evidence, drawer arithmetic, close, replay-safe readback and persisted closeout must all succeed.
