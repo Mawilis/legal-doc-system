@@ -119,7 +119,7 @@ test('canonical Founder returns from both People Governance destinations and bro
 });
 
 // ARTIFACT: tests/e2e/people-governance-founder-navigation.browser.spec.js
-// VERSION: v1.4.0-AUTHENTICATED-FOUNDER-BOOTSTRAP
+// VERSION: v1.5.0-FOUNDER-BOOTSTRAP-RESPONSE-DIAGNOSTICS
 // AUTHORITY BOUNDARY: Read-only navigation; no approval, requisition, employment, invitation, or admission authority.
 // TENANT POSTURE: Isolated disposable certification database; no cross-tenant access.
 // FAIL-CLOSED POSTURE: Missing actor authority, session continuity, expected route, or evidence fails certification.
