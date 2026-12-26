@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.38.0-HR-SELECTION-AUTHORITY-TRANSPORT
+ * VERSION: v1.39.0-FOUNDER-FIRST-HIRE-SELECTION-TRANSPORT\n * CHANGELOG: v1.39.0-FOUNDER-FIRST-HIRE-SELECTION-TRANSPORT validates Founder authority projection and sends the explicit Founder selection command through tenant-scoped EOS transport.
  * CHANGELOG: v1.38.0-HR-SELECTION-AUTHORITY-TRANSPORT validates the exact-tenant named active HR Director approver projection for a completed interview; office-holder visibility does not imply selection IAM permission.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
