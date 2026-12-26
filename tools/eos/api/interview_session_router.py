@@ -1372,6 +1372,7 @@ def decide_founder_first_hire_selection(
             panel_principal_ids=source["booking"]["panel_principal_ids"],
             decision=body.decision, reason_code=body.reason_code,
             authority_basis="CANONICAL_FOUNDER_FIRST_HIRE",
+            founder_exception_acknowledged=body.founder_exception_acknowledged,
             idempotency_key=idempotency_key, session=tx,
         )
 
