@@ -1,14 +1,12 @@
 """TITLE: WILSY OS Canonical Python EOS Runtime Deployment Regression
-VERSION: v1.0.0-MW-T12-MONGO7-PYTHON-RUNTIME-CERT
+VERSION: v1.1.0-MW-T12-STANDALONE-RESTORE-CERT
 AUTHORITY: WILSY OS Runtime Governance.
 EPITOME: Protect the Python-only EOS deployment and isolated MongoDB 7
          recovery rehearsal without introducing production shortcuts.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_python_eos_runtime_deployment.py
 COLLABORATION / OWNERSHIP: WILSY OS Python EOS runtime and MW-T12 recovery.
 CERTIFICATION / UPDATE DATE: 2026-11-28
-CHANGELOG: v1.0.0-MW-T12-MONGO7-PYTHON-RUNTIME-CERT adds synthetic MongoDB 7 hostname
-           replica initialization and fail-closed response assertions to existing
-           Python-only deployment tests; all prior assertions preserved.
+CHANGELOG: v1.1.0-MW-T12-STANDALONE-RESTORE-CERT aligns the disposable physical backup/restore test with standalone daemon readiness; real replica-set guarantees remain covered by the dedicated worker integration suite.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Static manifests and synthetic no-network mocks only.
 TENANT BOUNDARY: No tenant, Atlas or production data is accessed.
@@ -124,45 +122,42 @@ def test_node_backend_process_launchers_and_transport_are_absent():
     assert "pm2" not in lock["packages"][""].get("dependencies", {})
 
 
-def test_mw_t12_disposable_replica_uses_mongo7_compatible_hostname(monkeypatch):
-    """Exercise the exact recovery certificate's positive and denied Mongo initiation."""
+def test_mw_t12_disposable_restore_uses_standalone_readiness(monkeypatch):
+    """The physical backup rehearsal needs a live standalone daemon, not election."""
     import pytest
     from tools.eos.ops import mw_t12_disposable_mongo_recovery as recovery
 
     monkeypatch.setattr(recovery.time, "sleep", lambda _: None)
     calls = []
 
-    def success(_container, expression):
-        calls.append(expression)
-        if expression == "db.adminCommand({ping:1}).ok":
-            return "1"
-        if expression.startswith("JSON.stringify(rs.initiate"):
-            assert 'host:"localhost:27017"' in expression
-            assert 'host:"127.0.0.1:27017"' not in expression
-            return '{"ok":1}'
-        if expression == "db.hello().isWritablePrimary":
-            return "true"
-        raise AssertionError("Unexpected Mongo primary shell call")
+    def ready(_container, expression, *, phase=None):
+        calls.append((expression, phase))
+        assert expression == "db.adminCommand({ping:1}).ok"
+        assert phase is None
+        return "1"
 
-    monkeypatch.setattr(recovery, "mongo", success)
-    recovery.primary("synthetic-owned-container")
-    assert len(calls) == 3
+    monkeypatch.setattr(recovery, "mongo", ready)
+    recovery.standalone_ready("synthetic-owned-container")
+    assert calls == [("db.adminCommand({ping:1}).ok", None)]
+    assert not hasattr(recovery, "primary")
 
-    def rejected(_container, expression):
-        if expression == "db.adminCommand({ping:1}).ok":
-            return "1"
-        if expression.startswith("JSON.stringify(rs.initiate"):
-            return '{"ok":0,"code":93}'
-        raise AssertionError("Rejected initialization must not be treated as primary")
+    attempts = []
 
-    monkeypatch.setattr(recovery, "mongo", rejected)
+    def unavailable(_container, expression, *, phase=None):
+        attempts.append(expression)
+        raise recovery.RecoveryGateError("DOCKER_MONGO_SHELL_UNAVAILABLE")
+
+    monkeypatch.setattr(recovery, "mongo", unavailable)
+    monkeypatch.setattr(recovery, "_startup_failure",
+                        lambda _container: recovery.RecoveryGateError("MONGO_START_UNAVAILABLE"))
     with pytest.raises(recovery.RecoveryGateError) as error:
-        recovery.primary("synthetic-owned-container")
-    assert error.value.code == "MONGO_REPLICA_INIT_REJECTED"
+        recovery.standalone_ready("synthetic-owned-container")
+    assert error.value.code == "MONGO_START_UNAVAILABLE"
+    assert len(attempts) == 45
 
 
 # ARTIFACT: tests/unit/test_python_eos_runtime_deployment.py
-# VERSION: v1.0.0-MW-T12-MONGO7-PYTHON-RUNTIME-CERT
+# VERSION: v1.1.0-MW-T12-STANDALONE-RESTORE-CERT
 # AUTHORITY BOUNDARY: Source-level runtime and synthetic Mongo initialization checks.
 # TENANT POSTURE: No real tenant or remote data.
 # FAIL-CLOSED POSTURE: Invalid source and Mongo receipts fail certification.
