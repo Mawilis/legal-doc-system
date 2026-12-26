@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS isolated canonical-Founder People Governance browser journey
- * VERSION: v1.4.0-AUTHENTICATED-FOUNDER-BOOTSTRAP
+ * VERSION: v1.5.0-FOUNDER-BOOTSTRAP-RESPONSE-DIAGNOSTICS
  * AUTHORITY: Read-only browser certification; disposable synthetic principal only.
  * EPITOME: Certifies People Governance return navigation, exact browser history,
  *          authenticated session continuity, and absence of HR/employee writes.
@@ -76,7 +76,14 @@ test('canonical Founder returns from both People Governance destinations and bro
       email: actor.email,
     });
 
+    const bootstrapResponsePromise = page.waitForResponse(response => (
+      new URL(response.url()).pathname === '/api/auth/workspace-bootstrap'
+      && response.request().method() === 'GET'
+    ));
     await page.goto('/headquarters?section=hr-workspace', { waitUntil: 'domcontentloaded' });
+    const bootstrapResponse = await bootstrapResponsePromise;
+    const bootstrapBody = await bootstrapResponse.text();
+    expect(bootstrapResponse.status(), `EOS workspace-bootstrap rejected synthetic Founder session: ${bootstrapBody.slice(0, 1200)}`).toBe(200);
     await assertGovernance();
 
     await page.getByRole('button', { name: 'Review organization decisions', exact: true }).click();
