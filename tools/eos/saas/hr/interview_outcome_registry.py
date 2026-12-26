@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION
+VERSION: v1.4.0-CANONICAL-FOUNDER-FIRST-HIRE-BASIS\nCHANGELOG: v1.4.0-CANONICAL-FOUNDER-FIRST-HIRE-BASIS persists the explicitly authenticated canonical Founder first-hire authority basis while retaining immutable panel evidence and no automatic candidate advancement.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
