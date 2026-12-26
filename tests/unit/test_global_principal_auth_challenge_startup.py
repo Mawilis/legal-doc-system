@@ -1,8 +1,8 @@
 """WILSY OS startup certification for global credential and challenge indexes.
 
 TITLE: Global Principal Authentication Startup Index Certificate
-VERSION: v1.0.14-LOCAL-RUNNER-VERSION-ALIGNMENT
-CHANGELOG: v1.0.14-LOCAL-RUNNER-VERSION-ALIGNMENT pins the independently verified server composition version; preserves all startup index and fail-closed readiness assertions.
+VERSION: v1.0.15-CURRENT-SERVER-COMPOSITION-VERSION
+CHANGELOG: v1.0.15-CURRENT-SERVER-COMPOSITION-VERSION pins the independently verified v1.78.0 server composition version; preserves all startup index and fail-closed readiness assertions.
 AUTHORITY: Verifies canonical EOS startup owns global credential and challenge index DDL.
 EPITOME: Proves unique credential and one-time challenge indexes are installed
          before readiness is asserted and are never created by request handlers.
@@ -106,11 +106,11 @@ def test_global_auth_index_readiness_defaults_and_shutdown_fail_closed():
 
 def test_server_version_is_the_governed_global_auth_route_bootstrap():
     """Require the reviewed server version; no production authority is granted."""
-    assert server.VERSION == "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+    assert server.VERSION == "v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT"
 
 
 # ARTIFACT: test_global_principal_auth_challenge_startup.py
-# VERSION: v1.0.14-LOCAL-RUNNER-VERSION-ALIGNMENT
+# VERSION: v1.0.15-CURRENT-SERVER-COMPOSITION-VERSION
 # AUTHORITY BOUNDARY: startup index ownership and readiness certification only
 # TENANT POSTURE: global credential indexes remain tenant-neutral; challenge index stores no raw token
 # FAIL-CLOSED POSTURE: readiness remains false unless connected startup completes both index declarations
