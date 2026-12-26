@@ -6,6 +6,7 @@ EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.6.0-UID-INDEPENDENT-DISPOSABLE-TMPFS removes fixed container UID assumptions from disposable Mongo data/config tmpfs permissions; isolated synthetic recovery remains network-disabled and ephemeral.
 CHANGELOG: v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION emits only allowlisted Mongo shell error categories for failed synthetic phases; raw stderr and database data remain suppressed.
 HISTORICAL CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-disabled MongoDB replica member's localhost identity with the daemon's loopback binding, retaining non-exposure and fail-closed primary-elections.
 HISTORICAL CHANGELOG: v1.4.0-BOUNDED-INIT-READINESS tolerates only temporary Docker shell failure during replica initialization within 12 bounded attempts; explicit Mongo rejection and cleanup still fail closed.
@@ -39,7 +40,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION"
+VERSION = "v1.6.0-UID-INDEPENDENT-DISPOSABLE-TMPFS"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
@@ -231,8 +232,8 @@ def exercise() -> dict[str, Any]:
             "run", "-d", "--name", name,
             "--label", "wilsy.mw_t12.disposable=true",
             "--network", "none",
-            "--tmpfs", "/data/db:rw,size=256m,uid=999,gid=999,mode=0700",
-            "--tmpfs", "/data/configdb:rw,size=32m,uid=999,gid=999,mode=0700",
+            "--tmpfs", "/data/db:rw,size=256m,mode=1777",
+            "--tmpfs", "/data/configdb:rw,size=32m,mode=1777",
             "--tmpfs", "/tmp:rw,size=128m,mode=1777",
             "--memory", "768m", "--cpus", "1",
             IMAGE, "mongod", "--replSet", "mwT12",
