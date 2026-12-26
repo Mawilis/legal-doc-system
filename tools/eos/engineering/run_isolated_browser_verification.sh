@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.6.0-HR-PERSISTENT-STORAGE
+# VERSION: v1.7.0-HR-QUAY-MONGODB-IMAGE
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-11
-# CHANGELOG: v1.6.0-HR-PERSISTENT-STORAGE uses a separately named per-database volume for interactive HR, retains it on shutdown, and refuses to start a second Docker workload. CI remains disposable.
+# CHANGELOG: v1.7.0-HR-QUAY-MONGODB-IMAGE uses the official MongoDB Community Server 7.0.37 image from Quay for managed HR practice, avoiding Docker Hub and ECR Public pull quotas while retaining the same replica set, named volume, loopback binding and teardown.\n# CHANGELOG: v1.6.0-HR-PERSISTENT-STORAGE uses a separately named per-database volume for interactive HR, retains it on shutdown, and refuses to start a second Docker workload. CI remains disposable.
 # HISTORICAL CHANGELOG: v1.5.0-EXPLICIT-STANDALONE-HR-LAB admits an explicit terminal-only separate HR practice lab with independent applicant and evidence keys, fresh UUID database, no HQ descriptor and disabled cloud credentials; original managed company remains untouched.
 # CHANGELOG: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT reads the exact Docker-published localhost port from this run's UUID Compose project, validates loopback and port bounds, and verifies the dedicated replica set before creating test fixtures. Does not modify other containers.
 # CHANGELOG: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB adds exact --interactive opt-in to open real authenticated WILSY Engineering in a disposable browser after source checks, retaining separate Mongo, Chromium and unconditional teardown.
@@ -111,7 +111,7 @@ if [[ "$durable" == true ]]; then
   docker run -d --name "$project" --restart=no --label wilsy.purpose=durable-hr-practice \
     --label "wilsy.database=$database" --publish '127.0.0.1::27017' \
     --mount "type=volume,source=$volume,target=/data/db" \
-    --security-opt no-new-privileges:true public.ecr.aws/docker/library/mongo:7.0.37 \
+    --security-opt no-new-privileges:true quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z \
     mongod --replSet wilsyVendorCertRS --bind_ip_all --port 27017 --wiredTigerCacheSizeGB 0.5 >/dev/null
   mongo_exec() { docker exec "$project" "$@"; }
 else
