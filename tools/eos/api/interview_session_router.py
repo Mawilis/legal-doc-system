@@ -1193,8 +1193,14 @@ async def list_interview_recommendations(
 def _is_first_hire(*, database: Any, tenant_id: str, session: Any) -> bool:
     """Use the canonical admitted employee ledger; missing source is unavailable."""
     employees = database.get_collection("employees")
+    selections = database.get_collection(SELECTION_COLLECTION)
     try:
-        return employees.count_documents({"tenantId": tenant_id}, session=session) == 0
+        admitted = employees.count_documents({"tenantId": tenant_id}, session=session)
+        prior_founder_decisions = selections.count_documents({
+            "tenant_id": tenant_id,
+            "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE",
+        }, session=session)
+        return admitted == 0 and prior_founder_decisions == 0
     except Exception as error:
         raise HTTPException(status_code=503, detail="FOUNDER_FIRST_HIRE_EMPLOYEE_SOURCE_UNAVAILABLE") from error
 
