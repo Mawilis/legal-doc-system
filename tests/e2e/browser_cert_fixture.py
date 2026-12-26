@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.13.0-DISPOSABLE-CANONICAL-FOUNDER-BROWSER-ACTOR
+VERSION: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,6 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
+CHANGELOG: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY commits the synthetic Founder principal, membership, Owner role and non-granting designation transaction before issuing its disposable session; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.13.0-DISPOSABLE-CANONICAL-FOUNDER-BROWSER-ACTOR seeds one isolated exact-tenant Founder Owner principal, designation, membership and session for authenticated People Governance navigation; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.12.1-DISPOSABLE-POS-INVENTORY-OPENING-STOCK-SEAL preserves the synthetic canonical opening RECEIPT movement and on-hand projection inside the fixture-owned Mongo transaction; aligns the repository integrity end seal.
 CHANGELOG: v1.12.0-DISPOSABLE-POS-INVENTORY-OPENING-STOCK seeds a canonical opening RECEIPT movement and on-hand projection for the synthetic retail product inside the fixture-owned Mongo transaction, allowing the authenticated sale journey to prove stock decrement against the append-only ledger.
@@ -1160,6 +1161,7 @@ def seed(state_path: Path) -> None:
                 "synthetic_fixture": True,
                 "created_at": now,
             }, session=session)
+            session.commit_transaction()
         founder_actor["access_token"] = registry.create_session(founder_user).token
 
         with client.start_session() as session:
