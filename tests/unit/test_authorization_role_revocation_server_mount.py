@@ -132,7 +132,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
     """Certify one current version across header, runtime, changelog, and seal."""
     source = SERVER.read_text(encoding="utf-8")
     current = server_api.VERSION
-    assert current == "v1.76.1-EXPLICIT-LOCAL-RUNNER-OPTIN"
+    assert current == "v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT"
     assert f"VERSION: {current}" in source
     assert f'VERSION = "{current}"' in source
     assert f"# VERSION: {current}" in source
