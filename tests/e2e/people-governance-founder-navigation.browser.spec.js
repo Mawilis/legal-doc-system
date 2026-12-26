@@ -17,8 +17,8 @@ const actor = state.actors?.founder_owner;
 if (!actor?.access_token || !actor?.principal_id || actor.business_role !== 'tenant_owner') {
   throw new Error('DISPOSABLE_CANONICAL_FOUNDER_OWNER_SESSION_REQUIRED');
 }
-const evidence = process.env.WILSY_HEADQUARTERS_EVIDENCE_DIR;
-if (!evidence) throw new Error('PEOPLE_GOVERNANCE_EVIDENCE_DIRECTORY_REQUIRED');
+const evidence = process.env.WILSY_HEADQUARTERS_EVIDENCE_DIR
+  || path.join(process.cwd(), 'test-results', 'people-governance-founder');
 fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
 
 test('canonical Founder returns from both People Governance destinations and browser history preserves section and session', async ({ browser }) => {
