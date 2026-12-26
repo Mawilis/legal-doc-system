@@ -4,6 +4,10 @@ TITLE: Workspace Bootstrap Projection
 VERSION: v1.3.0-POS-PROCUREMENT-WORKSPACE-MAPPING
 CHANGELOG: v1.3.0-POS-PROCUREMENT-WORKSPACE-MAPPING routes the separately authorized POS procurement operator to the same POS presentation workspace as cashier capacity; this remains a presentation projection and creates no additional permissions or workflow authority.
 AUTHORITY: Read-only composition of current workspace authority facts.
+EPITOME: Resolve the authenticated tenant's presentation workspace from exact durable membership and business-role authority.
+COLLABORATION / OWNERSHIP: EOS identity, tenant membership, tenant business-role registry and workspace bootstrap API.
+CERTIFICATION / UPDATE DATE: 2026-12-26
+COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 CHANGELOG:
     2026-11-08 v1.3.0-POS-PROCUREMENT-WORKSPACE-MAPPING scopes tenant_owner presentation to
     WILSY_HEADQUARTERS only for the exact canonical WILSY company tenant.
