@@ -1170,9 +1170,7 @@ def seed(state_path: Path) -> None:
                 read_concern=ReadConcern("snapshot"),
                 write_concern=WriteConcern(w="majority", j=True),
             )
-            acceptance_actors = [(actor, tenant_id) for actor in actors.values()]
-            acceptance_actors.append((founder_actor, canonical_founder_tenant_id))
-            for actor, acceptance_tenant_id in acceptance_actors:
+            for actor in actors.values():
                 principal_id = actor["principal_id"]
                 PrincipalAuthorityRepository.create(
                     PrincipalAuthority(principal_id, PrincipalStatus.ACTIVE, 0),
