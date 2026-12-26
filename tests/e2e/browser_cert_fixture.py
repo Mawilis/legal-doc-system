@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION
+VERSION: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,7 +11,7 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION exposes the canonical tenant identifier on the synthetic Founder actor so browser bootstrap can seed non-authoritative session comparison metadata; EOS still revalidates the bearer and tenant.
+CHANGELOG: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED seeds the exact non-IAM Founder title and matching immutable ratification audit expected by the production readback verifier, using only the disposable canonical-tenant actor; no permission is granted.\nCHANGELOG: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION exposes the canonical tenant identifier on the synthetic Founder actor so browser bootstrap can seed non-authoritative session comparison metadata; EOS still revalidates the bearer and tenant.
 CHANGELOG: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY commits the synthetic Founder principal, membership, Owner role and non-granting designation transaction before issuing its disposable session; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.13.0-DISPOSABLE-CANONICAL-FOUNDER-BROWSER-ACTOR seeds one isolated exact-tenant Founder Owner principal, designation, membership and session for authenticated People Governance navigation; no live Founder, company, requisition or employee record is used.
 CHANGELOG: v1.12.1-DISPOSABLE-POS-INVENTORY-OPENING-STOCK-SEAL preserves the synthetic canonical opening RECEIPT movement and on-hand projection inside the fixture-owned Mongo transaction; aligns the repository integrity end seal.
@@ -77,7 +77,7 @@ from pymongo import MongoClient
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
-from tools.eos.auth.principal_authority import PrincipalAuthority
+from tools.eos.auth import founder_institutional_designation as founder_designation\nfrom tools.eos.auth.principal_authority import PrincipalAuthority
 from tools.eos.auth.principal_authority_repository import PrincipalAuthorityRepository
 from tools.eos.auth.principal_status import PrincipalStatus
 from hashlib import sha3_256
@@ -1014,7 +1014,7 @@ def seed(state_path: Path) -> None:
                 "business_role": business_role,
             }
 
-        founder_email = f"browser-founder-owner-{suffix}@example.com"
+        founder_email = founder_designation.EMAIL
         founder_user = registry.register_user(
             email=founder_email,
             password=f"Bcert-founder-owner-{suffix[:12]}!",
@@ -1153,15 +1153,30 @@ def seed(state_path: Path) -> None:
                     ),
                     collections["roles"], session=session,
                 )
-            database["institutional_principal_designations"].insert_one({
-                "principal_id": founder_actor["principal_id"],
+            designation_record = {
                 "tenant_id": canonical_founder_tenant_id,
+                "principal_id": founder_actor["principal_id"],
+                "decision": founder_designation.DECISION,
                 "designation": "Founder",
+                "business_role": founder_designation.BUSINESS_ROLE,
                 "state": "ACTIVE",
-                "business_role": "tenant_owner",
+                "ratified_at": now.isoformat(),
+                "authority_basis": "EXPLICIT_FOUNDER_OPERATOR_DIRECTION_20261120",
                 "grants_permissions": False,
-                "synthetic_fixture": True,
-                "created_at": now,
+            }
+            designation_proof = founder_designation._digest(designation_record)
+            database[founder_designation.COLLECTION].insert_one({
+                **designation_record,
+                "proof_sha3_512": designation_proof,
+            }, session=session)
+            database[founder_designation.AUDIT].insert_one({
+                "tenant_id": canonical_founder_tenant_id,
+                "principal_id": founder_actor["principal_id"],
+                "decision": founder_designation.DECISION,
+                "proof_sha3_512": designation_proof,
+                "event": "FOUNDER_TITLE_RATIFIED",
+                "occurred_at": now.isoformat(),
+                "grants_permissions": False,
             }, session=session)
             session.commit_transaction()
         founder_actor["access_token"] = registry.create_session(founder_user).token
@@ -2027,7 +2042,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION
+# VERSION: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
