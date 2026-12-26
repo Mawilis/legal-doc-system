@@ -11,7 +11,7 @@ COLLABORATION / OWNERSHIP: D22A owns product identity and catalogue integrity;
                             SubscriptionRegistry remains subscription authority;
                             D22B1 owns lifecycle and D22B2 owns persistence.
 CERTIFICATION / UPDATE DATE: 2026-10-09
-CHANGELOG: v1.2.0-PROJECTS-COMMERCIAL-FEATURE binds the canonical Projects product to the distinct projects.core subscription feature. Mapping remains non-authorizing and does not issue entitlements.
+CHANGELOG: v1.3.0-POS-COMMERCIAL-FEATURE adds the canonical POS -> pos.core mapping; mapping remains non-authorizing and entitlement issuance remains separate.\nCHANGELOG: v1.2.0-PROJECTS-COMMERCIAL-FEATURE binds the canonical Projects product to the distinct projects.core subscription feature. Mapping remains non-authorizing and does not issue entitlements.
            v1.1.0-D22B3-ALL-CATALOGUED-PRODUCT-MAPPINGS adds exact Billing
            <-> billing.core and HR <-> hr.core mappings alongside Operations
            <-> operations.core and Intelligence <-> intelligence.core. All six
@@ -48,7 +48,7 @@ from tools.eos.saas.entitlement.product_catalogue import (
 )
 
 
-VERSION: Final[str] = "v1.2.0-PROJECTS-COMMERCIAL-FEATURE"
+VERSION: Final[str] = "v1.3.0-POS-COMMERCIAL-FEATURE"
 SCHEMA: Final[str] = "WILSY-PRODUCT-COMMERCIAL-FEATURE/V1"
 LEGAL_OPERATIONS_COMMERCIAL_FEATURE_ID: Final[str] = "legal.core"
 CRM_COMMERCIAL_FEATURE_ID: Final[str] = "crm.core"
@@ -57,6 +57,7 @@ HR_COMMERCIAL_FEATURE_ID: Final[str] = "hr.core"
 OPERATIONS_COMMERCIAL_FEATURE_ID: Final[str] = "operations.core"
 INTELLIGENCE_COMMERCIAL_FEATURE_ID: Final[str] = "intelligence.core"
 PROJECTS_COMMERCIAL_FEATURE_ID: Final[str] = "projects.core"
+POS_COMMERCIAL_FEATURE_ID: Final[str] = "pos.core"
 
 
 class ProductCommercialFeatureMappingError(ValueError):
@@ -76,6 +77,7 @@ _FEATURE_BY_PRODUCT: Final[dict[TenantProductId, str]] = {
     TenantProductId.OPERATIONS: OPERATIONS_COMMERCIAL_FEATURE_ID,
     TenantProductId.INTELLIGENCE: INTELLIGENCE_COMMERCIAL_FEATURE_ID,
     TenantProductId.PROJECTS: PROJECTS_COMMERCIAL_FEATURE_ID,
+    TenantProductId.POS: POS_COMMERCIAL_FEATURE_ID,
 }
 
 
@@ -252,6 +254,7 @@ __all__ = [
     "OPERATIONS_COMMERCIAL_FEATURE_ID",
     "INTELLIGENCE_COMMERCIAL_FEATURE_ID",
     "PROJECTS_COMMERCIAL_FEATURE_ID",
+    "POS_COMMERCIAL_FEATURE_ID",
     "LEGAL_OPERATIONS_COMMERCIAL_FEATURE_ID",
     "ProductCommercialFeatureDescriptor",
     "ProductCommercialFeatureMappingError",
@@ -262,7 +265,7 @@ __all__ = [
 ]
 
 # ARTIFACT: product_commercial_feature.py
-# VERSION: v1.2.0-PROJECTS-COMMERCIAL-FEATURE
+# VERSION: v1.3.0-POS-COMMERCIAL-FEATURE
 # AUTHORITY BOUNDARY: static D22A product-to-commercial-feature metadata only; no subscription, entitlement, IAM, route or classification authority
 # TENANT POSTURE: global mapping facts only; no tenant identity is accepted, inferred or mutated
 # FAIL-CLOSED POSTURE: unknown/unmapped products, feature drift, duplicate identities, catalogue drift and fingerprint drift reject
