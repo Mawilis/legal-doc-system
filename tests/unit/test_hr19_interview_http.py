@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.7.0-SELECTION-APPROVER-PROJECTION
+VERSION: v1.8.0-UTC-AWARE-DIRECTOR-SOURCE-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.7.0-SELECTION-APPROVER-PROJECTION verifies exact-tenant current HR Director office-holder discovery, migration deduplication and exclusion of future/foreign capacities.
+CHANGELOG: v1.8.0-UTC-AWARE-DIRECTOR-SOURCE-CERT asserts the active office-holder reader requests explicit UTC-aware BSON decoding.\nCHANGELOG: v1.7.0-SELECTION-APPROVER-PROJECTION verifies exact-tenant current HR Director office-holder discovery, migration deduplication and exclusion of future/foreign capacities.
 CHANGELOG: v1.6.0-HR-SINGLE-OFFICE-HOLDER-GOVERNANCE verifies exact-tenant current HR Director capacity, sole-office-holder admission, multi-director distinct-selector posture, future effective dates, and malformed-source denial.\nCHANGELOG: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT guarantees meeting references are a registered strict Pydantic field, accepts existing values and omitted draft values, and rejects unknown inputs.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT verifies exact-candidate authorized named reviewer choices, filtered denied principals, and same-tenant profile readback.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT certifies successful authenticated completion releases the exact tenant's panel reservation within the same source transaction; rejects premature slot claim.\nHISTORICAL CHANGELOG: v1.2.0-HR19-PANEL-COMPLETE-CONTRACT verifies that source-authorized completion cannot bypass missing panel recommendations or scorecard digest checks.\nHISTORICAL CHANGELOG: v1.1.0-HR19-CURRENT-PANEL-SOURCE-REGRESSION asserts current reviewer authority rejection through exact source admission and retains independent scorecard completion gates.\nHISTORICAL CHANGELOG: v1.0.0-HR19-AUTHORITY-HTTP-UNIT tests direct operation denial
@@ -377,7 +377,11 @@ class DirectorRoleDatabase:
             route.TENANT_BUSINESS_ROLE_MULTI_COLLECTION: DirectorRoleRows(list(multi)),
         }
 
-    def get_collection(self, name):
+    def get_collection(self, name, **kwargs):
+        options = kwargs.get("codec_options")
+        assert options is not None
+        assert options.tz_aware is True
+        assert options.tzinfo == timezone.utc
         return self.collections[name]
 
 
