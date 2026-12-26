@@ -301,7 +301,7 @@ jobs:
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: ${{ github.workspace }}/test-results/playwright-junit.xml
           WILSY_HEADQUARTERS_EVIDENCE_DIR: ${{ github.workspace }}/test-results/people-governance-founder
         run: |
-          browser_cert_database_suffix="$(python -c 'import uuid; print(uuid.uuid4().hex)')"
+          browser_cert_database_suffix="$(python -c 'import uuid; print(uuid.uuid4().hex[:12])')"
           set -o pipefail
           BROWSER_CERT_MONGO_URI="mongodb://127.0.0.1:27017/wilsy_l8_8m_r3_people_governance_${browser_cert_database_suffix}?replicaSet=wilsyVendorCertRS" \
             node tests/e2e/run-browser-cert.mjs tests/e2e/people-governance-founder-navigation.browser.spec.js \
