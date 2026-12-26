@@ -42,14 +42,14 @@ test('canonical Founder returns from both People Governance destinations and bro
     await expect(page.getByRole('heading', { name: 'People governance', exact: true })).toBeVisible();
     expect(await page.evaluate(() => Boolean(localStorage.getItem('wilsy_auth_token')))).toBe(true);
   };
-  const assertHistory = async () => {
+  const assertHistory = async (destinationUrl) => {
     await page.goBack();
-    await expect(page).toHaveURL(/\/headquarters\/organization-approvals|\/headquarters\?section=hiring/);
+    await expect(page).toHaveURL(destinationUrl);
     await expect(page.getByRole('button', { name: 'Back to People Governance', exact: true })).toBeVisible();
     expect(await page.evaluate(() => Boolean(localStorage.getItem('wilsy_auth_token')))).toBe(true);
     await page.goForward();
     await assertGovernance();
-  };
+  };;
   try {
     await page.addInitScript(({ token }) => {
       localStorage.setItem('wilsy_auth_token', token);
@@ -64,7 +64,7 @@ test('canonical Founder returns from both People Governance destinations and bro
     await expect(page.getByRole('heading', { name: 'Organization approvals', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back to People Governance', exact: true }).click();
     await assertGovernance();
-    await assertHistory();
+    await assertHistory(/\/headquarters\/organization-approvals\?returnTo=people-governance$/);
     await page.screenshot({ path: path.join(evidence, 'people-governance-organization-decisions-history.png') });
 
     await page.getByRole('button', { name: 'Founder headcount decisions', exact: true }).click();
@@ -73,7 +73,7 @@ test('canonical Founder returns from both People Governance destinations and bro
     await expect(page.getByRole('heading', { name: 'Founder headcount decisions', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back to People Governance', exact: true }).click();
     await assertGovernance();
-    await assertHistory();
+    await assertHistory(/\/headquarters\?section=hiring&returnTo=people-governance$/);
     await page.screenshot({ path: path.join(evidence, 'people-governance-founder-headcount-history.png') });
 
     expect(writes).toEqual([]);
