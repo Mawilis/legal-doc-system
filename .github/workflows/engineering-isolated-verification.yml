@@ -637,7 +637,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION
+# VERSION: v2.18.0-MONGO-KERNEL-COMPAT-RUNNER
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
