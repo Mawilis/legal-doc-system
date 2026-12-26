@@ -160,53 +160,6 @@ def _startup_failure(container: str) -> RecoveryGateError:
     return RecoveryGateError("MONGO_START_UNAVAILABLE")
 
 
-def primary(container: str) -> None:
-    """Wait for an isolated single-node replica-set primary."""
-    for _ in range(45):
-        try:
-            if mongo(container, "db.adminCommand({ping:1}).ok") == "1":
-                break
-        except RecoveryGateError:
-            pass
-        time.sleep(1)
-    else:
-        raise _startup_failure(container)
-    # MongoDB 5+ rejects IP-only replica member identities under split-horizon
-    # validation. DNS "localhost" resolves strictly inside this network-disabled
-    # disposable container; no host port or external network is introduced.
-    # The first successful ping may precede Mongo's readiness to accept
-    # replica initiation on throttled CI Docker hosts. Retry only an ephemeral
-    # shell failure, for a fixed bound; an actual server rejection is final.
-    initiated = None
-    for attempt in range(12):
-        try:
-            initiated = mongo(
-                container, 'JSON.stringify(rs.initiate({_id:"mwT12",'
-                'members:[{_id:0,host:"localhost:27017"}]}))',
-            )
-            break
-        except RecoveryGateError as error:
-            if not error.code.startswith("DOCKER_MONGO_SHELL_FAILED") or attempt == 11:
-                raise
-            time.sleep(1)
-    if initiated is None:
-        raise RecoveryGateError("MONGO_REPLICA_INIT_UNAVAILABLE")
-    try:
-        initiation_result = json.loads(initiated)
-    except (ValueError, TypeError) as error:
-        raise RecoveryGateError("MONGO_REPLICA_INIT_INVALID") from None
-    if not isinstance(initiation_result, dict) or initiation_result.get("ok") != 1:
-        raise RecoveryGateError("MONGO_REPLICA_INIT_REJECTED")
-    for _ in range(45):
-        try:
-            if mongo(container, "db.hello().isWritablePrimary") == "true":
-                return
-        except RecoveryGateError:
-            pass
-        time.sleep(1)
-    raise RecoveryGateError("MONGO_PRIMARY_UNAVAILABLE")
-
-
 def standalone_ready(container: str) -> None:
     """Wait for the isolated standalone Mongo process used only for dump/restore.
 
