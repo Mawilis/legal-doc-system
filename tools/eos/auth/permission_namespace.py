@@ -1,7 +1,7 @@
 """TITLE: WILSY OS Permission Namespace Semantic Canon.
-CHANGELOG: v1.78.0-HR-PRACTICE-RECOVERY-PERMISSION defines independent synthetic applicant identity recovery vocabulary without granting authority.
+CHANGELOG: v1.79.0-POS-OPERATIONS-PERMISSIONS defines exact tenant-scoped inventory, procurement and cashier-shift permission metadata; metadata grants no possession.\nCHANGELOG: v1.78.0-HR-PRACTICE-RECOVERY-PERMISSION defines independent synthetic applicant identity recovery vocabulary without granting authority.
 CHANGELOG: v1.77.0-HR21-CALENDAR-PERMISSIONS adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
-VERSION: v1.78.0-HR-PRACTICE-RECOVERY-PERMISSION
+VERSION: v1.79.0-POS-OPERATIONS-PERMISSIONS
 CHANGELOG: v1.77.0-HR21-CALENDAR-PERMISSIONS Defines exact candidate-capacity proposal and decision permission metadata without granting possession.
 AUTHORITY: Canonical permission vocabulary and scope metadata only.
 EPITOME: Defines exact, non-self-authorizing permission metadata.
@@ -809,6 +809,13 @@ _PERMISSIONS: Final = MappingProxyType(
         "pos:return:create": _meta("pos:return:create", "TENANT", "TENANT", "create commercial return intents", tenant=True),
         "pos:refund:create": _meta("pos:refund:create", "TENANT", "TENANT", "create refund intents without executing refunds", tenant=True),
         "pos:payment:authorize": _meta("pos:payment:authorize", "TENANT", "TENANT", "authorize one exact POS electronic collection or refund intent for Kennel EOS execution", tenant=True),
+        "pos:inventory:read": _meta("pos:inventory:read", "TENANT", "TENANT", "read inventory at an explicitly assigned POS location", tenant=True),
+        "pos:procurement:purchase_order:create": _meta("pos:procurement:purchase_order:create", "TENANT", "TENANT", "create a purchase-order draft without approval", tenant=True),
+        "pos:procurement:purchase_order:approve": _meta("pos:procurement:purchase_order:approve", "TENANT", "TENANT", "approve a purchase order under independent owner-checker controls", tenant=True),
+        "pos:procurement:goods_receipt:post": _meta("pos:procurement:goods_receipt:post", "TENANT", "TENANT", "post an independently verified goods receipt", tenant=True),
+        "pos:shift:open": _meta("pos:shift:open", "TENANT", "TENANT", "open a cashier shift with server-verified opening float", tenant=True),
+        "pos:shift:read": _meta("pos:shift:read", "TENANT", "TENANT", "read an assigned cashier shift", tenant=True),
+        "pos:shift:close": _meta("pos:shift:close", "TENANT", "TENANT", "close a cashier shift with counted cash evidence", tenant=True),
         "tenant:commercial_agreement:read": _meta("tenant:commercial_agreement:read", "TENANT", "TENANT", "read tenant commercial agreements", tenant=True),
         "tenant:commercial_agreement:draft:create": _meta("tenant:commercial_agreement:draft:create", "TENANT", "TENANT", "create tenant commercial agreement drafts", tenant=True),
         "tenant:commercial_agreement:execute": _meta("tenant:commercial_agreement:execute", "TENANT", "TENANT", "execute tenant commercial agreements after trusted signature verification", tenant=True),
@@ -1574,7 +1581,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/auth/permission_namespace.py
-# VERSION: v1.78.0-HR-PRACTICE-RECOVERY-PERMISSION
+# VERSION: v1.79.0-POS-OPERATIONS-PERMISSIONS
 # AUTHORITY BOUNDARY: canonical permission vocabulary semantics only; no possession or authorization authority
 # TENANT POSTURE: conflict-review, client-matter, client-visibility and other tenant permissions require separately proven exact ACTIVE tenant membership
 # FAIL-CLOSED POSTURE: unknown, malformed, ambiguous and legacy values never manufacture authority
