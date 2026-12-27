@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.18.0-FOUNDER-IDEMPOTENT-REPLAY
+VERSION: v1.19.0-FOUNDER-REJECTION-PANEL-SEMANTICS
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.18.0-FOUNDER-IDEMPOTENT-REPLAY proves exact same-key Founder decision retry recovers the original receipt without reopening the one-time selection.
+CHANGELOG: v1.19.0-FOUNDER-REJECTION-PANEL-SEMANTICS proves a complete HOLD/DECLINE panel may support Founder rejection while approval remains unanimity-gated.
 CHANGELOG: v1.8.0-UTC-AWARE-DIRECTOR-SOURCE-CERT asserts the active office-holder reader requests explicit UTC-aware BSON decoding.\nCHANGELOG: v1.7.0-SELECTION-APPROVER-PROJECTION verifies exact-tenant current HR Director office-holder discovery, migration deduplication and exclusion of future/foreign capacities.
 CHANGELOG: v1.6.0-HR-SINGLE-OFFICE-HOLDER-GOVERNANCE verifies exact-tenant current HR Director capacity, sole-office-holder admission, multi-director distinct-selector posture, future effective dates, and malformed-source denial.\nCHANGELOG: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT guarantees meeting references are a registered strict Pydantic field, accepts existing values and omitted draft values, and rejects unknown inputs.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT verifies exact-candidate authorized named reviewer choices, filtered denied principals, and same-tenant profile readback.
@@ -867,6 +867,78 @@ def test_founder_first_hire_exact_replay_is_allowed_after_one_time_decision(monk
         candidate_id, interview_id, body, "founder-first-hire-original-key", context,
     )
     assert result["decision_id"] == "ISD-ORIGINAL"
+
+
+def test_founder_can_reject_complete_panel_with_hold_or_decline_recommendations(monkeypatch):
+    """A non-advancing panel can support a reasoned rejection; it cannot support approval."""
+    from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
+
+    interview_id = "IVS-" + "A" * 32
+    candidate_id = "CND-A"
+    principal_id = "founder-A"
+    context = SimpleNamespace(
+        tenant_id=WILSY_COMPANY_TENANT_ID,
+        identity=SimpleNamespace(identity_id=principal_id),
+        decision=SimpleNamespace(business_role="tenant_owner"),
+    )
+    class Sessions:
+        def get(self, **kwargs):
+            return {
+                "candidate_id": candidate_id, "requisition_id": "REQ-A",
+                "status": "COMPLETED",
+                "booking": {"panel_principal_ids": ["reviewer-A", "reviewer-B"]},
+            }
+    class Hiring:
+        def get_candidate(self, **kwargs):
+            return SimpleNamespace(stage=CandidateStage.REFERENCE_CHECK,
+                                   revision=5, requisition_id="REQ-A")
+    class Requisitions:
+        def get(self, **kwargs):
+            return SimpleNamespace(status=RequisitionStatus.APPROVED)
+    class CountSource:
+        def count_documents(self, predicate, *, session):
+            assert session is not None
+            if predicate == {"tenantId": WILSY_COMPANY_TENANT_ID}:
+                return 0
+            assert predicate == {
+                "tenant_id": WILSY_COMPANY_TENANT_ID,
+                "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE",
+            }
+            return 0
+    class Database:
+        def get_collection(self, name):
+            if name == "employees":
+                return CountSource()
+            if name == route.SELECTION_COLLECTION:
+                return CountSource()
+            raise AssertionError("unexpected collection " + name)
+    class Outcomes:
+        def get_selection(self, **kwargs):
+            raise route.InterviewOutcomeNotFound("INTERVIEW_SELECTION_NOT_FOUND")
+        def panel(self, **kwargs):
+            return [
+                {"recommendation": "HOLD"},
+                {"recommendation": "DECLINE"},
+            ]
+        def decide(self, **kwargs):
+            assert kwargs["decision"] == "REJECT"
+            assert kwargs["authority_basis"] == "CANONICAL_FOUNDER_FIRST_HIRE"
+            return {"decision": "REJECT", "authority_basis": kwargs["authority_basis"]}
+    monkeypatch.setattr(route, "_require_canonical_founder_designation",
+                        lambda **kwargs: None)
+    monkeypatch.setattr(route, "get_database", lambda: Database())
+    monkeypatch.setattr(route, "_outcomes", lambda: Outcomes())
+    monkeypatch.setattr(route, "_source_transaction",
+        lambda callback, *, mutate: callback(Sessions(), Hiring(), Requisitions(), object()))
+    body = route.FounderFirstHireSelectionBody(
+        expected_candidate_revision=5, decision="REJECT",
+        reason_code="Founder rejects after complete panel evidence review",
+        founder_exception_acknowledged=True,
+    )
+    result = route.decide_founder_first_hire_selection(
+        candidate_id, interview_id, body, "founder-first-hire-rejection", context,
+    )
+    assert result["decision"] == "REJECT"
 
 
 def test_founder_first_hire_selection_rejects_customer_owner_and_unacknowledged_override():
