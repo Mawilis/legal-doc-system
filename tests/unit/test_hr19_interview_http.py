@@ -5,7 +5,7 @@ EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.14.0-FOUNDER-FIRST-HIRE-APPROVAL-LOCK certifies the canonical Founder-only first-hire approval route, explicit acknowledgement, exact candidate revision, completed panel evidence, and separate IAM dependency.
+CHANGELOG: v1.15.0-FOUNDER-DECISION-ONE-SHOT proves any recorded Founder first-hire decision, including REJECT, consumes the one-time exception.
 CHANGELOG: v1.8.0-UTC-AWARE-DIRECTOR-SOURCE-CERT asserts the active office-holder reader requests explicit UTC-aware BSON decoding.\nCHANGELOG: v1.7.0-SELECTION-APPROVER-PROJECTION verifies exact-tenant current HR Director office-holder discovery, migration deduplication and exclusion of future/foreign capacities.
 CHANGELOG: v1.6.0-HR-SINGLE-OFFICE-HOLDER-GOVERNANCE verifies exact-tenant current HR Director capacity, sole-office-holder admission, multi-director distinct-selector posture, future effective dates, and malformed-source denial.\nCHANGELOG: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT guarantees meeting references are a registered strict Pydantic field, accepts existing values and omitted draft values, and rejects unknown inputs.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT verifies exact-candidate authorized named reviewer choices, filtered denied principals, and same-tenant profile readback.
@@ -735,7 +735,7 @@ def test_founder_first_hire_route_uses_canonical_headcount_decision_iam():
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.14.0-FOUNDER-FIRST-HIRE-APPROVAL-LOCK
+# VERSION: v1.15.0-FOUNDER-DECISION-ONE-SHOT
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
