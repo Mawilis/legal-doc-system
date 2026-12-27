@@ -2,7 +2,7 @@
 
 TITLE: System Services Case Startup Certificate
 VERSION: v1.0.14-FOUNDER-HIRING-PROGRESS-COMPOSITION-CERT
-CHANGELOG: v1.0.14-FOUNDER-HIRING-PROGRESS-COMPOSITION-CERT pins the independently verified v1.78.0 server composition version while preserving readiness, IAM and index assertions.
+CHANGELOG: v1.0.14-FOUNDER-HIRING-PROGRESS-COMPOSITION-CERT pins the current governed v1.79.0 Founder hiring progress router composition while preserving readiness, IAM and index assertions.
 CHANGELOG: v1.0.12-LOCAL-RUNNER-VERSION-ALIGNMENT pins the verified server composition version without modifying readiness, IAM or index tests.
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Proves canonical startup installs system-service case indexes without
