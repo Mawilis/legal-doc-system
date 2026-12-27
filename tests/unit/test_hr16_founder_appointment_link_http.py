@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR16 Founder Approved Position Headcount Link Contract
-VERSION: v1.2.0-ROLE-NEUTRAL-FIRST-HIRE-CERT
+VERSION: v1.3.0-EXACT-REQUISITION-FOUNDER-READBACK
 AUTHORITY: Synthetic exact-tenant FastAPI boundary and transactional source simulation.
 EPITOME: Verify dual IAM admission, current source revisions, exact company/role,
          audited Founder acknowledgement, idempotent readback and no employee.
@@ -151,7 +151,9 @@ def test_founder_hiring_progress_reads_minimal_stage_without_hr_read_permissions
             return {subject.CANDIDATE_COLLECTION:candidate_rows,
                 subject.OFFER_COLLECTION:offer_rows}[name]
     monkeypatch.setattr(subject,"get_database",lambda:Database())
-    result=client.get("/api/hr/founder/hiring-progress")
+    links.rows.append({"tenant_id":TENANT,"principal_id":links.rows[0]["principal_id"],
+        "position_id":"POS-UNRELATED","requisition_id":"REQ-"+"B"*24})
+    result=client.get("/api/hr/founder/hiring-progress",params={"requisition_id":REQUISITION["requisition_id"]})
     assert result.status_code==200,result.text
     body=result.json()
     assert body["status"]=="VERIFIED"
@@ -172,7 +174,7 @@ def test_founder_hiring_progress_fails_closed_on_ambiguous_candidate(monkeypatch
         def get_collection(self,name,**kwargs):
             return {subject.CANDIDATE_COLLECTION:candidate_rows,subject.OFFER_COLLECTION:Rows()}[name]
     monkeypatch.setattr(subject,"get_database",lambda:Database())
-    result=client.get("/api/hr/founder/hiring-progress")
+    result=client.get("/api/hr/founder/hiring-progress",params={"requisition_id":REQUISITION["requisition_id"]})
     assert result.status_code==409
     assert "CANDIDATE_AMBIGUOUS" in result.text
 
@@ -197,7 +199,7 @@ def test_persisted_link_becomes_stale_when_source_revision_changes(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr16_founder_appointment_link_http.py
-# VERSION: v1.2.0-ROLE-NEUTRAL-FIRST-HIRE-CERT
+# VERSION: v1.3.0-EXACT-REQUISITION-FOUNDER-READBACK
 # AUTHORITY BOUNDARY: Synthetic test IAM only; current EOS dual source permissions still mandatory.
 # TENANT POSTURE: Every current source check includes exact WILSY company tenant.
 # FAIL-CLOSED POSTURE: Stale position/requisition and replay disagreement cannot prove hiring authority.
