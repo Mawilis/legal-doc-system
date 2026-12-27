@@ -1060,7 +1060,7 @@ export default function MyWorkWorkspace(props = {}) {
           {error && projection && <div role="alert" className="border-b border-rose-400/20 bg-rose-950/20 px-3 py-2 text-xs text-rose-200">Refresh failed ({error}). Displayed rows remain the prior verified snapshot.</div>}
           {actionError && <div role="alert" className="mt-3 rounded-lg border border-rose-400/25 bg-rose-950/20 px-3 py-2 text-sm text-rose-200">The source action was not confirmed in the current queue: {actionError}</div>}
 
-          {nextAvailableWork && !refreshing && !error && <section
+          {nextAvailableWork && !error && <section
             aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
             className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-200 py-1 text-slate-900">
             <div className="flex min-w-0 flex-1 flex-row flex-wrap items-center gap-x-2 gap-y-0.5">
