@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.18.5-OFFER-FORM-RECRUITMENT-TERMS
- * Changelog:      v2.18.5-OFFER-FORM-RECRUITMENT-TERMS derives employment type from the approved requisition, presents compensation in major currency units while preserving minor-unit API storage, and uses explicit red required markers. pins People command feedback text and WebKit text fill to its semantic contrast palette so error headings/details are readable without selection; source handling is unchanged.\n * Historical Changelog: v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
+ * Version:        v2.18.6-OFFER-FORM-COMPACT-LEGIBILITY
+ * Changelog:      v2.18.6-OFFER-FORM-COMPACT-LEGIBILITY adds a controlled employment-type selector, compact high-contrast verified-source summary and restrained draft-reference helper copy. pins People command feedback text and WebKit text fill to its semantic contrast palette so error headings/details are readable without selection; source handling is unchanged.\n * Historical Changelog: v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
  * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
@@ -3179,4 +3179,60 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   font-style: normal;
   font-weight: 800;
   margin-left: 0.15rem;
+}
+
+
+/* Compact verified source summary: explicitly paint text so inherited text-fill effects cannot hide it. */
+.offerSourceSummary {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-left: 3px solid #2563eb;
+  border-radius: 0.55rem;
+  background: #f8fafc;
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.offerSourceSummary * {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a;
+}
+.offerSourceHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  color: #334155 !important;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.offerSourceStatus {
+  color: #166534 !important;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.offerSourceSummary h3 {
+  margin: 0.22rem 0 0.28rem;
+  font-size: 0.96rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.offerSourceSummary p {
+  display: inline-block;
+  margin: 0 1rem 0 0;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+}
+.offerSourceSummary small {
+  display: block;
+  margin-top: 0.3rem;
+  color: #475569 !important;
+  font-size: 0.68rem;
 }
