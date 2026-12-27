@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.32.1-FOREGROUND-ROW-LOCATOR-CERT
+ * VERSION: v1.32.2-FOOTER-LABEL-CONTRAST-CERT
+ * CHANGELOG: v1.32.2-FOOTER-LABEL-CONTRAST-CERT verifies the pagination Rows label stays muted blue rather than inheriting gold chrome.
  * CHANGELOG: v1.32.1-FOREGROUND-ROW-LOCATOR-CERT targets the rendered row's actual accessible title while retaining the computed filter, detail-heading and action foreground assertions.
  * CHANGELOG: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT checks browser-computed filter-label, task-detail heading and blue-action foreground colours against inherited white-text styling.
  * AUTHORITY: Wilsy OS Core Governance
@@ -1248,6 +1249,8 @@ describe('authenticated My Work execution queue', () => {
     const nextAction = await screen.findByRole('region', { name: 'Next available work' });
     const actionButton = within(nextAction).getByRole('button', { name: 'Open next action' });
     expect(window.getComputedStyle(actionButton).color).toBe('rgb(255, 255, 255)');
+    const rowsLabel = screen.getByText('Rows').closest('label');
+    expect(window.getComputedStyle(rowsLabel).color).toBe('rgb(82, 103, 135)');
 
     fireEvent.click(screen.getByRole('button', {
       name: /Prepare daily operations report/,
@@ -1263,7 +1266,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.32.1-FOREGROUND-ROW-LOCATOR-CERT
+ * VERSION: v1.32.2-FOOTER-LABEL-CONTRAST-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
