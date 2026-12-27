@@ -673,7 +673,7 @@ describe('HR06 readable governed Hiring',()=>{
 
 /*
  * ARTIFACT: hrHiringContrast.test.js
- * VERSION: v1.34.0-SCORECARD-INDEPENDENT-DECISION-COPY
+ * VERSION: v1.35.0-CURRENT-OFFER-LIFECYCLE-CONTRACT
  * AUTHORITY BOUNDARY: Static UI/contrast test only; no candidate or offer mutation.
  * TENANT POSTURE: No live tenant access, no invented subscription/admission.
  * FAIL-CLOSED POSTURE: Missing source gate, unsafe claims or low contrast fail test.
