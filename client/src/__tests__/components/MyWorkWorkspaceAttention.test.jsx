@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Source-owned My Work Attention Handoff Tests
- * VERSION: v1.8.0-AUTHENTICATED-SESSION-FIXTURE
+ * VERSION: v1.9.0-ISOLATED-SESSION-READ-SEQUENCE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies that Daily Attention and Headquarters focus only exact
  *          work keys admitted by fresh EOS projection and retain session scope.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS /api/my-work and source-owned completion routes.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CHANGELOG: v1.9.0-ISOLATED-SESSION-READ-SEQUENCE isolates every test from the coordinator's short-lived exact-session cache and waits on the rendered task row where Next up intentionally repeats its title; tenant and read-sequence assertions remain intact.
  * CHANGELOG: v1.8.0-AUTHENTICATED-SESSION-FIXTURE supplies the exact authenticated AuthContext required by the shared EOS projection reader in every route-handoff test; production scope validation remains unchanged.
  * CHANGELOG: v1.7.0-INPLACE-TASK-ATTENTION-HANDOFF-CERT requires exact-source in-place task execution instead of the retired dialog, preserving focus, foreign-source denial and late-result suppression.
  * CHANGELOG: v1.6.0-CANONICAL-TASK-DIALOG-HANDOFF-CERT verifies exact-source Attention handoff through the shared Projects-style task dialog, preserving focus, foreign-source denial and late-result suppression.
@@ -49,13 +50,14 @@ const payload = {
   authority: { commands_owned_by: 'SOURCE_SERVICES', permits_completion: false },
 };
 const selectedRow = () => document.querySelector('[role="listitem"] > button');
+let syntheticSessionGeneration = 100;
 const authenticatedAuth = {
   user: {
     id: 'principal-a', tenantId: 'tenant-a', role: 'TENANT_OWNER',
     businessRole: 'tenant_owner', membershipRevision: 4, businessRoleRevision: 9,
   },
   token: 'synthetic-authenticated-session-token',
-  sessionGeneration: 12,
+  sessionGeneration: 100,
   isAuthenticated: true,
   authStage: 'AUTHENTICATED',
 };
@@ -75,6 +77,8 @@ function NavigationHarness() {
 }
 
 beforeEach(() => {
+  syntheticSessionGeneration += 1;
+  authenticatedAuth.sessionGeneration = syntheticSessionGeneration;
   vi.clearAllMocks();
   api.get.mockResolvedValue({ data: payload });
   api.post.mockResolvedValue({ data: { work_item_id: item.work_item_id, status: 'COMPLETED' } });
@@ -101,7 +105,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
 
   it('does not create or highlight a record from a forged route key', async () => {
     renderWithFocus('OPERATIONS:NOT-AUTHORISED');
-    await screen.findByText(item.title);
+    await waitFor(() => expect(selectedRow()).toBeTruthy());
     expect(selectedRow().getAttribute('aria-pressed')).toBe('false');
     expect(screen.queryByText('NOT-AUTHORISED')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Task execution: ' + item.title })).toBeNull();
@@ -141,9 +145,9 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
       return new Promise((resolve) => { resolveOld = resolve; });
     }).mockResolvedValueOnce({ data: { ...payload, items: [{ ...item, title: 'Current session work' }] } });
     const harness = (sessionGeneration) => <AuthContext.Provider value={{ ...authenticatedAuth, user, sessionGeneration }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
-    const { rerender } = render(harness(12));
+    const { rerender } = render(harness(authenticatedAuth.sessionGeneration));
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
-    rerender(harness(13));
+    rerender(harness(authenticatedAuth.sessionGeneration + 1));
     await screen.findByText('Current session work');
     expect(oldRequestConfig.signal.aborted).toBe(true);
     await act(async () => resolveOld({ data: { ...payload, items: [{ ...item, title: 'Obsolete session work' }] } }));
@@ -157,9 +161,9 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     api.get.mockResolvedValueOnce({ data: payload }).mockResolvedValueOnce({ data: {
       ...payload, items: [{ ...item, title: 'Revised capacity task' }],
     } });
-    const harness = (user) => <AuthContext.Provider value={{ ...authenticatedAuth, user, sessionGeneration: 20 }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
+    const harness = (user) => <AuthContext.Provider value={{ ...authenticatedAuth, user }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
     const { rerender } = render(harness(userA));
-    await screen.findByText(item.title);
+    await waitFor(() => expect(selectedRow()).toBeTruthy());
     fireEvent.click(selectedRow());
     fireEvent.change(screen.getByLabelText('Completion note'), { target: { value: 'Private draft from former capacity' } });
     rerender(harness(userB));
@@ -204,7 +208,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspaceAttention.test.jsx
- * VERSION: v1.8.0-AUTHENTICATED-SESSION-FIXTURE
+ * VERSION: v1.9.0-ISOLATED-SESSION-READ-SEQUENCE
  * AUTHORITY BOUNDARY: Authenticated projection handoff; source owns commands.
  * TENANT POSTURE: Only current exact-scope EOS rows may be focused.
  * FAIL-CLOSED POSTURE: Forged, stale and foreign route records are not displayed.
