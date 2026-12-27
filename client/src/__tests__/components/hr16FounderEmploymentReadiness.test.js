@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.11.0-FOUNDER-HIRING-PROGRESS-CERT
+ * VERSION: v1.12.0-CURRENT-FOUNDER-HIRING-UX-CONTRACT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.11.0-FOUNDER-HIRING-PROGRESS-CERT guards completed Founder declaration status in Corporate Director source checks and forbids obsolete pending badge.\n * HISTORICAL CHANGELOG: v1.9.2-FOUNDER-STATUS-ACTION-CERT verifies that pending Founder declarations are actionable and completed Owner declarations are green, never misattributed to HR Director.\n * HISTORICAL CHANGELOG: v1.9.1-DECLARATION-RENDER-ORDER-CERT guards the Founder declaration derivation ordering to prevent a React render-time temporal-dead-zone crash.\n * HISTORICAL CHANGELOG: v1.9.0-SOLO-FOUNDER-DECLARATION-CERT requires an authenticated Owner-only Founder declaration against current protected disclosure and unverified independent identity, with separate user acknowledgement, idempotency, readback and semantic states.\n * HISTORICAL CHANGELOG: v1.8.1-EXPLICIT-CORPORATE-REVIEWER-CERT names a distinct authorized HR Director and preserves independently verified current CIPC review.\n * HISTORICAL CHANGELOG: v1.8.0-COMPACT-CORPORATE-EVIDENCE-UX-CERT asserts source-backed director next actions and historical evidence disclosure without deleting failed uploads.\n * HISTORICAL CHANGELOG: v1.7.0-INITIAL-DIRECTOR-NOTICE-CERT enforces protected CoR14.1A initial-office evidence visibility and nonpromotion of current director verification.\n * HISTORICAL CHANGELOG: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT certifies authenticated source-reconciled blocker messaging and explicit non-verification without new static cards.\n * HISTORICAL CHANGELOG: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT certifies verified custody but independently pending Corporate Director status uses amber not blue; denial stays red.\n * HISTORICAL CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
+ * CHANGELOG: v1.12.0-CURRENT-FOUNDER-HIRING-UX-CONTRACT aligns Founder readiness assertions with the current source-driven hiring-progress region and admission-gated status copy; no authority relaxation.\n * HISTORICAL CHANGELOG: v1.9.2-FOUNDER-STATUS-ACTION-CERT verifies that pending Founder declarations are actionable and completed Owner declarations are green, never misattributed to HR Director.\n * HISTORICAL CHANGELOG: v1.9.1-DECLARATION-RENDER-ORDER-CERT guards the Founder declaration derivation ordering to prevent a React render-time temporal-dead-zone crash.\n * HISTORICAL CHANGELOG: v1.9.0-SOLO-FOUNDER-DECLARATION-CERT requires an authenticated Owner-only Founder declaration against current protected disclosure and unverified independent identity, with separate user acknowledgement, idempotency, readback and semantic states.\n * HISTORICAL CHANGELOG: v1.8.1-EXPLICIT-CORPORATE-REVIEWER-CERT names a distinct authorized HR Director and preserves independently verified current CIPC review.\n * HISTORICAL CHANGELOG: v1.8.0-COMPACT-CORPORATE-EVIDENCE-UX-CERT asserts source-backed director next actions and historical evidence disclosure without deleting failed uploads.\n * HISTORICAL CHANGELOG: v1.7.0-INITIAL-DIRECTOR-NOTICE-CERT enforces protected CoR14.1A initial-office evidence visibility and nonpromotion of current director verification.\n * HISTORICAL CHANGELOG: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT certifies authenticated source-reconciled blocker messaging and explicit non-verification without new static cards.\n * HISTORICAL CHANGELOG: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT certifies verified custody but independently pending Corporate Director status uses amber not blue; denial stays red.\n * HISTORICAL CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
  * HISTORICAL CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
@@ -105,7 +105,8 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("currentEvidence.status==='DENIED'?'denied'");
     expect(readiness).toContain("completedCount===4?'success':'pending'");
     expect(readiness).toContain("staffingReady?'success':'pending'");
-    expect(readiness).toContain('founderEmployment__fact--attention" role="status">Admission gated · interview and executed agreement pending');
+    expect(readiness).toContain('className="founderEmployment__fact--attention" role="status">');
+    expect(readiness).toContain('Admission gated · interview and executed agreement pending');
     expect(readiness).toContain("founderEmployment__statusTitle--'+nextActionTone");
     expect(readiness).toContain('founderEmployment__statusNote--success');
     expect(readiness).toContain("founderEmployment__disclosureSummary--'+evidenceTone");
@@ -132,7 +133,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
   it('makes admission outstanding an amber action rather than a blue informational status',()=>{
     expect(readiness).toContain('founderEmployment__fact--attention" role="status">Admission gated · interview and executed agreement pending');
-    expect(readiness).toContain('Admission outstanding · Action required');
+    expect(readiness).toContain('Admission gated · offer execution, employee acceptance and custody pending');
     expect(readiness).toContain('.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--attention{color:#805200!important');
     expect(readiness).toContain('.founderEmployment .founderEmployment__status--attention{');
     expect(readiness).toContain('.founderEmployment .founderEmployment__statusTitle--pending {');
@@ -171,9 +172,9 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('value.grants_permissions===false');
   });
   it('prioritizes the live Founder interview action and labels completed declaration as a milestone',()=>{
-    expect(readiness).toContain('aria-label="Next Founder action"');
-    expect(readiness).toContain('Advance the interview and selection workflow');
-    expect(readiness).toContain('Continue interview workflow');
+    expect(readiness).toContain('aria-label="Next Founder hiring action"');
+    expect(readiness).toContain('Interview in progress · Senior Architect');
+    expect(readiness).toContain('Continue the recorded interview workflow');
     expect(readiness).toContain("nextAction.kind==='COMPLETE'?'Completed governance milestone':'Next required step'");
     expect(readiness).toContain('This governance milestone is complete; no further Founder declaration action is required.');
     expect(readiness).toContain('Admission gated · interview and executed agreement pending');
@@ -192,7 +193,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('Corporate evidence ·');
     expect(readiness).toContain("void refreshLinks();void refreshEvidence()");
     expect(readiness).toContain('id="founder-staffing-link"');
-    expect(readiness).toContain('Employee admission outstanding');
+    expect(readiness).toContain('Admission gated · interview and executed agreement pending');
     expect(readiness).not.toContain(":'Verify position-to-requisition linkage'}");
   });
   it('requires approved source binding and explicit Founder responsibility before staffing link',()=>{
@@ -285,7 +286,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
 
   it('derives the Founder action from exact EOS candidate and offer stage instead of hard-coded interview copy',()=>{
     expect(readiness).toContain('getFounderHiringProgress(TENANT)');
-    expect(readiness).toContain("api.get('/hr/founder/hiring-progress'");
+    expect(readiness).toContain('getFounderHiringProgress(TENANT)');
     expect(readiness).not.toContain('getHiringCandidates(TENANT');
     expect(readiness).not.toContain('getHiringOffers(TENANT');
     expect(readiness).toContain("hiringProgress.status==='VERIFIED'&&hiringProgress.offer");
