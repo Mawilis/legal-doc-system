@@ -308,7 +308,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
-// VERSION: v1.11.4-HR17-RECEIPT-ASSERTION-SYNTAX-CERT
+// VERSION: v1.11.5-HR17-CURRENT-ADMISSION-GATE-COPY
 // AUTHORITY BOUNDARY: No client approval or employment creation.
 // TENANT POSTURE: Canonical EOS source only.
 // FAIL-CLOSED POSTURE: Unverified readback cannot signal saved agreement.
