@@ -183,10 +183,10 @@ class OfferApprovalWorkGraph:
         if checker_business_role != expected_capacity:
             raise OfferApprovalGraphConflict("OFFER_WORK_GRAPH_CHECKER_CAPACITY_DENIED")
         # The canonical WILSY employer's Owner is the designated offer
-        # approver. For the organisation's first-hire workflow, the Owner may
-        # also have prepared the offer; this is an explicit compensating
-        # Owner review, not a claim of independent maker-checker separation.
-        # Customer tenants retain strict distinct-principal maker/checker.
+        # approver. If that Owner also prepared the offer, the decision is
+        # explicitly recorded as a compensating Owner review, not mislabelled
+        # as independent maker-checker separation. Customer tenants retain
+        # strict distinct-principal maker/checker.
         owner_compensating_review = (
             maker == checker
             and tenant == WILSY_COMPANY_TENANT_ID
