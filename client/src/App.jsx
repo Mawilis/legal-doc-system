@@ -678,7 +678,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
             onOpenWork={(item) => {
               if (!item) {
                 setNotificationsOpen(false);
-                navigate('/my-work');
+                navigate('/my-work', { state: { refreshMyWork: true } });
                 return;
               }
               // All Daily Attention and calendar selections use the same
