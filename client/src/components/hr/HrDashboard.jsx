@@ -4357,6 +4357,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       } else if (kind === 'candidateTransition') {
         const sourceGeneratedInterviewEvidence = item?.stage === 'INTERVIEW'
           && form.target_stage === 'REFERENCE_CHECK';
+        const sourceGeneratedSelectionEvidence = item?.stage === 'REFERENCE_CHECK'
+          && form.target_stage === 'SELECTED';
         if (form.target_stage === 'SELECTED' && (
           !hiringCommand.selectionApproval
           || hiringCommand.selectionApproval.candidateRevision !== item?.revision
@@ -4367,8 +4369,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           expected_revision: item?.revision,
           target_stage: form.target_stage,
           reason: String(form.reason || '').trim(),
-          evidence_reference: sourceGeneratedInterviewEvidence ? null : String(form.evidence_reference || '').trim(),
-          evidence_fingerprint: sourceGeneratedInterviewEvidence ? null : String(form.evidence_fingerprint || '').trim(),
+          evidence_reference: sourceGeneratedInterviewEvidence || sourceGeneratedSelectionEvidence
+            ? null : String(form.evidence_reference || '').trim(),
+          evidence_fingerprint: sourceGeneratedInterviewEvidence || sourceGeneratedSelectionEvidence
+            ? null : String(form.evidence_fingerprint || '').trim(),
         };
         aggregateId = item?.candidate_id;
         action = 'advance candidate';
@@ -4425,7 +4429,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       }
       const sourceGeneratedInterviewEvidence = kind === 'candidateTransition'
         && item?.stage === 'INTERVIEW' && form.target_stage === 'REFERENCE_CHECK';
-      if (kind === 'candidateTransition' && !sourceGeneratedInterviewEvidence && (
+      const sourceGeneratedSelectionEvidence = kind === 'candidateTransition'
+        && item?.stage === 'REFERENCE_CHECK' && form.target_stage === 'SELECTED';
+      if (kind === 'candidateTransition'
+        && !sourceGeneratedInterviewEvidence && !sourceGeneratedSelectionEvidence && (
         candidateEvidenceState.status !== 'VERIFIED'
         || candidateEvidenceState.scopeKey !== requestedScope
         || candidateEvidenceState.candidateId !== item?.candidate_id
@@ -7089,7 +7096,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item} capacity={currentCapacity}
                        onOpenScorecard={(interview)=>beginHiringCommand('candidateScorecard',item,interview)}
-                      onOpenStageTransition={(candidate)=>beginHiringCommand('candidateTransition',candidate)}
+                      onOpenStageTransition={(candidate, approval)=>beginHiringCommand('candidateTransition',candidate,approval)}
                     />
                   )}
                 </article>;
@@ -8425,7 +8432,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
                       <small className="screeningCustodyGuidance">Reviewer-authored record only. EOS verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
-                  {hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK'
+                  {hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED'
+                    ? <div className="screeningEvidence md:col-span-2" role="status" aria-live="polite">
+                        <div className="screeningEvidenceHeading"><strong>Selection approval evidence</strong><span data-tone="success">Read directly from EOS</span></div>
+                        <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
+                          EOS revalidates the current HR Director approval, candidate revision, completed interview and immutable panel fingerprints in the same transaction as this stage transition. The approval is the supporting evidence; do not upload a duplicate document.
+                        </p>
+                      </div>
+                    : hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK'
                     ? <div className="screeningEvidence md:col-span-2" role="status" aria-live="polite">
                         <div className="screeningEvidenceHeading"><strong>Interview completion evidence</strong><span data-tone="success">Read directly from EOS</span></div>
                         <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
@@ -8537,6 +8551,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       :!hiringForm.target_stage?'Choose the next application action.'
                       :!String(hiringForm.reason||'').trim()?'Required: enter decision notes.'
                       :hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK'?'EOS will verify the completed interview and panel evidence automatically.'
+                      :hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED'?'EOS will revalidate the existing selection approval and immutable panel evidence automatically.'
                       :candidateEvidenceState.status==='VERIFIED'?'Notes and evidence verified. Ready to submit the governed decision.'
                       :candidateEvidenceState.status==='SELECTED'?'Required: upload and verify the selected evidence.'
                       :['UPLOADING','VERIFYING'].includes(candidateEvidenceState.status)?'Verifying protected evidence custody…'
@@ -8544,6 +8559,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </span>}
                   <div className={hiringCommand.kind==='candidateTransition'?'screeningFooterActions':'contents'}><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" aria-describedby={hiringCommand.kind==='candidateTransition'?'wilsy-screening-submit-guidance':undefined} disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (hiringCommand.kind==='candidateTransition'
                     && !(hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK')
+                    && !(hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED')
                     && candidateEvidenceState.status !== 'VERIFIED')
                     || (hiringCommand.kind==='candidateTransition' && hiringForm.target_stage==='SELECTED' && !hiringCommand.selectionApproval)
                     || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></div></footer>
