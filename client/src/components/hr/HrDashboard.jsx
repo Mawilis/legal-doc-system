@@ -4,6 +4,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
+ * CHANGELOG: v4.83.0-EOS-SELECTION-EVIDENCE-HANDOFF forwards the verified approval context to the candidate transition, derives Selected-stage evidence from the immutable EOS selection receipt, and removes duplicate upload requirements.
  * CHANGELOG: v4.82.0-SELECTED-APPROVAL-GATE hides Selected from generic candidate actions, carries only the exact EOS approval receipt from the interview workspace, and disables submission unless candidate revision and immutable panel fingerprints match.
  * CHANGELOG: v4.81.24-INTERVIEW-NEXT-STAGE-ACTIONS connects the interview review's verified next-stage actions to the existing tenant-scoped EOS candidate transition command.
  * CHANGELOG: v4.81.24-INTERVIEW-NEXT-STAGE-ACTIONS removes the stage-only scheduling instruction that incorrectly told users to schedule and conduct an interview after EOS had already marked that interview Completed; source-backed interview operations own the next action. Its now-unused guidance CSS is removed as well.
@@ -49,7 +50,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.82.0-SELECTED-APPROVAL-GATE
+ * VERSION: v4.83.0-EOS-SELECTION-EVIDENCE-HANDOFF
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER mounts existing HR command feedback as a visible, dismissible live-region banner, so verified scorecard readback and command failures remain visible after modal close; no business authority or persistence contract changes.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER styles the People · Hiring modal context label as a soft-navy module badge, distinct from green verified status and gold action readiness; scorecard authority and persistence unchanged.
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
