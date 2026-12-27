@@ -143,9 +143,10 @@ def _source_link(*,position:dict,requisition:dict,body:FounderPositionLinkReques
     if(position.get("revision")!=body.expected_position_revision
        or requisition.get("revision")!=body.expected_requisition_revision):
         raise HTTPException(409,"FOUNDER_APPOINTMENT_SOURCE_REVISION_CHANGED")
-    if(not isinstance(position.get("name"),str)
-       or not isinstance(requisition.get("position_title"),str)
+    if(not isinstance(position.get("name"),str) or not position["name"].strip()
+       or not isinstance(requisition.get("position_title"),str) or not requisition["position_title"].strip()
        or requisition["position_title"].strip().casefold()!=position["name"].strip().casefold()
+       or not isinstance(position.get("department_id"),str) or not position["department_id"].strip()
        or position.get("department_id")!=requisition.get("department_id")):
         raise HTTPException(409,"FOUNDER_APPOINTMENT_POSITION_REQUISITION_MISMATCH")
     if(not isinstance(position.get("capacity"),int)
