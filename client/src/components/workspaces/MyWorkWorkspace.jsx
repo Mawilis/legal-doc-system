@@ -412,7 +412,7 @@ export default function MyWorkWorkspace(props = {}) {
   const [draftsError, setDraftsError] = useState('');
   const [drafts, setDrafts] = useState([]);
 
-  const load = useCallback(async ({ quiet = false } = {}) => {
+  const load = useCallback(async ({ quiet = false, force = false } = {}) => {
     const request = ++requestRef.current;
     requestControllerRef.current?.abort();
     const controller = new AbortController();
@@ -433,7 +433,7 @@ export default function MyWorkWorkspace(props = {}) {
       const verified = await readUnifiedMyWork(scopeKey, {
         tenantId: authUser?.tenantId,
         principalId: authUser?.id,
-      }, { signal: controller.signal, force: Boolean(focusKey || location.state?.refreshMyWork) });
+      }, { signal: controller.signal, force: Boolean(force || focusKey || location.state?.refreshMyWork) });
       if (request !== requestRef.current || scopeRef.current !== scopeKey) return null;
       setProjection(verified);
       setProjectionScope(scopeKey);
@@ -1046,7 +1046,7 @@ export default function MyWorkWorkspace(props = {}) {
               <span className="text-xs font-medium tabular-nums text-slate-700">{projection.summary.active_count} active</span>
               <span className="text-xs font-medium tabular-nums text-rose-700">{projection.summary.overdue_count} overdue</span>
               <span className="hidden text-xs text-slate-500 sm:inline">Verified {formatVerified(projection.as_of)}</span>
-              <button type="button" onClick={() => load({ quiet: true })} disabled={refreshing}
+              <button type="button" onClick={() => load({ quiet: true, force: true })} disabled={refreshing}
                 className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                 aria-label={refreshing ? 'Refreshing My Work' : 'Refresh My Work'}>
                 <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
