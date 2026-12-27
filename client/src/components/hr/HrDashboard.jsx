@@ -4386,7 +4386,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           employment_type: String(form.employment_type || '').trim(),
           work_location: String(form.work_location || '').trim(),
           currency: String(form.currency || '').trim().toUpperCase(),
-          gross_compensation_minor: (() => {\n            const currency = String(form.currency || 'ZAR').trim().toUpperCase();\n            const fractionDigits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits;\n            const amount = Number(form.gross_compensation_major);\n            return Number.isFinite(amount) && amount > 0\n              ? Math.round(amount * (10 ** fractionDigits)) : 0;\n          })(),
+          gross_compensation_minor: (() => {
+            const currency = String(form.currency || 'ZAR').trim().toUpperCase();
+            const fractionDigits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits;
+            const amount = Number(form.gross_compensation_major);
+            return Number.isFinite(amount) && amount > 0
+              ? Math.round(amount * (10 ** fractionDigits)) : 0;
+          })(),
           pay_frequency: String(form.pay_frequency || '').trim().toUpperCase(),
           start_date: String(form.start_date || '').trim(),
           expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : '',
