@@ -1,11 +1,12 @@
 # TITLE: WILSY HR17 Founder Employment Instruction Certification
-# VERSION: v1.15.0-P0-HR-AGREEMENT-RENDERED-ACTION-CERT
+# VERSION: v1.16.0-EXACT-FIRST-HIRE-ROLE-CERT
 # AUTHORITY: Exact-head synthetic HTTP certification, no live employee creation.
 # EPITOME: Verify source-approved Founder preparation transaction and audit.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr17-founder-employment-instruction.yml
 # COLLABORATION / OWNERSHIP: HR17 router and Founder People workspace.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.15.0-P0-HR-AGREEMENT-RENDERED-ACTION-CERT runs real React/jsdom agreement execution, finance denial and queue removal tests on exact head.
+# CHANGELOG: v1.16.0-EXACT-FIRST-HIRE-ROLE-CERT runs role-neutral Founder position/requisition selection, exact-requisition progress readback and hook-order regression on the restoration branch push and PR head.
+# HISTORICAL CHANGELOG: v1.15.0-P0-HR-AGREEMENT-RENDERED-ACTION-CERT runs real React/jsdom agreement execution, finance denial and queue removal tests on exact head.
 # HISTORICAL CHANGELOG: v1.14.0-P0-HR-AGREEMENT-EXECUTION-CLIENT-CERT executes My Work in-place tenant agreement command/receipt/queue regression and includes its component in exact-head certification.
 # HISTORICAL CHANGELOG: v1.13.0-P0-AGREEMENT-MY-WORK-CERT executes tenant agreement work emission, exact-principal My Work permissions and cross-surface task routing tests.
 # HISTORICAL CHANGELOG: v1.12.0-HR23-TENANT-EMPLOYMENT-CERT added tenant HR source, Finance-currentness, governed preparation and People UX tests.
@@ -20,6 +21,16 @@
 name: WILSY HR17 Founder Employment Instruction Certification
 
 on:
+  push:
+    branches:
+      - eos/hq-engineering-pos-hr-full-restoration-20261225
+    paths:
+      - "tools/eos/api/founder_appointment_link_router.py"
+      - "tests/unit/test_hr16_founder_appointment_link_http.py"
+      - "client/src/components/workspaces/FounderEmploymentReadiness.jsx"
+      - "client/src/services/hrService.js"
+      - "client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js"
+      - ".github/workflows/hr17-founder-employment-instruction.yml"
   pull_request:
     paths:
       - "tools/eos/api/founder_employment_instruction_router.py"
@@ -64,6 +75,9 @@ on:
       - "client/src/components/workspaces/MyWorkWorkspace.jsx"
       - "tests/unit/test_hr23_founder_agreement_dossier_http.py"
       - "tools/eos/api/founder_appointment_link_router.py"
+      - "tests/unit/test_hr16_founder_appointment_link_http.py"
+      - "client/src/services/hrService.js"
+      - "client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js"
       - "tools/eos/api/server.py"
       - "tests/unit/test_hr17_founder_employment_instruction_http.py"
       - "client/src/components/workspaces/FounderEmploymentReadiness.jsx"
@@ -150,7 +164,7 @@ jobs:
       - run: npm run build
 
 # ARTIFACT: .github/workflows/hr17-founder-employment-instruction.yml
-# VERSION: v1.15.0-P0-HR-AGREEMENT-RENDERED-ACTION-CERT
+# VERSION: v1.16.0-EXACT-FIRST-HIRE-ROLE-CERT
 # AUTHORITY BOUNDARY: Tests never grant employee status or identity.
 # TENANT POSTURE: Exact Founder and tenant HR cases; wrong-tenant commands denied.
 # FAIL-CLOSED POSTURE: Any compile or test failure blocks merge.
