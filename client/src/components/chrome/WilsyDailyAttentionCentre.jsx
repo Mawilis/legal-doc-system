@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated Daily Attention Centre
- * VERSION: v3.13.0-VERIFIED-ZERO-COUNT-LABEL
+ * VERSION: v3.14.0-SHARED-COMPLETION-READBACK
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Interactive notification-bell entry to exact-tenant, authorised
  *          EOS My Work triage, with actionable navigation to source-owned
@@ -9,6 +9,7 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns work visibility;
  *                            App.jsx owns authenticated chrome and navigation.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
+ * CHANGELOG: v3.14.0-SHARED-COMPLETION-READBACK reuses the exact-scope read started by shared invalidation for completion readback; avoids force-aborting the global chrome subscriber while retaining independent source/feed reconciliation.
  * CHANGELOG: v3.13.0-VERIFIED-ZERO-COUNT-LABEL keeps the accessible active-work count available when the verified EOS count is zero, distinguishing verified empty work from unavailable state.
  * CHANGELOG: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS reuses only still-valid exact-session read-through cache instead of forcing a duplicate read on opening; displays a compact non-authoritative task skeleton during verification.
  * CHANGELOG: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS runs independent EOS My Work and Attention GETs concurrently on session admission and refresh; holds feed privately until coverage is verified against current projection. No partial results or new permissions.
@@ -778,7 +779,7 @@ export default function WilsyDailyAttentionCentre({
       }
       const expectedScope = { tenantId, principalId: auth.user.id };
       const [freshProjection, freshFeed] = await Promise.all([
-        readUnifiedMyWork(workScope, expectedScope, { force: true }),
+        readUnifiedMyWork(workScope, expectedScope),
         readAttentionFeed(expectedScope, {
           view: selectedView,
           sources: source === 'ALL' ? undefined : source,
@@ -1670,7 +1671,7 @@ function Stat({ label, value, urgent = false }) {
 
 /*
  * ARTIFACT: WilsyDailyAttentionCentre.jsx
- * VERSION: v3.13.0-VERIFIED-ZERO-COUNT-LABEL
+ * VERSION: v3.14.0-SHARED-COMPLETION-READBACK
  * AUTHORITY BOUNDARY: Authenticated read-only EOS work triage.
  * TENANT POSTURE: Exact tenant; only EOS-included source coverage is rendered.
  * FAIL-CLOSED POSTURE: Invalid, denied or unavailable sources show no fabricated items.
