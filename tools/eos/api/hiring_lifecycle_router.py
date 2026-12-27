@@ -1554,6 +1554,11 @@ async def transition_candidate(
                 candidate_revision=current.revision,
                 requisition_id=current.requisition_id, tx=tx,
             )
+        elif body.target_stage is CandidateStage.SELECTED:
+            if evidence_reference is not None or evidence_fingerprint is not None:
+                raise HTTPException(status_code=422, detail="INTERVIEW_SELECTION_EVIDENCE_IS_SOURCE_GENERATED")
+            # Selection approval and the immutable panel basis are the source evidence
+            # for this transition. No second document upload or profile-file substitute.
         else:
             if not evidence_id or not evidence_version_id or not evidence_fingerprint:
                 raise HTTPException(status_code=409, detail="CANDIDATE_TRANSITION_VERIFIED_EVIDENCE_REQUIRED")
@@ -1637,6 +1642,10 @@ async def transition_candidate(
             ]
             if decision.get("panel_basis") != current_panel_basis:
                 raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_PANEL_EVIDENCE_STALE")
+            # Bind the stage-history evidence to the verified immutable decision
+            # receipt. The decision fingerprint covers selector authority and panel basis.
+            evidence_reference = f"interview-selection://{decision['interview_id']}"
+            evidence_fingerprint = decision["fingerprint"]
         evidence = CandidateStageEvidence(
             actor_principal_id=context.identity.identity_id,
             target_stage=body.target_stage, reason=body.reason,
