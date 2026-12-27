@@ -7151,7 +7151,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <section aria-label="Offer lifecycle actions" data-testid="offer-lifecycle-guide" className="mb-4 rounded-xl border border-[#b8cbe0] bg-white px-4 py-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h4 className="text-sm font-bold text-[#102a43]">Create and manage employment offers</h4>
+                    <h4 className="text-sm font-bold text-[#102a43]">Offer workflow</h4>
                     <p className="mt-1 text-xs leading-5 text-[#425a73]">Offers start with a source-verified selected candidate and an approved requisition. Each subsequent action is an independently authorized EOS command.</p>
                   </div>
                   <button type="button" onClick={()=>changeTab('candidates')}
@@ -7169,20 +7169,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <span className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1 text-slate-700">5 · Candidate acceptance and separate admission</span>
                 </div>
                 {offerCreationReady&&offerReadyCandidates.length===0&&<p role="status" className="mt-3 text-xs font-semibold text-[#92400e]">No offer can be drafted yet: there is no SELECTED candidate linked to an approved requisition on the authorized pages. Complete the interview, independent selection and candidate progression first.</p>}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" disabled={!offersPageVerified||offerStageCount('DRAFT')===0}
-                    onClick={()=>{const row=offerVisibleRows.find(item=>item.status==='DRAFT');if(row)beginHiringCommand('offerSubmit',row);}}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70] disabled:cursor-not-allowed disabled:opacity-55">Submit draft for approval</button>
-                  <button type="button" disabled={!offersPageVerified||offerStageCount('SUBMITTED')===0}
-                    onClick={()=>{const row=offerVisibleRows.find(item=>item.status==='SUBMITTED');if(row)beginHiringCommand('offerDecision',row);}}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70] disabled:cursor-not-allowed disabled:opacity-55">Review submitted offer</button>
-                  <button type="button" disabled={!offersPageVerified||offerStageCount('APPROVED')===0}
-                    onClick={()=>{const row=offerVisibleRows.find(item=>item.status==='APPROVED');if(row)beginHiringCommand('offerSend',row);}}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70] disabled:cursor-not-allowed disabled:opacity-55">Queue approved offer</button>
-                  <button type="button" onClick={()=>changeTab('onboarding')}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70]">Open onboarding</button>
-                </div>
-                <p className="mt-2 text-[11px] text-[#526982]">Preparation does not grant funding or approval. Queuing delivery does not prove receipt. Acceptance does not automatically create an employee.</p>
+                <p className="mt-2 text-[11px] leading-4 text-[#526982]">Each offer moves through source verification, preparation, independent approval, controlled delivery and candidate response. Offer acceptance remains separate from employee admission.</p>
               </section>
 
 
@@ -7190,7 +7177,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold text-[#315a84]">Offer creation</p>
-                    <h3 className="mt-1 text-base font-bold text-[#102a43]">Prepare employment offer</h3>
+                    <h3 className="mt-1 text-base font-bold text-[#102a43]">1. Prepare an offer</h3>
                     <p className="mt-1 text-xs leading-5 text-[#425a73]">Select an approved candidate and role, then review the governed draft's compensation and terms.</p>
                   </div>
                   <button type="button" data-testid="offer-prepare-primary"
@@ -7266,7 +7253,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <section className="mt-4 overflow-hidden rounded-xl border border-[#c8d7e8] bg-white shadow-sm" aria-label="Authorized employment offers" data-testid="offers-register">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#f1f6fc] px-4 py-3">
                   <div className="min-w-0">
-                    <h4 className="text-base font-bold text-[#102a43]">Offer register</h4>
+                    <h4 className="text-base font-bold text-[#102a43]">2. Offer register</h4>
                     <p className="mt-1 text-xs font-medium leading-5 text-[#425a73]">Select an offer to inspect its governed lifecycle, source evidence and next permitted action.</p>
                     <p className="mt-0.5 text-xs font-semibold" style={{color:offersPageVerified?'#425a73':offerCreationFailed?'#9f1239':'#425a73',WebkitTextFillColor:offersPageVerified?'#425a73':offerCreationFailed?'#9f1239':'#425a73'}}>
                       {offersPageVerified
@@ -7483,7 +7470,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 </dl>
                                 <div className="mx-3 mb-3 mt-3 rounded-lg border border-[#c8d7e8] bg-white p-3" data-testid="offer-lifecycle-evidence" aria-label="Ten-stage employment offer lifecycle">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h5 className="text-sm font-bold text-[#102a43]">Governed offer lifecycle</h5>
+                                    <h5 className="text-sm font-bold text-[#102a43]">3. Selected offer · lifecycle and evidence</h5>
                                     <span className="text-xs font-semibold text-[#425a73]">10 evidence gates</span>
                                   </div>
                                   <p className="mt-1 text-xs leading-5 text-[#425a73]">Only source-proven stages appear verified. A linked reference is not approval, delivery or admission.</p>
