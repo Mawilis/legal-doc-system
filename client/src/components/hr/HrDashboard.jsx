@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.84.0-OFFER-SUBMISSION-READINESS-UX replaces the bare offer-submit prompt with a readable, revision-bound explanation of EOS revalidation, independent approval and the actions submission does not perform.\n * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
+ * CHANGELOG: v4.85.0-OFFER-SUBMISSION-NEXT-OWNER-GUIDANCE adds an always-visible, role-aware next-step instruction to submitted offer records, distinguishing preparer handoff from independent checker action without implying notifications or approval.\n * CHANGELOG: v4.84.0-OFFER-SUBMISSION-READINESS-UX replaces the bare offer-submit prompt with a readable, revision-bound explanation of EOS revalidation, independent approval and the actions submission does not perform.\n * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
@@ -7454,6 +7454,21 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 className="min-h-10 rounded-lg bg-[#173c70] px-3 text-xs font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-55">{actionLabel}</button>}
                             </div>
                           </div>
+                          {state==='SUBMITTED'&&<section className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-3" data-testid="offer-submitted-next-step" aria-label="Next step for submitted offer">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold uppercase tracking-wide text-amber-900">Next step · independent approval</p>
+                                <p className="mt-1 text-sm font-semibold text-slate-900">{makerReview?'Your submission is complete. The offer now requires a different, independently authorized approver.':'This offer is waiting for your independent decision.'}</p>
+                                <p className="mt-1 text-xs leading-5 text-slate-700">{makerReview
+                                  ?'As the preparer, you cannot approve this offer. Do not resubmit it or create a duplicate. An authorized checker must open this submitted offer in the Offers register and choose “Review decision”.'
+                                  :'Open “Review decision” to check the submitted offer against its approved requisition and source evidence, then record an approve or reject decision with a reason. EOS will recheck your authority and the current revision.'}</p>
+                                <p className="mt-2 text-xs font-medium text-slate-700">Until that separate decision is recorded, the offer is not approved, must not be sent to the candidate, and does not start onboarding or employment.</p>
+                              </div>
+                              {!makerReview&&<button type="button" disabled={hiringCommandState.status==='PENDING'}
+                                onClick={()=>beginHiringCommand('offerDecision',item)}
+                                className="min-h-10 shrink-0 rounded-lg bg-[#173c70] px-4 py-2 text-xs font-bold text-white hover:bg-[#102c55] disabled:opacity-50">Review decision</button>}
+                            </div>
+                          </section>}
                           <HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}
                             focusOfferId={new URLSearchParams(location.search).get('agreement_offer')}/>
                           <details className="group mt-3 w-full rounded-lg border border-[#b8cbe0] bg-[#f8fafc]">
