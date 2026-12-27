@@ -1919,7 +1919,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.29.0-FOUNDER-FIRST-HIRE-APPROVAL-LOCK
+# VERSION: v1.30.0-FOUNDER-DECISION-ONE-SHOT
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.
