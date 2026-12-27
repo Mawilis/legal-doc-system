@@ -33,12 +33,14 @@ export default function PageHeader({
   meta,
   actions,
   children,
+  ...restProps
 }) {
   const resolvedSurface = surface === 'light' ? 'light' : 'inverse';
   const customContent = React.Children.count(children) > 0;
 
   return (
     <header
+      {...restProps}
       className={['wilsy-page-header', `wilsy-page-header--${resolvedSurface}`, className].filter(Boolean).join(' ')}
       data-wilsy-page-header="true"
       data-wilsy-surface={resolvedSurface}
