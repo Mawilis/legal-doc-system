@@ -73,7 +73,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.85.1-CHANGELOG-NEWLINE-REPAIR
+ * VERSION: v4.86.0-INDEPENDENT-OFFER-DECISION-UX
  * CHANGELOG: v4.85.1-CHANGELOG-NEWLINE-REPAIR restores actual line boundaries in the sovereign header changelog; no HR workflow, tenant authority, or candidate lifecycle behavior changes.
  * CHANGELOG: v4.85.1-CHANGELOG-NEWLINE-REPAIR records the current governed artifact version; no HR workflow or authority behavior changes.
  * CHANGELOG: v4.85.0-PAGE-HEADER-EYEBROW-TOKEN routes the People/Hiring application header through the shared inverse-surface token contract; HR tenant scope, source verification, maker-checker and candidate lifecycle authority are unchanged.
