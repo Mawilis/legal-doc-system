@@ -388,6 +388,8 @@ export default function MyWorkWorkspace(props = {}) {
   const [audienceFilter, setAudienceFilter] = useState('ALL');
   const [dependencyFilter, setDependencyFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
   const ownerWorkFocus = authUser?.businessRole === 'tenant_owner'
     || authUser?.role === 'tenant_owner';
   const defaultSortMode = ownerWorkFocus && initialSource !== 'CRM' ? 'owner-focus' : 'due';
@@ -658,6 +660,11 @@ export default function MyWorkWorkspace(props = {}) {
   // A personal workday begins with an admitted, ready source action, not a
   // random task or a simulated completion. Project predecessor gates and
   // customer-waiting states are source-owned and must remain respected.
+  const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const safePage = Math.min(currentPage, pageCount);
+  const paginatedItems = filteredItems.slice((safePage - 1) * pageSize, safePage * pageSize);
+  useEffect(() => { setCurrentPage(1); }, [search, sortMode, sourceFilter, statusFilter, audienceFilter, dependencyFilter]);
+
   const nextAvailableWork = filteredItems.find((item) =>
     (item.owner_principal_id === authUser?.id
       || (item.owner_principal_id == null
@@ -1027,7 +1034,7 @@ export default function MyWorkWorkspace(props = {}) {
         <div className="mx-auto max-w-7xl">
           <header className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 ref={queueHeadingRef} tabIndex={-1} className="text-base font-semibold tracking-tight text-[#174a86] outline-none">My Work</h1>
+              <h1 ref={queueHeadingRef} tabIndex={-1} className="rounded-sm bg-[#174a86] px-2 py-0.5 text-sm font-semibold tracking-tight text-white outline-none">My Work</h1>
               <span className="text-xs text-slate-500">WILSY OS / Daily execution</span>
               <p className="sr-only">Authorized work across your current business capacity.</p>
             </div>
@@ -1051,21 +1058,19 @@ export default function MyWorkWorkspace(props = {}) {
 
           {nextAvailableWork && !refreshing && !error && <section
             aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 py-2 text-slate-900">
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 py-1.5 text-slate-900">
             <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
               <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-blue-800">Next up</span>
-              <span className="min-w-0 text-sm font-semibold tracking-tight text-slate-950">{nextAvailableWork.title}</span>
-              <span className="text-xs text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {statusLabel(nextAvailableWork)}</span>
-              <span className="text-xs text-slate-500">{nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</span>
+              <span className="min-w-0 text-[13px] font-semibold tracking-tight text-slate-950">{nextAvailableWork.title}</span>
+              <span className="text-xs text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority</span>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
               className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff' }}>
               Open next action
             </button>
-          </section>
+          </section>}
 
-
-          <section aria-label="My Work controls" className="mt-4 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-4">
+          <section aria-label="My Work controls" className="mt-2 border-b border-slate-200 bg-white/70 px-2 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <div role="group" aria-label="Work status filters" className="flex flex-wrap items-center gap-1.5">
                 <FilterButton active={statusFilter === 'ALL'} onClick={() => setStatusFilter('ALL')}>Active ({items.length})</FilterButton>
@@ -1094,7 +1099,7 @@ export default function MyWorkWorkspace(props = {}) {
                       <option value="ALL">All ({items.length})</option><option value="OPERATING">Operating ({audienceCounts.OPERATING})</option><option value="PLATFORM_BUILD">Platform Build ({audienceCounts.PLATFORM_BUILD})</option><option value="UNCLASSIFIED">Needs classification ({audienceCounts.UNCLASSIFIED})</option>
                     </select>
                   </label>
-                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Project readiness</span>
+                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Readiness</span>
                     <select aria-label="Filter by verified project predecessor readiness" value={dependencyFilter} onChange={(event) => setDependencyFilter(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
                       <option value="ALL">All work</option><option value="WAITING">Waiting on predecessors</option><option value="READY">Predecessors ready</option>
                     </select>
@@ -1118,9 +1123,7 @@ export default function MyWorkWorkspace(props = {}) {
           </section>
 
           {sortMode === 'owner-focus' && sourceFilter === 'ALL' && items.some(item => item.source === 'CRM') && (
-            <p role="status" className="px-4 py-2 text-xs text-slate-700">
-              Owner focus displays governed HR and Projects work first. CRM remains in the verified queue below and in the CRM filter; no task has been removed.
-            </p>
+            <span className="sr-only">Owner focus prioritizes governed HR and Projects work while retaining all admitted tasks.</span>
           )}
           <section aria-label="Authorized work queue" className={workTaskBlueprint.list}>
             <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
@@ -1128,7 +1131,7 @@ export default function MyWorkWorkspace(props = {}) {
             </div>
             {filteredItems.length ? (
               <div role="list" aria-label="Authorized work items" className="divide-y divide-slate-200">
-                {filteredItems.map((item) => {
+                {paginatedItems.map((item) => {
                   const selected = selectedKey === item.source_key;
                   return (
                     <WorkTaskBlueprintRow key={item.source_key} selected={selected} className="!px-0 !py-0">
@@ -1197,9 +1200,13 @@ export default function MyWorkWorkspace(props = {}) {
               </div>
             )}
           </section>
-          <footer className="flex flex-wrap items-center justify-between gap-2 py-3 text-[11px] text-slate-500">
-            <span>{filteredItems.length} shown · {items.length} in last verified projection · {admittedSources.length} admitted source{admittedSources.length === 1 ? '' : 's'}</span>
-            <span>Commands remain owned by each source service.</span>
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-2 text-xs text-slate-600">
+            <span>{filteredItems.length ? (safePage - 1) * pageSize + 1 : 0}–{Math.min(safePage * pageSize, filteredItems.length)} of {filteredItems.length} · {items.length} total</span>
+            <nav aria-label="Work list pagination" className="flex items-center gap-2">
+              <button type="button" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={safePage <= 1} className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+              <span aria-live="polite" className="tabular-nums">Page {safePage} of {pageCount}</span>
+              <button type="button" onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))} disabled={safePage >= pageCount} className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+            </nav>
           </footer>
         </div>
       </main>
