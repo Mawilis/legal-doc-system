@@ -5,10 +5,11 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authority Policy Certification.
+CHANGELOG: v1.27.0-WILSY-OWNER-OFFER-DECISION-CERT pins canonical Owner offer-checker eligibility and denial for unrelated capacities.
 CHANGELOG: v1.27.0-WILSY-OWNER-OFFER-DECISION-CERT pins the canonical Owner offer-checker eligibility while asserting all unrelated capacities remain denied.
 CHANGELOG: v1.26.0-POS-PROCUREMENT-ROLE-CERT certifies the separate procurement operator role with inventory, purchase-order draft and goods-receipt permissions while approval and financial execution remain denied.
 CHANGELOG: v1.25.0-HR21-CALENDAR-ELIGIBILITY-CERT certifies least-privilege Google calendar permission metadata, HR capacity eligibility and role grants.
-VERSION: v1.26.0-POS-PROCUREMENT-ROLE-CERT
+VERSION: v1.27.0-WILSY-OWNER-OFFER-DECISION-CERT
 AUTHORITY: Pure policy-canon certification only.
 EPITOME: Proves immutable tenant eligibility, WILSY AI usage-capacity and
 billing-intelligence evidence-read eligibility, WILSY platform-employer
