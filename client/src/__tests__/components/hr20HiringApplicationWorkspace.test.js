@@ -446,14 +446,16 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("hiringCommand.kind === 'offerSubmit' ? 'Request independent approval'");
   });
 
-  it('shows the next owner and exact next step immediately after offer submission', () => {
-    expect(source).toContain('data-testid="offer-submitted-next-step"');
+  it('routes the canonical WILSY first-hire offer to Owner approval, including Owner-prepared offers', () => {
+    expect(source).toContain("tenantId==='WILSYTENANT-4CD2FZ4O'");
+    expect(source).toContain('const ownerCompensatingReview=item.status===\'SUBMITTED\'&&isCanonicalWilsyEmployer&&currentPrincipalIsMaker;');
+    expect(source).toContain('Next step · organisation Owner approval');
+    expect(source).toContain('As the organisation Owner, you can review and approve this first-hire offer.');
+    expect(source).toContain('record your Owner approve or reject decision with a reason');
+    expect(source).toContain('Owner compensating review');
     expect(source).toContain('Next step · independent approval');
-    expect(source).toContain('Your submission is complete. The offer now requires a different, independently authorized approver.');
     expect(source).toContain('As the preparer, you cannot approve this offer.');
     expect(source).toContain('An authorized checker must open this submitted offer in the Offers register');
-    expect(source).toContain('This offer is waiting for your independent decision.');
-    expect(source).toContain('Use “Review decision” above');
     expect(source).toContain('the offer is not approved, must not be sent to the candidate');
     expect(source).toContain("{state==='SUBMITTED'&&<section");
   });
