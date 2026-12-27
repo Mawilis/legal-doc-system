@@ -1200,7 +1200,7 @@ export default function FounderEmploymentReadiness({
       <div className="founderEmployment__priorityMain">
         {hiringProgress.scope!==scope||hiringProgress.status==='PENDING'?
           <><span className="founderEmployment__priorityEyebrow">Verifying current hiring stage</span>
-            <h2>Checking the ${targetPositionTitle} application</h2>
+            <h2>Checking the {targetPositionTitle} application</h2>
             <p>People Governance is reading the exact approved requisition, candidate stage and offer register from EOS before presenting the next Founder action.</p></>
           :hiringProgress.status==='VERIFIED'&&hiringProgress.offer?
           <><span className="founderEmployment__priorityEyebrow">Offer stage · {targetPositionTitle}</span>
