@@ -292,7 +292,7 @@ describe('Founder daily execution opening order', () => {
       sessionGeneration: testSessionGeneration,
     }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>);
     await screen.findAllByText('Review governed project milestone');
-    const queue = screen.getByRole('list', { name: 'Authorized work items' });
+    const queue = await screen.findByRole('list', { name: 'Authorized work items' });
     const titles = () => Array.from(queue.querySelectorAll('button[aria-label]'))
       .map(button => button.getAttribute('aria-label'));
     expect(titles()[0]).toContain('Review governed project milestone');
