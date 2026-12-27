@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE
+ * VERSION: v1.17.0-EOS-SELECTION-EVIDENCE-HANDOFF
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,6 +8,7 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
+ * CHANGELOG: v1.17.0-EOS-SELECTION-EVIDENCE-HANDOFF asserts the exact approval receipt is forwarded to candidate transition and the Selected handoff consumes EOS-derived evidence instead of asking for a duplicate upload.
  * CHANGELOG: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE requires independently checker-authorized real EOS Director pending plans, source fail-closed states, bounded pagination and role-validated deep links.\n * HISTORICAL CHANGELOG: v1.15.1-HR-DIRECTOR-SINGLE-REVIEW-ENTRY protects a single director review entry instead of duplicated header and handoff CTAs.\n * HISTORICAL CHANGELOG: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT enforces director next-action ordering, role-specific interview-review navigation, compact verified-only metrics and collapsed source diagnostics, excluding legacy gold.\n * HISTORICAL CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
  * HISTORICAL CHANGELOG: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT certifies interview work appears immediately without empty readiness panels or redundant search under a small queue.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT certifies focused work surface replaces the candidate queue and disallows unsaveable booking when approved plans are missing.
