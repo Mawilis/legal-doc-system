@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.24.2-ROLE-NEUTRAL-FIRST-HIRE-COMPLETE-READ
+ * VERSION: v1.24.3-FIRST-HIRE-ROLE-SELECTION
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.24.2-ROLE-NEUTRAL-FIRST-HIRE-COMPLETE-READ blocks first-hire role selection when the bounded requisition page is incomplete and surfaces the missing-source condition.
+ * CHANGELOG: v1.24.3-FIRST-HIRE-ROLE-SELECTION adds an explicit Founder choice when multiple approved position/requisition pairs exist; changing the choice clears prior acknowledgement and idempotency state.
  * HISTORICAL CHANGELOG: v1.22.0-FOUNDER-HIRING-PROGRESS-PROJECTION adds source-backed hiring-stage handoff.
  * HISTORICAL CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
  * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
@@ -282,6 +282,7 @@ export default function FounderEmploymentReadiness({
   const instructionPanelRef=useRef(null);
   const lastFocusedInstructionRef=useRef('');
   const [links,setLinks]=useState({scope:null,status:'PENDING',items:[],message:''});
+  const [selectedFirstHirePairKey,setSelectedFirstHirePairKey]=useState('');
   const [linkAcknowledged,setLinkAcknowledged]=useState(false);
   const [linkReason,setLinkReason]=useState('');
   const [linkKey,setLinkKey]=useState('');
@@ -490,7 +491,7 @@ export default function FounderEmploymentReadiness({
   },[admitted,scope]);
   useEffect(()=>{void refreshLinks();return()=>{linkSeq.current+=1;}},[refreshLinks]);
   useEffect(()=>{
-    setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+    setSelectedFirstHirePairKey('');setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
     setLinkSubmit({status:'IDLE',message:''});
   },[scope]);
 
@@ -599,10 +600,13 @@ export default function FounderEmploymentReadiness({
           &&position.department_id===requisition.department_id)
         .map(position=>({position,requisition})))
     :[];
-  const positions=matchingPairs.length
-    ?[...new Map(matchingPairs.map(pair=>[pair.position.record_id,pair.position])).values()]
-    :approvedPositions;
-  const matching=matchingPairs.map(pair=>pair.requisition);
+  const selectedFirstHirePair=matchingPairs.length===1?matchingPairs[0]
+    :matchingPairs.find(pair=>selectedFirstHirePairKey===pair.position.record_id+'|'+pair.requisition.requisition_id);
+  const positions=selectedFirstHirePair?[selectedFirstHirePair.position]
+    :matchingPairs.length
+      ?[...new Map(matchingPairs.map(pair=>[pair.position.record_id,pair.position])).values()]
+      :approvedPositions;
+  const matching=selectedFirstHirePair?[selectedFirstHirePair.requisition]:matchingPairs.map(pair=>pair.requisition);
   const targetPositionTitle=positions.length===1?positions[0].name:'approved first-hire role';
   const refreshHiringProgress=useCallback(async()=>{
     const request=++hiringProgressSeq.current,requested=scope;
@@ -1320,6 +1324,23 @@ export default function FounderEmploymentReadiness({
       </div>
       </div>
     </details>
+    {matchingPairs.length>1&&<section className="founderEmployment__evidence" aria-label="Select first-hire approved role">
+      <label>Choose the approved role and requisition for the first hire
+        <select aria-label="First-hire approved requisition" value={selectedFirstHirePairKey}
+          onChange={event=>{
+            setSelectedFirstHirePairKey(event.target.value);
+            setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+            setLinkSubmit({status:'IDLE',message:''});
+          }}>
+          <option value="">Select the candidate's approved requisition</option>
+          {matchingPairs.map(pair=>{
+            const key=pair.position.record_id+'|'+pair.requisition.requisition_id;
+            return <option key={key} value={key}>{pair.position.name} · {pair.requisition.requisition_id}</option>;
+          })}
+        </select>
+      </label>
+      <p className="ownerPeople__meta">Choose the requisition associated with the selected candidate. EOS verifies the exact approved position, department and revisions before the Founder staffing acknowledgement can be submitted.</p>
+    </section>}
     {mayLink && <form id="founder-staffing-link" className="founderEmployment__evidence" onSubmit={submitLink}
       aria-label={`Link approved ${targetPositionTitle} position to requisition`}>
       <h3>Link approved {targetPositionTitle} staffing records</h3>
@@ -1878,7 +1899,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.24.2-ROLE-NEUTRAL-FIRST-HIRE-COMPLETE-READ
+// VERSION: v1.24.3-FIRST-HIRE-ROLE-SELECTION
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
