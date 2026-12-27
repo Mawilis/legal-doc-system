@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR16 Founder Approved Position Headcount Link Contract
-VERSION: v1.3.0-EXACT-REQUISITION-FOUNDER-READBACK
+VERSION: v1.3.1-CURRENT-FOUNDER-LINK-READBACK
 AUTHORITY: Synthetic exact-tenant FastAPI boundary and transactional source simulation.
 EPITOME: Verify dual IAM admission, current source revisions, exact company/role,
          audited Founder acknowledgement, idempotent readback and no employee.
@@ -163,6 +163,21 @@ def test_founder_hiring_progress_reads_minimal_stage_without_hr_read_permissions
     assert "compensation" not in result.text and "profile" not in result.text
 
 
+def test_founder_hiring_progress_rejects_retired_staffing_link(monkeypatch):
+    client,positions,headcount,links,events=harness(monkeypatch)
+    assert request(client).status_code==201
+    links.rows[0]["state"]="REVOKED"
+    class Database:
+        def get_collection(self,name,**kwargs):
+            return {subject.CANDIDATE_COLLECTION:Rows(),
+                subject.OFFER_COLLECTION:Rows()}[name]
+    monkeypatch.setattr(subject,"get_database",lambda:Database())
+    result=client.get("/api/hr/founder/hiring-progress",
+        params={"requisition_id":REQUISITION["requisition_id"]})
+    assert result.status_code==409
+    assert "SOURCE_CHANGED" in result.text
+
+
 def test_founder_hiring_progress_fails_closed_on_ambiguous_candidate(monkeypatch):
     client,positions,headcount,links,events=harness(monkeypatch)
     assert request(client).status_code==201
@@ -199,7 +214,7 @@ def test_persisted_link_becomes_stale_when_source_revision_changes(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr16_founder_appointment_link_http.py
-# VERSION: v1.3.0-EXACT-REQUISITION-FOUNDER-READBACK
+# VERSION: v1.3.1-CURRENT-FOUNDER-LINK-READBACK
 # AUTHORITY BOUNDARY: Synthetic test IAM only; current EOS dual source permissions still mandatory.
 # TENANT POSTURE: Every current source check includes exact WILSY company tenant.
 # FAIL-CLOSED POSTURE: Stale position/requisition and replay disagreement cannot prove hiring authority.
