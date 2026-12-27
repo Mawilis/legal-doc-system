@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.10.0-CURRENT-APPROVER-REVALIDATION
+ * VERSION: v1.11.0-INTERVIEW-COMPLETION-STATUS-COLOUR
  * CHANGELOG: v1.10.0-CURRENT-APPROVER-REVALIDATION verifies current approver identity, maker-checker eligibility, selector authority revalidation and exact panel binding before Selected handoff.
  * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, multi-director maker-checker is enforced, and stale selector authority or panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
@@ -202,6 +202,17 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     await screen.findByRole('alert');
     expect(screen.queryByRole('button',{name:'Advance approved candidate to Selected'})).not.toBeInTheDocument();
     expect(screen.getByText(/current HR Director authority or panel evidence could not be verified/i)).toBeInTheDocument();
+  });
+
+  it('renders the source-verified COMPLETED interview status in WILSY green',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,status:'COMPLETED'}],
+      total:1,limit:100,offset:0,hasMore:false});
+    mount({candidate:current});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    const status=await screen.findByText('Selected interview · COMPLETED');
+    expect(status).toHaveAttribute('data-status','COMPLETED');
+    expect(status).toHaveStyle({color:'#166534',backgroundColor:'#dcfce7'});
   });
 
   it('shows independent HR Director selection only after completed evidence',async()=>{
