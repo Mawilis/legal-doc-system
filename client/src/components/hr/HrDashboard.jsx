@@ -7117,12 +7117,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             </div>}
           </section>}
           {activeTab === 'onboarding' && <HrOnboardingPreparationWorkspace tenantId={tenantId} scopeKey={tenantScopeKey} />}
-          {activeTab !== 'employees' && activeTab !== 'candidates' && activeTab !== 'onboarding' && <section className="rounded-xl border border-slate-200 bg-white" aria-labelledby="people-current-heading">
+          {activeTab !== 'employees' && activeTab !== 'candidates' && activeTab !== 'onboarding' && <section className="rounded-xl border border-slate-200 bg-white" aria-label={activeTab==='offers'?'Offer lifecycle actions':undefined} aria-labelledby="people-current-heading">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
               <div>
                 <p className="text-xs font-semibold text-slate-600">People operations</p>
                 <h2 id="people-current-heading" className="mt-1 text-lg font-bold !text-[#142b49]">
-                  {peopleModules.find(module => module.id === activeTab)?.title || 'People'}
+                  {activeTab==='offers'?'Create and manage employment offers':peopleModules.find(module => module.id === activeTab)?.title || 'People'}
                 </h2>
                 <p className="mt-1 text-xs text-slate-600">
                   {activeTab==='offers'?'Prepare, approve and track offers from verified selected applications.':isSourceConnected ? 'Current records for this employer' : 'This service is not yet available in People.'}
