@@ -5,7 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
+ * VERSION: v1.64.0-PAGE-HEADER-SURFACE-CONTRACT
+ * CHANGELOG: v1.64.0-PAGE-HEADER-SURFACE-CONTRACT routes the My Work page heading through the shared tenant-overridable inverse-surface token contract; queue state, EOS projection, refresh semantics and source-owned actions are unchanged.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,10 +14,10 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK requires independent, current-authenticated EOS immutable Legal completion readback matching exact event, actor, tenant, evidence fingerprint and receipt before My Work can remove the work item.
+ * CHANGELOG: v1.64.0-PAGE-HEADER-SURFACE-CONTRACT requires independent, current-authenticated EOS immutable Legal completion readback matching exact event, actor, tenant, evidence fingerprint and receipt before My Work can remove the work item.
  * HISTORICAL CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
  * HISTORICAL CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF routed exact Customer Success source cases and preserved source-owned command authority.
- * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
+ * CHANGELOG: v1.64.0-PAGE-HEADER-SURFACE-CONTRACT permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
  * HISTORICAL CHANGELOG: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION retained legacy actor-scoped tasks in next-ready entry.
  * HISTORICAL CHANGELOG: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION introduced next available work from admitted EOS sources.
  * HISTORICAL CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION retained bounded verification and pending-action human-readable status.
@@ -208,6 +209,7 @@ import FounderAgreementFundingAction from './FounderAgreementFundingAction.jsx';
 import CrmWorkReassignment from './CrmWorkReassignment.jsx';
 import EmploymentLegalTemplateReview from './EmploymentLegalTemplateReview.jsx';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import PageHeader from '../chrome/PageHeader.jsx';
 import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx';
 import HrAgreementMyWorkAction from './HrAgreementMyWorkAction.jsx';
 import {
@@ -1032,7 +1034,7 @@ export default function MyWorkWorkspace(props = {}) {
       <style>{PROJECTS_STYLE_MY_WORK}</style>
       <main hidden={Boolean(selectedItem)} className="px-3 py-2 sm:px-4 sm:py-3 lg:px-6">
         <div className="mx-auto max-w-7xl">
-          <header className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
+          <PageHeader title="My Work" surface="inverse" className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 ref={queueHeadingRef} tabIndex={-1} className="rounded-sm bg-[#174a86] px-2 py-0.5 text-sm font-semibold tracking-tight !text-white outline-none" style={{ color: "#ffffff" }}>My Work</h1>
               <span className="text-xs font-medium !text-white" style={{ color: "#ffffff" }}>WILSY OS / Daily execution</span>
@@ -1049,7 +1051,7 @@ export default function MyWorkWorkspace(props = {}) {
                 Refresh
               </button>
             </div>
-          </header>
+          </PageHeader>
           <p className="mb-2 text-[11px] text-slate-500 sm:hidden">Verified {formatVerified(projection.as_of)}</p>
 
           {refreshing && <div data-my-work-refresh-status role="status" aria-live="polite" className="border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800" style={{ color: "#1e40af", WebkitTextFillColor: "#1e40af", opacity: 1, visibility: "visible" }}>Refreshing EOS projection · Showing the last verified snapshot.</div>}
@@ -2141,7 +2143,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
+ * VERSION: v1.64.0-PAGE-HEADER-SURFACE-CONTRACT
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.

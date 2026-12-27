@@ -1,0 +1,81 @@
+/**
+ * TITLE: WILSY OS Page Header Surface Contract Tests
+ * VERSION: v1.0.0-SURFACE-CONTRACT
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Locks shared page-header surface semantics, token contrast and resistance to global theme regressions.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PageHeader.test.jsx
+ * COLLABORATION / OWNERSHIP: Shared PageHeader component, CSS tokens and frontend certification.
+ * CERTIFICATION / UPDATE DATE: 2026-12-27
+ * CHANGELOG: v1.0.0-SURFACE-CONTRACT adds inverse/light rendering and WCAG AA token contrast assertions.
+ * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Synthetic component fixtures only; no credentials or tenant data.
+ * TENANT BOUNDARY: Tests visual token contracts only; no tenant identity or authorization state.
+ * AUTHORITY BOUNDARY: Test-only; no application or EOS authority.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import PageHeader from '../../components/chrome/PageHeader.jsx';
+import pageHeaderCss from '../../components/chrome/PageHeader.css?raw';
+
+function luminance(hex) {
+  const rgb = hex.replace('#', '').match(/.{2}/g).map(value => parseInt(value, 16) / 255);
+  const linear = rgb.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatio(foreground, background) {
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+function token(name) {
+  const match = pageHeaderCss.match(new RegExp(name + ':\\s*(#[0-9A-Fa-f]{6})'));
+  if (!match) throw new Error(`Missing page-header token: ${name}`);
+  return match[1];
+}
+
+describe('WILSY OS shared PageHeader surface contract', () => {
+  it('renders inverse titles and eyebrow through explicit semantic surface tokens', () => {
+    render(<PageHeader title="My Work" eyebrow="WILSY OS / Daily execution" />);
+    const header = screen.getByRole('banner', { name: 'My Work page header' });
+    expect(header).toHaveAttribute('data-wilsy-page-header', 'true');
+    expect(header).toHaveAttribute('data-wilsy-surface', 'inverse');
+    expect(screen.getByRole('heading', { name: 'My Work' })).toHaveClass('wilsy-page-header__title');
+    expect(pageHeaderCss).toContain('color: var(--on-inverse) !important');
+    expect(pageHeaderCss).toContain('-webkit-text-fill-color: var(--on-inverse) !important');
+    expect(pageHeaderCss).toContain('color: var(--on-inverse-muted) !important');
+
+    const surface = token('--surface-inverse');
+    const title = token('--on-inverse');
+    const eyebrow = token('--on-inverse-muted');
+    expect(contrastRatio(title, surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(eyebrow, surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps light-surface page headings on the on-surface token', () => {
+    render(<PageHeader title="Projects" surface="light" />);
+    const header = screen.getByRole('banner', { name: 'Projects page header' });
+    expect(header).toHaveAttribute('data-wilsy-surface', 'light');
+    expect(screen.getByRole('heading', { name: 'Projects' })).toHaveClass('wilsy-page-header__title');
+    expect(contrastRatio(token('--on-surface'), token('--surface-default'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('preserves custom workspace layout while enforcing the shared header surface', () => {
+    render(<PageHeader title="People"><div><h1>People</h1><span>Hire to Exit</span></div></PageHeader>);
+    const header = screen.getByRole('banner', { name: 'People page header' });
+    expect(header).toHaveAttribute('data-wilsy-surface', 'inverse');
+    expect(screen.getByRole('heading', { name: 'People' })).toBeInTheDocument();
+  });
+});
+
+/*
+ * ARTIFACT: PageHeader.test.jsx
+ * VERSION: v1.0.0-SURFACE-CONTRACT
+ * AUTHORITY BOUNDARY: Test-only; no application or EOS authority.
+ * TENANT POSTURE: Synthetic fixture scope only.
+ * FAIL-CLOSED POSTURE: Missing token or contrast below WCAG AA fails the test.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

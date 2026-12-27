@@ -1,5 +1,20 @@
 /* eslint-disable */
 /**
+ * TITLE: WILSY OS CRM Command Center Page Header Integration
+ * VERSION: v2.2.0-PAGE-HEADER-SURFACE-CONTRACT
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Uses the shared tenant-overridable page-header surface contract while preserving CRM's existing command layout and source-owned actions.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/crm/CRMDashboard.jsx
+ * COLLABORATION / OWNERSHIP: CRM workspace, shared PageHeader primitive and Python EOS source authorities.
+ * CERTIFICATION / UPDATE DATE: 2026-12-27
+ * CHANGELOG: v2.2.0-PAGE-HEADER-SURFACE-CONTRACT migrates the CRM command header to PageHeader; existing navigation, search, tenant identity, telemetry and command authority are unchanged.
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Presentation-only; existing authenticated tenant and permission boundaries remain authoritative.
+ * TENANT BOUNDARY: No tenant identity or membership is inferred by the header.
+ * AUTHORITY BOUNDARY: UI presentation only; Python EOS owns CRM permissions and business truth.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+/**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ WILSY OS – CRM COMMAND CENTER [v2.1.0-SOVEREIGN]                                                                        ║
  * ║ SOVEREIGN SALES INTELLIGENCE | SOURCE‑LED PIPELINE | COMPLIANCE HUD | INVESTOR TELEMETRY | ACCOUNT COMMAND CENTER        ║
@@ -27,6 +42,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import PageHeader from '../chrome/PageHeader.jsx';
 import {
   Activity,
   AlertTriangle,
@@ -2503,7 +2519,7 @@ function CRMDashboard({ user = {}, tenantConfig = {}, onExit = null }) {
 
       <section className={styles.commandSurface}>
         {activeWorkspace === 'home' ? (
-          <header data-wilsy-r85-crm-workspace-topbar="tabbed-command" className={crmPermissionProfile.scope === 'tenant' ? styles.ownerChrome : styles.osChrome}>
+          <PageHeader title={crmPermissionProfile.scope === 'tenant' ? "Legal Operations" : "CRM"} surface="inverse" className={crmPermissionProfile.scope === 'tenant' ? styles.ownerChrome : styles.osChrome} data-wilsy-r85-crm-workspace-topbar="tabbed-command">
             <div className={styles.chromeTitle}>
               <small><Home size={13} /> {crmPermissionProfile.scope === 'tenant' ? 'Legal Operations' : 'CRM Workspace'}</small>
               <h1 className={styles.crmOneLineTitleLock} aria-label={crmPermissionProfile.scope === 'tenant' ? 'WILSY Legal Operations Owner Workspace' : 'Wilsy CRM Workspace'}>
@@ -2640,7 +2656,7 @@ function CRMDashboard({ user = {}, tenantConfig = {}, onExit = null }) {
                 Add Lead
               </button>
             </div>
-          </header>
+          </PageHeader>
         ) : null}
 
         <main className={styles.workspaceViewport}>
@@ -3018,3 +3034,13 @@ export default CRMDashboard;
 //                  ✓ Setup permission gate                ✓ Forensic proof ledger
 //                  ✓ buildCrmDailyWorkspaceCards fixed    ✓ sovereignPipelineStages fixed
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+/*
+ * ARTIFACT: CRMDashboard.jsx
+ * VERSION: v2.2.0-PAGE-HEADER-SURFACE-CONTRACT
+ * AUTHORITY BOUNDARY: CRM presentation only; EOS owns CRM business and permission truth.
+ * TENANT POSTURE: Existing authenticated tenant scope is preserved.
+ * FAIL-CLOSED POSTURE: No CRM access, state or command is created by this component.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

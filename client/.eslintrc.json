@@ -15,13 +15,27 @@
     "ecmaVersion": "latest",
     "sourceType": "module"
   },
-  "plugins": ["react"],
+  "plugins": [
+    "react"
+  ],
   "rules": {
     "react/prop-types": "off",
-    "no-unused-vars": ["warn", {
-      "varsIgnorePattern": "^React$",
-      "argsIgnorePattern": "^_"
-    }]
+    "no-unused-vars": [
+      "warn",
+      {
+        "varsIgnorePattern": "^React$",
+        "argsIgnorePattern": "^_"
+      }
+    ],
+    "no-restricted-syntax": [
+      [
+        "error",
+        {
+          "selector": "JSXOpeningElement[name.name='h1'] > JSXAttribute[name.name='className'][value.value=/\\\\btext-(black|slate-900)\\\\b/]",
+          "message": "Page headings must use the shared PageHeader surface tokens, not hard-coded dark text utilities."
+        }
+      ]
+    ]
   },
   "settings": {
     "react": {
