@@ -7462,7 +7462,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                               <div className="min-w-0">
                                 <p className="text-xs font-bold uppercase tracking-wide text-amber-900">{isCanonicalWilsyEmployer?'Next step · organisation Owner approval':'Next step · independent approval'}</p>
                                 <p className="mt-1 text-sm font-semibold text-slate-900">{ownerCompensatingReview
-                                  ?'Your submission is complete. As the organisation Owner, you can review and approve this first-hire offer.'
+                                  ?'Your submission is complete. As the organisation Owner, you can review and approve this submitted offer.'
                                   :makerReview
                                     ?'Your submission is complete. The offer now requires a different, independently authorized approver.'
                                     :isCanonicalWilsyEmployer
