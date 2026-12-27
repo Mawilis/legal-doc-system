@@ -1217,6 +1217,7 @@ describe('authenticated My Work execution queue', () => {
   it('keeps refresh status text visibly readable and the next-action strip compact', async () => {
     renderWorkspace();
     await screen.findByRole('heading', { name: 'My Work' });
+    await screen.findByRole('region', { name: 'Next available work' });
     let resolveRefresh;
     api.get.mockImplementationOnce(() => new Promise((resolve) => { resolveRefresh = resolve; }));
     fireEvent.click(screen.getByRole('button', { name: 'Refresh My Work' }));
@@ -1230,6 +1231,7 @@ describe('authenticated My Work execution queue', () => {
     expect(within(nextAction).getByRole('button', { name: 'Open next action' })).toBeTruthy();
     await act(async () => resolveRefresh({ data: payload }));
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 
 });
