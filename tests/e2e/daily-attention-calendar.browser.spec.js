@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated Daily Attention Calendar Browser Certificate
- * VERSION: v3.15.2-PAYING-TENANT-OWNER-HOME-CERT
+ * VERSION: v3.16.0-HEADQUARTERS-MY-WORK-BROWSER-CERT
+ * CHANGELOG: v3.16.0-HEADQUARTERS-MY-WORK-BROWSER-CERT captures authenticated My Work refresh-pending/completed screens, verifies computed filter/action/detail foregrounds, and confirms the legacy /my-work route resolves into the mounted Headquarters application.
  * AUTHORITY: Repository-governed disposable browser fixture only.
  * EPITOME: Verify real EOS work creation, replay, tenant denial, calendar
  * navigation, window bounds, dismissal and persisted source-owned completion.
@@ -881,8 +882,51 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       await expect(panel).toHaveCount(0);
       const revisionRow = page.getByRole('button', {name: new RegExp(revisionOriginal)});
       await expect(revisionRow).toBeVisible();
+
+      // Certify the actual authenticated My Work paint, not only its React
+      // tree: inherited .text-white rules must not erase filter/detail/action
+      // contrast, and the last verified projection stays visible while EOS
+      // refresh is pending.
+      const sourceFilterLabel = page.locator('[aria-label="My Work controls"] label')
+        .filter({hasText: 'Source'});
+      await expect(sourceFilterLabel).toBeVisible();
+      expect(await sourceFilterLabel.evaluate(node => getComputedStyle(node).color))
+        .toBe('rgb(71, 85, 105)');
+      const nextAction = page.getByRole('region', {name: 'Next available work'});
+      await expect(nextAction).toBeVisible();
+      const nextActionButton = nextAction.getByRole('button', {name: 'Open next action'});
+      expect(await nextActionButton.evaluate(node => getComputedStyle(node).color))
+        .toBe('rgb(255, 255, 255)');
+
+      holdProjectionReads = true;
+      await page.getByRole('button', {name: 'Refresh My Work'}).click();
+      await expect.poll(() => heldProjectionReads.length).toBe(1);
+      const myWorkRefreshStatus = page.locator('[data-my-work-refresh-status]');
+      await expect(myWorkRefreshStatus).toContainText(
+        'Refreshing EOS projection; the displayed rows are the last verified snapshot.',
+      );
+      if (evidenceDirectory) {
+        await page.screenshot({
+          path: evidenceDirectory + '/my-work-refresh-pending-' + viewport.width + '.png',
+          fullPage: true,
+        });
+      }
+      releaseHeld(heldProjectionReads);
+      await expect(myWorkRefreshStatus).toHaveCount(0);
+      holdProjectionReads = false;
+      await expect(nextAction).toBeVisible();
+      if (evidenceDirectory) {
+        await page.screenshot({
+          path: evidenceDirectory + '/my-work-refresh-complete-' + viewport.width + '.png',
+          fullPage: true,
+        });
+      }
       await revisionRow.click();
       const revisionTask = page.getByRole('region', {name: 'Task execution: ' + revisionOriginal});
+      const taskDetailHeading = revisionTask.getByRole('heading', {name: 'Task description'});
+      await expect(taskDetailHeading).toBeVisible();
+      expect(await taskDetailHeading.evaluate(node => getComputedStyle(node).color))
+        .toBe('rgb(15, 39, 73)');
       await expect(revisionTask).toBeVisible();
       await expect(page.locator('[data-workspace-mode="SOURCE_TASK"]')).toBeVisible();
       const sourceEdit = revisionTask.getByRole('button', {name: 'Edit CRM task'});
@@ -1111,6 +1155,18 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       await expect(menu.getByText('Synthetic Owner', {exact: true})).toHaveCount(0);
       await expect(page.getByText(title, {exact: true})).toHaveCount(0);
       console.log('[NONFOUNDER-STEP]', viewport.width, 'partner-isolated');
+
+      // Legacy direct links remain compatible but resolve to the already
+      // mounted Headquarters My Work application instead of a separate page.
+      await page.goto('/my-work');
+      await expect(page).toHaveURL(/\\/headquarters\\?section=my-work/);
+      await expect(page.getByRole('heading', {name: 'My Work'})).toBeVisible();
+      if (evidenceDirectory) {
+        await page.screenshot({
+          path: evidenceDirectory + '/my-work-legacy-route-' + viewport.width + '.png',
+          fullPage: true,
+        });
+      }
     } finally {
       await context.close();
     }
@@ -1119,7 +1175,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
 }
 
 // ARTIFACT: daily-attention-calendar.browser.spec.js
-// VERSION: v3.15.2-PAYING-TENANT-OWNER-HOME-CERT
+// VERSION: v3.16.0-HEADQUARTERS-MY-WORK-BROWSER-CERT
 // AUTHORITY BOUNDARY: Synthetic authenticated browser and source-command evidence only.
 // TENANT POSTURE: Existing approved fixture actor in a disposable loopback database.
 // FAIL-CLOSED POSTURE: Missing source, replay conflict, wrong scope or browser error fails.
