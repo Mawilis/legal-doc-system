@@ -3933,7 +3933,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           ?'OFR-'+globalThis.crypto.randomUUID().replaceAll('-','').toUpperCase():'',
         candidate_id: item?.candidate_id || '', requisition_id: item?.requisition_id || '',
         position_title: linkedOfferRole?.title || '', employment_type: linkedOfferRole?.employment_type || '', work_location: linkedOfferRole?.location || '', currency: 'ZAR',
-        gross_compensation_minor: '', pay_frequency: 'MONTHLY', start_date: '', expires_at: '',
+        gross_compensation_major: '', pay_frequency: 'MONTHLY', start_date: '', expires_at: '',
       },
       offerSubmit: { expected_revision: item?.revision || 0 },
       offerDecision: { expected_revision: item?.revision || 0, approved: true, reason: '' },
@@ -4386,7 +4386,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           employment_type: String(form.employment_type || '').trim(),
           work_location: String(form.work_location || '').trim(),
           currency: String(form.currency || '').trim().toUpperCase(),
-          gross_compensation_minor: Number(form.gross_compensation_minor),
+          gross_compensation_minor: (() => {\n            const currency = String(form.currency || 'ZAR').trim().toUpperCase();\n            const fractionDigits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits;\n            const amount = Number(form.gross_compensation_major);\n            return Number.isFinite(amount) && amount > 0\n              ? Math.round(amount * (10 ** fractionDigits)) : 0;\n          })(),
           pay_frequency: String(form.pay_frequency || '').trim().toUpperCase(),
           start_date: String(form.start_date || '').trim(),
           expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : '',
@@ -8520,17 +8520,17 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <p className="mt-1 break-all text-xs text-slate-700">Candidate {hiringForm.candidate_id} · Requisition {hiringForm.requisition_id}</p>
                     <p className="mt-2 text-xs text-slate-700">These identifiers come from the authorized EOS candidate and requisition pages. They cannot be altered in this offer.</p>
                   </div>
-                  <label><span>Offer reference *</span><input readOnly required maxLength={180} value={hiringForm.offer_id || ''}/><small>Generated for this draft; EOS must still accept and persist it.</small></label>
-                  <label><span>Candidate ID *</span><input readOnly required maxLength={180} value={hiringForm.candidate_id || ''}/></label>
-                  <label><span>Approved requisition ID *</span><input readOnly required maxLength={180} value={hiringForm.requisition_id || ''}/></label>
-                  <label><span>Position title *</span><input readOnly required maxLength={180} value={hiringForm.position_title || ''}/></label>
-                  <label><span>Employment type *</span><input required maxLength={80} value={hiringForm.employment_type || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, employment_type: event.target.value }))}/></label>
-                  <label><span>Work location *</span><input required maxLength={180} value={hiringForm.work_location || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, work_location: event.target.value }))}/></label>
-                  <label><span>Currency *</span><input required pattern="[A-Z]{3}" maxLength={3} value={hiringForm.currency || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, currency: event.target.value.toUpperCase() }))}/></label>
-                  <label><span>Gross compensation (smallest currency units) *</span><input type="number" required min="1" step="1" value={hiringForm.gross_compensation_minor || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, gross_compensation_minor: event.target.value }))}/></label>
-                  <label><span>Pay frequency *</span><select required value={hiringForm.pay_frequency || 'MONTHLY'} onChange={(event) => setHiringForm((previous) => ({ ...previous, pay_frequency: event.target.value }))}>{['MONTHLY', 'ANNUAL', 'WEEKLY', 'FORTNIGHTLY', 'HOURLY'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-                  <label><span>Start date *</span><input type="date" required value={hiringForm.start_date || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, start_date: event.target.value }))}/></label>
-                  <label><span>Offer expiry *</span><input type="datetime-local" required value={hiringForm.expires_at || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, expires_at: event.target.value }))}/></label>
+                  <label><span>Offer reference <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.offer_id || ''}/><small>Generated for this draft; EOS must still accept and persist it.</small></label>
+                  <label><span>Candidate ID <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.candidate_id || ''}/></label>
+                  <label><span>Approved requisition ID <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.requisition_id || ''}/></label>
+                  <label><span>Position title <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.position_title || ''}/></label>
+                  <label><span>Employment type <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={80} value={hiringForm.employment_type || ''}/><small>Inherited from the approved requisition. Change the requisition through its governed workflow; offer preparation cannot override it.</small></label>
+                  <label><span>Work location <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input required maxLength={180} value={hiringForm.work_location || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, work_location: event.target.value }))}/></label>
+                  <label><span>Currency <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input required pattern="[A-Z]{3}" maxLength={3} value={hiringForm.currency || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, currency: event.target.value.toUpperCase() }))}/></label>
+                  <label><span>Gross base compensation ({hiringForm.currency || 'ZAR'} · {hiringForm.pay_frequency || 'MONTHLY'}) <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><div className="flex items-center gap-2"><strong className="text-sm text-slate-700">{hiringForm.currency === 'ZAR' ? 'R' : hiringForm.currency}</strong><input type="number" inputMode="decimal" required min="0.01" step="0.01" value={hiringForm.gross_compensation_major || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, gross_compensation_major: event.target.value }))} placeholder="e.g. 85,000.00"/></div><small>Enter the gross amount in ordinary currency units, not cents. EOS stores the exact amount in the currency's smallest units.</small></label>
+                  <label><span>Pay frequency <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><select required value={hiringForm.pay_frequency || 'MONTHLY'} onChange={(event) => setHiringForm((previous) => ({ ...previous, pay_frequency: event.target.value }))}>{['MONTHLY', 'ANNUAL', 'WEEKLY', 'FORTNIGHTLY', 'HOURLY'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+                  <label><span>Start date <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input type="date" required value={hiringForm.start_date || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, start_date: event.target.value }))}/></label>
+                  <label><span>Offer expiry <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input type="datetime-local" required value={hiringForm.expires_at || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, expires_at: event.target.value }))}/></label>
                 </>}
                 {hiringCommand.kind === 'offerDecision' && <>
                   <p className="md:col-span-2 text-sm text-slate-300">Offer {hiringCommand.item?.offer_id} · current revision {hiringCommand.item?.revision}. Python EOS independently enforces decision capability.</p>
