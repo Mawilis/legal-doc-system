@@ -1,5 +1,6 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION
+VERSION: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK
+CHANGELOG: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK verifies the Founder acknowledgement in the immutable fingerprint while preserving v1.3 selection receipt compatibility.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
@@ -35,8 +36,9 @@ from typing import Any, Mapping
 from pymongo import ASCENDING
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"
+VERSION = "v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK"
 LEGACY_VERSION = "v1.2.0-HR19-DECISION-INTEGRITY-READBACK"
+PRE_FOUNDER_VERSION = "v1.3.0-HR-GOVERNANCE-AWARE-SELECTION"
 REVIEW_COLLECTION = "wilsy_hr_interview_recommendations"
 SELECTION_COLLECTION = "wilsy_hr_interview_selection_decisions"
 EVENT_COLLECTION = "wilsy_hr_interview_outcome_events"
@@ -94,10 +96,15 @@ def _instant() -> datetime:
 def _projection(row: Mapping[str, object]) -> dict[str, object]:
     """Hide Mongo internals while retaining signed semantic receipt fields."""
     result = {k: v for k, v in row.items() if k != "_id"}
-    if isinstance(result.get("created_at"), datetime):
-        value = result["created_at"]
-        result["created_at"] = (value.replace(tzinfo=timezone.utc)
-                                if value.tzinfo is None else value.astimezone(timezone.utc)).isoformat()
+    created_at_value = result.get("created_at")
+    if isinstance(created_at_value, datetime):
+        created_at: datetime = created_at_value
+        normalized_created_at: datetime = (
+            created_at.replace(tzinfo=timezone.utc)
+            if created_at.tzinfo is None
+            else created_at.astimezone(timezone.utc)
+        )
+        result["created_at"] = normalized_created_at.isoformat()
     return result
 
 
@@ -248,18 +255,28 @@ class InterviewOutcomeRegistry:
                 "decision", "reason_code",
             )
             compatible = True
-        else:
+        elif row.get("schema") == SCHEMA and row.get("version") == PRE_FOUNDER_VERSION:
             fields = (
                 "tenant_id", "interview_id", "candidate_id", "candidate_revision",
                 "selector_principal_id", "panel_basis", "panel_disagreement",
                 "authority_basis", "decision", "reason_code",
             )
+            compatible = True
+        else:
+            fields = (
+                "tenant_id", "interview_id", "candidate_id", "candidate_revision",
+                "selector_principal_id", "panel_basis", "panel_disagreement",
+                "authority_basis", "founder_exception_acknowledged",
+                "decision", "reason_code",
+            )
             compatible = row.get("schema") == SCHEMA and row.get("version") == VERSION
+        fingerprint_value = row.get("fingerprint")
         if (any(field not in row for field in fields)
-            or not compatible or not isinstance(row.get("fingerprint"), str)):
+            or not compatible or not isinstance(fingerprint_value, str)):
             raise InterviewOutcomeError("INTERVIEW_OUTCOME_SOURCE_CORRUPT")
-        expected = _digest({"action": action, **{field: row[field] for field in fields}})
-        if not hmac.compare_digest(expected, row["fingerprint"]):
+        fingerprint: str = fingerprint_value
+        expected: str = _digest({"action": action, **{field: row[field] for field in fields}})
+        if not hmac.compare_digest(expected.encode("ascii"), fingerprint.encode("ascii")):
             raise InterviewOutcomeError("INTERVIEW_OUTCOME_FINGERPRINT_MISMATCH")
         event = self.events.find_one({
             "tenant_id": row["tenant_id"], "interview_id": row["interview_id"],
@@ -288,6 +305,7 @@ class InterviewOutcomeRegistry:
         candidate_revision: int, selector_principal_id: str,
         panel_principal_ids: list[str], decision: str, reason_code: str,
         authority_basis: str = "INDEPENDENT_HR_DIRECTOR",
+        founder_exception_acknowledged: bool = False,
         idempotency_key: str, session: object,
     ) -> dict[str, object]:
         """Commit independent decision only with all current reviewer judgments.
@@ -308,7 +326,13 @@ class InterviewOutcomeRegistry:
         revision = _positive(candidate_revision, "INTERVIEW_OUTCOME_CANDIDATE_REVISION_INVALID")
         if (decision not in _SELECTIONS or authority_basis not in {
                 "SOLE_HR_DIRECTOR", "INDEPENDENT_HR_DIRECTOR",
-            } or not isinstance(panel_principal_ids, list) or not panel_principal_ids
+                "CANONICAL_FOUNDER_FIRST_HIRE",
+            } or type(founder_exception_acknowledged) is not bool
+            or (authority_basis == "CANONICAL_FOUNDER_FIRST_HIRE"
+                and founder_exception_acknowledged is not True)
+            or (authority_basis != "CANONICAL_FOUNDER_FIRST_HIRE"
+                and founder_exception_acknowledged is not False)
+            or not isinstance(panel_principal_ids, list) or not panel_principal_ids
             or len(set(panel_principal_ids)) != len(panel_principal_ids)
             or (authority_basis != "SOLE_HR_DIRECTOR" and selector in panel_principal_ids)):
             raise InterviewOutcomeConflict("INTERVIEW_SELECTION_GOVERNANCE_INDEPENDENCE_REQUIRED")
@@ -325,6 +349,7 @@ class InterviewOutcomeRegistry:
             "candidate_revision": revision, "selector_principal_id": selector,
             "panel_basis": basis, "panel_disagreement": disagreement,
             "authority_basis": authority_basis,
+            "founder_exception_acknowledged": founder_exception_acknowledged,
             "decision": decision, "reason_code": reason,
         }
         fingerprint = _digest({"action": "DECIDE", **source})
@@ -371,7 +396,7 @@ class InterviewOutcomeRegistry:
 
 
 # ARTIFACT: tools/eos/saas/hr/interview_outcome_registry.py
-# VERSION: v1.3.0-HR-GOVERNANCE-AWARE-SELECTION
+# VERSION: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK
 # AUTHORITY BOUNDARY: Tenant office-holder policy determines single-office-holder versus distinct-selector admission; immutable panel evidence remains required.
 # TENANT POSTURE: Exact-tenant, reviewer/decision identity, immutable event keys.
 # FAIL-CLOSED POSTURE: No incomplete panel, self-checking or fabricated offer authority.

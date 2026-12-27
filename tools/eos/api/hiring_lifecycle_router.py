@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.30.0-SELECTION-AUTHORITY-REVALIDATION
+VERSION: v2.31.0-SELECTED-STAGE-SOURCE-EVIDENCE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-11.
 CHANGELOG:
+  v2.31.0-SELECTED-STAGE-SOURCE-EVIDENCE derives candidate Selected-stage history evidence from the same-transaction verified immutable HR Director selection receipt and complete current panel basis; no duplicate candidate-profile upload is required.
   v2.30.0-SELECTION-AUTHORITY-REVALIDATION — Revalidates the active HR Director office-holder basis, immutable selection event, candidate revision and complete current panel fingerprint set in the same candidate-transition transaction.
   v2.29.0-HR19-SOURCE-GENERATED-INTERVIEW-TRANSITION — Derives immutable completed interview evidence from exact-tenant session, assigned panel, event-verified scorecards and recommendations inside the candidate transition transaction; removes duplicate HR Manager upload without changing other evidence gates.
   v2.28.0-ISOLATED-APPLICANT-REENROLMENT — Adds explicitly opted-in synthetic recovery proposal and independent HR Director approval, preserving original ciphertext, candidate history and exact tenant/requisition binding; no identity-continuity, offer or admission claim.
@@ -1554,6 +1555,11 @@ async def transition_candidate(
                 candidate_revision=current.revision,
                 requisition_id=current.requisition_id, tx=tx,
             )
+        elif body.target_stage is CandidateStage.SELECTED:
+            if evidence_reference is not None or evidence_fingerprint is not None:
+                raise HTTPException(status_code=422, detail="INTERVIEW_SELECTION_EVIDENCE_IS_SOURCE_GENERATED")
+            # Selection approval and the immutable panel basis are the source evidence
+            # for this transition. No second document upload or profile-file substitute.
         else:
             if not evidence_id or not evidence_version_id or not evidence_fingerprint:
                 raise HTTPException(status_code=409, detail="CANDIDATE_TRANSITION_VERIFIED_EVIDENCE_REQUIRED")
@@ -1637,6 +1643,10 @@ async def transition_candidate(
             ]
             if decision.get("panel_basis") != current_panel_basis:
                 raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_PANEL_EVIDENCE_STALE")
+            # Bind the stage-history evidence to the verified immutable decision
+            # receipt. The decision fingerprint covers selector authority and panel basis.
+            evidence_reference = f"interview-selection://{decision['interview_id']}"
+            evidence_fingerprint = decision["fingerprint"]
         evidence = CandidateStageEvidence(
             actor_principal_id=context.identity.identity_id,
             target_stage=body.target_stage, reason=body.reason,
@@ -2361,7 +2371,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.30.0-SELECTION-AUTHORITY-REVALIDATION
+# VERSION: v2.31.0-SELECTED-STAGE-SOURCE-EVIDENCE
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.

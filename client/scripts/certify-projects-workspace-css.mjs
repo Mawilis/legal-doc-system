@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Projects Workspace CSS Source Certificate
- * VERSION: v1.1.0-PROJECTS-CHROME-INK-CONTRACT
+ * VERSION: v1.2.0-PROJECTS-SURFACE-TOKEN-CONTRACT
  * AUTHORITY: Node-only frontend CSS contract test; no Python EOS authority.
  * EPITOME: Verify template and accountability contrast declarations in exact CSS source.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/scripts/certify-projects-workspace-css.mjs
  * COLLABORATION / OWNERSHIP: Projects workspace UI and source-backed frontend certification.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.1.0-PROJECTS-CHROME-INK-CONTRACT asserts dark normal-state WebKit text fill, visible opacity, and selected-state ink for the exact Projects H1.
+ * CHANGELOG: v1.2.0-PROJECTS-SURFACE-TOKEN-CONTRACT asserts normal and selected Projects H1 ink resolve through the shared --on-surface token.
  * HISTORICAL CHANGELOG: v1.0.0-NODE-ISOLATED-CSS-CONTRACT moves exact CSS-text assertions outside
  *            jsdom/Vite transforms, preserving every original contract.
  * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -40,17 +40,17 @@ test('accountability labels retain source-specific legibility rules', () => {
 test('Projects heading stays visibly inked in Chrome without requiring text selection', () => {
   const heading = /\.wilsy-projects \.wp-toolbar h1\.wp-title\[data-testid="projects-page-heading"\]\s*\{([^}]*)\}/.exec(css);
   assert.ok(heading, 'Projects normal-state ink selector must exist');
-  assert.match(heading[1], /color:\s*#102a43\s*!important;/);
-  assert.match(heading[1], /-webkit-text-fill-color:\s*#102a43\s*!important;/);
+  assert.match(heading[1], /color:\s*var\(--on-surface\)\s*!important;/);
+  assert.match(heading[1], /-webkit-text-fill-color:\s*var\(--on-surface\)\s*!important;/);
   assert.match(heading[1], /opacity:\s*1\s*!important;/);
   assert.match(heading[1], /visibility:\s*visible\s*!important;/);
   const selected = /\.wilsy-projects \.wp-toolbar h1\.wp-title\[data-testid="projects-page-heading"\]::selection\s*\{([^}]*)\}/.exec(css);
   assert.ok(selected, 'Projects selected text remains readable');
-  assert.match(selected[1], /-webkit-text-fill-color:\s*#0f172a\s*!important;/);
+  assert.match(selected[1], /-webkit-text-fill-color:\s*var\(--on-surface\)\s*!important;/);
 });
 
 // ARTIFACT: certify-projects-workspace-css.mjs
-// VERSION: v1.1.0-PROJECTS-CHROME-INK-CONTRACT
+// VERSION: v1.2.0-PROJECTS-SURFACE-TOKEN-CONTRACT
 // AUTHORITY BOUNDARY: Read-only Node test; EOS owns source authorization
 // TENANT POSTURE: No tenant records; no business IAM authority
 // FAIL-CLOSED POSTURE: CSS source rules missing = test failure

@@ -1,14 +1,14 @@
 """Authenticated tenant POS HTTP authority.
 
 TITLE: WILSY OS POS Workspace HTTP Router
-VERSION: v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY
+VERSION: v1.6.0-BARCODE-SALE-REQUEST
 AUTHORITY: Python EOS POS IAM, product entitlement and location assignments.
 EPITOME: Source-backed, location-scoped POS commands and read-only intelligence.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pos_workspace_router.py
 COLLABORATION / OWNERSHIP: Existing POS domain/service and tenant IAM own authority; this router owns transport only.
 AUTHORITY BOUNDARY: No identity, location or financial settlement authority is inferred from caller input.
 CERTIFICATION / UPDATE DATE: 2026-11-22
-CHANGELOG: v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY adds an exact-tenant/location
+CHANGELOG: v1.6.0-BARCODE-SALE-REQUEST accepts a tenant-scoped product reference (catalogue ID or GS1 barcode) and quantity only for retail sales. v1.5.2-STRICT-SHIFT-REQUESTS removes browser currency and audit timestamps from shift requests.
            sale-count GET through the same _READ permission, _service._admit
            entitlement and live-location verification used for sale detail.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -94,6 +94,23 @@ from tools.eos.saas.billing.pos_location_assignment_registry import (
 from tools.eos.saas.billing.pos_workspace_service import (
     POSWorkspaceService, POSWorkspaceServiceError,
 )
+from tools.eos.saas.billing.pos_cashier_shift_registry import (
+    POSCashierShiftRegistry,
+)
+from tools.eos.saas.billing.pos_cashier_shift_service import (
+    POSCashierShiftService, POSCashierShiftServiceError,
+)
+from tools.eos.saas.billing.pos_procurement_service import (
+    POSProcurementService, POSProcurementServiceError,
+)
+from tools.eos.saas.billing.pos_retail_sale_service import (
+    POSRetailSaleService, POSRetailSaleServiceError,
+)
+from tools.eos.saas.billing.pos_retail_catalogue_registry import POSRetailCatalogueRegistry
+from tools.eos.saas.billing.pos_retail_tax_registry import POSRetailTaxRegistry
+from tools.eos.saas.billing.pos_retail_location_profile_registry import POSRetailLocationProfileRegistry
+from tools.eos.saas.billing.pos_inventory_movement_registry import POSInventoryMovementRegistry
+from tools.eos.saas.billing.pos_procurement_registry import POSProcurementRegistry
 from tools.eos.saas.entitlement.tenant_product_entitlement_registry import (
     CURRENT_COLLECTION as ENTITLEMENT_CURRENT,
     HISTORY_COLLECTION as ENTITLEMENT_HISTORY,
@@ -165,6 +182,69 @@ class POSRefundRequest(BaseModel):
     refund_intent_id: str = Field(min_length=1, max_length=160)
 
 
+class POSRetailSaleLineRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    product_reference: str = Field(min_length=1, max_length=160)
+    quantity: int = Field(gt=0, le=100000)
+
+
+class POSRetailSaleCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sale_id: str = Field(min_length=1, max_length=160)
+    lines: list[POSRetailSaleLineRequest] = Field(min_length=1, max_length=100)
+
+
+class POSPurchaseOrderLineRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    line_id: str = Field(min_length=1, max_length=160)
+    product_id: str = Field(min_length=1, max_length=160)
+    quantity_ordered: int = Field(gt=0, le=1000000)
+    unit_cost_minor: int = Field(ge=0)
+    unit: str = Field(min_length=1, max_length=32)
+
+
+class POSPurchaseOrderCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    purchase_order_id: str = Field(min_length=1, max_length=160)
+    vendor_id: str = Field(min_length=1, max_length=160)
+    currency: str = Field(min_length=3, max_length=3)
+    lines: list[POSPurchaseOrderLineRequest] = Field(min_length=1, max_length=100)
+
+
+class POSPurchaseOrderApproveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_revision: int = Field(ge=1)
+
+
+class POSGoodsReceiptLineRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    purchase_order_line_id: str = Field(min_length=1, max_length=160)
+    quantity_received: int = Field(gt=0, le=1000000)
+
+
+class POSGoodsReceiptCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    goods_receipt_id: str = Field(min_length=1, max_length=160)
+    lines: list[POSGoodsReceiptLineRequest] = Field(min_length=1, max_length=100)
+
+
+class POSShiftOpenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    shift_id: str = Field(min_length=1, max_length=160)
+    opening_float_minor: int = Field(ge=0)
+
+
+class POSShiftCashEvidenceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sale_id: str = Field(min_length=1, max_length=160)
+    evidence_id: str = Field(min_length=1, max_length=160)
+
+
+class POSShiftCloseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    closing_counted_cash_minor: int = Field(ge=0)
+
+
 _ASSIGN = RequireTenantAuthorization("pos:location_assignment:manage", "pos_location_assignment_manage")
 _READ = RequireTenantAuthorization("pos:sale:read", "pos_sale_read")
 _CREATE = RequireTenantAuthorization("pos:sale:create", "pos_sale_create")
@@ -173,6 +253,13 @@ _CASH = RequireTenantAuthorization("pos:cash:record", "pos_cash_record")
 _RETURN = RequireTenantAuthorization("pos:return:create", "pos_return_create")
 _REFUND = RequireTenantAuthorization("pos:refund:create", "pos_refund_create")
 _EXECUTE = RequireTenantAuthorization("pos:payment:authorize", "pos_movement_authorize")
+_SHIFT_OPEN = RequireTenantAuthorization("pos:shift:open", "pos_shift_open")
+_SHIFT_READ = RequireTenantAuthorization("pos:shift:read", "pos_shift_read")
+_SHIFT_CLOSE = RequireTenantAuthorization("pos:shift:close", "pos_shift_close")
+_PROCUREMENT_CREATE = RequireTenantAuthorization("pos:procurement:purchase_order:create", "pos_procurement_order_create")
+_PROCUREMENT_APPROVE = RequireTenantAuthorization("pos:procurement:purchase_order:approve", "pos_procurement_order_approve")
+_GOODS_RECEIPT_POST = RequireTenantAuthorization("pos:procurement:goods_receipt:post", "pos_goods_receipt_post")
+_INVENTORY_READ = RequireTenantAuthorization("pos:inventory:read", "pos_inventory_read")
 
 
 def _collection(database: Any, name: str):
@@ -189,6 +276,18 @@ def _prepare(database: Any, *, provision_indexes: bool = False) -> dict[str, Any
     capacity = _collection(database, CAPACITY_COLLECTION)
     execution_authorizations = _collection(database, "pos_financial_execution_authorizations")
     movement_truths = _collection(database, "financial_movement_execution_truths")
+    shifts = _collection(database, "pos_cashier_shifts")
+    vendors = _collection(database, "vendors")
+    retail_products = _collection(database, "pos_retail_products")
+    retail_prices = _collection(database, "pos_retail_price_snapshots")
+    retail_taxes = _collection(database, "pos_retail_tax_snapshots")
+    retail_location_profiles = _collection(database, "pos_retail_location_profiles")
+    purchase_orders = _collection(database, "pos_purchase_orders")
+    purchase_order_events = _collection(database, "pos_purchase_order_events")
+    goods_receipts = _collection(database, "pos_goods_receipts")
+    purchase_order_progress = _collection(database, "pos_purchase_order_line_progress")
+    inventory_movements = _collection(database, "pos_inventory_movements")
+    inventory_positions = _collection(database, "pos_inventory_positions")
     location_history = _collection(database, LOCATION_HISTORY)
     location_current = _collection(database, LOCATION_CURRENT)
     if provision_indexes:
@@ -198,6 +297,14 @@ def _prepare(database: Any, *, provision_indexes: bool = False) -> dict[str, Any
         POSFinancialExecutionAuthorizationRegistry.ensure_indexes(execution_authorizations)
         FinancialMovementExecutionRegistry.ensure_indexes(movement_truths)
         POSLocationAssignmentRegistry.ensure_indexes(location_history, location_current)
+        POSCashierShiftRegistry.ensure_indexes(shifts)
+        POSRetailCatalogueRegistry.ensure_indexes(retail_products, retail_prices)
+        POSRetailTaxRegistry.ensure_indexes(retail_taxes)
+        POSRetailLocationProfileRegistry.ensure_indexes(retail_location_profiles)
+        POSProcurementRegistry.ensure_indexes(
+            purchase_orders, purchase_order_events, goods_receipts, purchase_order_progress,
+        )
+        POSInventoryMovementRegistry.ensure_indexes(inventory_movements, inventory_positions)
         TenantAuthorizationDecisionEvidenceRegistry(
             _collection(database, AUTHORIZATION_EVIDENCE_COLLECTION),
             principal_repository=get_principal_authority_repository(),
@@ -209,6 +316,12 @@ def _prepare(database: Any, *, provision_indexes: bool = False) -> dict[str, Any
         "sales": sales, "evidence": evidence, "capacity": capacity,
         "location_history": location_history, "location_current": location_current,
         "execution_authorizations": execution_authorizations, "movement_truths": movement_truths,
+        "shifts": shifts, "vendors": vendors, "retail_products": retail_products,
+        "retail_prices": retail_prices, "retail_taxes": retail_taxes,
+        "retail_location_profiles": retail_location_profiles,
+        "purchase_orders": purchase_orders, "purchase_order_events": purchase_order_events,
+        "goods_receipts": goods_receipts, "purchase_order_progress": purchase_order_progress,
+        "inventory_movements": inventory_movements, "inventory_positions": inventory_positions,
         "authorization_evidence": _collection(database, AUTHORIZATION_EVIDENCE_COLLECTION),
         "entitlement_history": _collection(database, ENTITLEMENT_HISTORY),
         "entitlement_current": _collection(database, ENTITLEMENT_CURRENT),
@@ -216,13 +329,34 @@ def _prepare(database: Any, *, provision_indexes: bool = False) -> dict[str, Any
 
 
 def _service(collections: dict[str, Any]) -> POSWorkspaceService:
-    return POSWorkspaceService(
+    return POSCashierShiftService(
+        shifts_collection=collections["shifts"],
+        retail_location_profiles_collection=collections["retail_location_profiles"],
         sales_collection=collections["sales"],
         evidence_collection=collections["evidence"],
         capacity_collection=collections["capacity"],
         entitlement_history_collection=collections["entitlement_history"],
         entitlement_current_collection=collections["entitlement_current"],
         location_assignment_current_collection=collections["location_current"],
+    )
+
+
+def _retail_sale_service(collections: dict[str, Any]) -> POSRetailSaleService:
+    return POSRetailSaleService(
+        workspace=_service(collections), products=collections["retail_products"],
+        prices=collections["retail_prices"], taxes=collections["retail_taxes"],
+        profiles=collections["retail_location_profiles"], sales=collections["sales"],
+        movements=collections["inventory_movements"], positions=collections["inventory_positions"],
+    )
+
+
+def _procurement_service(collections: dict[str, Any]) -> POSProcurementService:
+    return POSProcurementService(
+        workspace=_service(collections), vendors=collections["vendors"],
+        products=collections["retail_products"], orders=collections["purchase_orders"],
+        events=collections["purchase_order_events"], receipts=collections["goods_receipts"],
+        progress=collections["purchase_order_progress"],
+        movements=collections["inventory_movements"], positions=collections["inventory_positions"],
     )
 
 
@@ -239,8 +373,19 @@ def _transaction(callback):
                 write_concern=WriteConcern("majority", j=True),
                 read_preference=ReadPreference.PRIMARY,
             )
-    except POSWorkspaceServiceError as error:
+    except POSRetailSaleServiceError as error:
         code = error.code
+        status_code = 403 if code in {"POS_LOCATION_ACCESS_DENIED", "POS_PRODUCT_NOT_ENTITLED"} else 404 if code.endswith("NOT_FOUND") else 409 if "CONFLICT" in code or "REPLAY" in code else 422 if any(token in code for token in ("INVALID", "MISMATCH", "NOT_SELLABLE", "NOT_EFFECTIVE")) else 503
+        raise HTTPException(status_code=status_code, detail=code) from error
+    except POSProcurementServiceError as error:
+        code = error.code
+        status_code = 403 if code in {"POS_LOCATION_ACCESS_DENIED", "POS_PRODUCT_NOT_ENTITLED"} else 404 if code.endswith("NOT_FOUND") else 409 if any(token in code for token in ("CONFLICT", "REPLAY", "OVER_RECEIPT", "MAKER_CHECKER")) else 422 if any(token in code for token in ("INVALID", "MISMATCH", "REQUIRED")) else 503
+        raise HTTPException(status_code=status_code, detail=code) from error
+    except (POSWorkspaceServiceError, POSCashierShiftServiceError) as error:
+        code = error.code
+        if code.startswith("POS_SHIFT_"):
+            status_code = 403 if code in {"POS_SHIFT_NOT_FOUND", "POS_SHIFT_NOT_OPEN", "POS_SHIFT_CASHIER_MISMATCH"} else 404 if code.endswith("NOT_FOUND") else 409 if any(token in code for token in ("CONFLICT", "REPLAY", "ALREADY", "CONCURRENT", "MISMATCH")) else 422 if code.endswith("INVALID") else 503
+            raise HTTPException(status_code=status_code, detail=code) from error
         status_code = 422 if code == "POS_CASH_TENDER_INVALID" else 403 if code in {"POS_PRODUCT_NOT_ENTITLED", "POS_LOCATION_ACCESS_DENIED"} else 404 if code == "POS_SALE_NOT_FOUND_OR_CORRUPT" else 409 if "CONFLICT" in code or "REPLAY" in code else 503
         raise HTTPException(status_code=status_code, detail=code) from error
     except (POSLocationAssignmentConflict, POSCommercialEvidenceConflict, POSCommercialCapacityConflict, POSCommercialCapacityExceeded) as error:
@@ -388,13 +533,74 @@ async def create_sale(
     context: TenantAuthorizationContext = Depends(_CREATE),
 ):
     def command(collections, session):
-        return _service(collections).create_sale(
+        # Legacy transport shape is retained for compatibility, but browser
+        # price, tax, discount, SKU, description and currency are ignored.
+        return _retail_sale_service(collections).create_sale(
             tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
-            location_id=location_id, sale_id=body.sale_id, currency=body.currency,
-            lines=tuple(POSLineItem(**line.model_dump()) for line in body.lines),
+            location_id=location_id, sale_id=body.sale_id,
+            line_inputs=tuple(
+                {"product_id": line.product_id, "quantity": line.quantity}
+                for line in body.lines
+            ),
             idempotency_key=idempotency_key, session=session,
-        ).to_dict()
+        )
     return _transaction(command)
+
+
+@router.post("/locations/{location_id}/shifts", status_code=status.HTTP_201_CREATED)
+async def open_cashier_shift(
+    location_id: str,
+    body: POSShiftOpenRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_SHIFT_OPEN),
+):
+    """Open a cash drawer shift for the authenticated cashier at this location."""
+    return _transaction(lambda collections, session: _service(collections).open_shift(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, shift_id=body.shift_id,
+        opening_float_minor=body.opening_float_minor,
+        idempotency_key=idempotency_key, session=session,
+    ))
+
+
+@router.get("/locations/{location_id}/shifts/{shift_id}")
+async def read_cashier_shift(
+    location_id: str, shift_id: str,
+    context: TenantAuthorizationContext = Depends(_SHIFT_READ),
+):
+    """Read only the authenticated cashier's own shift."""
+    return _transaction(lambda collections, session: _service(collections).read_shift(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, shift_id=shift_id, session=session,
+    ))
+
+
+@router.post("/locations/{location_id}/shifts/{shift_id}/cash-evidence")
+async def attach_cashier_shift_evidence(
+    location_id: str, shift_id: str, body: POSShiftCashEvidenceRequest,
+    context: TenantAuthorizationContext = Depends(_CASH),
+):
+    """Attach verified cash tender evidence under the existing cash-record permission."""
+    return _transaction(lambda collections, session: _service(collections).attach_cash_tender(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, shift_id=shift_id, sale_id=body.sale_id,
+        evidence_id=body.evidence_id, session=session,
+    ))
+
+
+@router.post("/locations/{location_id}/shifts/{shift_id}/close")
+async def close_cashier_shift(
+    location_id: str, shift_id: str, body: POSShiftCloseRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_SHIFT_CLOSE),
+):
+    """Close the authenticated cashier's own shift and record drawer variance."""
+    return _transaction(lambda collections, session: _service(collections).close_shift(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, shift_id=shift_id,
+        closing_counted_cash_minor=body.closing_counted_cash_minor,
+        idempotency_key=idempotency_key, session=session,
+    ))
 
 
 @router.get("/locations/{location_id}/commercial-summary")
@@ -475,6 +681,87 @@ async def create_refund(
         location_id=location_id, sale_id=sale_id, amount_minor=body.amount_minor,
         basis=body.basis, refund_intent_id=body.refund_intent_id,
         idempotency_key=idempotency_key, session=session,
+    ))
+
+
+@router.post("/locations/{location_id}/retail-sales", status_code=status.HTTP_201_CREATED)
+async def create_authoritative_retail_sale(
+    location_id: str,
+    body: POSRetailSaleCreateRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_CREATE),
+):
+    """Create sale lines from canonical product, effective price and tax snapshots."""
+    return _transaction(lambda collections, session: _retail_sale_service(collections).create_sale(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, sale_id=body.sale_id,
+        line_inputs=tuple(line.model_dump() for line in body.lines),
+        idempotency_key=idempotency_key, session=session,
+    ))
+
+
+@router.post("/locations/{location_id}/purchase-orders", status_code=status.HTTP_201_CREATED)
+async def create_purchase_order(
+    location_id: str,
+    body: POSPurchaseOrderCreateRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_PROCUREMENT_CREATE),
+):
+    """Create a tenant/location purchase order from canonical product snapshots."""
+    return _transaction(lambda collections, session: _procurement_service(collections).create_order(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, purchase_order_id=body.purchase_order_id,
+        vendor_id=body.vendor_id, currency=body.currency,
+        line_inputs=tuple(line.model_dump() for line in body.lines),
+        created_at=datetime.now(timezone.utc).isoformat(),
+        idempotency_key=idempotency_key, session=session,
+    ))
+
+
+@router.post("/locations/{location_id}/purchase-orders/{purchase_order_id}/approve")
+async def approve_purchase_order(
+    location_id: str, purchase_order_id: str,
+    body: POSPurchaseOrderApproveRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_PROCUREMENT_APPROVE),
+):
+    """Approve one purchase order through maker-checker revision control."""
+    return _transaction(lambda collections, session: _procurement_service(collections).approve_order(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, purchase_order_id=purchase_order_id,
+        expected_revision=body.expected_revision,
+        approved_at=datetime.now(timezone.utc).isoformat(),
+        idempotency_key=idempotency_key, session=session,
+    ))
+
+
+@router.post("/locations/{location_id}/purchase-orders/{purchase_order_id}/goods-receipts", status_code=status.HTTP_201_CREATED)
+async def post_goods_receipt(
+    location_id: str, purchase_order_id: str,
+    body: POSGoodsReceiptCreateRequest,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=1, max_length=160),
+    context: TenantAuthorizationContext = Depends(_GOODS_RECEIPT_POST),
+):
+    """Post received quantities and immutable inventory movements atomically."""
+    return _transaction(lambda collections, session: _procurement_service(collections).post_goods_receipt(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, purchase_order_id=purchase_order_id,
+        goods_receipt_id=body.goods_receipt_id,
+        received_at=datetime.now(timezone.utc).isoformat(),
+        lines_input=tuple(line.model_dump() for line in body.lines),
+        idempotency_key=idempotency_key, session=session,
+    ))
+
+
+@router.get("/locations/{location_id}/inventory/{product_id}")
+async def read_inventory_position(
+    location_id: str, product_id: str,
+    context: TenantAuthorizationContext = Depends(_INVENTORY_READ),
+):
+    """Read exact tenant/location stock projection; no stock mutation occurs."""
+    return _transaction(lambda collections, session: _procurement_service(collections).read_inventory(
+        tenant_id=context.tenant_id, principal_id=context.identity.identity_id,
+        location_id=location_id, product_id=product_id, session=session,
     ))
 
 
@@ -622,7 +909,7 @@ def ensure_pos_workspace_indexes(database: Any) -> None:
 __all__ = ["router", "require_pos_workspace_indexes_ready", "ensure_pos_workspace_indexes"]
 
 # ARTIFACT: tools/eos/api/pos_workspace_router.py
-# VERSION: v1.1.0-READ-ONLY-COMMERCIAL-SUMMARY
+# VERSION: v1.6.0-BARCODE-SALE-REQUEST
 # AUTHORITY BOUNDARY: Tenant IAM, POS entitlement and active location assignment remain sovereign.
 # TENANT POSTURE: Exact authenticated tenant and principal; location selector is untrusted.
 # FAIL-CLOSED POSTURE: Invalid, unavailable, unauthorized or divergent sale evidence refuses.

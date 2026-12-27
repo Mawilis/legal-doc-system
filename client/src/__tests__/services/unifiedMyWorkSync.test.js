@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Current-Session My Work Coordination Certification
- * VERSION: v1.2.0-STRICTMODE-SESSION-READ-HANDOFF-CERT
+ * VERSION: v1.3.0-SUPERSESSION-CANCELLATION-CERT
  * AUTHORITY: WILSY OS Core Governance; only EOS authorizes business activity.
  * EPITOME: Proves scoped shared reads, actual EOS response verification,
  *          current session safety, source-confirmed invalidation and cleanup.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: unifiedMyWorkSync, AuthProvider session scope,
  *                            unifiedMyWorkProjection and source-owned commands.
  * CERTIFICATION / UPDATE DATE: 2026-11-09
+ * CHANGELOG: v1.3.0-SUPERSESSION-CANCELLATION-CERT proves coordinator-owned transport cancellation is normalized to AbortError and an obsolete observer cannot clear a newer verified result.
  * CHANGELOG: v1.2.0-STRICTMODE-SESSION-READ-HANDOFF-CERT proves same-turn
  *            unsubscribe/resubscribe preserves exactly one in-flight
  *            source read while a real final unmount aborts it; explicit
@@ -216,6 +217,29 @@ describe('one EOS source-owned My Work read for current authenticated scope', ()
     stop();
   });
 
+  it('normalizes transport cancellation after invalidation so stale observers cannot report an EOS outage', async () => {
+    const key = scope();
+    const stop = subscribeUnifiedMyWork(key, () => {});
+    api.get.mockImplementationOnce((_path, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => {
+        reject(Object.assign(new Error('canceled'), {
+          name: 'CanceledError', code: 'ERR_CANCELED',
+        }));
+      }, { once: true });
+    })).mockResolvedValueOnce(response());
+
+    const stale = readUnifiedMyWork(key, expected());
+    expect(invalidateUnifiedMyWork(key)).toBe(true);
+    const fresh = await readUnifiedMyWork(key, expected());
+
+    await expect(stale).rejects.toMatchObject({
+      name: 'AbortError', message: 'MY_WORK_READ_SUPERSEDED',
+    });
+    expect(fresh.summary.active_count).toBe(1);
+    expect(api.get).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
   it('does not let one cancelled observer cancel other current consumers', async () => {
     const key = scope();
     const pending = deferred();
@@ -296,7 +320,7 @@ describe('one EOS source-owned My Work read for current authenticated scope', ()
 
 /*
  * ARTIFACT: unifiedMyWorkSync.test.js
- * VERSION: v1.2.0-STRICTMODE-SESSION-READ-HANDOFF-CERT
+ * VERSION: v1.3.0-SUPERSESSION-CANCELLATION-CERT
  * AUTHORITY BOUNDARY: Synthetic client read-coordination certificate only.
  * TENANT POSTURE: Explicit principal, tenant and session revision isolation.
  * FAIL-CLOSED POSTURE: Unknown, stale or invalidated work is never accepted.

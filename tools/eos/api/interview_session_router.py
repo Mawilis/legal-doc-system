@@ -1,7 +1,7 @@
 """TITLE: WILSY EOS governed interview session HTTP operations.
-VERSION: v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS
+VERSION: v1.33.0-FOUNDER-REJECTION-PANEL-SEMANTICS
 CHANGELOG: v1.14.0-HR19-COMPLETED-EVIDENCE-RECONCILIATION permits a narrowly scoped assigned-reviewer repair for legacy completed interviews with missing exact-revision scorecard and recommendation evidence; late scorecards seal their completion-time provenance.
-CHANGELOG: v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS exposes the current exact-tenant HR Director office-holder(s) eligible under the maker/checker rule, with strictly validated tenant-bound names and no implied IAM grant.
+CHANGELOG: v1.33.0-FOUNDER-REJECTION-PANEL-SEMANTICS allows Founder rejection after complete panel evidence even when recommendations are HOLD or DECLINE; approval still requires unanimous ADVANCE.\nCHANGELOG: v1.27.0-SINGLE-USE-FOUNDER-FIRST-HIRE permits one Founder selection decision per tenant and blocks reuse after the first recorded decision.\nCHANGELOG: v1.26.0-FOUNDER-FIRST-HIRE-EMPLOYEE-LEDGER-GATE restricts the exception to zero admitted employees in the canonical tenant employee ledger.\nCHANGELOG: v1.25.0-CANONICAL-FOUNDER-FIRST-HIRE-SELECTION adds a separately authenticated canonical Founder first-hire decision route and exact Founder authority projection; HR Director governance remains unchanged.\nCHANGELOG: v1.24.0-UTC-AWARE-DIRECTOR-SOURCE-READ decodes persisted HR Director effective_at timestamps with explicit UTC-aware BSON options, preventing valid active office-holder records from failing closed as malformed.\nCHANGELOG: v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS exposes the current exact-tenant HR Director office-holder(s) eligible under the maker/checker rule, with strictly validated tenant-bound names and no implied IAM grant.
 CHANGELOG: v1.15.0-HR-GOVERNANCE-AWARE-SELECTION resolves the exact tenant's active HR Director office-holder set in the selection transaction; a sole active director may make the separately recorded selection despite also being the interviewer, while multiple-director tenants retain distinct selector and reviewer/creator checks.
 CHANGELOG: v1.21.0-HR21-STRUCTURED-INTERVIEW-OBSERVATIONS captures reviewer-authored criterion observations and only reads external candidate evidence when an optional complete reference/digest pair is supplied.
 AUTHORITY: Wilsy OS Core Governance.
@@ -57,6 +57,7 @@ from hashlib import sha3_512
 import json
 from typing import Annotated, Literal
 
+from bson.codec_options import CodecOptions
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.read_concern import ReadConcern
@@ -67,6 +68,9 @@ from tools.eos.auth.tenant_business_role_repository import (
     COLLECTION as TENANT_BUSINESS_ROLE_COLLECTION,
     MULTI_COLLECTION as TENANT_BUSINESS_ROLE_MULTI_COLLECTION,
 )
+from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
+from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
+
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization, TenantAuthorizationContext,
 )
@@ -151,7 +155,7 @@ from tools.eos.saas.hr.interview_calendar_connection_registry import (
     CONNECTION_COLLECTION as CALENDAR_CONNECTIONS,
 )
 
-VERSION = "v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS"
+VERSION = "v1.33.0-FOUNDER-REJECTION-PANEL-SEMANTICS"
 router = APIRouter(tags=["Hiring Interviews"])
 
 _READ = RequireTenantAuthorization(
@@ -174,6 +178,12 @@ _CALENDAR_MANAGE = RequireTenantAuthorization(
     "hr:interview_calendar:manage", "hr_interview_calendar_manage",
     platform_employer_permission_id="platform_employer:interview_calendar:manage",
     platform_employer_operation="platform_employer_interview_calendar_manage",
+)
+
+_FOUNDER_FIRST_HIRE = RequireTenantAuthorization(
+    "hr:headcount_requisition:decide", "hr_headcount_requisition_decide",
+    platform_employer_permission_id="platform_employer:headcount_requisition:decide",
+    platform_employer_operation="platform_employer_headcount_requisition_decide",
 )
 
 _SELECTION_DECIDE = RequireTenantAuthorization(
@@ -263,6 +273,15 @@ class InterviewRecommendationBody(StrictBody):
     scorecard_id: str = Field(min_length=1, max_length=100)
     recommendation: Literal["ADVANCE", "HOLD", "DECLINE"]
     reason_code: str = Field(min_length=1, max_length=120)
+
+
+class FounderFirstHireSelectionBody(StrictBody):
+    """Explicit, audited canonical Founder decision for the company's first hire."""
+
+    expected_candidate_revision: int = Field(strict=True, ge=1)
+    decision: Literal["APPROVE", "REJECT"]
+    reason_code: str = Field(min_length=20, max_length=120)
+    founder_exception_acknowledged: Literal[True]
 
 
 class InterviewSelectionBody(StrictBody):
@@ -1171,6 +1190,20 @@ async def list_interview_recommendations(
     return _source_transaction(query, mutate=False)
 
 
+def _is_first_hire(*, database: Any, tenant_id: str, session: Any) -> bool:
+    """Use the canonical admitted employee ledger; missing source is unavailable."""
+    employees = database.get_collection("employees")
+    selections = database.get_collection(SELECTION_COLLECTION)
+    try:
+        admitted = employees.count_documents({"tenantId": tenant_id}, session=session)
+        prior_founder_decisions = selections.count_documents({
+            "tenant_id": tenant_id,
+            "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE",
+        }, session=session)
+        return admitted == 0 and prior_founder_decisions == 0
+    except Exception as error:
+        raise HTTPException(status_code=503, detail="FOUNDER_FIRST_HIRE_EMPLOYEE_SOURCE_UNAVAILABLE") from error
+
 def _active_hr_director_principals(*, database: Any, tenant_id: str, session: Any) -> set[str]:
     """Resolve the current exact-tenant active HR Director office-holder set.
 
@@ -1181,7 +1214,15 @@ def _active_hr_director_principals(*, database: Any, tenant_id: str, session: An
     for collection_name in (
         TENANT_BUSINESS_ROLE_MULTI_COLLECTION, TENANT_BUSINESS_ROLE_COLLECTION,
     ):
-        rows = database.get_collection(collection_name).find({
+        # MongoClient's canonical connection intentionally uses the driver's
+        # default naive-datetime codec. Office-holder effective_at is a strict
+        # UTC-aware contract, so decode this source with an explicit UTC codec
+        # rather than misclassifying every valid persisted BSON date as corrupt.
+        collection = database.get_collection(
+            collection_name,
+            codec_options=CodecOptions(tz_aware=True, tzinfo=timezone.utc),
+        )
+        rows = collection.find({
             "tenant_id": tenant_id,
             "business_role": "tenant_hr_director",
             "status": "ACTIVE",
@@ -1261,13 +1302,91 @@ async def decide_interview_selection(
         )
         if requisition.status is not RequisitionStatus.APPROVED:
             raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_HEADCOUNT_NOT_APPROVED")
-        return _outcomes().decide(
+        return outcomes.decide(
             tenant_id=context.tenant_id, interview_id=interview_id,
             candidate_id=candidate_id, candidate_revision=candidate.revision,
             selector_principal_id=selector,
             panel_principal_ids=source["booking"]["panel_principal_ids"],
             decision=body.decision, reason_code=body.reason_code,
             authority_basis=authority_basis,
+            idempotency_key=idempotency_key, session=tx,
+        )
+
+    return _source_transaction(command, mutate=True)
+
+
+@router.post("/candidates/{candidate_id}/interviews/{interview_id}/founder-selection", status_code=201)
+def decide_founder_first_hire_selection(
+    candidate_id: str, interview_id: str, body: FounderFirstHireSelectionBody,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=160)],
+    context: TenantAuthorizationContext = Depends(_FOUNDER_FIRST_HIRE),
+) -> dict[str, object]:
+    """Record a canonical Founder first-hire decision without inventing an HR Director.
+
+    This exception is restricted to the canonical WILSY tenant, verified tenant
+    Owner IAM and durable Founder designation. It records a decision only; it
+    does not issue an offer, execute an agreement, sign, or admit an employee.
+    """
+    if (context.tenant_id != WILSY_COMPANY_TENANT_ID
+        or getattr(context.decision, "business_role", None) != "tenant_owner"):
+        raise HTTPException(status_code=403, detail="FOUNDER_FIRST_HIRE_SELECTION_NOT_AUTHORIZED")
+
+    def command(sessions, hiring, requisitions, tx):
+        _require_canonical_founder_designation(
+            principal_id=context.identity.identity_id, session=tx,
+        )
+        source = sessions.get(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if source["candidate_id"] != candidate_id:
+            raise HTTPException(status_code=404, detail="INTERVIEW_NOT_FOUND")
+        if source["status"] != "COMPLETED":
+            raise HTTPException(status_code=409, detail="INTERVIEW_NOT_COMPLETED")
+        candidate = hiring.get_candidate(
+            tenant_id=context.tenant_id, candidate_id=candidate_id, session=tx,
+        )
+        if (candidate.stage is not CandidateStage.REFERENCE_CHECK
+            or candidate.revision != body.expected_candidate_revision
+            or candidate.requisition_id != source["requisition_id"]):
+            raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_CANDIDATE_NOT_CURRENT")
+        requisition = requisitions.get(
+            tenant_id=context.tenant_id, requisition_id=source["requisition_id"],
+            session=tx,
+        )
+        if requisition.status is not RequisitionStatus.APPROVED:
+            raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_HEADCOUNT_NOT_APPROVED")
+        outcomes = _outcomes()
+        try:
+            existing_selection = outcomes.get_selection(
+                tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+            )
+        except InterviewOutcomeNotFound:
+            existing_selection = None
+        if existing_selection is not None:
+            if (existing_selection.get("authority_basis") != "CANONICAL_FOUNDER_FIRST_HIRE"
+                or existing_selection.get("selector_principal_id") != context.identity.identity_id):
+                raise HTTPException(status_code=409, detail="FOUNDER_FIRST_HIRE_DECISION_ALREADY_RECORDED")
+        else:
+            database = get_database()
+            if database is None:
+                raise HTTPException(status_code=503, detail="FOUNDER_FIRST_HIRE_EMPLOYEE_SOURCE_UNAVAILABLE")
+            if not _is_first_hire(database=database, tenant_id=context.tenant_id, session=tx):
+                raise HTTPException(status_code=409, detail="FOUNDER_FIRST_HIRE_ALREADY_CONSUMED")
+        panel = outcomes.panel(
+            tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+        )
+        if not panel:
+            raise HTTPException(status_code=409, detail="FOUNDER_FIRST_HIRE_PANEL_EVIDENCE_INCOMPLETE")
+        if body.decision == "APPROVE" and any(row.get("recommendation") != "ADVANCE" for row in panel):
+            raise HTTPException(status_code=409, detail="FOUNDER_FIRST_HIRE_PANEL_EVIDENCE_NOT_UNANIMOUS_ADVANCE")
+        return outcomes.decide(
+            tenant_id=context.tenant_id, interview_id=interview_id,
+            candidate_id=candidate_id, candidate_revision=candidate.revision,
+            selector_principal_id=context.identity.identity_id,
+            panel_principal_ids=source["booking"]["panel_principal_ids"],
+            decision=body.decision, reason_code=body.reason_code,
+            authority_basis="CANONICAL_FOUNDER_FIRST_HIRE",
+            founder_exception_acknowledged=body.founder_exception_acknowledged,
             idempotency_key=idempotency_key, session=tx,
         )
 
@@ -1307,6 +1426,49 @@ async def read_interview_selection_authority(
         )
         if requisition.status is not RequisitionStatus.APPROVED:
             raise HTTPException(status_code=409, detail="INTERVIEW_SELECTION_HEADCOUNT_NOT_APPROVED")
+        # A canonical Founder decision is a one-time compensating review.
+        # Its current selector designation must remain verifiable on subsequent
+        # reads by HR operators, otherwise a valid approval cannot be handed
+        # off to the separate Selected-stage command after a page refresh.
+        if context.tenant_id == WILSY_COMPANY_TENANT_ID:
+            database = get_database()
+            if database is None:
+                raise HTTPException(status_code=503, detail="FOUNDER_FIRST_HIRE_EMPLOYEE_SOURCE_UNAVAILABLE")
+            existing_selection = None
+            try:
+                existing_selection = _outcomes().get_selection(
+                    tenant_id=context.tenant_id, interview_id=interview_id, session=tx,
+                )
+            except InterviewOutcomeNotFound:
+                pass
+
+            def founder_authority(selector_principal_id: str) -> dict[str, object]:
+                _require_canonical_founder_designation(
+                    principal_id=selector_principal_id, session=tx,
+                )
+                return {
+                    "tenant_id": context.tenant_id,
+                    "candidate_id": candidate_id,
+                    "interview_id": interview_id,
+                    "candidate_revision": candidate.revision,
+                    "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE",
+                    "items": [{
+                        "principal_id": selector_principal_id,
+                        "display_name": "Verified canonical Founder",
+                        "capacity": "founder_first_hire",
+                    }],
+                    "decision_route": "FOUNDER_FIRST_HIRE",
+                }
+
+            if existing_selection is not None:
+                if existing_selection.get("authority_basis") == "CANONICAL_FOUNDER_FIRST_HIRE":
+                    if (existing_selection.get("candidate_id") != candidate_id
+                        or existing_selection.get("candidate_revision") != candidate.revision):
+                        raise HTTPException(status_code=409, detail="FOUNDER_FIRST_HIRE_SELECTION_NOT_CURRENT")
+                    return founder_authority(existing_selection["selector_principal_id"])
+            elif getattr(context.decision, "business_role", None) == "tenant_owner":
+                if _is_first_hire(database=database, tenant_id=context.tenant_id, session=tx):
+                    return founder_authority(context.identity.identity_id)
         database = get_database()
         if database is None:
             raise HTTPException(status_code=503, detail="INTERVIEW_SELECTION_AUTHORITY_UNAVAILABLE")
@@ -1789,7 +1951,7 @@ async def read_interview_invitation(
 
 # =============================================================================
 # ARTIFACT: tools/eos/api/interview_session_router.py
-# VERSION: v1.23.0-SELECTION-APPROVER-IDENTITY-STRICTNESS
+# VERSION: v1.33.0-FOUNDER-REJECTION-PANEL-SEMANTICS
 # AUTHORITY BOUNDARY: Authenticated candidate IAM; panel admission restricted
 #   to the actor pending an independent interviewer IAM implementation.
 # TENANT POSTURE: Exact authenticated tenant, snapshot reads and CAS writes.

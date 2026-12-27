@@ -1,6 +1,8 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION
-CHANGELOG: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION admits only source-authorized, exact-tenant, current-owner Customer Success case work and revision into personal queue; no generalized CRM authority or case completion claim.
+VERSION: v1.28.0-CANDIDATE-WORK-REVISION
+HISTORICAL CHANGELOG: v1.27.0-AUDITED-DEPARTMENT-WORKSPACE-PROJECTION validates exact tenant/project/department revision provenance and source-audited workspace designation without changing purpose or commands.
+HISTORICAL CHANGELOG: v1.26.0-PROJECT-DEPARTMENT-PROJECTION carries validated active department metadata only from admitted Projects rows; separate from work purpose and command authority.
+HISTORICAL CHANGELOG: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION admits only source-authorized, exact-tenant, current-owner Customer Success case work and revision into personal queue; no generalized CRM authority or case completion claim.
 HISTORICAL CHANGELOG: v1.24.1-P0-DELEGATED-OWNER-PROVENANCE-GUARD required exact positive assignment revision on delegated module work.
 HISTORICAL CHANGELOG: v1.24.0-P0-MODULE-CURRENT-ASSIGNEE-PROJECTION initializes Projects-only dependency projections to None for all other source rows; preserves the exact Projects source evidence denial and eliminates unbound optional values under Pyright.
 HISTORICAL CHANGELOG: v1.17.0-P0-CRM-WORK-PRINCIPAL-CUSTODY rejects any CRM queue row whose source-owned principal differs from the authenticated My Work user, as a second independent boundary after source filtering; source IAM and CRM operations remain unchanged.
@@ -12,13 +14,14 @@ HISTORICAL CHANGELOG: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY validates
 HISTORICAL CHANGELOG: v1.10.1-HR18-SOVEREIGN-CHANGELOG-CORRECTION repairs historical version attribution without changing HR Finance source revision semantics.
 HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-WORK-REVISION-CUSTODY forwards only exact HR Finance task revision and principal ownership from the authenticated source, without exposing compensation or granting decision authority.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION carries only exact EOS-attested approval IDs through My Work for governed destination routing.
+CHANGELOG: v1.28.0-CANDIDATE-WORK-REVISION retains authorized enrollment revisions for current HR owners.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Deterministically compose independently admitted EOS source work while
          preserving source identity, tenant scope and visibility provenance.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/workspaces/service/unified_my_work_projection.py
 COLLABORATION / OWNERSHIP: unified_my_work_router admits Legal, Operations,
                            Intelligence, CRM and HR through their own authorities.
-CERTIFICATION / UPDATE DATE: 2026-12-03.
+CERTIFICATION / UPDATE DATE: 2026-12-15.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION
          projects only source-attested Projects readiness and predecessor
          counts; no new command permission or cross-task visibility.
@@ -66,7 +69,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION"
+VERSION = "v1.28.0-CANDIDATE-WORK-REVISION"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "CUSTOMER_SUCCESS", "HR", "PROJECTS")
@@ -292,6 +295,12 @@ def build_unified_my_work(
                     r"AGREEMENT_PREPARE:[A-Za-z0-9][A-Za-z0-9._:-]{3,179}",item_id)
             ):
                 raise UnifiedMyWorkProjectionError("HR_TENANT_AGREEMENT_SOURCE_INVALID")
+            if source == "HR" and raw.get("kind") == "HR_CANDIDATE_ENROLLMENT" and (
+                raw.get("owner_principal_id") != principal_id or type(raw.get("revision")) is not int
+                or raw["revision"] < 1 or not item_id.startswith(("CANDIDATE_ENROLLMENT:PROPOSAL:",
+                    "CANDIDATE_ENROLLMENT:REVIEW:", "CANDIDATE_ENROLLMENT:PROVISION:"))
+            ):
+                raise UnifiedMyWorkProjectionError("HR_CANDIDATE_ENROLLMENT_SOURCE_INVALID")
             if source == "HR" and raw.get("kind") == "APPROVAL" and (
                 not isinstance(raw.get("approval_request_id"), str)
                 or not re.fullmatch(r"apw_[0-9a-f]{40}", raw["approval_request_id"])
@@ -314,6 +323,38 @@ def build_unified_my_work(
                 )
             ):
                 raise UnifiedMyWorkProjectionError("PROJECTS_SOURCE_ITEM_INVALID")
+            department = raw.get("project_department")
+            if department is not None and (
+                source != "PROJECTS" or not isinstance(department, Mapping)
+                or set(department) != {"department_id", "name", "revision", "status"}
+                or not isinstance(department.get("department_id"), str)
+                or not re.fullmatch(r"dept-[0-9a-f]{32}", department["department_id"])
+                or not isinstance(department.get("name"), str)
+                or not 2 <= len(department["name"]) <= 100
+                or department["name"] != department["name"].strip()
+                or type(department.get("revision")) is not int or department["revision"] < 1
+                or department.get("status") != "ACTIVE"
+            ):
+                raise UnifiedMyWorkProjectionError("PROJECT_DEPARTMENT_EVIDENCE_INVALID")
+            department_evidence = raw.get("project_department_evidence")
+            if department_evidence is not None and (
+                source != "PROJECTS" or department is None
+                or not isinstance(department_evidence, Mapping)
+                or set(department_evidence) != {"tenant_id", "project_id", "project_revision", "department_id", "department_revision", "workspace", "evidence_ref"}
+                or department_evidence.get("tenant_id") != tenant_id
+                or department_evidence.get("project_id") != raw.get("project_id")
+                or type(department_evidence.get("project_revision")) is not int
+                or department_evidence["project_revision"] < 1
+                or department_evidence.get("department_id") != department["department_id"]
+                or department_evidence.get("department_revision") != department["revision"]
+                or type(department_evidence.get("department_revision")) is not int
+                or department_evidence.get("workspace") not in {"ENGINEERING", "UNCLASSIFIED"}
+                or (department_evidence.get("workspace") == "ENGINEERING" and (
+                    not isinstance(department_evidence.get("evidence_ref"), str)
+                    or not re.fullmatch(r"[0-9a-f]{128}", department_evidence["evidence_ref"])))
+                or (department_evidence.get("workspace") == "UNCLASSIFIED" and department_evidence.get("evidence_ref") is not None)
+            ):
+                raise UnifiedMyWorkProjectionError("PROJECT_DEPARTMENT_PROVENANCE_INVALID")
             total = None
             remaining = None
             readiness = None
@@ -361,7 +402,7 @@ def build_unified_my_work(
                         "HR_FOUNDER_AGREEMENT_FUNDING_RESERVE",
                         "HR_FOUNDER_AGREEMENT_FUNDING_RELEASE",
                         "HR_EMPLOYMENT_LEGAL_TEMPLATE_REVIEW",
-                        "HR_TENANT_AGREEMENT_PREPARE",
+                        "HR_TENANT_AGREEMENT_PREPARE", "HR_CANDIDATE_ENROLLMENT",
                     }) and type(raw.get("revision")) is int
                     and raw["revision"] >= 1
                     and raw.get("owner_principal_id") == principal_id
@@ -377,6 +418,8 @@ def build_unified_my_work(
                 "approval_request_id": raw.get("approval_request_id")
                     if source == "HR" and raw.get("kind") == "APPROVAL" else None,
                 "project_id": raw.get("project_id") if source == "PROJECTS" else None,
+                "project_department": dict(department) if department is not None else None,
+                "project_department_evidence": dict(department_evidence) if department_evidence is not None else None,
                 "due_date": raw.get("due_date") if source == "PROJECTS" else None,
                 "dependency_readiness": readiness if source == "PROJECTS" else None,
                 "dependency_total": total if source == "PROJECTS" else None,
@@ -389,7 +432,7 @@ def build_unified_my_work(
                               "audience", "audience_evidence_ref",
                               "audience_source_revision", "critical_gate",
                               "dependency_readiness", "dependency_total",
-                              "dependency_remaining")
+                              "dependency_remaining", "project_department", "project_department_evidence")
                 if any(previous[field] != candidate[field] for field in comparable):
                     raise UnifiedMyWorkProjectionError("SOURCE_ITEM_DIVERGENCE")
             else:
@@ -444,7 +487,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION
+# VERSION: v1.28.0-CANDIDATE-WORK-REVISION
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.

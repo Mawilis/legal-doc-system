@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Authenticated Projects Workspace
- * VERSION: v2.53.0-PROJECTS-WEBKIT-INK-RESTORATION
- * CHANGELOG: v2.53.0-PROJECTS-WEBKIT-INK-RESTORATION restores explicit WebKit text fill and canonical wp-title selector for a visible Projects heading when NOT selected; preserves selection contrast and source behavior.
+ * VERSION: v2.54.0-PAGE-HEADER-SURFACE-CONTRACT
+ * CHANGELOG: v2.54.0-PAGE-HEADER-SURFACE-CONTRACT adopts the shared light-surface PageHeader contract for Projects; source projection, tenant authorization and project commands are unchanged.
+ * CHANGELOG: v2.54.0-PAGE-HEADER-SURFACE-CONTRACT restores explicit WebKit text fill and canonical wp-title selector for a visible Projects heading when NOT selected; preserves selection contrast and source behavior.
  * HISTORICAL CHANGELOG: v2.52.0-READABLE-PROJECTS-HEADING enlarges the Projects page title to a real 24–30px high-contrast heading, stabilizes its weight/line height and selection contrast across workspace CSS overrides; no EOS or IAM changes.
  * HISTORICAL CHANGELOG: v2.51.0-PROJECTS-HEADING-CONTRAST fixes Projects heading contrast with explicit navy-on-white text and a readable pale selection highlight; no change to EOS records, permissions or page behavior.
  * HISTORICAL CHANGELOG: v2.50.0-HR-PROJECTS-RETURN-WITHOUT-SIGNOUT replaces the misleading Owner-capacity switch in denied HR Projects with a genuine return to the currently authorized People workspace; no logout, session change or fabricated access.
@@ -248,6 +249,7 @@
  *            rejects late tenant/session reads and prioritizes HTTP status.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PageHeader from '../chrome/PageHeader.jsx';
 import {
   Archive, CalendarDays, CircleAlert, Code2, LoaderCircle, Plus,
   RefreshCw, Search, ShieldCheck, X,
@@ -1537,6 +1539,30 @@ export default function ProjectsWorkspace({ tenantId = null, principalId = null,
     ? `${ownerOnly ? 'Tenant · ' : ''}${summary.active ?? '—'} active · ${summary.total} total`
     : sourceState === 'LOADING' || sourceState === 'REFRESHING' ? 'Counts loading…' : 'Counts unavailable';
 
+  // A denied workspace must not render project search, filters, create actions,
+  // counts or stale list controls. Navigation remains a read-only explanation.
+  if (sourceState === 'DENIED') {
+    const hrCapacity = ['tenant_hr_director', 'tenant_hr_manager'].includes(selectedCapacity);
+    return <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <section role="alert" data-project-state="DENIED" className="rounded-2xl border border-rose-200 bg-white p-6 shadow-sm">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-0.5 shrink-0 text-rose-700" size={22}/>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-rose-700">Access not available</p>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-950">Projects is not authorised for this session</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{hrCapacity
+              ? 'Your current People capacity does not include Projects access. Your project records remain protected; switch to an independently authorised capacity if you need to work in Projects.'
+              : 'EOS denied Projects access for this principal and selected tenant. No project records, counts or actions are available in this session.'}</p>
+            {typeof onReturnToPeople === 'function' && <button type="button" onClick={onReturnToPeople}
+              className="mt-5 min-h-10 rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+              Return to People
+            </button>}
+          </div>
+        </div>
+      </section>
+    </main>;
+  }
+
   if (showAssignedProjects) {
     return <AssignedProjectsWorkspace
       tenantId={tenantId} principalId={principalId}
@@ -1561,8 +1587,8 @@ export default function ProjectsWorkspace({ tenantId = null, principalId = null,
           </button>
         </nav>
       )}
-      {!(selectedId && mode !== 'CREATE') && <header className="wp-toolbar mb-2 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-2 py-2">
-        <h1 data-testid="projects-page-heading" className="wp-title min-w-[8rem] select-text text-2xl font-extrabold leading-tight tracking-tight text-slate-950 selection:!bg-blue-100 selection:!text-slate-950 sm:text-3xl" style={{ color: '#102a43', WebkitTextFillColor: '#102a43', opacity: 1, fontSize: 'clamp(1.5rem, 2vw, 1.875rem)', fontWeight: 800, lineHeight: 1.2 }}>Projects</h1>
+      {!(selectedId && mode !== 'CREATE') && <PageHeader title="Projects" surface="light" className="wp-toolbar mb-2 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-2 py-2">
+        <h1 data-testid="projects-page-heading" className="wp-title min-w-[8rem] select-text text-2xl font-extrabold leading-tight tracking-tight text-slate-950 selection:!bg-blue-100 selection:!text-slate-950 sm:text-3xl">Projects</h1>
         <div className="flex flex-wrap items-center gap-2"><div aria-live="polite" className="wp-kpi rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">{countLabel}</div><button type="button" onClick={() => {
           const next = !ownerOnlyRef.current;
           ownerOnlyRef.current = next;
@@ -1583,7 +1609,7 @@ export default function ProjectsWorkspace({ tenantId = null, principalId = null,
             className="wp-button" aria-label="Participant assignments"
             title="Requires a separate, active project participant grant">
             Participant assignments</button><button type="button" onClick={() => void refresh()} disabled={sourceState === 'LOADING' || sourceState === 'REFRESHING'} className="wp-button inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-60"><RefreshCw size={15}/> Refresh</button><button type="button" onClick={() => { setMode('CREATE'); setCommandError(''); }} disabled={sourceState === 'DENIED' || sourceState === 'UNAVAILABLE' || sourceState === 'LOADING'} className="wp-button wp-button-primary inline-flex min-h-10 items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"><Plus size={16}/> Create project</button></div>
-      </header>}
+      </PageHeader>}
 
       {sourceState === 'READY' && summary && !ownerOnly && !selectedId && mode === 'LIST' && (
         <details className="mb-3 border-b border-slate-200 pb-2" aria-label="Portfolio breakdown">
@@ -2065,7 +2091,7 @@ export default function ProjectsWorkspace({ tenantId = null, principalId = null,
 }
 
 // ARTIFACT: ProjectsWorkspace.jsx
-// VERSION: v2.53.0-PROJECTS-WEBKIT-INK-RESTORATION
+// VERSION: v2.54.0-PAGE-HEADER-SURFACE-CONTRACT
 // AUTHORITY BOUNDARY: authenticated EOS requests and returned source state only; no local project truth
 // TENANT POSTURE: scope changes invalidate late responses and EOS validates the active session tenant
 // FAIL-CLOSED POSTURE: denial, missing entitlement, unavailable source, conflict, invalid readback and stale state remain distinct

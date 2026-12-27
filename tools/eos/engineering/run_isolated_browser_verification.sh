@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.6.0-HR-PERSISTENT-STORAGE
+# VERSION: v1.12.0-COMPOSE-MONGO-STARTUP-DIAGNOSTICS
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-11
-# CHANGELOG: v1.6.0-HR-PERSISTENT-STORAGE uses a separately named per-database volume for interactive HR, retains it on shutdown, and refuses to start a second Docker workload. CI remains disposable.
+# CHANGELOG: v1.12.0-COMPOSE-MONGO-STARTUP-DIAGNOSTICS avoids Compose --wait short-circuiting the launcher's bounded readiness and Mongo log diagnostics when disposable mongod exits early.
+# CHANGELOG: v1.11.0-MONGO-KERNEL-COMPAT-RUNNER removes the ineffective GLIBC_TUNABLES override; the Engineering browser workflow now pins its disposable Mongo job to Ubuntu 22.04/kernel 6.8 because MongoDB 7.0.37's startup guard rejects newer kernels before allocator tunables can apply.
+# CHANGELOG: v1.9.0-MONGO-STARTUP-DIAGNOSTICS captures bounded container state and Mongo startup logs when managed replica readiness fails, so CI exposes the actual daemon error instead of a generic ping timeout.
+# CHANGELOG: v1.8.0-HR-MONGO-ENTRYPOINT-ARGS passes MongoDB daemon flags as container arguments to the official Community Server image entrypoint; disposable replica-set startup now matches the image contract and remains loopback/synthetic only.
+# CHANGELOG: v1.8.0-HR-MONGO-ENTRYPOINT-ARGS uses the official MongoDB Community Server 7.0.37 image from Quay for managed HR practice, avoiding Docker Hub and ECR Public pull quotas while retaining the same replica set, named volume, loopback binding and teardown.\n# CHANGELOG: v1.6.0-HR-PERSISTENT-STORAGE uses a separately named per-database volume for interactive HR, retains it on shutdown, and refuses to start a second Docker workload. CI remains disposable.
 # HISTORICAL CHANGELOG: v1.5.0-EXPLICIT-STANDALONE-HR-LAB admits an explicit terminal-only separate HR practice lab with independent applicant and evidence keys, fresh UUID database, no HQ descriptor and disabled cloud credentials; original managed company remains untouched.
 # CHANGELOG: v1.3.0-DYNAMIC-BROWSER-MONGO-PORT reads the exact Docker-published localhost port from this run's UUID Compose project, validates loopback and port bounds, and verifies the dedicated replica set before creating test fixtures. Does not modify other containers.
 # CHANGELOG: v1.2.0-INTERACTIVE-ENGINEERING-UI-LAB adds exact --interactive opt-in to open real authenticated WILSY Engineering in a disposable browser after source checks, retaining separate Mongo, Chromium and unconditional teardown.
@@ -111,11 +115,13 @@ if [[ "$durable" == true ]]; then
   docker run -d --name "$project" --restart=no --label wilsy.purpose=durable-hr-practice \
     --label "wilsy.database=$database" --publish '127.0.0.1::27017' \
     --mount "type=volume,source=$volume,target=/data/db" \
-    --security-opt no-new-privileges:true mongo:7.0.37 \
-    mongod --replSet wilsyVendorCertRS --bind_ip_all --port 27017 --wiredTigerCacheSizeGB 0.5 >/dev/null
+    --security-opt no-new-privileges:true quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z \
+    --replSet wilsyVendorCertRS --port 27017 --wiredTigerCacheSizeGB 0.5 >/dev/null
   mongo_exec() { docker exec "$project" "$@"; }
 else
-  docker compose -p "$project" -f "$compose" up -d --wait browser-mongo
+  # Start without Compose --wait so an early mongod exit reaches the
+  # bounded readiness loop below, which emits container state and daemon logs.
+  docker compose -p "$project" -f "$compose" up -d browser-mongo
   mongo_exec() { docker compose -p "$project" -f "$compose" exec -T browser-mongo "$@"; }
 fi
 ping_ready=false
@@ -125,7 +131,17 @@ for attempt in $(seq 1 40); do
   fi
   sleep 1
 done
-[[ "$ping_ready" == true ]] || { echo "ENGINEERING_DENIED: Mongo ping unavailable" >&2; exit 1; }
+if [[ "$ping_ready" != true ]]; then
+  echo "ENGINEERING_DENIED: Mongo ping unavailable; managed container startup diagnostics follow" >&2
+  if [[ "$durable" == true ]]; then
+    docker inspect --format 'status={{.State.Status}} exit={{.State.ExitCode}} error={{.State.Error}} path={{.Path}} args={{json .Args}}' "$project" >&2 || true
+    docker logs --tail 100 "$project" >&2 || true
+  else
+    docker compose -p "$project" -f "$compose" ps >&2 || true
+    docker compose -p "$project" -f "$compose" logs --no-color --tail 100 browser-mongo >&2 || true
+  fi
+  exit 1
+fi
 mongo_exec mongosh --quiet --eval 'rs.initiate({_id:"wilsyVendorCertRS",members:[{_id:0,host:"127.0.0.1:27017"}]})' >/dev/null
 
 ready=false
@@ -255,7 +271,7 @@ node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.brows
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.6.0-HR-PERSISTENT-STORAGE
+# VERSION: v1.12.0-COMPOSE-MONGO-STARTUP-DIAGNOSTICS
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture only; interactive HR named volume retained, CI ephemeral
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks

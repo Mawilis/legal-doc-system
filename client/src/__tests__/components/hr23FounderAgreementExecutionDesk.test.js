@@ -1,14 +1,13 @@
 /**
  * TITLE: WILSY OS Founder Employment Agreement Execution Desk Regression
- * VERSION: v1.0.1-SOVEREIGN-HR23-UX
+ * VERSION: v1.0.2-CANONICAL-AGREEMENT-STAGE-LABELS
  * AUTHORITY: Synthetic UI assertions only
  * EPITOME: Synthetic client source verification, issuance readiness and signer denial.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr23FounderAgreementExecutionDesk.test.js
  * COLLABORATION / OWNERSHIP: Headquarters, My Work, People, legal/Finance
  * source authority, and exact FEI/offer/candidate readback.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
- * CHANGELOG: v1.0.1-SOVEREIGN-HR23-UX adds mandatory sovereign metadata without
- * altering existing source-gated issuance or test behavior.
+ * CHANGELOG: v1.0.2-CANONICAL-AGREEMENT-STAGE-LABELS aligns assertions with the shared nine-stage Legal, Finance, identity, custody and admission presentation; source gates remain unchanged.
  * COMPLIANCE: AGENTS.md; WCAG 2.2 AA; POPIA section 19.
  * SECURITY / PRIVACY POSTURE: No private document bytes or invented signature.
  * TENANT BOUNDARY: Exact authenticated tenant, source and revision.
@@ -32,7 +31,7 @@ describe('HR23 source-driven Founder agreement execution desk',()=>{
    expect(headquarters).toContain('onOpenHrSources={onEnterHrCapacity}');
  });
  it('shows all agreement stages with explicit separate authority boundaries',()=>{
-   for(const stage of ['Contract terms and Legal','Finance commitment','Employee identity',
+   for(const stage of ['Independent legal clauses','Finance Controller review','External identity binding',
      'Generate and verify draft','Employer signature','Deliver to employee',
      'Employee signature and acceptance','Executed agreement custody','Admit employee']){
      expect(stages).toContain(stage);
@@ -83,7 +82,7 @@ describe('HR23 source-driven Founder agreement execution desk',()=>{
 });
 /*
  * ARTIFACT: client/src/__tests__/components/hr23FounderAgreementExecutionDesk.test.js
- * VERSION: v1.0.1-SOVEREIGN-HR23-UX
+ * VERSION: v1.0.2-CANONICAL-AGREEMENT-STAGE-LABELS
  * AUTHORITY BOUNDARY: Presentation/test only; no issuer or signer authority.
  * TENANT POSTURE: Exact existing institution/client source.
  * FAIL-CLOSED POSTURE: No completed agreement without audited source.

@@ -1,10 +1,16 @@
 /**
+ * CHANGELOG: v4.85.1-CHANGELOG-NEWLINE-REPAIR places the current artifact version in the first contiguous sovereign header changelog block inspected by repository integrity; no HR workflow, tenant authority, or candidate lifecycle behavior changes.
+ * CHANGELOG: v4.85.0-OFFER-SUBMISSION-NEXT-OWNER-GUIDANCE adds an always-visible, role-aware next-step instruction to submitted offer records, distinguishing preparer handoff from independent checker action without implying notifications or approval.
+ * CHANGELOG: v4.84.0-OFFER-SUBMISSION-READINESS-UX replaces the bare offer-submit prompt with a readable, revision-bound explanation of EOS revalidation, independent approval and the actions submission does not perform.
+ * CHANGELOG: v4.85.0-PAGE-HEADER-EYEBROW-TOKEN records the existing shared inverse-surface PageHeader token integration in the contiguous header changelog; no HR authority, tenant scope or candidate lifecycle behavior changes.
+ * TENANT POSTURE: Every HR read and command is bound to the exact authenticated tenant, principal and current session; mismatched or stale scope fails closed.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: Authenticated exact-tenant projections, bounded role-visible fields and fail-closed EOS authority; no candidate PII or invented admission.
- * CHANGELOG: v4.82.0-SELECTED-APPROVAL-GATE hides Selected from generic candidate actions, carries only the exact EOS approval receipt from the interview workspace, and disables submission unless candidate revision and immutable panel fingerprints match.
+ * CHANGELOG: v4.85.0-PAGE-HEADER-EYEBROW-TOKEN applies the shared muted inverse eyebrow token to the People lifecycle label. forwards the verified approval context to the candidate transition, derives Selected-stage evidence from the immutable EOS selection receipt, and removes duplicate upload requirements.
+ * CHANGELOG: v4.85.0-PAGE-HEADER-EYEBROW-TOKEN hides Selected from generic candidate actions, carries only the exact EOS approval receipt from the interview workspace, and disables submission unless candidate revision and immutable panel fingerprints match.
  * CHANGELOG: v4.81.24-INTERVIEW-NEXT-STAGE-ACTIONS connects the interview review's verified next-stage actions to the existing tenant-scoped EOS candidate transition command.
  * CHANGELOG: v4.81.24-INTERVIEW-NEXT-STAGE-ACTIONS removes the stage-only scheduling instruction that incorrectly told users to schedule and conduct an interview after EOS had already marked that interview Completed; source-backed interview operations own the next action. Its now-unused guidance CSS is removed as well.
  * CHANGELOG: v4.81.20-VERIFIED-SCORECARD-RETURN clears the focused interview workspace only after exact EOS scorecard readback, returning the user to the applicant queue without changing interview lifecycle state.
@@ -24,21 +30,38 @@
  * HISTORICAL CHANGELOG: v4.81.3-SCREENING-STATUS-TEXT replaces generated report banner with compact sentence-case independent preparation and custody statuses; preserves evidence and decision gates.
  * HISTORICAL CHANGELOG: v4.81.2-SCREENING-READINESS-GUIDANCE exposes exact report preparation blockers and live trimmed character counts without relaxing identity, evidence or EOS decision gates.
  * HISTORICAL CHANGELOG: v4.81.1-SCREENING-INTRINSIC-LAYOUT prevents screening form track compression with content-sized nonshrinking sections, a wrapping minimum-height role summary and native radio sizing; preserves EOS stage and custody gates.
- * HISTORICAL CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.\n * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE makes the verified screening document review a compact secondary action with legible contrasting text and a file icon, leaving governed decision as the primary action.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE captures a reviewer-confirmed name for the locally generated report only, preserves the canonical candidate reference, and aligns verified custody and view actions without redundant disabled upload controls.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE removes manually entered candidate identity, resolves names through a separately authorized EOS protected-profile route, labels reviewer username provenance, and blocks document generation on identity mismatch or source denial.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE adds reviewed source, role-fit outcome, explicitly documented evidence gaps, governed recommendation and audit-lineage for enterprise PDFs without manufacturing approved competency thresholds.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE reduces nonessential document rows, combines reviewer findings into four coherent sections and retains exact audit IDs in PDF metadata for compact print-friendly output.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE labels the generated screening PDF as human decision pending, distinct from separately authorized EOS progression.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE restores enforced navy screening heading text, removes inherited all-caps identity guidance, classifies denied versus unmounted EOS identity routes, and adds manual retry without allowing unverified document names.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE distinguishes an unavailable new name-enriched PDF from previously verified EOS screening evidence, without weakening protected identity controls, existing evidence verification or authorization.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE refuses to brand protected screening reports with guessed tenant names and binds exact candidate requisition/tenant to EOS protected-name readback before generating evidence.\n
- * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE restores compact work-first HR screening header, colored 54px decision choices, source stage pill and readable sentence-case custody guidance with terminal CSS specificity guards.\n *\n * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
+ * HISTORICAL CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE constrains screening modal to iframe viewport, shows distinct three-step evidence flow and readable upload controls, and explains exactly why submission is disabled while preserving independently verified EOS custody.
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE pins the screening report heading to a legible navy foreground and WebKit text fill on its light surface, preserving candidate stage and evidence gates.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE overrides inherited forced white text in the screening report heading using a modal-scoped important rule; clarifies system-assisted report drafting and human decision authority without changing EOS custody or stage semantics.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE replaces the misleading cleared native file input for generated screening PDFs with a readable selected-file handoff and explicit authenticated EOS upload next action; manual evidence selection, status gates, authorization and digest readback are unchanged.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE adds a verified generated-PDF review action that re-reads exact-tenant EOS custody and SHA3-512 before opening a short-lived local browser blob; never publishes public document URLs, grants authority or advances candidate stage.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE delegates in-memory report composition to the reusable official-logo institutional PDF composer with source-owned tenant identity, structured findings, document metadata and paginated custody-neutral footer; human approval and EOS evidence gates remain separate.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE makes the verified screening document review a compact secondary action with legible contrasting text and a file icon, leaving governed decision as the primary action.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE captures a reviewer-confirmed name for the locally generated report only, preserves the canonical candidate reference, and aligns verified custody and view actions without redundant disabled upload controls.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE removes manually entered candidate identity, resolves names through a separately authorized EOS protected-profile route, labels reviewer username provenance, and blocks document generation on identity mismatch or source denial.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE adds reviewed source, role-fit outcome, explicitly documented evidence gaps, governed recommendation and audit-lineage for enterprise PDFs without manufacturing approved competency thresholds.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE reduces nonessential document rows, combines reviewer findings into four coherent sections and retains exact audit IDs in PDF metadata for compact print-friendly output.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE labels the generated screening PDF as human decision pending, distinct from separately authorized EOS progression.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE restores enforced navy screening heading text, removes inherited all-caps identity guidance, classifies denied versus unmounted EOS identity routes, and adds manual retry without allowing unverified document names.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE distinguishes an unavailable new name-enriched PDF from previously verified EOS screening evidence, without weakening protected identity controls, existing evidence verification or authorization.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE refuses to brand protected screening reports with guessed tenant names and binds exact candidate requisition/tenant to EOS protected-name readback before generating evidence.
+
+ * CHANGELOG: v4.81.0-COMPACT-SCREENING-DECISION-SURFACE restores compact work-first HR screening header, colored 54px decision choices, source stage pill and readable sentence-case custody guidance with terminal CSS specificity guards.
+ *
+ * HISTORICAL CHANGELOG: v4.72.0-APPROVED-ORGANIZATION-NEXT-ACTION presents explicit action-first next steps for approved department and position records in focused Workforce Organization; preselects the approved department for a position draft and links existing Headcount/Hiring lanes without inventing IAM or candidate approval.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY applies an explicit source-scoped high-contrast heading to verified Hiring empty states, including WebKit fill; no candidate or authorization state changes.
  * HISTORICAL CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY pins the real People Organization independent-review reason label to dark navy on white, including WebKit text fill, and removes legacy uppercase/gold inheritance. Scoped to the approval control; EOS decision/IAM untouched.
  * CHANGELOG: v4.71.1-HIRING-EMPTY-STATE-READABILITY suppresses unused hiring-wide header/navigation and interview standards panel in focused candidate execution, replacing redundant scheduler title with one compact candidate/back toolbar.
@@ -49,7 +72,10 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/hr/HrDashboard.jsx
  * COLLABORATION / OWNERSHIP: React HR workspace with EOS source-projected hiring state.
  * TITLE: WILSY OS Authenticated HR Workspace Projection
- * VERSION: v4.82.0-SELECTED-APPROVAL-GATE
+ * VERSION: v4.85.1-CHANGELOG-NEWLINE-REPAIR
+ * CHANGELOG: v4.85.1-CHANGELOG-NEWLINE-REPAIR restores actual line boundaries in the sovereign header changelog; no HR workflow, tenant authority, or candidate lifecycle behavior changes.
+ * CHANGELOG: v4.85.1-CHANGELOG-NEWLINE-REPAIR records the current governed artifact version; no HR workflow or authority behavior changes.
+ * CHANGELOG: v4.85.0-PAGE-HEADER-EYEBROW-TOKEN routes the People/Hiring application header through the shared inverse-surface token contract; HR tenant scope, source verification, maker-checker and candidate lifecycle authority are unchanged.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER mounts existing HR command feedback as a visible, dismissible live-region banner, so verified scorecard readback and command failures remain visible after modal close; no business authority or persistence contract changes.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER styles the People · Hiring modal context label as a soft-navy module badge, distinct from green verified status and gold action readiness; scorecard authority and persistence unchanged.
  * CHANGELOG: v4.81.13-DIRECTOR-HIRING-DECISION-QUEUE surfaces EOS-authorized pending interview decisions directly in Director Hiring, preserving distinct principal authority and candidate operations.
@@ -64,7 +90,12 @@
  * HISTORICAL CHANGELOG: v2.84.0-P0-MY-WORK-AGREEMENT-HANDOFF opens the exact offer case
  * from authenticated My Work deep links, with all source authorization rechecked.
  * HISTORICAL CHANGELOG: v2.83.0-HR23-TENANT-AGREEMENT-OPERATIONS mounts the exact-tenant agreement case and governed preparation entry on each authorized People Offers row, with no Founder bypass.
- * HISTORICAL CHANGELOG: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL mounts authenticated Google/Microsoft calendar enrollment in Director Overview even when other People sources fail, with tab-bound PKCE callback and EOS readback.\n * HISTORICAL CHANGELOG: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV deep links directly to the EOS-sourced submitted plan identity and approved requisition while retaining current checker IAM.\n * HISTORICAL CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.\n * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.\n * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.\n * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
+ * HISTORICAL CHANGELOG: v2.82.0-HR-DIRECTOR-CALENDAR-OAUTH-CONTROL mounts authenticated Google/Microsoft calendar enrollment in Director Overview even when other People sources fail, with tab-bound PKCE callback and EOS readback.
+ * HISTORICAL CHANGELOG: v2.81.1-HR-DIRECTOR-EXACT-PLAN-REVIEW-NAV deep links directly to the EOS-sourced submitted plan identity and approved requisition while retaining current checker IAM.
+ * HISTORICAL CHANGELOG: v2.81.0-HR-DIRECTOR-LIVE-ASSESSMENT-QUEUE reads checker-authorized pending role assessment decisions once from EOS with explicit 403/unavailable/pending handling and deep links exact approved requisitions without invented counts.
+ * HISTORICAL CHANGELOG: v2.80.1-HR-DIRECTOR-NO-DUPLICATE-ACTIONS keeps one source-aware interview review action in the Director focus lane and restores simple Hiring navigation without duplicated review buttons.
+ * HISTORICAL CHANGELOG: v2.80.0-HR-DIRECTOR-TASK-FIRST-OVERVIEW presents real People decisions before compact source KPIs, adds director-specific assessment review navigation and collapses source health behind explicit disclosure; retains verified-only EOS source counts and original authorization.
+ * HISTORICAL CHANGELOG: v2.79.1-HR20-SOURCE-LABEL-CAPITALIZATION presents candidate sourcing channels in proper title case (Direct, Referral) without modifying stored EOS source codes or tenant provenance.
  * HISTORICAL CHANGELOG: v2.79.0-HR20-INTERVIEWS-ABOVE-FOLD-PRIORITY removes the redundant interview readiness panel and collapses search/advanced-reference controls for compact interview queues, allowing the actual candidate and booking activity above the fold.
  * HISTORICAL CHANGELOG: v2.78.2-HR20-FOCUS-AND-SCROLL-OWNERSHIP puts keyboard focus and scrolling at the operative scheduler after opening it, rather than leaving the viewport at the old applicant row.
  * HISTORICAL CHANGELOG: v2.78.1-HR20-SINGLE-SCHEDULER-INSTANCE removes the retired nested scheduler component so the focused interview work surface is the sole mounted session owner.
@@ -104,11 +135,35 @@
  * HISTORICAL CHANGELOG: v2.63.5-HR19-TASK-FIRST-INTERVIEW-OVERVIEW withholds read-only hiring metrics from interview assessment preparation and replaces repetitive scheduling disclaimers with concise task context.
  * HISTORICAL CHANGELOG: v2.63.4-HR19-EOS-DENIAL-TRUTH distinguishes a local capacity preflight from an actual EOS 403 and reports source error code and execution reference without inventing a denial reason.
  * HISTORICAL CHANGELOG: v2.63.3-HR19-CAPACITY-BOUND-CANDIDATE-INTAKE prevents HR Director from opening HR Manager candidate creation and explains the correct authenticated capacity without changing EOS policy.
- * HISTORICAL CHANGELOG: v2.63.2-HR19-HIGH-CONTRAST-APPLICANT-STATE uses readable dark error, pending and verified text on light candidate intake status surfaces; no pale legacy modal colors.\n * CHANGELOG: v2.63.1-HR19-APPLICANT-PHONE-ERROR-RECOVERY distinguishes invalid optional phone data from EOS source errors with an actionable inline recovery message.\n * CHANGELOG: v2.63.0-HR19-GLOBAL-CANDIDATE-INTAKE-UX upgrades responsive applicant intake, adds searchable global calling codes with libphonenumber validation and protected E.164 contact writes, keeping phone optional.\n * CHANGELOG: v2.62.1-HR19-STRICT-ROUND-COMMAND-SHAPE sends interview ID only in canonical URL, never as forbidden extra body field; source plan and revision remain explicit.\n * HISTORICAL CHANGELOG: v2.62.0-HR19-PLAN-BOUND-CANDIDATE-SCORING submits exact interview round/approved plan assessment instead of legacy candidate-revision scorecard, with source-specific immutable readback.\n * HISTORICAL CHANGELOG: v2.61.0-HR19-APPROVED-ROLE-ASSESSMENT-WORKBENCH mounts task-first requisition interview standards preparation and independent approval even with zero candidates.\n * HISTORICAL CHANGELOG: v2.60.0-HR19-SOURCE-BOUND-RUBRIC-WORKSPACE replaces unanchored score dropdowns with real candidate interview ID/revision selection and accessible interactive 1–5 scoring controls, with EOS readback.\n * HISTORICAL CHANGELOG: v2.59.2-HR19-OFFER-HEADING-CONTRACT preserves legacy offer heading hierarchy while exposing operative lifecycle guidance; no extra h3 introduced inside task container.\nHISTORICAL CHANGELOG: v2.59.1-HR19-INTERVIEW-FILTER-ISOLATION isolates interview-mode listing from stale pipeline stage filters and keeps its status filter out of the interview work queue.\nHISTORICAL CHANGELOG: v2.59.0-HR19-PRODUCTIVE-OFFER-LIFECYCLE-ENTRY exposes actionable offer lifecycle readiness and governed state commands above the Offers register; no synthetic offers or finance authority.\nHISTORICAL CHANGELOG: v2.58.0-HR19-DISCOVERABLE-INTERVIEW-AND-OFFER-WORKSPACES adds persistent URL-addressable Interviews navigation, actual candidate-stage readiness and direct Offers navigation without fabricating interview records.\nHISTORICAL CHANGELOG: v2.57.1-HR19-INTERVIEW-DECISION-JSX-REPAIR closes the source-gated reviewer/checker JSX expression so the full Hiring pipeline compiles.\n * CHANGELOG: v2.57.0-HR19-REVIEWER-SELECTION-UI mounts verified scorecard-based recommendations and independent HR Director selection for current interview/reference-check candidate rows.\n * HISTORICAL CHANGELOG: v2.56.0-HR19-INTERVIEW-OPERATIONS-UI mounts exact-candidate interview scheduling and management with source readback, guarded commands and unchanged footer/navigation.\n * CHANGELOG: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS carries the source-approved employment type into the selected candidate offer composer to avoid manual rewriting or mismatched offer drafts.\n  * HISTORICAL CHANGELOG: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET routes the task-first Offers register directly through the authenticated EOS Axios GET transport used by the functioning Headcount source, removing the extra HR-service pre-network circuit and validating exact page metadata before any source acceptance. All server IAM/tenant and candidate/requisition guards remain mandatory.\n * HISTORICAL CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.\n * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.\n * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.\n * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.\n * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.\n * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.\n * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
+ * HISTORICAL CHANGELOG: v2.63.2-HR19-HIGH-CONTRAST-APPLICANT-STATE uses readable dark error, pending and verified text on light candidate intake status surfaces; no pale legacy modal colors.
+ * CHANGELOG: v2.63.1-HR19-APPLICANT-PHONE-ERROR-RECOVERY distinguishes invalid optional phone data from EOS source errors with an actionable inline recovery message.
+ * CHANGELOG: v2.63.0-HR19-GLOBAL-CANDIDATE-INTAKE-UX upgrades responsive applicant intake, adds searchable global calling codes with libphonenumber validation and protected E.164 contact writes, keeping phone optional.
+ * CHANGELOG: v2.62.1-HR19-STRICT-ROUND-COMMAND-SHAPE sends interview ID only in canonical URL, never as forbidden extra body field; source plan and revision remain explicit.
+ * HISTORICAL CHANGELOG: v2.62.0-HR19-PLAN-BOUND-CANDIDATE-SCORING submits exact interview round/approved plan assessment instead of legacy candidate-revision scorecard, with source-specific immutable readback.
+ * HISTORICAL CHANGELOG: v2.61.0-HR19-APPROVED-ROLE-ASSESSMENT-WORKBENCH mounts task-first requisition interview standards preparation and independent approval even with zero candidates.
+ * HISTORICAL CHANGELOG: v2.60.0-HR19-SOURCE-BOUND-RUBRIC-WORKSPACE replaces unanchored score dropdowns with real candidate interview ID/revision selection and accessible interactive 1–5 scoring controls, with EOS readback.
+ * HISTORICAL CHANGELOG: v2.59.2-HR19-OFFER-HEADING-CONTRACT preserves legacy offer heading hierarchy while exposing operative lifecycle guidance; no extra h3 introduced inside task container.
+HISTORICAL CHANGELOG: v2.59.1-HR19-INTERVIEW-FILTER-ISOLATION isolates interview-mode listing from stale pipeline stage filters and keeps its status filter out of the interview work queue.
+HISTORICAL CHANGELOG: v2.59.0-HR19-PRODUCTIVE-OFFER-LIFECYCLE-ENTRY exposes actionable offer lifecycle readiness and governed state commands above the Offers register; no synthetic offers or finance authority.
+HISTORICAL CHANGELOG: v2.58.0-HR19-DISCOVERABLE-INTERVIEW-AND-OFFER-WORKSPACES adds persistent URL-addressable Interviews navigation, actual candidate-stage readiness and direct Offers navigation without fabricating interview records.
+HISTORICAL CHANGELOG: v2.57.1-HR19-INTERVIEW-DECISION-JSX-REPAIR closes the source-gated reviewer/checker JSX expression so the full Hiring pipeline compiles.
+ * CHANGELOG: v2.57.0-HR19-REVIEWER-SELECTION-UI mounts verified scorecard-based recommendations and independent HR Director selection for current interview/reference-check candidate rows.
+ * HISTORICAL CHANGELOG: v2.56.0-HR19-INTERVIEW-OPERATIONS-UI mounts exact-candidate interview scheduling and management with source readback, guarded commands and unchanged footer/navigation.
+ * CHANGELOG: v2.55.0-HR18-APPROVED-REQUISITION-OFFER-TERMS carries the source-approved employment type into the selected candidate offer composer to avoid manual rewriting or mismatched offer drafts.
+  * HISTORICAL CHANGELOG: v2.54.0-HR18-DIRECT-AUTHORIZED-OFFERS-GET routes the task-first Offers register directly through the authenticated EOS Axios GET transport used by the functioning Headcount source, removing the extra HR-service pre-network circuit and validating exact page metadata before any source acceptance. All server IAM/tenant and candidate/requisition guards remain mandatory.
+ * HISTORICAL CHANGELOG: v2.53.0-HR18-SEMANTIC-ERROR-CONTRAST enforces readable neutral candidate labels and status-derived red unavailable/denied versus amber pending; identifies which offers prerequisite failed without exposing EOS error codes, source records or weakening command gates.
+ * HISTORICAL CHANGELOG: v2.52.4-HR18-JSX-EXACT-HEAD-BUILD-REPAIR corrects the preflight panel's malformed JSX closing delimiter while retaining verified-only offer filters and guarded creation.
+ * HISTORICAL CHANGELOG: v2.52.3-HR18-EXPLICIT-SOURCE-REVALIDATION wires intentional Offers refresh and retry to the isolated Offers transport breaker, retaining source-read, tenant and IAM fail-closed enforcement.
+ * HISTORICAL CHANGELOG: v2.52.2-HR18-SINGLE-RECOVERY-CREATION-CONTEXT removes duplicate Offers outage panels, surfaces bounded EOS read diagnostics next to action, resets picker on tenant/session change and sources approved work location.
+ * HISTORICAL CHANGELOG: v2.52.1-HR18-STATUS-FACET-VERIFICATION-GATE suppresses status controls until authoritative offer readback; the creation picker and exact source checks stay guarded.
+ * HISTORICAL CHANGELOG: v2.52.0-HR18-TASK-FIRST-OFFER-CREATION presents a primary source-verified offer action, candidate picker, approved role and governed terms; no invented candidate, IAM grant, bypass or checker action.
+ * HISTORICAL CHANGELOG: v2.51.2-HR18-SELECTION-REPLAY-GUARD binds each preflight response and status banner to exact selected IDs, revisions and operation to prevent in-flight older receipts from appearing verified after user selection changes.
  * HISTORICAL CHANGELOG: v2.51.1-HR18-SOURCE-EXACT-BATCH-RECEIPT rejects mismatched source offer IDs, revisions and non-executable receipt.
- * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.\n * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
+ * HISTORICAL CHANGELOG: v2.51.0-HR18-GOVERNED-BATCH-UX connects strictly read-only EOS bulk preflight.
+ * HISTORICAL CHANGELOG: v2.50.1-HR18-RESPONSIVE-LIFECYCLE-RECORD makes the record lifecycle full-width and routes accepted records to governed onboarding.
  * HISTORICAL CHANGELOG: v2.50.0-HR18-TEN-STAGE-EVIDENCE-WORKBENCH certifies ten source-truth stages and full offer status facets.
- * HISTORICAL CHANGELOG: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS exposes canonical source-backed terms and requisition filters.\n * HISTORICAL CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes denied and unavailable offer source.
+ * HISTORICAL CHANGELOG: v2.49.0-HR18-SOURCE-BASED-OFFER-FACETS exposes canonical source-backed terms and requisition filters.
+ * HISTORICAL CHANGELOG: v2.48.0-HR18-OFFER-AUTHORITY-TRUTH distinguishes denied and unavailable offer source.
  * HISTORICAL CHANGELOG: v2.47.3-OFFER-MAKER-CHECKER-VISIBILITY guards maker decisions against exact principal and preparer readback.
  * HISTORICAL CHANGELOG: v2.47.2-OFFER-TERMS-SOURCE-BINDING reads actual EOS nested offer terms and independent decision evidence.
  * HISTORICAL CHANGELOG: v2.47.1-HR18-OFFER-SEARCH-PRIMARY moves exact server search into the live offer register.
@@ -119,7 +174,8 @@
  * HISTORICAL CHANGELOG: v2.42.2-OFFERS-STATUS-INK-CONTRAST explicitly pins dark verified/denied/pending badge ink against white to defeat inherited white text fill on light offer cards.
  * HISTORICAL CHANGELOG: v2.42.1-OFFERS-ONBOARDING-NAV makes the step-four onboarding action a stable deep link with correct route, preserving separately governed admission.
  * HISTORICAL CHANGELOG: v2.42.0-COMPACT-CONTRAST-OFFER-ACTIONS replaces oversized Offers stack with compact explicit verified-source chips, strong-contrast KPI numbers, source-based ghost states and four wired stage actions respecting EOS states.
- * HISTORICAL CHANGELOG: v2.41.2-OFFERS-THREE-SOURCE-READ-OWNERSHIP reads offers, selected candidates and approved requisitions on direct Offers navigation, without treating an unread source as verified or fetching unrelated People modules.\n * HISTORICAL CHANGELOG: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION locks offer preparation to a selected candidate and approved source-matched requisition, suggests an immutable command reference, retains globally configurable terms, and prevents manual source-ID substitution.
+ * HISTORICAL CHANGELOG: v2.41.2-OFFERS-THREE-SOURCE-READ-OWNERSHIP reads offers, selected candidates and approved requisitions on direct Offers navigation, without treating an unread source as verified or fetching unrelated People modules.
+ * HISTORICAL CHANGELOG: v2.41.1-GUIDED-SOURCE-LOCKED-OFFER-PREPARATION locks offer preparation to a selected candidate and approved source-matched requisition, suggests an immutable command reference, retains globally configurable terms, and prevents manual source-ID substitution.
  * HISTORICAL CHANGELOG: v2.41.0-TASK-FIRST-OFFERS-WORKBENCH replaces the generic Offers empty table with source-backed offer readiness, selected candidate actions, exact current-page provenance, accessible semantic stages and a task-first prepare-offer path while keeping approval, document, signing and employment admission separate.
  * HISTORICAL CHANGELOG: v2.40.0-CIPC-INDEPENDENT-REVIEW-NAVIGATION exposes the separately authorized canonical company CIPC review queue in the HR Director Hiring toolbar, leaving the current candidate and headcount commands and server maker-checker intact.
  * CHANGELOG: v2.39.1-HR15-CANDIDATE-ACTIONABLE-PIPELINE renders the current verified candidate page as restrained role-first application rows with distinct lifecycle-stage colours, exact source identifiers and appropriate next command; no decrypted applicant PII, invented status or new authority.
@@ -243,6 +299,7 @@ CHANGELOG:
  */
 /* eslint-disable */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PageHeader from '../chrome/PageHeader.jsx';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sha3_512 } from 'js-sha3';
 import { jsPDF } from 'jspdf';
@@ -3932,7 +3989,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           ?'OFR-'+globalThis.crypto.randomUUID().replaceAll('-','').toUpperCase():'',
         candidate_id: item?.candidate_id || '', requisition_id: item?.requisition_id || '',
         position_title: linkedOfferRole?.title || '', employment_type: linkedOfferRole?.employment_type || '', work_location: linkedOfferRole?.location || '', currency: 'ZAR',
-        gross_compensation_minor: '', pay_frequency: 'MONTHLY', start_date: '', expires_at: '',
+        gross_compensation_major: '', pay_frequency: 'MONTHLY', start_date: '', expires_at: '',
       },
       offerSubmit: { expected_revision: item?.revision || 0 },
       offerDecision: { expected_revision: item?.revision || 0, approved: true, reason: '' },
@@ -4357,6 +4414,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       } else if (kind === 'candidateTransition') {
         const sourceGeneratedInterviewEvidence = item?.stage === 'INTERVIEW'
           && form.target_stage === 'REFERENCE_CHECK';
+        const sourceGeneratedSelectionEvidence = item?.stage === 'REFERENCE_CHECK'
+          && form.target_stage === 'SELECTED';
         if (form.target_stage === 'SELECTED' && (
           !hiringCommand.selectionApproval
           || hiringCommand.selectionApproval.candidateRevision !== item?.revision
@@ -4367,8 +4426,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           expected_revision: item?.revision,
           target_stage: form.target_stage,
           reason: String(form.reason || '').trim(),
-          evidence_reference: sourceGeneratedInterviewEvidence ? null : String(form.evidence_reference || '').trim(),
-          evidence_fingerprint: sourceGeneratedInterviewEvidence ? null : String(form.evidence_fingerprint || '').trim(),
+          evidence_reference: sourceGeneratedInterviewEvidence || sourceGeneratedSelectionEvidence
+            ? null : String(form.evidence_reference || '').trim(),
+          evidence_fingerprint: sourceGeneratedInterviewEvidence || sourceGeneratedSelectionEvidence
+            ? null : String(form.evidence_fingerprint || '').trim(),
         };
         aggregateId = item?.candidate_id;
         action = 'advance candidate';
@@ -4381,7 +4442,13 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
           employment_type: String(form.employment_type || '').trim(),
           work_location: String(form.work_location || '').trim(),
           currency: String(form.currency || '').trim().toUpperCase(),
-          gross_compensation_minor: Number(form.gross_compensation_minor),
+          gross_compensation_minor: (() => {
+            const currency = String(form.currency || 'ZAR').trim().toUpperCase();
+            const fractionDigits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits;
+            const amount = Number(form.gross_compensation_major);
+            return Number.isFinite(amount) && amount > 0
+              ? Math.round(amount * (10 ** fractionDigits)) : 0;
+          })(),
           pay_frequency: String(form.pay_frequency || '').trim().toUpperCase(),
           start_date: String(form.start_date || '').trim(),
           expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : '',
@@ -4425,7 +4492,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
       }
       const sourceGeneratedInterviewEvidence = kind === 'candidateTransition'
         && item?.stage === 'INTERVIEW' && form.target_stage === 'REFERENCE_CHECK';
-      if (kind === 'candidateTransition' && !sourceGeneratedInterviewEvidence && (
+      const sourceGeneratedSelectionEvidence = kind === 'candidateTransition'
+        && item?.stage === 'REFERENCE_CHECK' && form.target_stage === 'SELECTED';
+      if (kind === 'candidateTransition'
+        && !sourceGeneratedInterviewEvidence && !sourceGeneratedSelectionEvidence && (
         candidateEvidenceState.status !== 'VERIFIED'
         || candidateEvidenceState.scopeKey !== requestedScope
         || candidateEvidenceState.candidateId !== item?.candidate_id
@@ -5673,7 +5743,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             </button>
           </div>
         )}
-        <header className={styles.peopleAppHeader}>
+        <PageHeader title="People" surface="inverse" className={styles.peopleAppHeader}>
           <div className={styles.peopleToolbar}>
             <div className={styles.peopleHeaderIdentity}>
               {typeof onReturnToHeadquarters === 'function' && (
@@ -5685,7 +5755,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               )}
               <div className={styles.peopleTitleGroup}>
                 <h1 className={styles.peopleHeading}>People</h1>
-                <span className={styles.peopleLifecycleLabel}>Hire to Exit</span>
+                <span className={`${styles.peopleLifecycleLabel} wilsy-page-header__eyebrow`}>Hire to Exit</span>
               </div>
             </div>
             <div className={styles.peopleToolbarActions}>
@@ -5730,7 +5800,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               </div>}
             </div>}
           </nav>
-        </header>
+        </PageHeader>
         <div className={styles.peopleMain + " min-w-0 flex-1"} role="region" aria-label="People application content">
           {activeTab === 'overview' && (
             <div className={styles.overview} data-testid="people-lifecycle-overview">
@@ -7089,7 +7159,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       tenantId={tenantId} principalId={principalId}
                       scopeKey={tenantScopeKey} candidate={item} capacity={currentCapacity}
                        onOpenScorecard={(interview)=>beginHiringCommand('candidateScorecard',item,interview)}
-                      onOpenStageTransition={(candidate)=>beginHiringCommand('candidateTransition',candidate)}
+                      onOpenStageTransition={(candidate, approval)=>beginHiringCommand('candidateTransition',candidate,approval)}
                     />
                   )}
                 </article>;
@@ -7101,12 +7171,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
             </div>}
           </section>}
           {activeTab === 'onboarding' && <HrOnboardingPreparationWorkspace tenantId={tenantId} scopeKey={tenantScopeKey} />}
-          {activeTab !== 'employees' && activeTab !== 'candidates' && activeTab !== 'onboarding' && <section className="rounded-xl border border-slate-200 bg-white" aria-labelledby="people-current-heading">
+          {activeTab !== 'employees' && activeTab !== 'candidates' && activeTab !== 'onboarding' && <section className="rounded-xl border border-slate-200 bg-white" aria-label={activeTab==='offers'?'Offer lifecycle actions':undefined} aria-labelledby="people-current-heading">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 sm:px-5">
               <div>
                 <p className="text-xs font-semibold text-slate-600">People operations</p>
                 <h2 id="people-current-heading" className="mt-1 text-lg font-bold !text-[#142b49]">
-                  {peopleModules.find(module => module.id === activeTab)?.title || 'People'}
+                  {activeTab==='offers'?'Create and manage employment offers':peopleModules.find(module => module.id === activeTab)?.title || 'People'}
                 </h2>
                 <p className="mt-1 text-xs text-slate-600">
                   {activeTab==='offers'?'Prepare, approve and track offers from verified selected applications.':isSourceConnected ? 'Current records for this employer' : 'This service is not yet available in People.'}
@@ -7137,16 +7207,16 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <section aria-label="Offer lifecycle actions" data-testid="offer-lifecycle-guide" className="mb-4 rounded-xl border border-[#b8cbe0] bg-white px-4 py-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h4 className="text-sm font-bold text-[#102a43]">Create and manage employment offers</h4>
-                    <p className="mt-1 text-xs leading-5 text-[#425a73]">Offers start with a source-verified selected candidate and an approved requisition. Each subsequent action is an independently authorized EOS command.</p>
+                    <h4 className="text-sm font-bold text-[#102a43]">Offer progress</h4>
+                    <p className="mt-1 text-xs leading-5 text-[#425a73]">Source-verified candidates move through preparation, independent approval and controlled delivery. Each step is separately authorized.</p>
                   </div>
-                  <button type="button" onClick={()=>changeTab('candidates')}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70]">Open candidate pipeline</button>
+                  {offerReadyCandidates.length===0&&<button type="button" onClick={()=>changeTab('candidates')}
+                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70]">Open candidate pipeline</button>}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold" aria-label="Offer workflow status">
                   <span className={'rounded-md border px-2 py-1 '+(offerReadyCandidates.length>0?'border-emerald-300 bg-emerald-50 text-emerald-900':'border-amber-300 bg-amber-50 text-amber-950')}>1 · Selected candidate {offerReadyCandidates.length>0?'ready':'required'}</span>
                   <span className="text-[#64748b]" aria-hidden="true">→</span>
-                  <span className={'rounded-md border px-2 py-1 '+(offersPageVerified&&offerStageCount('DRAFT')>0?'border-emerald-300 bg-emerald-50 text-emerald-900':'border-slate-300 bg-slate-50 text-slate-700')}>2 · Draft and submit {offersPageVerified?offerStageCount('DRAFT'):'—'}</span>
+                  <span className={'rounded-md border px-2 py-1 '+(offersPageVerified&&offerStageCount('DRAFT')>0?'border-amber-300 bg-amber-50 text-amber-950':'border-slate-300 bg-slate-50 text-slate-700')}>2 · Drafts to submit {offersPageVerified?offerStageCount('DRAFT'):'—'}</span>
                   <span className="text-[#64748b]" aria-hidden="true">→</span>
                   <span className={'rounded-md border px-2 py-1 '+(offersPageVerified&&offerStageCount('SUBMITTED')>0?'border-amber-300 bg-amber-50 text-amber-950':'border-slate-300 bg-slate-50 text-slate-700')}>3 · Independent decision {offersPageVerified?offerStageCount('SUBMITTED'):'—'}</span>
                   <span className="text-[#64748b]" aria-hidden="true">→</span>
@@ -7155,28 +7225,19 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <span className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1 text-slate-700">5 · Candidate acceptance and separate admission</span>
                 </div>
                 {offerCreationReady&&offerReadyCandidates.length===0&&<p role="status" className="mt-3 text-xs font-semibold text-[#92400e]">No offer can be drafted yet: there is no SELECTED candidate linked to an approved requisition on the authorized pages. Complete the interview, independent selection and candidate progression first.</p>}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" disabled={!offersPageVerified||offerStageCount('DRAFT')===0}
-                    onClick={()=>{const row=offerVisibleRows.find(item=>item.status==='DRAFT');if(row)beginHiringCommand('offerSubmit',row);}}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70] disabled:cursor-not-allowed disabled:opacity-55">Submit draft for approval</button>
-                  <button type="button" disabled={!offersPageVerified||offerStageCount('SUBMITTED')===0}
-                    onClick={()=>{const row=offerVisibleRows.find(item=>item.status==='SUBMITTED');if(row)beginHiringCommand('offerDecision',row);}}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70] disabled:cursor-not-allowed disabled:opacity-55">Review submitted offer</button>
-                  <button type="button" disabled={!offersPageVerified||offerStageCount('APPROVED')===0}
-                    onClick={()=>{const row=offerVisibleRows.find(item=>item.status==='APPROVED');if(row)beginHiringCommand('offerSend',row);}}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70] disabled:cursor-not-allowed disabled:opacity-55">Queue approved offer</button>
-                  <button type="button" onClick={()=>changeTab('onboarding')}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70]">Open onboarding</button>
-                </div>
-                <p className="mt-2 text-[11px] text-[#526982]">Preparation does not grant funding or approval. Queuing delivery does not prove receipt. Acceptance does not automatically create an employee.</p>
               </section>
 
 
-              <section className="rounded-xl border border-[#b8cbe0] bg-white p-4 shadow-sm" aria-label="Your next offer task" data-testid="offer-next-task">
+              <details className="rounded-xl border border-[#b8cbe0] bg-white shadow-sm" data-testid="offer-create-disclosure" open={!(offersPageVerified&&datasets.offers.total>0)}>
+                <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-[#173c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                  <span>{offersPageVerified&&datasets.offers.total>0?'Prepare another offer':'Prepare an offer'}</span>
+                  <span className="text-xs font-medium text-[#526982]">{offersPageVerified&&datasets.offers.total>0?'Optional · existing offers need attention first':'Start a governed draft'}</span>
+                </summary>
+                <section className="border-t border-[#e2e8f0] p-4" aria-label="Your next offer task" data-testid="offer-next-task">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold text-[#315a84]">Offer creation</p>
-                    <h3 className="mt-1 text-base font-bold text-[#102a43]">Prepare employment offer</h3>
+                    <h3 className="mt-1 text-base font-bold text-[#102a43]">1. Prepare an offer</h3>
                     <p className="mt-1 text-xs leading-5 text-[#425a73]">Select an approved candidate and role, then review the governed draft's compensation and terms.</p>
                   </div>
                   <button type="button" data-testid="offer-prepare-primary"
@@ -7248,11 +7309,12 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 {offerPendingCandidates.length>0&&offerCandidatesPageVerified&&offerRolesPageVerified&&
                   <p className="mt-2 text-xs font-medium text-[#78520f]">{offerPendingCandidates.length} selected candidate(s) lack an approved requisition on this page.</p>}
                 {offerListHasMore&&<p className="mt-1 text-[11px] text-[#526982]">Additional authorized pages exist; this is not a tenant-wide eligibility count.</p>}
-              </section>
+                </section>
+              </details>
               <section className="mt-4 overflow-hidden rounded-xl border border-[#c8d7e8] bg-white shadow-sm" aria-label="Authorized employment offers" data-testid="offers-register">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#f1f6fc] px-4 py-3">
                   <div className="min-w-0">
-                    <h4 className="text-base font-bold text-[#102a43]">Offer register</h4>
+                    <h4 className="text-base font-bold text-[#102a43]">2. Offer register</h4>
                     <p className="mt-1 text-xs font-medium leading-5 text-[#425a73]">Select an offer to inspect its governed lifecycle, source evidence and next permitted action.</p>
                     <p className="mt-0.5 text-xs font-semibold" style={{color:offersPageVerified?'#425a73':offerCreationFailed?'#9f1239':'#425a73',WebkitTextFillColor:offersPageVerified?'#425a73':offerCreationFailed?'#9f1239':'#425a73'}}>
                       {offersPageVerified
@@ -7358,7 +7420,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       {offerVisibleRows.map(item=>{
                         const action=item.status==='DRAFT'?'offerSubmit':item.status==='SUBMITTED'?'offerDecision':item.status==='APPROVED'?'offerSend':null;
                         const actionLabel=item.status==='DRAFT'?'Submit for approval':item.status==='SUBMITTED'?'Review decision':'Queue dispatch';
-                        const makerReview=item.status==='SUBMITTED'&&(item.current_principal_is_maker===true || (typeof principalId==='string'&&item.prepared_by_principal_id===principalId));
+                        const isCanonicalWilsyEmployer=tenantId==='WILSYTENANT-4CD2FZ4O';
+                        const currentPrincipalIsMaker=item.current_principal_is_maker===true || (typeof principalId==='string'&&item.prepared_by_principal_id===principalId);
+                        const ownerCompensatingReview=item.status==='SUBMITTED'&&isCanonicalWilsyEmployer&&currentPrincipalIsMaker;
+                        const makerReview=item.status==='SUBMITTED'&&currentPrincipalIsMaker&&!isCanonicalWilsyEmployer;
                         const state=item.status;
                         const approvedEvidence=item.decision?.approved===true;
                         const sentEvidence=['SENT','ACCEPTED','DECLINED','EXPIRED'].includes(state)&&Boolean(item.sent_at);
@@ -7448,6 +7513,31 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 className="min-h-10 rounded-lg bg-[#173c70] px-3 text-xs font-bold text-white hover:bg-[#102c55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-55">{actionLabel}</button>}
                             </div>
                           </div>
+                          {state==='SUBMITTED'&&<section className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-3" data-testid="offer-submitted-next-step" aria-label="Next step for submitted offer">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold uppercase tracking-wide text-amber-900">{isCanonicalWilsyEmployer?'Next step · organisation Owner approval':'Next step · independent approval'}</p>
+                                <p className="mt-1 text-sm font-semibold text-slate-900">{ownerCompensatingReview
+                                  ?'Your submission is complete. As the organisation Owner, you can review and approve this submitted offer.'
+                                  :makerReview
+                                    ?'Your submission is complete. The offer now requires a different, independently authorized approver.'
+                                    :isCanonicalWilsyEmployer
+                                      ?'This offer is awaiting the organisation Owner’s decision.'
+                                      :'This offer is waiting for your independent decision.'}</p>
+                                <p className="mt-1 text-xs leading-5 text-slate-700">{ownerCompensatingReview
+                                  ?'Open “Review decision” above, verify the approved requisition, selected candidate and offer terms, then record your Owner approve or reject decision with a reason. EOS rechecks your authenticated Owner authority and the current offer revision and records this as an Owner compensating review.'
+                                  :makerReview
+                                    ?'As the preparer, you cannot approve this offer. Do not resubmit it or create a duplicate. An authorized checker must open this submitted offer in the Offers register and choose “Review decision” using the action above.'
+                                    :isCanonicalWilsyEmployer
+                                      ?'The organisation Owner must open “Review decision” above, verify the approved requisition, selected candidate and offer terms, then record an approve or reject decision with a reason. EOS rechecks Owner authority and the current offer revision.'
+                                      :'Use “Review decision” above to check the submitted offer against its approved requisition and source evidence, then record an approve or reject decision with a reason. EOS will recheck your authority and the current revision.'}</p>
+                                <p className="mt-2 text-xs font-medium text-slate-700">{isCanonicalWilsyEmployer
+                                  ?'Until the Owner decision is recorded, the offer is not approved, must not be sent to the candidate, and does not start onboarding or employment.'
+                                  :'Until the independent decision is recorded, the offer is not approved, must not be sent to the candidate, and does not start onboarding or employment.'}</p>
+                              </div>
+
+                            </div>
+                          </section>}
                           <HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}
                             focusOfferId={new URLSearchParams(location.search).get('agreement_offer')}/>
                           <details className="group mt-3 w-full rounded-lg border border-[#b8cbe0] bg-[#f8fafc]">
@@ -7469,7 +7559,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 </dl>
                                 <div className="mx-3 mb-3 mt-3 rounded-lg border border-[#c8d7e8] bg-white p-3" data-testid="offer-lifecycle-evidence" aria-label="Ten-stage employment offer lifecycle">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <h5 className="text-sm font-bold text-[#102a43]">Governed offer lifecycle</h5>
+                                    <h5 className="text-sm font-bold text-[#102a43]">3. Selected offer · lifecycle and evidence</h5>
                                     <span className="text-xs font-semibold text-[#425a73]">10 evidence gates</span>
                                   </div>
                                   <p className="mt-1 text-xs leading-5 text-[#425a73]">Only source-proven stages appear verified. A linked reference is not approval, delivery or admission.</p>
@@ -8192,7 +8282,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <header>
                 <div>
                   <span className="wilsyModuleContextBadge"><ShieldCheck size={16} /> People · Hiring</span>
-                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'candidateTransition' ? (hiringCommand.item?.stage==='APPLIED'?'Begin candidate screening':hiringCommand.item?.stage==='SCREENING'?'Review screening outcome':hiringCommand.item?.stage==='INTERVIEW'?'Review completed interview':'Review application') : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Submit offer for approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
+                  <h2>{hiringCommand.kind === 'candidateCreate' ? 'Add candidate' : hiringCommand.kind === 'candidateScorecard' ? 'Record interview scorecard' : hiringCommand.kind === 'candidateTransition' ? (hiringCommand.item?.stage==='APPLIED'?'Begin candidate screening':hiringCommand.item?.stage==='SCREENING'?'Review screening outcome':hiringCommand.item?.stage==='INTERVIEW'?'Review completed interview':'Review application') : hiringCommand.kind === 'offerCreate' ? 'Prepare employment offer' : hiringCommand.kind === 'offerSubmit' ? 'Request independent approval' : hiringCommand.kind === 'offerDecision' ? 'Independent offer decision' : 'Send approved offer'}</h2>
                 </div>
                 <button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} aria-label="Close hiring command"><X size={16} /></button>
               </header>
@@ -8425,7 +8515,14 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                         style={{justifySelf:'start',minHeight:40,padding:'8px 12px',border:0,borderRadius:8,color:'#fff',background:'#173c70',fontWeight:750}}>Prepare screening report from findings</button>
                       <small className="screeningCustodyGuidance">Reviewer-authored record only. EOS verifies document custody, authorization and the stage decision separately.</small>
                     </div>}
-                  {hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK'
+                  {hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED'
+                    ? <div className="screeningEvidence md:col-span-2" role="status" aria-live="polite">
+                        <div className="screeningEvidenceHeading"><strong>Selection approval evidence</strong><span data-tone="success">Read directly from EOS</span></div>
+                        <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
+                          EOS revalidates the current HR Director approval, candidate revision, completed interview and immutable panel fingerprints in the same transaction as this stage transition. The approval is the supporting evidence; do not upload a duplicate document.
+                        </p>
+                      </div>
+                    : hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK'
                     ? <div className="screeningEvidence md:col-span-2" role="status" aria-live="polite">
                         <div className="screeningEvidenceHeading"><strong>Interview completion evidence</strong><span data-tone="success">Read directly from EOS</span></div>
                         <p style={{fontSize:13,lineHeight:1.5,color:'#29445e',margin:'4px 0 9px'}}>
@@ -8499,30 +8596,58 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     value={hiringForm} onChange={setHiringForm}/>
                 </>}
                 {hiringCommand.kind === 'offerCreate' && <>
-                  <div className="md:col-span-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3">
-                    <p className="text-xs font-bold text-emerald-900">Selected application · Approved role matched</p>
-                    <h3 className="mt-1 text-base font-bold text-slate-950">{hiringForm.position_title||'Position pending source verification'}</h3>
-                    <p className="mt-1 break-all text-xs text-slate-700">Candidate {hiringForm.candidate_id} · Requisition {hiringForm.requisition_id}</p>
-                    <p className="mt-2 text-xs text-slate-700">These identifiers come from the authorized EOS candidate and requisition pages. They cannot be altered in this offer.</p>
-                  </div>
-                  <label><span>Offer reference *</span><input readOnly required maxLength={180} value={hiringForm.offer_id || ''}/><small>Generated for this draft; EOS must still accept and persist it.</small></label>
-                  <label><span>Candidate ID *</span><input readOnly required maxLength={180} value={hiringForm.candidate_id || ''}/></label>
-                  <label><span>Approved requisition ID *</span><input readOnly required maxLength={180} value={hiringForm.requisition_id || ''}/></label>
-                  <label><span>Position title *</span><input readOnly required maxLength={180} value={hiringForm.position_title || ''}/></label>
-                  <label><span>Employment type *</span><input required maxLength={80} value={hiringForm.employment_type || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, employment_type: event.target.value }))}/></label>
-                  <label><span>Work location *</span><input required maxLength={180} value={hiringForm.work_location || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, work_location: event.target.value }))}/></label>
-                  <label><span>Currency *</span><input required pattern="[A-Z]{3}" maxLength={3} value={hiringForm.currency || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, currency: event.target.value.toUpperCase() }))}/></label>
-                  <label><span>Gross compensation (smallest currency units) *</span><input type="number" required min="1" step="1" value={hiringForm.gross_compensation_minor || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, gross_compensation_minor: event.target.value }))}/></label>
-                  <label><span>Pay frequency *</span><select required value={hiringForm.pay_frequency || 'MONTHLY'} onChange={(event) => setHiringForm((previous) => ({ ...previous, pay_frequency: event.target.value }))}>{['MONTHLY', 'ANNUAL', 'WEEKLY', 'FORTNIGHTLY', 'HOURLY'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-                  <label><span>Start date *</span><input type="date" required value={hiringForm.start_date || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, start_date: event.target.value }))}/></label>
-                  <label><span>Offer expiry *</span><input type="datetime-local" required value={hiringForm.expires_at || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, expires_at: event.target.value }))}/></label>
+                  <section className={styles.offerSourceSummary} aria-label="Verified candidate and requisition">
+                    <div className={styles.offerSourceHeading}>
+                      <span>Verified offer source</span>
+                      <span className={styles.offerSourceStatus}>Approved requisition</span>
+                    </div>
+                    <h3>{hiringForm.position_title || 'Position pending source verification'}</h3>
+                    <p>Candidate <strong>{hiringForm.candidate_id}</strong></p>
+                    <p>Requisition <strong>{hiringForm.requisition_id}</strong></p>
+                    <small>Candidate and role details are read from EOS and cannot be changed in offer preparation.</small>
+                  </section>
+                  <label><span>Offer reference <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.offer_id || ''}/><small className={styles.offerFieldHelp}>Draft reference · confirmed when EOS saves the offer.</small></label>
+                  <label><span>Candidate ID <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.candidate_id || ''}/></label>
+                  <label><span>Approved requisition ID <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.requisition_id || ''}/></label>
+                  <label><span>Position title <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.position_title || ''}/></label>
+                  <label><span>Employment type <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><select required value={hiringForm.employment_type || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, employment_type: event.target.value }))}><option value="" disabled>Select employment type</option>{!['PERMANENT','FIXED_TERM','TEMPORARY','CASUAL','LEARNERSHIP','FULL_TIME','PART_TIME','VARIABLE_HOURS'].includes(hiringForm.employment_type) && hiringForm.employment_type ? <option value={hiringForm.employment_type}>Current approved value · {hiringForm.employment_type}</option> : null}{[{value:'PERMANENT',label:'Permanent'},{value:'FIXED_TERM',label:'Fixed-term'},{value:'TEMPORARY',label:'Temporary'},{value:'CASUAL',label:'Casual / seasonal'},{value:'LEARNERSHIP',label:'Learnership'},{value:'FULL_TIME',label:'Full-time (existing requisition value)'},{value:'PART_TIME',label:'Part-time (existing requisition value)'},{value:'VARIABLE_HOURS',label:'Variable hours (existing requisition value)'}].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><small className={styles.offerFieldHelp}>Choose the contract arrangement recorded for the approved requisition. EOS rejects an offer that differs from the approved role; change the requisition through its governed workflow first.</small></label>
+                  <label><span>Work location <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input required maxLength={180} value={hiringForm.work_location || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, work_location: event.target.value }))}/></label>
+                  <label><span>Currency <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input required pattern="[A-Z]{3}" maxLength={3} value={hiringForm.currency || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, currency: event.target.value.toUpperCase() }))}/></label>
+                  <label><span>Gross base compensation ({hiringForm.currency || 'ZAR'} · {hiringForm.pay_frequency || 'MONTHLY'}) <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><div className="flex items-center gap-2"><strong className="text-sm text-slate-700">{hiringForm.currency === 'ZAR' ? 'R' : hiringForm.currency}</strong><input type="number" inputMode="decimal" required min="0.01" step="0.01" value={hiringForm.gross_compensation_major || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, gross_compensation_major: event.target.value }))} placeholder="e.g. 85,000.00"/></div><small className={styles.offerFieldHelp}>Enter the gross amount in ordinary currency units, not cents. EOS stores the exact amount in the currency's smallest units.</small></label>
+                  <label><span>Pay frequency <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><select required value={hiringForm.pay_frequency || 'MONTHLY'} onChange={(event) => setHiringForm((previous) => ({ ...previous, pay_frequency: event.target.value }))}>{['MONTHLY', 'ANNUAL', 'WEEKLY', 'FORTNIGHTLY', 'HOURLY'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+                  <label><span>Start date <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input type="date" required value={hiringForm.start_date || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, start_date: event.target.value }))}/></label>
+                  <label><span>Offer expiry <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input type="datetime-local" required value={hiringForm.expires_at || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, expires_at: event.target.value }))}/></label>
                 </>}
                 {hiringCommand.kind === 'offerDecision' && <>
                   <p className="md:col-span-2 text-sm text-slate-300">Offer {hiringCommand.item?.offer_id} · current revision {hiringCommand.item?.revision}. Python EOS independently enforces decision capability.</p>
                   <label><span>Decision *</span><select value={hiringForm.approved ? 'APPROVE' : 'REJECT'} onChange={(event) => setHiringForm((previous) => ({ ...previous, approved: event.target.value === 'APPROVE' }))}><option value="APPROVE">Approve</option><option value="REJECT">Reject</option></select></label>
                   <label><span>Decision reason *</span><textarea required maxLength={2000} value={hiringForm.reason || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, reason: event.target.value }))}/></label>
                 </>}
-                {['offerSubmit', 'offerSend'].includes(hiringCommand.kind) && <p className="md:col-span-2 text-sm text-slate-300">Offer {hiringCommand.item?.offer_id} · current revision {hiringCommand.item?.revision}. Python EOS independently checks state and actor capability.</p>}
+                {hiringCommand.kind === 'offerSubmit' && <section className="md:col-span-2 rounded-xl border border-slate-200 bg-white p-4 text-slate-900" data-testid="offer-submit-readiness" aria-label="Offer approval submission review">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Approval request · draft review</p>
+                      <h3 className="mt-1 text-base font-semibold text-slate-900">Check this offer before requesting approval</h3>
+                      <p className="mt-1 max-w-2xl text-sm text-slate-600">You are submitting this exact saved revision for an independent decision. Review the reference and revision, then let EOS revalidate the live record and your authority.</p>
+                    </div>
+                    <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Awaiting submission</span>
+                  </div>
+                  <dl className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
+                    <div><dt className="text-xs text-slate-500">Offer reference</dt><dd className="mt-1 break-all text-sm font-semibold text-slate-900">{hiringCommand.item?.offer_id || 'Unavailable'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Revision to submit</dt><dd className="mt-1 text-sm font-semibold text-slate-900">Revision {hiringCommand.item?.revision ?? '—'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Current status</dt><dd className="mt-1 text-sm font-semibold text-slate-900">{hiringCommand.item?.status || 'Not confirmed'}</dd></div>
+                  </dl>
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold text-slate-800">What EOS checks when you submit</p>
+                    <ol className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <li className="rounded-lg border border-slate-200 p-3"><span className="text-xs font-semibold text-slate-700">01 · Record</span><p className="mt-1 text-xs leading-5 text-slate-600">The offer is still a current draft at this revision and remains linked to its source candidate and approved requisition.</p></li>
+                      <li className="rounded-lg border border-slate-200 p-3"><span className="text-xs font-semibold text-slate-700">02 · Authority</span><p className="mt-1 text-xs leading-5 text-slate-600">Your authenticated actor is permitted to submit it, and the independent maker-checker boundary is preserved.</p></li>
+                      <li className="rounded-lg border border-slate-200 p-3"><span className="text-xs font-semibold text-slate-700">03 · Next owner</span><p className="mt-1 text-xs leading-5 text-slate-600">A separate authorized approver receives the decision task. The preparer cannot approve their own offer.</p></li>
+                    </ol>
+                  </div>
+                  <p className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-900"><strong>Submitting does not approve or send the offer.</strong> It does not contact the candidate, record acceptance, create an employee, or grant access. Those remain separate governed steps.</p>
+                </section>}
+                {hiringCommand.kind === 'offerSend' && <p className="md:col-span-2 text-sm text-slate-600">Offer {hiringCommand.item?.offer_id} · current revision {hiringCommand.item?.revision}. EOS independently rechecks approval, dispatch authority and the current revision before queueing delivery.</p>}
                 {hiringCommandState.detail && <p
                   role={['INPUT_INVALID','ACCESS_DENIED','SOURCE_UNAVAILABLE'].includes(hiringCommandState.status)?'alert':'status'}
                   data-tone={['INPUT_INVALID','ACCESS_DENIED','SOURCE_UNAVAILABLE'].includes(hiringCommandState.status)?'error':hiringCommandState.status==='VERIFIED'?'verified':'pending'}
@@ -8537,6 +8662,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       :!hiringForm.target_stage?'Choose the next application action.'
                       :!String(hiringForm.reason||'').trim()?'Required: enter decision notes.'
                       :hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK'?'EOS will verify the completed interview and panel evidence automatically.'
+                      :hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED'?'EOS will revalidate the existing selection approval and immutable panel evidence automatically.'
                       :candidateEvidenceState.status==='VERIFIED'?'Notes and evidence verified. Ready to submit the governed decision.'
                       :candidateEvidenceState.status==='SELECTED'?'Required: upload and verify the selected evidence.'
                       :['UPLOADING','VERIFYING'].includes(candidateEvidenceState.status)?'Verifying protected evidence custody…'
@@ -8544,9 +8670,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   </span>}
                   <div className={hiringCommand.kind==='candidateTransition'?'screeningFooterActions':'contents'}><button type="button" disabled={hiringCommandState.status === 'PENDING' || ['UPLOADING', 'VERIFYING'].includes(candidateEvidenceState.status)} onClick={() => { setShowHiringCommand(false); setHiringCommand({ kind: '', item: null, scopeKey: null }); setHiringForm({}); candidateEvidenceOperationRef.current = null; setCandidateEvidenceState(createEmptyCandidateEvidenceState()); }} className="rounded-lg border border-white/15 px-4 py-2 text-xs">Cancel</button><button type="submit" aria-describedby={hiringCommand.kind==='candidateTransition'?'wilsy-screening-submit-guidance':undefined} disabled={hiringCommandState.status === 'PENDING' || (hiringCommand.kind === 'candidateCreate' && applicantReadiness.state !== 'CONFIGURED_UNVERIFIED') || (hiringCommand.kind==='candidateTransition'
                     && !(hiringCommand.item?.stage==='INTERVIEW' && hiringForm.target_stage==='REFERENCE_CHECK')
+                    && !(hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED')
                     && candidateEvidenceState.status !== 'VERIFIED')
                     || (hiringCommand.kind==='candidateTransition' && hiringForm.target_stage==='SELECTED' && !hiringCommand.selectionApproval)
-                    || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></div></footer>
+                    || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Request independent approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></div></footer>
               </form>
             </section>
           </div>
@@ -8713,7 +8840,7 @@ export default HrDashboard;
 
 /**
  * ARTIFACT: client/src/components/hr/HrDashboard.jsx
- * VERSION: v4.82.0-SELECTED-APPROVAL-GATE
+ * VERSION: v4.85.1-CHANGELOG-NEWLINE-REPAIR
  * AUTHORITY BOUNDARY: Browser projection only; Python EOS owns authentication, authorization and HR business truth.
  * TENANT POSTURE: Exact authenticated tenant, principal and session generation; no fallback tenant aliases.
  * FAIL-CLOSED POSTURE: Missing or mismatched scope withholds HR views and commands; stale async responses are discarded.

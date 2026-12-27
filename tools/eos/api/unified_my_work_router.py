@@ -814,13 +814,24 @@ async def read_my_work(
         raise HTTPException(status_code=403, detail="TENANT_SCOPE_REQUIRED")
 
     principal_id = identity.identity_id
+    # The HR operating session is not a Projects workspace capacity. Exclude
+    # its incidental project-participant read context from both admission
+    # accounting and source fan-out; the canonical Owner/project capacities
+    # remain independently admitted by their own IAM decision.
+    projects_business_role = getattr(
+        getattr(projects_context, "decision", None), "business_role", None,
+    ) if projects_context is not None else None
+    hr_operating_capacity = projects_business_role in {
+        "tenant_hr_manager", "tenant_hr_director",
+    }
+    admitted_projects_context = None if hr_operating_capacity else projects_context
     contexts = (
         legal_context,
         operations_context,
         intelligence_context,
         crm_context,
         customer_success_context,
-        projects_context,
+        admitted_projects_context,
         headcount_read_context,
         headcount_submit_context,
         headcount_decide_context,
@@ -883,11 +894,16 @@ async def read_my_work(
                 tenant_id=tenant_id, principal_id=principal_id,
             ),
         ))
-    if projects_context is not None:
+    # HR operating capacities must not inherit project execution visibility
+    # merely because the same principal has historical project participation.
+    # Projects remains a separately authorized workspace; its own access
+    # decision is authoritative for project work. Owner and other explicitly
+    # admitted project capacities continue through the source-owned read.
+    if admitted_projects_context is not None:
         source_reads.append((
             "PROJECTS",
             lambda: read_project_attention(
-                context=projects_context, tenant_id=tenant_id,
+                context=admitted_projects_context, tenant_id=tenant_id,
                 principal_id=principal_id,
             ),
         ))

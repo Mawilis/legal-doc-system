@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.21.3-INTERVIEW-BEFORE-AGREEMENT-HANDOFF
+ * VERSION: v1.24.6-FOUNDER-SOURCE-LOADING
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.21.3-INTERVIEW-BEFORE-AGREEMENT-HANDOFF prevents premature contract next-action messaging for the uncompleted Senior Architect interview; offers authorized HR workflow handoff before later signing/admission stages.
+ * CHANGELOG: v1.24.6-FOUNDER-SOURCE-LOADING keeps source reads in a neutral pending state until Organization, Headcount and staffing-link readbacks complete; no transient unavailable status is shown while reads are in flight.
+ * HISTORICAL CHANGELOG: v1.22.0-FOUNDER-HIRING-PROGRESS-PROJECTION adds source-backed hiring-stage handoff.
  * HISTORICAL CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
  * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
  * HISTORICAL CHANGELOG: v1.21.0-VERIFIED-AGREEMENT-DEEP-LINK-FOCUS introduced one-time focus on the verified Founder instruction.
@@ -37,16 +38,34 @@
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import api from '../../services/api.js';
+import {getFounderHiringProgress} from '../../services/hrService.js';
 import FounderAgreementExecutionDesk from './FounderAgreementExecutionDesk.jsx';
 import {useLocation} from 'react-router-dom';
 
 const TENANT='WILSYTENANT-4CD2FZ4O';
 const VERSION='WILSY-HEADCOUNT-OVERVIEW/V1';
-const APP_TITLE='Senior Architect';
+
 const css=`
 .founderEmployment {display:grid;gap:13px;color:#183450!important;-webkit-text-fill-color:#183450!important}
 .founderEmployment :is(h2,h3,p,span,strong,dt,dd,label){color:#183450!important;-webkit-text-fill-color:#183450!important;text-transform:none!important;letter-spacing:normal!important}
 .founderEmployment__heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.founderEmployment__priority{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:18px 20px;border:1px solid var(--wilsy-dna-sky,#17bdf2);border-left:5px solid var(--wilsy-dna-cobalt,#2436a4);border-radius:12px;background:linear-gradient(112deg,rgba(36,54,164,.09) 0%,rgba(23,189,242,.055) 48%,#fff 100%);box-shadow:0 5px 18px rgba(16,35,86,.09),inset 0 1px 0 rgba(255,255,255,.9)}
+.founderEmployment__priorityEyebrow{display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;font-size:11px;font-weight:850;letter-spacing:.075em;text-transform:uppercase;color:var(--wilsy-status-attention-text,#925400)!important;-webkit-text-fill-color:var(--wilsy-status-attention-text,#925400)!important}
+.founderEmployment__priorityEyebrow:before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--wilsy-status-attention-text,#b7791f);box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+.founderEmployment__priority h2{font-size:19px;line-height:1.25;margin:0;font-weight:850;color:var(--wilsy-dna-cobalt,#2436a4)!important;-webkit-text-fill-color:var(--wilsy-dna-cobalt,#2436a4)!important}
+.founderEmployment__priority p{margin:0;max-width:850px;font-size:13px;line-height:1.55;color:#344b68!important;-webkit-text-fill-color:#344b68!important}
+.founderEmployment__priority .founderEmployment__button{background:linear-gradient(110deg,var(--wilsy-dna-cobalt,#2436a4),var(--wilsy-dna-royal,#3957ff) 58%,#167da9);color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid var(--wilsy-dna-sky,#17bdf2);box-shadow:0 5px 14px rgba(36,54,164,.22),inset 0 1px 0 rgba(255,255,255,.18);white-space:nowrap;min-height:48px;padding:12px 18px;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+.founderEmployment__priority .founderEmployment__button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 8px 20px rgba(36,54,164,.28),0 0 0 3px rgba(23,189,242,.13)}
+.founderEmployment__priority .founderEmployment__button:focus-visible{outline:3px solid var(--wilsy-dna-sky,#17bdf2);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.founderEmployment__priority .founderEmployment__button{transition:none}.founderEmployment__priority .founderEmployment__button:hover:not(:disabled){transform:none}}
+.founderEmployment__priorityMain{display:grid;gap:6px;min-width:0}
+.founderEmployment__priorityEyebrow{font-size:11px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:#526b86!important;-webkit-text-fill-color:#526b86!important}
+.founderEmployment__priority h2{font-size:18px;line-height:1.25;margin:0;font-weight:850;color:#163b63!important;-webkit-text-fill-color:#163b63!important}
+.founderEmployment__priority p{margin:0;max-width:850px;font-size:13px;line-height:1.55;color:#40566f!important;-webkit-text-fill-color:#40566f!important}
+.founderEmployment__priority .founderEmployment__button{background:#173f70;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173f70;white-space:nowrap;min-height:46px;padding:11px 17px}
+.founderEmployment__completedLabel{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#137655!important;-webkit-text-fill-color:#137655!important}
+@media(max-width:700px){.founderEmployment__priority{grid-template-columns:minmax(0,1fr)}.founderEmployment__priority .founderEmployment__button{justify-self:start;white-space:normal}}
+
 .founderEmployment__heading h2{font-size:18px;font-weight:800;margin:0}
 .founderEmployment__list{display:grid;gap:0}
 .founderEmployment__item{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid #dfe7f1;flex-wrap:wrap}
@@ -140,6 +159,9 @@ const css=`
 .founderEmployment__instructionHelp{font-size:12px;color:#49617c!important;-webkit-text-fill-color:#49617c!important}
 .founderEmployment__instructionProgress{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:13px;line-height:1.45;font-weight:650;color:#153b67!important;-webkit-text-fill-color:#153b67!important}
 .founderEmployment__instructionProgress[role="alert"]{color:#a12a30!important;-webkit-text-fill-color:#a12a30!important}
+.founderEmployment .founderEmployment__hiringProgressError{display:flex;align-items:flex-start;gap:10px;margin:12px 0 0;padding:13px 15px;border:1px solid #dc2626;border-left:5px solid #b91c1c;border-radius:9px;background:#fef2f2;color:#991b1b!important;-webkit-text-fill-color:#991b1b!important;font-weight:750;line-height:1.5;box-shadow:0 1px 3px rgba(127,29,29,.10)}
+.founderEmployment .founderEmployment__hiringProgressError:before{content:"!";display:inline-grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:#b91c1c;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:13px;font-weight:900}
+.founderEmployment .founderEmployment__hiringProgressError *{color:#991b1b!important;-webkit-text-fill-color:#991b1b!important}
 .founderEmployment__busy{display:inline-block;width:15px;height:15px;border:2px solid #aac1df;border-top-color:#174578;border-radius:50%;animation:founderEmploymentBusy .8s linear infinite;flex:none}
 @keyframes founderEmploymentBusy{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.founderEmployment__busy{animation:none;border-top-color:#174578}}
@@ -260,6 +282,7 @@ export default function FounderEmploymentReadiness({
   const instructionPanelRef=useRef(null);
   const lastFocusedInstructionRef=useRef('');
   const [links,setLinks]=useState({scope:null,status:'PENDING',items:[],message:''});
+  const [selectedFirstHirePairKey,setSelectedFirstHirePairKey]=useState('');
   const [linkAcknowledged,setLinkAcknowledged]=useState(false);
   const [linkReason,setLinkReason]=useState('');
   const [linkKey,setLinkKey]=useState('');
@@ -306,6 +329,8 @@ export default function FounderEmploymentReadiness({
   const [founderAck,setFounderAck]=useState(false);
   const [founderDeclarationKey,setFounderDeclarationKey]=useState('');
   const [founderDeclarationResult,setFounderDeclarationResult]=useState({status:'IDLE',message:''});
+  const [hiringProgress,setHiringProgress]=useState({scope:null,status:'PENDING',candidate:null,offer:null,message:''});
+  const hiringProgressSeq=useRef(0);
   const admitted=tenantId===TENANT && operatingCapacity==='tenant_owner'
     && typeof principalId==='string' && principalId.length>0
     && typeof sessionScope==='string' && sessionScope.length>0;
@@ -466,7 +491,7 @@ export default function FounderEmploymentReadiness({
   },[admitted,scope]);
   useEffect(()=>{void refreshLinks();return()=>{linkSeq.current+=1;}},[refreshLinks]);
   useEffect(()=>{
-    setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+    setSelectedFirstHirePairKey('');setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
     setLinkSubmit({status:'IDLE',message:''});
   },[scope]);
 
@@ -564,17 +589,24 @@ export default function FounderEmploymentReadiness({
     panel.focus?.({preventScroll:true});
   },[admitted,scope,location.search,instructionExpanded,instructions,links]);
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
-  if(!admitted)return null;
-  const positions=organizationVerified && Array.isArray(organizationRecords)
-    ?organizationRecords.filter(item=>item.kind==='POSITION'
-      && item.status==='APPROVED' && item.name.trim().toLocaleLowerCase()===APP_TITLE.toLocaleLowerCase()):[];
-  const matching=current.status==='VERIFIED' && positions.length===1
-    ?current.items.filter(item=>item.status==='APPROVED'
-      && item.position_title.trim().toLocaleLowerCase()===APP_TITLE.toLocaleLowerCase()
-      && item.department_id===positions[0].department_id):[];
-  const positionState=!organizationVerified?'Unverified'
-    :positions.length>1?'Multiple positions need review'
-    :positions.length===1?'Approved position found':'Position not approved';
+  const approvedPositions=organizationVerified && Array.isArray(organizationRecords)
+    ?organizationRecords.filter(item=>item.kind==='POSITION'&&item.status==='APPROVED'
+      &&typeof item.name==='string'&&item.name.trim()):[];
+  const matchingPairs=current.status==='VERIFIED'&&!current.hasMore
+    ?current.items.filter(item=>item.status==='APPROVED'&&typeof item.position_title==='string')
+      .flatMap(requisition=>approvedPositions
+        .filter(position=>position.name.trim().toLocaleLowerCase()===requisition.position_title.trim().toLocaleLowerCase()
+          &&position.department_id===requisition.department_id)
+        .map(position=>({position,requisition})))
+    :[];
+  const selectedFirstHirePair=matchingPairs.length===1?matchingPairs[0]
+    :matchingPairs.find(pair=>selectedFirstHirePairKey===pair.position.record_id+'|'+pair.requisition.requisition_id);
+  const positions=selectedFirstHirePair?[selectedFirstHirePair.position]
+    :matchingPairs.length
+      ?[...new Map(matchingPairs.map(pair=>[pair.position.record_id,pair.position])).values()]
+      :approvedPositions;
+  const matching=selectedFirstHirePair?[selectedFirstHirePair.requisition]:matchingPairs.map(pair=>pair.requisition);
+  const targetPositionTitle=positions.length===1?positions[0].name:'approved first-hire role';
   const verifiedLink=currentLinks.status==='VERIFIED'
     ?currentLinks.items.find(item=>item.state==='CURRENT_LINK'
       && positions.length===1 && item.position_id===positions[0].record_id
@@ -582,6 +614,53 @@ export default function FounderEmploymentReadiness({
         && req.revision===item.requisition_revision)
       && item.position_revision===positions[0].revision)
     :null;
+  const refreshHiringProgress=useCallback(async()=>{
+    const request=++hiringProgressSeq.current,requested=scope;
+    if(!admitted){setHiringProgress({scope:requested,status:'DENIED',candidate:null,offer:null,message:'Current Founder session is not authorized for hiring progress.'});return;}
+    if(current.status==='PENDING'||currentLinks.status==='PENDING'){
+      setHiringProgress({scope:requested,status:'PENDING',candidate:null,offer:null,
+        message:'Verifying the approved first-hire position, requisition and Founder staffing link.'});return;
+    }
+    if(current.hasMore){
+      setHiringProgress({scope:requested,status:'UNAVAILABLE',candidate:null,offer:null,
+        message:'The approved requisition page is incomplete. Verify all source pages before identifying the first-hire role.'});return;
+    }
+    if(current.status!=='VERIFIED'||matching.length!==1){
+      setHiringProgress({scope:requested,status:current.status==='DENIED'?'DENIED':'WAITING_FOR_REQUISITION',
+        candidate:null,offer:null,message:'Waiting for one exact approved first-hire position and matching requisition.'});return;
+    }
+    if(currentLinks.status!=='VERIFIED'){
+      setHiringProgress({scope:requested,status:currentLinks.status==='DENIED'?'DENIED':'UNAVAILABLE',
+        candidate:null,offer:null,message:'The Founder staffing-link register must be verified before reading candidate progress.'});return;
+    }
+    if(!verifiedLink){
+      setHiringProgress({scope:requested,status:'WAITING_FOR_STAFFING_LINK',candidate:null,offer:null,
+        message:'The approved first-hire role is identified. Complete its exact-revision Founder staffing link before candidate progress is read.'});return;
+    }
+    setHiringProgress({scope:requested,status:'PENDING',candidate:null,offer:null,message:''});
+    try{
+      const source=await getFounderHiringProgress(TENANT,matching[0].requisition_id);
+      if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
+      if(source.requisition_id!==matching[0].requisition_id)throw new Error('FOUNDER_HIRING_PROGRESS_SCOPE_MISMATCH');
+      if(source.status==='NO_CANDIDATE'){
+        setHiringProgress({scope:requested,status:'NO_CANDIDATE',candidate:null,offer:null,message:'No candidate is linked to the approved requisition.'});return;
+      }
+      const candidate={stage:source.candidate_stage};
+      const offer=source.offer_status?{status:source.offer_status}:null;
+      if(typeof candidate.stage!=='string')throw new Error('FOUNDER_HIRING_PROGRESS_STAGE_INVALID');
+      setHiringProgress({scope:requested,status:'VERIFIED',candidate,offer,message:''});
+    }catch(error){
+      if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
+      const status=error?.response?.status;
+      setHiringProgress({scope:requested,status:status===403?'DENIED':'UNAVAILABLE',candidate:null,offer:null,
+        message:status===403?'Founder hiring-progress authorization is unavailable.':'The current hiring stage could not be verified. No interview or offer status is inferred.'});
+    }
+  },[scope,admitted,current.status,current.hasMore,matching.length,matching[0]?.requisition_id,currentLinks.status,verifiedLink?.link_id]);
+  useEffect(()=>{void refreshHiringProgress();return()=>{hiringProgressSeq.current+=1;}},[refreshHiringProgress]);
+
+  const positionState=!organizationVerified?'Unverified'
+    :positions.length>1?'Multiple positions need review'
+    :positions.length===1?'Approved position found':'Position not approved';
   const currentInstructions=instructions.scope===scope?instructions:{status:'PENDING',items:[]};
   const existingInstruction=verifiedLink&&currentInstructions.status==='VERIFIED'
     ?currentInstructions.items.find(item=>item.link_id===verifiedLink.link_id):null;
@@ -961,7 +1040,8 @@ export default function FounderEmploymentReadiness({
   const mayLink=positions.length===1 && matching.length===1
     && !current.hasMore && current.status==='VERIFIED'
     && currentLinks.status==='VERIFIED' && !verifiedLink
-    && currentLinks.items.length===0;
+    && !currentLinks.items.some(item=>item.position_id===positions[0].record_id
+      ||item.requisition_id===matching[0].requisition_id);
   const submitLink=async event=>{
     event.preventDefault();
     if(!mayLink||!linkAcknowledged||linkReason.trim().length<30
@@ -996,7 +1076,7 @@ export default function FounderEmploymentReadiness({
       if(!await confirmReadback())
         throw Error('FOUNDER_LINK_PERSISTED_READBACK_UNVERIFIED');
       if(scopeRef.current!==requested)return;
-      setLinkSubmit({status:'SAVED',message:'EOS independently verified the saved Senior Architect staffing link. No employee or IAM record was created.'});
+      setLinkSubmit({status:'SAVED',message:'EOS independently verified the saved '+targetPositionTitle+' staffing link. No employee or IAM record was created.'});
       setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
     }catch(error){
       if(scopeRef.current!==requested)return;
@@ -1051,9 +1131,9 @@ export default function FounderEmploymentReadiness({
     ?[...featuredEvidence,...evidenceHistory.slice(evidenceHistoryPage*5,evidenceHistoryPage*5+5)]
     :featuredEvidence;
   const nextAction=!organizationVerified||positions.length!==1
-    ?{title:'Verify Senior Architect position',detail:'The current Organization registry must confirm one approved position.',kind:'CHECK'}
+    ?{title:'Verify '+targetPositionTitle+' position',detail:'The current Organization registry must confirm one approved position.',kind:'CHECK'}
     :current.status!=='VERIFIED'||matching.length!==1||current.hasMore
-      ?{title:'Verify approved Senior Architect headcount',detail:'EOS must confirm one approved requisition and the matching department.',kind:'CHECK'}
+      ?{title:'Verify approved '+targetPositionTitle+' headcount',detail:'EOS must confirm one approved requisition and the matching department.',kind:'CHECK'}
       :!verifiedLink
         ?{title:'Complete the approved staffing link',detail:currentLinks.status==='VERIFIED'
           ?'Both sources are approved. Record the separately governed position-to-headcount link.'
@@ -1065,7 +1145,7 @@ export default function FounderEmploymentReadiness({
             :currentEvidence.status!=='VERIFIED'
               ?{title:'Verify protected corporate evidence',detail:'Corporate evidence is unavailable; directorship has not been independently established.',kind:'EVIDENCE'}
               :founderDeclared
-                ?{title:'Founder source declaration recorded',detail:'Your current CIPC evidence and personal declaration are saved. No external reviewer controls this workspace. Any later independent confirmation or employee admission remains a separate step.',kind:'COMPLETE'}
+                ?{title:'Founder source declaration recorded',detail:'Your current CIPC source and Founder declaration are recorded. This governance milestone is complete; no further Founder declaration action is required.',kind:'COMPLETE'}
                 :activeCurrentDisclosure
                   ?{title:'Review and declare current directorship',detail:'Your current CIPC disclosure is held. Open Corporate evidence to record your own accountable Owner declaration against that official record.',kind:'EVIDENCE'}
                   :{title:'Register a current CIPC disclosure',detail:'The original Director appointment is documented. A current disclosure is needed before a source-backed Owner declaration.',kind:'EVIDENCE'};
@@ -1126,20 +1206,58 @@ export default function FounderEmploymentReadiness({
     :positions.length!==1?'Position not uniquely verified'
     :matching.length?'Title and department match · linkage unverified'
     :current.hasMore?'More records to check':'No matching approved requisition';
+  if(!admitted)return null;
   return <section className="ownerPeople__panel founderEmployment" aria-label="Founder employment readiness">
     <style>{css}</style>
     <header className="founderEmployment__heading">
       <div>
-        <h2>Founder appointment readiness</h2>
-        <p className="ownerPeople__meta">One existing principal. Separate company office and employment authority.</p>
+        <h2>Founder corporate authority</h2>
+        <p className="ownerPeople__meta">Founder declaration and staffing authority are recorded. Employment and employee admission remain separate governed decisions.</p>
       </div>
       <button type="button" className="founderEmployment__button"
         onClick={()=>{void refresh();void refreshLinks();void refreshEvidence();}}
         disabled={current.status==='PENDING'&&currentLinks.status==='PENDING'&&currentEvidence.status==='PENDING'}>Refresh verified sources</button>
     </header>
+    <section className="founderEmployment__priority" aria-label="Next Founder hiring action">
+      <div className="founderEmployment__priorityMain">
+        {hiringProgress.scope!==scope||hiringProgress.status==='PENDING'?
+          <><span className="founderEmployment__priorityEyebrow">Verifying current hiring stage</span>
+            <h2>Checking the {targetPositionTitle} application</h2>
+            <p>People Governance is reading the exact approved requisition, candidate stage and offer register from EOS before presenting the next Founder action.</p></>
+          :hiringProgress.status==='WAITING_FOR_STAFFING_LINK'?
+          <><span className="founderEmployment__priorityEyebrow">Staffing link required · {targetPositionTitle}</span>
+            <h2>Complete the approved first-hire staffing link</h2>
+            <p>EOS has not read candidate progress yet. Confirm the exact approved position and requisition, then record the explicit Founder staffing acknowledgement below.</p></>
+          :hiringProgress.status==='VERIFIED'&&hiringProgress.offer?
+          <><span className="founderEmployment__priorityEyebrow">Offer stage · {targetPositionTitle}</span>
+            <h2>Continue offer and employment agreement review</h2>
+            <p>The candidate has progressed beyond interview into the offer workflow. The completed interview is not being requested again. Continue with the current EOS offer and agreement stages; signing, employee acceptance and admission remain separately verified.</p></>
+          :hiringProgress.status==='VERIFIED'&&['REFERENCE_CHECK','SELECTED','OFFER'].includes(hiringProgress.candidate?.stage)?
+          <><span className="founderEmployment__priorityEyebrow">Interview completed · next hiring stage</span>
+            <h2>Continue the candidate's current hiring decision</h2>
+            <p>EOS reports the candidate at {hiringProgress.candidate.stage.replaceAll('_',' ').toLowerCase()}. The interview workflow is not presented as a new task. Open the authorized HR workspace to continue from the recorded stage.</p></>
+          :hiringProgress.status==='VERIFIED'&&hiringProgress.candidate?.stage==='INTERVIEW'?
+          <><span className="founderEmployment__priorityEyebrow">Interview in progress · {targetPositionTitle}</span>
+            <h2>Continue the recorded interview workflow</h2>
+            <p>EOS currently reports the candidate at interview stage. Open the existing interview record; do not create a duplicate interview or re-approve an already approved standard.</p></>
+          :hiringProgress.status==='VERIFIED'?
+          <><span className="founderEmployment__priorityEyebrow">Hiring stage · {hiringProgress.candidate?.stage||'Unclassified'}</span>
+            <h2>Review the current candidate work item</h2>
+            <p>The current EOS candidate stage is {hiringProgress.candidate?.stage||'not classified'}. Continue from that recorded stage in the authorized HR workspace.</p></>
+          :<><span className="founderEmployment__priorityEyebrow">Hiring stage not verified</span>
+            <h2>Current candidate progress unavailable</h2>
+            <p className="founderEmployment__hiringProgressError" role="alert" aria-live="assertive">{hiringProgress.message||'EOS has not verified the current candidate and offer records. No interview or offer action is inferred.'}</p></>}
+      </div>
+      <button type="button" className="founderEmployment__button"
+        onClick={()=>{if(typeof onEnterHrCapacity==='function')onEnterHrCapacity();}}
+        disabled={typeof onEnterHrCapacity!=='function'||!['VERIFIED','AMBIGUOUS','UNAVAILABLE','DENIED'].includes(hiringProgress.status)}>
+        {hiringProgress.status==='VERIFIED'&&hiringProgress.offer?'Open offer & agreement workspace':
+          hiringProgress.status==='VERIFIED'?'Open current HR hiring work':'Retry authorized HR workspace'}
+      </button>
+    </section>
     <section className="founderEmployment__pulse" aria-label="Appointment status and next action">
       <div className="founderEmployment__pulseMain">
-        <span className="founderEmployment__eyebrow">Next required step</span>
+        <span className="founderEmployment__eyebrow">{nextAction.kind==='COMPLETE'?'Completed governance milestone':'Next required step'}</span>
         <h3 className={'founderEmployment__statusTitle--'+nextActionTone}>{nextAction.title}</h3>
         <p>{nextAction.detail}</p>
         <div className="founderEmployment__pulseActions">
@@ -1155,7 +1273,7 @@ export default function FounderEmploymentReadiness({
         <div className="founderEmployment__quickFacts" aria-live="polite">
           <span className={'founderEmployment__fact--'+(completedCount===4?'success':'pending')}>{completedCount} / 4 staffing prerequisites verified</span>
           <span className={'founderEmployment__fact--'+(staffingReady?'success':'pending')}>{staffingReady?'Staffing linked':'Staffing incomplete'}</span>
-          <span className="founderEmployment__fact--attention" role="status">Employee admission outstanding</span>
+          <span className="founderEmployment__fact--attention" role="status">{hiringProgress.status==='VERIFIED'&&hiringProgress.offer?'Admission gated · offer execution, employee acceptance and custody pending':hiringProgress.status==='VERIFIED'&&['REFERENCE_CHECK','SELECTED','OFFER'].includes(hiringProgress.candidate?.stage)?'Admission gated · current hiring stage and executed agreement pending':'Admission gated · interview and executed agreement pending'}</span>
         </div>
         {verifiedLink&&<p className="founderEmployment__statusNote--success">Persisted EOS staffing link: {verifiedLink.link_id}</p>}
         <p>Corporate office, employment and IAM remain separate governed authorities.</p>
@@ -1193,14 +1311,14 @@ export default function FounderEmploymentReadiness({
         </span>
       </div>
       <div className="founderEmployment__item">
-        <div><h3>Senior Architect · Organization position</h3>
+        <div><h3>{targetPositionTitle} · Organization position</h3>
           <p>{positions.length
             ?positions.map(item=>'Approved position '+item.record_id+' · '+(item.department_id||'Department not identified')).join('; ')
-            :organizationVerified?'No approved Senior Architect position in current Organization records.':'Organization register not verified.'}</p></div>
+            :organizationVerified?'No uniquely matched approved first-hire position is available in current Organization records.':'Organization register not verified.'}</p></div>
         <span className={'founderEmployment__status '+(positions.length===1?'founderEmployment__status--ready':'founderEmployment__status--pending')}>{positionState}</span>
       </div>
       <div className="founderEmployment__item">
-        <div><h3>Senior Architect · Headcount</h3>
+        <div><h3>{targetPositionTitle} · Headcount</h3>
           <p>{matching.length
             ?matching.map(item=>'Approved requisition '+item.requisition_id).join('; ')
             :current.message||'A separate approved headcount requisition must match this operational role.'}
@@ -1225,9 +1343,26 @@ export default function FounderEmploymentReadiness({
       </div>
       </div>
     </details>
+    {matchingPairs.length>1&&<section className="founderEmployment__evidence" aria-label="Select first-hire approved role">
+      <label>Choose the approved role and requisition for the first hire
+        <select aria-label="First-hire approved requisition" value={selectedFirstHirePairKey}
+          onChange={event=>{
+            setSelectedFirstHirePairKey(event.target.value);
+            setLinkAcknowledged(false);setLinkReason('');setLinkKey('');
+            setLinkSubmit({status:'IDLE',message:''});
+          }}>
+          <option value="">Select the candidate's approved requisition</option>
+          {matchingPairs.map(pair=>{
+            const key=pair.position.record_id+'|'+pair.requisition.requisition_id;
+            return <option key={key} value={key}>{pair.position.name} · {pair.requisition.requisition_id}</option>;
+          })}
+        </select>
+      </label>
+      <p className="ownerPeople__meta">Choose the requisition associated with the selected candidate. EOS verifies the exact approved position, department and revisions before the Founder staffing acknowledgement can be submitted.</p>
+    </section>}
     {mayLink && <form id="founder-staffing-link" className="founderEmployment__evidence" onSubmit={submitLink}
-      aria-label="Link approved Senior Architect position to requisition">
-      <h3>Link approved Senior Architect staffing records</h3>
+      aria-label={`Link approved ${targetPositionTitle} position to requisition`}>
+      <h3>Link approved {targetPositionTitle} staffing records</h3>
       <p className="ownerPeople__meta">EOS independently checks the position, department, approved requisition and exact revisions. This does not create a candidate, employment, salary or access rights.</p>
       <label style={{display:'grid',gap:6,fontSize:13,fontWeight:700}}>Reason for this staffing link
         <textarea required minLength={30} maxLength={2000} rows={3}
@@ -1423,13 +1558,13 @@ export default function FounderEmploymentReadiness({
         role={upload.status==='FAILED'?'alert':'status'}>{upload.message}</p>}
     </section>
     </details>
-    {verifiedLink&&<section ref={instructionPanelRef} tabIndex={-1} className="founderEmployment__instructionWorkspace" aria-label="Senior Architect employment agreement instruction">
+    {verifiedLink&&<section ref={instructionPanelRef} tabIndex={-1} className="founderEmployment__instructionWorkspace" aria-label={`${targetPositionTitle} employment agreement instruction`}>
       {focusSourceChanged&&<p role="alert" className="founderEmployment__instructionInlineError">
         The selected My Work instruction revision is no longer current. Review the latest EOS record before continuing; no command was issued.
       </p>}
       <div className="founderEmployment__instructionSummary">
         <div className="founderEmployment__instructionSummaryText">
-          <h3>Senior Architect · Founder employment preparation</h3>
+          <h3>{targetPositionTitle} · Founder employment preparation</h3>
           <span className="founderEmployment__instructionHelp">Separate staffing-origin instruction. No interview-plan approval, completed interview, candidate selection or signed contract is verified by this record.</span>
           <span className="founderEmployment__instructionHelp">
             {existingInstruction
@@ -1551,7 +1686,7 @@ export default function FounderEmploymentReadiness({
           </div>}
           {existingInstruction.status!=='CANCELLED'&&<div className="founderEmployment__receiptNext" role="status">
             <strong className="founderEmployment__statusInfo">Staffing preparation only · Agreement not yet executable</strong>
-            <p className="founderEmployment__statusNeutral">The Senior Architect candidate's interview standard must be approved, the real interview conducted and a selection recorded independently. This staffing-origin preparation does not prove those steps. A signed agreement and verified acceptance come later, before employee admission.</p>
+            <p className="founderEmployment__statusNeutral">The {targetPositionTitle} candidate's interview standard must be approved, the real interview conducted and a selection recorded independently. This staffing-origin preparation does not prove those steps. A signed agreement and verified acceptance come later, before employee admission.</p>
             <button type="button" className="founderEmployment__button"
               onClick={()=>{if(typeof onEnterHrCapacity==='function')onEnterHrCapacity();}}
               disabled={typeof onEnterHrCapacity!=='function'}>
@@ -1772,8 +1907,8 @@ export default function FounderEmploymentReadiness({
     <div className="founderEmployment__actions">
       {typeof onEnterHrCapacity==='function'&&<button type="button" className="founderEmployment__button" onClick={onEnterHrCapacity}>
         {!organizationVerified?'Verify Organization in authorized HR'
-          :positions.length!==1?'Verify unique Senior Architect position'
-          :matching.length===0?'Request Senior Architect headcount'
+          :positions.length!==1?'Verify unique first-hire position'
+          :matching.length===0?'Request first-hire headcount'
           :'Open authorized HR workspace'}
       </button>}
       {typeof onOpenHeadcount==='function'&&<button type="button" className="founderEmployment__button" onClick={onOpenHeadcount}>Review headcount</button>}
@@ -1783,7 +1918,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.21.3-INTERVIEW-BEFORE-AGREEMENT-HANDOFF
+// VERSION: v1.24.6-FOUNDER-SOURCE-LOADING
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.

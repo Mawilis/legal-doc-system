@@ -177,13 +177,23 @@ class OfferApprovalWorkGraph:
         offer = _scope(offer_id, "OFFER_WORK_GRAPH_OFFER_INVALID")
         maker = _scope(maker_principal_id, "OFFER_WORK_GRAPH_MAKER_INVALID")
         checker = _scope(checker_principal_id, "OFFER_WORK_GRAPH_CHECKER_INVALID")
-        if maker == checker:
-            raise OfferApprovalGraphConflict("OFFER_WORK_GRAPH_MAKER_CHECKER_DENIED")
         if type(source_revision) is not int or source_revision != 3:
             raise OfferApprovalGraphError("OFFER_WORK_GRAPH_DECISION_REVISION_INVALID")
         expected_capacity = policy_capacity(tenant)
         if checker_business_role != expected_capacity:
             raise OfferApprovalGraphConflict("OFFER_WORK_GRAPH_CHECKER_CAPACITY_DENIED")
+        # The canonical WILSY employer's Owner is the designated offer
+        # approver. If that Owner also prepared the offer, the decision is
+        # explicitly recorded as a compensating Owner review, not mislabelled
+        # as independent maker-checker separation. Customer tenants retain
+        # strict distinct-principal maker/checker.
+        owner_compensating_review = (
+            maker == checker
+            and tenant == WILSY_COMPANY_TENANT_ID
+            and checker_business_role == "tenant_owner"
+        )
+        if maker == checker and not owner_compensating_review:
+            raise OfferApprovalGraphConflict("OFFER_WORK_GRAPH_MAKER_CHECKER_DENIED")
         if type(approved) is not bool or not isinstance(reason, str) or not reason.strip():
             raise OfferApprovalGraphError("OFFER_WORK_GRAPH_DECISION_INVALID")
         try:
@@ -218,6 +228,10 @@ class OfferApprovalWorkGraph:
                     "source_revision": source_revision, "status": status,
                     "decided_by_principal_id": checker, "decided_at": decided_at,
                     "reason_sha3_512": sha3_512(reason.encode("utf-8")).hexdigest(),
+                    "approval_mode": (
+                        "OWNER_COMPENSATING_REVIEW" if owner_compensating_review
+                        else "INDEPENDENT_CHECKER"
+                    ),
                 }}, session=tx,
             )
             if result.matched_count != 1:
@@ -227,6 +241,10 @@ class OfferApprovalWorkGraph:
                 "action": "OFFER_APPROVAL_DECIDED", "source_revision": source_revision,
                 "actor_principal_id": checker, "policy_id": POLICY_VERSION,
                 "approved": approved, "decided_at": decided_at,
+                "approval_mode": (
+                    "OWNER_COMPENSATING_REVIEW" if owner_compensating_review
+                    else "INDEPENDENT_CHECKER"
+                ),
                 "reason_sha3_512": sha3_512(reason.encode("utf-8")).hexdigest(),
             }, session=tx)
         except OfferApprovalGraphError:

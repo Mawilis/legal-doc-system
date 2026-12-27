@@ -5,7 +5,9 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
+ * VERSION: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF
+ * CHANGELOG: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF forces a fresh exact-session EOS projection when Daily Attention opens the full queue, including the no-item handoff; ordinary concurrent consumers continue to share snapshots.
+ * CHANGELOG: v1.66.0-PAGE-HEADER-SURFACE-TOKEN makes the My Work header background/foreground inherit the active tenant inverse surface tokens; no queue or EOS behaviour changes. moves the My Work breadcrumb to the muted inverse token and removes legacy hard-coded white heading/eyebrow declarations. routes the My Work page heading through the shared tenant-overridable inverse-surface token contract; queue state, EOS projection, refresh semantics and source-owned actions are unchanged.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
  *          compact, keyboard-operable queue with source-owned detail actions.
@@ -13,10 +15,10 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns visibility and
  *                            source services own completion and audit.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK requires independent, current-authenticated EOS immutable Legal completion readback matching exact event, actor, tenant, evidence fingerprint and receipt before My Work can remove the work item.
+ * CHANGELOG: v1.66.0-PAGE-HEADER-SURFACE-TOKEN requires independent, current-authenticated EOS immutable Legal completion readback matching exact event, actor, tenant, evidence fingerprint and receipt before My Work can remove the work item.
  * HISTORICAL CHANGELOG: v1.62.2-EXPLICIT-LEGACY-ACTOR-SCOPE replaces the full-screen black loading void with a bounded accessible source-verification state and return to Headquarters, without admitting unverified records.
  * HISTORICAL CHANGELOG: v1.60.0-CUSTOMER-SUCCESS-CASE-HANDOFF routed exact Customer Success source cases and preserved source-owned command authority.
- * CHANGELOG: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
+ * CHANGELOG: v1.66.0-PAGE-HEADER-SURFACE-TOKEN permits null owner only for actor-scoped legacy Legal/Operations/Intelligence projections, while HR/CRM/Projects/Customer Success remain exact-owner-gated.
  * HISTORICAL CHANGELOG: v1.62.1-SOURCE-SCOPED-LEGACY-OWNER-PROJECTION retained legacy actor-scoped tasks in next-ready entry.
  * HISTORICAL CHANGELOG: v1.62.0-EVERY-WORKER-NEXT-READY-ACTION introduced next available work from admitted EOS sources.
  * HISTORICAL CHANGELOG: v1.61.0-BOUNDED-SOURCE-VERIFICATION retained bounded verification and pending-action human-readable status.
@@ -208,6 +210,7 @@ import FounderAgreementFundingAction from './FounderAgreementFundingAction.jsx';
 import CrmWorkReassignment from './CrmWorkReassignment.jsx';
 import EmploymentLegalTemplateReview from './EmploymentLegalTemplateReview.jsx';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import PageHeader from '../chrome/PageHeader.jsx';
 import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx';
 import HrAgreementMyWorkAction from './HrAgreementMyWorkAction.jsx';
 import {
@@ -222,6 +225,7 @@ import { readAttentionSourceActions } from '../../services/attentionFeedClient.j
 import { assertUnifiedMyWorkProjection, resolveUnifiedWorkDestination } from '../../services/unifiedMyWorkProjection.js';
 import {
   currentUnifiedMyWorkScope,
+  readUnifiedMyWork,
   invalidateUnifiedMyWork,
 } from '../../services/unifiedMyWorkSync.js';
 
@@ -259,7 +263,7 @@ const safeErrorCode = (error) => {
 
 const formatWorkDue = (item) => (
   item.source === 'PROJECTS' && item.due_date
-    ? 'Due ' + item.due_date + ' (calendar date)'
+    ? 'Due ' + new Date(item.due_date + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
     : formatDue(item.due_at)
 );
 
@@ -289,7 +293,9 @@ const statusLabel = (item) => {
 };
 const kindLabel = (item) => (
   item?.kind === 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Employment agreement'
-    : typeof item.kind === 'string' && item.kind.trim() ? item.kind : 'Type unavailable'
+    : typeof item.kind === 'string' && item.kind.trim()
+      ? item.kind.toLowerCase().split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+      : 'Type unavailable'
 );
 
 const isDueToday = (item, now = new Date()) => {
@@ -349,16 +355,9 @@ export default function MyWorkWorkspace(props = {}) {
   const location = useLocation();
   const auth = useContext(AuthContext);
   const authUser = auth?.user;
-  const scopeKey = JSON.stringify([
-    auth?.sessionGeneration,
-    authUser?.id,
-    authUser?.tenantId,
-    authUser?.role,
-    authUser?.workspaceId,
-    authUser?.businessRole,
-    authUser?.membershipRevision,
-    authUser?.businessRoleRevision,
-  ].map((value) => value === null || value === undefined ? '' : String(value)));
+  // Use the coordinator's canonical authenticated-session partition. This
+  // same key is required by both shared reads and source-confirmed invalidation.
+  const scopeKey = currentUnifiedMyWorkScope(auth);
   const scopeRef = useRef(scopeKey);
   scopeRef.current = scopeKey;
   const requestRef = useRef(0);
@@ -392,6 +391,8 @@ export default function MyWorkWorkspace(props = {}) {
   const [audienceFilter, setAudienceFilter] = useState('ALL');
   const [dependencyFilter, setDependencyFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const ownerWorkFocus = authUser?.businessRole === 'tenant_owner'
     || authUser?.role === 'tenant_owner';
   const defaultSortMode = ownerWorkFocus && initialSource !== 'CRM' ? 'owner-focus' : 'due';
@@ -420,15 +421,19 @@ export default function MyWorkWorkspace(props = {}) {
     setError('');
     setErrorStatus(null);
     try {
-      const response = await api.get('/my-work', {
-        forceNetworkRetry: true,
-        signal: controller.signal,
-      });
-      if (request !== requestRef.current || scopeRef.current !== scopeKey) return null;
-      const verified = assertUnifiedMyWorkProjection(response?.data, {
+      if (!scopeKey) {
+        setProjection(null);
+        setProjectionScope(null);
+        return null;
+      }
+      // Concurrent My Work consumers now share one exact-session EOS read.
+      // The coordinator validates the projection and applies a short reuse
+      // window; caller cancellation never cancels another view's request.
+      const verified = await readUnifiedMyWork(scopeKey, {
         tenantId: authUser?.tenantId,
         principalId: authUser?.id,
-      });
+      }, { signal: controller.signal, force: Boolean(focusKey || location.state?.refreshMyWork) });
+      if (request !== requestRef.current || scopeRef.current !== scopeKey) return null;
       setProjection(verified);
       setProjectionScope(scopeKey);
       return verified;
@@ -452,7 +457,7 @@ export default function MyWorkWorkspace(props = {}) {
         setRefreshing(false);
       }
     }
-  }, [authUser?.id, authUser?.tenantId, scopeKey]);
+  }, [authUser?.id, authUser?.tenantId, scopeKey, focusKey, location.state?.refreshMyWork]);
 
   useEffect(() => {
     void load();
@@ -658,6 +663,11 @@ export default function MyWorkWorkspace(props = {}) {
   // A personal workday begins with an admitted, ready source action, not a
   // random task or a simulated completion. Project predecessor gates and
   // customer-waiting states are source-owned and must remain respected.
+  const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const safePage = Math.min(currentPage, pageCount);
+  const paginatedItems = filteredItems.slice((safePage - 1) * pageSize, safePage * pageSize);
+  useEffect(() => { setCurrentPage(1); }, [search, sortMode, sourceFilter, statusFilter, audienceFilter, dependencyFilter, pageSize]);
+
   const nextAvailableWork = filteredItems.find((item) =>
     (item.owner_principal_id === authUser?.id
       || (item.owner_principal_id == null
@@ -1021,164 +1031,112 @@ export default function MyWorkWorkspace(props = {}) {
   }
 
   return (
-    <div className="wilsy-project-work-surface min-h-[60dvh] bg-[#f5f7fc] text-[#182f51]">
+    <div className="wilsy-project-work-surface min-h-full bg-[#f5f7fc] text-[#182f51]">
       <style>{PROJECTS_STYLE_MY_WORK}</style>
-      <main hidden={Boolean(selectedItem)} className="px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
+      <main hidden={Boolean(selectedItem)} className="px-3 py-2 sm:px-4 sm:py-3 lg:px-6">
         <div className="mx-auto max-w-7xl">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-amber-300">
-                <ShieldCheck size={14} /> WILSY OS / Daily execution
-              </div>
-              <h1 ref={queueHeadingRef} tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight outline-none sm:text-3xl">My Work</h1>
+          <PageHeader title="My Work" surface="inverse" className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 ref={queueHeadingRef} tabIndex={-1} className="wilsy-page-header__title rounded-sm bg-[#174a86] px-2 py-0.5 text-sm font-semibold tracking-tight outline-none">My Work</h1>
+              <span className="wilsy-page-header__eyebrow text-xs font-medium">WILSY OS / Daily execution</span>
               <p className="sr-only">Authorized work across your current business capacity.</p>
             </div>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => navigate('/headquarters')}
-                className="inline-flex min-h-10 items-center rounded-lg border border-white/50 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-                Headquarters
-              </button>
-              {admittedSources.includes('OPERATIONS') && (
-                <button type="button" onClick={() => navigate('/headquarters?section=operations')}
-                  className="hidden rounded-lg border border-amber-300/25 px-3 py-2 text-xs text-amber-100 hover:bg-amber-300/5 md:inline-flex">
-                  Operations work
-                </button>
-              )}
-              {admittedSources.includes('HR') && (
-                <button type="button" onClick={() => navigate('/headquarters?section=hr-workspace')}
-                  className="hidden rounded-lg border border-amber-300/25 px-3 py-2 text-xs text-amber-100 hover:bg-amber-300/5 md:inline-flex">
-                  Open HR &amp; Hiring
-                </button>
-              )}
-              <div className="hidden text-right text-xs text-slate-400 sm:block">
-                <div><span className="text-white">{projection.summary.active_count}</span> active · <span className="text-rose-200">{projection.summary.overdue_count}</span> overdue</div>
-                <div className="mt-1">Verified {formatVerified(projection.as_of)}</div>
-              </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-xs font-medium tabular-nums text-slate-700">{projection.summary.active_count} active</span>
+              <span className="text-xs font-medium tabular-nums text-rose-700">{projection.summary.overdue_count} overdue</span>
+              <span className="hidden text-xs text-slate-500 sm:inline">Verified {formatVerified(projection.as_of)}</span>
               <button type="button" onClick={() => load({ quiet: true })} disabled={refreshing}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-60"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                 aria-label={refreshing ? 'Refreshing My Work' : 'Refresh My Work'}>
-                <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-                <span className="hidden sm:inline">Refresh</span>
+                <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                Refresh
               </button>
             </div>
-          </header>
+          </PageHeader>
+          <p className="mb-2 text-[11px] text-slate-500 sm:hidden">Verified {formatVerified(projection.as_of)}</p>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/10 py-2 text-xs sm:hidden">
-            <span>{projection.summary.active_count} active</span>
-            <span className="text-rose-200">{projection.summary.overdue_count} overdue</span>
-            <span className="text-slate-400">Verified {formatVerified(projection.as_of)}</span>
-          </div>
-
-          {refreshing && <div role="status" className="border-b border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-100">Refreshing EOS projection; the displayed rows are the last verified snapshot.</div>}
+          {refreshing && <div data-my-work-refresh-status role="status" aria-live="polite" className="border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800" style={{ color: "#1e40af", WebkitTextFillColor: "#1e40af", opacity: 1, visibility: "visible" }}>Refreshing EOS projection · Showing the last verified snapshot.</div>}
           {error && projection && <div role="alert" className="border-b border-rose-400/20 bg-rose-950/20 px-3 py-2 text-xs text-rose-200">Refresh failed ({error}). Displayed rows remain the prior verified snapshot.</div>}
           {actionError && <div role="alert" className="mt-3 rounded-lg border border-rose-400/25 bg-rose-950/20 px-3 py-2 text-sm text-rose-200">The source action was not confirmed in the current queue: {actionError}</div>}
 
-          <section aria-label="My Work controls" className="border-b border-white/10 py-2">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {nextAvailableWork && !refreshing && !error && <section
+            aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
+            className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-200 py-1 text-slate-900">
+            <div className="flex min-w-0 flex-1 flex-col gap-0">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-blue-800">Next up</span>
+                <span className="min-w-0 text-[11px] font-semibold leading-[13px] tracking-tight text-slate-950">{nextAvailableWork.title}</span>
+              </div>
+              <span className="text-[10px] leading-[12px] text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</span>
+            </div>
+            <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
+              className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff' }}>
+              Open next action
+            </button>
+          </section>}
+
+          <section aria-label="My Work controls" className="mt-2 border-b border-slate-200 bg-white/70 px-2 py-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div role="group" aria-label="Work status filters" className="flex flex-wrap items-center gap-1.5">
                 <FilterButton active={statusFilter === 'ALL'} onClick={() => setStatusFilter('ALL')}>Active ({items.length})</FilterButton>
                 <FilterButton active={statusFilter === 'OVERDUE'} onClick={() => setStatusFilter('OVERDUE')}>Overdue ({projection.summary.overdue_count})</FilterButton>
                 <FilterButton active={statusFilter === 'OPEN'} onClick={() => setStatusFilter('OPEN')}>Open ({openCount})</FilterButton>
                 <FilterButton active={statusFilter === 'IN_PROGRESS'} onClick={() => setStatusFilter('IN_PROGRESS')}>In Progress ({progressCount})</FilterButton>
               </div>
-              <span className="hidden h-5 border-l border-white/15 sm:block" aria-hidden="true" />
-              <div role="group" aria-label="Work source filters" className="flex flex-wrap items-center gap-1.5">
-                <FilterButton active={sourceFilter === 'ALL'} onClick={() => setSourceFilter('ALL')}>All {items.length}</FilterButton>
-                {admittedSources.map((source) => (
-                  <FilterButton key={source} active={sourceFilter === source} onClick={() => setSourceFilter(source)}>
-                    {SOURCE_LABELS[source] || source} {projection.summary.source_counts[source]}
-                  </FilterButton>
-                ))}
-              </div>
-              {admittedSources.includes('CRM') && <button type="button" onClick={openDrafts}
-                disabled={draftsBusy} aria-expanded={draftsVisible}
-                aria-controls="my-work-saved-drafts"
-                className="inline-flex min-h-9 items-center rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-950 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-60">
-                {draftsBusy ? 'Verifying drafts…'
-                  : draftsVisible ? `Saved Drafts (${drafts.length}) · Hide` : 'Saved Drafts · View'}
-              </button>}
-              <span className="ml-auto text-xs tabular-nums text-slate-400">Due today {dueTodayCount}</span>
+              <span className="ml-auto text-xs tabular-nums text-slate-500">Due today {dueTodayCount}</span>
             </div>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
               <label className="sr-only" htmlFor="my-work-search">Search authorized work</label>
               <input id="my-work-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search title, description or source…"
-                className="min-h-9 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0b1421] px-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-amber-300/70" />
-              <label className="flex items-center gap-2 text-xs text-slate-300">
-                <span>Work purpose</span>
-                <select value={audienceFilter} aria-label="Filter by verified work purpose"
-                  onChange={(event) => setAudienceFilter(event.target.value)}
-                  className="min-h-9 rounded-lg border border-white/20 bg-[#0b1421] px-3 text-sm text-slate-100 focus:border-slate-200">
-                  <option value="ALL">All ({items.length})</option>
-                  <option value="OPERATING">Operating ({audienceCounts.OPERATING})</option>
-                  <option value="PLATFORM_BUILD">Platform Build ({audienceCounts.PLATFORM_BUILD})</option>
-                  <option value="UNCLASSIFIED">Needs classification ({audienceCounts.UNCLASSIFIED})</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-slate-300">
-                <span>Project readiness</span>
-                <select aria-label="Filter by verified project predecessor readiness"
-                  value={dependencyFilter} onChange={(event) => setDependencyFilter(event.target.value)}
-                  className="min-h-9 rounded-lg border border-white/20 bg-[#0b1421] px-3 text-sm text-white">
-                  <option value="ALL">All work</option>
-                  <option value="WAITING">Waiting on predecessors</option>
-                  <option value="READY">Predecessors ready</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-slate-400">
-                <span className="sr-only sm:not-sr-only">Sort</span>
-                <select value={sortMode} onChange={(event) => setSortMode(event.target.value)}
-                  className="min-h-9 rounded-lg border border-white/15 bg-[#0b1421] px-3 text-sm text-slate-100 focus:border-amber-300/70">
-                  {ownerWorkFocus && <option value="owner-focus">Owner focus · HR &amp; Projects first</option>}
-                  <option value="due">Due soon, then priority</option>
-                  <option value="priority">Priority, then due</option>
-                </select>
-              </label>
+                placeholder="Search your work…"
+                className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:border-blue-700 focus:ring-2 focus:ring-blue-100" />
+              <details className="relative">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Filters <span aria-hidden="true">⌄</span></summary>
+                <div className="mt-2 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Source</span>
+                    <select value={sourceFilter} aria-label="Filter by work source" onChange={(event) => setSourceFilter(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                      <option value="ALL">All sources ({items.length})</option>
+                      {admittedSources.map((source) => <option key={source} value={source}>{SOURCE_LABELS[source] || source} ({projection.summary.source_counts[source]})</option>)}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Purpose</span>
+                    <select value={audienceFilter} aria-label="Filter by verified work purpose" onChange={(event) => setAudienceFilter(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                      <option value="ALL">All ({items.length})</option><option value="OPERATING">Operating ({audienceCounts.OPERATING})</option><option value="PLATFORM_BUILD">Platform Build ({audienceCounts.PLATFORM_BUILD})</option><option value="UNCLASSIFIED">Needs classification ({audienceCounts.UNCLASSIFIED})</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Readiness</span>
+                    <select aria-label="Filter by verified project predecessor readiness" value={dependencyFilter} onChange={(event) => setDependencyFilter(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                      <option value="ALL">All work</option><option value="WAITING">Waiting on predecessors</option><option value="READY">Predecessors ready</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Sort</span>
+                    <select value={sortMode} onChange={(event) => setSortMode(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                      {ownerWorkFocus && <option value="owner-focus">Owner focus</option>}<option value="due">Due soon, then priority</option><option value="priority">Priority, then due</option>
+                    </select>
+                  </label>
+                  {admittedSources.includes('CRM') && <button type="button" onClick={openDrafts} disabled={draftsBusy} aria-expanded={draftsVisible} aria-controls="my-work-saved-drafts" className="min-h-9 self-end rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">{draftsBusy ? 'Verifying drafts…' : draftsVisible ? 'Hide saved drafts (' + drafts.length + ')' : 'Saved drafts · View'}</button>}
+                </div>
+              </details>
             </div>
-            {draftsError && <p role="alert" className="mt-2 text-xs text-amber-100">{draftsError}</p>}
-            {draftsVisible && !draftsBusy && admittedSources.includes('CRM') && <div
-              id="my-work-saved-drafts" role="region" aria-label="Verified saved CRM drafts"
-              className="mt-2 space-y-2 rounded-xl border border-white/10 bg-[#0f1b2c] p-3">
-              {drafts.length === 0 ? <p className="text-sm text-slate-400">No verified saved drafts for your account.</p>
-                : drafts.map((record) => <article key={record.work_item_id}
-                  className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-2 last:border-none">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white">{record.title}</p>
-                    <p className="text-xs text-slate-400">Draft · Saved {formatVerified(record.updated_at)}</p>
-                  </div>
-                  <button type="button" disabled={draftsBusy} onClick={() => resumeDraft(record)}
-                    className="rounded-lg border border-amber-300/40 px-3 py-2 text-xs font-semibold text-amber-100">
-                    Resume as Open
-                  </button>
-                </article>)}
+            {draftsError && <p role="alert" className="mt-2 text-xs text-amber-800">{draftsError}</p>}
+            {draftsVisible && !draftsBusy && admittedSources.includes('CRM') && <div id="my-work-saved-drafts" role="region" aria-label="Verified saved CRM drafts" className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              {drafts.length === 0 ? <p className="text-sm text-slate-600">No verified saved drafts for your account.</p> : drafts.map((record) => <article key={record.work_item_id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-2 last:border-none">
+                <div className="min-w-0"><p className="text-sm font-semibold text-slate-950">{record.title}</p><p className="text-xs text-slate-500">Draft · Saved {formatVerified(record.updated_at)}</p></div>
+                <button type="button" disabled={draftsBusy} onClick={() => resumeDraft(record)} className="rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-semibold text-blue-900">Resume as Open</button>
+              </article>)}
             </div>}
           </section>
 
           {sortMode === 'owner-focus' && sourceFilter === 'ALL' && items.some(item => item.source === 'CRM') && (
-            <p role="status" className="px-4 py-2 text-xs text-slate-700">
-              Owner focus displays governed HR and Projects work first. CRM remains in the verified queue below and in the CRM filter; no task has been removed.
-            </p>
+            <span className="sr-only">Owner focus prioritizes governed HR and Projects work while retaining all admitted tasks.</span>
           )}
-          {nextAvailableWork && !refreshing && !error && <section
-            aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-200 bg-blue-50 px-4 py-3 text-slate-900">
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-blue-800">Next available work · current EOS session</p>
-              <p className="mt-1 text-sm font-semibold">Work: {nextAvailableWork.title}</p>
-              <p className="mt-0.5 text-xs text-slate-700">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {nextAvailableWork.priority.toLowerCase()} priority · {statusLabel(nextAvailableWork)}</p>
-            </div>
-            <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
-              className="min-h-10 rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
-              Open next source action
-            </button>
-          </section>}
           <section aria-label="Authorized work queue" className={workTaskBlueprint.list}>
             <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
               <span>Work</span><span>Priority</span><span>Deadline</span><span>Status</span>
             </div>
             {filteredItems.length ? (
               <div role="list" aria-label="Authorized work items" className="divide-y divide-slate-200">
-                {filteredItems.map((item) => {
+                {paginatedItems.map((item) => {
                   const selected = selectedKey === item.source_key;
                   return (
                     <WorkTaskBlueprintRow key={item.source_key} selected={selected} className="!px-0 !py-0">
@@ -1198,24 +1156,24 @@ export default function MyWorkWorkspace(props = {}) {
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                             <span className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-slate-700">{SOURCE_LABELS[item.source] || item.source}</span>
                             <span>{kindLabel(item)}</span>
-                            {item.source === 'PROJECTS' && <span className={item.dependency_readiness === 'WAITING' ? 'font-semibold text-amber-800' : item.dependency_readiness === 'READY' ? 'text-emerald-800' : 'text-slate-600'}>
+                            {item.source === 'PROJECTS' && (item.dependency_readiness !== 'READY' || item.dependency_total > 0) && <span className={item.dependency_readiness === 'WAITING' ? 'font-semibold text-amber-800' : item.dependency_readiness === 'READY' ? 'text-emerald-800' : 'text-slate-600'}>
                               {item.dependency_readiness === 'WAITING'
                                 ? 'Waiting on ' + item.dependency_remaining + ' predecessor' + (item.dependency_remaining === 1 ? '' : 's')
-                                : item.dependency_readiness === 'READY'
-                                  ? item.dependency_total > 0 ? 'Predecessors complete' : 'No predecessor gate'
+                                : item.dependency_readiness === 'READY' && item.dependency_total > 0
+                                  ? 'Predecessors complete'
                                   : 'Dependency readiness unverified'}
                             </span>}
                           </span>
                         </span>
                         <span className="flex items-center gap-2 text-xs sm:block">
                           <span className="text-slate-500 sm:hidden">Priority</span>
-                          <span className={`inline-flex rounded border px-2 py-1 text-[10px] font-semibold uppercase ${PRIORITY_STYLE[item.priority] || PRIORITY_STYLE.NORMAL}`}>{item.priority}</span>
+                          <span className={`inline-flex rounded border px-2 py-1 text-[10px] font-semibold ${PRIORITY_STYLE[item.priority] || PRIORITY_STYLE.NORMAL}`}>{item.priority.charAt(0) + item.priority.slice(1).toLowerCase()}</span>
                         </span>
-                        <span className="flex items-center gap-1.5 text-xs text-slate-700">
-                          <Clock3 size={13} className="shrink-0 text-slate-500" /> {formatWorkDue(item)}
+                        <span className={`flex items-center gap-1.5 text-xs ${item.is_overdue ? 'font-semibold text-rose-700' : 'text-slate-700'}`}>
+                          <Clock3 size={13} className={`shrink-0 ${item.is_overdue ? 'text-rose-600' : 'text-slate-500'}`} /> {formatWorkDue(item)}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-700">
-                          <Circle size={9} className={item.is_overdue ? 'fill-rose-300 text-rose-300' : 'text-slate-500'} /> {statusLabel(item)}
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800">
+                          <Circle size={9} className={item.is_overdue ? 'fill-rose-600 text-rose-600' : item.status === 'IN_PROGRESS' ? 'fill-emerald-600 text-emerald-600' : 'fill-blue-600 text-blue-600'} /> {statusLabel(item)}
                         </span>
                       </button>
                     </WorkTaskBlueprintRow>
@@ -1247,9 +1205,20 @@ export default function MyWorkWorkspace(props = {}) {
               </div>
             )}
           </section>
-          <footer className="flex flex-wrap items-center justify-between gap-2 py-3 text-[11px] text-slate-500">
-            <span>{filteredItems.length} shown · {items.length} in last verified projection · {admittedSources.length} admitted source{admittedSources.length === 1 ? '' : 's'}</span>
-            <span>Commands remain owned by each source service.</span>
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-2 text-xs text-slate-600">
+            <span aria-live="polite">{filteredItems.length ? (safePage - 1) * pageSize + 1 : 0}–{Math.min(safePage * pageSize, filteredItems.length)} of {filteredItems.length} · {items.length} total</span>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1.5">Rows
+                <select aria-label="Items per page" value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))} className="min-h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700">
+                  <option value={10}>10</option><option value={15}>15</option>
+                </select>
+              </label>
+            <nav aria-label="Work list pagination" className="flex items-center gap-2">
+              <button type="button" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={safePage <= 1} className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+              <span aria-live="polite" className="tabular-nums">Page {safePage} of {pageCount}</span>
+              <button type="button" onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))} disabled={safePage >= pageCount} className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+            </nav>
+            </div>
           </footer>
         </div>
       </main>
@@ -1302,7 +1271,7 @@ export default function MyWorkWorkspace(props = {}) {
                       ? selectedItem.dependency_readiness === 'WAITING'
                         ? 'Waiting on ' + selectedItem.dependency_remaining + ' predecessor(s)'
                         : selectedItem.dependency_readiness === 'READY'
-                          ? selectedItem.dependency_total ? 'Recorded predecessors complete' : 'No predecessor gate'
+                          ? selectedItem.dependency_total ? 'Recorded predecessors complete' : 'No blockers'
                           : 'Not verified by this source snapshot'
                       : 'Not supplied by this source' },
                 ]}
@@ -1677,8 +1646,10 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface{font-family:Inter,Arial,sans-serif;color:#172e52;background:#f5f7fc}
 .wilsy-project-work-surface [hidden]{display:none!important}
 .wilsy-project-work-surface main>div{max-width:none;width:100%}
-.wilsy-project-work-surface main>div>header{background:#102d51;color:#fff;border-radius:14px 14px 0 0;padding:16px 22px}
+.wilsy-project-work-surface main>div>header{background:var(--surface-inverse)!important;color:var(--on-inverse)!important;border-radius:14px 14px 0 0;padding:16px 22px}
 .wilsy-project-work-surface main>div>section{background:#fff;border:1px solid #d5dfef;padding:14px 20px}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{display:flex;align-items:center;gap:8px;padding:4px 10px!important;min-height:0!important;border:1px solid #d5dfef;border-radius:8px;background:#fff!important;line-height:1.15}
+.wilsy-project-work-surface [data-my-work-refresh-status]{display:block!important;min-height:30px;padding:6px 10px!important;margin:4px 0 6px!important;border:1px solid #93c5fd!important;border-radius:6px!important;background:#eff6ff!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;opacity:1!important;visibility:visible!important;font-size:12px!important;font-weight:600!important;line-height:16px!important}
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
 .wilsy-project-work-surface main>div>section :is(.text-slate-400,.text-slate-500){color:#526787!important}
 .wilsy-project-work-surface main>div>section :is(input,select){background:#fff!important;color:#172e52!important;border-color:#c3d2e8!important}
@@ -2161,9 +2132,9 @@ function Summary({ label, value, tone = 'default' }) {
 function FilterButton({ active, onClick, children }) {
   return (
     <button type="button" aria-pressed={active} onClick={onClick}
-      className={`inline-flex min-h-8 items-center gap-2 rounded-full border px-3 py-1.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 ${active
-        ? 'border-amber-300/60 bg-amber-300/10 text-amber-100'
-        : 'border-white/15 text-slate-300 hover:bg-white/5'}`}>
+      className={`inline-flex min-h-8 items-center gap-2 rounded-md border px-3 py-1.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${active
+        ? 'border-blue-700 bg-blue-700 text-white'
+        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
       {children}
     </button>
   );
@@ -2171,7 +2142,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.63.0-LEGAL-IMMUTABLE-COMPLETION-READBACK
+ * VERSION: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.

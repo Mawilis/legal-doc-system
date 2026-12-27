@@ -1,13 +1,14 @@
 """
 TITLE: WILSY OS Engineering Local Acceptance Orchestrator.
-VERSION: v1.3.1-EXPLICIT-SOURCE-FAILURE-REASON
+VERSION: v1.4.0-CONSISTENT-ACCEPTANCE-ARTIFACT-VERSION
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Execute every allowlisted synthetic module test, optionally attest
   dedicated disposable replica-set integration, and produce a truthful run bundle.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/engineering_acceptance.py
 COLLABORATION / OWNERSHIP: EOS Engineering tests retain source authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08.
-CHANGELOG: v1.3.1-EXPLICIT-SOURCE-FAILURE-REASON emits a source-revision gate failure in the same manifest failed_suites list rather than reporting FAILED without a corresponding reason.
+CHANGELOG: v1.4.0-CONSISTENT-ACCEPTANCE-ARTIFACT-VERSION aligns runtime evidence version with the sovereign header and seal; preserves strict source stability and test outcomes.
+HISTORICAL CHANGELOG: v1.3.1-EXPLICIT-SOURCE-FAILURE-REASON emits a source-revision gate failure in the same manifest failed_suites list rather than reporting FAILED without a corresponding reason.
 CHANGELOG: v1.3.0-START-END-SOURCE-IMMUTABILITY requires the same clean tracked Git tree before and after all local suites, preventing a pass on sources altered mid-run; an unverified source fails the full acceptance result.
 CHANGELOG: v1.2.0-REVISION-BOUND-SUITE-MANIFEST records exact Git HEAD and tracked-source cleanliness during the local synthetic run; neither fact implies deployment or authorization.
 CHANGELOG: v1.1.0-SYNTHETIC-FULL-MODULE-ACCEPTANCE includes source-owned Hiring React client suite in the same nonproduction acceptance manifest, with fail-closed missing dependency or failed test evidence and no live database calls.
@@ -41,7 +42,7 @@ if str(ROOT) not in sys.path:
 
 from tools.eos.engineering import isolated_verification_runner as lab
 
-VERSION = "v1.2.0-REVISION-BOUND-SUITE-MANIFEST"
+VERSION = "v1.4.0-CONSISTENT-ACCEPTANCE-ARTIFACT-VERSION"
 MONGO_SCRIPT = ROOT / "tools/eos/engineering/run_isolated_mongo_verification.sh"
 OUTPUT_ROOT = Path(tempfile.gettempdir()) / "wilsy-engineering-acceptance"
 
@@ -88,6 +89,12 @@ def _read_mongo_report(run_start: datetime) -> dict:
 
 
 def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
+    """Run every registered isolated suite and publish exact-source evidence.
+
+    This owns test processes and private temporary evidence only. Source
+    changes, skipped checks and unavailable infrastructure fail acceptance.
+    No tenant business command, durable replay or financial grant is issued.
+    """
     if os.environ.get("WILSY_ENGINEERING_TEST_MODE") != "isolated":
         raise lab.EngineeringLabDenied("ENGINEERING_ISOLATION_ACK_REQUIRED")
     if os.environ.get("ENV", "").lower() == "production" or os.environ.get("WILSY_ENV", "").lower() == "production":
@@ -192,6 +199,7 @@ def execute(*, include_mongo: bool = False) -> tuple[dict, Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Expose bounded local source certification; a failed gate returns nonzero."""
     parser = argparse.ArgumentParser(description="WILSY Engineering source-suite acceptance")
     parser.add_argument("--include-mongo", action="store_true", help="Start/cleanup dedicated Docker Mongo on 27019")
     args = parser.parse_args(argv)
@@ -215,7 +223,7 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # ARTIFACT: tools/eos/engineering/engineering_acceptance.py
-# VERSION: v1.3.1-EXPLICIT-SOURCE-FAILURE-REASON
+# VERSION: v1.4.0-CONSISTENT-ACCEPTANCE-ARTIFACT-VERSION
 # AUTHORITY BOUNDARY: Runs isolated source tests only; no EOS business rights
 # TENANT POSTURE: Synthetic test fixtures; isolated Docker RS only
 # FAIL-CLOSED POSTURE: Every selected suite must have fresh passing result evidence

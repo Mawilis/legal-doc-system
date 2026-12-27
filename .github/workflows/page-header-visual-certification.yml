@@ -1,0 +1,81 @@
+# TITLE: WILSY OS Page Header Visual and Contrast Certification
+# VERSION: v1.0.4-FORENSIC-ALWAYS-ON
+# AUTHORITY: WILSY OS Core Governance; CI evidence only.
+# EPITOME: Runs the shared page-header contract in Chromium, measures computed WCAG contrast and preserves a hashed screenshot/report artifact.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/page-header-visual-certification.yml
+# COLLABORATION / OWNERSHIP: PageHeader component, tenant theme runtime, Playwright and GitHub Actions.
+# CERTIFICATION / UPDATE DATE: 2026-12-27
+# CHANGELOG: v1.0.4-FORENSIC-ALWAYS-ON preserves screenshot and measured SHA-256 contrast report even when a browser assertion fails.
+# CHANGELOG: v1.0.3-ROOT-SURFACE-OVERRIDE-CERT simulates the real global Header/Top/Toolbar repaint and asserts the PageHeader surface background wins.
+# CHANGELOG: v1.0.2-TENANT-SURFACE-CSS-AUDIT creates an isolated Chromium visual certificate for inverse/light page-header surfaces and late theme overrides.
+# COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Synthetic fixture only; no credentials, tenant data, production endpoints or deployment.
+# TENANT BOUNDARY: No tenant admission or business state is read.
+# AUTHORITY BOUNDARY: CI visual certification only; cannot authorize application operations.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+
+name: WILSY Page Header Visual and Contrast Certification
+
+on:
+  pull_request:
+    paths:
+      - "client/src/components/chrome/PageHeader.jsx"
+      - "client/src/components/chrome/PageHeader.css"
+      - "client/src/__tests__/components/PageHeader.test.jsx"
+      - "client/src/__tests__/components/PageHeaderThemeRuntime.test.jsx"
+      - "client/src/components/account/wilsyAccountThemeTokens.js"
+      - "client/src/components/os/WilsyOSDashboardChrome.jsx"
+      - "client/src/components/workspaces/MyWorkWorkspace.jsx"
+      - "client/src/components/crm/CRMDashboard.jsx"
+      - "client/src/components/crm/CRMDashboard.module.css"
+      - "client/src/components/hr/HrDashboard.module.css"
+      - "client/src/components/os/WilsyOSDashboardChrome.module.css"
+      - "client/src/components/workspaces/ProjectsWorkspace.css"
+      - "client/src/components/hr/HrDashboard.jsx"
+      - "client/src/components/workspaces/ProjectsWorkspace.jsx"
+      - "tests/e2e/page-header-contrast.browser.spec.js"
+      - ".github/workflows/page-header-visual-certification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: page-header-visual-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-page-header:
+    name: Chromium computed contrast and forensic screenshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@v4
+      - name: Set up Node tooling
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked repository tooling
+        run: npm ci --legacy-peer-deps --no-audit --no-fund --progress=false
+      - name: Install isolated Chromium browser
+        run: npx playwright install --with-deps chromium
+      - name: Run page-header contrast certificate
+        run: npx playwright test --config tests/e2e/playwright.config.js tests/e2e/page-header-contrast.browser.spec.js
+      - name: Preserve screenshot and forensic measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wilsy-page-header-contrast-evidence
+          path: test-results/page-header-contrast/
+          if-no-files-found: warn
+
+# ARTIFACT: page-header-visual-certification.yml
+# VERSION: v1.0.4-FORENSIC-ALWAYS-ON
+# AUTHORITY BOUNDARY: CI visual evidence only.
+# TENANT POSTURE: Synthetic fixture only.
+# FAIL-CLOSED POSTURE: Browser assertion failure blocks certification.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

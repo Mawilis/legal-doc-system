@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.10.0-CURRENT-APPROVER-REVALIDATION
+ * VERSION: v1.15.1-CURRENT-TASK-FIRST-COPY
+ * CHANGELOG: v1.15.1-CURRENT-TASK-FIRST-COPY aligns selection and first-hire approver assertions with the rendered source-backed task-first wording; no checker or decision authority changes.
  * CHANGELOG: v1.10.0-CURRENT-APPROVER-REVALIDATION verifies current approver identity, maker-checker eligibility, selector authority revalidation and exact panel binding before Selected handoff.
  * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, multi-director maker-checker is enforced, and stale selector authority or panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
@@ -38,6 +39,7 @@ vi.mock('../../services/hrService.js', () => ({
   getHiringInterviewSelectionAuthority: vi.fn(),
   recordHiringInterviewRecommendation: vi.fn(),
   decideHiringInterviewSelection: vi.fn(),
+  decideFounderFirstHireInterviewSelection: vi.fn(),
 }));
 
 const tenant = 'tenant-synthetic-A';
@@ -204,6 +206,32 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     expect(screen.getByText(/current HR Director authority or panel evidence could not be verified/i)).toBeInTheDocument();
   });
 
+  it('renders the source-verified COMPLETED interview status in WILSY green',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,status:'COMPLETED'}],
+      total:1,limit:100,offset:0,hasMore:false});
+    mount({candidate:current});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    const status=await screen.findByText('Selected interview · COMPLETED');
+    expect(status).toHaveAttribute('data-status','COMPLETED');
+    expect(status).toHaveStyle({color:'#166534',backgroundColor:'#dcfce7'});
+  });
+
+  it('puts the eligible Director decision form before session navigation and evidence',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,status:'COMPLETED'}],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    mount({candidate:current,principalId:'director-A',
+      capacity:'tenant_hr_director',scopeKey:'tenant-A:director-A:session2'});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    const decisionForm=await screen.findByText('Independent selection decision');
+    const sessionPicker=screen.getByLabelText('Select interview session');
+    expect(decisionForm.compareDocumentPosition(sessionPicker)
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Record independent decision'})).toBeInTheDocument();
+  });
+
   it('shows independent HR Director selection only after completed evidence',async()=>{
     const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
     const complete={...interview,status:'COMPLETED'};
@@ -225,7 +253,88 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
         reason_code:'PANEL_EVIDENCE_REVIEWED',
       },tenant,expect.any(String)));
     await screen.findByText('Selection approved · current');
-    expect(screen.getByText(/HR Manager must advance the candidate to Selected/)).toBeInTheDocument();
+    expect(screen.getByText(/SELECTION APPROVED · The HR Director decision is complete\. The HR Manager is now responsible/)).toBeInTheDocument();
+    expect(screen.queryByText(/must complete the separate candidate-stage transition/i)).not.toBeInTheDocument();
+  });
+
+  it('does not query the HR Director directory for a manager before the Founder first-hire decision exists',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,status:'COMPLETED'}],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection.mockRejectedValue({response:{status:404}});
+    mount({candidate:current,capacity:'tenant_hr_manager'});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText(/switch to the verified canonical Founder\/Owner capacity/i);
+    expect(service.getHiringInterviewSelectionAuthority).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
+  });
+
+  it('records the canonical Founder first-hire decision and verifies immutable EOS readback',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    const complete={...interview,status:'COMPLETED'};
+    const founderDecision={...decision,candidate_revision:4,
+      authority_basis:'CANONICAL_FOUNDER_FIRST_HIRE',selector_principal_id:'founder-A'};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection
+      .mockRejectedValueOnce({response:{status:404}})
+      .mockResolvedValueOnce(founderDecision);
+    service.getHiringInterviewSelectionAuthority.mockResolvedValue({
+      tenant_id:tenant,candidate_id:'CND-A',interview_id:complete.interview_id,
+      candidate_revision:4,authority_basis:'CANONICAL_FOUNDER_FIRST_HIRE',
+      decision_route:'FOUNDER_FIRST_HIRE',
+      items:[{principal_id:'founder-A',display_name:'Verified canonical Founder',capacity:'founder_first_hire'}],
+    });
+    service.decideFounderFirstHireInterviewSelection.mockResolvedValue(founderDecision);
+    mount({candidate:current,principalId:'founder-A',capacity:'tenant_owner',
+      scopeKey:'tenant-A:founder-A:session3'});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText('Founder first-hire selection decision');
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button',{name:'Record Founder first-hire decision'}));
+    await waitFor(()=>expect(service.decideFounderFirstHireInterviewSelection)
+      .toHaveBeenCalledWith('CND-A',complete.interview_id,{
+        expected_candidate_revision:4,decision:'APPROVE',
+        reason_code:"Founder reviewed completed interview and panel evidence for the company's first hire.",
+        founder_exception_acknowledged:true,
+      },tenant,expect.any(String)));
+    await screen.findByText('Selection approved · current');
+    expect(service.getHiringInterviewSelection).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Candidate-stage advancement is a separate action/)).toBeInTheDocument();
+  });
+
+  it('revalidates a recorded Founder approval for the HR Manager Selected-stage handoff',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    const complete={...interview,status:'COMPLETED'};
+    const founderDecision={...decision,candidate_revision:4,
+      authority_basis:'CANONICAL_FOUNDER_FIRST_HIRE',selector_principal_id:'founder-A'};
+    const onOpenStageTransition=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection.mockResolvedValue(founderDecision);
+    service.getHiringInterviewSelectionAuthority.mockResolvedValue({
+      candidate_revision:4,authority_basis:'CANONICAL_FOUNDER_FIRST_HIRE',
+      decision_route:'FOUNDER_FIRST_HIRE',
+      items:[{principal_id:'founder-A',display_name:'Verified canonical Founder',capacity:'founder_first_hire'}],
+    });
+    mount({candidate:current,onOpenStageTransition});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText(/FOUNDER DECISION APPROVED/);
+    fireEvent.click(await screen.findByRole('button',{name:'Advance approved candidate to Selected'}));
+    expect(onOpenStageTransition).toHaveBeenCalledWith(current,expect.objectContaining({
+      selectionApprovalVerified:true,
+      decisionId:founderDecision.decision_id,
+      decisionFingerprint:founderDecision.fingerprint,
+      candidateRevision:4,
+      panelBasis:founderDecision.panel_basis,
+    }));
+    expect(service.getHiringInterviewSelectionAuthority).toHaveBeenCalledWith(
+      'CND-A',complete.interview_id,tenant,
+    );
   });
 
   it('never renders a checker action for HR Manager capacity',async()=>{
@@ -236,7 +345,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Open review'}));
     await screen.findByText(/EOS source read verified · This does not confirm attendance/);
     expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
-    expect(screen.getByText(/Required approver: Director A/)).toBeInTheDocument();
+    expect(screen.getByText(/For WILSY's first hire, switch to the verified Founder\/Owner capacity/)).toBeInTheDocument();
   });
 
   it('withholds checker action from a panel HR Director when another eligible director must decide',async()=>{
@@ -266,7 +375,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.10.0-CURRENT-APPROVER-REVALIDATION
+ * VERSION: v1.15.1-CURRENT-TASK-FIRST-COPY
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.

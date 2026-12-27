@@ -1,9 +1,9 @@
 /**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS – DASHBOARD CHROME STYLES [V2.2.0-EOS-MODULE-MANIFEST-NAVIGATION]                                                                  ║
+ * ║ WILSY OS – DASHBOARD CHROME STYLES [V2.3.0-PAGE-HEADER-SURFACE-TOKEN]                                                                  ║
  * ║ [EXECUTIVE SHELL | COLLAPSIBLE RAIL | METRICS STRIP | TENANT PLATE]                                                                 ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
- * ║ VERSION: 2.2.0-EOS-MODULE-MANIFEST-NAVIGATION | SERVER-ISSUED PRODUCT NAVIGATION                                                                             ║
+ * ║ VERSION: 2.3.0-PAGE-HEADER-SURFACE-TOKEN | SERVER-ISSUED PRODUCT NAVIGATION                                                                             ║
  * ║ EPITOME: SOVEREIGN OPERATING SYSTEM SHELL – CONSISTENT, AUDITABLE, AND EXTENSIBLE                                                    ║
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/WilsyOSDashboardChrome.module.css                       ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
@@ -77,7 +77,8 @@
   padding: 14px 18px;
   border: 1px solid var(--wilsy-border);
   border-radius: 16px;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--surface-inverse);
+  color: var(--on-inverse);
   backdrop-filter: blur(12px);
   z-index: 5;
 }
@@ -111,7 +112,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--wilsy-gold);
+  color: var(--on-inverse-muted);
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -125,7 +126,7 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  color: #fafafa;
+  color: var(--on-inverse);
   white-space: normal;
 }
 
@@ -1063,7 +1064,7 @@
 
 
 /* ARTIFACT: WilsyOSDashboardChrome.module.css
- * VERSION: 2.2.0-EOS-MODULE-MANIFEST-NAVIGATION
+ * VERSION: 2.3.0-PAGE-HEADER-SURFACE-TOKEN
  * AUTHORITY BOUNDARY: presentation only; module availability is server-issued
  * TENANT POSTURE: navigation renders only exact-tenant module manifest entries
  * FAIL-CLOSED POSTURE: absent/unavailable manifest creates no module navigation

@@ -3,9 +3,9 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated Legal Workspace Journey Certificate
- * VERSION: v1.6.2-ACCOUNT-MENU-A11Y-ACTION-CERT
+ * VERSION: v1.6.3-ACCOUNT-MENU-FIRST-ITEM-FOCUS
  * AUTHORITY: Client integration evidence only; Python EOS remains authoritative.
- * CHANGELOG: v1.6.2-ACCOUNT-MENU-A11Y-ACTION-CERT asserts functional Security & sessions and first-menuitem focus with Escape returning focus, preserving exact EOS identity requirements.
+ * CHANGELOG: v1.6.3-ACCOUNT-MENU-FIRST-ITEM-FOCUS asserts focus on the first currently rendered operating-capacity menu item and Escape returns focus to the account trigger; it does not assume a static menu ordering.
  * CHANGELOG: v1.6.1-VERIFIED-CAPACITY-AND-SYSTEM-EMAIL-CERT requires current EOS operating-as capacity text and excludes SYSTEM sign-in email candidates.
  * CHANGELOG: v1.6.1-VERIFIED-CAPACITY-AND-SYSTEM-EMAIL-CERT proves SYSTEM promotion displays no tenant or login-email candidate in the account menu.
  * CHANGELOG: v1.5.0-ACCOUNT-LOGOUT-DELEGATION-CERT proves the menu Sign out action delegates once to the existing canonical AuthProvider logout callback.
@@ -468,7 +468,8 @@ describe('authenticated Legal workspace journey', () => {
     expect(menu).toHaveTextContent('Name not provided by EOS');
     expect(menu).not.toHaveTextContent('@');
     expect(menu).toHaveTextContent('Operating as: Owner');
-    const firstMenuAction = screen.getByRole('menuitem', { name: /My profile/ });
+    const firstMenuAction = menu.querySelector('[role="menuitem"]');
+    expect(firstMenuAction).not.toBeNull();
     expect(firstMenuAction).toHaveFocus();
     fireEvent.keyDown(firstMenuAction, { key: 'Escape' });
     expect(screen.queryByRole('menu', { name: 'Account menu' })).not.toBeInTheDocument();
@@ -527,7 +528,7 @@ describe('authenticated Legal workspace journey', () => {
 
 /*
  * ARTIFACT: App.authenticatedLegalWorkspaceJourney.test.jsx
- * VERSION: v1.6.2-ACCOUNT-MENU-A11Y-ACTION-CERT
+ * VERSION: v1.6.3-ACCOUNT-MENU-FIRST-ITEM-FOCUS
  * AUTHORITY BOUNDARY: Synthetic authenticated journey test only.
  * TENANT POSTURE: Server-issued exact tenant only.
  * FAIL-CLOSED POSTURE: No implicit billing permission or login bypass.

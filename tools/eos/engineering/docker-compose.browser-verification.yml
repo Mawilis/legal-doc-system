@@ -1,11 +1,16 @@
 # TITLE: WILSY OS Disposable Authenticated Engineering Browser Mongo
-# VERSION: v1.1.0-DYNAMIC-LOOPBACK-PORT
+# VERSION: v1.8.0-UID-INDEPENDENT-DISPOSABLE-TMPFS
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Dedicated loopback-only synthetic browser certification replica set.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/docker-compose.browser-verification.yml
 # COLLABORATION / OWNERSHIP: Existing L8-8M authenticated browser fixture and Engineering lab.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
-# CHANGELOG: v1.1.0-DYNAMIC-LOOPBACK-PORT assigns each isolated browser run its own Docker-selected loopback port instead of conflicting on static 27020; host-side replica identity remains verified before fixture use.
+# CHANGELOG: v1.8.0-UID-INDEPENDENT-DISPOSABLE-TMPFS uses sticky world-writable permissions on the isolated ephemeral /data/db tmpfs so the official image's non-root mongodb UID can write without assuming a distro-specific numeric UID; the single-process disposable container remains isolated and non-persistent.
+# CHANGELOG: v1.7.0-IMAGE-ENTRYPOINT-BIND-DEFAULT removes the duplicate --bind_ip_all argument; the official Community Server image entrypoint already supplies the bind option, and mongod rejects duplicate occurrences.
+# CHANGELOG: v1.6.0-MONGO-TMPFS-OWNERSHIP assigns disposable Mongo tmpfs to the MongoDB image user so mongod can initialize its database directory; scope remains synthetic and ephemeral.
+# CHANGELOG: v1.5.0-MONGO-KERNEL-COMPAT-RUNNER removes the ineffective GLIBC_TUNABLES override; the authenticated Engineering browser workflow pins disposable Mongo certification to Ubuntu 22.04/kernel 6.8.
+# CHANGELOG: v1.3.0-QUAY-MONGO-ENTRYPOINT-ARGS passes MongoDB daemon flags as container arguments to the official Community Server image entrypoint; disposable replica-set startup now matches the image contract and remains loopback/synthetic only.
+# CHANGELOG: v1.3.0-QUAY-MONGO-ENTRYPOINT-ARGS uses the official MongoDB Community Server 7.0.37 image from Quay to avoid Docker Hub and ECR Public pull quotas; replica set and isolated tmpfs/loopback topology remain unchanged.\n# CHANGELOG: v1.1.0-DYNAMIC-LOOPBACK-PORT assigns each isolated browser run its own Docker-selected loopback port instead of conflicting on static 27020; host-side replica identity remains verified before fixture use.
 # CHANGELOG: v1.0.0-ISOLATED-ENGINEERING-BROWSER-REPLICA reserves 27020,
 #   different from live EOS 27017, Projects 27018 and Engineering Mongo 27019.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
@@ -15,12 +20,13 @@
 # FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 services:
   browser-mongo:
-    image: mongo:7.0.37
-    command: ["mongod", "--replSet", "wilsyVendorCertRS", "--bind_ip_all", "--port", "27017"]
+    image: quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z
+    environment: {}
+    command: ["--replSet", "wilsyVendorCertRS", "--port", "27017"]
     ports:
       - "127.0.0.1::27017"
     tmpfs:
-      - /data/db:size=512m,mode=0700
+      - /data/db:size=512m,mode=1777
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok"]
       interval: 3s
@@ -35,7 +41,7 @@ networks:
     driver: bridge
 
 # ARTIFACT: tools/eos/engineering/docker-compose.browser-verification.yml
-# VERSION: v1.0.0-ISOLATED-ENGINEERING-BROWSER-REPLICA
+# VERSION: v1.7.0-IMAGE-ENTRYPOINT-BIND-DEFAULT
 # AUTHORITY BOUNDARY: Disposable browser Mongo only
 # TENANT POSTURE: Synthetic and isolated
 # FAIL-CLOSED POSTURE: No shared volume, no non-loopback port, no production URI

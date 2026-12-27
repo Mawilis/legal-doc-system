@@ -1,5 +1,6 @@
 """TITLE: WILSY HR19 immutable interview outcome and checker regression.
-VERSION: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT
+VERSION: v1.1.0-FOUNDER-FIRST-HIRE-ACK-AUDIT
+CHANGELOG: v1.1.0-FOUNDER-FIRST-HIRE-ACK-AUDIT covers explicit acknowledgement persistence and immutable fingerprint tamper rejection for the narrow first-hire exception.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify distinct reviewer recommendations, independent selection,
     disagreement and immutable event readback under tenant scope.
@@ -194,10 +195,39 @@ def test_multi_director_governance_still_requires_distinct_selector():
         )
 
 
+
+
+def test_founder_first_hire_acknowledgement_is_required_and_fingerprinted():
+    """Founder exception acknowledgement is durable, required and tamper-evident."""
+    registry, reviews, selections, events, tx = sources()
+    recommendation(registry, tx, "manager-1", "ADVANCE")
+    with pytest.raises(InterviewOutcomeConflict, match="GOVERNANCE_INDEPENDENCE_REQUIRED"):
+        registry.decide(
+            tenant_id="tenant-A", interview_id="IVS-A", candidate_id="CND-A",
+            candidate_revision=4, selector_principal_id="founder-A",
+            panel_principal_ids=["manager-1"], decision="APPROVE",
+            reason_code="founder-reviewed-first-hire-evidence",
+            authority_basis="CANONICAL_FOUNDER_FIRST_HIRE",
+            idempotency_key="founder-missing-ack", session=tx,
+        )
+    verdict = registry.decide(
+        tenant_id="tenant-A", interview_id="IVS-A", candidate_id="CND-A",
+        candidate_revision=4, selector_principal_id="founder-A",
+        panel_principal_ids=["manager-1"], decision="APPROVE",
+        reason_code="founder-reviewed-first-hire-evidence",
+        authority_basis="CANONICAL_FOUNDER_FIRST_HIRE",
+        founder_exception_acknowledged=True,
+        idempotency_key="founder-first-hire", session=tx,
+    )
+    assert verdict["founder_exception_acknowledged"] is True
+    selections.rows[0]["founder_exception_acknowledged"] = False
+    with pytest.raises(InterviewOutcomeError, match="FINGERPRINT_MISMATCH"):
+        registry.get_selection(tenant_id="tenant-A", interview_id="IVS-A", session=tx)
+
 # ARTIFACT: tests/unit/test_hr19_interview_outcome_registry.py
-# VERSION: v1.0.0-HR19-REVIEWER-CHECKER-CONTRACT
-# AUTHORITY BOUNDARY: No invented IAM grant or candidate stage mutation.
-# TENANT POSTURE: Exact-scope source and replay denial.
-# FAIL-CLOSED POSTURE: Missing review, self-checker and tampering reject.
-# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# VERSION: v1.1.0-FOUNDER-FIRST-HIRE-ACK-AUDIT
+# AUTHORITY BOUNDARY: Registry regression tests only; authenticated IAM and hiring authority remain independently enforced.
+# TENANT POSTURE: Synthetic exact-tenant fixtures only; no production tenant records.
+# FAIL-CLOSED POSTURE: Missing acknowledgement, invalid authority basis, and fingerprint tampering are rejected.
+# FINANCIAL EXECUTION AUTHORITY: No payment, offer settlement, or financial execution authority.
 # END OF WILSY OS SOVEREIGN ARTIFACT

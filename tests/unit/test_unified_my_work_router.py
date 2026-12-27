@@ -129,6 +129,40 @@ def _omit_hr_dependencies(app):
         app.dependency_overrides[dependency] = lambda: None
 
 
+def test_hr_operating_capacity_does_not_project_projects_work(monkeypatch):
+    """Historical project participation is not an HR Manager execution surface."""
+    calls = []
+
+    def read_module(slug, *, tenant_id, principal_id=None):
+        calls.append(slug)
+        return {"tenant_id": tenant_id, "items": [{
+            "work_item_id": "operations-1", "title": "HR operating task",
+            "status": "OPEN", "priority": "NORMAL", "kind": "TASK",
+            "owner_principal_id": principal_id,
+            "created_by_principal_id": principal_id, "assignment_revision": 0,
+        }]}
+
+    monkeypatch.setattr(route, "_read_module", read_module)
+    monkeypatch.setattr(
+        route, "read_project_attention",
+        lambda **_kwargs: pytest.fail("HR capacity must not read Projects work"),
+    )
+    hr_projects_context = SimpleNamespace(
+        tenant_id="tenant-a", identity=SimpleNamespace(identity_id="principal-a"),
+        decision=SimpleNamespace(business_role="tenant_hr_manager"),
+    )
+    result = asyncio.run(route.read_my_work(
+        tenant_id="tenant-a", identity=_identity(),
+        legal_context=None, operations_context=_context(),
+        intelligence_context=None, crm_context=None,
+        customer_success_context=None, projects_context=hr_projects_context,
+        **_hr_contexts(),
+    ))
+    assert calls == ["operations"]
+    assert "PROJECTS" not in result["sources_included"]
+    assert all(item["source"] != "PROJECTS" for item in result["items"])
+
+
 def test_route_omits_denied_sources_and_reads_only_independently_admitted_sources(monkeypatch):
     calls = []
 

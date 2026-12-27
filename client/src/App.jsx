@@ -1,6 +1,13 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE
+ * VERSION: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF
+ * CHANGELOG: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF carries an explicit refresh intent when Daily Attention opens the full My Work queue; the destination performs a fresh exact-session EOS read instead of reusing a pre-handoff snapshot.
+ * CHANGELOG: v20.23.0-MY-WORK-ABORT-RECOVERY retries the global active-work projection after a superseded shared read; transient AbortError no longer leaves the Daily Attention badge empty until the next minute poll.
+ * CHANGELOG: v20.22.0-MY-WORK-INVALIDATION-READ-DEDUPE shares the post-invalidation exact-session EOS refresh across global chrome subscribers; invalidation already supersedes stale reads, so subscribers must not force-abort one another.
+ * CHANGELOG: v20.21.2-CANONICAL-FOUNDER-APPROVAL-SCOPE retains the exact canonical WILSY tenant Owner boundary for the exceptional Founder compensating-approval workspace, matching EOS policy while the general Headquarters and People shell remains tenant-scoped.
+ * CHANGELOG: v20.21.1-DESIGNATION-BOUND-FOUNDER-HANDOFF requires the explicit Founder institutional designation only for the legacy Founder-to-People handoff event; ordinary tenant Owner/HR operating-capacity navigation remains available across enterprises.
+ * CHANGELOG: v20.21.0-ENTERPRISE-CAPACITY-HEADQUARTERS admits the governed Headquarters/People capacity switcher for tenant-scoped Owner, HR Manager and HR Director sessions across customer enterprises; cross-capacity transitions still require sign-out, EOS selection and MFA. Founder designation remains identity metadata, not the Headquarters product boundary.
+ * CHANGELOG: v20.20.1-GOOGLE-CALENDAR-POS-CASHIER-ROUTE preserves the authenticated POS cashier route through the protected application shell without changing session, tenant or EOS authorization.
  * CHANGELOG: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE admits the configured HTTPS callback path and preserves the OAuth query only through the authenticated HR Manager/Director redirect.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Composes authenticated routing, exact tenant projection, legal
@@ -169,6 +176,7 @@ import SovereignMfaPortal from './components/auth/SovereignMfaPortal.jsx';
 import Sovereign_TenantManager from './components/sovereign/Sovereign_TenantManager.jsx';
 import LedgerExplorer from './components/billing/LedgerExplorer.jsx';
 import MyWorkWorkspace from './components/workspaces/MyWorkWorkspace.jsx';
+import POSWorkspace from './components/pos/POSWorkspace.jsx';
 import FounderOrganizationApprovals from './components/workspaces/FounderOrganizationApprovals.jsx';
 import FounderHeadcountApprovals from './components/workspaces/FounderHeadcountApprovals.jsx';
 import FounderCorporateEvidenceReview from './components/workspaces/FounderCorporateEvidenceReview.jsx';
@@ -338,8 +346,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
     ? exactChromeText(sessionUser.businessRole || sessionUser.role)
     : '';
   const selectedCapacityLabel = capacityLabel(currentCapacity);
-  const canSwitchFounderWorkspaces = sessionUser?.tenantId === 'WILSYTENANT-4CD2FZ4O'
-    && ['tenant_owner', 'tenant_hr_manager', 'tenant_hr_director'].includes(currentCapacity);
+  const canSwitchFounderWorkspaces = ['tenant_owner', 'tenant_hr_manager', 'tenant_hr_director'].includes(currentCapacity);
   const isHrCapacity = currentCapacity === 'tenant_hr_manager'
     || currentCapacity === 'tenant_hr_director';
   const isOwnerCapacity = currentCapacity === 'tenant_owner';
@@ -349,7 +356,6 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
     ? '/people/overview'
     : currentCapacity === 'tenant_owner' ? '/headquarters' : '/';
   const institutionalTitle = sessionUser?.institutionalDesignation === 'Founder'
-    && sessionUser?.tenantId === 'WILSYTENANT-4CD2FZ4O'
     && currentCapacity === 'tenant_owner'
     ? 'Founder'
     : '';
@@ -379,14 +385,14 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
   useEffect(() => {
     const handleOwnerPeopleSwitchIntent = (event) => {
       if (event?.detail?.destination !== 'people' || !canSwitchFounderWorkspaces
-        || !isOwnerCapacity) return;
+        || !isOwnerCapacity || sessionUser?.institutionalDesignation !== 'Founder') return;
       setUserMenuOpen(true);
       setWorkspaceSwitchError('');
       setRequestedWorkspaceSwitch('people');
     };
     window.addEventListener('wilsy:request-founder-workspace-switch', handleOwnerPeopleSwitchIntent);
     return () => window.removeEventListener('wilsy:request-founder-workspace-switch', handleOwnerPeopleSwitchIntent);
-  }, [canSwitchFounderWorkspaces, isOwnerCapacity]);
+  }, [canSwitchFounderWorkspaces, isOwnerCapacity, sessionUser?.institutionalDesignation]);
   const confirmFounderWorkspaceSwitch = async () => {
     const destination = requestedWorkspaceSwitch;
     if (!canSwitchFounderWorkspaces || !['headquarters', 'people', 'change-hr'].includes(destination)
@@ -494,20 +500,34 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
     let active = true;
     const controller = new AbortController();
     const expectedScope = { tenantId: sessionUser.tenantId, principalId: sessionUser.id };
-    const refresh = async () => {
+    const refresh = async (abortRecoveryAttempt = 0) => {
       try {
         const payload = await readUnifiedMyWork(
-          currentWorkScope, expectedScope, { signal: controller.signal, force: true },
+          // invalidateUnifiedMyWork already clears the stale snapshot and
+          // aborts the prior request before notifying subscribers. A normal
+          // read here lets every exact-scope subscriber share one fresh GET.
+          currentWorkScope, expectedScope, { signal: controller.signal },
         );
         if (active) {
           setWorkCountScope(currentWorkScope);
           setWorkCount(payload.summary.active_count);
         }
       } catch (error) {
-        if (active && error?.name !== 'AbortError') {
-          setWorkCountScope(null);
-          setWorkCount(null);
+        if (!active) return;
+        if (error?.name === 'AbortError') {
+          // A deliberate exact-scope force refresh can supersede this caller
+          // while the shared replacement GET is still settling. The global
+          // chrome subscriber must rejoin that read instead of silently
+          // dropping its active-work count until the 60-second poll.
+          if (abortRecoveryAttempt < 3) {
+            queueMicrotask(() => {
+              if (active) void refresh(abortRecoveryAttempt + 1);
+            });
+          }
+          return;
         }
+        setWorkCountScope(null);
+        setWorkCount(null);
       }
     };
     const unsubscribe = subscribeUnifiedMyWork(currentWorkScope, () => {
@@ -589,7 +609,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
       setSearchValue('');
       setSearchNotice('');
     } else if (query === 'my work' || query === 'tasks') {
-      navigate('/my-work');
+      navigate('/my-work', {state: {refreshMyWork: true}});
       setSearchOpen(false);
       setSearchValue('');
       setSearchNotice('');
@@ -618,7 +638,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
   };
 
   return (
-    <div className={`flex flex-col bg-[#080f1d] text-slate-100 ${(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-screen'}`} data-wilsy-platform-owner={isPlatformOwnerWorkspace ? 'true' : undefined}>
+    <div className={`flex flex-col bg-[#080f1d] text-slate-100 ${(isHrCapacity || location.pathname === '/headquarters/organization-approvals' || location.pathname === '/my-work') ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-screen'}`} data-wilsy-platform-owner={isPlatformOwnerWorkspace ? 'true' : undefined}>
       {isPlatformOwnerWorkspace && <style>{'body:has([data-wilsy-platform-owner="true"])::after{display:none!important}'}</style>}
       <header className="sticky top-0 z-40 flex h-[72px] w-full min-w-0 items-center gap-2 border-b border-white/10 bg-gradient-to-r from-[#0b1830] via-[#112444] to-[#0b1830] px-3 shadow-lg shadow-black/10 backdrop-blur-xl sm:gap-4 sm:px-4 xl:px-5">
         <button type="button" aria-label="WILSY home" onClick={() => navigate(currentHomeRoute)} className="flex min-w-0 shrink-0 items-center gap-2 text-left md:w-[228px] xl:w-[228px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d7ad43] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1830]">
@@ -658,7 +678,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
             onOpenWork={(item) => {
               if (!item) {
                 setNotificationsOpen(false);
-                navigate('/my-work');
+                navigate('/my-work', { state: { refreshMyWork: true } });
                 return;
               }
               // All Daily Attention and calendar selections use the same
@@ -722,7 +742,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                   </div>
                 </div>
                 {!accountDetail && canSwitchFounderWorkspaces && (
-                  <div className="mt-2 border-b border-white/10 px-1 pb-3" aria-label="Founder workspace switcher">
+                  <div className="mt-2 border-b border-white/10 px-1 pb-3" aria-label="Operating capacity switcher">
                     <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-300">Workspaces</p>
                     {currentWorkScope && (
                       <button type="button" role="menuitem"
@@ -736,7 +756,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                     <button type="button" role="menuitem"
                       onClick={() => requestFounderWorkspaceSwitch('headquarters')} disabled={workspaceSwitchBusy}
                       className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
-                      <span>Headquarters <span className="block text-xs text-slate-300">Owner operating capacity</span></span>
+                      <span>Headquarters <span className="block text-xs text-slate-300">Enterprise leadership capacity</span></span>
                       <span className="text-xs text-slate-300">{isOwnerCapacity ? 'Current' : 'Sign in'}</span>
                     </button>
                     <button type="button" role="menuitem"
@@ -758,7 +778,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                         <p className="text-sm font-medium text-white">Switch operating capacity?</p>
                         <p className="mt-1 text-xs leading-relaxed text-slate-200">
                           This signs out the current session. You must sign in again and complete MFA
-                          for {requestedWorkspaceSwitch === 'headquarters' ? 'Owner' : 'HR'} authority.
+                          for {requestedWorkspaceSwitch === 'headquarters' ? 'enterprise leadership' : 'HR'} authority.
                           Assigned roles and permissions stay separate.
                         </p>
                         {workspaceSwitchError && <p role="alert" className="mt-2 text-xs text-red-200">{workspaceSwitchError}</p>}
@@ -871,7 +891,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
         </div>
       </header>
 
-      <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? `min-h-0 flex-1 overflow-y-auto overscroll-contain${isHrCapacity ? ' bg-[#f5f7fb]' : ''}` : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
+      <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals' || location.pathname === '/my-work') ? `min-h-0 flex-1 overflow-y-auto overscroll-contain${isHrCapacity ? ' bg-[#f5f7fb]' : ''}` : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
       {!(isOwnerCapacity && ['/headquarters', '/', '/dashboard'].includes(location.pathname)) && (
         <WilsySystemFooter
           surface={isHrCapacity ? 'People · Hire to Exit' : isOwnerCapacity ? 'Headquarters · Enterprise operations' : 'WILSY OS · Authorized workspace'}
@@ -1166,6 +1186,11 @@ const SovereignRouter = () => {
           ? user.role === 'tenant_owner' && user.tenantId === 'WILSYTENANT-4CD2FZ4O'
             ? <Navigate to="/headquarters?section=hr-workspace" replace />
             : <ErrorBoundary><SovereignDashboardController user={user} onLogout={logout} /></ErrorBoundary>
+          : <Navigate to="/" replace />
+      } />
+      <Route path="/pos" element={
+        isAuthenticated && user && !systemServicesSession
+          ? <ErrorBoundary><POSWorkspace /></ErrorBoundary>
           : <Navigate to="/" replace />
       } />
       <Route path="/my-work" element={
@@ -1536,7 +1561,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.19.3-GOOGLE-CALENDAR-CALLBACK-ROUTE
+ * VERSION: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime

@@ -3,7 +3,7 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 Authenticated tenant Projects lifecycle HTTP authority.
 
 TITLE: WILSY OS Projects HTTP Router
-VERSION: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ
+VERSION: v1.58.0-AUDITED-ENGINEERING-DEPARTMENT-DESIGNATION
 AUTHORITY: Python EOS canonical tenant IAM, entitlement and Projects registry.
 EPITOME: Exposes one tenant-scoped Projects lifecycle through the existing
          validated domain and caller-transaction-owned registry. Role/entitlement activation is limited to the explicitly authorized Founder
@@ -12,7 +12,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/pr
 COLLABORATION / OWNERSHIP: Projects domain and registry own business lifecycle;
                            tenant authorization and entitlement registries own
                            independent admission; server.py mounts this router.
-CERTIFICATION / UPDATE DATE: 2026-11-24.
+CERTIFICATION / UPDATE DATE: 2026-12-14.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: No client-provided actor or tenant authority; IDs,
                             idempotency and revision are bounded; no-store
@@ -29,7 +29,13 @@ TRANSACTION BOUNDARY: Router owns each Mongo transaction and passes its exact
                       response follows commit. The registry never opens one.
 FINANCIAL AUTHORITY BOUNDARY: Projects cannot authorize spend, approval,
                               payment, execution or settlement; Kennel EOS only.
-CHANGELOG: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ adds separately IAM-gated Owner and active-project participant read of source-owned, paginated milestone acceptance children and complete lifecycle counts; independent EOS task source, no checkbox verification or release authority.
+CHANGELOG: v1.58.0-AUDITED-ENGINEERING-DEPARTMENT-DESIGNATION adds explicit active department workspace designation with conjunctive current IAM, revision CAS, durable SHA3-512 audit and read-only command reconciliation.
+HISTORICAL CHANGELOG: v1.57.0-EXECUTION-APPROVAL-PREPARATION exposes exact approval rationale preparation and durable scoped execution history.
+HISTORICAL CHANGELOG: v1.56.0-GOVERNED-WORKFLOW-EXECUTION adds exact approved hosted workflow dispatch, one durable claim per independent review and read-only provider reconciliation outside Mongo transactions.
+HISTORICAL CHANGELOG: v1.55.0-ENGINEERING-INCIDENT-LIFECYCLE adds exact-project incident reports, revisioned remediation and independent evidence-backed resolution through existing project authority.
+HISTORICAL CHANGELOG: v1.54.0-GITHUB-PROVIDER-READ adds current owner and participant read of independently bound GitHub repository observations outside the Mongo transaction, with current source recheck.
+HISTORICAL CHANGELOG: v1.53.0-ENGINEERING-CATALOGUE exposes typed project-bound engineering definitions, exact immutable revision readback and owner-authorized updates through the existing transaction.
+HISTORICAL CHANGELOG: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ adds separately IAM-gated Owner and active-project participant read of source-owned, paginated milestone acceptance children and complete lifecycle counts; independent EOS task source, no checkbox verification or release authority.
 HISTORICAL CHANGELOG: v1.51.0-COMPLETED-SOURCE-PAGING adds independently IAM-gated, exact-project completed-task paging with bounded search, assignee filtering, newest/oldest completion sort and immutable source-event completion metadata; no task mutation or access expansion.
 CHANGELOG: v1.50.0-BOUNDED-AUDITED-COMMENT-CORRECTIONS\n  Original-author task comment corrections are append-only and admitted only
   within 30 minutes of the original source timestamp; EOS checks author,
@@ -233,6 +239,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 from datetime import date, datetime, timezone
 import hashlib
+import json
 import logging
 import re
 from time import perf_counter
@@ -246,6 +253,10 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 from pymongo.read_concern import ReadConcern
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
+
+from tools.eos.saas.projects import project_engineering_catalogue as engineering_catalogue
+from tools.eos.engineering import github_repository_provider, github_workflow_execution
+from tools.eos.saas.projects import project_engineering_incidents as engineering_incidents
 
 from tools.eos.api.tenant_authorization_http import (
     RequireTenantAuthorization,
@@ -381,7 +392,7 @@ from tools.eos.saas.projects.project_registry import (
 )
 
 
-VERSION: Final[str] = "v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ"
+VERSION: Final[str] = "v1.58.0-AUDITED-ENGINEERING-DEPARTMENT-DESIGNATION"
 logger = logging.getLogger("WilsyOS.API.Projects")
 
 def _safe_projects_read_trace() -> str:
@@ -1775,7 +1786,7 @@ def _current_department(database: Any, tenant_id: str, department_id: str, sessi
     name = row.get("name")
     if (
         not isinstance(name, str) or not 2 <= len(name) <= 100
-        or name != name.strip() or not isinstance(row.get("revision"), int)
+        or name != name.strip() or type(row.get("revision")) is not int
         or row["revision"] < 1
         or row.get("tenant_id") != tenant_id
         or row.get("department_id") != department_id
@@ -1901,6 +1912,229 @@ def project_assignment_options(
             "source": "EOS_CURRENT_IAM_AND_TENANT_DEPARTMENTS",
         }
     return _transaction(context, read)
+
+
+class EngineeringDepartmentDesignationRequest(BaseModel):
+    """Exact department revision and explicit intent; EOS supplies tenant and actor.
+
+    Profile-write and Projects-create IAM remain conjunctive. This command
+    changes organizational routing only, with no work-purpose or task grants.
+    """
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    expected_revision: int = Field(ge=1)
+    enabled: bool
+
+
+def _department_designation_fingerprint(value: Mapping[str, Any]) -> str:
+    """SHA3-512 of complete canonical designation semantics, excluding Mongo ID."""
+    return hashlib.sha3_512(json.dumps(
+        dict(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    ).encode("utf-8")).hexdigest()
+
+
+def _validated_department_designation_event(
+    event: object, tenant_id: str, *, department_id: str | None = None,
+    principal_id: str | None = None, command_key: str | None = None,
+) -> dict[str, Any]:
+    """Verify complete immutable receipt identity before any source projection.
+
+    Hash equality alone cannot bind tenant, principal or replay intent. Every
+    caller checks the canonical snapshot, outer event and derived command ID;
+    no foreign receipt metadata is returned on contradictory source evidence.
+    """
+    snapshot = event.get("result_snapshot") if isinstance(event, dict) else None
+    if (not isinstance(event, dict) or not isinstance(snapshot, dict)
+        or set(snapshot) != {"schema", "tenant_id", "department_id", "department_revision",
+                             "workspace", "enabled", "actor_principal_id", "recorded_at", "command_id"}
+        or snapshot.get("schema") != "WILSY-DEPARTMENT-WORKSPACE-DESIGNATION/V1"
+        or event.get("event_type") != "OPERATING_WORKSPACE_DESIGNATED"
+        or event.get("tenant_id") != tenant_id or snapshot.get("tenant_id") != tenant_id
+        or not isinstance(snapshot.get("department_id"), str)
+        or not re.fullmatch(r"dept-[0-9a-f]{32}", snapshot["department_id"])
+        or event.get("department_id") != snapshot["department_id"]
+        or (department_id is not None and snapshot["department_id"] != department_id)
+        or snapshot.get("workspace") != "ENGINEERING"
+        or type(snapshot.get("department_revision")) is not int or snapshot["department_revision"] < 1
+        or type(snapshot.get("enabled")) is not bool
+        or not isinstance(snapshot.get("actor_principal_id"), str) or not snapshot["actor_principal_id"]
+        or event.get("actor_principal_id") != snapshot["actor_principal_id"]
+        or (principal_id is not None and snapshot["actor_principal_id"] != principal_id)
+        or not isinstance(snapshot.get("recorded_at"), str)
+        or not isinstance(snapshot.get("command_id"), str) or not snapshot["command_id"]
+        or (command_key is not None and snapshot["command_id"] != command_key)
+        or event.get("result_fingerprint") != _department_designation_fingerprint(snapshot)):
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_EVIDENCE_INVALID")
+    try:
+        recorded_at = datetime.fromisoformat(snapshot["recorded_at"])
+        if (recorded_at.tzinfo is None or event.get("_id") != _department_designation_key(
+                tenant_id, snapshot["actor_principal_id"], snapshot["command_id"])):
+            raise ValueError
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_EVIDENCE_INVALID") from error
+    return snapshot
+
+
+def _verified_department_designation(
+    database: Any, tenant_id: str, department: Mapping[str, Any], session: Any,
+) -> dict[str, Any] | None:
+    """Read current exact-tenant department routing and its immutable evidence.
+
+    The caller first authorizes the project or department configuration read.
+    Every lookup shares its snapshot session. A later department revision makes
+    an old designation ineligible; contradictory/tampered evidence is an outage.
+    No absent designation is inferred from names, purpose or principal status.
+    """
+    if session is None:
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_SESSION_REQUIRED")
+    row = database[_DEPARTMENT_COLLECTION].find_one({
+        "tenant_id": tenant_id, "department_id": department["department_id"],
+    }, session=session)
+    if (row is None or row.get("tenant_id") != tenant_id
+        or row.get("department_id") != department["department_id"]
+        or row.get("status") != "ACTIVE" or row.get("revision") != department["revision"]):
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_SOURCE_CHANGED")
+    event_id = row.get("engineering_designation_event_id")
+    if event_id is None:
+        return None
+    if not isinstance(event_id, str):
+        raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_EVIDENCE_INVALID")
+    event = database[_DEPARTMENT_EVENTS_COLLECTION].find_one({
+        "_id": event_id, "tenant_id": tenant_id, "department_id": department["department_id"],
+        "event_type": "OPERATING_WORKSPACE_DESIGNATED",
+    }, session=session)
+    snapshot = _validated_department_designation_event(event, tenant_id, department_id=department["department_id"])
+    if snapshot["department_revision"] != department["revision"]:
+        return None
+    return {"enabled": snapshot["enabled"], "department_revision": department["revision"],
+            "evidence_ref": event["result_fingerprint"]}
+
+
+def _department_designation_key(tenant_id: str, principal_id: str, key: object) -> str:
+    """Bind an opaque immutable command identity to exact actor and tenant."""
+    if not isinstance(key, str) or not 1 <= len(key) <= 200 or key != key.strip():
+        raise HTTPException(status_code=422, detail="PROJECT_IDEMPOTENCY_KEY_INVALID")
+    return "workspace:" + hashlib.sha3_512(
+        (tenant_id + "\0" + principal_id + "\0" + key).encode("utf-8")
+    ).hexdigest()
+
+
+@router.get("/operating-workspaces/engineering/departments")
+def engineering_department_configuration(
+    response: Response,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    context: TenantAuthorizationContext = Depends(_DEPARTMENT_PROVISION),
+    project_context: TenantAuthorizationContext = Depends(_CREATE),
+) -> dict[str, object]:
+    """Read active canonical choices and optionally reconcile one owned command.
+
+    Both current IAM contexts must identify the same tenant/principal. Paging
+    bounds source work to 100 departments. A command receipt is historical
+    immutable evidence and never overrides current department state. No writes,
+    transaction nesting, IAM grants or financial execution are performed.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    if (context.tenant_id, context.identity.identity_id) != (project_context.tenant_id, project_context.identity.identity_id):
+        raise HTTPException(status_code=403, detail="PROJECT_DEPARTMENT_AUTHORITY_MISMATCH")
+    event_id = _department_designation_key(context.tenant_id, context.identity.identity_id, idempotency_key) if idempotency_key is not None else None
+    def read(_registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        database = kernel_db.get_database()
+        if database is None:
+            raise HTTPException(status_code=503, detail="PROJECT_DEPARTMENT_SOURCE_UNAVAILABLE")
+        rows = list(database[_DEPARTMENT_COLLECTION].find(
+            {"tenant_id": context.tenant_id, "status": "ACTIVE"}, session=session,
+        ).sort("department_id", 1).limit(101))
+        if len(rows) > 100:
+            raise HTTPException(status_code=503, detail="PROJECT_ASSIGNMENT_DIRECTORY_PAGE_REQUIRED")
+        items = []
+        for row in rows:
+            department = _current_department(database, context.tenant_id, row.get("department_id"), session)
+            designation = _verified_department_designation(database, context.tenant_id, department, session)
+            items.append({**department, "designation": designation})
+        receipt = None
+        if event_id:
+            event = database[_DEPARTMENT_EVENTS_COLLECTION].find_one({
+                "_id": event_id, "tenant_id": context.tenant_id,
+                "actor_principal_id": context.identity.identity_id,
+                "event_type": "OPERATING_WORKSPACE_DESIGNATED",
+            }, session=session)
+            if event is not None:
+                snapshot = _validated_department_designation_event(event, context.tenant_id,
+                    principal_id=context.identity.identity_id, command_key=idempotency_key)
+                receipt = {key: snapshot[key] for key in ("department_id", "department_revision", "enabled", "command_id")}
+                receipt["evidence_ref"] = event["result_fingerprint"]
+        return {"schema": "WILSY-ENGINEERING-DEPARTMENT-CONFIGURATION/V1", "tenant_id": context.tenant_id,
+                "principal_id": context.identity.identity_id, "items": items, "receipt": receipt}
+    return _transaction(project_context, read)
+
+
+@router.post("/departments/{department_id}/operating-workspaces/engineering")
+def designate_engineering_department(
+    department_id: str, payload: EngineeringDepartmentDesignationRequest, response: Response,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    context: TenantAuthorizationContext = Depends(_DEPARTMENT_PROVISION),
+    project_context: TenantAuthorizationContext = Depends(_CREATE),
+) -> dict[str, object]:
+    """CAS one active canonical department and immutable audit in one transaction.
+
+    Exact keyed replay returns the original receipt; divergent intent fails.
+    Current profile-write and Projects-create IAM are both required. No Owner
+    label, task filter or designation grants command, employee or fund authority.
+    Commit precedes response; a failed audit write aborts the entire transaction.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    if (context.tenant_id, context.identity.identity_id) != (project_context.tenant_id, project_context.identity.identity_id):
+        raise HTTPException(status_code=403, detail="PROJECT_DEPARTMENT_AUTHORITY_MISMATCH")
+    if not re.fullmatch(r"dept-[0-9a-f]{32}", department_id):
+        raise HTTPException(status_code=422, detail="PROJECT_DEPARTMENT_ID_INVALID")
+    event_id = _department_designation_key(context.tenant_id, context.identity.identity_id, idempotency_key)
+    command = {"tenant_id": context.tenant_id, "department_id": department_id,
+               "actor_principal_id": context.identity.identity_id, **payload.model_dump()}
+    digest = _department_designation_fingerprint(command)
+    def write(_registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        database = kernel_db.get_database()
+        if database is None:
+            raise HTTPException(status_code=503, detail="PROJECT_DEPARTMENT_SOURCE_UNAVAILABLE")
+        events = database[_DEPARTMENT_EVENTS_COLLECTION]
+        previous = events.find_one({"_id": event_id, "tenant_id": context.tenant_id}, session=session)
+        if previous is not None:
+            if previous.get("request_fingerprint") != digest:
+                raise HTTPException(status_code=409, detail="DEPARTMENT_DESIGNATION_DIVERGENT_REPLAY")
+            snapshot = _validated_department_designation_event(previous, context.tenant_id,
+                department_id=department_id, principal_id=context.identity.identity_id, command_key=idempotency_key)
+            return {"schema": "WILSY-DEPARTMENT-WORKSPACE-RESULT/V1", "tenant_id": context.tenant_id,
+                    "principal_id": context.identity.identity_id, "replayed": True,
+                    "department_id": snapshot["department_id"], "department_revision": snapshot["department_revision"],
+                    "enabled": snapshot["enabled"], "command_id": snapshot["command_id"],
+                    "evidence_ref": previous["result_fingerprint"]}
+        department = _current_department(database, context.tenant_id, department_id, session)
+        if department["revision"] != payload.expected_revision:
+            raise HTTPException(status_code=409, detail="DEPARTMENT_DESIGNATION_REVISION_CONFLICT")
+        snapshot = {"schema": "WILSY-DEPARTMENT-WORKSPACE-DESIGNATION/V1",
+                    "tenant_id": context.tenant_id, "department_id": department_id,
+                    "department_revision": payload.expected_revision + 1, "workspace": "ENGINEERING",
+                    "enabled": payload.enabled, "actor_principal_id": context.identity.identity_id,
+                    "command_id": idempotency_key, "recorded_at": datetime.now(timezone.utc).isoformat()}
+        fingerprint = _department_designation_fingerprint(snapshot)
+        result = database[_DEPARTMENT_COLLECTION].update_one({
+            "tenant_id": context.tenant_id, "department_id": department_id,
+            "revision": payload.expected_revision, "status": "ACTIVE",
+        }, {"$set": {"revision": payload.expected_revision + 1, "engineering_designation_event_id": event_id}}, session=session)
+        if result.modified_count != 1:
+            raise HTTPException(status_code=409, detail="DEPARTMENT_DESIGNATION_REVISION_CONFLICT")
+        events.insert_one({"_id": event_id, "tenant_id": context.tenant_id, "department_id": department_id,
+                           "actor_principal_id": context.identity.identity_id,
+                           "event_type": "OPERATING_WORKSPACE_DESIGNATED", "request_fingerprint": digest,
+                           "result_snapshot": snapshot, "result_fingerprint": fingerprint}, session=session)
+        current = _current_department(database, context.tenant_id, department_id, session)
+        evidence = _verified_department_designation(database, context.tenant_id, current, session)
+        if evidence is None or evidence["evidence_ref"] != fingerprint:
+            raise HTTPException(status_code=503, detail="DEPARTMENT_DESIGNATION_READBACK_UNVERIFIED")
+        return {"schema": "WILSY-DEPARTMENT-WORKSPACE-RESULT/V1", "tenant_id": context.tenant_id,
+                "principal_id": context.identity.identity_id, "replayed": False,
+                "department_id": department_id, "department_revision": snapshot["department_revision"],
+                "enabled": payload.enabled, "command_id": idempotency_key, "evidence_ref": fingerprint}
+    return _transaction(project_context, write, write=True)
 
 
 @router.post("/departments", status_code=status.HTTP_201_CREATED)
@@ -4516,6 +4750,432 @@ def archive_project(
     return _transaction(context, archive, write=True)
 
 
+class EngineeringCatalogueCommand(BaseModel):
+    """Typed descriptive engineering record; provider secrets and execution are excluded."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    record_id: str | None = Field(default=None, pattern=r"^ecr-[a-f0-9]{48}$")
+    expected_revision: int = Field(ge=0)
+    kind: Literal["SERVICE", "ENVIRONMENT", "REPOSITORY", "PIPELINE", "RUNBOOK"]
+    name: str = Field(min_length=1, max_length=180)
+    description: str = Field(default="", max_length=4000)
+    reference: str = Field(default="", max_length=500)
+    related_task_id: str | None = Field(default=None, pattern=r"^ptk-[a-f0-9]{48}$")
+    state: Literal["ACTIVE", "ARCHIVED"] = "ACTIVE"
+
+
+def _engineering_collection() -> Any:
+    database = kernel_db.get_database()
+    if database is None:
+        raise HTTPException(503, "ENGINEERING_CATALOGUE_SOURCE_UNAVAILABLE")
+    return database[engineering_catalogue.COLLECTION]
+
+
+def _engineering_catalogue_projection(context: TenantAuthorizationContext, project_id: str,
+                                      session: Any) -> dict[str, object]:
+    return {**engineering_catalogue.read_catalogue(_engineering_collection(), tenant=context.tenant_id,
+                project=project_id, session=session), "principal_id": context.identity.identity_id}
+
+
+@router.get("/{project_id}/engineering-catalogue")
+def read_owner_engineering_catalogue(
+    response: Response, project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Read exact project definitions under current owner authority and entitlement."""
+    response.headers["Cache-Control"] = "no-store"
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        return _engineering_catalogue_projection(context, project_id, session)
+    return _transaction(context, read)
+
+
+@router.get("/{project_id}/my-project/engineering-catalogue")
+def read_participant_engineering_catalogue(
+    response: Response, project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    context: TenantAuthorizationContext = Depends(_PARTICIPANT_DETAIL),
+) -> dict[str, object]:
+    """Read only currently assigned exact-project definitions; no owner grant."""
+    response.headers["Cache-Control"] = "no-store"
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        _require_current_project_participation(context, registry, project_id, session)
+        return _engineering_catalogue_projection(context, project_id, session)
+    return _transaction(context, read)
+
+
+@router.post("/{project_id}/engineering-catalogue")
+def save_owner_engineering_catalogue(
+    payload: EngineeringCatalogueCommand, response: Response,
+    project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    context: TenantAuthorizationContext = Depends(_UPDATE),
+) -> dict[str, object]:
+    """Persist a typed engineering definition under existing current update authority.
+
+    Exact related task is validated in the same transaction; no CI, release,
+    financial or provider permission is delegated by recording a definition.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    key = _note_idempotency_key(idempotency_key)
+    def write(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        if payload.related_task_id is not None:
+            _project_task_store(registry, context.tenant_id, project_id, session).get(
+                tenant_id=context.tenant_id, project_id=project_id,
+                task_id=payload.related_task_id, session=session)
+        record = engineering_catalogue.save_catalogue_record(
+            _engineering_collection(), tenant=context.tenant_id, project=project_id,
+            actor=context.identity.identity_id, key=key, payload=payload.model_dump(), session=session)
+        return {"schema": "WILSY-PROJECT-ENGINEERING-RECORD/V1", "tenant_id": context.tenant_id,
+                "project_id": project_id, "principal_id": context.identity.identity_id, "record": record}
+    return _transaction(context, write, write=True)
+
+
+@router.get("/{project_id}/engineering-catalogue/{record_id}/revisions/{revision}")
+def read_engineering_catalogue_revision(
+    response: Response, project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    revision: int = Path(ge=1), context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Read the immutable exact revision independently of current state."""
+    response.headers["Cache-Control"] = "no-store"
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        record = engineering_catalogue.read_record_revision(_engineering_collection(),
+            tenant=context.tenant_id, project=project_id, record_id=record_id, revision=revision, session=session)
+        return {"schema": "WILSY-PROJECT-ENGINEERING-RECORD/V1", "tenant_id": context.tenant_id,
+                "project_id": project_id, "principal_id": context.identity.identity_id, "record": record}
+    return _transaction(context, read)
+
+
+def _github_repository_observation(context: TenantAuthorizationContext, project_id: str,
+                                   record_id: str, participant: bool) -> dict[str, object]:
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, Any]:
+        if participant:
+            _require_current_project_participation(context, registry, project_id, session)
+        else:
+            registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        items = _engineering_catalogue_projection(context, project_id, session)["items"]
+        record = next((item for item in cast(list[dict[str, Any]], items)
+                       if item["record_id"] == record_id), None)
+        if record is None:
+            raise HTTPException(404, "ENGINEERING_CATALOGUE_RECORD_NOT_FOUND")
+        return record
+
+    original = _transaction(context, read)
+    observation = github_repository_provider.read_repository(original)
+    current = _transaction(context, read)
+    if current["fingerprint"] != original["fingerprint"]:
+        raise HTTPException(409, "ENGINEERING_GITHUB_SOURCE_CHANGED")
+    return {"schema": "WILSY-ENGINEERING-GITHUB-OBSERVATION/V1",
+            "tenant_id": context.tenant_id, "principal_id": context.identity.identity_id,
+            "project_id": project_id, "record_id": record_id, "revision": original["revision"],
+            "fingerprint": original["fingerprint"], "observation": observation,
+            "execution_authorized": False, "production_certified": False}
+
+
+@router.get("/{project_id}/engineering-catalogue/{record_id}/github")
+def read_owner_github_repository(response: Response,
+    project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Observe only an independently bound current repository; no provider writes."""
+    response.headers["Cache-Control"] = "no-store"
+    return _github_repository_observation(context, project_id, record_id, False)
+
+
+@router.get("/{project_id}/my-project/engineering-catalogue/{record_id}/github")
+def read_participant_github_repository(response: Response,
+    project_id: str = Path(pattern=r"^prj-[0-9a-f]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    context: TenantAuthorizationContext = Depends(_PARTICIPANT_DETAIL),
+) -> dict[str, object]:
+    """Observe only the current assigned project's independently bound repository."""
+    response.headers["Cache-Control"] = "no-store"
+    return _github_repository_observation(context, project_id, record_id, True)
+
+
+class EngineeringIncidentCommand(BaseModel):
+    """Bounded incident report or exact next lifecycle command."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    incident_id: str | None = Field(default=None, pattern=r"^ein-[a-f0-9]{48}$")
+    expected_revision: int = Field(ge=0)
+    state: Literal["REPORTED","TRIAGED","REMEDIATING","AWAITING_REVIEW","RESOLVED"]
+    title: str | None = Field(default=None,min_length=1,max_length=180)
+    description: str | None = Field(default=None,min_length=1,max_length=4000)
+    severity: Literal["LOW","MEDIUM","HIGH","CRITICAL"] | None = None
+    reason: str = Field(min_length=10,max_length=1000)
+    task_id: str | None = Field(default=None,pattern=r"^ptk-[a-f0-9]{48}$")
+    approval_id: str | None = Field(default=None,pattern=r"^par-[a-f0-9]{48}$")
+
+
+def _incident_list(context: TenantAuthorizationContext, project_id: str, offset: int,
+                   limit: int, participant: bool) -> dict[str, object]:
+    def read(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        if participant:
+            _require_current_project_participation(context, registry, project_id, session)
+        else:
+            registry.get(tenant_id=context.tenant_id, project_id=project_id, session=session)
+        return {**engineering_incidents.list_incidents(_engineering_collection(),
+                    tenant=context.tenant_id, project=project_id, offset=offset, limit=limit, session=session),
+                "principal_id":context.identity.identity_id}
+    return _transaction(context,read)
+
+
+@router.get("/{project_id}/engineering-incidents")
+def read_owner_engineering_incidents(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"), offset: int = Query(default=0,ge=0),
+    limit: int = Query(default=50,ge=1,le=50), context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Read incident source only through current project and tenant authority."""
+    response.headers["Cache-Control"] = "no-store"
+    return _incident_list(context,project_id,offset,limit,False)
+
+
+@router.get("/{project_id}/my-project/engineering-incidents")
+def read_participant_engineering_incidents(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"), offset: int = Query(default=0,ge=0),
+    limit: int = Query(default=50,ge=1,le=50), context: TenantAuthorizationContext = Depends(_PARTICIPANT_DETAIL),
+) -> dict[str, object]:
+    """Read only incidents of the currently assigned project."""
+    response.headers["Cache-Control"] = "no-store"
+    return _incident_list(context,project_id,offset,limit,True)
+
+
+@router.post("/{project_id}/engineering-incidents")
+def command_engineering_incident(payload: EngineeringIncidentCommand, response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    idempotency_key: str | None = Header(default=None,alias="Idempotency-Key"),
+    context: TenantAuthorizationContext = Depends(_UPDATE),
+) -> dict[str, object]:
+    """Record a reported incident or advance one exact revision.
+
+    Review requires a completed linked task, subsequent independent approval
+    with evidence, and current exact-project reviewer eligibility. It certifies
+    reviewed resolution, never that a live provider has recovered.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    key = _note_idempotency_key(idempotency_key)
+    def write(registry: ProjectRegistry, session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id,project_id=project_id,session=session)
+        def verify(prior: dict[str, Any], command: dict[str, Any]) -> dict[str, Any] | None:
+            state = command["state"]
+            if state == "TRIAGED":
+                return None
+            task_id = command["task_id"] if state=="REMEDIATING" else prior["task_id"]
+            if not task_id:
+                raise HTTPException(409,"ENGINEERING_INCIDENT_TASK_REQUIRED")
+            task = _project_task_store(registry,context.tenant_id,project_id,session).get(
+                tenant_id=context.tenant_id,project_id=project_id,task_id=task_id,session=session)
+            if state=="REMEDIATING" and task.status not in {"TODO","IN_PROGRESS","BLOCKED"}:
+                raise HTTPException(409,"ENGINEERING_INCIDENT_ACTIVE_TASK_REQUIRED")
+            if state in {"AWAITING_REVIEW","RESOLVED"} and task.status!="DONE":
+                raise HTTPException(409,"ENGINEERING_INCIDENT_REMEDIATION_INCOMPLETE")
+            if state!="RESOLVED":
+                return None
+            approval = _project_approval_store(registry,context.tenant_id,project_id,task_id,session).get(
+                tenant_id=context.tenant_id,project_id=project_id,task_id=task_id,
+                approval_id=command["approval_id"],session=session)
+            if (approval.status!="APPROVED" or not approval.evidence_attachment_ids
+                    or approval.reviewer_principal_id in {prior["reporter_principal_id"],context.identity.identity_id,task.assignee_principal_id}
+                    or approval.requested_at < task.updated_at
+                    or approval.requested_at < datetime.fromisoformat(prior["updated_at"])):
+                raise HTTPException(409,"ENGINEERING_INCIDENT_INDEPENDENT_REVIEW_REQUIRED")
+            database = kernel_db.get_database()
+            if database is None or not _project_participant_eligible(database,context.tenant_id,
+                    approval.reviewer_principal_id,session):
+                raise HTTPException(409,"ENGINEERING_INCIDENT_REVIEWER_NOT_CURRENT")
+            reviewer = _project_participants(registry,context.tenant_id,project_id,session).get(
+                tenant_id=context.tenant_id,project_id=project_id,principal_id=approval.reviewer_principal_id,session=session)
+            if reviewer.role!="CONTRIBUTOR":
+                raise HTTPException(409,"ENGINEERING_INCIDENT_REVIEWER_NOT_CURRENT")
+            for attachment_id in approval.evidence_attachment_ids:
+                _require_cleared_project_attachment(registry,context.tenant_id,project_id,task_id,attachment_id,session)
+            return {"approval_id":approval.approval_id,"approval_fingerprint":approval.fingerprint,
+                    "task_fingerprint":task.fingerprint,"reviewer_principal_id":approval.reviewer_principal_id,
+                    "scope":"EVIDENCE_REVIEWED_RESOLUTION_ONLY"}
+        record = engineering_incidents.apply_command(_engineering_collection(),tenant=context.tenant_id,
+            project=project_id,actor=context.identity.identity_id,key=key,payload=payload.model_dump(),
+            session=session,verify=verify)
+        return {"schema":"WILSY-PROJECT-ENGINEERING-INCIDENT-RESULT/V1","tenant_id":context.tenant_id,
+                "principal_id":context.identity.identity_id,"project_id":project_id,"record":record}
+    return _transaction(context,write,write=True)
+
+
+@router.get("/{project_id}/engineering-incidents/{incident_id}/revisions/{revision}")
+def read_engineering_incident_revision(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"), incident_id: str = Path(pattern=r"^ein-[a-f0-9]{48}$"),
+    revision: int = Path(ge=1), context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str, object]:
+    """Independently read exact immutable incident command evidence."""
+    response.headers["Cache-Control"] = "no-store"
+    def read(registry: ProjectRegistry,session: Any) -> dict[str, object]:
+        registry.get(tenant_id=context.tenant_id,project_id=project_id,session=session)
+        record = engineering_incidents.read_revision(_engineering_collection(),tenant=context.tenant_id,
+            project=project_id,incident=incident_id,revision=revision,session=session)
+        return {"schema":"WILSY-PROJECT-ENGINEERING-INCIDENT-RESULT/V1","tenant_id":context.tenant_id,
+                "principal_id":context.identity.identity_id,"project_id":project_id,"record":record}
+    return _transaction(context,read)
+
+
+class EngineeringWorkflowCommand(BaseModel):
+    """Exact enrolled target and existing independent project approval."""
+    model_config = ConfigDict(extra="forbid",strict=True)
+    target_fingerprint: str = Field(pattern=r"^[a-f0-9]{128}$")
+    task_id: str = Field(pattern=r"^ptk-[a-f0-9]{48}$")
+    approval_id: str = Field(pattern=r"^par-[a-f0-9]{48}$")
+
+
+def _current_engineering_repository(context: TenantAuthorizationContext, project_id: str,
+                                    record_id: str, registry: ProjectRegistry, session: Any) -> dict[str,Any]:
+    registry.get(tenant_id=context.tenant_id,project_id=project_id,session=session)
+    records=cast(list[dict[str,Any]],_engineering_catalogue_projection(context,project_id,session)["items"])
+    record=next((item for item in records if item["record_id"]==record_id),None)
+    if record is None:
+        raise HTTPException(404,"ENGINEERING_CATALOGUE_RECORD_NOT_FOUND")
+    return record
+
+
+@router.get("/{project_id}/engineering-catalogue/{record_id}/execution-targets")
+def read_engineering_execution_targets(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str,object]:
+    """Return enrolled exact targets, not a grant to execute."""
+    response.headers["Cache-Control"]="no-store"
+    def read(registry: ProjectRegistry,session: Any) -> dict[str,object]:
+        record=_current_engineering_repository(context,project_id,record_id,registry,session)
+        return {"schema":"WILSY-ENGINEERING-EXECUTION-TARGETS/V1","tenant_id":context.tenant_id,
+                "project_id":project_id,"principal_id":context.identity.identity_id,"record_id":record_id,
+                "revision":record["revision"],"items":github_workflow_execution.targets(record)}
+    return _transaction(context,read)
+
+
+@router.get("/{project_id}/engineering-catalogue/{record_id}/execution-approval")
+def prepare_engineering_execution_approval(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    task_id: str = Query(pattern=r"^ptk-[a-f0-9]{48}$"),
+    target_fingerprint: str = Query(pattern=r"^[a-f0-9]{128}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str,object]:
+    """Prepare the exact rationale for the existing independent Projects review."""
+    response.headers["Cache-Control"]="no-store"
+    def read(registry: ProjectRegistry,session: Any) -> dict[str,object]:
+        record=_current_engineering_repository(context,project_id,record_id,registry,session)
+        target=github_workflow_execution.select_target(record,target_fingerprint)
+        task=_project_task_store(registry,context.tenant_id,project_id,session).get(
+            tenant_id=context.tenant_id,project_id=project_id,task_id=task_id,session=session)
+        if task.status=="CANCELLED":
+            raise HTTPException(409,"ENGINEERING_EXECUTION_CANCELLED_TASK")
+        return {"schema":"WILSY-ENGINEERING-EXECUTION-APPROVAL/V1","tenant_id":context.tenant_id,
+                "project_id":project_id,"principal_id":context.identity.identity_id,"record_id":record_id,
+                "revision":record["revision"],"task_id":task_id,"task_fingerprint":task.fingerprint,
+                "target_fingerprint":target_fingerprint,
+                "rationale":github_workflow_execution.approval_rationale(target,task.fingerprint)}
+    return _transaction(context,read)
+
+
+@router.get("/{project_id}/engineering-execution")
+def list_engineering_execution(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    record_id: str = Query(pattern=r"^ecr-[a-f0-9]{48}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str,object]:
+    """Recent durable commands independent of process or current provider availability."""
+    response.headers["Cache-Control"]="no-store"
+    def read(registry: ProjectRegistry,session: Any) -> dict[str,object]:
+        _current_engineering_repository(context,project_id,record_id,registry,session)
+        items=github_workflow_execution.list_commands(_engineering_collection(),tenant=context.tenant_id,
+                    project=project_id,record_id=record_id,session=session)
+        return {"schema":"WILSY-ENGINEERING-EXECUTION-LIST/V1","tenant_id":context.tenant_id,
+                "project_id":project_id,"principal_id":context.identity.identity_id,"record_id":record_id,"items":items}
+    return _transaction(context,read)
+
+
+@router.post("/{project_id}/engineering-catalogue/{record_id}/execution")
+def execute_engineering_workflow(payload: EngineeringWorkflowCommand,response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    record_id: str = Path(pattern=r"^ecr-[a-f0-9]{48}$"),
+    context: TenantAuthorizationContext = Depends(_UPDATE),
+) -> dict[str,object]:
+    """Dispatch only the enrolled exact target approved independently in Projects.
+
+    A majority-committed one-use claim precedes any external side effect.
+    A process crash or ambiguous response leaves an uncertain claim, never
+    automatic retry. Provider workflow completion is not release health.
+    """
+    response.headers["Cache-Control"]="no-store"
+    tenant=context.tenant_id
+    actor=context.identity.identity_id
+    def admit(registry: ProjectRegistry,session: Any) -> tuple[dict[str,Any],dict[str,Any],bool]:
+        record=_current_engineering_repository(context,project_id,record_id,registry,session)
+        target=github_workflow_execution.select_target(record,payload.target_fingerprint)
+        task=_project_task_store(registry,tenant,project_id,session).get(
+            tenant_id=tenant,project_id=project_id,task_id=payload.task_id,session=session)
+        approval=_project_approval_store(registry,tenant,project_id,payload.task_id,session).get(
+            tenant_id=tenant,project_id=project_id,task_id=payload.task_id,approval_id=payload.approval_id,session=session)
+        if (task.status=="CANCELLED" or approval.status!="APPROVED" or approval.reviewer_principal_id in {actor,task.assignee_principal_id,task.created_by_principal_id,task.updated_by_principal_id}
+            or approval.rationale!=github_workflow_execution.approval_rationale(target,task.fingerprint)
+            or approval.requested_at<task.updated_at or not approval.evidence_attachment_ids):
+            raise HTTPException(409,"ENGINEERING_EXECUTION_EXACT_INDEPENDENT_APPROVAL_REQUIRED")
+        database=kernel_db.get_database()
+        if database is None or not _project_participant_eligible(database,tenant,approval.reviewer_principal_id,session):
+            raise HTTPException(409,"ENGINEERING_EXECUTION_REVIEWER_NOT_CURRENT")
+        reviewer=_project_participants(registry,tenant,project_id,session).get(
+            tenant_id=tenant,project_id=project_id,principal_id=approval.reviewer_principal_id,session=session)
+        if reviewer.role!="CONTRIBUTOR":
+            raise HTTPException(409,"ENGINEERING_EXECUTION_REVIEWER_NOT_CURRENT")
+        for attachment in approval.evidence_attachment_ids:
+            _require_cleared_project_attachment(registry,tenant,project_id,payload.task_id,attachment,session)
+        command,claimed=github_workflow_execution.claim(_engineering_collection(),tenant=tenant,project=project_id,
+            actor=actor,approval_id=approval.approval_id,approval_fingerprint=approval.fingerprint,
+            task_id=payload.task_id,target=target,session=session)
+        return record,command,claimed
+    record,command,claimed=_transaction(context,admit,write=True)
+    if claimed:
+        run_id=None
+        try:
+            run_id=github_workflow_execution.dispatch(record,command["target"],command["command_id"])
+        except HTTPException:
+            # A network failure can occur after provider admission. Do not retry.
+            pass
+        def finish(registry: ProjectRegistry,session: Any) -> dict[str,Any]:
+            return github_workflow_execution.finish(_engineering_collection(),tenant=tenant,project=project_id,
+                    command_id=command["command_id"],run_id=run_id,session=session)
+        command=_transaction(context,finish,write=True)
+    return {"schema":"WILSY-ENGINEERING-EXECUTION-RESULT/V1","tenant_id":tenant,
+            "project_id":project_id,"principal_id":actor,"command":command}
+
+
+@router.get("/{project_id}/engineering-execution/{command_id}")
+def read_engineering_execution(response: Response,
+    project_id: str = Path(pattern=r"^prj-[a-f0-9]{48}$"),
+    command_id: str = Path(pattern=r"^ewc-[a-f0-9]{64}$"),
+    context: TenantAuthorizationContext = Depends(_DETAIL),
+) -> dict[str,object]:
+    """Reconcile a known provider run without ever dispatching again."""
+    response.headers["Cache-Control"]="no-store"
+    tenant=context.tenant_id
+    def read(registry: ProjectRegistry,session: Any) -> tuple[dict[str,Any],dict[str,Any]]:
+        registry.get(tenant_id=tenant,project_id=project_id,session=session)
+        command=github_workflow_execution.read_command(_engineering_collection(),tenant=tenant,
+                    project=project_id,command_id=command_id,session=session)
+        record=_current_engineering_repository(context,project_id,command["target"]["record_id"],registry,session)
+        return command,record
+    command,record=_transaction(context,read)
+    observation=None
+    if command["state"]=="RUN_IDENTIFIED":
+        observation=github_workflow_execution.observe(record,command["target"],command["run_id"])
+        current,current_record=_transaction(context,read)
+        if current["fingerprint"]!=command["fingerprint"] or current_record["fingerprint"]!=record["fingerprint"]:
+            raise HTTPException(409,"ENGINEERING_EXECUTION_SOURCE_CHANGED")
+    return {"schema":"WILSY-ENGINEERING-EXECUTION-RESULT/V1","tenant_id":tenant,
+            "project_id":project_id,"principal_id":context.identity.identity_id,"command":command,
+            "observation":observation}
+
+
 __all__ = [
     "VERSION",
     "router",
@@ -4525,7 +5185,7 @@ __all__ = [
 ]
 
 # ARTIFACT: projects_router.py
-# VERSION: v1.52.0-MILESTONE-ACCEPTANCE-SOURCE-READ
+# VERSION: v1.58.0-AUDITED-ENGINEERING-DEPARTMENT-DESIGNATION
 # AUTHORITY BOUNDARY: existing canonical tenant IAM and active product entitlement plus source-owned project persistence
 # TENANT POSTURE: request tenant must equal authenticated session tenant; persistence and entitlement queries are exact-tenant scoped
 # FAIL-CLOSED POSTURE: unverified owner/department, missing entitlement, malformed source, stale revision, replay conflict or transaction failure rejects without IAM expansion

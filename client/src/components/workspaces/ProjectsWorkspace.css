@@ -1,6 +1,6 @@
 /*
  * TITLE: WILSY OS Projects Workspace Accessible Execution Surface
- * VERSION: v1.13.0-PROJECTS-HEADING-INK-RESTORATION
+ * VERSION: v1.14.0-PAGE-HEADER-SURFACE-TOKEN
  * AUTHORITY: Presentation only; Python EOS owns all project business state.
  * EPITOME: Scoped, responsive list/detail composition with readable contrast,
  *          controlled scroll, clear source state and accessible action focus.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: ProjectsWorkspace.jsx supplies verified state;
  *                            Headquarters owns navigation, EOS owns commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-07
- * CHANGELOG: v1.13.0-PROJECTS-HEADING-INK-RESTORATION forces visible dark normal-state WebKit text fill and selected-state contrast on the exact Projects heading without recolouring unrelated workspace headings.
+ * CHANGELOG: v1.14.0-PAGE-HEADER-SURFACE-TOKEN delegates Projects toolbar background and title foreground to tenant-overridable light-surface tokens. forces visible dark normal-state WebKit text fill and selected-state contrast on the exact Projects heading without recolouring unrelated workspace headings.
  * HISTORICAL CHANGELOG: v1.12.0-AI-CONTRAST-AND-CHECKBOX-VISIBILITY restores dark ink on the
  *          AI brief and paid-usage consent fields outside template forms,
  *          blue-accent checkboxes and visible keyboard focus; also removes
@@ -93,7 +93,7 @@
 .wilsy-projects .wp-toolbar {
   display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;
   gap:18px; padding:clamp(18px, 2vw, 30px);
-  background:linear-gradient(120deg, #ffffff 52%, #f0f5fc);
+  background:var(--surface-default);
   border:1px solid #dbe3ee; border-radius:16px;
   box-shadow:0 12px 30px #020a1626;
   margin-bottom:18px;
@@ -110,15 +110,15 @@
 /* The Projects page title previously inherited an invisible WebKit text fill
    from outer workspace chrome. Fix normal rendering; selection alone is not proof. */
 .wilsy-projects .wp-toolbar h1.wp-title[data-testid="projects-page-heading"] {
-  color: #102a43 !important;
-  -webkit-text-fill-color: #102a43 !important;
+  color: var(--on-surface) !important;
+  -webkit-text-fill-color: var(--on-surface) !important;
   opacity: 1 !important;
   visibility: visible !important;
 }
 .wilsy-projects .wp-toolbar h1.wp-title[data-testid="projects-page-heading"]::selection {
   background-color: #dbeafe !important;
-  color: #0f172a !important;
-  -webkit-text-fill-color: #0f172a !important;
+  color: var(--on-surface) !important;
+  -webkit-text-fill-color: var(--on-surface) !important;
 }
 
 .wilsy-projects .wp-subtitle {
@@ -423,7 +423,7 @@
 }
 .wilsy-projects .wp-toolbar {
   box-shadow: none;
-  background: #fff;
+  background: var(--surface-default);
   border-radius: 12px;
   padding: 20px 24px;
 }
@@ -724,7 +724,7 @@
 
 /*
  * ARTIFACT: ProjectsWorkspace.css
- * VERSION: v1.13.0-PROJECTS-HEADING-INK-RESTORATION
+ * VERSION: v1.14.0-PAGE-HEADER-SURFACE-TOKEN
  * AUTHORITY BOUNDARY: visual presentation only; EOS owns every project command
  * TENANT POSTURE: styling does not grant or infer access
  * FAIL-CLOSED POSTURE: no synthetic verified state or visual success inference

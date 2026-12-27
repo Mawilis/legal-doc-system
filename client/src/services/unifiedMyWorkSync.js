@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Current-Session Unified My Work Read Coordinator
- * VERSION: v1.1.3-STRICTMODE-SUBSCRIBER-HANDOFF
+ * VERSION: v1.1.5-NORMALIZED-SUPERSESSION-CANCELLATION
  * AUTHORITY: WILSY OS Core Governance; EOS remains business and IAM authority.
  * EPITOME: Deduplicate concurrent authenticated My Work reads and revalidate
  *          exactly scoped subscribers after a server-confirmed source command.
@@ -9,6 +9,8 @@
  *                            unifiedMyWorkProjection validates EOS responses,
  *                            source services own all writes and durable audit.
  * CERTIFICATION / UPDATE DATE: 2026-11-09
+ * CHANGELOG: v1.1.5-NORMALIZED-SUPERSESSION-CANCELLATION converts transport-level cancellation from an invalidated or superseded coordinator-owned GET into the coordinator's stable AbortError contract, so stale consumers cannot clear a newer verified count as if EOS had failed.
+ * CHANGELOG: v1.1.4-FORCED-READ-SUPERSESSION lets an explicit force read supersede an older in-flight snapshot for the same exact scope; ordinary concurrent consumers still deduplicate.
  * CHANGELOG: v1.1.3-STRICTMODE-SUBSCRIBER-HANDOFF defers only last-listener cleanup
  *            until the end of the current synchronous effect replay turn.
  *            A same-scope reattachment preserves the in-flight EOS GET;
@@ -168,7 +170,7 @@ function callerAbort(pending, signal) {
  *                 session read fails closed; no partial source data emitted.
  * @tenant Exact tenant and principal must match both scope partition and EOS.
  * @mutation Transient in-memory validated read only; never a source command.
- * @idempotency Shares overlapping GETs; short-lived snapshot is not authority.
+ * @idempotency Shares ordinary overlapping GETs; an explicit force read aborts and supersedes the older in-flight GET. Short-lived snapshots never grant authority.
  * @transaction EOS owns every authoritative read and persistence session.
  * @financial No ability to approve, pay, execute or settle.
  */
@@ -197,9 +199,17 @@ export function readUnifiedMyWork(scopeKey, expectedScope = {}, options = {}) {
     return Promise.reject(new Error('MY_WORK_AUTHENTICATED_SCOPE_INVALID'));
   }
   const entry = entryFor(scopeKey);
-  if (entry.pending) {
+  if (entry.pending && !options.force) {
     return callerAbort(entry.pending.then((payload) =>
       assertUnifiedMyWorkProjection(payload, expectedScope)), options.signal);
+  }
+  if (entry.pending && options.force) {
+    // A deliberate route handoff or explicit refresh must not inherit an
+    // older in-flight snapshot. Supersede it only within this exact scope.
+    entry.version += 1;
+    entry.controller?.abort();
+    entry.pending = null;
+    entry.controller = null;
   }
   // A verified EOS 503 is unavailable state, never a zero-work projection.
   // Deduplicate repeated polling even when callers request force=true.
@@ -231,6 +241,15 @@ export function readUnifiedMyWork(scopeKey, expectedScope = {}, options = {}) {
     entry.expiresAt = Date.now() + MAX_REUSE_MS;
     return verified;
   }).catch((error) => {
+    // The coordinator owns this AbortController. Axios/fetch adapters may
+    // reject its cancellation as CanceledError, ERR_CANCELED, or another
+    // transport-specific shape. Once this request's generation is no longer
+    // current, expose only the stable supersession contract to subscribers.
+    // Otherwise an obsolete caller can mistake invalidation for an EOS outage
+    // and clear a newer verified count after the replacement read succeeds.
+    if (controller.signal.aborted || entry.version !== version) {
+      throw abortError();
+    }
     if (entry.version === version) {
       entry.payload = null;
       entry.expiresAt = 0;
@@ -348,7 +367,7 @@ export function releaseUnifiedMyWork(scopeKey) {
 }
 
 // ARTIFACT: client/src/services/unifiedMyWorkSync.js
-// VERSION: v1.1.3-STRICTMODE-SUBSCRIBER-HANDOFF
+// VERSION: v1.1.5-NORMALIZED-SUPERSESSION-CANCELLATION
 // AUTHORITY BOUNDARY: EOS-only reads; no browser command authorization.
 // TENANT POSTURE: Exact session/capacity partition, no persistent cache.
 // FAIL-CLOSED POSTURE: Superseded reads and invalid/foreign results reject.

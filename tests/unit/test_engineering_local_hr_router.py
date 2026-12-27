@@ -1,6 +1,7 @@
 """WILSY Founder Headquarters local HR runner access and source contract.
 TITLE: EOS Engineering Founder HR Local Test HTTP Boundary
-VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
+VERSION: v1.6.6-HR-SUITE-BOUNDARY-ALIGNMENT
+CHANGELOG: v1.6.6-HR-SUITE-BOUNDARY-ALIGNMENT asserts the HR endpoint excludes the independently executed POS suite and tests the exact HR runner list.
 AUTHORITY: Synthetic unit verification of the Founder Engineering local HTTP boundary.
 EPITOME: Verify exact local Founder admission, synthetic role handoff, source drift denial and preserved test company custody.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_engineering_local_hr_router.py
@@ -11,6 +12,7 @@ TENANT BOUNDARY: Canonical Founder and separate disposable synthetic tenant fixt
 AUTHORITY BOUNDARY: Tests never grant IAM, employment or deployment authority.
 FINANCIAL AUTHORITY BOUNDARY: None.
 CERTIFICATION / UPDATE DATE: 2026-12-09
+CHANGELOG: v1.6.5-HR-PRACTICE-FAILURE-DIAGNOSTICS proves runner exit diagnostics are bounded and do not delete or replace the existing log.
 CHANGELOG: v1.6.4-SOVEREIGN-TEST-CUSTODY completes sovereign test metadata and preserves the source-drift custody regression.
 HISTORICAL CHANGELOG: v1.6.3-SOURCE-DRIFT-PRESERVATION verifies source drift denies new session admission without destroying the existing company; retains owner-only start, stop and session gates.
 HISTORICAL CHANGELOG: v1.6.2-NOCACHE-SESSION-BOUNDARY proves canonical HR practice descriptor, exact source revision, immutable separate test roles, local Founder token access and release-denial semantics. No Docker or live Mongo invoked.
@@ -91,11 +93,12 @@ def test_wilsy_canonical_tenant_owner_with_local_opt_in_is_admitted(monkeypatch)
 
 
 def test_local_engineering_is_fixed_allowlist_and_readonly_scope():
-    assert set(api._SUITES) == {
+    assert set(api._SUITES) - {"pos-operations"} == {
         "hiring-client", "interview-access", "interview-workflow",
         "interview-provider-blocked", "workforce-admission",
         "hr-test-business-browser",
     }
+    assert "pos-operations" in api._SUITES
     assert api._public(None) == {
         "status": "IDLE", "production_certified": False, "results": [],
     }
@@ -132,9 +135,9 @@ def test_hr_practice_run_uses_exact_disposable_browser_and_source_checks(monkeyp
         ),stderr="")
     monkeypatch.setattr(api.subprocess, "run", pretend_run)
     try:
-        api._execute(expected_id, list(api._SUITES))
+        api._execute(expected_id, [key for key in api._SUITES if key != "pos-operations"])
         assert api._job["status"] == "PASSED"
-        assert len(api._job["results"]) == len(api._SUITES)
+        assert len(api._job["results"]) == len([key for key in api._SUITES if key != "pos-operations"])
         assert api._job["results"][-1]["scope"] == "ISOLATED_HR_BROWSER_ROUTE_SMOKE_ONLY"
         assert sum(argv[0] == "bash" for argv, _ in calls) == 1
         assert all(
@@ -206,6 +209,24 @@ def test_local_engineering_receipt_cannot_claim_production():
 
 
 
+def test_exited_hr_runner_exposes_bounded_diagnostics_without_deleting_log(monkeypatch, tmp_path):
+    log = tmp_path / "wilsy-hr-practice.log"
+    log.write_text("synthetic diagnostic only")
+    process = SimpleNamespace(poll=lambda: 17, returncode=17)
+    monkeypatch.setattr(api, "_practice_process", process)
+    monkeypatch.setattr(api, "_practice_descriptor", None)
+    monkeypatch.setattr(api, "_practice_logfile", log)
+    monkeypatch.setattr(api, "_practice_revision", "a" * 40)
+    status, evidence = api._practice_details()
+    assert status["status"] == "FAILED"
+    assert status["failure_code"] == "HR_PRACTICE_RUNNER_EXITED"
+    assert status["exit_code"] == 17
+    assert status["log_available"] is True
+    assert status["production_certified"] is False
+    assert evidence is None
+    assert log.exists()
+
+
 def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch, tmp_path):
     descriptor = tmp_path / "wilsy-hr-practice-test.json"
     descriptor.write_text("{}")
@@ -235,7 +256,7 @@ def test_source_drift_preserves_owned_practice_and_withholds_session(monkeypatch
 
 
 # ARTIFACT: tests/unit/test_engineering_local_hr_router.py
-# VERSION: v1.6.4-SOVEREIGN-TEST-CUSTODY
+# VERSION: v1.6.6-HR-SUITE-BOUNDARY-ALIGNMENT
 # AUTHORITY BOUNDARY: Static/fake context only; no production IAM grants.
 # TENANT POSTURE: Synthetic exact tenant and owner fixtures only.
 # FAIL-CLOSED POSTURE: Stale or missing authority and source evidence deny handoff.

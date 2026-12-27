@@ -151,14 +151,21 @@ const moduleCompletionEvidence = (note = 'Reviewed and reconciled.') => ({
   },
 });
 
+let testSessionGeneration = 40;
+const testAuth = {
+  isAuthenticated: true,
+  authStage: 'AUTHENTICATED',
+  token: 'synthetic-test-token',
+  user: { id: 'principal-a', tenantId: 'tenant-a' },
+  sessionGeneration: testSessionGeneration,
+};
 const renderWorkspace = (props = {}) => render(
-  <MemoryRouter><MyWorkWorkspace {...props} /></MemoryRouter>,
+  <AuthContext.Provider value={testAuth}>
+    <MemoryRouter><MyWorkWorkspace {...props} /></MemoryRouter>
+  </AuthContext.Provider>,
 );
 const renderAuthorizedWorkspace = () => render(
-  <AuthContext.Provider value={{
-    user: { id: 'principal-a', tenantId: 'tenant-a' },
-    sessionGeneration: 40,
-  }}>
+  <AuthContext.Provider value={testAuth}>
     <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
   </AuthContext.Provider>,
 );
@@ -172,6 +179,8 @@ const openRow = async (title, sourceActions = false) => {
 };
 
 beforeEach(() => {
+  testSessionGeneration += 1;
+  testAuth.sessionGeneration = testSessionGeneration;
   vi.clearAllMocks();
   readAttentionSourceActions.mockResolvedValue({ sourceActions: {}, unavailableSources: [] });
   api.get.mockResolvedValue({ data: payload });
@@ -203,7 +212,7 @@ describe('attention-origin task return', () => {
         {route.pathname + route.search + '|' + String(route.state?.reopenDailyAttention === true)}
       </output>;
     };
-    render(<AuthContext.Provider value={{ user: { id: 'principal-a', tenantId: 'tenant-a' }, sessionGeneration: 30 }}>
+    render(<AuthContext.Provider value={{ ...testAuth, user: { id: 'principal-a', tenantId: 'tenant-a' }, sessionGeneration: 30 }}>
       <MemoryRouter initialEntries={[{
         pathname: '/my-work',
         state: { focusWorkItem: 'CRM:crm-7',
@@ -240,7 +249,7 @@ describe('canonical source-owned project task routing', () => {
       ...payload, items: [item], sources_included: ['PROJECTS'],
       summary: { active_count: 1, overdue_count: 0, source_counts: { PROJECTS: 1 } },
     } });
-    render(<AuthContext.Provider value={{ user: { id: 'principal-a', tenantId: 'tenant-a' }, sessionGeneration: 12 }}>
+    render(<AuthContext.Provider value={{ ...testAuth, user: { id: 'principal-a', tenantId: 'tenant-a' }, sessionGeneration: 12 }}>
       <MemoryRouter initialEntries={['/headquarters?section=my-work']}>
         <MyWorkWorkspace />
         <RouteProbe />
@@ -278,24 +287,26 @@ describe('Founder daily execution opening order', () => {
       ...payload, sources_included: ['CRM', 'PROJECTS'], items: [crm, project],
       summary: { active_count: 2, overdue_count: 1, source_counts: { CRM: 1, PROJECTS: 1 } },
     } });
-    render(<AuthContext.Provider value={{
+    render(<AuthContext.Provider value={{ ...testAuth,
       user: { id: 'principal-a', tenantId: 'tenant-a', businessRole: 'tenant_owner' },
-      sessionGeneration: 78,
+      sessionGeneration: testSessionGeneration,
     }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>);
-    await screen.findByText('Review governed project milestone');
-    const queue = screen.getByRole('list', { name: 'Authorized work items' });
+    await screen.findAllByText('Review governed project milestone');
+    const queue = await screen.findByRole('list', { name: 'Authorized work items' });
     const titles = () => Array.from(queue.querySelectorAll('button[aria-label]'))
       .map(button => button.getAttribute('aria-label'));
     expect(titles()[0]).toContain('Review governed project milestone');
     expect(titles()[1]).toContain('Old CRM follow-up');
-    expect(screen.getByText(/CRM remains in the verified queue below/)).toBeTruthy();
+    expect(screen.queryByText(/CRM remains in the verified queue below/)).toBeNull();
     fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), {
       target: { value: 'due' },
     });
     expect(titles()[0]).toContain('Old CRM follow-up');
-    fireEvent.click(screen.getByRole('button', { name: 'CRM 1' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by work source' }), {
+      target: { value: 'CRM' },
+    });
     expect(screen.getByText('Old CRM follow-up')).toBeTruthy();
-    expect(screen.queryByText('Review governed project milestone')).toBeNull();
+    expect(queue).not.toHaveTextContent('Review governed project milestone');
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -304,13 +315,13 @@ describe('Founder daily execution opening order', () => {
 describe('authenticated My Work execution queue', () => {
   it('keeps current-source verification bounded and offers a return path without exposing unverified tasks', async () => {
     api.get.mockImplementation(() => new Promise(() => {}));
-    render(<MemoryRouter initialEntries={['/my-work']}>
+    render(<AuthContext.Provider value={{ ...testAuth }}><MemoryRouter initialEntries={['/my-work']}>
       <MyWorkWorkspace/>
       <RouteProbe/>
-    </MemoryRouter>);
+    </MemoryRouter></AuthContext.Provider>);
     expect(screen.getByRole('heading', { name: 'Opening your authorized work' })).toBeTruthy();
     expect(screen.getByText('Verifying your authorized work…').closest('[role="status"]')).toBeTruthy();
-    expect(screen.queryByText('Prepare daily operations report')).toBeNull();
+    expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
     expect(screen.getByRole('main')).toHaveClass('bg-[#f5f7fc]');
     fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
     expect(screen.getByTestId('current-work-route')).toHaveTextContent('/headquarters');
@@ -321,7 +332,7 @@ describe('authenticated My Work execution queue', () => {
     renderWorkspace();
     const next = await screen.findByRole('region', { name: 'Next available work' });
     expect(next).toHaveTextContent('Prepare daily operations report');
-    fireEvent.click(within(next).getByRole('button', { name: 'Open next source action' }));
+    fireEvent.click(within(next).getByRole('button', { name: 'Open next action' }));
     expect(await screen.findByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -353,16 +364,24 @@ describe('authenticated My Work execution queue', () => {
     renderWorkspace();
     expect(await screen.findByRole('heading', { name: 'My Work' })).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByText('Prepare daily operations report')).toBeTruthy();
-    expect(screen.getByText('Review matter evidence')).toBeTruthy();
+    expect(screen.getAllByText('Prepare daily operations report')[0]).toBeTruthy();
+    expect(screen.getAllByText('Review matter evidence')[0]).toBeTruthy();
     expect(screen.getAllByText('Overdue').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'My Work controls' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Work queue summary' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Work status filters' })).toBeNull();
     expect(screen.getByRole('group', { name: 'Work status filters' })).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Work source filters' })).toBeTruthy();
+    expect(screen.getByText('Next up')).toBeTruthy();
+    const nextAction = screen.getByRole('button', { name: 'Open next action' });
+    expect(nextAction).toBeTruthy();
+    expect(nextAction).toHaveClass('!text-white');
+    expect(nextAction).toHaveStyle({ color: '#ffffff' });
+    expect(screen.queryByRole('button', { name: 'Headquarters' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open HR & Hiring' })).toBeNull();
     expect(screen.getByText('Due today 0')).toBeTruthy();
+    expect(screen.getByText('Filters')).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Filter by work source' })).toBeTruthy();
     // The verified source instant is stable; its visible local clock time is
     // determined by the browser environment, not the CI runner's region.
     const verifiedInstant = new Date(payload.as_of);
@@ -403,7 +422,7 @@ describe('authenticated My Work execution queue', () => {
       throw new Error('UNEXPECTED_SOURCE_ROUTE');
     });
     render(
-      <AuthContext.Provider value={{ sessionGeneration: 4, user: {
+      <AuthContext.Provider value={{ ...testAuth, sessionGeneration: testSessionGeneration, user: {
         id: 'principal-a', tenantId: 'tenant-a',
       } }}>
         <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
@@ -493,7 +512,7 @@ describe('authenticated My Work execution queue', () => {
       sourceActions: {CRM:['COMPLETE']}, unavailableSources:[],
     });
     render(
-      <AuthContext.Provider value={{sessionGeneration:4,user:{
+      <AuthContext.Provider value={{ ...testAuth,sessionGeneration:4,user:{
         id:'principal-a',tenantId:'tenant-a',
       }}}>
         <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
@@ -582,7 +601,7 @@ describe('authenticated My Work execution queue', () => {
       return { data: updated };
     });
     render(
-      <AuthContext.Provider value={{ sessionGeneration: 4, user: {
+      <AuthContext.Provider value={{ ...testAuth, sessionGeneration: 4, user: {
         id: 'principal-a', tenantId: 'tenant-a',
       } }}>
         <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
@@ -664,7 +683,7 @@ describe('authenticated My Work execution queue', () => {
       return { data: cancelled };
     });
     render(
-      <AuthContext.Provider value={{ sessionGeneration: 4, user: {
+      <AuthContext.Provider value={{ ...testAuth, sessionGeneration: 4, user: {
         id: 'principal-a', tenantId: 'tenant-a',
       } }}>
         <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
@@ -739,7 +758,7 @@ describe('authenticated My Work execution queue', () => {
       return { data: progressed };
     });
     render(
-      <AuthContext.Provider value={{ sessionGeneration: 4, user: {
+      <AuthContext.Provider value={{ ...testAuth, sessionGeneration: 4, user: {
         id: 'principal-a', tenantId: 'tenant-a',
       } }}>
         <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
@@ -808,7 +827,7 @@ describe('authenticated My Work execution queue', () => {
       return { data: draft };
     });
     render(
-      <AuthContext.Provider value={{ sessionGeneration: 4, user: {
+      <AuthContext.Provider value={{ ...testAuth, sessionGeneration: 4, user: {
         id: 'principal-a', tenantId: 'tenant-a',
       } }}>
         <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
@@ -827,7 +846,7 @@ describe('authenticated My Work execution queue', () => {
     ));
     await waitFor(() => expect(screen.queryByText('Draft candidate task')).toBeNull());
     expect(screen.getByText('0 active')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Saved Drafts · View' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Saved drafts · View/i })).toBeTruthy();
   });
 
   it('never exposes CRM edit when current EOS source permission is absent', async () => {
@@ -855,7 +874,7 @@ describe('authenticated My Work execution queue', () => {
       throw new Error('UNEXPECTED_SOURCE_READ');
     });
     render(
-      <AuthContext.Provider value={{ sessionGeneration: 4, user: {
+      <AuthContext.Provider value={{ ...testAuth, sessionGeneration: 4, user: {
         id: 'principal-a', tenantId: 'tenant-a',
       } }}>
         <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
@@ -893,7 +912,7 @@ describe('authenticated My Work execution queue', () => {
       throw new Error('UNEXPECTED_SOURCE_ROUTE');
     });
     render(
-      <AuthContext.Provider value={{ sessionGeneration: 4, user: {
+      <AuthContext.Provider value={{ ...testAuth, sessionGeneration: 4, user: {
         id: 'principal-a', tenantId: 'tenant-a',
       } }}>
         <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
@@ -917,7 +936,9 @@ describe('authenticated My Work execution queue', () => {
     } });
     renderWorkspace();
     expect(await screen.findAllByRole('listitem')).toHaveLength(10);
-    expect(screen.getByRole('button', { name: 'Legal 10' })).toBeTruthy();
+    const sourceFilter = screen.getByRole('combobox', { name: 'Filter by work source' });
+    expect(sourceFilter).toHaveValue('ALL');
+    expect(screen.getByRole('option', { name: 'Legal (10)' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /CRM/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /HR & Hiring/ })).toBeNull();
   });
@@ -935,17 +956,17 @@ describe('authenticated My Work execution queue', () => {
       ],
     } });
     renderWorkspace();
-    await screen.findByText('Prepare daily operations report');
+    await screen.findAllByText('Prepare daily operations report');
     const purpose = screen.getByRole('combobox', { name: 'Filter by verified work purpose' });
     expect(purpose).toHaveValue('ALL');
     expect(screen.getByRole('option', { name: 'Operating (1)' })).toBeTruthy();
     expect(screen.getByRole('option', { name: 'Needs classification (1)' })).toBeTruthy();
     fireEvent.change(purpose, { target: { value: 'OPERATING' } });
-    expect(screen.getByText('Prepare daily operations report')).toBeTruthy();
-    expect(screen.queryByText('Review matter evidence')).toBeNull();
+    expect(screen.getAllByText('Prepare daily operations report')[0]).toBeTruthy();
+    expect(screen.queryAllByText('Review matter evidence')[0] || null).toBeNull();
     fireEvent.change(purpose, { target: { value: 'UNCLASSIFIED' } });
-    expect(screen.getByText('Review matter evidence')).toBeTruthy();
-    expect(screen.queryByText('Prepare daily operations report')).toBeNull();
+    expect(screen.getAllByText('Review matter evidence')[0]).toBeTruthy();
+    expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
     fireEvent.change(purpose, { target: { value: 'ALL' } });
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     expect(api.post).not.toHaveBeenCalled();
@@ -953,16 +974,17 @@ describe('authenticated My Work execution queue', () => {
 
   it('filters admitted source rows and search results from the validated projection', async () => {
     renderWorkspace();
-    await screen.findByText('Prepare daily operations report');
-    fireEvent.click(screen.getByRole('button', { name: 'Legal 1' }));
-    expect(screen.queryByText('Prepare daily operations report')).toBeNull();
-    expect(screen.getByText('Review matter evidence')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'All 2' }));
+    await screen.findAllByText('Prepare daily operations report');
+    const sourceFilter = screen.getByRole('combobox', { name: 'Filter by work source' });
+    fireEvent.change(sourceFilter, { target: { value: 'LEGAL' } });
+    expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
+    expect(screen.getAllByText('Review matter evidence')[0]).toBeTruthy();
+    fireEvent.change(sourceFilter, { target: { value: 'ALL' } });
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search authorized work' }), {
       target: { value: 'verified operating' },
     });
-    expect(screen.getByText('Prepare daily operations report')).toBeTruthy();
-    expect(screen.queryByText('Review matter evidence')).toBeNull();
+    expect(screen.getAllByText('Prepare daily operations report')[0]).toBeTruthy();
+    expect(screen.queryAllByText('Review matter evidence')[0] || null).toBeNull();
   });
 
   it('sorts overdue first, then the chosen due/priority order with stable row identity', async () => {
@@ -1015,6 +1037,45 @@ describe('authenticated My Work execution queue', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeNull());
   });
 
+  it('paginates the verified queue at 10 or 15 rows and preserves the active filters', async () => {
+    const rows = Array.from({ length: 17 }, (_, index) => ({
+      ...payload.items[1],
+      work_item_id: 'legal-page-' + String(index + 1).padStart(2, '0'),
+      source_key: 'LEGAL:legal-page-' + String(index + 1).padStart(2, '0'),
+      title: 'Pagination work ' + String(index + 1).padStart(2, '0'),
+    }));
+    api.get.mockResolvedValueOnce({ data: {
+      ...payload,
+      items: rows,
+      summary: { active_count: 17, overdue_count: 0, source_counts: { LEGAL: 17 } },
+      sources_included: ['LEGAL'],
+    } });
+    renderWorkspace();
+    const queueRegion = await screen.findByRole('region', { name: 'Authorized work queue' });
+    const queue = await within(queueRegion).findByRole('list', { name: 'Authorized work items' });
+    expect(within(queue).getAllByText('Pagination work 01')).toHaveLength(1);
+    fireEvent.click(screen.getByText('Filters'));
+    fireEvent.change(screen.getByLabelText('Filter by work source'), { target: { value: 'LEGAL' } });
+    expect(screen.getByText('1–10 of 17 · 17 total')).toBeTruthy();
+    expect(screen.getByText('Pagination work 10')).toBeTruthy();
+    expect(screen.queryByText('Pagination work 11')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('11–17 of 17 · 17 total')).toBeTruthy();
+    expect(screen.getByText('Pagination work 11')).toBeTruthy();
+    expect(screen.queryByText('Pagination work 10')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Items per page'), { target: { value: '15' } });
+    expect(screen.getByText('1–15 of 17 · 17 total')).toBeTruthy();
+    expect(screen.getByText('Pagination work 15')).toBeTruthy();
+    expect(screen.queryByText('Pagination work 16')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('16–17 of 17 · 17 total')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Items per page'), { target: { value: '10' } });
+    expect(screen.getByText('1–10 of 17 · 17 total')).toBeTruthy();
+  });
+
   it('submits one source command, confirms the receipt, refreshes and reflects authoritative readback', async () => {
     api.get
       .mockResolvedValueOnce({ data: payload })
@@ -1038,8 +1099,8 @@ describe('authenticated My Work execution queue', () => {
       { completion_note: 'Reviewed and reconciled.' },
     );
     await waitFor(() => expect(screen.queryByRole('region', { name: /Task execution:/ })).toBeNull());
-    expect(screen.queryByText('Prepare daily operations report')).toBeNull();
-    expect(screen.getAllByText('1').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
+    expect(screen.getByText(/1\s+active/i)).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(3);
     expect(api.get).toHaveBeenCalledWith(
       '/tenant-modules/operations/workspace/work-items/ops-1/completion-evidence',
@@ -1118,23 +1179,28 @@ describe('authenticated My Work execution queue', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it('shows only navigation for an admitted HR item and no generic action', async () => {
+  it('routes an admitted HR approval to its exact approval record without a generic action', async () => {
+    const approvalId = 'apw_' + 'a'.repeat(40);
     api.get.mockResolvedValueOnce({ data: {
       ...payload,
       items: [{
-        source: 'HR', source_key: 'HR:OFFER:opaque:DECIDE', work_item_id: 'OFFER:opaque:DECIDE',
+        source: 'HR', source_key: 'HR:approval:' + approvalId,
+        work_item_id: 'approval:' + approvalId, approval_request_id: approvalId,
         title: 'Independently decide employment offer', status: 'PENDING_ACTION', priority: 'HIGH',
-        kind: 'HR_OFFER_DECISION', due_at: null, is_overdue: false,
+        kind: 'APPROVAL', due_at: null, is_overdue: false,
       }],
       summary: { active_count: 1, overdue_count: 0, source_counts: { HR: 1 } },
       sources_included: ['HR'],
     } });
-    renderWorkspace();
-    expect(await screen.findByRole('button', { name: 'Open HR & Hiring' })).toBeTruthy();
-    expect(screen.getByText('Action required')).toBeTruthy();
-    await openRow('Independently decide employment offer');
-    expect(screen.getByText('This source does not expose a completion action in the current My Work contract.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Complete through HR/ })).toBeNull();
+    render(<AuthContext.Provider value={{ ...testAuth }}>
+      <MemoryRouter initialEntries={['/my-work']}>
+        <MyWorkWorkspace />
+        <RouteProbe />
+      </MemoryRouter>
+    </AuthContext.Provider>);
+    fireEvent.click(await screen.findByRole('button', { name: /Independently decide employment offer/ }));
+    await waitFor(() => expect(screen.getByTestId('current-work-route').textContent)
+      .toBe('/headquarters/organization-approvals?approval=' + approvalId));
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -1145,7 +1211,7 @@ describe('authenticated My Work execution queue', () => {
     renderWorkspace();
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByText('ATTENTION_SOURCE_COVERAGE_INVALID')).toBeTruthy();
-    expect(screen.queryByText('Prepare daily operations report')).toBeNull();
+    expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
   });
 });
 

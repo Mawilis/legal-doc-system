@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.38.0-HR-SELECTION-AUTHORITY-TRANSPORT
+ * VERSION: v1.41.0-EXACT-FOUNDER-REQUISITION-TRANSPORT
+ * CHANGELOG: v1.41.0-EXACT-FOUNDER-REQUISITION-TRANSPORT requires an exact approved requisition identifier for Founder hiring progress and verifies the returned requisition scope.
  * CHANGELOG: v1.38.0-HR-SELECTION-AUTHORITY-TRANSPORT validates the exact-tenant named active HR Director approver projection for a completed interview; office-holder visibility does not imply selection IAM permission.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
@@ -10,13 +11,19 @@
  *                            logger and retry/circuit utilities remain upstream.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
  * HISTORICAL CHANGELOG: v1.36.2-DURABLE-SCREENING-REVIEWER-TRANSPORT validates the exact durable principal name source in the bounded EOS screening identity projection.
- * HISTORICAL CHANGELOG: v1.36.0-SOURCE-OWNED-SCREENING-IDENTITY routes only the exact local synthetic tenant's candidate evidence binary PUT/GET via a validated loopback sidecar manifest, preserving existing bearer transport and leaving every candidate stage and actual tenant on canonical EOS.\n * HISTORICAL CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
- * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.\n * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.\n * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.\n * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
+ * HISTORICAL CHANGELOG: v1.36.0-SOURCE-OWNED-SCREENING-IDENTITY routes only the exact local synthetic tenant's candidate evidence binary PUT/GET via a validated loopback sidecar manifest, preserving existing bearer transport and leaving every candidate stage and actual tenant on canonical EOS.
+ * HISTORICAL CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/interview/revision scope and a strict source-owned candidate opt-in/enrollment readiness enum before queueing invitations; does not create consent or infer provider delivery.
+ * CHANGELOG: v1.34.0-HR-CONSENT-READINESS-TRANSPORT validates exact candidate/tenant/actor bounded name-only panel options and refuses stale or unscoped choices.
+ * HISTORICAL CHANGELOG: v1.32.0-HR21-OWN-CALENDAR-DISCOVERY-TRANSPORT validates bounded own-principal calendar connection pages for durable status across sessions.
+ * HISTORICAL CHANGELOG: v1.31.0-HR21-CALENDAR-OAUTH-TRANSPORT introduces exact-tenant self-enrollment start/complete/read/revoke calendar consent transport without sending tokens, tenant or actor in request body.
+ * HISTORICAL CHANGELOG: v1.30.0-HR21-CALENDAR-EVENT-STATUS-TRANSPORT validates exact tenant/interview event-outbox status pages and rejects arbitrary provider-verified claims.
  * HISTORICAL CHANGELOG: v1.29.0-HR20-EVIDENCE-UPLOAD-OUTCOME preserves provisional HTTP 202 evidence-upload outcomes and sends explicit raw evidence media type, preventing them from becoming generic receipt errors.
  * HISTORICAL CHANGELOG: v1.28.0-HR20-CANDIDATE-ACTIVITY-TRANSPORT reads exact-tenant paginated immutable candidate event metadata with source validation and no applicant PII.
  * HISTORICAL CHANGELOG: v1.27.0-HR20-CANDIDATE-EXACT-SERVER-FACETS forwards only canonical exact candidate/requisition/stage facets to the authorized EOS candidate list reader.
  * HISTORICAL CHANGELOG: v1.26.1-HR19-NAMED-OFFER-READ-EXPORT exposes the existing exact-tenant offers reader to the onboarding preparation workspace, without changing EOS routes or IAM.
- * HISTORICAL CHANGELOG: v1.26.0-HR19-ROUND-SCORECARD-TRANSPORT adds exact interview-round scoring, sealed readback and page transport tied to approved plan and assigned reviewer.\n * CHANGELOG: v1.25.0-HR19-APPROVED-INTERVIEW-PLAN-TRANSPORT transports source-issued requisition interview plans, exact tenant plan readback and independent maker/checker commands.\n * CHANGELOG:
+ * HISTORICAL CHANGELOG: v1.26.0-HR19-ROUND-SCORECARD-TRANSPORT adds exact interview-round scoring, sealed readback and page transport tied to approved plan and assigned reviewer.
+ * CHANGELOG: v1.25.0-HR19-APPROVED-INTERVIEW-PLAN-TRANSPORT transports source-issued requisition interview plans, exact tenant plan readback and independent maker/checker commands.
+ * CHANGELOG:
  *   v1.24.0-HR19-DISPATCH-LEASE-STATE includes source-verifiable IN_FLIGHT state without equating it with provider acceptance.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE exposes strict source-consent-gated intent and truthful not-queued/queued/proven provider state without fake delivery.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE binds independently authenticated panel self-confirmation and attendance to exact source revision/readback; never candidate RSVP.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE adds scorecard-linked reviewer recommendations, read-only panel evidence and separately authorized selection decision/readback transport.\n *   v1.24.0-HR19-DISPATCH-LEASE-STATE adds guarded create, state change, exact record and page reads without network command retry or invitation claims.
  *   HISTORICAL v1.19.0-HR18-ALWAYS-NETWORK-OFFERS-GET ensures every authenticated canonical offers-page GET is attempted against EOS even if the local operational circuit is open; other HR circuits and all server IAM/tenant checks remain intact, and failed source responses still reject.\n *   HISTORICAL v1.18.1-HR18-CANONICAL-SOURCE-RETRY-TRANSPORT disables redundant legacy Axios backoff only on authenticated canonical hiring Offers/Candidates GET; isolated hiring circuit and explicit operator retry continue to control request attempts without IAM, tenant, command or response-contract bypass.\n *   HISTORICAL v1.18.0-HR18-ISOLATED-HIRING-SOURCE-CIRCUITS keeps protected candidate and offers GET reads independently retryable from legacy HR source outages while the deliberate Offers recovery resets only hiring source backoffs.\n *   HISTORICAL v1.17.1-HR18-EXPLICIT-OFFERS-SOURCE-RETRY allows user-initiated retry after a local Offers read backoff, without changing unrelated HR transport or overriding EOS IAM/source truth.\n *   HISTORICAL v1.17.0-HR18-OFFER-READ-CIRCUIT-ISOLATION keeps canonical offers GET recovery independent of unrelated legacy HR transport outages, retaining exact tenant, HTTP denial and strict page validation.\n *   HISTORICAL v1.16.0-HR18-GOVERNED-BATCH-PREVIEW transports only a bounded, read-only exact-revision batch preflight to independently authorized EOS submit/decision/dispatch routes; no bulk command or grant.
  *   HISTORICAL v1.15.0-HR18-OFFERS-SOURCE-FACETS exposes source-only offer facets.\n *   HISTORICAL v1.14.0-HR18-OFFERS-QUERY-FILTERS supports status, offer/candidate identity and sorting.\n *   v1.13.1-STRICT-ONBOARDING-GATES rejects incomplete admission gate keys, task keys and source plan identities before treating EOS preparation readback as verified.
@@ -474,6 +481,25 @@ export const getRecruitmentCandidates = (tenantId, params = {}) =>
  * @returns {Promise<Object>} Strictly validated source page, including verified empty pages.
  * @throws {Error} On missing scope, EOS denial, unavailable source, open circuit, or malformed response.
  */
+/** Read-only Founder progress projection; EOS validates Owner/Founder and tenant scope. */
+export const getFounderHiringProgress = async (tenantId, requisitionId) => {
+  const tenant = requireTenantScope(tenantId);
+  if (typeof requisitionId !== 'string' || !/^REQ-[A-F0-9]{24}$/.test(requisitionId)) {
+    throw new Error('FOUNDER_HIRING_PROGRESS_REQUISITION_INVALID');
+  }
+  const response = await api.get('/hr/founder/hiring-progress', {
+    params: {requisition_id: requisitionId},
+    headers: {'X-Tenant-ID': tenant},
+  });
+  const value = response?.data;
+  if (!value || value.schema !== 'WILSY-FOUNDER-HIRING-PROGRESS/V1'
+      || value.tenant_id !== tenant || value.requisition_id !== requisitionId
+      || !['VERIFIED','NO_CANDIDATE'].includes(value.status)) {
+    throw new Error('FOUNDER_HIRING_PROGRESS_SOURCE_INVALID');
+  }
+  return value;
+};
+
 export const getHiringCandidates = (tenantId, params = {}) =>
   getResource(
     '/hr/hiring/candidates',
@@ -1246,10 +1272,10 @@ export const getHiringInterviewSelectionAuthority = async (candidateId, intervie
   const row = response?.data;
   if (!row || row.tenant_id !== tenant || row.candidate_id !== candidateId
       || row.interview_id !== interviewId || !Number.isSafeInteger(row.candidate_revision)
-      || !['SOLE_HR_DIRECTOR','INDEPENDENT_HR_DIRECTOR'].includes(row.authority_basis)
+      || !['SOLE_HR_DIRECTOR','INDEPENDENT_HR_DIRECTOR','CANONICAL_FOUNDER_FIRST_HIRE'].includes(row.authority_basis)
       || !Array.isArray(row.items)
       || row.items.some(item => !item || typeof item.principal_id !== 'string'
-        || !item.principal_id || item.capacity !== 'tenant_hr_director'
+        || !item.principal_id || !['tenant_hr_director','founder_first_hire'].includes(item.capacity)
         || typeof item.display_name !== 'string' || !item.display_name)) {
     throw createHrTransportError('HR_INTERVIEW_SELECTION_AUTHORITY_READBACK_INVALID', 502);
   }
@@ -1263,6 +1289,13 @@ export const getHiringInterviewSelectionAuthority = async (candidateId, intervie
  * @param {string} tenantId - Current authenticated tenant.
  * @returns {Promise<Object>} Selection with evidence-bound fingerprint.
  */
+export const decideFounderFirstHireInterviewSelection = (
+  candidateId, interviewId, payload, tenantId, idempotencyKey,
+) => postHiringCommand(
+  `/hr/hiring/candidates/${encodeURIComponent(candidateId)}/interviews/${encodeURIComponent(interviewId)}/founder-selection`,
+  payload, tenantId, idempotencyKey,
+);
+
 export const getHiringInterviewSelection = async (candidateId, interviewId, tenantId) => {
   const tenant = requireTenantScope(tenantId);
   const response = await api.get(
@@ -2112,6 +2145,7 @@ export default {
   recordHiringInterviewRecommendation,
   getHiringInterviewRecommendations,
   decideHiringInterviewSelection,
+  decideFounderFirstHireInterviewSelection,
   getHiringInterviewSelection,
   getHiringInterviewSelectionAuthority,
   acknowledgeHiringInterviewPanelAttendance,
@@ -2161,7 +2195,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.38.0-HR-SELECTION-AUTHORITY-TRANSPORT
+ * VERSION: v1.41.0-EXACT-FOUNDER-REQUISITION-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
