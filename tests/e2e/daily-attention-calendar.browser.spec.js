@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated Daily Attention Calendar Browser Certificate
- * VERSION: v3.16.1-MY-WORK-FILTER-CONTRAST-BROWSER-CERT
+ * VERSION: v3.16.2-MY-WORK-FOOTER-OWNERSHIP-BROWSER-CERT
+ * CHANGELOG: v3.16.2-MY-WORK-FOOTER-OWNERSHIP-BROWSER-CERT measures the visible pagination label foreground and requires exactly one authenticated system footer after the legacy partner route resolves into Headquarters.
  * CHANGELOG: v3.16.1-MY-WORK-FILTER-CONTRAST-BROWSER-CERT expands the real Filters disclosure before measuring its visible source label foreground in Chromium.
  * CHANGELOG: v3.16.0-HEADQUARTERS-MY-WORK-BROWSER-CERT captures authenticated My Work refresh-pending/completed screens, verifies computed filter/action/detail foregrounds, and confirms the legacy /my-work route resolves into the mounted Headquarters application.
  * AUTHORITY: Repository-governed disposable browser fixture only.
@@ -899,6 +900,9 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       const nextActionButton = nextAction.getByRole('button', {name: 'Open next action'});
       expect(await nextActionButton.evaluate(node => getComputedStyle(node).color))
         .toBe('rgb(255, 255, 255)');
+      const rowsLabel = page.locator('.wilsy-project-work-surface main>div>footer label');
+      expect(await rowsLabel.evaluate(node => getComputedStyle(node).color))
+        .toBe('rgb(82, 103, 135)');
 
       holdProjectionReads = true;
       await page.getByRole('button', {name: 'Refresh My Work'}).click();
@@ -1163,6 +1167,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       await page.goto('/my-work');
       await expect(page).toHaveURL(/\/headquarters\?section=my-work/);
       await expect(page.getByRole('heading', {name: 'My Work'})).toBeVisible();
+      await expect(page.getByRole('contentinfo')).toHaveCount(1);
       if (evidenceDirectory) {
         await page.screenshot({
           path: evidenceDirectory + '/my-work-legacy-route-' + viewport.width + '.png',
@@ -1177,7 +1182,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
 }
 
 // ARTIFACT: daily-attention-calendar.browser.spec.js
-// VERSION: v3.16.1-MY-WORK-FILTER-CONTRAST-BROWSER-CERT
+// VERSION: v3.16.2-MY-WORK-FOOTER-OWNERSHIP-BROWSER-CERT
 // AUTHORITY BOUNDARY: Synthetic authenticated browser and source-command evidence only.
 // TENANT POSTURE: Existing approved fixture actor in a disposable loopback database.
 // FAIL-CLOSED POSTURE: Missing source, replay conflict, wrong scope or browser error fails.
