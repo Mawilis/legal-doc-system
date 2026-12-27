@@ -47,7 +47,15 @@ const css=`
 .founderEmployment {display:grid;gap:13px;color:#183450!important;-webkit-text-fill-color:#183450!important}
 .founderEmployment :is(h2,h3,p,span,strong,dt,dd,label){color:#183450!important;-webkit-text-fill-color:#183450!important;text-transform:none!important;letter-spacing:normal!important}
 .founderEmployment__heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.founderEmployment__priority{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:18px 20px;border:1px solid #9bb4d0;border-left:5px solid #174578;border-radius:12px;background:linear-gradient(110deg,#f7faff 0%,#fff 72%);box-shadow:0 2px 8px rgba(20,48,78,.06)}
+.founderEmployment__priority{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:18px 20px;border:1px solid var(--wilsy-dna-sky,#17bdf2);border-left:5px solid var(--wilsy-dna-cobalt,#2436a4);border-radius:12px;background:linear-gradient(112deg,rgba(36,54,164,.09) 0%,rgba(23,189,242,.055) 48%,#fff 100%);box-shadow:0 5px 18px rgba(16,35,86,.09),inset 0 1px 0 rgba(255,255,255,.9)}
+.founderEmployment__priorityEyebrow{display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;font-size:11px;font-weight:850;letter-spacing:.075em;text-transform:uppercase;color:var(--wilsy-status-attention-text,#925400)!important;-webkit-text-fill-color:var(--wilsy-status-attention-text,#925400)!important}
+.founderEmployment__priorityEyebrow:before{content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--wilsy-status-attention-text,#b7791f);box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+.founderEmployment__priority h2{font-size:19px;line-height:1.25;margin:0;font-weight:850;color:var(--wilsy-dna-cobalt,#2436a4)!important;-webkit-text-fill-color:var(--wilsy-dna-cobalt,#2436a4)!important}
+.founderEmployment__priority p{margin:0;max-width:850px;font-size:13px;line-height:1.55;color:#344b68!important;-webkit-text-fill-color:#344b68!important}
+.founderEmployment__priority .founderEmployment__button{background:linear-gradient(110deg,var(--wilsy-dna-cobalt,#2436a4),var(--wilsy-dna-royal,#3957ff) 58%,#167da9);color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid var(--wilsy-dna-sky,#17bdf2);box-shadow:0 5px 14px rgba(36,54,164,.22),inset 0 1px 0 rgba(255,255,255,.18);white-space:nowrap;min-height:48px;padding:12px 18px;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+.founderEmployment__priority .founderEmployment__button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 8px 20px rgba(36,54,164,.28),0 0 0 3px rgba(23,189,242,.13)}
+.founderEmployment__priority .founderEmployment__button:focus-visible{outline:3px solid var(--wilsy-dna-sky,#17bdf2);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.founderEmployment__priority .founderEmployment__button{transition:none}.founderEmployment__priority .founderEmployment__button:hover:not(:disabled){transform:none}}
 .founderEmployment__priorityMain{display:grid;gap:6px;min-width:0}
 .founderEmployment__priorityEyebrow{font-size:11px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:#526b86!important;-webkit-text-fill-color:#526b86!important}
 .founderEmployment__priority h2{font-size:18px;line-height:1.25;margin:0;font-weight:850;color:#163b63!important;-webkit-text-fill-color:#163b63!important}
@@ -1148,14 +1156,14 @@ export default function FounderEmploymentReadiness({
     </header>
     <section className="founderEmployment__priority" aria-label="Next Founder action">
       <div className="founderEmployment__priorityMain">
-        <span className="founderEmployment__priorityEyebrow">Founder action · Senior Architect hiring</span>
-        <h2>Advance the interview and selection workflow</h2>
-        <p>The Founder declaration and staffing link are already recorded. The next hiring work is to approve the interview standard, complete the structured interview and record the selection through the authorized HR workflow. Agreement execution follows only after those decisions are independently verified.</p>
+        <span className="founderEmployment__priorityEyebrow">Action required · Founder decision · Senior Architect</span>
+        <h2>Interview standard &amp; candidate selection</h2>
+        <p>Founder declaration and staffing link are verified. Your next decision is to review and approve the interview standard, then complete the structured interview and record the selection in the authorized HR workflow.</p>
       </div>
       <button type="button" className="founderEmployment__button"
         onClick={()=>{if(typeof onEnterHrCapacity==='function')onEnterHrCapacity();}}
         disabled={typeof onEnterHrCapacity!=='function'}>
-        Continue interview workflow
+        Open interview decision workspace
       </button>
     </section>
     <section className="founderEmployment__pulse" aria-label="Appointment status and next action">
