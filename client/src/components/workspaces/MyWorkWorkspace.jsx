@@ -1052,7 +1052,7 @@ export default function MyWorkWorkspace(props = {}) {
           </header>
           <p className="mb-2 text-[11px] text-slate-500 sm:hidden">Verified {formatVerified(projection.as_of)}</p>
 
-          {refreshing && <div role="status" aria-live="polite" className="border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-xs text-blue-800">Refreshing work · Showing the last verified snapshot.</div>}
+          {refreshing && <div data-my-work-refresh-status role="status" aria-live="polite" className="border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800" style={{ color: "#1e40af", WebkitTextFillColor: "#1e40af", opacity: 1, visibility: "visible" }}>Refreshing EOS projection · Showing the last verified snapshot.</div>}
           {error && projection && <div role="alert" className="border-b border-rose-400/20 bg-rose-950/20 px-3 py-2 text-xs text-rose-200">Refresh failed ({error}). Displayed rows remain the prior verified snapshot.</div>}
           {actionError && <div role="alert" className="mt-3 rounded-lg border border-rose-400/25 bg-rose-950/20 px-3 py-2 text-sm text-rose-200">The source action was not confirmed in the current queue: {actionError}</div>}
 
@@ -1062,9 +1062,9 @@ export default function MyWorkWorkspace(props = {}) {
             <div className="flex min-w-0 flex-1 flex-col gap-0">
               <div className="flex min-w-0 flex-wrap items-center gap-x-2">
                 <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-blue-800">Next up</span>
-                <span className="min-w-0 text-[11px] font-semibold leading-4 tracking-tight text-slate-950">{nextAvailableWork.title}</span>
+                <span className="min-w-0 text-[11px] font-semibold leading-[13px] tracking-tight text-slate-950">{nextAvailableWork.title}</span>
               </div>
-              <span className="text-[10px] leading-3 text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</span>
+              <span className="text-[10px] leading-[12px] text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</span>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
               className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff' }}>
@@ -1644,8 +1644,11 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface [hidden]{display:none!important}
 .wilsy-project-work-surface main>div{max-width:none;width:100%}
 .wilsy-project-work-surface main>div>header{background:#102d51;color:#fff;border-radius:14px 14px 0 0;padding:16px 22px}
-.wilsy-project-work-surface main>div>header :is(h1,span){color:#fff!important}
+.wilsy-project-work-surface main>div>header :is(h1,span){color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;visibility:visible!important}
 .wilsy-project-work-surface main>div>section{background:#fff;border:1px solid #d5dfef;padding:14px 20px}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{display:flex;align-items:center;gap:8px;padding:4px 10px!important;min-height:0!important;border:1px solid #d5dfef;border-radius:8px;background:#fff!important;line-height:1.15}
+.wilsy-project-work-surface [data-my-work-refresh-status]{display:block!important;min-height:30px;padding:6px 10px!important;margin:4px 0 6px!important;border:1px solid #93c5fd!important;border-radius:6px!important;background:#eff6ff!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;opacity:1!important;visibility:visible!important;font-size:12px!important;font-weight:600!important;line-height:16px!important}
+.wilsy-project-work-surface main>div>header :is(h1,span){text-shadow:none!important}
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
 .wilsy-project-work-surface main>div>section :is(.text-slate-400,.text-slate-500){color:#526787!important}
 .wilsy-project-work-surface main>div>section :is(input,select){background:#fff!important;color:#172e52!important;border-color:#c3d2e8!important}
