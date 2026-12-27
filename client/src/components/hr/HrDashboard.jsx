@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.86.0-INDEPENDENT-OFFER-DECISION-UX separates explicit approve/reject choices, binds mandatory reason guidance to the displayed offer revision, and clarifies EOS authority and cancellation semantics without changing decision authority.
  * CHANGELOG: v4.85.1-CHANGELOG-NEWLINE-REPAIR places the current artifact version in the first contiguous sovereign header changelog block inspected by repository integrity; no HR workflow, tenant authority, or candidate lifecycle behavior changes.
  * CHANGELOG: v4.85.0-OFFER-SUBMISSION-NEXT-OWNER-GUIDANCE adds an always-visible, role-aware next-step instruction to submitted offer records, distinguishing preparer handoff from independent checker action without implying notifications or approval.
  * CHANGELOG: v4.84.0-OFFER-SUBMISSION-READINESS-UX replaces the bare offer-submit prompt with a readable, revision-bound explanation of EOS revalidation, independent approval and the actions submission does not perform.
@@ -8619,9 +8620,38 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <label><span>Offer expiry <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input type="datetime-local" required value={hiringForm.expires_at || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, expires_at: event.target.value }))}/></label>
                 </>}
                 {hiringCommand.kind === 'offerDecision' && <>
-                  <p className="md:col-span-2 text-sm text-slate-300">Offer {hiringCommand.item?.offer_id} · current revision {hiringCommand.item?.revision}. Python EOS independently enforces decision capability.</p>
-                  <label><span>Decision *</span><select value={hiringForm.approved ? 'APPROVE' : 'REJECT'} onChange={(event) => setHiringForm((previous) => ({ ...previous, approved: event.target.value === 'APPROVE' }))}><option value="APPROVE">Approve</option><option value="REJECT">Reject</option></select></label>
-                  <label><span>Decision reason *</span><textarea required maxLength={2000} value={hiringForm.reason || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, reason: event.target.value }))}/></label>
+                  <section className="md:col-span-2 rounded-xl border border-slate-200 bg-white p-4 text-slate-900" data-testid="independent-offer-decision">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Independent decision · maker-checker control</p>
+                        <h3 className="mt-1 text-base font-semibold text-slate-900">Review the exact submitted offer</h3>
+                        <p className="mt-1 text-sm text-slate-600">Choose one outcome. Your reason is mandatory and becomes part of the decision record.</p>
+                      </div>
+                      <span className="rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700">Awaiting your decision</span>
+                    </div>
+                    <dl className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
+                      <div><dt className="text-xs text-slate-500">Offer reference</dt><dd className="mt-1 break-all text-sm font-semibold text-slate-900">{hiringCommand.item?.offer_id || 'Unavailable'}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Revision under review</dt><dd className="mt-1 text-sm font-semibold text-slate-900">Revision {hiringCommand.item?.revision ?? '—'}</dd></div>
+                    </dl>
+                    <fieldset className="mt-4" aria-describedby="wilsy-offer-decision-guidance">
+                      <legend className="text-sm font-semibold text-slate-900">Select your decision <span aria-hidden="true">*</span></legend>
+                      <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-slate-900 has-[:checked]:ring-2 has-[:checked]:ring-emerald-600">
+                          <input type="radio" name="wilsy-offer-decision" value="APPROVE" required checked={hiringForm.approved === true} onChange={() => setHiringForm(previous => ({...previous, approved:true}))} className="mt-1 h-4 w-4 accent-emerald-700"/>
+                          <span><strong className="block text-sm text-emerald-900">Approve offer</strong><span className="mt-1 block text-xs leading-5 text-emerald-900">Confirm this exact revision is acceptable to proceed to the separately governed dispatch stage.</span></span>
+                        </label>
+                        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-rose-300 bg-rose-50 p-3 text-slate-900 has-[:checked]:ring-2 has-[:checked]:ring-rose-600">
+                          <input type="radio" name="wilsy-offer-decision" value="REJECT" required checked={hiringForm.approved === false} onChange={() => setHiringForm(previous => ({...previous, approved:false}))} className="mt-1 h-4 w-4 accent-rose-700"/>
+                          <span><strong className="block text-sm text-rose-900">Reject offer</strong><span className="mt-1 block text-xs leading-5 text-rose-900">Decline this revision. A later change requires a new governed revision and decision.</span></span>
+                        </label>
+                      </div>
+                    </fieldset>
+                    <label className="mt-4 block"><span className="block text-sm font-semibold text-slate-900">Decision reason <span aria-hidden="true">*</span></span><textarea required minLength={8} maxLength={2000} rows={4} value={hiringForm.reason || ''} onChange={(event) => setHiringForm(previous => ({...previous, reason:event.target.value}))} placeholder="Record the role-related rationale for this decision…" className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600"/><small className="mt-1 block text-xs text-slate-600">Enter a clear, specific reason (8–2,000 characters).</small></label>
+                    <div id="wilsy-offer-decision-guidance" className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-950" role="note">
+                      EOS rechecks your authenticated decision authority, exact tenant, maker-checker separation and current offer revision. The audit record binds the decision-maker, decision time, reviewed revision and reason. Cancel exits without recording a decision.
+                    </div>
+                    <p className="mt-2 text-xs leading-5 text-slate-600">Visual access does not grant decision authority. Python EOS remains authoritative and will reject an unauthorized, stale or conflicting decision.</p>
+                  </section>
                 </>}
                 {hiringCommand.kind === 'offerSubmit' && <section className="md:col-span-2 rounded-xl border border-slate-200 bg-white p-4 text-slate-900" data-testid="offer-submit-readiness" aria-label="Offer approval submission review">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -8673,7 +8703,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     && !(hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED')
                     && candidateEvidenceState.status !== 'VERIFIED')
                     || (hiringCommand.kind==='candidateTransition' && hiringForm.target_stage==='SELECTED' && !hiringCommand.selectionApproval)
-                    || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Request independent approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></div></footer>
+                    || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim())) || (hiringCommand.kind==='offerDecision' && (typeof hiringForm.approved!=='boolean' || String(hiringForm.reason||'').trim().length<8))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Request independent approval',offerDecision:hiringForm.approved===true?'Record approval':hiringForm.approved===false?'Record rejection':'Choose a decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></div></footer>
               </form>
             </section>
           </div>
