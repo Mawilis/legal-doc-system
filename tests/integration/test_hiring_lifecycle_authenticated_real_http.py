@@ -615,7 +615,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
 
 
 # ARTIFACT: tests/integration/test_hiring_lifecycle_authenticated_real_http.py
-# VERSION: v1.12.1-PROTECTED-NAME-EXACT-NEGATIVE-CASES
+# VERSION: v1.13.0-SELECTED-STAGE-EVIDENCE-BOUNDARY
 # AUTHORITY BOUNDARY: Customer HTTP cases use durable synthetic active D22B2 HR entitlement plus exact IAM; platform-employer route contracts remain separately pinned.
 # TENANT POSTURE: UUID-isolated replica-set database; mismatched scopes deny.
 # FAIL-CLOSED POSTURE: Readback, authorization, or cleanup failures fail the test.
