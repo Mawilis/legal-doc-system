@@ -282,6 +282,16 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(owner).toContain("onOpenHeadcount={()=>navigate('/headquarters?section=hiring&returnTo=people-governance')}");
     expect(owner).toContain('onEnterHrCapacity={onEnterHrCapacity}');
   });
+
+  it('presents the next Founder action using WILSY brand and semantic attention colours',()=>{
+    expect(readiness).toContain('Action required · Founder decision · Senior Architect');
+    expect(readiness).toContain('Interview standard &amp; candidate selection');
+    expect(readiness).toContain('Open interview decision workspace');
+    expect(readiness).toContain('var(--wilsy-dna-cobalt,#2436a4)');
+    expect(readiness).toContain('var(--wilsy-dna-royal,#3957ff)');
+    expect(readiness).toContain('var(--wilsy-dna-sky,#17bdf2)');
+    expect(readiness).toContain('var(--wilsy-status-attention-text,#925400)');
+  });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
 // VERSION: v1.9.3-FOUNDER-SOURCE-CHECK-CERT
