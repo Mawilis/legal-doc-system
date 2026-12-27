@@ -7364,7 +7364,10 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                       {offerVisibleRows.map(item=>{
                         const action=item.status==='DRAFT'?'offerSubmit':item.status==='SUBMITTED'?'offerDecision':item.status==='APPROVED'?'offerSend':null;
                         const actionLabel=item.status==='DRAFT'?'Submit for approval':item.status==='SUBMITTED'?'Review decision':'Queue dispatch';
-                        const makerReview=item.status==='SUBMITTED'&&(item.current_principal_is_maker===true || (typeof principalId==='string'&&item.prepared_by_principal_id===principalId));
+                        const isCanonicalWilsyEmployer=tenantId==='WILSYTENANT-4CD2FZ4O';
+                        const currentPrincipalIsMaker=item.current_principal_is_maker===true || (typeof principalId==='string'&&item.prepared_by_principal_id===principalId);
+                        const ownerCompensatingReview=item.status==='SUBMITTED'&&isCanonicalWilsyEmployer&&currentPrincipalIsMaker;
+                        const makerReview=item.status==='SUBMITTED'&&currentPrincipalIsMaker&&!isCanonicalWilsyEmployer;
                         const state=item.status;
                         const approvedEvidence=item.decision?.approved===true;
                         const sentEvidence=['SENT','ACCEPTED','DECLINED','EXPIRED'].includes(state)&&Boolean(item.sent_at);
@@ -7457,12 +7460,24 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                           {state==='SUBMITTED'&&<section className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-3" data-testid="offer-submitted-next-step" aria-label="Next step for submitted offer">
                             <div className="flex flex-wrap items-start justify-between gap-3">
                               <div className="min-w-0">
-                                <p className="text-xs font-bold uppercase tracking-wide text-amber-900">Next step · independent approval</p>
-                                <p className="mt-1 text-sm font-semibold text-slate-900">{makerReview?'Your submission is complete. The offer now requires a different, independently authorized approver.':'This offer is waiting for your independent decision.'}</p>
-                                <p className="mt-1 text-xs leading-5 text-slate-700">{makerReview
-                                  ?'As the preparer, you cannot approve this offer. Do not resubmit it or create a duplicate. An authorized checker must open this submitted offer in the Offers register and choose “Review decision” using the action above.'
-                                  :'Use “Review decision” above to check the submitted offer against its approved requisition and source evidence, then record an approve or reject decision with a reason. EOS will recheck your authority and the current revision.'}</p>
-                                <p className="mt-2 text-xs font-medium text-slate-700">Until that separate decision is recorded, the offer is not approved, must not be sent to the candidate, and does not start onboarding or employment.</p>
+                                <p className="text-xs font-bold uppercase tracking-wide text-amber-900">{isCanonicalWilsyEmployer?'Next step · organisation Owner approval':'Next step · independent approval'}</p>
+                                <p className="mt-1 text-sm font-semibold text-slate-900">{ownerCompensatingReview
+                                  ?'Your submission is complete. As the organisation Owner, you can review and approve this first-hire offer.'
+                                  :makerReview
+                                    ?'Your submission is complete. The offer now requires a different, independently authorized approver.'
+                                    :isCanonicalWilsyEmployer
+                                      ?'This offer is awaiting the organisation Owner’s decision.'
+                                      :'This offer is waiting for your independent decision.'}</p>
+                                <p className="mt-1 text-xs leading-5 text-slate-700">{ownerCompensatingReview
+                                  ?'Open “Review decision” above, verify the approved requisition, selected candidate and offer terms, then record your Owner approve or reject decision with a reason. EOS rechecks your authenticated Owner authority and the current offer revision and records this as an Owner compensating review.'
+                                  :makerReview
+                                    ?'As the preparer, you cannot approve this offer. Do not resubmit it or create a duplicate. An authorized checker must open this submitted offer in the Offers register and choose “Review decision” using the action above.'
+                                    :isCanonicalWilsyEmployer
+                                      ?'The organisation Owner must open “Review decision” above, verify the approved requisition, selected candidate and offer terms, then record an approve or reject decision with a reason. EOS rechecks Owner authority and the current offer revision.'
+                                      :'Use “Review decision” above to check the submitted offer against its approved requisition and source evidence, then record an approve or reject decision with a reason. EOS will recheck your authority and the current revision.'}</p>
+                                <p className="mt-2 text-xs font-medium text-slate-700">{isCanonicalWilsyEmployer
+                                  ?'Until the Owner decision is recorded, the offer is not approved, must not be sent to the candidate, and does not start onboarding or employment.'
+                                  :'Until the independent decision is recorded, the offer is not approved, must not be sent to the candidate, and does not start onboarding or employment.'}</p>
                               </div>
 
                             </div>
