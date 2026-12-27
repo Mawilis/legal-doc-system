@@ -217,6 +217,16 @@ def test_reference_check_transition_accepts_eos_generated_interview_evidence_onl
     assert command.evidence_reference is None
     assert command.evidence_fingerprint is None
 
+def test_selected_transition_uses_source_generated_selection_evidence():
+    """The current immutable selection receipt, not a duplicate upload, supports Selected."""
+    command = hiring_router.CandidateTransition(
+        expected_revision=5,
+        target_stage="SELECTED",
+        reason="The current independent selection approval and immutable panel evidence were reviewed.",
+    )
+    assert command.evidence_reference is None
+    assert command.evidence_fingerprint is None
+
 def test_hiring_routes_keep_exact_employer_pairs_and_no_acceptance_override():
     """Certify employer route wiring independently of Mongo availability."""
     expected = (
