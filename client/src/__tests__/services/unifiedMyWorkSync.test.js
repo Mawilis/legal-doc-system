@@ -320,7 +320,7 @@ describe('one EOS source-owned My Work read for current authenticated scope', ()
 
 /*
  * ARTIFACT: unifiedMyWorkSync.test.js
- * VERSION: v1.2.0-STRICTMODE-SESSION-READ-HANDOFF-CERT
+ * VERSION: v1.3.0-SUPERSESSION-CANCELLATION-CERT
  * AUTHORITY BOUNDARY: Synthetic client read-coordination certificate only.
  * TENANT POSTURE: Explicit principal, tenant and session revision isolation.
  * FAIL-CLOSED POSTURE: Unknown, stale or invalidated work is never accepted.
