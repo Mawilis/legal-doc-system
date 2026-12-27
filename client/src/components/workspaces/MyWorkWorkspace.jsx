@@ -1023,7 +1023,7 @@ export default function MyWorkWorkspace(props = {}) {
   }
 
   return (
-    <div className="wilsy-project-work-surface min-h-[60dvh] bg-[#f5f7fc] text-[#182f51]">
+    <div className="wilsy-project-work-surface min-h-full bg-[#f5f7fc] text-[#182f51]">
       <style>{PROJECTS_STYLE_MY_WORK}</style>
       <main hidden={Boolean(selectedItem)} className="px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
         <div className="mx-auto max-w-7xl">
@@ -1036,22 +1036,6 @@ export default function MyWorkWorkspace(props = {}) {
               <p className="sr-only">Authorized work across your current business capacity.</p>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => navigate('/headquarters')}
-                className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
-                Headquarters
-              </button>
-              {admittedSources.includes('OPERATIONS') && (
-                <button type="button" onClick={() => navigate('/headquarters?section=operations')}
-                  className="hidden rounded-lg border border-amber-300/25 px-3 py-2 text-xs text-amber-100 hover:bg-amber-300/5 md:inline-flex">
-                  Operations work
-                </button>
-              )}
-              {admittedSources.includes('HR') && (
-                <button type="button" onClick={() => navigate('/headquarters?section=hr-workspace')}
-                  className="hidden rounded-lg border border-amber-300/25 px-3 py-2 text-xs text-amber-100 hover:bg-amber-300/5 md:inline-flex">
-                  Open HR &amp; Hiring
-                </button>
-              )}
               <div className="hidden text-right text-xs text-slate-400 sm:block">
                 <div><span className="text-white">{projection.summary.active_count}</span> active · <span className="text-rose-200">{projection.summary.overdue_count}</span> overdue</div>
                 <div className="mt-1">Verified {formatVerified(projection.as_of)}</div>
@@ -1085,7 +1069,7 @@ export default function MyWorkWorkspace(props = {}) {
               <p className="mt-1 text-xs text-slate-500">{nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</p>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
-              className="min-h-11 shrink-0 rounded-lg bg-blue-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+              className="min-h-11 shrink-0 rounded-lg bg-[#174a86] px-5 py-2.5 text-sm font-semibold !text-white shadow-sm hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff' }}>
               Open next action
             </button>
           </section>}
