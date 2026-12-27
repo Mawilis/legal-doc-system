@@ -18,7 +18,7 @@
 import React from 'react';
 
 export const AGREEMENT_STAGES=Object.freeze([
-  {key:'approved_legal_template',title:'Independent legal clauses',hint:'Approved clauses from an independent Legal source must be present.'},
+  {key:'approved_legal_template',title:'Independent legal clauses',hint:'Approved clauses from an independent legal source must be present.'},
   {key:'committed_budget_and_fte',title:'Finance Controller review',hint:'Compensation and held budget/FTE must be reviewed.'},
   {key:'independently_verified_employee_identity',title:'External identity binding',hint:'External identity issuer and protected subject binding are required.'},
   {key:'unsigned_draft_custody',title:'Generate and verify draft',hint:'An authorized worker must verify the protected S3 PDF and audit receipt.'},
@@ -51,7 +51,7 @@ export default function AgreementExecutionStages({checks}){
               {stage.title}
             </strong>
           </div>
-          <small className="pl-4 text-xs leading-5 normal-case tracking-normal"
+          <small data-agreement-gate-helper="true" className="pl-4 text-xs leading-5 normal-case tracking-normal"
             style={{color:'#64748b',WebkitTextFillColor:'#64748b',textTransform:'none',fontWeight:400}}>
             {stage.hint}
           </small>
