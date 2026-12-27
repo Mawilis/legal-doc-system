@@ -1250,7 +1250,7 @@ export default function FounderEmploymentReadiness({
         <div className="founderEmployment__quickFacts" aria-live="polite">
           <span className={'founderEmployment__fact--'+(completedCount===4?'success':'pending')}>{completedCount} / 4 staffing prerequisites verified</span>
           <span className={'founderEmployment__fact--'+(staffingReady?'success':'pending')}>{staffingReady?'Staffing linked':'Staffing incomplete'}</span>
-          <span className="founderEmployment__fact--attention" role="status">Admission gated · interview and executed agreement pending</span>
+          <span className="founderEmployment__fact--attention" role="status">{hiringProgress.status==='VERIFIED'&&hiringProgress.offer?'Admission gated · offer execution, employee acceptance and custody pending':hiringProgress.status==='VERIFIED'&&['REFERENCE_CHECK','SELECTED','OFFER'].includes(hiringProgress.candidate?.stage)?'Admission gated · current hiring stage and executed agreement pending':'Admission gated · interview and executed agreement pending'}</span>
         </div>
         {verifiedLink&&<p className="founderEmployment__statusNote--success">Persisted EOS staffing link: {verifiedLink.link_id}</p>}
         <p>Corporate office, employment and IAM remain separate governed authorities.</p>
