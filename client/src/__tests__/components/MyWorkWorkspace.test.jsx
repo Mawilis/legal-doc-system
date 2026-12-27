@@ -1219,6 +1219,7 @@ describe('authenticated My Work execution queue', () => {
     renderWorkspace();
     await screen.findByRole('heading', { name: 'My Work' });
     await screen.findByRole('region', { name: 'Next available work' });
+    await screen.findByRole('button', { name: 'Refresh My Work' });
     let resolveRefresh;
     api.get.mockImplementationOnce(() => new Promise((resolve) => { resolveRefresh = resolve; }));
     fireEvent.click(screen.getByRole('button', { name: 'Refresh My Work' }));
