@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT
+ * VERSION: v1.32.1-FOREGROUND-ROW-LOCATOR-CERT
+ * CHANGELOG: v1.32.1-FOREGROUND-ROW-LOCATOR-CERT targets the rendered row's actual accessible title while retaining the computed filter, detail-heading and action foreground assertions.
  * CHANGELOG: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT checks browser-computed filter-label, task-detail heading and blue-action foreground colours against inherited white-text styling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
@@ -1249,7 +1250,7 @@ describe('authenticated My Work execution queue', () => {
     expect(window.getComputedStyle(actionButton).color).toBe('rgb(255, 255, 255)');
 
     fireEvent.click(screen.getByRole('button', {
-      name: 'Open authorized work: Prepare daily operations report',
+      name: /Prepare daily operations report/,
     }));
     const taskRegion = await screen.findByRole('region', {
       name: 'Task execution: Prepare daily operations report',
@@ -1262,7 +1263,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT
+ * VERSION: v1.32.1-FOREGROUND-ROW-LOCATOR-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
