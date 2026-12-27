@@ -1,5 +1,5 @@
 /**
- * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
+ * CHANGELOG: v4.84.0-OFFER-SUBMISSION-READINESS-UX replaces the bare offer-submit prompt with a readable, revision-bound explanation of EOS revalidation, independent approval and the actions submission does not perform.\n * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
@@ -8539,7 +8539,31 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <label><span>Decision *</span><select value={hiringForm.approved ? 'APPROVE' : 'REJECT'} onChange={(event) => setHiringForm((previous) => ({ ...previous, approved: event.target.value === 'APPROVE' }))}><option value="APPROVE">Approve</option><option value="REJECT">Reject</option></select></label>
                   <label><span>Decision reason *</span><textarea required maxLength={2000} value={hiringForm.reason || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, reason: event.target.value }))}/></label>
                 </>}
-                {['offerSubmit', 'offerSend'].includes(hiringCommand.kind) && <p className="md:col-span-2 text-sm text-slate-300">Offer {hiringCommand.item?.offer_id} · current revision {hiringCommand.item?.revision}. Python EOS independently checks state and actor capability.</p>}
+                {hiringCommand.kind === 'offerSubmit' && <section className="md:col-span-2 rounded-xl border border-slate-200 bg-white p-4 text-slate-900" data-testid="offer-submit-readiness" aria-label="Offer approval submission review">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Approval request · draft review</p>
+                      <h3 className="mt-1 text-base font-semibold text-slate-900">Check this offer before requesting approval</h3>
+                      <p className="mt-1 max-w-2xl text-sm text-slate-600">You are submitting this exact saved revision for an independent decision. Review the reference and revision, then let EOS revalidate the live record and your authority.</p>
+                    </div>
+                    <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Awaiting submission</span>
+                  </div>
+                  <dl className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-3">
+                    <div><dt className="text-xs text-slate-500">Offer reference</dt><dd className="mt-1 break-all text-sm font-semibold text-slate-900">{hiringCommand.item?.offer_id || 'Unavailable'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Revision to submit</dt><dd className="mt-1 text-sm font-semibold text-slate-900">Revision {hiringCommand.item?.revision ?? '—'}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Current status</dt><dd className="mt-1 text-sm font-semibold text-slate-900">{hiringCommand.item?.status || 'Not confirmed'}</dd></div>
+                  </dl>
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold text-slate-800">What EOS checks when you submit</p>
+                    <ol className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <li className="rounded-lg border border-slate-200 p-3"><span className="text-xs font-semibold text-slate-700">01 · Record</span><p className="mt-1 text-xs leading-5 text-slate-600">The offer is still a current draft at this revision and remains linked to its source candidate and approved requisition.</p></li>
+                      <li className="rounded-lg border border-slate-200 p-3"><span className="text-xs font-semibold text-slate-700">02 · Authority</span><p className="mt-1 text-xs leading-5 text-slate-600">Your authenticated actor is permitted to submit it, and the independent maker-checker boundary is preserved.</p></li>
+                      <li className="rounded-lg border border-slate-200 p-3"><span className="text-xs font-semibold text-slate-700">03 · Next owner</span><p className="mt-1 text-xs leading-5 text-slate-600">A separate authorized approver receives the decision task. The preparer cannot approve their own offer.</p></li>
+                    </ol>
+                  </div>
+                  <p className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-900"><strong>Submitting does not approve or send the offer.</strong> It does not contact the candidate, record acceptance, create an employee, or grant access. Those remain separate governed steps.</p>
+                </section>}
+                {hiringCommand.kind === 'offerSend' && <p className="md:col-span-2 text-sm text-slate-600">Offer {hiringCommand.item?.offer_id} · current revision {hiringCommand.item?.revision}. EOS independently rechecks approval, dispatch authority and the current revision before queueing delivery.</p>}
                 {hiringCommandState.detail && <p
                   role={['INPUT_INVALID','ACCESS_DENIED','SOURCE_UNAVAILABLE'].includes(hiringCommandState.status)?'alert':'status'}
                   data-tone={['INPUT_INVALID','ACCESS_DENIED','SOURCE_UNAVAILABLE'].includes(hiringCommandState.status)?'error':hiringCommandState.status==='VERIFIED'?'verified':'pending'}
@@ -8565,7 +8589,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     && !(hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED')
                     && candidateEvidenceState.status !== 'VERIFIED')
                     || (hiringCommand.kind==='candidateTransition' && hiringForm.target_stage==='SELECTED' && !hiringCommand.selectionApproval)
-                    || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Submit for approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></div></footer>
+                    || (hiringCommand.kind==='candidateTransition' && (!hiringForm.target_stage || !String(hiringForm.reason||'').trim()))} data-primary="true" className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{hiringCommandState.status === 'PENDING' ? 'Saving…' : ({candidateCreate:'Add candidate',candidateScorecard:'Record interview scorecard',candidateTransition:({SCREENING:'Start screening',INTERVIEW:'Advance to interview',REFERENCE_CHECK:'Begin reference checks',SELECTED:'Select candidate',DECLINED:'Decline application',WITHDRAWN:'Record withdrawal'}[hiringForm.target_stage]||'Record decision'),offerCreate:'Prepare offer',offerSubmit:'Request independent approval',offerDecision:'Record decision',offerSend:'Send approved offer'}[hiringCommand.kind]||'Save')}</button></div></footer>
               </form>
             </section>
           </div>
