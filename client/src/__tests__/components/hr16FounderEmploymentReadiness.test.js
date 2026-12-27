@@ -287,10 +287,9 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   it('derives the first-hire role from one exact approved Organization/headcount pair',()=>{
     expect(readiness).not.toContain("const APP_TITLE='Senior Architect'");
     expect(readiness).toContain('const approvedPositions=');
-    expect(readiness).toContain('const matchingPairs=');
+    expect(readiness).toContain("const matchingPairs=current.status==='VERIFIED'&&!current.hasMore");
     expect(readiness).toContain('position.name.trim().toLocaleLowerCase()===requisition.position_title.trim().toLocaleLowerCase()');
     expect(readiness).toContain('position.department_id===requisition.department_id');
-    expect(readiness).toContain("const targetPositionTitle=positions.length===1?positions[0].name:'approved first-hire role'");
     expect(readiness).toContain("const targetPositionTitle=positions.length===1?positions[0].name:'approved first-hire role'");
     expect(readiness).not.toContain('Senior Architect application');
   });
