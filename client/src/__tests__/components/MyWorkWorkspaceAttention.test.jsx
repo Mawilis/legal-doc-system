@@ -133,7 +133,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     renderAuthenticated(<MemoryRouter initialEntries={['/my-work']}><NavigationHarness state={{ refreshMyWork: true }} label="Open full My Work queue" /></MemoryRouter>);
     await screen.findByText('No active work in admitted sources');
     fireEvent.click(screen.getByRole('button', { name: 'Open full My Work queue' }));
-    await screen.findByRole('button', { name: /Confirm dispatch evidence/ });
+    await screen.findByRole('button', { name: /Confirm dispatch evidence, Operations, HIGH, Open/ });
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
