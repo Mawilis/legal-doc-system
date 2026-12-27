@@ -323,7 +323,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.13.0-ROLE-NEUTRAL-FIRST-HIRE-CONTRACT
+// VERSION: v1.14.0-FIRST-HIRE-ROLE-SELECTION
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
