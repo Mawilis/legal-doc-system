@@ -5,9 +5,10 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Business Authority Policy Canon.
+CHANGELOG: v1.84.0-WILSY-OWNER-OFFER-DECISION-ELIGIBILITY adds existing tenant Owner eligibility for the canonical WILSY offer checker; graph tenant fencing and compensating review evidence remain mandatory.
 CHANGELOG: v1.83.0-POS-PROCUREMENT-ELIGIBILITY separates cashier, procurement maker/receiver and owner-checker eligibility; eligibility remains non-authorizing.\nCHANGELOG: v1.82.0-HR-PRACTICE-RECOVERY-ELIGIBILITY admits independent HR Director recovery decision eligibility only, not general candidate transition or production identity proof.
 CHANGELOG: v1.81.0-HR21-CALENDAR-ELIGIBILITY adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
-VERSION: v1.83.0-POS-PROCUREMENT-ELIGIBILITY
+VERSION: v1.84.0-WILSY-OWNER-OFFER-DECISION-ELIGIBILITY
 CHANGELOG: v1.81.0-HR21-CALENDAR-ELIGIBILITY Adds distinct HR Manager capacity proposal and HR Director capacity decision business eligibility; no capacity, IAM or employee authority is assigned.
 AUTHORITY: Canonical business eligibility facts only; this module does not authorize.
 EPITOME: Defines bounded tenant-role eligibility and field boundaries, including
