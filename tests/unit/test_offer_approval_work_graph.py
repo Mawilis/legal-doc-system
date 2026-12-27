@@ -7,8 +7,9 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: Pure graph persistence tests with synthetic tenants.
 CERTIFICATION / UPDATE DATE: 2026-11-29.
 CHANGELOG:
-  v1.0.0-HR10-POLICY-ROUTE-CONTRACT tests maker-checker, capacity and legacy
-  source evidence without compensation or candidate personal information.
+  v1.1.0-HR10-OWNER-COMPENSATING-REVIEW certifies canonical WILSY Owner
+  approval when Owner prepared the first-hire offer; customer maker-checker
+  remains strictly distinct-principal.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Work graph event fields contain no offer terms or PII.
 TENANT BOUNDARY: Every lookup and mutation includes exact tenant.
@@ -118,6 +119,27 @@ def test_owner_vs_customer_checker_policy_is_explicit_and_not_a_grant():
     """Canonical company has separate Owner policy; customers use HR Director."""
     assert policy_capacity(WILSY_COMPANY_TENANT_ID) == "tenant_owner"
     assert policy_capacity(TENANT) == "tenant_hr_director"
+
+
+def test_canonical_owner_can_record_explicit_compensating_review_of_own_first_hire_offer():
+    """Canonical organisation Owner may approve own prepared first-hire offer."""
+    graph, current, events, tx = _graph()
+    owner = "synthetic-wilsy-owner"
+    graph.submitted(
+        tenant_id=WILSY_COMPANY_TENANT_ID, offer_id="OFF-FIRST-HIRE",
+        source_revision=2, maker_principal_id=owner,
+        occurred_at=TIME, session=tx,
+    )
+    graph.decided(
+        tenant_id=WILSY_COMPANY_TENANT_ID, offer_id="OFF-FIRST-HIRE",
+        source_revision=3, maker_principal_id=owner,
+        checker_principal_id=owner, checker_business_role="tenant_owner",
+        approved=True, reason="Owner review of the organisation's first hire",
+        original_submitted_at=TIME, session=tx,
+    )
+    assert current.rows[0]["status"] == "APPROVED"
+    assert current.rows[0]["approval_mode"] == "OWNER_COMPENSATING_REVIEW"
+    assert events.rows[-1]["approval_mode"] == "OWNER_COMPENSATING_REVIEW"
 
 
 def test_pending_route_and_decision_complete_existing_source_work():
