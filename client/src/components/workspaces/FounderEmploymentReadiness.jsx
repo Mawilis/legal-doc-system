@@ -37,6 +37,7 @@
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import api from '../../services/api.js';
+import {getHiringCandidates,getHiringOffers} from '../../services/hrService.js';
 import FounderAgreementExecutionDesk from './FounderAgreementExecutionDesk.jsx';
 import {useLocation} from 'react-router-dom';
 
@@ -323,6 +324,8 @@ export default function FounderEmploymentReadiness({
   const [founderAck,setFounderAck]=useState(false);
   const [founderDeclarationKey,setFounderDeclarationKey]=useState('');
   const [founderDeclarationResult,setFounderDeclarationResult]=useState({status:'IDLE',message:''});
+  const [hiringProgress,setHiringProgress]=useState({scope:null,status:'PENDING',candidate:null,offer:null,message:''});
+  const hiringProgressSeq=useRef(0);
   const admitted=tenantId===TENANT && operatingCapacity==='tenant_owner'
     && typeof principalId==='string' && principalId.length>0
     && typeof sessionScope==='string' && sessionScope.length>0;
@@ -349,6 +352,48 @@ export default function FounderEmploymentReadiness({
     }
   },[scope,admitted]);
   useEffect(()=>{void refresh();return()=>{seq.current+=1;}},[refresh]);
+  const refreshHiringProgress=useCallback(async()=>{
+    const request=++hiringProgressSeq.current,requested=scope;
+    if(!admitted){setHiringProgress({scope:requested,status:'DENIED',candidate:null,offer:null,message:'Current Founder session is not authorized for hiring progress.'});return;}
+    if(current.status!=='VERIFIED'||matching.length!==1){
+      setHiringProgress({scope:requested,status:'WAITING_FOR_REQUISITION',candidate:null,offer:null,message:'Waiting for the exact approved Senior Architect requisition.'});return;
+    }
+    setHiringProgress({scope:requested,status:'PENDING',candidate:null,offer:null,message:''});
+    try{
+      const requisitionId=matching[0].requisition_id;
+      const [candidatePage,offerPage]=await Promise.all([
+        getHiringCandidates(TENANT,{limit:100,offset:0,requisition_id:requisitionId}),
+        getHiringOffers(TENANT,{limit:100,offset:0,requisition_id:requisitionId}),
+      ]);
+      if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
+      const validPage=page=>page&&page.tenant_id===TENANT&&Array.isArray(page.items)
+        &&Number.isSafeInteger(page.total)&&page.total>=page.items.length
+        &&page.items.length<=100;
+      if(!validPage(candidatePage)||!validPage(offerPage))throw new Error('FOUNDER_HIRING_PROGRESS_SOURCE_INVALID');
+      const candidates=candidatePage.items.filter(row=>row&&row.requisition_id===requisitionId
+        &&typeof row.candidate_id==='string'&&row.candidate_id
+        &&typeof row.stage==='string'&&Number.isSafeInteger(row.revision));
+      if(candidates.length!==1){
+        setHiringProgress({scope:requested,status:candidates.length?'AMBIGUOUS':'NO_CANDIDATE',candidate:null,offer:null,
+          message:candidates.length?'More than one candidate is linked to this Founder requisition; the next action needs review.':'No candidate is currently returned for the approved requisition.'});return;
+      }
+      const candidate=candidates[0];
+      const offers=offerPage.items.filter(row=>row&&row.candidate_id===candidate.candidate_id
+        &&row.requisition_id===requisitionId&&typeof row.offer_id==='string'
+        &&Number.isSafeInteger(row.revision));
+      if(offers.length>1){
+        setHiringProgress({scope:requested,status:'AMBIGUOUS',candidate,offer:null,message:'Multiple offer records are linked to this candidate; inspect the canonical Offers workspace.'});return;
+      }
+      setHiringProgress({scope:requested,status:'VERIFIED',candidate,offer:offers[0]||null,message:''});
+    }catch(error){
+      if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
+      const status=error?.response?.status;
+      setHiringProgress({scope:requested,status:status===403?'DENIED':'UNAVAILABLE',candidate:null,offer:null,
+        message:status===403?'EOS denied access to the current hiring-stage source.':'The current hiring stage could not be verified. No interview or offer status is inferred.'});
+    }
+  },[scope,admitted,current.status,matching.length,matching[0]?.requisition_id]);
+  useEffect(()=>{void refreshHiringProgress();return()=>{hiringProgressSeq.current+=1;}},[refreshHiringProgress]);
+
   const refreshEvidence=useCallback(async()=>{
     const request=++evidenceSeq.current, currentScope=scope;
     if(!admitted){setEvidence({scope:currentScope,status:'DENIED',items:[],message:'Owner session required.'});return;}
@@ -1154,16 +1199,37 @@ export default function FounderEmploymentReadiness({
         onClick={()=>{void refresh();void refreshLinks();void refreshEvidence();}}
         disabled={current.status==='PENDING'&&currentLinks.status==='PENDING'&&currentEvidence.status==='PENDING'}>Refresh verified sources</button>
     </header>
-    <section className="founderEmployment__priority" aria-label="Next Founder action">
+    <section className="founderEmployment__priority" aria-label="Next Founder hiring action">
       <div className="founderEmployment__priorityMain">
-        <span className="founderEmployment__priorityEyebrow">Action required · Founder decision · Senior Architect</span>
-        <h2>Interview standard &amp; candidate selection</h2>
-        <p>Founder declaration and staffing link are verified. Your next decision is to review and approve the interview standard, then complete the structured interview and record the selection in the authorized HR workflow.</p>
+        {hiringProgress.scope!==scope||hiringProgress.status==='PENDING'?
+          <><span className="founderEmployment__priorityEyebrow">Verifying current hiring stage</span>
+            <h2>Checking the Senior Architect application</h2>
+            <p>People Governance is reading the exact approved requisition, candidate stage and offer register from EOS before presenting the next Founder action.</p></>
+          :hiringProgress.status==='VERIFIED'&&hiringProgress.offer?
+          <><span className="founderEmployment__priorityEyebrow">Offer stage · Senior Architect</span>
+            <h2>Continue offer and employment agreement review</h2>
+            <p>The candidate has progressed beyond interview into the offer workflow. The completed interview is not being requested again. Continue with the current EOS offer and agreement stages; signing, employee acceptance and admission remain separately verified.</p></>
+          :hiringProgress.status==='VERIFIED'&&['REFERENCE_CHECK','SELECTED','OFFER'].includes(hiringProgress.candidate?.stage)?
+          <><span className="founderEmployment__priorityEyebrow">Interview completed · next hiring stage</span>
+            <h2>Continue the candidate's current hiring decision</h2>
+            <p>EOS reports the candidate at {hiringProgress.candidate.stage.replaceAll('_',' ').toLowerCase()}. The interview workflow is not presented as a new task. Open the authorized HR workspace to continue from the recorded stage.</p></>
+          :hiringProgress.status==='VERIFIED'&&hiringProgress.candidate?.stage==='INTERVIEW'?
+          <><span className="founderEmployment__priorityEyebrow">Interview in progress · Senior Architect</span>
+            <h2>Continue the recorded interview workflow</h2>
+            <p>EOS currently reports the candidate at interview stage. Open the existing interview record; do not create a duplicate interview or re-approve an already approved standard.</p></>
+          :hiringProgress.status==='VERIFIED'?
+          <><span className="founderEmployment__priorityEyebrow">Hiring stage · {hiringProgress.candidate?.stage||'Unclassified'}</span>
+            <h2>Review the current candidate work item</h2>
+            <p>The current EOS candidate stage is {hiringProgress.candidate?.stage||'not classified'}. Continue from that recorded stage in the authorized HR workspace.</p></>
+          :<><span className="founderEmployment__priorityEyebrow">Hiring stage not verified</span>
+            <h2>Current candidate progress unavailable</h2>
+            <p>{hiringProgress.message||'EOS has not verified the current candidate and offer records. No interview or offer action is inferred.'}</p></>}
       </div>
       <button type="button" className="founderEmployment__button"
         onClick={()=>{if(typeof onEnterHrCapacity==='function')onEnterHrCapacity();}}
-        disabled={typeof onEnterHrCapacity!=='function'}>
-        Open interview decision workspace
+        disabled={typeof onEnterHrCapacity!=='function'||!['VERIFIED','AMBIGUOUS','UNAVAILABLE','DENIED'].includes(hiringProgress.status)}>
+        {hiringProgress.status==='VERIFIED'&&hiringProgress.offer?'Open offer & agreement workspace':
+          hiringProgress.status==='VERIFIED'?'Open current HR hiring work':'Retry authorized HR workspace'}
       </button>
     </section>
     <section className="founderEmployment__pulse" aria-label="Appointment status and next action">
