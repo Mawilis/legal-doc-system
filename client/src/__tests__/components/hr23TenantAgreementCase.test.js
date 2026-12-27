@@ -24,6 +24,7 @@ const read=(path)=>readFileSync(resolve(process.cwd(),path),'utf8');
 const desk=read('src/components/hr/HrTenantAgreementCase.jsx');
 const dashboard=read('src/components/hr/HrDashboard.jsx');
 const stages=read('src/components/workspaces/AgreementExecutionStages.jsx');
+const globalStyles=read('src/index.css');
 
 describe('HR23 tenant agreement case in People Offers',()=>{
   it('mounts on actual offer records, not a Founder-only page',()=>{
@@ -75,6 +76,19 @@ describe('HR23 tenant agreement case in People Offers',()=>{
     expect(stages).toContain("action-required");
     expect(stages).toContain("textTransform:'none'");
     expect(stages).not.toContain("text-[#805000]");
+    expect(stages).toContain("hint:'Approved clauses from an independent legal source must be present.'");
+    expect(stages).toContain('data-agreement-gate-helper="true"');
+    expect(stages).toContain("hint:'Compensation and held budget/FTE must be reviewed.'");
+    expect(stages).toContain("hint:'External identity issuer and protected subject binding are required.'");
+    expect(stages).toContain("hint:'An authorized worker must verify the protected S3 PDF and audit receipt.'");
+    expect(stages).toContain("hint:'Separate signing mandate and cryptographic proof required.'");
+    expect(stages).toContain("hint:'Protected invitation and independently verified delivery receipt required.'");
+    expect(stages).toContain("hint:'A verified employee signature is not the acting administrator session.'");
+    expect(globalStyles).toContain('[data-agreement-gate-helper="true"]');
+    expect(globalStyles).toContain('color: #64748b !important');
+    expect(globalStyles).toContain('-webkit-text-fill-color: #64748b !important');
+    expect(globalStyles).toContain('text-transform: none !important');
+    expect(globalStyles).toContain('font-weight: 400 !important');
   });
   it('keeps absent tenant signing authority visibly blocked',()=>{
     expect(desk).toContain('Founder-only signing permission is not transferable');
