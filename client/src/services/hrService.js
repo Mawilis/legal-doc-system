@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.39.0-FOUNDER-FIRST-HIRE-SELECTION-TRANSPORT
- * CHANGELOG: v1.39.0-FOUNDER-FIRST-HIRE-SELECTION-TRANSPORT validates Founder authority projection and sends the explicit Founder selection command through tenant-scoped EOS transport.
+ * VERSION: v1.40.0-FOUNDER-HIRING-PROGRESS-TRANSPORT
+ * CHANGELOG: v1.40.0-FOUNDER-HIRING-PROGRESS-TRANSPORT validates Founder authority projection and sends the explicit Founder selection command through tenant-scoped EOS transport.
  * CHANGELOG: v1.38.0-HR-SELECTION-AUTHORITY-TRANSPORT validates the exact-tenant named active HR Director approver projection for a completed interview; office-holder visibility does not imply selection IAM permission.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
@@ -2191,7 +2191,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.39.0-FOUNDER-FIRST-HIRE-SELECTION-TRANSPORT
+ * VERSION: v1.40.0-FOUNDER-HIRING-PROGRESS-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
