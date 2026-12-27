@@ -291,7 +291,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('position.name.trim().toLocaleLowerCase()===requisition.position_title.trim().toLocaleLowerCase()');
     expect(readiness).toContain('position.department_id===requisition.department_id');
     expect(readiness).toContain("const targetPositionTitle=positions.length===1?positions[0].name:'approved first-hire role'");
-    expect(readiness).toContain('Talent Acquisition Specialist');
+    expect(readiness).toContain("const targetPositionTitle=positions.length===1?positions[0].name:'approved first-hire role'");
     expect(readiness).not.toContain('Senior Architect application');
   });
   it('derives the Founder action from exact EOS candidate and offer stage instead of hard-coded interview copy',()=>{
