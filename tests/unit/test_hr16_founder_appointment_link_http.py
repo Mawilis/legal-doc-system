@@ -6,7 +6,7 @@ EPITOME: Verify dual IAM admission, current source revisions, exact company/role
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_appointment_link_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.founder_appointment_link_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.1.0-FOUNDER-HIRING-PROGRESS-CERT verifies exact Founder binding,
+CHANGELOG: v1.3.0-EXACT-REQUISITION-FOUNDER-READBACK verifies Talent Acquisition Specialist first-hire progress is scoped to the explicitly selected requisition, ignores unrelated Founder links and denies ambiguous candidate sets,
          source drift denial, same-key replay, tenant separation and nonemployment.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic roles and references; no personal data.
