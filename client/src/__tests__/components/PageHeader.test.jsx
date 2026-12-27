@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Page Header Surface Contract Tests
- * VERSION: v1.0.2-VITEST-CWD-CSS-RESOLUTION
+ * VERSION: v1.0.1-READ-CSS-FILE-ON-DISK
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Locks shared page-header surface semantics, token contrast and resistance to global theme regressions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PageHeader.test.jsx
  * COLLABORATION / OWNERSHIP: Shared PageHeader component, CSS tokens and frontend certification.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: v1.0.2-VITEST-CWD-CSS-RESOLUTION resolves the shared stylesheet from the client test working directory because Vitest import.meta.url is virtual, not a file URL; all token and WCAG AA assertions remain active.\n * CHANGELOG: v1.0.1-READ-CSS-FILE-ON-DISK reads the actual shared PageHeader stylesheet from the source tree instead of relying on a Vitest CSS ?raw transform that returns an empty module; all token and WCAG AA assertions remain active.
+ * CHANGELOG: v1.0.1-READ-CSS-FILE-ON-DISK reads the actual shared PageHeader stylesheet from the source tree instead of relying on a Vitest CSS ?raw transform that returns an empty module; all token and WCAG AA assertions remain active.
  * CHANGELOG: v1.0.0-SURFACE-CONTRACT adds inverse/light rendering and WCAG AA token contrast assertions.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Synthetic component fixtures only; no credentials or tenant data.
@@ -15,12 +15,12 @@
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  */
 import React from 'react';
-import fs from 'node:fs';\nimport path from 'node:path';
+import fs from 'node:fs';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import PageHeader from '../../components/chrome/PageHeader.jsx';
 const pageHeaderCss = fs.readFileSync(
-  path.resolve(process.cwd(), 'src/components/chrome/PageHeader.css'),
+  new URL('../../components/chrome/PageHeader.css', import.meta.url),
   'utf8',
 );
 
@@ -77,7 +77,7 @@ describe('WILSY OS shared PageHeader surface contract', () => {
 
 /*
  * ARTIFACT: PageHeader.test.jsx
- * VERSION: v1.0.2-VITEST-CWD-CSS-RESOLUTION
+ * VERSION: v1.0.1-READ-CSS-FILE-ON-DISK
  * AUTHORITY BOUNDARY: Test-only; no application or EOS authority.
  * TENANT POSTURE: Synthetic fixture scope only.
  * FAIL-CLOSED POSTURE: Missing token or contrast below WCAG AA fails the test.

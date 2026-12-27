@@ -1,13 +1,13 @@
 /* eslint-disable */
 /**
  * TITLE: WILSY OS Account Theme Runtime — Page Header Surface Token Integration
- * VERSION: V2.2.0-PAGE-HEADER-SURFACE-TOKENS
+ * VERSION: v2.2.1-PAGE-HEADER-SURFACE-TOKENS
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Projects tenant-selected theme values into the shared inverse/light page-header surface contract with computed readable foreground fallbacks.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/account/wilsyAccountThemeTokens.js
  * COLLABORATION / OWNERSHIP: Account theme engine, shared PageHeader component and all tenant workspaces.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: V2.2.0-PAGE-HEADER-SURFACE-TOKENS publishes tenant-overridable surface/foreground variables and computes readable defaults for inverse and light page headers.
+ * CHANGELOG: v2.2.1-PAGE-HEADER-SURFACE-TOKENS publishes tenant-overridable surface/foreground variables and computes readable defaults for inverse and light page headers.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Theme presentation only; no tenant identity, authorization or business state is inferred.
  * TENANT BOUNDARY: Theme inputs remain the active tenant's existing theme packet; no cross-tenant theme state is read.
@@ -37,7 +37,7 @@ import DEFAULT_OPERATING_SKINS, {
 
 export { DEFAULT_OPERATING_SKINS, WILSY_OPERATING_SKINS_VERSION };
 
-export const WILSY_ACCOUNT_THEME_VERSION = 'V2.2.0-PAGE-HEADER-SURFACE-TOKENS';
+export const WILSY_ACCOUNT_THEME_VERSION = 'v2.2.1-PAGE-HEADER-SURFACE-TOKENS';
 export const MODE_KEYS = Object.freeze(['day', 'night', 'auto']);
 
 export const WILSY_THEME_RUNTIME_STORAGE_KEYS = Object.freeze({
@@ -2812,7 +2812,7 @@ export {
 
 /*
  * ARTIFACT: wilsyAccountThemeTokens.js
- * VERSION: V2.2.0-PAGE-HEADER-SURFACE-TOKENS
+ * VERSION: v2.2.1-PAGE-HEADER-SURFACE-TOKENS
  * AUTHORITY BOUNDARY: Theme presentation only; no business, tenant or permission authority.
  * TENANT POSTURE: Theme variables derive only from the active tenant theme packet.
  * FAIL-CLOSED POSTURE: Invalid colors normalize to readable governed defaults.

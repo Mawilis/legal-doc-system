@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated Daily Attention Centre
- * VERSION: v3.13.0-POST-READBACK-CHROME-INVALIDATION
+ * VERSION: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Interactive notification-bell entry to exact-tenant, authorised
  *          EOS My Work triage, with actionable navigation to source-owned
@@ -9,7 +9,7 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns work visibility;
  *                            App.jsx owns authenticated chrome and navigation.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
- * CHANGELOG: v3.13.0-POST-READBACK-CHROME-INVALIDATION notifies persistent global chrome after the component's two-source completion readback, preventing competing forced GETs from superseding the authoritative count refresh.\n * CHANGELOG: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS reuses only still-valid exact-session read-through cache instead of forcing a duplicate read on opening; displays a compact non-authoritative task skeleton during verification.
+ * CHANGELOG: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS reuses only still-valid exact-session read-through cache instead of forcing a duplicate read on opening; displays a compact non-authoritative task skeleton during verification.
  * CHANGELOG: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS runs independent EOS My Work and Attention GETs concurrently on session admission and refresh; holds feed privately until coverage is verified against current projection. No partial results or new permissions.
  * CHANGELOG: v3.11.0-SCOPED-REUSE-BOUNDED-LOAD reuses scoped read-through cache and renders a bounded loading skeleton.
  * CHANGELOG: v3.10.1-FOUR-EDGE-KEYBOARD-RESIZE enables the
@@ -771,6 +771,10 @@ export default function WilsyDailyAttentionCentre({
       // An accepted receipt is retained until both fresh EOS projections prove
       // the active work is absent. Re-entering this handler with that receipt
       // performs reads only; it never sends another source command.
+      skipSelfInvalidationRefreshRef.current = true;
+      if (!invalidateUnifiedMyWork(workScope)) {
+        skipSelfInvalidationRefreshRef.current = false;
+      }
       const expectedScope = { tenantId, principalId: auth.user.id };
       const [freshProjection, freshFeed] = await Promise.all([
         readUnifiedMyWork(workScope, expectedScope, { force: true }),
@@ -803,13 +807,6 @@ export default function WilsyDailyAttentionCentre({
       if (freshProjection.items.some((row) => row.source_key === sourceKey)
         || freshFeed.items.some((row) => row.id === item.id)) {
         throw new Error('ATTENTION_COMPLETION_READBACK_PENDING');
-      }
-      // Notify persistent global chrome only after the command's own verified
-      // readback. Otherwise its forced GET races this readback and can be
-      // superseded, leaving the global active-work count unavailable/stale.
-      skipSelfInvalidationRefreshRef.current = true;
-      if (!invalidateUnifiedMyWork(workScope)) {
-        skipSelfInvalidationRefreshRef.current = false;
       }
       setCompletionReceipts((current) => {
         const next = new Map(current);
@@ -1671,7 +1668,7 @@ function Stat({ label, value, urgent = false }) {
 
 /*
  * ARTIFACT: WilsyDailyAttentionCentre.jsx
- * VERSION: v3.13.0-POST-READBACK-CHROME-INVALIDATION
+ * VERSION: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS
  * AUTHORITY BOUNDARY: Authenticated read-only EOS work triage.
  * TENANT POSTURE: Exact tenant; only EOS-included source coverage is rendered.
  * FAIL-CLOSED POSTURE: Invalid, denied or unavailable sources show no fabricated items.
