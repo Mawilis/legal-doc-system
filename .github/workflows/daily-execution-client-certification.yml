@@ -38,6 +38,8 @@ on:
       - "client/src/components/chrome/PageHeader.jsx"
       - "client/src/components/chrome/PageHeader.css"
       - "client/src/__tests__/components/PageHeader.test.jsx"
+      - "client/src/__tests__/components/PageHeaderThemeRuntime.test.jsx"
+      - "client/src/components/account/wilsyAccountThemeTokens.js"
       - "client/src/components/crm/CRMDashboard.jsx"
       - "client/src/components/workspaces/ProjectsWorkspace.jsx"
       - "client/src/components/workspaces/MyWorkWorkspace.jsx"
@@ -94,6 +96,7 @@ jobs:
           src/__tests__/components/WilsyDailyAttentionCentre.test.jsx
           src/__tests__/components/WilsyWorkDeadlineCalendar.test.jsx
           src/__tests__/components/PageHeader.test.jsx
+          src/__tests__/components/PageHeaderThemeRuntime.test.jsx
           src/__tests__/components/MyWorkWorkspaceAttention.test.jsx
           src/__tests__/components/MyWorkWorkspace.test.jsx
           src/__tests__/services/unifiedMyWorkProjection.test.js
