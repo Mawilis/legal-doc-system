@@ -1,11 +1,12 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION
+VERSION: v1.10.0-MONGO-SHELL-OOM-DIAGNOSTICS
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.10.0-MONGO-SHELL-OOM-DIAGNOSTICS classifies owned-container OOM and killed mongosh processes using only Docker state and exit status; no raw stderr or fixture data escapes.
 CHANGELOG: v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION consumes the allowlisted mongosh exception identity emitted by v1.8 and maps it to fixed failure codes; no raw stderr or fixture data escapes.
 CHANGELOG: v1.8.0-MONGO-SHELL-ERROR-IDENTITY emits only allowlisted Mongo shell exception identity for failed disposable fixture operations, enabling evidence-based correction without exposing raw stderr or data.
 CHANGELOG: v1.7.0-STANDALONE-DISPOSABLE-RESTORE removes unnecessary replica-set initiation from the isolated mongodump/mongorestore rehearsal; replica-set transaction and worker guarantees remain independently certified by the real-replica worker suite.
@@ -90,6 +91,21 @@ def docker(*arguments: str, timeout: int = 35) -> str:
     if result.returncode:
         if operation == "exec" and len(arguments) >= 3 and arguments[2] == "mongosh":
             diagnostic = (result.stderr + "\n" + result.stdout).lower()
+            # Docker may terminate mongosh before its JavaScript catch handler
+            # can emit an exception identity (for example, a container OOM).
+            # Read only the owned container's boolean OOM flag; never expose logs.
+            if len(arguments) >= 2:
+                try:
+                    state = subprocess.run(
+                        ["docker", "inspect", arguments[1], "--format", "{{.State.OOMKilled}}"],
+                        check=False, capture_output=True, text=True, timeout=10,
+                    )
+                except (OSError, subprocess.TimeoutExpired):
+                    state = None
+                if state is not None and state.returncode == 0 and state.stdout.strip() == "true":
+                    raise RecoveryGateError("DOCKER_MONGO_SHELL_FAILED_CONTAINER_OOM") from None
+            if result.returncode in {-9, 137}:
+                raise RecoveryGateError("DOCKER_MONGO_SHELL_FAILED_PROCESS_KILLED") from None
             safe_codes = {
                 "notwritableprimary": "NOT_PRIMARY",
                 "unauthorized": "AUTHORIZATION_DENIED",
@@ -253,7 +269,7 @@ def exercise() -> dict[str, Any]:
             "--tmpfs", "/data/db:rw,size=256m,mode=1777",
             "--tmpfs", "/data/configdb:rw,size=32m,mode=1777",
             "--tmpfs", "/tmp:rw,size=128m,mode=1777",
-            "--memory", "768m", "--cpus", "1",
+            "--memory", "1536m", "--memory-swap", "1536m", "--cpus", "1",
             IMAGE, "mongod", "--bind_ip", "localhost", "--ipv6",
             timeout=45,
         )
@@ -348,7 +364,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION
+# VERSION: v1.10.0-MONGO-SHELL-OOM-DIAGNOSTICS
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.
