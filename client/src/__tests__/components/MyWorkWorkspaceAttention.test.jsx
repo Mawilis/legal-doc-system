@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Source-owned My Work Attention Handoff Tests
- * VERSION: v1.9.4-DUPLICATE-TITLE-ROW-ASSERTIONS
+ * VERSION: v1.10.0-UNFOCUSED-ATTENTION-FRESH-READ
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies that Daily Attention and Headquarters focus only exact
  *          work keys admitted by fresh EOS projection and retain session scope.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS /api/my-work and source-owned completion routes.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CHANGELOG: v1.10.0-UNFOCUSED-ATTENTION-FRESH-READ verifies the Daily Attention full-queue handoff forces a fresh exact-session EOS projection even when no task key is selected.
  * CHANGELOG: v1.9.4-DUPLICATE-TITLE-ROW-ASSERTIONS targets the unique accessible queue row in session and tenant switch assertions where Next up and the queue intentionally repeat task titles.
  * CHANGELOG: v1.9.2-CURRENT-SESSION-STALE-READ-ASSERTIONS selects the exact accessible task row when Next up repeats the same title; tenant, session and late-read assertions remain intact.
  * CHANGELOG: v1.9.0-ISOLATED-SESSION-READ-SEQUENCE isolates every test from the coordinator's short-lived exact-session cache and waits on the rendered task row where Next up intentionally repeats its title; tenant and read-sequence assertions remain intact.
@@ -73,9 +74,9 @@ const renderWithFocus = (focusWorkItem) => renderAuthenticated(
     <MyWorkWorkspace />
   </MemoryRouter>,
 );
-function NavigationHarness() {
+function NavigationHarness({state = { focusWorkItem: item.source_key }, label = 'Open attention item'}) {
   const navigate = useNavigate();
-  return <><button onClick={() => navigate('/my-work', { state: { focusWorkItem: item.source_key } })}>Open attention item</button><MyWorkWorkspace /></>;
+  return <><button onClick={() => navigate('/my-work', { state })}>{label}</button><MyWorkWorkspace /></>;
 }
 
 beforeEach(() => {
@@ -122,6 +123,17 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     await screen.findByText('No active work in admitted sources');
     fireEvent.click(screen.getByRole('button', { name: 'Open attention item' }));
     await screen.findByRole('region', { name: 'Task execution: ' + item.title });
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('forces a fresh EOS read when Daily Attention opens the full queue without a selected item', async () => {
+    api.get.mockResolvedValueOnce({ data: {
+      ...payload, items: [], summary: { active_count: 0, overdue_count: 0, source_counts: { OPERATIONS: 0 } },
+    } }).mockResolvedValueOnce({ data: payload });
+    renderAuthenticated(<MemoryRouter initialEntries={['/my-work']}><NavigationHarness state={{ refreshMyWork: true }} label="Open full My Work queue" /></MemoryRouter>);
+    await screen.findByText('No active work in admitted sources');
+    fireEvent.click(screen.getByRole('button', { name: 'Open full My Work queue' }));
+    await screen.findByRole('button', { name: /Confirm dispatch evidence/ });
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
@@ -212,7 +224,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspaceAttention.test.jsx
- * VERSION: v1.9.4-DUPLICATE-TITLE-ROW-ASSERTIONS
+ * VERSION: v1.10.0-UNFOCUSED-ATTENTION-FRESH-READ
  * AUTHORITY BOUNDARY: Authenticated projection handoff; source owns commands.
  * TENANT POSTURE: Only current exact-scope EOS rows may be focused.
  * FAIL-CLOSED POSTURE: Forged, stale and foreign route records are not displayed.
