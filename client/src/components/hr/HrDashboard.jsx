@@ -3993,7 +3993,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
         gross_compensation_major: '', pay_frequency: 'MONTHLY', start_date: '', expires_at: '',
       },
       offerSubmit: { expected_revision: item?.revision || 0 },
-      offerDecision: { expected_revision: item?.revision || 0, approved: true, reason: '' },
+      offerDecision: { expected_revision: item?.revision || 0, approved: null, reason: '' },
       offerSend: { expected_revision: item?.revision || 0 },
     };
     setHiringCommand({ kind, item, scopeKey: tenantScopeKey, selectionApproval });
