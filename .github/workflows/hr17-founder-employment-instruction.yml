@@ -1,11 +1,12 @@
 # TITLE: WILSY HR17 Founder Employment Instruction Certification
-# VERSION: v1.16.1-CURRENT-FOUNDER-LINK-CERT
+# VERSION: v1.16.2-RETIRED-LINK-DENIAL-CERT
 # AUTHORITY: Exact-head synthetic HTTP certification, no live employee creation.
 # EPITOME: Verify source-approved Founder preparation transaction and audit.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/hr17-founder-employment-instruction.yml
 # COLLABORATION / OWNERSHIP: HR17 router and Founder People workspace.
 # CERTIFICATION / UPDATE DATE: 2026-12-03
-# CHANGELOG: v1.16.1-CURRENT-FOUNDER-LINK-CERT certifies exact selected requisition readback, CURRENT_LINK enforcement, role selection, pending source state and unconditional Founder readiness hooks on exact head.
+# CHANGELOG: v1.16.2-RETIRED-LINK-DENIAL-CERT adds the retired Founder staffing-link negative case to exact-head HR16/HR17 source and UI certification.
+# HISTORICAL CHANGELOG: v1.16.1-CURRENT-FOUNDER-LINK-CERT certifies exact selected requisition readback, CURRENT_LINK enforcement, role selection, pending source state and unconditional Founder readiness hooks on exact head.
 # HISTORICAL CHANGELOG: v1.16.0-EXACT-FIRST-HIRE-ROLE-CERT runs role-neutral Founder position/requisition selection, exact-requisition progress readback and hook-order regression on the restoration branch push and PR head.
 # HISTORICAL CHANGELOG: v1.15.0-P0-HR-AGREEMENT-RENDERED-ACTION-CERT runs real React/jsdom agreement execution, finance denial and queue removal tests on exact head.
 # HISTORICAL CHANGELOG: v1.14.0-P0-HR-AGREEMENT-EXECUTION-CLIENT-CERT executes My Work in-place tenant agreement command/receipt/queue regression and includes its component in exact-head certification.
@@ -165,7 +166,7 @@ jobs:
       - run: npm run build
 
 # ARTIFACT: .github/workflows/hr17-founder-employment-instruction.yml
-# VERSION: v1.16.1-CURRENT-FOUNDER-LINK-CERT
+# VERSION: v1.16.2-RETIRED-LINK-DENIAL-CERT
 # AUTHORITY BOUNDARY: Tests never grant employee status or identity.
 # TENANT POSTURE: Exact Founder and tenant HR cases; wrong-tenant commands denied.
 # FAIL-CLOSED POSTURE: Any compile or test failure blocks merge.
