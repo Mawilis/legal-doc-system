@@ -7160,7 +7160,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold" aria-label="Offer workflow status">
                   <span className={'rounded-md border px-2 py-1 '+(offerReadyCandidates.length>0?'border-emerald-300 bg-emerald-50 text-emerald-900':'border-amber-300 bg-amber-50 text-amber-950')}>1 · Selected candidate {offerReadyCandidates.length>0?'ready':'required'}</span>
                   <span className="text-[#64748b]" aria-hidden="true">→</span>
-                  <span className={'rounded-md border px-2 py-1 '+(offersPageVerified&&offerStageCount('DRAFT')>0?'border-emerald-300 bg-emerald-50 text-emerald-900':'border-slate-300 bg-slate-50 text-slate-700')}>2 · Draft and submit {offersPageVerified?offerStageCount('DRAFT'):'—'}</span>
+                  <span className={'rounded-md border px-2 py-1 '+(offersPageVerified&&offerStageCount('DRAFT')>0?'border-amber-300 bg-amber-50 text-amber-950':'border-slate-300 bg-slate-50 text-slate-700')}>2 · Drafts to submit {offersPageVerified?offerStageCount('DRAFT'):'—'}</span>
                   <span className="text-[#64748b]" aria-hidden="true">→</span>
                   <span className={'rounded-md border px-2 py-1 '+(offersPageVerified&&offerStageCount('SUBMITTED')>0?'border-amber-300 bg-amber-50 text-amber-950':'border-slate-300 bg-slate-50 text-slate-700')}>3 · Independent decision {offersPageVerified?offerStageCount('SUBMITTED'):'—'}</span>
                   <span className="text-[#64748b]" aria-hidden="true">→</span>
