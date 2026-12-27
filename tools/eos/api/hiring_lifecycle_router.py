@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.30.0-SELECTION-AUTHORITY-REVALIDATION
+VERSION: v2.31.0-SELECTED-STAGE-SOURCE-EVIDENCE
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-11.
 CHANGELOG:
+  v2.31.0-SELECTED-STAGE-SOURCE-EVIDENCE derives candidate Selected-stage history evidence from the same-transaction verified immutable HR Director selection receipt and complete current panel basis; no duplicate candidate-profile upload is required.
   v2.30.0-SELECTION-AUTHORITY-REVALIDATION — Revalidates the active HR Director office-holder basis, immutable selection event, candidate revision and complete current panel fingerprint set in the same candidate-transition transaction.
   v2.29.0-HR19-SOURCE-GENERATED-INTERVIEW-TRANSITION — Derives immutable completed interview evidence from exact-tenant session, assigned panel, event-verified scorecards and recommendations inside the candidate transition transaction; removes duplicate HR Manager upload without changing other evidence gates.
   v2.28.0-ISOLATED-APPLICANT-REENROLMENT — Adds explicitly opted-in synthetic recovery proposal and independent HR Director approval, preserving original ciphertext, candidate history and exact tenant/requisition binding; no identity-continuity, offer or admission claim.
