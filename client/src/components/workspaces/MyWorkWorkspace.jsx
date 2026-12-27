@@ -457,7 +457,7 @@ export default function MyWorkWorkspace(props = {}) {
         setRefreshing(false);
       }
     }
-  }, [authUser?.id, authUser?.tenantId, scopeKey, focusKey]);
+  }, [authUser?.id, authUser?.tenantId, scopeKey, focusKey, location.state?.refreshMyWork]);
 
   useEffect(() => {
     void load();
