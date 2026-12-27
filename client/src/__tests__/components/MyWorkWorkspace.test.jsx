@@ -180,6 +180,7 @@ const openRow = async (title, sourceActions = false) => {
 
 beforeEach(() => {
   testSessionGeneration += 1;
+  testAuth.sessionGeneration = testSessionGeneration;
   vi.clearAllMocks();
   readAttentionSourceActions.mockResolvedValue({ sourceActions: {}, unavailableSources: [] });
   api.get.mockResolvedValue({ data: payload });
