@@ -111,7 +111,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       // Unavailable company data must remain explicit and non-actionable.
       await expect(page.locator('.hq-performance')).toHaveAttribute('data-source-state', 'UNAVAILABLE');
       await expect(page.locator('.hq-performance button')).toHaveCount(0);
-      await expect(page.locator('.hq-reports button')).toHaveCount(0);
+      // The reports panel may expose navigation to verified My Work; these are
+      // work-queue links, not reporting/analytics actions. Keep the unavailable
+      // company analytics boundary explicit and reject any unapproved action.
+      const reportActions = await page.locator('.hq-reports button').evaluateAll((buttons) =>
+        buttons.map((button) => button.innerText.trim().replace(/\\s+/g, ' ')));
+      expect(reportActions[0]).toBe('Review execution queue');
+      expect(reportActions.slice(1)).toEqual(reportActions.includes('Review actionable source work')
+        ? ['Review actionable source work'] : []);
+      await expect(page.locator('.hq-reports')).toContainText(
+        'Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.',
+      );
       await expect(page.locator('.hq-kpis > button.hq-kpi')).toHaveCount(4);
       await expect(page.locator('.hq-kpis > button.hq-kpi').nth(1)).toHaveAttribute('data-source-state', /^(LOADING|READY|UNAVAILABLE|DENIED)$/);
       const navigation = page.getByRole('navigation', { name: 'Headquarters navigation' });
@@ -391,8 +401,9 @@ test('paying tenant Engineering preserves source work but never exposes platform
     await page.goto('/headquarters?section=engineering');
     const desk = page.locator('[data-hq-engineering-desk="true"]');
     await expect(desk.getByRole('heading', { name: 'Engineering delivery', exact: true })).toBeVisible();
-    await expect(desk.getByRole('heading', { name: 'Assigned Engineering delivery work' })).toBeVisible();
-    await expect(desk.getByRole('button', { name: 'Open governed Projects work' })).toBeVisible();
+    await expect(desk.getByRole('heading', { name: "Today's assigned Engineering work", exact: true })).toBeVisible();
+    await expect(desk.getByRole('button', { name: 'Open My Work', exact: true })).toBeVisible();
+    await expect(desk.getByRole('button', { name: 'Open Projects task execution', exact: true })).toBeVisible();
     await expect(desk.getByRole('button', { name: 'Browse and search all modules' })).toHaveCount(0);
     await expect(desk.getByText('WILSY OS Product Storefront', { exact: true })).toHaveCount(0);
     await expect(desk.getByRole('heading', { name: 'Local isolated verification runner' })).toHaveCount(0);
@@ -420,7 +431,9 @@ test('paying tenant Engineering preserves source work but never exposes platform
       ));
     });
     expect(contrast.every(value => value >= 4.5)).toBe(true);
-    expect(writes.filter(pathname => pathname.startsWith('/api/engineering/'))).toEqual([]);
+    // Merely viewing a paying-tenant Engineering workspace must not issue
+    // mutations to any service, not just the platform verification API.
+    expect(writes).toEqual([]);
     await page.screenshot({ path: path.join(evidence, 'engineering-tenant-isolated-source-work.png') });
   } finally { await context.close(); }
 });
