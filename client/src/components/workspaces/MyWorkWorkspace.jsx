@@ -289,7 +289,9 @@ const statusLabel = (item) => {
 };
 const kindLabel = (item) => (
   item?.kind === 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Employment agreement'
-    : typeof item.kind === 'string' && item.kind.trim() ? item.kind : 'Type unavailable'
+    : typeof item.kind === 'string' && item.kind.trim()
+      ? item.kind.toLowerCase().split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+      : 'Type unavailable'
 );
 
 const isDueToday = (item, now = new Date()) => {
@@ -1172,7 +1174,7 @@ export default function MyWorkWorkspace(props = {}) {
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                             <span className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-slate-700">{SOURCE_LABELS[item.source] || item.source}</span>
                             <span>{kindLabel(item)}</span>
-                            {item.source === 'PROJECTS' && <span className={item.dependency_readiness === 'WAITING' ? 'font-semibold text-amber-800' : item.dependency_readiness === 'READY' ? 'text-emerald-800' : 'text-slate-600'}>
+                            {item.source === 'PROJECTS' && (item.dependency_readiness !== 'READY' || item.dependency_total > 0) && <span className={item.dependency_readiness === 'WAITING' ? 'font-semibold text-amber-800' : item.dependency_readiness === 'READY' ? 'text-emerald-800' : 'text-slate-600'}>
                               {item.dependency_readiness === 'WAITING'
                                 ? 'Waiting on ' + item.dependency_remaining + ' predecessor' + (item.dependency_remaining === 1 ? '' : 's')
                                 : item.dependency_readiness === 'READY' && item.dependency_total > 0
@@ -1276,7 +1278,7 @@ export default function MyWorkWorkspace(props = {}) {
                       ? selectedItem.dependency_readiness === 'WAITING'
                         ? 'Waiting on ' + selectedItem.dependency_remaining + ' predecessor(s)'
                         : selectedItem.dependency_readiness === 'READY'
-                          ? selectedItem.dependency_total ? 'Recorded predecessors complete' : 'No predecessor gate'
+                          ? selectedItem.dependency_total ? 'Recorded predecessors complete' : 'No blockers'
                           : 'Not verified by this source snapshot'
                       : 'Not supplied by this source' },
                 ]}
