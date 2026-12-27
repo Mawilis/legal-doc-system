@@ -931,7 +931,9 @@ describe('authenticated My Work execution queue', () => {
     } });
     renderWorkspace();
     expect(await screen.findAllByRole('listitem')).toHaveLength(10);
-    expect(screen.getByRole('button', { name: 'Legal 10' })).toBeTruthy();
+    const sourceFilter = screen.getByRole('combobox', { name: 'Filter by work source' });
+    expect(sourceFilter).toHaveValue('ALL');
+    expect(screen.getByRole('option', { name: 'Legal (10)' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /CRM/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /HR & Hiring/ })).toBeNull();
   });
@@ -968,10 +970,11 @@ describe('authenticated My Work execution queue', () => {
   it('filters admitted source rows and search results from the validated projection', async () => {
     renderWorkspace();
     await screen.findAllByText('Prepare daily operations report');
-    fireEvent.click(screen.getByRole('button', { name: 'Legal 1' }));
+    const sourceFilter = screen.getByRole('combobox', { name: 'Filter by work source' });
+    fireEvent.change(sourceFilter, { target: { value: 'LEGAL' } });
     expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
     expect(screen.getAllByText('Review matter evidence')[0]).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'All 2' }));
+    fireEvent.change(sourceFilter, { target: { value: 'ALL' } });
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search authorized work' }), {
       target: { value: 'verified operating' },
     });
@@ -1132,23 +1135,28 @@ describe('authenticated My Work execution queue', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it('shows only navigation for an admitted HR item and no generic action', async () => {
+  it('routes an admitted HR approval to its exact approval record without a generic action', async () => {
+    const approvalId = 'apw_' + 'a'.repeat(40);
     api.get.mockResolvedValueOnce({ data: {
       ...payload,
       items: [{
-        source: 'HR', source_key: 'HR:OFFER:opaque:DECIDE', work_item_id: 'OFFER:opaque:DECIDE',
+        source: 'HR', source_key: 'HR:approval:' + approvalId,
+        work_item_id: 'approval:' + approvalId, approval_request_id: approvalId,
         title: 'Independently decide employment offer', status: 'PENDING_ACTION', priority: 'HIGH',
-        kind: 'HR_OFFER_DECISION', due_at: null, is_overdue: false,
+        kind: 'APPROVAL', due_at: null, is_overdue: false,
       }],
       summary: { active_count: 1, overdue_count: 0, source_counts: { HR: 1 } },
       sources_included: ['HR'],
     } });
-    renderWorkspace();
-    expect(await screen.findByRole('button', { name: 'Open HR & People' })).toBeTruthy();
-    expect(screen.getByText('Action required')).toBeTruthy();
-    await openRow('Independently decide employment offer');
-    expect(screen.getByText('This source does not expose a completion action in the current My Work contract.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Complete through HR/ })).toBeNull();
+    render(<AuthContext.Provider value={{ ...testAuth }}>
+      <MemoryRouter initialEntries={['/my-work']}>
+        <MyWorkWorkspace />
+        <RouteProbe />
+      </MemoryRouter>
+    </AuthContext.Provider>);
+    fireEvent.click(await screen.findByRole('button', { name: /Independently decide employment offer/ }));
+    await waitFor(() => expect(screen.getByTestId('current-work-route').textContent)
+      .toBe('/headquarters/organization-approvals?approval=' + approvalId));
     expect(api.post).not.toHaveBeenCalled();
   });
 
