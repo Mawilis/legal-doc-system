@@ -1,5 +1,5 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.14.0-FOUNDER-FIRST-HIRE-APPROVAL-LOCK
+VERSION: v1.15.0-FOUNDER-DECISION-ONE-SHOT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
@@ -633,7 +633,7 @@ def test_canonical_founder_first_hire_selection_uses_durable_designation_not_hr_
             if name == route.SELECTION_COLLECTION:
                 return CountSource({"tenant_id": WILSY_COMPANY_TENANT_ID,
                                     "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE",
-                                    "decision": "APPROVE"})
+                                    })
             raise AssertionError("unexpected collection " + name)
     monkeypatch.setattr(route, "get_database", lambda: Database())
     monkeypatch.setattr(route, "_require_canonical_founder_designation",
@@ -650,6 +650,40 @@ def test_canonical_founder_first_hire_selection_uses_durable_designation_not_hr_
         candidate_id, interview_id, body, "founder-first-hire-5", context,
     )
     assert result["authority_basis"] == "CANONICAL_FOUNDER_FIRST_HIRE"
+
+
+def test_any_recorded_founder_first_hire_decision_consumes_the_one_time_exception():
+    """A rejected Founder decision is final for the one-time first-hire route too."""
+    from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
+
+    class CountSource:
+        def __init__(self, count):
+            self.count = count
+        def count_documents(self, predicate, *, session):
+            assert session is not None
+            if predicate == {"tenantId": WILSY_COMPANY_TENANT_ID}:
+                return 0
+            assert predicate == {
+                "tenant_id": WILSY_COMPANY_TENANT_ID,
+                "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE",
+            }
+            return self.count
+    class Database:
+        def __init__(self, prior):
+            self.prior = prior
+        def get_collection(self, name):
+            if name == "employees":
+                return CountSource(0)
+            if name == route.SELECTION_COLLECTION:
+                return CountSource(self.prior)
+            raise AssertionError("unexpected collection " + name)
+
+    assert route._is_first_hire(
+        database=Database(0), tenant_id=WILSY_COMPANY_TENANT_ID, session=object(),
+    ) is True
+    assert route._is_first_hire(
+        database=Database(1), tenant_id=WILSY_COMPANY_TENANT_ID, session=object(),
+    ) is False
 
 
 def test_founder_first_hire_selection_rejects_customer_owner_and_unacknowledged_override():
