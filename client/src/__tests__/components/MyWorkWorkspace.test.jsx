@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.29.0-WORKER-READY-WORK-ENTRY-CERT
+ * VERSION: v1.30.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -1213,6 +1213,25 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.getByText('ATTENTION_SOURCE_COVERAGE_INVALID')).toBeTruthy();
     expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
   });
+
+  it('keeps refresh status text visibly readable and the next-action strip compact', async () => {
+    renderWorkspace();
+    await screen.findByRole('heading', { name: 'My Work' });
+    let resolveRefresh;
+    api.get.mockImplementationOnce(() => new Promise((resolve) => { resolveRefresh = resolve; }));
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh My Work' }));
+    const status = await screen.findByRole('status');
+    const message = within(status).getByText('Refreshing EOS projection; the displayed rows are the last verified snapshot.');
+    expect(message).toBeTruthy();
+    expect(message).toHaveAttribute('data-my-work-refresh-message');
+    expect(status).toHaveAttribute('data-my-work-refresh-status');
+    const nextAction = screen.getByRole('region', { name: 'Next available work' });
+    expect(nextAction.querySelector('.flex-row')).toBeTruthy();
+    expect(within(nextAction).getByRole('button', { name: 'Open next action' })).toBeTruthy();
+    await act(async () => resolveRefresh({ data: payload }));
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+  });
+
 });
 
 /*
@@ -1222,5 +1241,6 @@ describe('authenticated My Work execution queue', () => {
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * CHANGELOG: v1.30.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT proves refresh message text is independently visible during a pending refresh and Next up uses a compact horizontal layout.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
