@@ -129,6 +129,12 @@ const styles=`
 .hr23Desk__notice[data-tone="error"]{background:#fff0f0;border-color:#b83232;color:#8a1f27}
 .hr23Desk__notice[data-tone="success"]{background:#e8f7ef;border-color:#178257;color:#105c3d}
 .hr23Desk__audit{font-size:11px;color:#49617c;overflow-wrap:anywhere}
+.hr23Desk__acceptance{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid #cbd7e5;border-radius:9px;padding:12px;background:#f6f8fb}
+.hr23Desk__acceptance>div{display:grid;gap:4px;min-width:0}
+.hr23Desk__acceptance>div>strong{font-size:13px;color:#193752}
+.hr23Desk__acceptance .hr23Desk__intro{max-width:680px}
+.hr23Desk__acceptance .hr23Desk__button:disabled{background:#edf1f6;color:#52677f;border-color:#c6d0dc;opacity:1;cursor:not-allowed}
+
 @media(max-width:620px){.hr23Desk{padding:12px}.hr23Desk__step{flex-wrap:wrap}.hr23Desk__tag{margin-left:0}}
 `;
 
@@ -239,6 +245,16 @@ export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOp
          &&typeof onOpenHrSources==='function'&&<button type="button" className="hr23Desk__button"
            onClick={onOpenHrSources}>Open authorized People sources</button>}
      </div>
+     <section className="hr23Desk__acceptance" aria-label="Employee agreement review and acceptance">
+       <div>
+         <strong>Employee review &amp; acceptance</strong>
+         <p className="hr23Desk__intro">The employee review workspace becomes available only after employer signature is verified and the protected agreement is delivered to the independently verified employee identity.</p>
+       </div>
+       <button type="button" className="hr23Desk__button" disabled aria-disabled="true"
+         title="Available after verified employer signature and protected delivery">
+         Awaiting signed agreement and delivery
+       </button>
+     </section>
      <p className="hr23Desk__audit">The document viewer opens only after a protected read route is independently authorized. No downloadable PDF, employer signature, employee acceptance or admission is inferred from this desk.</p>
    </>}
    {notice.text&&<p className="hr23Desk__notice" data-tone={notice.tone==='error'?'error':notice.tone==='success'?'success':'info'}
