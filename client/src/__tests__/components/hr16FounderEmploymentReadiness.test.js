@@ -284,6 +284,13 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(owner).toContain('onEnterHrCapacity={onEnterHrCapacity}');
   });
 
+  it('keeps every Founder readiness hook unconditional before denied-session rendering',()=>{
+    const deniedReturn=readiness.indexOf('if(!admitted)return null;');
+    const hooks=[...readiness.matchAll(/(?:useEffect|useCallback)\\(/g)].map(match=>match.index);
+    expect(deniedReturn).toBeGreaterThan(0);
+    expect(Math.max(...hooks)).toBeLessThan(deniedReturn);
+    expect(deniedReturn).toBeLessThan(readiness.indexOf('return <section className="ownerPeople__panel founderEmployment"'));
+  });
   it('derives the first-hire role from one exact approved Organization/headcount pair',()=>{
     expect(readiness).not.toContain("const APP_TITLE='Senior Architect'");
     expect(readiness).toContain('const approvedPositions=');
