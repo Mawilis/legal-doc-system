@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS HR06 Hiring Contrast and Source Command UI Certificate
- * VERSION: v1.34.0-SCORECARD-INDEPENDENT-DECISION-COPY
- * CHANGELOG: v1.34.0-SCORECARD-INDEPENDENT-DECISION-COPY asserts the current rubric callback and independent hiring-decision copy.
+ * VERSION: v1.35.0-CURRENT-OFFER-LIFECYCLE-CONTRACT
+ * CHANGELOG: v1.35.0-CURRENT-OFFER-LIFECYCLE-CONTRACT aligns offer inspector, maker-checker and submission assertions with the current source-backed workspace implementation.
  * CHANGELOG: v1.32.0-INTERVIEW-NEXT-ACTION-CONTRACT aligns the regression assertion with the deliberate existing-interview handoff label; preserves the stage gate, scorecard authority and evidence assertions.
  * CHANGELOG: v1.31.0-EMPTY-HIRING-HEADING-LEGIBILITY guards verified Hiring empty-state heading color and WebKit text fill on white against inherited gold; applies to both candidates and interviews.
  * HISTORICAL CHANGELOG: v1.30.0-FOCUSED-HIRING-REGION-TRUTH verifies focused candidate execution has its own accessible name, while regular Hiring keeps the original labelled queue and unchanged color-contrast thresholds.
@@ -282,7 +282,7 @@ describe('HR18 Fortune 500 source-truth lifecycle UX',()=>{
   it('makes all ten offer gates available as a source-gated inspector for each real offer',()=>{
     expect(dashboard).toContain('data-testid="offer-lifecycle-evidence"');
     expect(dashboard).toContain('aria-label="Ten-stage employment offer lifecycle"');
-    expect(dashboard).toContain('Governed offer lifecycle');
+    expect(dashboard).toContain('3. Selected offer · lifecycle and evidence');
     const gates=[
       'Authorized opening','Candidate selection','Offer preparation',
       'Independent approval','Legal document custody','Dispatch and delivery',
@@ -373,8 +373,10 @@ describe('HR18 enterprise offers register data and authority',()=>{
   });
 
   it('keeps each independent decision gated by actual offer state and source truth',()=>{
-    expect(dashboard).toContain("item.status==='DRAFT'?'offerSubmit':item.status==='SUBMITTED'?'offerDecision':item.status==='APPROVED'?'offerSend':null");
-    expect(dashboard).toContain("item.status==='SUBMITTED'&&(item.current_principal_is_maker===true");
+    expect(dashboard).toContain("const action=item.status==='DRAFT'?'offerSubmit':item.status==='SUBMITTED'?'offerDecision':item.status==='APPROVED'?'offerSend':null");
+    expect(dashboard).toContain('const currentPrincipalIsMaker=item.current_principal_is_maker===true');
+    expect(dashboard).toContain("const ownerCompensatingReview=item.status==='SUBMITTED'&&isCanonicalWilsyEmployer&&currentPrincipalIsMaker");
+    expect(dashboard).toContain("const makerReview=item.status==='SUBMITTED'&&currentPrincipalIsMaker&&!isCanonicalWilsyEmployer");
     expect(dashboard).toContain("item.prepared_by_principal_id===principalId");
     expect(dashboard).toContain("disabled={hiringCommandState.status==='PENDING'||makerReview}");
     expect(dashboard).toContain('onClick={()=>beginHiringCommand(action,item)}');
@@ -631,7 +633,7 @@ describe('HR06 readable governed Hiring',()=>{
     expect(dashboard).toContain("candidateTransition:({SCREENING:'Start screening'");
     expect(dashboard).toContain("className=\"screeningOutcomes md:col-span-2\"");
     expect(dashboard).toContain("'wilsyScreeningDecision'");
-    expect(dashboard).toContain("offerSubmit:'Submit for approval'");
+    expect(dashboard).toContain("const actionLabel=item.status==='DRAFT'?'Submit for approval'");
     expect(dashboard).not.toContain('Run EOS command');
     expect(dashboard).toContain('htmlFor="wilsy-candidate-given"');
     expect(dashboard).toContain('value={hiringForm.legal_given_name||\'\'}');
