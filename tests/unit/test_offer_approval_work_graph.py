@@ -1,5 +1,5 @@
 """TITLE: WILSY HR10 offer approval policy work graph tests.
-VERSION: v1.0.0-HR10-POLICY-ROUTE-CONTRACT
+VERSION: v1.1.0-HR10-OWNER-COMPENSATING-REVIEW
 AUTHORITY: WILSY OS Core Governance.
 EPITOME: Validate source-coupled offer checker route, maker-checker isolation,
          exact-tenant work edges and immutable decision evidence.
@@ -199,7 +199,7 @@ def test_legacy_source_adoption_is_at_decision_and_not_backdated():
 
 
 # ARTIFACT: tests/unit/test_offer_approval_work_graph.py
-# VERSION: v1.0.0-HR10-POLICY-ROUTE-CONTRACT
+# VERSION: v1.1.0-HR10-OWNER-COMPENSATING-REVIEW
 # AUTHORITY BOUNDARY: Only graph persistence invariants; no IAM grants.
 # TENANT POSTURE: Exact-tenant maker/checker route tests.
 # FAIL-CLOSED POSTURE: Unrouted actors and invalid source revisions reject.

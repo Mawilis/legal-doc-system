@@ -1,13 +1,13 @@
 /* eslint-disable */
 /**
  * TITLE: WILSY OS Shared Dashboard Chrome Page Header Integration
- * VERSION: V2.4.0-PAGE-HEADER-EYEBROW-TOKEN
+ * VERSION: v2.4.0-PAGE-HEADER-EYEBROW-TOKEN
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Routes the shared tenant-bound dashboard top rail through the PageHeader inverse-surface token contract without changing module admission or navigation.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/WilsyOSDashboardChrome.jsx
  * COLLABORATION / OWNERSHIP: Shared OS shell, tenant theme runtime and server-issued module manifest.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: V2.4.0-PAGE-HEADER-EYEBROW-TOKEN uses the shared muted inverse token for the global OS command eyebrow. migrates the global dashboard top rail to PageHeader; tenant identity, product manifest, navigation and permissions are unchanged.
+ * CHANGELOG: v2.4.0-PAGE-HEADER-EYEBROW-TOKEN uses the shared muted inverse token for the global OS command eyebrow. migrates the global dashboard top rail to PageHeader; tenant identity, product manifest, navigation and permissions are unchanged.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Presentation only; existing authenticated identity and tenant-bound manifest checks remain unchanged.
  * TENANT BOUNDARY: Existing exact-tenant identity and module manifest scope are preserved.
@@ -16,7 +16,7 @@
  */
 /**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS – SHARED DASHBOARD CHROME [V2.4.0-PAGE-HEADER-EYEBROW-TOKEN]                                                                     ║
+ * ║ WILSY OS – SHARED DASHBOARD CHROME [v2.4.0-PAGE-HEADER-EYEBROW-TOKEN]                                                                     ║
  * ║ [EXECUTIVE SHELL | SERVER-ISSUED PRODUCT NAVIGATION | TENANT PLATE | OPERATOR IDENTITY]                                             ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ VERSION: 2.2.0-EOS-MODULE-MANIFEST-NAVIGATION | SERVER-ISSUED PRODUCT NAVIGATION                                                                                 ║
@@ -74,7 +74,7 @@ import api from '../../services/api.js';
 import { validateWilsyModuleManifest } from '../../utils/tenantModuleManifest.js';
 import './WilsyOSDashboardChrome.module.css';
 
-const WILSY_OS_DASHBOARD_CHROME_VERSION = 'V2.4.0-PAGE-HEADER-EYEBROW-TOKEN';
+const WILSY_OS_DASHBOARD_CHROME_VERSION = 'v2.4.0-PAGE-HEADER-EYEBROW-TOKEN';
 
 
 const MODULE_ICON_BY_KEY = Object.freeze({
@@ -703,7 +703,7 @@ export default WilsyOSDashboardChrome;
 
 /*
  * ARTIFACT: WilsyOSDashboardChrome.jsx
- * VERSION: V2.4.0-PAGE-HEADER-EYEBROW-TOKEN
+ * VERSION: v2.4.0-PAGE-HEADER-EYEBROW-TOKEN
  * AUTHORITY BOUNDARY: Presentation only; module access remains server-issued.
  * TENANT POSTURE: Exact authenticated tenant identity and manifest scope are preserved.
  * FAIL-CLOSED POSTURE: Missing manifest or identity never creates navigation authority.
