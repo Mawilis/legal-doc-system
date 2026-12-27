@@ -1,5 +1,5 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.11.0-MONGO-STARTUP-EXIT-DIAGNOSTICS
+VERSION: v1.12.0-MONGO-STARTUP-HEADROOM-AND-CLASSIFICATION
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
