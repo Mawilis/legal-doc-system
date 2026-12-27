@@ -883,7 +883,18 @@ async def read_my_work(
                 tenant_id=tenant_id, principal_id=principal_id,
             ),
         ))
-    if projects_context is not None:
+    # HR operating capacities must not inherit project execution visibility
+    # merely because the same principal has historical project participation.
+    # Projects remains a separately authorized workspace; its own access
+    # decision is authoritative for project work. Owner and other explicitly
+    # admitted project capacities continue through the source-owned read.
+    projects_business_role = getattr(
+        getattr(projects_context, "decision", None), "business_role", None,
+    ) if projects_context is not None else None
+    hr_operating_capacity = projects_business_role in {
+        "tenant_hr_manager", "tenant_hr_director",
+    }
+    if projects_context is not None and not hr_operating_capacity:
         source_reads.append((
             "PROJECTS",
             lambda: read_project_attention(
