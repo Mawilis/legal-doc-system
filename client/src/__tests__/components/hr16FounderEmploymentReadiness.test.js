@@ -284,8 +284,10 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 
   it('derives the Founder action from exact EOS candidate and offer stage instead of hard-coded interview copy',()=>{
-    expect(readiness).toContain('getHiringCandidates(TENANT,{limit:100,offset:0,requisition_id:requisitionId})');
-    expect(readiness).toContain('getHiringOffers(TENANT,{limit:100,offset:0,requisition_id:requisitionId})');
+    expect(readiness).toContain('getFounderHiringProgress(TENANT)');
+    expect(readiness).toContain("api.get('/hr/founder/hiring-progress'");
+    expect(readiness).not.toContain('getHiringCandidates(TENANT');
+    expect(readiness).not.toContain('getHiringOffers(TENANT');
     expect(readiness).toContain("hiringProgress.status==='VERIFIED'&&hiringProgress.offer");
     expect(readiness).toContain('Continue offer and employment agreement review');
     expect(readiness).toContain('The completed interview is not being requested again.');
