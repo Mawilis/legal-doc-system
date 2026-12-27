@@ -1941,10 +1941,17 @@ async def decide_offer(
                 raise HTTPException(status_code=409, detail=error.code) from error
             except OfferFundingError as error:
                 raise HTTPException(status_code=503, detail=error.code) from error
+        owner_compensating_review = (
+            current.prepared_by_principal_id == context.identity.identity_id
+            and context.tenant_id == "WILSYTENANT-4CD2FZ4O"
+            and context.decision.business_role == "tenant_owner"
+        )
         decision = OfferDecision(
             decision_id=_idempotent_id(context.tenant_id, f"{offer_id}:{body.expected_revision}", "HOD"),
             actor_principal_id=context.identity.identity_id, approved=body.approved,
             reason=body.reason, decided_at=now,
+            reviewed_revision=body.expected_revision,
+            approval_mode="OWNER_COMPENSATING_REVIEW" if owner_compensating_review else "INDEPENDENT_CHECKER",
         )
         updated = current.decide(decision, expected_revision=body.expected_revision)
         persisted = registry.transition_offer(
