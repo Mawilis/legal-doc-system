@@ -259,7 +259,7 @@ const safeErrorCode = (error) => {
 
 const formatWorkDue = (item) => (
   item.source === 'PROJECTS' && item.due_date
-    ? 'Due ' + item.due_date + ' (calendar date)'
+    ? 'Due ' + new Date(item.due_date + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
     : formatDue(item.due_at)
 );
 
@@ -1025,17 +1025,17 @@ export default function MyWorkWorkspace(props = {}) {
       <style>{PROJECTS_STYLE_MY_WORK}</style>
       <main hidden={Boolean(selectedItem)} className="px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
         <div className="mx-auto max-w-7xl">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-amber-300">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                 <ShieldCheck size={14} /> WILSY OS / Daily execution
               </div>
-              <h1 ref={queueHeadingRef} tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight outline-none sm:text-3xl">My Work</h1>
+              <h1 ref={queueHeadingRef} tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 outline-none">My Work</h1>
               <p className="sr-only">Authorized work across your current business capacity.</p>
             </div>
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => navigate('/headquarters')}
-                className="inline-flex min-h-10 items-center rounded-lg border border-white/50 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+                className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
                 Headquarters
               </button>
               {admittedSources.includes('OPERATIONS') && (
@@ -1055,7 +1055,7 @@ export default function MyWorkWorkspace(props = {}) {
                 <div className="mt-1">Verified {formatVerified(projection.as_of)}</div>
               </div>
               <button type="button" onClick={() => load({ quiet: true })} disabled={refreshing}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-60"
+                className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                 aria-label={refreshing ? 'Refreshing My Work' : 'Refresh My Work'}>
                 <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
                 <span className="hidden sm:inline">Refresh</span>
@@ -1073,84 +1073,71 @@ export default function MyWorkWorkspace(props = {}) {
           {error && projection && <div role="alert" className="border-b border-rose-400/20 bg-rose-950/20 px-3 py-2 text-xs text-rose-200">Refresh failed ({error}). Displayed rows remain the prior verified snapshot.</div>}
           {actionError && <div role="alert" className="mt-3 rounded-lg border border-rose-400/25 bg-rose-950/20 px-3 py-2 text-sm text-rose-200">The source action was not confirmed in the current queue: {actionError}</div>}
 
-          <section aria-label="My Work controls" className="border-b border-white/10 py-2">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {nextAvailableWork && !refreshing && !error && <section
+            aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-white px-5 py-5 text-slate-900 shadow-md sm:px-6">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-wide text-blue-800">Next up</p>
+              <p className="mt-2 text-lg font-semibold tracking-tight">{nextAvailableWork.title}</p>
+              <p className="mt-1 text-sm text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {statusLabel(nextAvailableWork)}</p>
+              <p className="mt-1 text-xs text-slate-500">{nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</p>
+            </div>
+            <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
+              className="min-h-11 shrink-0 rounded-lg bg-blue-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+              Open next action
+            </button>
+          </section>}
+
+
+          <section aria-label="My Work controls" className="mt-4 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-4">
+            <div className="flex flex-wrap items-center gap-2">
               <div role="group" aria-label="Work status filters" className="flex flex-wrap items-center gap-1.5">
                 <FilterButton active={statusFilter === 'ALL'} onClick={() => setStatusFilter('ALL')}>Active ({items.length})</FilterButton>
                 <FilterButton active={statusFilter === 'OVERDUE'} onClick={() => setStatusFilter('OVERDUE')}>Overdue ({projection.summary.overdue_count})</FilterButton>
                 <FilterButton active={statusFilter === 'OPEN'} onClick={() => setStatusFilter('OPEN')}>Open ({openCount})</FilterButton>
                 <FilterButton active={statusFilter === 'IN_PROGRESS'} onClick={() => setStatusFilter('IN_PROGRESS')}>In Progress ({progressCount})</FilterButton>
               </div>
-              <span className="hidden h-5 border-l border-white/15 sm:block" aria-hidden="true" />
-              <div role="group" aria-label="Work source filters" className="flex flex-wrap items-center gap-1.5">
-                <FilterButton active={sourceFilter === 'ALL'} onClick={() => setSourceFilter('ALL')}>All {items.length}</FilterButton>
-                {admittedSources.map((source) => (
-                  <FilterButton key={source} active={sourceFilter === source} onClick={() => setSourceFilter(source)}>
-                    {SOURCE_LABELS[source] || source} {projection.summary.source_counts[source]}
-                  </FilterButton>
-                ))}
-              </div>
-              {admittedSources.includes('CRM') && <button type="button" onClick={openDrafts}
-                disabled={draftsBusy} aria-expanded={draftsVisible}
-                aria-controls="my-work-saved-drafts"
-                className="inline-flex min-h-9 items-center rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-950 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-60">
-                {draftsBusy ? 'Verifying drafts…'
-                  : draftsVisible ? `Saved Drafts (${drafts.length}) · Hide` : 'Saved Drafts · View'}
-              </button>}
-              <span className="ml-auto text-xs tabular-nums text-slate-400">Due today {dueTodayCount}</span>
+              <span className="ml-auto text-xs tabular-nums text-slate-500">Due today {dueTodayCount}</span>
             </div>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
               <label className="sr-only" htmlFor="my-work-search">Search authorized work</label>
               <input id="my-work-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search title, description or source…"
-                className="min-h-9 min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0b1421] px-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-amber-300/70" />
-              <label className="flex items-center gap-2 text-xs text-slate-300">
-                <span>Work purpose</span>
-                <select value={audienceFilter} aria-label="Filter by verified work purpose"
-                  onChange={(event) => setAudienceFilter(event.target.value)}
-                  className="min-h-9 rounded-lg border border-white/20 bg-[#0b1421] px-3 text-sm text-slate-100 focus:border-slate-200">
-                  <option value="ALL">All ({items.length})</option>
-                  <option value="OPERATING">Operating ({audienceCounts.OPERATING})</option>
-                  <option value="PLATFORM_BUILD">Platform Build ({audienceCounts.PLATFORM_BUILD})</option>
-                  <option value="UNCLASSIFIED">Needs classification ({audienceCounts.UNCLASSIFIED})</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-slate-300">
-                <span>Project readiness</span>
-                <select aria-label="Filter by verified project predecessor readiness"
-                  value={dependencyFilter} onChange={(event) => setDependencyFilter(event.target.value)}
-                  className="min-h-9 rounded-lg border border-white/20 bg-[#0b1421] px-3 text-sm text-white">
-                  <option value="ALL">All work</option>
-                  <option value="WAITING">Waiting on predecessors</option>
-                  <option value="READY">Predecessors ready</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-slate-400">
-                <span className="sr-only sm:not-sr-only">Sort</span>
-                <select value={sortMode} onChange={(event) => setSortMode(event.target.value)}
-                  className="min-h-9 rounded-lg border border-white/15 bg-[#0b1421] px-3 text-sm text-slate-100 focus:border-amber-300/70">
-                  {ownerWorkFocus && <option value="owner-focus">Owner focus · HR &amp; Projects first</option>}
-                  <option value="due">Due soon, then priority</option>
-                  <option value="priority">Priority, then due</option>
-                </select>
-              </label>
+                placeholder="Search your work…"
+                className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:border-blue-700 focus:ring-2 focus:ring-blue-100" />
+              <details className="relative">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Filters <span aria-hidden="true">⌄</span></summary>
+                <div className="mt-2 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Source</span>
+                    <select value={sourceFilter} aria-label="Filter by work source" onChange={(event) => setSourceFilter(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                      <option value="ALL">All sources ({items.length})</option>
+                      {admittedSources.map((source) => <option key={source} value={source}>{SOURCE_LABELS[source] || source} ({projection.summary.source_counts[source]})</option>)}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Purpose</span>
+                    <select value={audienceFilter} aria-label="Filter by verified work purpose" onChange={(event) => setAudienceFilter(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                      <option value="ALL">All ({items.length})</option><option value="OPERATING">Operating ({audienceCounts.OPERATING})</option><option value="PLATFORM_BUILD">Platform Build ({audienceCounts.PLATFORM_BUILD})</option><option value="UNCLASSIFIED">Needs classification ({audienceCounts.UNCLASSIFIED})</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Project readiness</span>
+                    <select aria-label="Filter by verified project predecessor readiness" value={dependencyFilter} onChange={(event) => setDependencyFilter(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                      <option value="ALL">All work</option><option value="WAITING">Waiting on predecessors</option><option value="READY">Predecessors ready</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Sort</span>
+                    <select value={sortMode} onChange={(event) => setSortMode(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900">
+                      {ownerWorkFocus && <option value="owner-focus">Owner focus</option>}<option value="due">Due soon, then priority</option><option value="priority">Priority, then due</option>
+                    </select>
+                  </label>
+                  {admittedSources.includes('CRM') && <button type="button" onClick={openDrafts} disabled={draftsBusy} aria-expanded={draftsVisible} aria-controls="my-work-saved-drafts" className="min-h-9 self-end rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">{draftsBusy ? 'Verifying drafts…' : draftsVisible ? 'Hide saved drafts (' + drafts.length + ')' : 'Saved drafts · View'}</button>}
+                </div>
+              </details>
             </div>
-            {draftsError && <p role="alert" className="mt-2 text-xs text-amber-100">{draftsError}</p>}
-            {draftsVisible && !draftsBusy && admittedSources.includes('CRM') && <div
-              id="my-work-saved-drafts" role="region" aria-label="Verified saved CRM drafts"
-              className="mt-2 space-y-2 rounded-xl border border-white/10 bg-[#0f1b2c] p-3">
-              {drafts.length === 0 ? <p className="text-sm text-slate-400">No verified saved drafts for your account.</p>
-                : drafts.map((record) => <article key={record.work_item_id}
-                  className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-2 last:border-none">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white">{record.title}</p>
-                    <p className="text-xs text-slate-400">Draft · Saved {formatVerified(record.updated_at)}</p>
-                  </div>
-                  <button type="button" disabled={draftsBusy} onClick={() => resumeDraft(record)}
-                    className="rounded-lg border border-amber-300/40 px-3 py-2 text-xs font-semibold text-amber-100">
-                    Resume as Open
-                  </button>
-                </article>)}
+            {draftsError && <p role="alert" className="mt-2 text-xs text-amber-800">{draftsError}</p>}
+            {draftsVisible && !draftsBusy && admittedSources.includes('CRM') && <div id="my-work-saved-drafts" role="region" aria-label="Verified saved CRM drafts" className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              {drafts.length === 0 ? <p className="text-sm text-slate-600">No verified saved drafts for your account.</p> : drafts.map((record) => <article key={record.work_item_id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-2 last:border-none">
+                <div className="min-w-0"><p className="text-sm font-semibold text-slate-950">{record.title}</p><p className="text-xs text-slate-500">Draft · Saved {formatVerified(record.updated_at)}</p></div>
+                <button type="button" disabled={draftsBusy} onClick={() => resumeDraft(record)} className="rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-semibold text-blue-900">Resume as Open</button>
+              </article>)}
             </div>}
           </section>
 
@@ -1159,19 +1146,6 @@ export default function MyWorkWorkspace(props = {}) {
               Owner focus displays governed HR and Projects work first. CRM remains in the verified queue below and in the CRM filter; no task has been removed.
             </p>
           )}
-          {nextAvailableWork && !refreshing && !error && <section
-            aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
-            className="flex flex-wrap items-center justify-between gap-3 border-b border-blue-200 bg-blue-50 px-4 py-3 text-slate-900">
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-blue-800">Next available work · current EOS session</p>
-              <p className="mt-1 text-sm font-semibold">Work: {nextAvailableWork.title}</p>
-              <p className="mt-0.5 text-xs text-slate-700">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {nextAvailableWork.priority.toLowerCase()} priority · {statusLabel(nextAvailableWork)}</p>
-            </div>
-            <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
-              className="min-h-10 rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
-              Open next source action
-            </button>
-          </section>}
           <section aria-label="Authorized work queue" className={workTaskBlueprint.list}>
             <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
               <span>Work</span><span>Priority</span><span>Deadline</span><span>Status</span>
@@ -1201,21 +1175,21 @@ export default function MyWorkWorkspace(props = {}) {
                             {item.source === 'PROJECTS' && <span className={item.dependency_readiness === 'WAITING' ? 'font-semibold text-amber-800' : item.dependency_readiness === 'READY' ? 'text-emerald-800' : 'text-slate-600'}>
                               {item.dependency_readiness === 'WAITING'
                                 ? 'Waiting on ' + item.dependency_remaining + ' predecessor' + (item.dependency_remaining === 1 ? '' : 's')
-                                : item.dependency_readiness === 'READY'
-                                  ? item.dependency_total > 0 ? 'Predecessors complete' : 'No predecessor gate'
+                                : item.dependency_readiness === 'READY' && item.dependency_total > 0
+                                  ? 'Predecessors complete'
                                   : 'Dependency readiness unverified'}
                             </span>}
                           </span>
                         </span>
                         <span className="flex items-center gap-2 text-xs sm:block">
                           <span className="text-slate-500 sm:hidden">Priority</span>
-                          <span className={`inline-flex rounded border px-2 py-1 text-[10px] font-semibold uppercase ${PRIORITY_STYLE[item.priority] || PRIORITY_STYLE.NORMAL}`}>{item.priority}</span>
+                          <span className={`inline-flex rounded border px-2 py-1 text-[10px] font-semibold ${PRIORITY_STYLE[item.priority] || PRIORITY_STYLE.NORMAL}`}>{item.priority.charAt(0) + item.priority.slice(1).toLowerCase()}</span>
                         </span>
-                        <span className="flex items-center gap-1.5 text-xs text-slate-700">
-                          <Clock3 size={13} className="shrink-0 text-slate-500" /> {formatWorkDue(item)}
+                        <span className={`flex items-center gap-1.5 text-xs ${item.is_overdue ? 'font-semibold text-rose-700' : 'text-slate-700'}`}>
+                          <Clock3 size={13} className={`shrink-0 ${item.is_overdue ? 'text-rose-600' : 'text-slate-500'}`} /> {formatWorkDue(item)}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 text-xs text-slate-700">
-                          <Circle size={9} className={item.is_overdue ? 'fill-rose-300 text-rose-300' : 'text-slate-500'} /> {statusLabel(item)}
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800">
+                          <Circle size={9} className={item.is_overdue ? 'fill-rose-600 text-rose-600' : item.status === 'IN_PROGRESS' ? 'fill-emerald-600 text-emerald-600' : 'fill-blue-600 text-blue-600'} /> {statusLabel(item)}
                         </span>
                       </button>
                     </WorkTaskBlueprintRow>
