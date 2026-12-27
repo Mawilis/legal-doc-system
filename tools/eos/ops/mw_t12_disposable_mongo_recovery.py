@@ -6,6 +6,7 @@ EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
+CHANGELOG: v1.12.0-MONGO-STARTUP-HEADROOM-AND-CLASSIFICATION increases disposable Mongo tmpfs and container resource headroom, and classifies additional allowlisted startup failures and clean exits without exposing logs or fixture data.
 CHANGELOG: v1.11.0-MONGO-STARTUP-EXIT-DIAGNOSTICS classifies owned-container startup exit status and allowlisted storage-engine failures; expands disposable tmpfs and memory headroom without exposing logs or fixture data.
 CHANGELOG: v1.10.0-MONGO-SHELL-OOM-DIAGNOSTICS classifies owned-container OOM and killed mongosh processes using only Docker state and exit status; no raw stderr or fixture data escapes.
 CHANGELOG: v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION consumes the allowlisted mongosh exception identity emitted by v1.8 and maps it to fixed failure codes; no raw stderr or fixture data escapes.
@@ -45,7 +46,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.11.0-MONGO-STARTUP-EXIT-DIAGNOSTICS"
+VERSION = "v1.12.0-MONGO-STARTUP-HEADROOM-AND-CLASSIFICATION"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
@@ -230,17 +231,25 @@ def _startup_failure(container: str) -> RecoveryGateError:
             logs = docker("logs", container, timeout=10).lower()
         except RecoveryGateError:
             logs = ""
-        if "no space left on device" in logs:
+        if "no space left on device" in logs or "errno: 28" in logs:
             return RecoveryGateError("MONGO_CONTAINER_STORAGE_EXHAUSTED")
-        if "permission denied" in logs:
+        if "permission denied" in logs or "operation not permitted" in logs:
             return RecoveryGateError("MONGO_CONTAINER_FILESYSTEM_PERMISSION")
-        if "wiredtiger" in logs and ("panic" in logs or "fatal" in logs):
+        if "wiredtiger" in logs and any(term in logs for term in ("panic", "fatal", "error")):
             return RecoveryGateError("MONGO_CONTAINER_STORAGE_ENGINE_FAILURE")
-        if "fatal assertion" in logs or "uncaught exception" in logs:
+        if "unrecognized option" in logs or "unknown option" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_INVALID_STARTUP_OPTION")
+        if "error during global initialization" in logs or "fatal assertion" in logs or "uncaught exception" in logs:
             return RecoveryGateError("MONGO_CONTAINER_FATAL_STARTUP")
+        if "address already in use" in logs or "socketexception" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_LISTENER_FAILURE")
+        if "shutdown complete" in logs and "waiting for connections" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_CLEAN_EXIT_AFTER_READY")
+        if "shutdown complete" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_CLEAN_EXIT_DURING_STARTUP")
         if exit_code and exit_code != "0":
             return RecoveryGateError("MONGO_CONTAINER_EXIT_CODE_" + exit_code)
-        return RecoveryGateError("MONGO_CONTAINER_EXITED")
+        return RecoveryGateError("MONGO_CONTAINER_CLEAN_EXIT_UNCLASSIFIED")
     return RecoveryGateError("MONGO_START_UNAVAILABLE")
 
 
@@ -288,10 +297,10 @@ def exercise() -> dict[str, Any]:
             "run", "-d", "--name", name,
             "--label", "wilsy.mw_t12.disposable=true",
             "--network", "none",
-            "--tmpfs", "/data/db:rw,size=768m,mode=1777",
+            "--tmpfs", "/data/db:rw,size=2g,mode=1777",
             "--tmpfs", "/data/configdb:rw,size=32m,mode=1777",
             "--tmpfs", "/tmp:rw,size=128m,mode=1777",
-            "--memory", "2g", "--memory-swap", "2g", "--cpus", "1",
+            "--memory", "3g", "--memory-swap", "3g", "--cpus", "2",
             IMAGE, "mongod", "--bind_ip", "localhost", "--ipv6",
             timeout=45,
         )
@@ -386,7 +395,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.11.0-MONGO-STARTUP-EXIT-DIAGNOSTICS
+# VERSION: v1.12.0-MONGO-STARTUP-HEADROOM-AND-CLASSIFICATION
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.
