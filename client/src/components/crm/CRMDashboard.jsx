@@ -16,7 +16,7 @@
  */
 /**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS – CRM COMMAND CENTER [v2.1.0-SOVEREIGN]                                                                        ║
+ * ║ WILSY OS – CRM COMMAND CENTER [v2.2.0-PAGE-HEADER-SURFACE-CONTRACT]                                                                        ║
  * ║ SOVEREIGN SALES INTELLIGENCE | SOURCE‑LED PIPELINE | COMPLIANCE HUD | INVESTOR TELEMETRY | ACCOUNT COMMAND CENTER        ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/crm/CRMDashboard.jsx                        ║

@@ -37,6 +37,8 @@ on:
       - "client/src/components/chrome/WilsyWorkDeadlineCalendar.jsx"
       - "client/src/components/chrome/PageHeader.jsx"
       - "client/src/components/chrome/PageHeader.css"
+      - "client/src/components/os/WilsyOSDashboardChrome.jsx"
+      - "client/scripts/verify-page-header-contract.mjs"
       - "client/src/__tests__/components/PageHeader.test.jsx"
       - "client/src/__tests__/components/PageHeaderThemeRuntime.test.jsx"
       - "client/src/components/account/wilsyAccountThemeTokens.js"
@@ -90,6 +92,8 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - name: Restore locked client dependencies on CI only
         run: npm ci --include=dev --no-audit --no-fund --progress=false
+      - name: Enforce shared page-header source contract
+        run: node scripts/verify-page-header-contract.mjs
       - name: Certify authorised daily work interactions
         run: >-
           npx vitest run --config vitest.config.js --maxWorkers=1 --testTimeout=15000

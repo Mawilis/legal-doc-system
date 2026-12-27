@@ -19,6 +19,8 @@ on:
     paths:
       - "client/src/components/chrome/PageHeader.jsx"
       - "client/src/components/chrome/PageHeader.css"
+      - "client/src/__tests__/components/PageHeader.test.jsx"
+      - "client/src/__tests__/components/PageHeaderThemeRuntime.test.jsx"
       - "client/src/components/account/wilsyAccountThemeTokens.js"
       - "client/src/components/os/WilsyOSDashboardChrome.jsx"
       - "client/src/components/workspaces/MyWorkWorkspace.jsx"
