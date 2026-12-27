@@ -60,6 +60,22 @@ describe('HR23 tenant agreement case in People Offers',()=>{
     expect(desk).toContain('Current HR capacity is not authorized to prepare agreements.');
     expect(desk).toContain('Legal, Finance, identity and signing remain separate approvals.');
   });
+  it('keeps agreement gate requirements readable and distinguishes human action from missing integration',()=>{
+    expect(stages).toContain("title:'Independent legal clauses'");
+    expect(stages).toContain("title:'Finance Controller review'");
+    expect(stages).toContain("title:'External identity binding'");
+    expect(stages).toContain("color:'#0f172a'");
+    expect(stages).toContain("WebkitTextFillColor:'#0f172a'");
+    expect(stages).toContain("color:'#64748b'");
+    expect(stages).toContain("background:'#fffbeb'");
+    expect(stages).toContain("color:'#b45309'");
+    expect(stages).toContain("background:'#f1f5f9'");
+    expect(stages).toContain("color:'#475569'");
+    expect(stages).toContain("integration-required");
+    expect(stages).toContain("action-required");
+    expect(stages).toContain("textTransform:'none'");
+    expect(stages).not.toContain("text-[#805000]");
+  });
   it('keeps absent tenant signing authority visibly blocked',()=>{
     expect(desk).toContain('Founder-only signing permission is not transferable');
     expect(desk).toContain('Your active People role is not authorized');
