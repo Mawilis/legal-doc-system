@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.24.0-ROLE-NEUTRAL-FIRST-HIRE
+ * VERSION: v1.24.1-ROLE-NEUTRAL-FIRST-HIRE-BOUNDED
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.24.0-ROLE-NEUTRAL-FIRST-HIRE derives the single approved first-hire position/requisition pair from current EOS sources; removes the unrelated Senior Architect hard-code and retains fail-closed ambiguity and exact-revision checks.
+ * CHANGELOG: v1.24.1-ROLE-NEUTRAL-FIRST-HIRE-BOUNDED derives the first-hire role from a complete bounded approved position/requisition read; incomplete pages cannot be treated as unique.
  * HISTORICAL CHANGELOG: v1.22.0-FOUNDER-HIRING-PROGRESS-PROJECTION adds source-backed hiring-stage handoff.
  * HISTORICAL CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
  * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
@@ -592,7 +592,7 @@ export default function FounderEmploymentReadiness({
   const approvedPositions=organizationVerified && Array.isArray(organizationRecords)
     ?organizationRecords.filter(item=>item.kind==='POSITION'&&item.status==='APPROVED'
       &&typeof item.name==='string'&&item.name.trim()):[];
-  const matchingPairs=current.status==='VERIFIED'
+  const matchingPairs=current.status==='VERIFIED'&&!current.hasMore
     ?current.items.filter(item=>item.status==='APPROVED'&&typeof item.position_title==='string')
       .flatMap(requisition=>approvedPositions
         .filter(position=>position.name.trim().toLocaleLowerCase()===requisition.position_title.trim().toLocaleLowerCase()
@@ -1875,7 +1875,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.24.0-ROLE-NEUTRAL-FIRST-HIRE
+// VERSION: v1.24.1-ROLE-NEUTRAL-FIRST-HIRE-BOUNDED
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
