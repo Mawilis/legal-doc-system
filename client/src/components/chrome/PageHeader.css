@@ -89,6 +89,12 @@ body[data-wilsy-theme-runtime][data-wilsy-theme-resolved-mode="day"] .wilsy-page
   opacity: 1 !important;
 }
 
+body[data-wilsy-theme-runtime][data-wilsy-theme-resolved-mode="day"] .wilsy-page-header[data-wilsy-surface="light"] :is(h1, h2, h3) {
+  color: var(--on-surface) !important;
+  -webkit-text-fill-color: var(--on-surface) !important;
+  opacity: 1 !important;
+}
+
 /*
  * ARTIFACT: PageHeader.css
  * VERSION: v1.1.0-LATE-THEME-OVERRIDE-GUARD
@@ -98,9 +104,3 @@ body[data-wilsy-theme-runtime][data-wilsy-theme-resolved-mode="day"] .wilsy-page
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
-
-body[data-wilsy-theme-runtime][data-wilsy-theme-resolved-mode="day"] .wilsy-page-header[data-wilsy-surface="light"] :is(h1, h2, h3) {
-  color: var(--on-surface) !important;
-  -webkit-text-fill-color: var(--on-surface) !important;
-  opacity: 1 !important;
-}

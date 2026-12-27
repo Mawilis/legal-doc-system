@@ -14,7 +14,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  */
 import { readFileSync } from 'node:fs';
-import { resolve, relative } from 'node:path';
+import { resolve } from 'node:path';
 
 const componentRoot = resolve(process.cwd(), 'src/components');
 const requiredConsumers = [
