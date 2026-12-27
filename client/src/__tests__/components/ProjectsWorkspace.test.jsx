@@ -1,9 +1,9 @@
 /**
  * TITLE: WILSY OS Projects workspace interaction certificate
  * CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT matches the source-owned in-progress action's full accessible task-specific name before asserting the real milestone acceptance editor and EOS child persistence.
- * CHANGELOG: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT verifies tenant-neutral wording in the source-owned milestone acceptance editor.
+ * CHANGELOG: v2.87.3-TOKEN-CONTRACT-TEST-SEPARATION keeps DOM tests focused on heading semantics and delegates stylesheet token enforcement to the native CSS and Chromium visual certificates.
  * CHANGELOG: v2.87.0-SOURCE-MILESTONE-TASK-FIRST-CERT verifies milestone acceptance creates a real EOS child with locked parent, required evidence conditions, compact first-step UX and immutable command readback.
- * VERSION: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT
+ * VERSION: v2.87.3-TOKEN-CONTRACT-TEST-SEPARATION
  * CHANGELOG: v2.86.0-NORMAL-INK-AND-SELECTED-CONTRAST-CERT checks the normal unselected Projects H1 explicitly has WebKit dark text fill and nonzero opacity, plus original selection contrast.
  * HISTORICAL CHANGELOG: v2.85.2-PROJECTS-SELECTED-TEXT-CERT verifies actual enforced blue-100 selected background and dark-slate text after the accessibility correction, while retaining heading semantics and sizing checks.
  * HISTORICAL CHANGELOG: v2.85.1-PROJECTS-HEADING-READABILITY-CERT verifies the readable Projects heading uses accessible H1, larger responsive 24–30px typography, dark navy text and explicit high-weight contrast.
@@ -638,7 +638,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     const heading = screen.getByRole('heading', { level: 1, name: 'Projects' });
     expect(heading).toBeVisible();
     expect(heading).toHaveClass('wp-title');
-    expect(heading).toHaveStyle({color: '#102a43', WebkitTextFillColor: '#102a43', opacity: '1'});
+    expect(heading).toHaveAttribute('data-testid', 'projects-page-heading');
     expect(heading).toHaveClass('selection:!bg-blue-100');
     expect(heading).toHaveClass('selection:!text-slate-950');
     expect(heading.closest('header')).toHaveClass('bg-white');
@@ -2685,7 +2685,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
     const pageTitle = screen.getByRole('heading', { name: 'Projects', level: 1 });
     expect(pageTitle).toBeVisible();
     expect(pageTitle).toHaveClass('text-2xl', 'sm:text-3xl', 'font-extrabold', 'text-slate-950');
-    expect(pageTitle).toHaveStyle({ color: '#102a43', fontWeight: '800' });
+    expect(pageTitle).toHaveClass('wp-title');
     expect(container.querySelector('.wp-body')).toHaveAttribute('data-layout', 'list');
     fireEvent.click(screen.getByRole('button', { name: /Persisted roadmap/ }));
     expect(await screen.findByRole('heading', { name: 'Persisted roadmap' })).toBeVisible();
@@ -3151,7 +3151,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
 
 /*
  * ARTIFACT: WILSY OS Projects workspace interaction certificate
- * VERSION: v2.87.2-MILESTONE-ACCESSIBLE-ACTION-CERT
+ * VERSION: v2.87.3-TOKEN-CONTRACT-TEST-SEPARATION
  * AUTHORITY BOUNDARY: Synthetic client transport only; EOS remains authoritative.
  * TENANT POSTURE: Tests validate synthetic exact tenant/principal scope; live isolation is not claimed.
  * FAIL-CLOSED POSTURE: Uncertainty and denial cannot create client-side business truth.
