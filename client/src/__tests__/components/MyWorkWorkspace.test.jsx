@@ -151,14 +151,20 @@ const moduleCompletionEvidence = (note = 'Reviewed and reconciled.') => ({
   },
 });
 
+const testAuth = {
+  isAuthenticated: true,
+  authStage: 'AUTHENTICATED',
+  token: 'synthetic-test-token',
+  user: { id: 'principal-a', tenantId: 'tenant-a' },
+  sessionGeneration: 40,
+};
 const renderWorkspace = (props = {}) => render(
-  <MemoryRouter><MyWorkWorkspace {...props} /></MemoryRouter>,
+  <AuthContext.Provider value={testAuth}>
+    <MemoryRouter><MyWorkWorkspace {...props} /></MemoryRouter>
+  </AuthContext.Provider>,
 );
 const renderAuthorizedWorkspace = () => render(
-  <AuthContext.Provider value={{
-    user: { id: 'principal-a', tenantId: 'tenant-a' },
-    sessionGeneration: 40,
-  }}>
+  <AuthContext.Provider value={testAuth}>
     <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
   </AuthContext.Provider>,
 );
