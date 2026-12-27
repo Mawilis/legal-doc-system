@@ -7151,11 +7151,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
               <section aria-label="Offer lifecycle actions" data-testid="offer-lifecycle-guide" className="mb-4 rounded-xl border border-[#b8cbe0] bg-white px-4 py-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h4 className="text-sm font-bold text-[#102a43]">Offer workflow</h4>
-                    <p className="mt-1 text-xs leading-5 text-[#425a73]">Offers start with a source-verified selected candidate and an approved requisition. Each subsequent action is an independently authorized EOS command.</p>
+                    <h4 className="text-sm font-bold text-[#102a43]">Offer progress</h4>
+                    <p className="mt-1 text-xs leading-5 text-[#425a73]">Source-verified candidates move through preparation, independent approval and controlled delivery. Each step is separately authorized.</p>
                   </div>
-                  <button type="button" onClick={()=>changeTab('candidates')}
-                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70]">Open candidate pipeline</button>
+                  {offerReadyCandidates.length===0&&<button type="button" onClick={()=>changeTab('candidates')}
+                    className="min-h-10 rounded-lg border border-[#a8bad2] bg-white px-3 text-xs font-bold text-[#173c70]">Open candidate pipeline</button>}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold" aria-label="Offer workflow status">
                   <span className={'rounded-md border px-2 py-1 '+(offerReadyCandidates.length>0?'border-emerald-300 bg-emerald-50 text-emerald-900':'border-amber-300 bg-amber-50 text-amber-950')}>1 · Selected candidate {offerReadyCandidates.length>0?'ready':'required'}</span>
@@ -7169,11 +7169,15 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                   <span className="rounded-md border border-slate-300 bg-slate-50 px-2 py-1 text-slate-700">5 · Candidate acceptance and separate admission</span>
                 </div>
                 {offerCreationReady&&offerReadyCandidates.length===0&&<p role="status" className="mt-3 text-xs font-semibold text-[#92400e]">No offer can be drafted yet: there is no SELECTED candidate linked to an approved requisition on the authorized pages. Complete the interview, independent selection and candidate progression first.</p>}
-                <p className="mt-2 text-[11px] leading-4 text-[#526982]">Each offer moves through source verification, preparation, independent approval, controlled delivery and candidate response. Offer acceptance remains separate from employee admission.</p>
               </section>
 
 
-              <section className="rounded-xl border border-[#b8cbe0] bg-white p-4 shadow-sm" aria-label="Your next offer task" data-testid="offer-next-task">
+              <details className="rounded-xl border border-[#b8cbe0] bg-white shadow-sm" data-testid="offer-create-disclosure" open={!(offersPageVerified&&datasets.offers.total>0)}>
+                <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-[#173c70] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                  <span>{offersPageVerified&&datasets.offers.total>0?'Prepare another offer':'Prepare an offer'}</span>
+                  <span className="text-xs font-medium text-[#526982]">{offersPageVerified&&datasets.offers.total>0?'Optional · existing offers need attention first':'Start a governed draft'}</span>
+                </summary>
+                <section className="border-t border-[#e2e8f0] p-4" aria-label="Your next offer task" data-testid="offer-next-task">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold text-[#315a84]">Offer creation</p>
@@ -7249,7 +7253,8 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                 {offerPendingCandidates.length>0&&offerCandidatesPageVerified&&offerRolesPageVerified&&
                   <p className="mt-2 text-xs font-medium text-[#78520f]">{offerPendingCandidates.length} selected candidate(s) lack an approved requisition on this page.</p>}
                 {offerListHasMore&&<p className="mt-1 text-[11px] text-[#526982]">Additional authorized pages exist; this is not a tenant-wide eligibility count.</p>}
-              </section>
+                </section>
+              </details>
               <section className="mt-4 overflow-hidden rounded-xl border border-[#c8d7e8] bg-white shadow-sm" aria-label="Authorized employment offers" data-testid="offers-register">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#f1f6fc] px-4 py-3">
                   <div className="min-w-0">
