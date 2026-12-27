@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
  * VERSION: v1.15.0-CANONICAL-FOUNDER-FIRST-HIRE
+ * CHANGELOG: v1.15.0-CANONICAL-FOUNDER-FIRST-HIRE adds the governed Founder approval task and explicit first-hire decision acknowledgement while preserving independent HR Director selection for subsequent hires.
  * CHANGELOG: v1.14.0-CURRENT-APPROVER-REVALIDATION rechecks the original selector's current tenant HR Director eligibility and authority basis for recorded decisions, and withholds Selected handoff when authority or panel evidence is stale.
  * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
@@ -185,7 +186,7 @@ export default function HrInterviewDecisionWorkspace({
             ? isFounderApprover ? 'You are the verified canonical Founder for this first-hire decision. Review the exact panel evidence and record an explicit Founder decision.'
               : isChecker ? 'You are the current eligible HR Director. Review the exact panel evidence and record the independent selection decision.'
               : approverNames.length ? `Awaiting independent selection approval from ${approverNames.join(', ')} in active HR Director capacity.`
-                : 'For WILSY's first hire, switch to the verified Founder/Owner capacity to record the canonical Founder first-hire decision. Other tenants must use their active HR Director office-holder.'
+                : "For WILSY's first hire, switch to the verified Founder/Owner capacity to record the canonical Founder first-hire decision. Other tenants must use their active HR Director office-holder."
             : evidenceComplete ? 'Panel recommendations are present. HR Manager must advance the completed interview to reference checks; the HR Director then records the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Progression must remain blocked.'
           : 'This interview is not in a decision-ready state. Review its source status and available interview operations.';
 
