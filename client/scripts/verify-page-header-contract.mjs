@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Shared Page Header Source and Token Guard
- * VERSION: v1.2.0-PAGE-HEADER-USAGE-GUARD
+ * VERSION: v1.3.0-ROOT-SURFACE-OVERRIDE-GUARD
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Fails CI when critical page surfaces bypass PageHeader, heading classes regress to black/slate-900, or shared foreground/background tokens miss WCAG AA.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/scripts/verify-page-header-contract.mjs
  * COLLABORATION / OWNERSHIP: Client modules, shared PageHeader component, theme runtime and daily execution CI.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: v1.2.0-PAGE-HEADER-USAGE-GUARD audits the five shared OS/page surfaces, requires title and surface props, forbids dark heading ink utilities, checks tenant CSS token binding and calculates WCAG AA contrast.
+ * CHANGELOG: v1.3.0-ROOT-SURFACE-OVERRIDE-GUARD audits five shared OS/page surfaces, requires title and surface props, blocks dark heading ink, verifies tenant CSS token binding and checks that the PageHeader root outranks generic runtime repaints.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Read-only source inspection; no credentials, network calls, tenant data or runtime state.
  * TENANT BOUNDARY: Static code and theme-token contract only.
@@ -74,7 +74,8 @@ for (const required of [
   'data-wilsy-surface="light"',
   'var(--on-inverse) !important',
   '-webkit-text-fill-color: var(--on-inverse) !important',
-  'body[data-wilsy-theme-runtime][data-wilsy-theme-resolved-mode="day"] .wilsy-page-header',
+  'body[data-wilsy-theme-runtime] .wilsy-page-header[data-wilsy-surface="inverse"]',
+  'body[data-wilsy-theme-runtime] .wilsy-page-header[data-wilsy-surface="light"]',
 ]) {
   if (!css.includes(required)) failures.push(`PageHeader CSS is missing contract rule: ${required}`);
 }
@@ -122,7 +123,7 @@ if (failures.length) {
 
 /*
  * ARTIFACT: verify-page-header-contract.mjs
- * VERSION: v1.2.0-PAGE-HEADER-USAGE-GUARD
+ * VERSION: v1.3.0-ROOT-SURFACE-OVERRIDE-GUARD
  * AUTHORITY BOUNDARY: Static CI guard only; no application or EOS authority.
  * TENANT POSTURE: Source and theme-token inspection only.
  * FAIL-CLOSED POSTURE: Missing consumers, tokens or WCAG contrast fail the guard.
