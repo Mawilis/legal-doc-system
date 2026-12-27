@@ -5,7 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.70.0-EXPLICIT-FOREGROUND-CONTRAST
+ * VERSION: v1.71.0-FOOTER-LABEL-CONTRAST
+ * CHANGELOG: v1.71.0-FOOTER-LABEL-CONTRAST gives the pagination Rows label an explicit muted-blue foreground and normal-case typography so inherited gold chrome cannot make it unreadable.
  * CHANGELOG: v1.70.0-EXPLICIT-FOREGROUND-CONTRAST pins readable foreground and text-fill colours for My Work filter labels, task detail headings and blue action buttons after the broad inherited .text-white correction; no source, authorization, refresh or command semantics change.
  * CHANGELOG: v1.69.0-REFRESH-STATUS-VISIBILITY-COMPACT-NEXT-ACTION gives the refresh status its own explicitly styled text node to defeat inherited text-fill suppression and reduces Next up to a compact, readable action strip; EOS refresh lifecycle, source ordering and source-owned commands remain unchanged.
  * CHANGELOG: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF forces a fresh exact-session EOS projection when Daily Attention opens the full queue, including the no-item handoff; ordinary concurrent consumers continue to share snapshots.
@@ -1663,6 +1664,7 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div>section button[aria-pressed=true]{background:#1747ce!important;color:#fff!important;border-color:#1747ce!important}
 .wilsy-project-work-surface main>div>section button[aria-pressed=false]{background:#f4f7fe!important;color:#18365f!important;border-color:#cedaeb!important}
 .wilsy-project-work-surface main>div>footer{background:#f8faff;border:1px solid #d5dfef;padding:10px 20px}
+.wilsy-project-work-surface main>div>footer label{color:#526787!important;-webkit-text-fill-color:#526787!important;text-transform:none!important;font-size:11px!important;font-weight:600!important}
 .wilsy-project-work-surface .wilsy-source-task-focus{position:relative;inset:auto;z-index:auto;display:block;overflow-y:auto;overscroll-behavior:contain}
 .wilsy-project-work-surface .wilsy-source-task-focus>aside{color:#172e52;width:100%;max-width:none;max-height:none;overflow:visible;border-radius:12px;box-shadow:none}
 .wilsy-project-work-surface .wilsy-source-task-focus>aside header h2{color:#0f2749!important;visibility:visible!important;opacity:1!important}
@@ -2147,7 +2149,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.70.0-EXPLICIT-FOREGROUND-CONTRAST
+ * VERSION: v1.71.0-FOOTER-LABEL-CONTRAST
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
