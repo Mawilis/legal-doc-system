@@ -1023,11 +1023,11 @@ export default function MyWorkWorkspace(props = {}) {
   return (
     <div className="wilsy-project-work-surface min-h-full bg-[#f5f7fc] text-[#182f51]">
       <style>{PROJECTS_STYLE_MY_WORK}</style>
-      <main hidden={Boolean(selectedItem)} className="px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
+      <main hidden={Boolean(selectedItem)} className="px-3 py-2 sm:px-4 sm:py-3 lg:px-6">
         <div className="mx-auto max-w-7xl">
           <header className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 ref={queueHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight text-slate-950 outline-none">My Work</h1>
+              <h1 ref={queueHeadingRef} tabIndex={-1} className="text-base font-semibold tracking-tight text-[#174a86] outline-none">My Work</h1>
               <span className="text-xs text-slate-500">WILSY OS / Daily execution</span>
               <p className="sr-only">Authorized work across your current business capacity.</p>
             </div>
