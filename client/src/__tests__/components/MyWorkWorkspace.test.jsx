@@ -297,7 +297,7 @@ describe('Founder daily execution opening order', () => {
       .map(button => button.getAttribute('aria-label'));
     expect(titles()[0]).toContain('Review governed project milestone');
     expect(titles()[1]).toContain('Old CRM follow-up');
-    expect(screen.getByText(/CRM remains in the verified queue below/)).toBeTruthy();
+    expect(screen.queryByText(/CRM remains in the verified queue below/)).toBeNull();
     fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), {
       target: { value: 'due' },
     });
