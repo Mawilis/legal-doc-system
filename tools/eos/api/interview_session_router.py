@@ -1377,7 +1377,7 @@ def decide_founder_first_hire_selection(
         )
         if not panel or any(row.get("recommendation") != "ADVANCE" for row in panel):
             raise HTTPException(status_code=409, detail="FOUNDER_FIRST_HIRE_PANEL_EVIDENCE_NOT_UNANIMOUS_ADVANCE")
-        return _outcomes().decide(
+        return outcomes.decide(
             tenant_id=context.tenant_id, interview_id=interview_id,
             candidate_id=candidate_id, candidate_revision=candidate.revision,
             selector_principal_id=context.identity.identity_id,
