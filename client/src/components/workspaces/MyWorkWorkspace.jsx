@@ -1034,8 +1034,8 @@ export default function MyWorkWorkspace(props = {}) {
         <div className="mx-auto max-w-7xl">
           <header className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 ref={queueHeadingRef} tabIndex={-1} className="rounded-sm bg-[#174a86] px-2 py-0.5 text-sm font-semibold tracking-tight text-white outline-none">My Work</h1>
-              <span className="text-xs text-slate-500">WILSY OS / Daily execution</span>
+              <h1 ref={queueHeadingRef} tabIndex={-1} className="rounded-sm bg-[#174a86] px-2 py-0.5 text-sm font-semibold tracking-tight !text-white outline-none" style={{ color: "#ffffff" }}>My Work</h1>
+              <span className="text-xs font-medium !text-white" style={{ color: "#ffffff" }}>WILSY OS / Daily execution</span>
               <p className="sr-only">Authorized work across your current business capacity.</p>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1635,6 +1635,7 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface [hidden]{display:none!important}
 .wilsy-project-work-surface main>div{max-width:none;width:100%}
 .wilsy-project-work-surface main>div>header{background:#102d51;color:#fff;border-radius:14px 14px 0 0;padding:16px 22px}
+.wilsy-project-work-surface main>div>header :is(h1,span){color:#fff!important}
 .wilsy-project-work-surface main>div>section{background:#fff;border:1px solid #d5dfef;padding:14px 20px}
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
 .wilsy-project-work-surface main>div>section :is(.text-slate-400,.text-slate-500){color:#526787!important}
