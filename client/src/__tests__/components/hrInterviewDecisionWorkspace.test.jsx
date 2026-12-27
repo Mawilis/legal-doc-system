@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.12.0-DIRECTOR-DECISION-TASK-FIRST
- * CHANGELOG: v1.12.0-DIRECTOR-DECISION-TASK-FIRST asserts the eligible Director's selection form appears before session navigation, with the command still governed by EOS.
+ * VERSION: v1.13.0-APPROVAL-COMPLETE-NEXT-OPERATOR
+ * CHANGELOG: v1.13.0-APPROVAL-COMPLETE-NEXT-OPERATOR asserts a current Director approval is presented as complete and identifies the HR Manager's separate stage-transition responsibility.
  * CHANGELOG: v1.10.0-CURRENT-APPROVER-REVALIDATION verifies current approver identity, maker-checker eligibility, selector authority revalidation and exact panel binding before Selected handoff.
  * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, multi-director maker-checker is enforced, and stale selector authority or panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
@@ -252,7 +252,8 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
         reason_code:'PANEL_EVIDENCE_REVIEWED',
       },tenant,expect.any(String)));
     await screen.findByText('Selection approved · current');
-    expect(screen.getByText(/HR Manager must advance the candidate to Selected/)).toBeInTheDocument();
+    expect(screen.getByText(/SELECTION APPROVED · Your HR Director decision is complete\. The HR Manager is now responsible/)).toBeInTheDocument();
+    expect(screen.queryByText(/must complete the separate candidate-stage transition/i)).not.toBeInTheDocument();
   });
 
   it('never renders a checker action for HR Manager capacity',async()=>{
@@ -293,7 +294,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.12.0-DIRECTOR-DECISION-TASK-FIRST
+ * VERSION: v1.13.0-APPROVAL-COMPLETE-NEXT-OPERATOR
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
