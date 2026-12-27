@@ -51,6 +51,10 @@ for (const relativePath of requiredConsumers) {
   const source = readFileSync(file, 'utf8');
   if (!source.includes('PageHeader')) failures.push(`${relativePath} does not use shared PageHeader`);
   if (!/<PageHeader\b/.test(source)) failures.push(`${relativePath} has no PageHeader instance`);
+  if (relativePath === 'workspaces/MyWorkWorkspace.jsx'
+    && !source.includes('wilsy-page-header__eyebrow text-xs font-medium')) {
+    failures.push('My Work breadcrumb must use the muted inverse eyebrow token');
+  }
   const headings = source.match(/<h1\b[^>]*>/gs) || [];
   for (const heading of headings) {
     if (/\btext-(?:black|slate-900)\b/.test(heading)) {

@@ -74,7 +74,7 @@ import api from '../../services/api.js';
 import { validateWilsyModuleManifest } from '../../utils/tenantModuleManifest.js';
 import './WilsyOSDashboardChrome.module.css';
 
-const WILSY_OS_DASHBOARD_CHROME_VERSION = 'V2.2.0-PAGE-HEADER-EYEBROW-TOKEN';
+const WILSY_OS_DASHBOARD_CHROME_VERSION = 'V2.4.0-PAGE-HEADER-EYEBROW-TOKEN';
 
 
 const MODULE_ICON_BY_KEY = Object.freeze({

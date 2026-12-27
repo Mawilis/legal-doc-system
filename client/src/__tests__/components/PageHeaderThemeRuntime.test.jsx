@@ -19,6 +19,7 @@ import { applyWilsyThemeRuntime } from '../../components/account/wilsyAccountThe
 afterEach(() => {
   document.head.innerHTML = '';
   document.body.innerHTML = '';
+  document.body.style.cssText = '';
   document.documentElement.removeAttribute('data-wilsy-theme-runtime');
   document.documentElement.removeAttribute('data-wilsy-theme-resolved-mode');
   document.documentElement.style.cssText = '';
