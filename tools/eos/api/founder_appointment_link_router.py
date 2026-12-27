@@ -309,7 +309,7 @@ def read_founder_hiring_progress(
             or not isinstance(req.get("position_title"),str) or not req["position_title"].strip()
             or req["position_title"].strip().casefold()!=pos["name"].strip().casefold()):
             raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_POSITION_REQUISITION_MISMATCH")
-        current=bool(link.get("state")=="CURRENT_LINK"
+        current=bool(link.get("state","CURRENT_LINK")=="CURRENT_LINK"
             and pos.get("status")=="APPROVED" and req.get("status")=="APPROVED"
             and pos.get("revision")==link.get("position_revision")
             and req.get("revision")==link.get("requisition_revision")

@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS HR17 Source-Bound Founder Employment Instruction UI Contract
- * VERSION: v1.11.5-HR17-CURRENT-ADMISSION-GATE-COPY
+ * VERSION: v1.11.6-HR17-DYNAMIC-ROLE-COPY
  * AUTHORITY: Contract assertions for Owner-only EOS instruction, no employee grant.
  * EPITOME: Verify executable instruction POST/readback, source guards, secure date picker.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness.jsx and HR17 EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.11.5-HR17-CURRENT-ADMISSION-GATE-COPY aligns admission status assertions with the current Founder readiness source projection; no employment or IAM grant is implied.
+ * CHANGELOG: v1.11.6-HR17-DYNAMIC-ROLE-COPY aligns source-copy assertions with the current dynamically selected approved role while preserving Founder approval, admission and evidence boundaries.
  * HISTORICAL CHANGELOG: v1.11.3-INTERVIEW-PRIORITY-FULL-SYNTAX-CERT repairs both repeated invalid literals without weakening the existing interview-source assertions.
  * HISTORICAL CHANGELOG: v1.11.2-INTERVIEW-PRIORITY-SYNTAX-CERT escapes the apostrophe in the existing interview-priority string assertion so Vitest can parse and execute it; expected source text is unchanged.
  * HISTORICAL CHANGELOG: v1.11.1-INTERVIEW-PRIORITY-CONTRACT verifies the uncompleted interview is prioritized over premature contract signing and that authentic receipt/identity gates remain separate.
@@ -150,7 +150,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain('Persisted instruction and immutable audit confirmed');
     expect(source).toContain("instructionSubmit.status==='SAVED'&&!existingInstruction");
     expect(source).not.toContain('EOS HTTP 201 · {');
-    expect(source).toContain("The Senior Architect candidate's interview standard must be approved");
+    expect(source).toContain("The {targetPositionTitle} candidate's interview standard must be approved");
     expect(source).toContain('before employee admission.');
   });
   it('supports compact audited amendment and cancellation of the same FEI record',()=>{
@@ -184,7 +184,7 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain("existingInstruction.status==='CANCELLED'?'founderEmployment__statusNeutral'");
     expect(source).toContain('Date passed');
     expect(source).toContain('Staffing preparation only · Agreement not yet executable');
-    expect(source).toContain("The Senior Architect candidate's interview standard must be approved");
+    expect(source).toContain("The {targetPositionTitle} candidate's interview standard must be approved");
     expect(source).toContain('founderEmployment__statusNeutral');
     expect(source).toContain('.founderEmployment__receiptNext{margin:0!important;font-size:12px');
     expect(source).toContain('.founderEmployment__statusAttention{color:#805200!important');
@@ -302,13 +302,13 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain('aria-label="Next employment month"');
     expect(source).toContain("disabled={date<instructionTodayIso}");
     expect(source).toContain("onClick={()=>{setInstructionStart(date);setInstructionCalendarOpen(false);}}");
-    expect(source).toContain("The Senior Architect candidate's interview standard must be approved");
+    expect(source).toContain("The {targetPositionTitle} candidate's interview standard must be approved");
     expect(source).toContain('before employee admission.');
     expect(source).not.toContain('employee_admitted:true');
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
-// VERSION: v1.11.5-HR17-CURRENT-ADMISSION-GATE-COPY
+// VERSION: v1.11.6-HR17-DYNAMIC-ROLE-COPY
 // AUTHORITY BOUNDARY: No client approval or employment creation.
 // TENANT POSTURE: Canonical EOS source only.
 // FAIL-CLOSED POSTURE: Unverified readback cannot signal saved agreement.

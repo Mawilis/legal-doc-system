@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.14.2-FOUNDER-SOURCE-LOADING
+ * VERSION: v1.14.3-FOUNDER-DYNAMIC-LINK-CONTRACT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
+ * CHANGELOG: v1.14.3-FOUNDER-DYNAMIC-LINK-CONTRACT aligns the staffing-link assertion with the current source-verified nonempty linkage projection without relaxing authority or admission gates.
  * CHANGELOG: v1.14.2-FOUNDER-SOURCE-LOADING verifies pending-first source loading, unconditional hook ordering, exact requisition-scoped Founder progress, staffing-link gating, and explicit role selection.\n * CHANGELOG: v1.12.0-CURRENT-FOUNDER-HIRING-UX-CONTRACT aligns Founder readiness assertions with the current source-driven hiring-progress region and admission-gated status copy; no authority relaxation.\n * HISTORICAL CHANGELOG: v1.9.2-FOUNDER-STATUS-ACTION-CERT verifies that pending Founder declarations are actionable and completed Owner declarations are green, never misattributed to HR Director.\n * HISTORICAL CHANGELOG: v1.9.1-DECLARATION-RENDER-ORDER-CERT guards the Founder declaration derivation ordering to prevent a React render-time temporal-dead-zone crash.\n * HISTORICAL CHANGELOG: v1.9.0-SOLO-FOUNDER-DECLARATION-CERT requires an authenticated Owner-only Founder declaration against current protected disclosure and unverified independent identity, with separate user acknowledgement, idempotency, readback and semantic states.\n * HISTORICAL CHANGELOG: v1.8.1-EXPLICIT-CORPORATE-REVIEWER-CERT names a distinct authorized HR Director and preserves independently verified current CIPC review.\n * HISTORICAL CHANGELOG: v1.8.0-COMPACT-CORPORATE-EVIDENCE-UX-CERT asserts source-backed director next actions and historical evidence disclosure without deleting failed uploads.\n * HISTORICAL CHANGELOG: v1.7.0-INITIAL-DIRECTOR-NOTICE-CERT enforces protected CoR14.1A initial-office evidence visibility and nonpromotion of current director verification.\n * HISTORICAL CHANGELOG: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT certifies authenticated source-reconciled blocker messaging and explicit non-verification without new static cards.\n * HISTORICAL CHANGELOG: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT certifies verified custody but independently pending Corporate Director status uses amber not blue; denial stays red.\n * HISTORICAL CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
  * HISTORICAL CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
@@ -203,7 +204,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('WILSY-FOUNDER-APPOINTMENT-LINKS/V1');
     expect(readiness).toContain('WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1');
     expect(readiness).toContain("positions.length===1 && matching.length===1");
-    expect(readiness).toContain('currentLinks.items.length===0');
+    expect(readiness).toContain("currentLinks.status==='VERIFIED'&&currentLinks.items.length>0");
     expect(readiness).toContain("founder_acknowledged:true");
     expect(readiness).toContain("expected_position_revision:position.revision");
     expect(readiness).toContain("expected_requisition_revision:req.revision");
@@ -324,7 +325,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('The completed interview is not being requested again.');
     expect(readiness).toContain('Admission gated · offer execution, employee acceptance and custody pending');
     expect(readiness).toContain('Checking the {targetPositionTitle} application');
-    expect(readiness).toContain('Select the approved role and requisition for the first hire');
+    expect(readiness).toContain("Select the candidate's approved requisition");
     expect(readiness).toContain('setLinkAcknowledged(false);setLinkReason(\'\');setLinkKey(\'\')');
     expect(readiness).toContain("current.status==='PENDING'||currentLinks.status==='PENDING'");
     expect(readiness).toContain("status:'WAITING_FOR_STAFFING_LINK'");
@@ -338,7 +339,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.14.2-FOUNDER-SOURCE-LOADING
+// VERSION: v1.14.3-FOUNDER-DYNAMIC-LINK-CONTRACT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.

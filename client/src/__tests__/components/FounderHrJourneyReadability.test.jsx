@@ -1,4 +1,4 @@
-"""
+/*
 TITLE: HR Hire-to-Exit Journey Readability Test
 VERSION: v1.0.1-HR-JOURNEY-READABILITY-CERT
 AUTHORITY: Engineering test evidence only; no HR or employee authority.
@@ -13,7 +13,7 @@ TENANT BOUNDARY: Test-only; no tenant identity or membership is created.
 AUTHORITY BOUNDARY: No IAM, candidate, employee, admission or business command authority.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 FAIL-CLOSED DECLARATION: Missing stage labels or weakened practice-state safeguards fail the test.
-"""
+*/
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
