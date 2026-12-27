@@ -47,6 +47,15 @@ const css=`
 .founderEmployment {display:grid;gap:13px;color:#183450!important;-webkit-text-fill-color:#183450!important}
 .founderEmployment :is(h2,h3,p,span,strong,dt,dd,label){color:#183450!important;-webkit-text-fill-color:#183450!important;text-transform:none!important;letter-spacing:normal!important}
 .founderEmployment__heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.founderEmployment__priority{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:18px 20px;border:1px solid #9bb4d0;border-left:5px solid #174578;border-radius:12px;background:linear-gradient(110deg,#f7faff 0%,#fff 72%);box-shadow:0 2px 8px rgba(20,48,78,.06)}
+.founderEmployment__priorityMain{display:grid;gap:6px;min-width:0}
+.founderEmployment__priorityEyebrow{font-size:11px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:#526b86!important;-webkit-text-fill-color:#526b86!important}
+.founderEmployment__priority h2{font-size:18px;line-height:1.25;margin:0;font-weight:850;color:#163b63!important;-webkit-text-fill-color:#163b63!important}
+.founderEmployment__priority p{margin:0;max-width:850px;font-size:13px;line-height:1.55;color:#40566f!important;-webkit-text-fill-color:#40566f!important}
+.founderEmployment__priority .founderEmployment__button{background:#173f70;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#173f70;white-space:nowrap;min-height:46px;padding:11px 17px}
+.founderEmployment__completedLabel{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#137655!important;-webkit-text-fill-color:#137655!important}
+@media(max-width:700px){.founderEmployment__priority{grid-template-columns:minmax(0,1fr)}.founderEmployment__priority .founderEmployment__button{justify-self:start;white-space:normal}}
+
 .founderEmployment__heading h2{font-size:18px;font-weight:800;margin:0}
 .founderEmployment__list{display:grid;gap:0}
 .founderEmployment__item{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid #dfe7f1;flex-wrap:wrap}
@@ -1130,16 +1139,28 @@ export default function FounderEmploymentReadiness({
     <style>{css}</style>
     <header className="founderEmployment__heading">
       <div>
-        <h2>Founder appointment readiness</h2>
-        <p className="ownerPeople__meta">One existing principal. Separate company office and employment authority.</p>
+        <h2>Founder corporate authority</h2>
+        <p className="ownerPeople__meta">Founder declaration and staffing authority are recorded. Employment and employee admission remain separate governed decisions.</p>
       </div>
       <button type="button" className="founderEmployment__button"
         onClick={()=>{void refresh();void refreshLinks();void refreshEvidence();}}
         disabled={current.status==='PENDING'&&currentLinks.status==='PENDING'&&currentEvidence.status==='PENDING'}>Refresh verified sources</button>
     </header>
+    <section className="founderEmployment__priority" aria-label="Next Founder action">
+      <div className="founderEmployment__priorityMain">
+        <span className="founderEmployment__priorityEyebrow">Founder action · Senior Architect hiring</span>
+        <h2>Advance the interview and selection workflow</h2>
+        <p>The Founder declaration and staffing link are already recorded. The next hiring work is to approve the interview standard, complete the structured interview and record the selection through the authorized HR workflow. Agreement execution follows only after those decisions are independently verified.</p>
+      </div>
+      <button type="button" className="founderEmployment__button"
+        onClick={()=>{if(typeof onEnterHrCapacity==='function')onEnterHrCapacity();}}
+        disabled={typeof onEnterHrCapacity!=='function'}>
+        Continue interview workflow
+      </button>
+    </section>
     <section className="founderEmployment__pulse" aria-label="Appointment status and next action">
       <div className="founderEmployment__pulseMain">
-        <span className="founderEmployment__eyebrow">Next required step</span>
+        <span className="founderEmployment__eyebrow">{nextAction.kind==='COMPLETE'?'Completed governance milestone':'Next required step'}</span>
         <h3 className={'founderEmployment__statusTitle--'+nextActionTone}>{nextAction.title}</h3>
         <p>{nextAction.detail}</p>
         <div className="founderEmployment__pulseActions">
