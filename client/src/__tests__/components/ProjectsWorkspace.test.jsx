@@ -3082,8 +3082,12 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
       selectedCapacity={selectedCapacity}
       onReturnToPeople={onReturnToPeople}/>);
     const action = await screen.findByRole('button', { name: 'Return to People' });
-    expect(screen.getByRole('alert')).toHaveTextContent(selectedCapacity === 'tenant_hr_director' ? 'HR Director session' : 'HR Manager session');
+    expect(screen.getByRole('alert')).toHaveTextContent('Projects is not authorised for this session');
+    expect(screen.getByRole('alert')).toHaveTextContent('current People capacity');
     expect(screen.queryByRole('button', { name: 'Switch to Owner capacity' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create project' })).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Search projects')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Filter by status')).not.toBeInTheDocument();
     fireEvent.click(action);
     expect(onReturnToPeople).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('No projects in this tenant')).not.toBeInTheDocument();
