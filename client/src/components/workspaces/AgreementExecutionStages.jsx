@@ -67,7 +67,7 @@ export default function AgreementExecutionStages({checks}){
 }
 /*
  * ARTIFACT: client/src/components/workspaces/AgreementExecutionStages.jsx
- * VERSION: v1.1.0-TENANT-NEUTRAL-STATUS-UX
+ * VERSION: v1.2.0-READABLE-GOVERNANCE-GATES
  * AUTHORITY BOUNDARY: Projection only; no institutional decision.
  * TENANT POSTURE: No tenant selector or cross-tenant source access.
  * FAIL-CLOSED POSTURE: Missing stage checks display as action required.
