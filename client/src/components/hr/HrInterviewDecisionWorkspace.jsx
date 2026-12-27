@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.19.0-FOUNDER-FIRST-HIRE-CAPACITY-READ
- * CHANGELOG: v1.19.0-FOUNDER-FIRST-HIRE-CAPACITY-READ avoids an unnecessary HR Director directory read for a manager before a first-hire decision exists; preserves current authority readback after a decision.
+ * VERSION: v1.20.0-FOUNDER-DECISION-TRUTHFUL-HANDOFF
+ * CHANGELOG: v1.20.0-FOUNDER-DECISION-TRUTHFUL-HANDOFF distinguishes Founder compensating review from independent Director approval in reset state, decision receipt and next-action copy.
  * CHANGELOG: v1.14.0-CURRENT-APPROVER-REVALIDATION rechecks the original selector's current tenant HR Director eligibility and authority basis for recorded decisions, and withholds Selected handoff when authority or panel evidence is stale.
  * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
@@ -105,9 +105,11 @@ export default function HrInterviewDecisionWorkspace({
     setSelectionAuthorityStatus('NOT_CHECKED');
     setState('NOT_CHECKED');
     setDetail('');
+    setFounderAck(false);
+    setFounderReason("Founder reviewed completed interview and panel evidence for the company's first hire.");
     commandKey.current = null;
     return () => { fence.current += 1; };
-  }, [tenantId, principalId, scopeKey, candidateId, candidate?.revision, candidate?.stage]);
+  }, [tenantId, principalId, scopeKey, candidateId, candidate?.revision, candidate?.stage, capacity]);
 
   const selected = sessions.find(row => row.interview_id === selectedId);
   const isReviewer = candidate?.stage === 'INTERVIEW'
@@ -176,7 +178,7 @@ export default function HrInterviewDecisionWorkspace({
   const nextWork = selection
     ? selectionEvidenceBound
       ? candidate?.stage==='REFERENCE_CHECK'
-        ? 'SELECTION APPROVED · Your HR Director decision is complete. The HR Manager is now responsible for the separate “Advance approved candidate to Selected” stage transition. No second selection approval is required.'
+        ? selection?.authority_basis === 'CANONICAL_FOUNDER_FIRST_HIRE' ? 'FOUNDER DECISION APPROVED · Your first-hire Founder decision is complete. The HR Manager is now responsible for the separate “Advance approved candidate to Selected” stage transition. No second selection approval is required.' : 'SELECTION APPROVED · The HR Director decision is complete. The HR Manager is now responsible for the separate “Advance approved candidate to Selected” stage transition. No second selection approval is required.'
         : candidate?.stage==='SELECTED'
           ? 'SELECTION APPROVED · Candidate is already at Selected. The HR Manager may proceed to the separately governed offer workflow; this approval does not create or issue an offer.'
           : candidate?.stage==='OFFER'
@@ -358,7 +360,9 @@ export default function HrInterviewDecisionWorkspace({
         throw new Error('Independent selection decision readback did not verify against the current panel evidence.');
       setSelection(stored);
       commandKey.current = null;
-      setDetail('Independent selection persisted in EOS. Candidate-stage advancement is a separate action.');
+      setDetail(isFounderApprover
+        ? 'Founder first-hire decision persisted in EOS and verified by immutable readback. Candidate-stage advancement is a separate action.'
+        : 'Independent selection persisted in EOS. Candidate-stage advancement is a separate action.');
     } catch (error) {
       if (generation === fence.current) setDetail(
         error?.response?.data?.detail || error?.message || 'Selection not verified.',
