@@ -289,6 +289,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("hiringProgress.status==='VERIFIED'&&hiringProgress.offer");
     expect(readiness).toContain('Continue offer and employment agreement review');
     expect(readiness).toContain('The completed interview is not being requested again.');
+    expect(readiness).toContain('Admission gated · offer execution, employee acceptance and custody pending');
     expect(readiness).toContain('Checking the Senior Architect application');
     expect(readiness).not.toContain('Interview standard &amp; candidate selection');
     expect(readiness).not.toContain('Open interview decision workspace');
