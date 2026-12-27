@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.30.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT
+ * VERSION: v1.31.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.31.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT waits for initial projection refresh to finish before exercising a manual forced refresh, and verifies the retained compact next-action strip.
  * CHANGELOG: v1.29.0-WORKER-READY-WORK-ENTRY-CERT proves every-worker next ready source entry and fail-closed handling of dependency-blocked Projects tasks without command side effects.
  * HISTORICAL CHANGELOG: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK removed ambiguous status landmark lookup.
  * HISTORICAL CHANGELOG: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT certified source verification, safe return and deny-by-default work display.
@@ -1238,7 +1239,7 @@ describe('authenticated My Work execution queue', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.29.0-WORKER-READY-WORK-ENTRY-CERT
+ * VERSION: v1.31.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
