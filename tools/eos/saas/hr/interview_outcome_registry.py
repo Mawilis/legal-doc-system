@@ -96,10 +96,10 @@ def _instant() -> datetime:
 def _projection(row: Mapping[str, object]) -> dict[str, object]:
     """Hide Mongo internals while retaining signed semantic receipt fields."""
     result = {k: v for k, v in row.items() if k != "_id"}
-    if isinstance(result.get("created_at"), datetime):
-        value = result["created_at"]
-        result["created_at"] = (value.replace(tzinfo=timezone.utc)
-                                if value.tzinfo is None else value.astimezone(timezone.utc)).isoformat()
+    created_at = result.get("created_at")
+    if isinstance(created_at, datetime):
+        result["created_at"] = (created_at.replace(tzinfo=timezone.utc)
+                                if created_at.tzinfo is None else created_at.astimezone(timezone.utc)).isoformat()
     return result
 
 
@@ -265,11 +265,12 @@ class InterviewOutcomeRegistry:
                 "decision", "reason_code",
             )
             compatible = row.get("schema") == SCHEMA and row.get("version") == VERSION
+        fingerprint = row.get("fingerprint")
         if (any(field not in row for field in fields)
-            or not compatible or not isinstance(row.get("fingerprint"), str)):
+            or not compatible or not isinstance(fingerprint, str)):
             raise InterviewOutcomeError("INTERVIEW_OUTCOME_SOURCE_CORRUPT")
         expected = _digest({"action": action, **{field: row[field] for field in fields}})
-        if not hmac.compare_digest(expected, row["fingerprint"]):
+        if not hmac.compare_digest(expected, fingerprint):
             raise InterviewOutcomeError("INTERVIEW_OUTCOME_FINGERPRINT_MISMATCH")
         event = self.events.find_one({
             "tenant_id": row["tenant_id"], "interview_id": row["interview_id"],
