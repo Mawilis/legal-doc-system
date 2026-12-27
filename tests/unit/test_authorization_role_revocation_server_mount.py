@@ -85,7 +85,7 @@ def test_mount_preserves_composition_and_excludes_privileged_bootstrap() -> None
     mounted = {
         match.group(1)
         for match in re.finditer(
-            r"app\\.include_router\\(\\s*([A-Za-z_][A-Za-z0-9_]*)",
+            r"app\.include_router\(\s*([A-Za-z_][A-Za-z0-9_]*)",
             source,
             flags=re.MULTILINE,
         )
