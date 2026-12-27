@@ -1061,7 +1061,7 @@ describe('authenticated My Work execution queue', () => {
     );
     await waitFor(() => expect(screen.queryByRole('region', { name: /Task execution:/ })).toBeNull());
     expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
-    expect(screen.getAllByText('1').length).toBeGreaterThan(0);
+    expect(screen.getByText(/1\s+active/i)).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(3);
     expect(api.get).toHaveBeenCalledWith(
       '/tenant-modules/operations/workspace/work-items/ops-1/completion-evidence',
