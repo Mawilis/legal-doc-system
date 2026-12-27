@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.25.0-HEADQUARTERS-MY-WORK-MOUNT-REUSE
+ * VERSION: v20.26.0-HEADQUARTERS-FOOTER-OWNERSHIP
+ * CHANGELOG: v20.26.0-HEADQUARTERS-FOOTER-OWNERSHIP suppresses the outer authenticated footer on the Headquarters route for every capacity because the mounted Headquarters workspace owns its footer; this prevents duplicate system footers on partner and HR My Work handoffs.
  * CHANGELOG: v20.25.0-HEADQUARTERS-MY-WORK-MOUNT-REUSE routes generic My Work entry points through the existing /headquarters?section=my-work workspace, retains the mounted Headquarters controller, and carries source focus through the URL; the legacy /my-work path redirects without creating a second workspace mount.
  * CHANGELOG: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF carries an explicit refresh intent when Daily Attention opens the full My Work queue; the destination performs a fresh exact-session EOS read instead of reusing a pre-handoff snapshot.
  * CHANGELOG: v20.23.0-MY-WORK-ABORT-RECOVERY retries the global active-work projection after a superseded shared read; transient AbortError no longer leaves the Daily Attention badge empty until the next minute poll.
@@ -905,7 +906,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
       </header>
 
       <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals' || location.pathname === '/my-work') ? `min-h-0 flex-1 overflow-y-auto overscroll-contain${isHrCapacity ? ' bg-[#f5f7fb]' : ''}` : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
-      {!(isOwnerCapacity && ['/headquarters', '/', '/dashboard'].includes(location.pathname)) && (
+      {!(location.pathname === '/headquarters' || (isOwnerCapacity && ['/', '/dashboard'].includes(location.pathname))) && (
         <WilsySystemFooter
           surface={isHrCapacity ? 'People · Hire to Exit' : isOwnerCapacity ? 'Headquarters · Enterprise operations' : 'WILSY OS · Authorized workspace'}
           className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? 'relative z-30 shrink-0' : ''}
@@ -1583,7 +1584,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.25.0-HEADQUARTERS-MY-WORK-MOUNT-REUSE
+ * VERSION: v20.26.0-HEADQUARTERS-FOOTER-OWNERSHIP
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime
