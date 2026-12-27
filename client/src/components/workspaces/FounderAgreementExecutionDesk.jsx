@@ -248,11 +248,11 @@ export default function FounderAgreementExecutionDesk({instruction,scopeKey,onOp
      <section className="hr23Desk__acceptance" aria-label="Employee agreement review and acceptance">
        <div>
          <strong>Employee review &amp; acceptance</strong>
-         <p className="hr23Desk__intro">The employee review workspace becomes available only after employer signature is verified and the protected agreement is delivered to the independently verified employee identity.</p>
+         <p className="hr23Desk__intro">Employee review requires a verified employer-signed agreement and protected delivery to the independently verified employee. The existing candidate accept/decline service is currently fail-closed (503), so employee review and acceptance cannot yet be completed here.</p>
        </div>
        <button type="button" className="hr23Desk__button" disabled aria-disabled="true"
          title="Available after verified employer signature and protected delivery">
-         Awaiting signed agreement and delivery
+         Employee acceptance not yet available
        </button>
      </section>
      <p className="hr23Desk__audit">The document viewer opens only after a protected read route is independently authorized. No downloadable PDF, employer signature, employee acceptance or admission is inferred from this desk.</p>
