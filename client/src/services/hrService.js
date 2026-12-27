@@ -482,9 +482,13 @@ export const getRecruitmentCandidates = (tenantId, params = {}) =>
  * @throws {Error} On missing scope, EOS denial, unavailable source, open circuit, or malformed response.
  */
 /** Read-only Founder progress projection; EOS validates Owner/Founder and tenant scope. */
-export const getFounderHiringProgress = async (tenantId) => {
+export const getFounderHiringProgress = async (tenantId, requisitionId) => {
   const tenant = requireTenantScope(tenantId);
+  if (typeof requisitionId !== 'string' || !/^REQ-[A-F0-9]{24}$/.test(requisitionId)) {
+    throw new Error('FOUNDER_HIRING_PROGRESS_REQUISITION_INVALID');
+  }
   const response = await api.get('/hr/founder/hiring-progress', {
+    params: {requisition_id: requisitionId},
     headers: {'X-Tenant-ID': tenant},
   });
   const value = response?.data;
