@@ -8632,6 +8632,7 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     <dl className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
                       <div><dt className="text-xs text-slate-500">Offer reference</dt><dd className="mt-1 break-all text-sm font-semibold text-slate-900">{hiringCommand.item?.offer_id || 'Unavailable'}</dd></div>
                       <div><dt className="text-xs text-slate-500">Revision under review</dt><dd className="mt-1 text-sm font-semibold text-slate-900">Revision {hiringCommand.item?.revision ?? '—'}</dd></div>
+                      <div className="sm:col-span-2"><dt className="text-xs text-slate-500">Decision-maker · authenticated session</dt><dd className="mt-1 break-all text-sm font-semibold text-slate-900">{principalId || 'Principal identity unavailable — EOS will deny the command'}</dd></div>
                     </dl>
                     <fieldset className="mt-4" aria-describedby="wilsy-offer-decision-guidance">
                       <legend className="text-sm font-semibold text-slate-900">Select your decision <span aria-hidden="true">*</span></legend>
