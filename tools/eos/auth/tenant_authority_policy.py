@@ -27,6 +27,7 @@ HISTORICAL CHANGELOG: v1.77.0-CUSTOMER-SUCCESS-CASE-ELIGIBILITY defines Customer
 HISTORICAL CHANGELOG: v1.76.0-P0-MODULE-ASSIGNMENT-INDEPENDENT-ELIGIBILITY introduced independently gated CRM source reassignment eligibility for verified tenant manager/owner/admin capacity, never IAM possession, source ownership, or recipient admission.
 HISTORICAL CHANGELOG: v1.74.1-FINANCE-PROJECT-PARTICIPANT-COMPOSITION restores shared Projects participant-only eligibility after the distinct Finance Controller role enters the tenant catalogue; eligibility is never IAM, membership or project access.
 HISTORICAL CHANGELOG: v1.74.0-HR19-INDEPENDENT-SELECTION-ELIGIBILITY binds a separate interview selection capability only to exact HR Director capacity and active IAM assignment.\nHISTORICAL CHANGELOG: v1.73.0-HR18-INDEPENDENT-FINANCE-ELIGIBILITY restricts offer budget preparation to Owner and offer budget authorization/review to a separate Finance controller capacity, without granting IAM possession.
+CHANGELOG: v1.73.0-WILSY-OWNER-OFFER-DECISION-ELIGIBILITY adds policy eligibility for the existing tenant Owner offer checker; the approval graph limits it to the canonical WILSY employer and preserves its explicit compensating-review evidence.
 HISTORICAL CHANGELOG: v1.72.0-CORPORATE-REVIEW-ELIGIBILITY makes corporate evidence independent review eligible only under the separately authorized HR Director business capacity, without permitting the Founder Owner to self-certify or relaxing tenant admission.
 CHANGELOG: v1.71.0-FOUNDER-CORPORATE-EVIDENCE-ELIGIBILITY introduces two independent, exact-WILSY Owner corporate evidence permissions; eligibility does not grant possession, company verification, employee admission or any customer right.
 CHANGELOG: v1.70.0-WILSY-OWNER-HEADCOUNT-ELIGIBILITY makes canonical Owner eligible for separately assigned platform employer headcount read and decision IAM. No automatic grant; other tenant permissions remain unchanged.
@@ -1291,6 +1292,13 @@ _hiring_director.update({
     "hr_hiring_offer_accept": ELIGIBLE,
 })
 _hiring_eligibility["tenant_hr_director"] = MappingProxyType(_hiring_director)
+# The canonical WILSY employer uses its existing tenant Owner as the
+# designated offer checker. OfferApprovalWorkGraph independently constrains
+# this capacity to the exact WILSY company tenant and records the documented
+# compensating review when Owner and preparer are the same principal.
+_hiring_owner = dict(_hiring_eligibility["tenant_owner"])
+_hiring_owner["hr_hiring_offer_decide"] = ELIGIBLE
+_hiring_eligibility["tenant_owner"] = MappingProxyType(_hiring_owner)
 ELIGIBILITY = MappingProxyType(_hiring_eligibility)
 
 
