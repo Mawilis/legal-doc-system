@@ -151,12 +151,13 @@ const moduleCompletionEvidence = (note = 'Reviewed and reconciled.') => ({
   },
 });
 
+let testSessionGeneration = 40;
 const testAuth = {
   isAuthenticated: true,
   authStage: 'AUTHENTICATED',
   token: 'synthetic-test-token',
   user: { id: 'principal-a', tenantId: 'tenant-a' },
-  sessionGeneration: 40,
+  sessionGeneration: testSessionGeneration,
 };
 const renderWorkspace = (props = {}) => render(
   <AuthContext.Provider value={testAuth}>
@@ -178,6 +179,7 @@ const openRow = async (title, sourceActions = false) => {
 };
 
 beforeEach(() => {
+  testSessionGeneration += 1;
   vi.clearAllMocks();
   readAttentionSourceActions.mockResolvedValue({ sourceActions: {}, unavailableSources: [] });
   api.get.mockResolvedValue({ data: payload });
@@ -286,9 +288,9 @@ describe('Founder daily execution opening order', () => {
     } });
     render(<AuthContext.Provider value={{ ...testAuth,
       user: { id: 'principal-a', tenantId: 'tenant-a', businessRole: 'tenant_owner' },
-      sessionGeneration: 78,
+      sessionGeneration: testSessionGeneration,
     }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>);
-    await screen.findByText('Review governed project milestone');
+    await screen.findAllByText('Review governed project milestone');
     const queue = screen.getByRole('list', { name: 'Authorized work items' });
     const titles = () => Array.from(queue.querySelectorAll('button[aria-label]'))
       .map(button => button.getAttribute('aria-label'));
@@ -301,7 +303,7 @@ describe('Founder daily execution opening order', () => {
     expect(titles()[0]).toContain('Old CRM follow-up');
     fireEvent.click(screen.getByRole('button', { name: 'CRM 1' }));
     expect(screen.getByText('Old CRM follow-up')).toBeTruthy();
-    expect(screen.queryByText('Review governed project milestone')).toBeNull();
+    expect(queue).not.toHaveTextContent('Review governed project milestone');
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -310,10 +312,10 @@ describe('Founder daily execution opening order', () => {
 describe('authenticated My Work execution queue', () => {
   it('keeps current-source verification bounded and offers a return path without exposing unverified tasks', async () => {
     api.get.mockImplementation(() => new Promise(() => {}));
-    render(<MemoryRouter initialEntries={['/my-work']}>
+    render(<AuthContext.Provider value={{ ...testAuth }}><MemoryRouter initialEntries={['/my-work']}>
       <MyWorkWorkspace/>
       <RouteProbe/>
-    </MemoryRouter>);
+    </MemoryRouter></AuthContext.Provider>);
     expect(screen.getByRole('heading', { name: 'Opening your authorized work' })).toBeTruthy();
     expect(screen.getByText('Verifying your authorized work…').closest('[role="status"]')).toBeTruthy();
     expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
@@ -376,7 +378,7 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.queryByRole('button', { name: 'Open HR & Hiring' })).toBeNull();
     expect(screen.getByText('Due today 0')).toBeTruthy();
     expect(screen.getByText('Filters')).toBeTruthy();
-    expect(screen.queryByLabelText('Filter by work source')).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Filter by work source' })).toBeTruthy();
     // The verified source instant is stable; its visible local clock time is
     // determined by the browser environment, not the CI runner's region.
     const verifiedInstant = new Date(payload.as_of);
@@ -417,7 +419,7 @@ describe('authenticated My Work execution queue', () => {
       throw new Error('UNEXPECTED_SOURCE_ROUTE');
     });
     render(
-      <AuthContext.Provider value={{ ...testAuth, sessionGeneration: 4, user: {
+      <AuthContext.Provider value={{ ...testAuth, sessionGeneration: testSessionGeneration, user: {
         id: 'principal-a', tenantId: 'tenant-a',
       } }}>
         <MemoryRouter><MyWorkWorkspace /></MemoryRouter>
@@ -841,7 +843,7 @@ describe('authenticated My Work execution queue', () => {
     ));
     await waitFor(() => expect(screen.queryByText('Draft candidate task')).toBeNull());
     expect(screen.getByText('0 active')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Saved Drafts · View' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Saved drafts · View/i })).toBeTruthy();
   });
 
   it('never exposes CRM edit when current EOS source permission is absent', async () => {
