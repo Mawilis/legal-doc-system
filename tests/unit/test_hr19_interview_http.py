@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.15.0-FOUNDER-DECISION-ONE-SHOT
+VERSION: v1.16.0-FOUNDER-AUTHORITY-PROJECTION-CERT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.15.0-FOUNDER-DECISION-ONE-SHOT proves any recorded Founder first-hire decision, including REJECT, consumes the one-time exception.
+CHANGELOG: v1.16.0-FOUNDER-AUTHORITY-PROJECTION-CERT proves canonical Founder authority projection bypasses HR Director directory enumeration only after Owner, designation, first-hire, candidate, interview and approved headcount checks.
 CHANGELOG: v1.8.0-UTC-AWARE-DIRECTOR-SOURCE-CERT asserts the active office-holder reader requests explicit UTC-aware BSON decoding.\nCHANGELOG: v1.7.0-SELECTION-APPROVER-PROJECTION verifies exact-tenant current HR Director office-holder discovery, migration deduplication and exclusion of future/foreign capacities.
 CHANGELOG: v1.6.0-HR-SINGLE-OFFICE-HOLDER-GOVERNANCE verifies exact-tenant current HR Director capacity, sole-office-holder admission, multi-director distinct-selector posture, future effective dates, and malformed-source denial.\nCHANGELOG: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT guarantees meeting references are a registered strict Pydantic field, accepts existing values and omitted draft values, and rejects unknown inputs.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT verifies exact-candidate authorized named reviewer choices, filtered denied principals, and same-tenant profile readback.
@@ -684,6 +684,71 @@ def test_any_recorded_founder_first_hire_decision_consumes_the_one_time_exceptio
     assert route._is_first_hire(
         database=Database(1), tenant_id=WILSY_COMPANY_TENANT_ID, session=object(),
     ) is False
+
+
+def test_canonical_founder_authority_projection_does_not_require_an_hr_director(monkeypatch):
+    """A verified canonical Founder gets the one-time route without reading director capacity."""
+    import asyncio
+    from tools.eos.saas.domain.headcount_requisition import WILSY_COMPANY_TENANT_ID
+
+    interview_id = "IVS-" + "A" * 32
+    candidate_id = "CND-A"
+    principal_id = "founder-A"
+    context = SimpleNamespace(
+        tenant_id=WILSY_COMPANY_TENANT_ID,
+        identity=SimpleNamespace(identity_id=principal_id),
+        decision=SimpleNamespace(business_role="tenant_owner"),
+    )
+    class Sessions:
+        def get(self, *, tenant_id, interview_id, session):
+            assert tenant_id == WILSY_COMPANY_TENANT_ID
+            return {
+                "candidate_id": candidate_id, "requisition_id": "REQ-A",
+                "status": "COMPLETED", "booking": {"panel_principal_ids": ["reviewer-A"]},
+            }
+    class Hiring:
+        def get_candidate(self, *, tenant_id, candidate_id, session):
+            return SimpleNamespace(stage=CandidateStage.REFERENCE_CHECK,
+                                   revision=5, requisition_id="REQ-A")
+    class Requisitions:
+        def get(self, *, tenant_id, requisition_id, session):
+            return SimpleNamespace(status=RequisitionStatus.APPROVED)
+    class CountSource:
+        def __init__(self, expected, count=0):
+            self.expected, self.count = expected, count
+        def count_documents(self, predicate, *, session):
+            assert predicate == self.expected
+            assert session is not None
+            return self.count
+    class Database:
+        def get_collection(self, name):
+            if name == "employees":
+                return CountSource({"tenantId": WILSY_COMPANY_TENANT_ID})
+            if name == route.SELECTION_COLLECTION:
+                return CountSource({
+                    "tenant_id": WILSY_COMPANY_TENANT_ID,
+                    "authority_basis": "CANONICAL_FOUNDER_FIRST_HIRE",
+                })
+            raise AssertionError("unexpected collection " + name)
+    monkeypatch.setattr(route, "get_database", lambda: Database())
+    monkeypatch.setattr(route, "_require_canonical_founder_designation",
+                        lambda **kwargs: None)
+    monkeypatch.setattr(route, "_active_hr_director_principals",
+                        lambda **kwargs: (_ for _ in ()).throw(AssertionError("HR Director lookup is not part of canonical Founder authority")))
+    monkeypatch.setattr(route, "_source_transaction",
+        lambda callback, *, mutate: callback(Sessions(), Hiring(), Requisitions(), object()))
+
+    result = asyncio.run(route.read_interview_selection_authority(
+        candidate_id, interview_id, context,
+    ))
+    assert result["authority_basis"] == "CANONICAL_FOUNDER_FIRST_HIRE"
+    assert result["decision_route"] == "FOUNDER_FIRST_HIRE"
+    assert result["candidate_revision"] == 5
+    assert result["items"] == [{
+        "principal_id": principal_id,
+        "display_name": "Verified canonical Founder",
+        "capacity": "founder_first_hire",
+    }]
 
 
 def test_founder_first_hire_selection_rejects_customer_owner_and_unacknowledged_override():
