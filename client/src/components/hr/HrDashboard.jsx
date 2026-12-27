@@ -1,5 +1,6 @@
 /**
- * CHANGELOG: v4.85.0-OFFER-SUBMISSION-NEXT-OWNER-GUIDANCE adds an always-visible, role-aware next-step instruction to submitted offer records, distinguishing preparer handoff from independent checker action without implying notifications or approval.\n * CHANGELOG: v4.84.0-OFFER-SUBMISSION-READINESS-UX replaces the bare offer-submit prompt with a readable, revision-bound explanation of EOS revalidation, independent approval and the actions submission does not perform.\n * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
+ * CHANGELOG: v4.85.0-OFFER-SUBMISSION-NEXT-OWNER-GUIDANCE adds an always-visible, role-aware next-step instruction to submitted offer records, distinguishing preparer handoff from independent checker action without implying notifications or approval.\n * CHANGELOG: v4.84.0-OFFER-SUBMISSION-READINESS-UX replaces the bare offer-submit prompt with a readable, revision-bound explanation of EOS revalidation, independent approval and the actions submission does not perform.\n * TENANT POSTURE: Every HR read and command is bound to the exact authenticated tenant, principal and current session; mismatched or stale scope fails closed.
+ * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
