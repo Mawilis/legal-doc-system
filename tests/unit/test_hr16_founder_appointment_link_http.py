@@ -1,5 +1,5 @@
 """TITLE: WILSY OS HR16 Founder Approved Position Headcount Link Contract
-VERSION: v1.1.0-FOUNDER-HIRING-PROGRESS-CERT
+VERSION: v1.2.0-ROLE-NEUTRAL-FIRST-HIRE-CERT
 AUTHORITY: Synthetic exact-tenant FastAPI boundary and transactional source simulation.
 EPITOME: Verify dual IAM admission, current source revisions, exact company/role,
          audited Founder acknowledgement, idempotent readback and no employee.
@@ -27,15 +27,15 @@ from tools.eos.api import founder_appointment_link_router as subject
 
 TENANT=subject.TENANT
 POSITION={"tenant_id":TENANT,"record_id":"POS-SENIOR-ARCHITECT","kind":"POSITION",
-    "status":"APPROVED","revision":2,"name":"Senior Architect",
+    "status":"APPROVED","revision":2,"name":"Talent Acquisition Specialist",
     "department_id":"DEP-TECHNOLOGY","capacity":1,"effective_from":"2026-01-01"}
 REQUISITION={"tenant_id":TENANT,"requisition_id":"REQ-"+"A"*24,
-    "status":"APPROVED","revision":3,"position_title":"Senior Architect",
+    "status":"APPROVED","revision":3,"position_title":"Talent Acquisition Specialist",
     "department_id":"DEP-TECHNOLOGY","headcount":1}
 BODY={"position_id":POSITION["record_id"],"requisition_id":REQUISITION["requisition_id"],
     "expected_position_revision":2,"expected_requisition_revision":3,
     "founder_acknowledged":True,
-    "reason":"I acknowledge this exact approved Senior Architect position and its approved funding request as a nonemployment staffing link."}
+    "reason":"I acknowledge this exact approved Talent Acquisition Specialist position and its approved headcount request as a nonemployment staffing link."}
 
 class Rows:
     """A tiny tenant-exact collection preserving writes across TestClient calls."""
@@ -197,7 +197,7 @@ def test_persisted_link_becomes_stale_when_source_revision_changes(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr16_founder_appointment_link_http.py
-# VERSION: v1.1.0-FOUNDER-HIRING-PROGRESS-CERT
+# VERSION: v1.2.0-ROLE-NEUTRAL-FIRST-HIRE-CERT
 # AUTHORITY BOUNDARY: Synthetic test IAM only; current EOS dual source permissions still mandatory.
 # TENANT POSTURE: Every current source check includes exact WILSY company tenant.
 # FAIL-CLOSED POSTURE: Stale position/requisition and replay disagreement cannot prove hiring authority.
