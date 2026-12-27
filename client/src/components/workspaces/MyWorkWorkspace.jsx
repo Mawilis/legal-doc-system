@@ -222,6 +222,7 @@ import { readAttentionSourceActions } from '../../services/attentionFeedClient.j
 import { assertUnifiedMyWorkProjection, resolveUnifiedWorkDestination } from '../../services/unifiedMyWorkProjection.js';
 import {
   currentUnifiedMyWorkScope,
+  readUnifiedMyWork,
   invalidateUnifiedMyWork,
 } from '../../services/unifiedMyWorkSync.js';
 
@@ -351,16 +352,9 @@ export default function MyWorkWorkspace(props = {}) {
   const location = useLocation();
   const auth = useContext(AuthContext);
   const authUser = auth?.user;
-  const scopeKey = JSON.stringify([
-    auth?.sessionGeneration,
-    authUser?.id,
-    authUser?.tenantId,
-    authUser?.role,
-    authUser?.workspaceId,
-    authUser?.businessRole,
-    authUser?.membershipRevision,
-    authUser?.businessRoleRevision,
-  ].map((value) => value === null || value === undefined ? '' : String(value)));
+  // Use the coordinator's canonical authenticated-session partition. This
+  // same key is required by both shared reads and source-confirmed invalidation.
+  const scopeKey = currentUnifiedMyWorkScope(auth);
   const scopeRef = useRef(scopeKey);
   scopeRef.current = scopeKey;
   const requestRef = useRef(0);
@@ -422,15 +416,19 @@ export default function MyWorkWorkspace(props = {}) {
     setError('');
     setErrorStatus(null);
     try {
-      const response = await api.get('/my-work', {
-        forceNetworkRetry: true,
-        signal: controller.signal,
-      });
-      if (request !== requestRef.current || scopeRef.current !== scopeKey) return null;
-      const verified = assertUnifiedMyWorkProjection(response?.data, {
+      if (!scopeKey) {
+        setProjection(null);
+        setProjectionScope(null);
+        return null;
+      }
+      // Concurrent My Work consumers now share one exact-session EOS read.
+      // The coordinator validates the projection and applies a short reuse
+      // window; caller cancellation never cancels another view's request.
+      const verified = await readUnifiedMyWork(scopeKey, {
         tenantId: authUser?.tenantId,
         principalId: authUser?.id,
-      });
+      }, { signal: controller.signal });
+      if (request !== requestRef.current || scopeRef.current !== scopeKey) return null;
       setProjection(verified);
       setProjectionScope(scopeKey);
       return verified;
