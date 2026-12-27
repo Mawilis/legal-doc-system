@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.15.0-CANONICAL-FOUNDER-FIRST-HIRE
- * CHANGELOG: v1.15.0-CANONICAL-FOUNDER-FIRST-HIRE adds the governed Founder approval task and explicit first-hire decision acknowledgement while preserving independent HR Director selection for subsequent hires.
+ * VERSION: v1.16.0-INTERVIEW-COMPLETION-STATUS-COLOUR
+ * CHANGELOG: v1.16.0-INTERVIEW-COMPLETION-STATUS-COLOUR renders a source-verified COMPLETED interview as a prominent green WILSY status pill, distinct from pending and denied states.
  * CHANGELOG: v1.14.0-CURRENT-APPROVER-REVALIDATION rechecks the original selector's current tenant HR Director eligibility and authority basis for recorded decisions, and withholds Selected handoff when authority or panel evidence is stale.
  * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
@@ -467,7 +467,13 @@ export default function HrInterviewDecisionWorkspace({
           Choose the actual interview round to inspect its EOS evidence. Selecting a session only loads records; it does not record attendance, approve a candidate or create an offer.
         </p>
         <section aria-label="Selected interview evidence and next action" style={{display:'grid',gap:7,padding:'11px 12px',border:'1px solid #bdcfe0',background:'#fff',borderRadius:8}}>
-          <strong data-review-selection-title="true" style={{fontSize:13,color:ink}}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
+          <strong data-review-selection-title="true" data-status={sessionStatus} style={{
+             display:'inline-flex',alignItems:'center',gap:7,justifySelf:'start',width:'fit-content',
+             fontSize:12,fontWeight:800,letterSpacing:'.015em',padding:'6px 10px',borderRadius:999,
+             color:sessionStatus==='COMPLETED'?'#166534':sessionStatus==='IN_PROGRESS'?'#1d4ed8':sessionStatus==='CANCELLED'?'#991b1b':'#854d0e',
+             background:sessionStatus==='COMPLETED'?'#dcfce7':sessionStatus==='IN_PROGRESS'?'#dbeafe':sessionStatus==='CANCELLED'?'#fee2e2':'#fef3c7',
+             border:'1px solid '+(sessionStatus==='COMPLETED'?'#86efac':sessionStatus==='IN_PROGRESS'?'#93c5fd':sessionStatus==='CANCELLED'?'#fca5a5':'#fcd34d')
+           }}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
           <span style={{fontSize:12,color:ink}}>Panel recommendations: {completedReviews} of {panelCount} recorded{panelCount===0?' (panel membership not verified)':''}.</span>
           <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
           {canAdvanceToReferenceChecks&&<button type="button" data-review-stage-action="reference-checks"
