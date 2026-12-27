@@ -389,7 +389,7 @@ export default function MyWorkWorkspace(props = {}) {
   const [dependencyFilter, setDependencyFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState(10);
   const ownerWorkFocus = authUser?.businessRole === 'tenant_owner'
     || authUser?.role === 'tenant_owner';
   const defaultSortMode = ownerWorkFocus && initialSource !== 'CRM' ? 'owner-focus' : 'due';
@@ -663,7 +663,7 @@ export default function MyWorkWorkspace(props = {}) {
   const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(currentPage, pageCount);
   const paginatedItems = filteredItems.slice((safePage - 1) * pageSize, safePage * pageSize);
-  useEffect(() => { setCurrentPage(1); }, [search, sortMode, sourceFilter, statusFilter, audienceFilter, dependencyFilter]);
+  useEffect(() => { setCurrentPage(1); }, [search, sortMode, sourceFilter, statusFilter, audienceFilter, dependencyFilter, pageSize]);
 
   const nextAvailableWork = filteredItems.find((item) =>
     (item.owner_principal_id === authUser?.id
@@ -1058,11 +1058,13 @@ export default function MyWorkWorkspace(props = {}) {
 
           {nextAvailableWork && !refreshing && !error && <section
             aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
-            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 py-1.5 text-slate-900">
-            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-blue-800">Next up</span>
-              <span className="min-w-0 text-[13px] font-semibold tracking-tight text-slate-950">{nextAvailableWork.title}</span>
-              <span className="text-xs text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority</span>
+            className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-200 py-1 text-slate-900">
+            <div className="flex min-w-0 flex-1 flex-col gap-0">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-blue-800">Next up</span>
+                <span className="min-w-0 text-[11px] font-semibold leading-4 tracking-tight text-slate-950">{nextAvailableWork.title}</span>
+              </div>
+              <span className="text-[10px] leading-3 text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</span>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
               className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff' }}>
@@ -1201,12 +1203,19 @@ export default function MyWorkWorkspace(props = {}) {
             )}
           </section>
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-2 text-xs text-slate-600">
-            <span>{filteredItems.length ? (safePage - 1) * pageSize + 1 : 0}–{Math.min(safePage * pageSize, filteredItems.length)} of {filteredItems.length} · {items.length} total</span>
+            <span aria-live="polite">{filteredItems.length ? (safePage - 1) * pageSize + 1 : 0}–{Math.min(safePage * pageSize, filteredItems.length)} of {filteredItems.length} · {items.length} total</span>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1.5">Rows
+                <select aria-label="Items per page" value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))} className="min-h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700">
+                  <option value={10}>10</option><option value={15}>15</option>
+                </select>
+              </label>
             <nav aria-label="Work list pagination" className="flex items-center gap-2">
               <button type="button" onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} disabled={safePage <= 1} className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
               <span aria-live="polite" className="tabular-nums">Page {safePage} of {pageCount}</span>
               <button type="button" onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))} disabled={safePage >= pageCount} className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
             </nav>
+            </div>
           </footer>
         </div>
       </main>
