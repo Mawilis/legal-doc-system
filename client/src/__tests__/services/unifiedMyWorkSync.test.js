@@ -220,9 +220,7 @@ describe('one EOS source-owned My Work read for current authenticated scope', ()
   it('normalizes transport cancellation after invalidation so stale observers cannot report an EOS outage', async () => {
     const key = scope();
     const stop = subscribeUnifiedMyWork(key, () => {});
-    let rejectOld;
     api.get.mockImplementationOnce((_path, { signal }) => new Promise((_resolve, reject) => {
-      rejectOld = reject;
       signal.addEventListener('abort', () => {
         reject(Object.assign(new Error('canceled'), {
           name: 'CanceledError', code: 'ERR_CANCELED',
