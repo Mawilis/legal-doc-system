@@ -294,18 +294,25 @@ def read_founder_hiring_progress(
     def query(session):
         _require_canonical_founder_designation(principal_id=actor,session=session)
         bound=list(links.find({"tenant_id":TENANT,"principal_id":actor},
-            {"_id":0},session=session).sort([("linked_at",-1)]).limit(2))
-        if len(bound)!=1:
-            raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_LINK_AMBIGUOUS")
-        link=bound[0]
-        pos=positions.find_one({"tenant_id":TENANT,"record_id":link["position_id"],"kind":"POSITION"},session=session)
-        req=requisitions.find_one({"tenant_id":TENANT,"requisition_id":link["requisition_id"]},session=session)
-        current=bool(pos and req and pos.get("status")=="APPROVED" and req.get("status")=="APPROVED"
+            {"_id":0},session=session).sort([("linked_at",-1)]).limit(51))
+        if len(bound)>50:
+            raise HTTPException(503,"FOUNDER_HIRING_PROGRESS_LINK_PAGE_EXCEEDED")
+        matching=[]
+        for link_row in bound:
+            pos_row=positions.find_one({"tenant_id":TENANT,"record_id":link_row["position_id"],"kind":"POSITION"},session=session)
+            req_row=requisitions.find_one({"tenant_id":TENANT,"requisition_id":link_row["requisition_id"]},session=session)
+            if (pos_row and req_row and isinstance(pos_row.get("name"),str)
+                and pos_row["name"].strip().casefold()=="senior architect"
+                and isinstance(req_row.get("position_title"),str)
+                and req_row["position_title"].strip().casefold()=="senior architect"):
+                matching.append((link_row,pos_row,req_row))
+        if len(matching)!=1:
+            raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_LINK_AMBIGUOUS" if matching else "FOUNDER_HIRING_PROGRESS_LINK_NOT_FOUND")
+        link,pos,req=matching[0]
+        current=bool(pos.get("status")=="APPROVED" and req.get("status")=="APPROVED"
             and pos.get("revision")==link.get("position_revision")
             and req.get("revision")==link.get("requisition_revision")
-            and pos.get("department_id")==req.get("department_id")
-            and isinstance(pos.get("name"),str) and isinstance(req.get("position_title"),str)
-            and pos["name"].strip().casefold()==req["position_title"].strip().casefold())
+            and pos.get("department_id")==req.get("department_id"))
         if not current:
             raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_SOURCE_CHANGED")
         rows=list(candidates.find({"tenant_id":TENANT,"requisition_id":req["requisition_id"]},
