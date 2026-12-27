@@ -7,6 +7,7 @@ from tools.eos.saas.domain.hiring_lifecycle import (
     EmploymentOffer, HiringLifecycleError, OfferAcceptanceEvidence,
     OfferDecision, OfferStatus, OfferTerms,
 )
+from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 
 NOW = datetime(2026, 11, 7, 10, tzinfo=timezone.utc)
 TENANT = "WILSYTENANT-4CD2FZ4O"
@@ -30,9 +31,9 @@ def stage_evidence(target, actor="hr-manager", reason="Completed review"):
     )
 
 
-def offer():
+def offer(*, tenant_id=TENANT, prepared_by="hr-manager"):
     return EmploymentOffer(
-        tenant_id=TENANT, offer_id="OFFER-001", requisition_id="REQ-001",
+        tenant_id=tenant_id, offer_id="OFFER-001", requisition_id="REQ-001",
         candidate_id="CAN-001",
         terms=OfferTerms(
             position_title="Platform Engineer", employment_type="PERMANENT",
@@ -40,7 +41,7 @@ def offer():
             gross_compensation_minor=8500000, pay_frequency="MONTHLY",
             start_date=date(2027, 1, 1), expires_at=NOW + timedelta(days=21),
         ),
-        prepared_by_principal_id="hr-manager", created_at=NOW,
+        prepared_by_principal_id=prepared_by, created_at=NOW,
     )
 
 
@@ -130,6 +131,46 @@ def test_offer_requires_approval_before_sending_and_independent_maker_checker():
     )
     assert sent.status is OfferStatus.SENT
     assert sent.revision == 4
+
+
+def test_canonical_owner_first_hire_review_is_explicit_and_revision_bound():
+    """Only canonical WILSY Owner can use the separately recorded compensating review."""
+    submitted = offer(
+        tenant_id=WILSY_COMPANY_TENANT_ID, prepared_by="founder-owner",
+    ).submit(
+        actor_principal_id="founder-owner", submitted_at=NOW, expected_revision=1,
+    )
+    approved = submitted.decide(
+        OfferDecision(
+            decision_id="decision-owner-first-hire",
+            actor_principal_id="founder-owner", approved=True,
+            reason="Documented compensating review for the organisation's first hire",
+            decided_at=NOW, reviewed_revision=2,
+            approval_mode="OWNER_COMPENSATING_REVIEW",
+        ),
+        expected_revision=2,
+    )
+    assert approved.decision is not None
+    assert approved.decision.reviewed_revision == 2
+    assert approved.decision.approval_mode == "OWNER_COMPENSATING_REVIEW"
+    assert EmploymentOffer.from_dict(approved.to_dict()) == approved
+
+
+def test_owner_compensating_review_is_rejected_outside_canonical_employer():
+    submitted = offer(prepared_by="founder-owner").submit(
+        actor_principal_id="founder-owner", submitted_at=NOW, expected_revision=1,
+    )
+    with pytest.raises(HiringLifecycleError, match="MAKER_CHECKER"):
+        submitted.decide(
+            OfferDecision(
+                decision_id="decision-invalid-owner-review",
+                actor_principal_id="founder-owner", approved=True,
+                reason="Attempted owner self-approval in a customer tenant",
+                decided_at=NOW, reviewed_revision=2,
+                approval_mode="OWNER_COMPENSATING_REVIEW",
+            ),
+            expected_revision=2,
+        )
 
 
 def test_offer_acceptance_requires_sent_offer_and_valid_acceptance_evidence():
