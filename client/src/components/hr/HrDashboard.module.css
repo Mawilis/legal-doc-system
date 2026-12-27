@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.18.4-COMMAND-FEEDBACK-TEXT-PAINT
- * Changelog:      v2.18.4-COMMAND-FEEDBACK-TEXT-PAINT pins People command feedback text and WebKit text fill to its semantic contrast palette so error headings/details are readable without selection; source handling is unchanged.\n * Historical Changelog: v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
+ * Version:        v2.18.9-PAGE-HEADER-SURFACE-TOKEN
+ * Changelog:      v2.18.9-PAGE-HEADER-SURFACE-TOKEN moves the People header background, title, eyebrow and supporting copy onto tenant-overridable inverse surface tokens.\n * Changelog:      v2.18.8-OFFER-HELPER-SENTENCE-CASE explicitly neutralizes inherited uppercase label typography on offer helper text. pins People command feedback text and WebKit text fill to its semantic contrast palette so error headings/details are readable without selection; source handling is unchanged.\n * Historical Changelog: v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
  * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
@@ -1163,10 +1163,10 @@
   font-family: Inter, "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
 }
 .peopleAppHeader {
-  background: #0a1931;
+  background: var(--surface-inverse);
   border-bottom: 1px solid #334e78;
   padding: clamp(15px,2vw,26px) clamp(16px,2.2vw,34px) 10px;
-  color: #f4f0e6;
+  color: var(--on-inverse);
 }
 .peopleSurface .peopleHeading {
   color: #f4f0e6 !important;
@@ -1313,10 +1313,10 @@
    One shared visual language for Founder, People, Projects and future tenants.
    Gold denotes selected navigation or primary action, not fabricated status. */
 .peopleSurface{background:#f5f7fb!important;color:#162b4b!important;color-scheme:light}
-.peopleAppHeader{background:#0d213e!important;color:#f8fafc!important;padding:12px clamp(16px,2.2vw,34px) 0}
-.peopleAppHeader .peopleHeading{color:#fff!important;font-size:18px!important;letter-spacing:-.015em}
-.peopleAppHeader p:not(.eyebrow){color:#d1dbee!important;font-size:12px}
-.peopleAppHeader .eyebrow{color:#e7c576!important;font-size:10px}
+.peopleAppHeader{background:var(--surface-inverse)!important;color:var(--on-inverse)!important;padding:12px clamp(16px,2.2vw,34px) 0}
+.peopleAppHeader .peopleHeading{color:var(--on-inverse)!important;font-size:18px!important;letter-spacing:-.015em}
+.peopleAppHeader p:not(.eyebrow){color:var(--on-inverse-muted)!important;font-size:12px}
+.peopleAppHeader .eyebrow{color:var(--on-inverse-muted)!important;font-size:10px}
 .peopleAppHeader button:not(.peopleNavActive):not(.peopleNavButton){background:#193759!important;color:#f8fafc!important;border-color:#496482!important}
 .peopleNav{margin-top:9px}
 .peopleMain{background:#f5f7fb!important;color:#172d4c;padding:22px clamp(16px,2.2vw,34px) 30px}
@@ -1386,7 +1386,7 @@
 .peopleHeaderIdentity { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .peopleTitleGroup { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
 .peopleSurface .peopleTitleGroup .peopleHeading { font-size: 18px; line-height: 1.25; font-weight: 750; margin: 0; }
-.peopleLifecycleLabel { font-size: 12px; font-weight: 500; color: #a9bad1; }
+.peopleLifecycleLabel { font-size: 12px; font-weight: 500; color: var(--on-inverse-muted); }
 .peopleToolbarActions { display: flex; flex-shrink: 0; align-items: center; gap: 8px; }
 .peopleAppHeader .peopleRefreshButton { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; }
 .peopleAppHeader .peopleReturnButton { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; }
@@ -3171,3 +3171,119 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   outline: 3px solid #1d4ed8 !important;
   outline-offset: 2px !important;
 }
+
+
+/* Offer preparation: required-field markers use the accessible error/required semantic, never legacy gold. */
+.offerRequiredMark {
+  color: #dc2626 !important;
+  font-style: normal;
+  font-weight: 800;
+  margin-left: 0.15rem;
+}
+
+
+/* Verified offer source retains its approved green success treatment.
+   Keep the copy compact, sentence-case and explicitly painted against inherited
+   enterprise chrome typography/text-fill rules. */
+.offerSourceSummary {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #86efac;
+  border-left: 3px solid #16a34a;
+  border-radius: 0.55rem;
+  background: #f0fdf4;
+  color: #14532d !important;
+  -webkit-text-fill-color: #14532d !important;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.offerSourceSummary * {
+  color: #14532d !important;
+  -webkit-text-fill-color: #14532d !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  text-shadow: none !important;
+}
+.offerSourceHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  color: #166534 !important;
+  -webkit-text-fill-color: #166534 !important;
+  font-size: 0.68rem;
+  font-weight: 650;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.offerSourceStatus {
+  color: #166534 !important;
+  -webkit-text-fill-color: #166534 !important;
+  font-size: 0.67rem;
+  font-weight: 700;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+.offerSourceSummary h3 {
+  margin: 0.22rem 0 0.28rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.offerSourceSummary p {
+  display: inline-block;
+  margin: 0 1rem 0 0;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+}
+.offerSourceSummary small {
+  display: block;
+  margin-top: 0.3rem;
+  color: #166534 !important;
+  -webkit-text-fill-color: #166534 !important;
+  font-size: 0.68rem;
+}
+
+/* Required markers must win over global label/span and WebKit text-fill rules. */
+.peopleSurface .offerRequiredMark,
+.peopleSurface label .offerRequiredMark {
+  color: #dc2626 !important;
+  -webkit-text-fill-color: #dc2626 !important;
+  font-style: normal;
+  font-weight: 800;
+  margin-left: 0.15rem;
+  opacity: 1 !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+
+/* Offer helper copy sits inside uppercase form labels; reset the inherited
+   transformation explicitly so explanatory sentences remain readable. */
+.peopleSurface .offerFieldHelp {
+  display: block;
+  margin-top: 0.12rem;
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  font-size: 0.72rem !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  font-variant: normal !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+
+
+/*
+ * ARTIFACT: HrDashboard.module.css
+ * VERSION: v2.18.9-PAGE-HEADER-SURFACE-TOKEN
+ * AUTHORITY BOUNDARY: CSS presentation only; HR workflow permissions remain EOS-owned.
+ * TENANT POSTURE: People header foreground/background resolve from tenant surface tokens.
+ * FAIL-CLOSED POSTURE: Missing theme values use shared PageHeader defaults.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

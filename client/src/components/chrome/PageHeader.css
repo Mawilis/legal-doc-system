@@ -1,0 +1,124 @@
+/*
+ * TITLE: WILSY OS Page Header Surface Tokens and Contrast Contract
+ * VERSION: v1.2.0-THEME-RUNTIME-ROOT-SURFACE-GUARD
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Defines tenant-overridable inverse and light page-header surfaces with explicit foreground tokens that resist body, Tailwind and day-theme inheritance.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/chrome/PageHeader.css
+ * COLLABORATION / OWNERSHIP: Shared PageHeader primitive, account theme runtime and all client workspace owners.
+ * CERTIFICATION / UPDATE DATE: 2026-12-27
+ * CHANGELOG: v1.2.0-THEME-RUNTIME-ROOT-SURFACE-GUARD adds high-specificity inverse and light root-surface rules that outrank the account theme runtime's generic Header/Top/Toolbar repaint selectors.
+ * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Static presentation rules only; no data collection or runtime mutation.
+ * TENANT BOUNDARY: Defaults are overridable by tenant-scoped theme variables without changing identity or authorization.
+ * AUTHORITY BOUNDARY: CSS cannot grant or infer application capabilities.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+
+:root {
+  --surface-inverse: #0A1931;
+  --on-inverse: #FFFFFF;
+  --on-inverse-muted: #A8B6CC;
+  --accent-gold: #C9A86A;
+  --surface-default: #FFFFFF;
+  --on-surface: #102A43;
+  --on-surface-muted: #526787;
+}
+
+.wilsy-page-header {
+  box-sizing: border-box;
+  color: var(--on-surface);
+  min-width: 0;
+}
+
+.wilsy-page-header[data-wilsy-surface="inverse"] {
+  background: linear-gradient(180deg, #14315A, var(--surface-inverse)) !important;
+  color: var(--on-inverse) !important;
+  border-color: color-mix(in srgb, var(--on-inverse) 16%, transparent);
+}
+
+.wilsy-page-header[data-wilsy-surface="inverse"] :is(h1, h2, h3) {
+  color: var(--on-inverse) !important;
+  -webkit-text-fill-color: var(--on-inverse) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  text-shadow: none;
+}
+
+.wilsy-page-header[data-wilsy-surface="inverse"] :is(small, p, .wilsy-page-header__eyebrow, .wilsy-page-header__description) {
+  color: var(--on-inverse-muted) !important;
+  -webkit-text-fill-color: var(--on-inverse-muted) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.wilsy-page-header[data-wilsy-surface="inverse"] [data-wilsy-header-accent] {
+  color: var(--accent-gold) !important;
+  -webkit-text-fill-color: var(--accent-gold) !important;
+  opacity: 1 !important;
+}
+
+.wilsy-page-header[data-wilsy-surface="light"] {
+  background: var(--surface-default) !important;
+  color: var(--on-surface) !important;
+}
+
+.wilsy-page-header[data-wilsy-surface="light"] :is(h1, h2, h3) {
+  color: var(--on-surface) !important;
+  -webkit-text-fill-color: var(--on-surface) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.wilsy-page-header[data-wilsy-surface="light"] :is(small, p, .wilsy-page-header__eyebrow, .wilsy-page-header__description) {
+  color: var(--on-surface-muted) !important;
+  -webkit-text-fill-color: var(--on-surface-muted) !important;
+  opacity: 1 !important;
+}
+
+/* The account theme runtime repaints generic Header/Top/Toolbar classes with !important.
+   These surface-qualified rules deliberately outrank those generic selectors. */
+body[data-wilsy-theme-runtime] .wilsy-page-header[data-wilsy-surface="inverse"] {
+  background: linear-gradient(180deg, #14315A, var(--surface-inverse)) !important;
+  color: var(--on-inverse) !important;
+  -webkit-text-fill-color: var(--on-inverse) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+body[data-wilsy-theme-runtime] .wilsy-page-header[data-wilsy-surface="light"] {
+  background: var(--surface-default) !important;
+  color: var(--on-surface) !important;
+  -webkit-text-fill-color: var(--on-surface) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Theme-runtime guard: day-mode and workspace hero selectors may be injected later.
+   This selector intentionally outranks generic body/day-mode heading rules. */
+body[data-wilsy-theme-runtime][data-wilsy-theme-resolved-mode="day"] .wilsy-page-header[data-wilsy-surface="inverse"] :is(h1, h2, h3) {
+  color: var(--on-inverse) !important;
+  -webkit-text-fill-color: var(--on-inverse) !important;
+  opacity: 1 !important;
+}
+
+body[data-wilsy-theme-runtime][data-wilsy-theme-resolved-mode="day"] .wilsy-page-header[data-wilsy-surface="inverse"] :is(small, p, .wilsy-page-header__eyebrow, .wilsy-page-header__description) {
+  color: var(--on-inverse-muted) !important;
+  -webkit-text-fill-color: var(--on-inverse-muted) !important;
+  opacity: 1 !important;
+}
+
+body[data-wilsy-theme-runtime][data-wilsy-theme-resolved-mode="day"] .wilsy-page-header[data-wilsy-surface="light"] :is(h1, h2, h3) {
+  color: var(--on-surface) !important;
+  -webkit-text-fill-color: var(--on-surface) !important;
+  opacity: 1 !important;
+}
+
+/*
+ * ARTIFACT: PageHeader.css
+ * VERSION: v1.2.0-THEME-RUNTIME-ROOT-SURFACE-GUARD
+ * AUTHORITY BOUNDARY: Presentation tokens only; no application or EOS authority.
+ * TENANT POSTURE: Tenant overrides are visual and remain scoped to theme tokens.
+ * FAIL-CLOSED POSTURE: Foreground/background pairs are explicit for both surface variants.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

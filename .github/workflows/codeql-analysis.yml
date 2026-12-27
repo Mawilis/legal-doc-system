@@ -1,0 +1,84 @@
+# TITLE: WILSY OS Advanced CodeQL Security Analysis
+# VERSION: v1.1.0-SOVEREIGN-ADVANCED-CODEQL-HEADER
+# AUTHORITY: Wilsy OS Core Governance and GitHub CodeQL security analysis.
+# EPITOME: The single advanced CodeQL workflow extracts first-party Actions,
+#           JavaScript/TypeScript and Python sources without autobuild and
+#           uploads SARIF findings to the repository security boundary.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/codeql-analysis.yml
+# COLLABORATION / OWNERSHIP: Repository Integrity, CI governance and security
+#                            owners; GitHub CodeQL is an analysis capability,
+#                            not a business-truth or authorization authority.
+# CERTIFICATION / UPDATE DATE: 2026-12-27
+# CHANGELOG: v1.1.0-SOVEREIGN-ADVANCED-CODEQL-HEADER adds the complete
+#            sovereign artifact header and terminal seal while retaining one
+#            authoritative no-build CodeQL configuration for three languages.
+# COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+# SECURITY / PRIVACY POSTURE: Read-only first-party source analysis; SARIF is
+#                              uploaded only to the repository security scope.
+# TENANT BOUNDARY: No tenant or business data is read or mutated by this CI workflow.
+# AUTHORITY BOUNDARY: CodeQL reports security findings only; it grants no IAM,
+#                     approval, employment, financial or deployment authority.
+# FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively; this workflow cannot
+#                               execute, settle or infer financial truth.
+
+name: CodeQL
+
+on:
+  push:
+    branches:
+      - eos/hq-engineering-pos-hr-full-restoration-20261225
+  pull_request:
+    branches:
+      - eos/hq-owner-people-aggregate-truth-20261225
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+          - language: python
+            build-mode: none
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      # No autobuild step: JS/TS, Python and Actions extraction does not
+      # require executing npm build or compiling application code.
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:${{ matrix.language }}
+
+# ARTIFACT: .github/workflows/codeql-analysis.yml
+# VERSION: v1.1.0-SOVEREIGN-ADVANCED-CODEQL-HEADER
+# AUTHORITY BOUNDARY: Security analysis only; no IAM or business authority.
+# TENANT POSTURE: No tenant data or tenant mutation; source repository scope only.
+# FAIL-CLOSED POSTURE: Extraction, analysis and SARIF upload failures remain visible.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+# END OF WILSY OS SOVEREIGN ARTIFACT

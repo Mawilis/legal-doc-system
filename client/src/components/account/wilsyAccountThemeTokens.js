@@ -1,5 +1,20 @@
 /* eslint-disable */
 /**
+ * TITLE: WILSY OS Account Theme Runtime — Page Header Surface Token Integration
+ * VERSION: v2.2.1-PAGE-HEADER-SURFACE-TOKENS
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Projects tenant-selected theme values into the shared inverse/light page-header surface contract with computed readable foreground fallbacks.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/account/wilsyAccountThemeTokens.js
+ * COLLABORATION / OWNERSHIP: Account theme engine, shared PageHeader component and all tenant workspaces.
+ * CERTIFICATION / UPDATE DATE: 2026-12-27
+ * CHANGELOG: v2.2.1-PAGE-HEADER-SURFACE-TOKENS publishes tenant-overridable surface/foreground variables and computes readable defaults for inverse and light page headers.
+ * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Theme presentation only; no tenant identity, authorization or business state is inferred.
+ * TENANT BOUNDARY: Theme inputs remain the active tenant's existing theme packet; no cross-tenant theme state is read.
+ * AUTHORITY BOUNDARY: Presentation only; EOS owns all business and permission truth.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+/**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
  * ║ WILSY OS - ACCOUNT THEME TOKEN ENGINE [V2.1.0-FORTUNE-500-RUNTIME]                                                     ║
  * ║ MODE-SAFE TOKENS | GLOBAL CSS VARIABLES | TENANT OVERRIDES | DASHBOARD RUNTIME | EVENT BUS | VALIDATION               ║
@@ -22,7 +37,7 @@ import DEFAULT_OPERATING_SKINS, {
 
 export { DEFAULT_OPERATING_SKINS, WILSY_OPERATING_SKINS_VERSION };
 
-export const WILSY_ACCOUNT_THEME_VERSION = 'V2.1.0-FORTUNE-500-RUNTIME';
+export const WILSY_ACCOUNT_THEME_VERSION = 'v2.2.1-PAGE-HEADER-SURFACE-TOKENS';
 export const MODE_KEYS = Object.freeze(['day', 'night', 'auto']);
 
 export const WILSY_THEME_RUNTIME_STORAGE_KEYS = Object.freeze({
@@ -1588,6 +1603,64 @@ const getWilsyReadableTextColor = background => {
 };
 
 /**
+ * @function getWilsyWcagContrastRatio
+ * @description Calculates WCAG relative-luminance contrast for normalized hex colors.
+ * @param {string} foreground - Foreground hex color.
+ * @param {string} background - Background hex color.
+ * @returns {number} WCAG contrast ratio.
+ * @collaboration Keeps shared theme surfaces compliant when tenant palettes change.
+ */
+const getWilsyWcagContrastRatio = (foreground, background) => {
+  const luminance = color => {
+    const channels = parseWilsyHexColor(color);
+    const linear = [channels.r, channels.g, channels.b].map(channel => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return (0.2126 * linear[0]) + (0.7152 * linear[1]) + (0.0722 * linear[2]);
+  };
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+};
+
+/**
+ * @function resolveWilsyHeaderSurface
+ * @description Selects an AA-compliant foreground and adjusts an inverse surface only when neither white nor navy can pass.
+ * @param {string} requestedSurface - Tenant-provided surface hex.
+ * @param {string} requestedForeground - Optional tenant foreground hex.
+ * @param {string} darkForeground - Dark fallback hex.
+ * @returns {{surface: string, foreground: string}} Contrast-safe surface pair.
+ * @collaboration Makes tenant theme changes safe for shared page headers in both display modes.
+ */
+const resolveWilsyHeaderSurface = (requestedSurface, requestedForeground, darkForeground = '#0A1931') => {
+  let surface = normalizeWilsyHexColor(requestedSurface, '#0A1931');
+  const preferred = normalizeWilsyHexColor(requestedForeground, '#FFFFFF');
+  const candidates = [preferred, '#FFFFFF', darkForeground];
+  const passing = candidates
+    .map(foreground => ({ foreground, ratio: getWilsyWcagContrastRatio(foreground, surface) }))
+    .filter(candidate => candidate.ratio >= 4.5)
+    .sort((a, b) => b.ratio - a.ratio);
+  if (passing.length) return { surface, foreground: passing[0].foreground };
+
+  for (let step = 1; step <= 40; step += 1) {
+    const candidateSurface = mixWilsyHexColors(surface, '#0A1931', step / 40);
+    if (getWilsyWcagContrastRatio('#FFFFFF', candidateSurface) >= 4.5) {
+      surface = candidateSurface;
+      return { surface, foreground: '#FFFFFF' };
+    }
+  }
+
+  return { surface: '#0A1931', foreground: '#FFFFFF' };
+};
+
+const resolveWilsyHeaderMutedForeground = (requested, foreground, surface, fallback) => {
+  const preferred = normalizeWilsyHexColor(requested, fallback);
+  if (getWilsyWcagContrastRatio(preferred, surface) >= 4.5) return preferred;
+  const muted = mixWilsyHexColors(foreground, surface, 0.16);
+  return getWilsyWcagContrastRatio(muted, surface) >= 4.5 ? muted : foreground;
+};
+
+/**
  * @function buildWilsySemanticThemeSlots
  * @description Compiles raw theme variables into semantic Wilsy OS component slots.
  * @param {Object} params - Theme runtime params.
@@ -1612,6 +1685,33 @@ const buildWilsySemanticThemeSlots = ({ cssVars = {}, resolvedModeId = 'night', 
   const control = isDay ? '#F8FAFC' : mixWilsyHexColors(surfaceNight, '#FFFFFF', 0.035);
   const controlAlt = isDay ? '#E2E8F0' : mixWilsyHexColors(baseNight, '#FFFFFF', 0.055);
   const primary = mixWilsyHexColors(accent, accentTwo, 0.48);
+
+  const inversePair = resolveWilsyHeaderSurface(
+    cssVars['--surface-inverse'] || topbar || '#0A1931',
+    cssVars['--on-inverse'] || '#FFFFFF'
+  );
+  const inverseSurface = inversePair.surface;
+  const inverseForeground = inversePair.foreground;
+  const inverseMuted = resolveWilsyHeaderMutedForeground(
+    cssVars['--on-inverse-muted'],
+    inverseForeground,
+    inverseSurface,
+    '#A8B6CC'
+  );
+  const defaultPair = resolveWilsyHeaderSurface(
+    cssVars['--surface-default'] || '#FFFFFF',
+    cssVars['--on-surface'] || '#102A43',
+    '#102A43'
+  );
+  const defaultSurface = defaultPair.surface;
+  const defaultForeground = defaultPair.foreground;
+  const defaultMuted = resolveWilsyHeaderMutedForeground(
+    cssVars['--on-surface-muted'],
+    defaultForeground,
+    defaultSurface,
+    '#526787'
+  );
+  const headerAccent = normalizeWilsyHexColor(cssVars['--accent-gold'] || accent || '#C9A86A', '#C9A86A');
 
   return {
     '--wilsy-semantic-runtime-version': WILSY_SEMANTIC_THEME_RUNTIME_VERSION,
@@ -1656,6 +1756,14 @@ const buildWilsySemanticThemeSlots = ({ cssVars = {}, resolvedModeId = 'night', 
     '--wilsy-slot-kpi-bg': isDay ? '#E2E8F0' : mixWilsyHexColors(surfaceNight, '#FFFFFF', 0.055),
     '--wilsy-slot-kpi-text': isDay ? '#0F172A' : '#F8FAFC',
     '--wilsy-slot-kpi-label': isDay ? '#334155' : '#CBD5E1',
+
+    '--surface-inverse': inverseSurface,
+    '--on-inverse': inverseForeground,
+    '--on-inverse-muted': inverseMuted,
+    '--surface-default': defaultSurface,
+    '--on-surface': defaultForeground,
+    '--on-surface-muted': defaultMuted,
+    '--accent-gold': headerAccent,
 
     '--wilsy-slot-accent': accent,
     '--wilsy-slot-accent-2': accentTwo,
@@ -2701,3 +2809,13 @@ export {
   reconcileWilsyThemeRuntime,
   clearWilsyThemeRuntimeDrift
 };
+
+/*
+ * ARTIFACT: wilsyAccountThemeTokens.js
+ * VERSION: v2.2.1-PAGE-HEADER-SURFACE-TOKENS
+ * AUTHORITY BOUNDARY: Theme presentation only; no business, tenant or permission authority.
+ * TENANT POSTURE: Theme variables derive only from the active tenant theme packet.
+ * FAIL-CLOSED POSTURE: Invalid colors normalize to readable governed defaults.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */

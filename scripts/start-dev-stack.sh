@@ -95,6 +95,12 @@ start_eos() {
   WILSY_EOS_PYTHON="$PYTHON" "$PYTHON" -m dotenv run -- bash -c '
     set -euo pipefail
     PYTHON="$WILSY_EOS_PYTHON"
+    # Local-only Engineering test gateway defaults on for this development launcher.
+    # Explicit environment overrides (including flag=0) remain authoritative.
+    export ENV="${ENV:-development}"
+    export WILSY_ENV="${WILSY_ENV:-development}"
+    export WILSY_ENGINEERING_LOCAL_TESTS_ENABLED="${WILSY_ENGINEERING_LOCAL_TESTS_ENABLED:-1}"
+    echo "[WILSY] Local Engineering test gateway: ${WILSY_ENGINEERING_LOCAL_TESTS_ENABLED} (${WILSY_ENV})"
     source scripts/lib/prepare-eos-local-aws-runtime.sh
     exec "$PYTHON" -m uvicorn tools.eos.api.server:app \
       --host 127.0.0.1 --port 9095 --reload --reload-dir tools/eos

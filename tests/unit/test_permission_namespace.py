@@ -5,8 +5,9 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Permission Namespace Canon Certification.
+CHANGELOG: v1.36.0-POS-OPERATIONS-PERMISSION-CERT extends the canonical permission catalogue with POS inventory, procurement and cashier-shift permissions while retaining tenant scope and financial execution separation.
 CHANGELOG: v1.35.0-HR21-CALENDAR-PERMISSION-CERT certifies least-privilege Google calendar permission metadata, HR capacity eligibility and role grants.
-VERSION: v1.35.0-HR21-CALENDAR-PERMISSION-CERT
+VERSION: v1.36.0-POS-OPERATIONS-PERMISSION-CERT
 AUTHORITY: Certification of immutable permission vocabulary semantics only.
 EPITOME: Proves bounded namespaces, fail-closed metadata, deterministic policy
 bytes, and exact own-tenant subscription/plan/WILSY AI capacity,
@@ -473,6 +474,13 @@ def test_permission_canon_properties() -> None:
         "pos:return:create",
         "pos:refund:create",
         "pos:payment:authorize",
+        "pos:inventory:read",
+        "pos:procurement:purchase_order:create",
+        "pos:procurement:purchase_order:approve",
+        "pos:procurement:goods_receipt:post",
+        "pos:shift:open",
+        "pos:shift:read",
+        "pos:shift:close",
         "wilsy_ai:legal_tool:read",
         "wilsy_ai:legal_services:execute",
         "wilsy_ai:legal_advisory:generate",
@@ -544,9 +552,9 @@ def test_permission_canon_properties() -> None:
             for row in rows
             if row["disposition"] == "CANONICAL"
         ]
-    ) == 241
+    ) == 248
 
-    assert len(rows) == 244
+    assert len(rows) == 251
 
     for org_permission in (
         "hr:organization:read", "hr:organization:create", "hr:organization:decide",
@@ -1360,7 +1368,7 @@ def test_protected_name_read_requires_exact_hr_capacity(permission, operation):
 
 
 # ARTIFACT: tests/unit/test_permission_namespace.py
-# VERSION: v1.35.0-HR21-CALENDAR-PERMISSION-CERT
+# VERSION: v1.36.0-POS-OPERATIONS-PERMISSION-CERT
 # AUTHORITY BOUNDARY: certifies permission metadata and designated static role definitions only; assignments and current authorization remain separate
 # TENANT POSTURE: exact WILSY employer tenant enforcement and customer HR entitlement checks remain independent runtime gates
 # FAIL-CLOSED POSTURE: offer acceptance is absent; employee admission has one unassigned role and no operation binding or route

@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS People Overview Production Source Runtime Contract
- * VERSION: v1.16.6-P0-HIRING-OFFERS-NAV-CERT
+ * VERSION: v1.16.7-CURRENT-OFFERS-SOURCE-UX-CERT
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Exercises mounted HR dashboard behavior when EOS invalidates a session,
  *          an exact tenant scope changes during an outstanding read, or a command
@@ -8,6 +8,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
  * COLLABORATION / OWNERSHIP: Runtime regression coverage for HrDashboard.jsx and its authenticated source adapters.
  * CERTIFICATION / UPDATE DATE: 2026-12-03
+ * CHANGELOG: v1.16.7-CURRENT-OFFERS-SOURCE-UX-CERT mocks the current authenticated EOS Offers GET and asserts the current disabled Prepare/Review/Queue lifecycle controls rather than retired labels; no synthetic candidate or offer writes.
  * CHANGELOG: v1.16.6-P0-HIRING-OFFERS-NAV-CERT verifies the current Offers navigation name inside the independently source-verified Hiring workspaces, retaining interview read-state and no-synthetic-write assertions.
  * HISTORICAL CHANGELOG: v1.16.5-P0-INTERVIEW-NAV-HEADING-CERT verifies the actual Interviews route heading and source-verified empty interview state without inventing an interview queue or candidate.
  * HISTORICAL CHANGELOG: v1.16.4-P0-TASK-FIRST-HIRING-HEADING-CERT checks task-first Hiring heading instead of obsolete pipeline-page title; source routing and admission assertions are unchanged.
@@ -261,6 +262,7 @@ beforeEach(() => {
   mockState.apiGet.mockImplementation((path) => {
     if (path === '/hr/workforce/overview') return Promise.resolve(overviewResponse());
     if (path === '/hr/headcount-requisitions/overview') return Promise.resolve({ data: { schema: 'WILSY-HEADCOUNT-OVERVIEW/V1', source: 'EOS_HEADCOUNT_REQUISITIONS', tenant_id: 'TENANT-HR-A', items: [], total: 0, limit: 12, offset: 0, hasMore: false } });
+    if (path === '/hr/hiring/offers') return Promise.resolve({ data: { items: [], total: 0, limit: 12, offset: 0, hasMore: false } });
     if (path === '/hr/workforce') return Promise.resolve(validPage('Tenant A Verified Employee'));
     return Promise.reject(Object.assign(new Error('synthetic unavailable source'), { response: { status: 404 } }));
   });
@@ -562,9 +564,13 @@ describe('production People Overview source contracts', () => {
     await waitFor(()=>expect(window.location.pathname).toBe('/people/offers'));
     expect(await screen.findByRole('heading',{name:'Create and manage employment offers'})).toBeInTheDocument();
     expect(screen.getByRole('region',{name:'Offer lifecycle actions'})).toBeInTheDocument();
-    expect(screen.getByRole('button',{name:'Submit draft for approval'})).toBeDisabled();
-    expect(screen.getByRole('button',{name:'Review submitted offer'})).toBeDisabled();
-    expect(screen.getByRole('button',{name:'Queue approved offer'})).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Prepare offer'})).toBeDisabled();
+    expect(screen.getByText('2 · Drafts to submit 0')).toBeInTheDocument();
+    expect(screen.getByText('3 · Independent decision 0')).toBeInTheDocument();
+    expect(screen.getByText('4 · Approved for governed delivery 0')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Workflow shortcuts'));
+    expect(screen.getByRole('button',{name:/2 · Review decision.*Locked/})).toBeDisabled();
+    expect(screen.getByRole('button',{name:/3 · Queue approved offer.*Locked/})).toBeDisabled();
     expect(mockState.candidateCreate).not.toHaveBeenCalled();
     expect(mockState.offerCreate).not.toHaveBeenCalled();
   });
@@ -809,7 +815,7 @@ describe('production People Overview source contracts', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/PeopleOverviewRuntime.test.jsx
- * VERSION: v1.16.6-P0-HIRING-OFFERS-NAV-CERT
+ * VERSION: v1.16.7-CURRENT-OFFERS-SOURCE-UX-CERT
  * AUTHORITY BOUNDARY: Source-read regression; Python EOS owns IAM and workforce truth.
  * TENANT POSTURE: Synthetic tenant and employee examples only.
  * FAIL-CLOSED POSTURE: Denied source never materializes false workforce counts.

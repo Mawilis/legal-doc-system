@@ -1,12 +1,13 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.9.3-FOUNDER-SOURCE-CHECK-CERT
+ * VERSION: v1.14.3-FOUNDER-DYNAMIC-LINK-CONTRACT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness, OwnerPeopleGovernanceWorkspace.
  * CERTIFICATION / UPDATE DATE: 2026-11-29
- * CHANGELOG: v1.9.3-FOUNDER-SOURCE-CHECK-CERT guards completed Founder declaration status in Corporate Director source checks and forbids obsolete pending badge.\n * HISTORICAL CHANGELOG: v1.9.2-FOUNDER-STATUS-ACTION-CERT verifies that pending Founder declarations are actionable and completed Owner declarations are green, never misattributed to HR Director.\n * HISTORICAL CHANGELOG: v1.9.1-DECLARATION-RENDER-ORDER-CERT guards the Founder declaration derivation ordering to prevent a React render-time temporal-dead-zone crash.\n * HISTORICAL CHANGELOG: v1.9.0-SOLO-FOUNDER-DECLARATION-CERT requires an authenticated Owner-only Founder declaration against current protected disclosure and unverified independent identity, with separate user acknowledgement, idempotency, readback and semantic states.\n * HISTORICAL CHANGELOG: v1.8.1-EXPLICIT-CORPORATE-REVIEWER-CERT names a distinct authorized HR Director and preserves independently verified current CIPC review.\n * HISTORICAL CHANGELOG: v1.8.0-COMPACT-CORPORATE-EVIDENCE-UX-CERT asserts source-backed director next actions and historical evidence disclosure without deleting failed uploads.\n * HISTORICAL CHANGELOG: v1.7.0-INITIAL-DIRECTOR-NOTICE-CERT enforces protected CoR14.1A initial-office evidence visibility and nonpromotion of current director verification.\n * HISTORICAL CHANGELOG: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT certifies authenticated source-reconciled blocker messaging and explicit non-verification without new static cards.\n * HISTORICAL CHANGELOG: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT certifies verified custody but independently pending Corporate Director status uses amber not blue; denial stays red.\n * HISTORICAL CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
+ * CHANGELOG: v1.14.3-FOUNDER-DYNAMIC-LINK-CONTRACT aligns the staffing-link assertion with the current source-verified nonempty linkage projection without relaxing authority or admission gates.
+ * CHANGELOG: v1.14.2-FOUNDER-SOURCE-LOADING verifies pending-first source loading, unconditional hook ordering, exact requisition-scoped Founder progress, staffing-link gating, and explicit role selection.\n * CHANGELOG: v1.12.0-CURRENT-FOUNDER-HIRING-UX-CONTRACT aligns Founder readiness assertions with the current source-driven hiring-progress region and admission-gated status copy; no authority relaxation.\n * HISTORICAL CHANGELOG: v1.9.2-FOUNDER-STATUS-ACTION-CERT verifies that pending Founder declarations are actionable and completed Owner declarations are green, never misattributed to HR Director.\n * HISTORICAL CHANGELOG: v1.9.1-DECLARATION-RENDER-ORDER-CERT guards the Founder declaration derivation ordering to prevent a React render-time temporal-dead-zone crash.\n * HISTORICAL CHANGELOG: v1.9.0-SOLO-FOUNDER-DECLARATION-CERT requires an authenticated Owner-only Founder declaration against current protected disclosure and unverified independent identity, with separate user acknowledgement, idempotency, readback and semantic states.\n * HISTORICAL CHANGELOG: v1.8.1-EXPLICIT-CORPORATE-REVIEWER-CERT names a distinct authorized HR Director and preserves independently verified current CIPC review.\n * HISTORICAL CHANGELOG: v1.8.0-COMPACT-CORPORATE-EVIDENCE-UX-CERT asserts source-backed director next actions and historical evidence disclosure without deleting failed uploads.\n * HISTORICAL CHANGELOG: v1.7.0-INITIAL-DIRECTOR-NOTICE-CERT enforces protected CoR14.1A initial-office evidence visibility and nonpromotion of current director verification.\n * HISTORICAL CHANGELOG: v1.6.0-DIRECTOR-BLOCKER-READBACK-CERT certifies authenticated source-reconciled blocker messaging and explicit non-verification without new static cards.\n * HISTORICAL CHANGELOG: v1.5.5-DIRECTOR-EVIDENCE-AMBER-CERT certifies verified custody but independently pending Corporate Director status uses amber not blue; denial stays red.\n * HISTORICAL CHANGELOG: v1.5.4-ACTION-STATE-SPECIFICITY-CERT certifies employee-admission action remains amber, not informational blue, with specificity overriding default typography.\n * HISTORICAL CHANGELOG: v1.5.3-SEMANTIC-EVIDENCE-CUSTODY-CERT ensures custody green, director review amber and short nonduplicated source details while maintaining EOS authority distinctions.\n * HISTORICAL CHANGELOG: v1.5.2-COMPACT-READINESS-COPY-CERT verifies no redundant bottom disclaimer while retaining status-bound director and employment restrictions.\n * HISTORICAL CHANGELOG: v1.5.1-ISSUE-DATE-CALENDAR-CERT verifies inline calendar, future-day rejection, and retained CoR14.3 source date without native date picker dependence.
  * HISTORICAL CHANGELOG: v1.5.0-OWNER-PROFILE-ACCESS-INSPECTION-CERT validates actual read-only My access inspection binding, source contract, session-scope cleanup and fail-closed 403 states.
  * CHANGELOG: v1.4.2-CORPORATE-IAM-DENIAL-DIAGNOSTIC-CERT verifies the blocked next action explains current-role-assignment checks without claiming a grant or current Director verification.
  * CHANGELOG: v1.4.1-SEMANTIC-STATUS-CONTRAST-CERT checks green verified labels, red blocked authority, blue outstanding states and consistent approved-link history while preserving exact EOS guards.
@@ -28,6 +29,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 const source=path=>readFileSync(resolve(process.cwd(),'src',path),'utf8');
 const owner=source('components/workspaces/OwnerPeopleGovernanceWorkspace.jsx');
+const hrService=source('services/hrService.js');
 const readiness=source('components/workspaces/FounderEmploymentReadiness.jsx');
 const app=source('App.jsx');
 describe('Founder appointment readiness is never automatic employment',()=>{
@@ -105,7 +107,8 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("currentEvidence.status==='DENIED'?'denied'");
     expect(readiness).toContain("completedCount===4?'success':'pending'");
     expect(readiness).toContain("staffingReady?'success':'pending'");
-    expect(readiness).toContain('founderEmployment__fact--attention" role="status">Employee admission outstanding');
+    expect(readiness).toContain('className="founderEmployment__fact--attention" role="status">');
+    expect(readiness).toContain('Admission gated · interview and executed agreement pending');
     expect(readiness).toContain("founderEmployment__statusTitle--'+nextActionTone");
     expect(readiness).toContain('founderEmployment__statusNote--success');
     expect(readiness).toContain("founderEmployment__disclosureSummary--'+evidenceTone");
@@ -131,8 +134,8 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('font-size:12px;border-top:1px solid #dce5ef');
   });
   it('makes admission outstanding an amber action rather than a blue informational status',()=>{
-    expect(readiness).toContain('founderEmployment__fact--attention" role="status">Employee admission outstanding');
-    expect(readiness).toContain('Admission outstanding · Action required');
+    expect(readiness).toContain('className="founderEmployment__fact--attention" role="status">{hiringProgress.status===');
+    expect(readiness).toContain('Admission gated · offer execution, employee acceptance and custody pending');
     expect(readiness).toContain('.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--attention{color:#805200!important');
     expect(readiness).toContain('.founderEmployment .founderEmployment__status--attention{');
     expect(readiness).toContain('.founderEmployment .founderEmployment__statusTitle--pending {');
@@ -170,6 +173,14 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('value.independent_identity_bound===false');
     expect(readiness).toContain('value.grants_permissions===false');
   });
+  it('prioritizes the live Founder interview action and labels completed declaration as a milestone',()=>{
+    expect(readiness).toContain('aria-label="Next Founder hiring action"');
+    expect(readiness).toContain('Interview in progress · {targetPositionTitle}');
+    expect(readiness).toContain('Continue the recorded interview workflow');
+    expect(readiness).toContain("nextAction.kind==='COMPLETE'?'Completed governance milestone':'Next required step'");
+    expect(readiness).toContain('This governance milestone is complete; no further Founder declaration action is required.');
+    expect(readiness).toContain('Admission gated · interview and executed agreement pending');
+  });
   it('places the EOS-derived next action and completed staffing checks above expandable audit detail',()=>{
     expect(readiness).toContain('aria-label="Appointment status and next action"');
     expect(readiness).toContain('Next required step');
@@ -184,7 +195,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('Corporate evidence ·');
     expect(readiness).toContain("void refreshLinks();void refreshEvidence()");
     expect(readiness).toContain('id="founder-staffing-link"');
-    expect(readiness).toContain('Employee admission outstanding');
+    expect(readiness).toContain('Admission gated · interview and executed agreement pending');
     expect(readiness).not.toContain(":'Verify position-to-requisition linkage'}");
   });
   it('requires approved source binding and explicit Founder responsibility before staffing link',()=>{
@@ -193,7 +204,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('WILSY-FOUNDER-APPOINTMENT-LINKS/V1');
     expect(readiness).toContain('WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1');
     expect(readiness).toContain("positions.length===1 && matching.length===1");
-    expect(readiness).toContain('currentLinks.items.length===0');
+    expect(readiness).toContain("currentLinks.status==='VERIFIED'&&currentLinks.items.length>0");
     expect(readiness).toContain("founder_acknowledged:true");
     expect(readiness).toContain("expected_position_revision:position.revision");
     expect(readiness).toContain("expected_requisition_revision:req.revision");
@@ -235,14 +246,14 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).not.toContain('Evidence held · verification pending');
     expect(readiness).toContain('Founder declaration required');
     expect(readiness).toContain('Your current CIPC disclosure and personally authorized Founder declaration are recorded in EOS');
-    expect(readiness).toContain('Senior Architect · Organization position');
-    expect(readiness).toContain('Senior Architect · Headcount');
+    expect(readiness).toContain('{targetPositionTitle} · Organization position');
+    expect(readiness).toContain('{targetPositionTitle} · Headcount');
     expect(readiness).toContain('Employment admission');
     expect(readiness).toContain('Admission outstanding · Action required');
     expect(readiness).not.toContain('This view checks source readiness; it does not create a person');
     expect(readiness).toContain('Your current CIPC disclosure and personally authorized Founder declaration are recorded in EOS');
     expect(readiness).toContain("positions.length===1");
-    expect(readiness).toContain("item.department_id===positions[0].department_id");
+    expect(readiness).toContain('position.department_id===requisition.department_id');
     expect(readiness).toContain('Title and department match · linkage unverified');
     expect(readiness).toContain('Open authorized HR workspace');
     expect(readiness).toContain('securely held CIPC');
@@ -271,12 +282,64 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(owner).toContain('FounderEmploymentReadiness');
     expect(owner).toContain('organizationVerified={currentSource.status===\'VERIFIED\'}');
     expect(owner).toContain('organizationRecords={rows}');
-    expect(owner).toContain("onOpenHeadcount={()=>navigate('/headquarters?section=hiring')}");
+    expect(owner).toContain("onOpenHeadcount={()=>navigate('/headquarters?section=hiring&returnTo=people-governance')}");
     expect(owner).toContain('onEnterHrCapacity={onEnterHrCapacity}');
+  });
+
+  it('keeps every Founder readiness hook unconditional before denied-session rendering',()=>{
+    const deniedReturn=readiness.indexOf('if(!admitted)return null;');
+    const hooks=[...readiness.matchAll(/(?:useEffect|useCallback)\(/g)].map(match=>match.index);
+    expect(deniedReturn).toBeGreaterThan(0);
+    expect(Math.max(...hooks)).toBeLessThan(deniedReturn);
+    expect(deniedReturn).toBeLessThan(readiness.indexOf('return <section className="ownerPeople__panel founderEmployment"'));
+  });
+  it('derives the first-hire role from one exact approved Organization/headcount pair',()=>{
+    expect(readiness).not.toContain("const APP_TITLE='Senior Architect'");
+    expect(readiness).toContain('const approvedPositions=');
+    expect(readiness).toContain("const matchingPairs=current.status==='VERIFIED'&&!current.hasMore");
+    expect(readiness).toContain('position.name.trim().toLocaleLowerCase()===requisition.position_title.trim().toLocaleLowerCase()');
+    expect(readiness).toContain('position.department_id===requisition.department_id');
+    expect(readiness).toContain("const targetPositionTitle=positions.length===1?positions[0].name:'approved first-hire role'");
+    expect(readiness).not.toContain('Senior Architect application');
+  });
+  it('requires an explicit exact role/requisition choice when multiple approved first-hire pairs exist',()=>{
+    expect(readiness).toContain("const selectedFirstHirePair=matchingPairs.length===1?matchingPairs[0]");
+    expect(readiness).toContain("matchingPairs.find(pair=>selectedFirstHirePairKey===pair.position.record_id+'|'+pair.requisition.requisition_id)");
+    expect(readiness).toContain('aria-label="First-hire approved requisition"');
+    expect(readiness).toContain('Choose the approved role and requisition for the first hire');
+    expect(readiness).toContain("matchingPairs.length>1&&<section");
+    expect(readiness).toContain("const mayLink=positions.length===1 && matching.length===1");
+    expect(readiness).toContain("setLinkAcknowledged(false);setLinkReason('');setLinkKey('')");
+    expect(readiness).toContain('setLinkSubmit({status:\'IDLE\',message:\'\'})');
+    expect(readiness).toContain("source.requisition_id!==matching[0].requisition_id");
+  });
+
+  it('derives the Founder action from exact EOS candidate and offer stage instead of hard-coded interview copy',()=>{
+    expect(readiness).toContain('getFounderHiringProgress(TENANT,matching[0].requisition_id)');
+    expect(hrService).toContain('params: {requisition_id: requisitionId}');
+    expect(hrService).toContain('value.requisition_id !== requisitionId');
+    expect(readiness).not.toContain('getHiringCandidates(TENANT');
+    expect(readiness).not.toContain('getHiringOffers(TENANT');
+    expect(readiness).toContain("hiringProgress.status==='VERIFIED'&&hiringProgress.offer");
+    expect(readiness).toContain('Continue offer and employment agreement review');
+    expect(readiness).toContain('The completed interview is not being requested again.');
+    expect(readiness).toContain('Admission gated · offer execution, employee acceptance and custody pending');
+    expect(readiness).toContain('Checking the {targetPositionTitle} application');
+    expect(readiness).toContain("Select the candidate's approved requisition");
+    expect(readiness).toContain('setLinkAcknowledged(false);setLinkReason(\'\');setLinkKey(\'\')');
+    expect(readiness).toContain("current.status==='PENDING'||currentLinks.status==='PENDING'");
+    expect(readiness).toContain("status:'WAITING_FOR_STAFFING_LINK'");
+    expect(readiness).toContain('Complete the approved first-hire staffing link');
+    expect(readiness).not.toContain('Interview standard &amp; candidate selection');
+    expect(readiness).not.toContain('Open interview decision workspace');
+    expect(readiness).toContain('var(--wilsy-dna-cobalt,#2436a4)');
+    expect(readiness).toContain('var(--wilsy-dna-royal,#3957ff)');
+    expect(readiness).toContain('var(--wilsy-dna-sky,#17bdf2)');
+    expect(readiness).toContain('var(--wilsy-status-attention-text,#925400)');
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.9.3-FOUNDER-SOURCE-CHECK-CERT
+// VERSION: v1.14.3-FOUNDER-DYNAMIC-LINK-CONTRACT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.

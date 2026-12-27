@@ -1,12 +1,12 @@
 """TITLE: WILSY OS HR16 Founder Approved Position Headcount Link Contract
-VERSION: v1.0.0-FOUNDER-APPOINTMENT-LINK-HTTP-CERT
+VERSION: v1.3.1-CURRENT-FOUNDER-LINK-READBACK
 AUTHORITY: Synthetic exact-tenant FastAPI boundary and transactional source simulation.
 EPITOME: Verify dual IAM admission, current source revisions, exact company/role,
          audited Founder acknowledgement, idempotent readback and no employee.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_appointment_link_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.founder_appointment_link_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.0.0-FOUNDER-APPOINTMENT-LINK-HTTP-CERT verifies exact Founder binding,
+CHANGELOG: v1.3.1-CURRENT-FOUNDER-LINK-READBACK verifies Talent Acquisition Specialist first-hire progress is scoped to the explicitly selected requisition, ignores unrelated Founder links, rejects retired links and denies ambiguous candidate sets,
          source drift denial, same-key replay, tenant separation and nonemployment.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic roles and references; no personal data.
@@ -26,16 +26,16 @@ import pytest
 from tools.eos.api import founder_appointment_link_router as subject
 
 TENANT=subject.TENANT
-POSITION={"tenant_id":TENANT,"record_id":"POS-SENIOR-ARCHITECT","kind":"POSITION",
-    "status":"APPROVED","revision":2,"name":"Senior Architect",
+POSITION={"tenant_id":TENANT,"record_id":"POS-TALENT-ACQUISITION","kind":"POSITION",
+    "status":"APPROVED","revision":2,"name":"Talent Acquisition Specialist",
     "department_id":"DEP-TECHNOLOGY","capacity":1,"effective_from":"2026-01-01"}
 REQUISITION={"tenant_id":TENANT,"requisition_id":"REQ-"+"A"*24,
-    "status":"APPROVED","revision":3,"position_title":"Senior Architect",
+    "status":"APPROVED","revision":3,"position_title":"Talent Acquisition Specialist",
     "department_id":"DEP-TECHNOLOGY","headcount":1}
 BODY={"position_id":POSITION["record_id"],"requisition_id":REQUISITION["requisition_id"],
     "expected_position_revision":2,"expected_requisition_revision":3,
     "founder_acknowledged":True,
-    "reason":"I acknowledge this exact approved Senior Architect position and its approved funding request as a nonemployment staffing link."}
+    "reason":"I acknowledge this exact approved Talent Acquisition Specialist position and its approved headcount request as a nonemployment staffing link."}
 
 class Rows:
     """A tiny tenant-exact collection preserving writes across TestClient calls."""
@@ -64,6 +64,7 @@ class Rows:
 def harness(monkeypatch,role="tenant_owner",tenant=TENANT,principal="founder-principal"):
     api=FastAPI()
     api.include_router(subject.router)
+    api.include_router(subject.progress_router)
     source=SimpleNamespace(tenant_id=tenant,identity=SimpleNamespace(identity_id=principal),
         decision=SimpleNamespace(business_role=role))
     api.dependency_overrides[subject._ORG_DECIDE]=lambda:source
@@ -138,6 +139,61 @@ def test_wrong_capacity_tenant_and_identity_denied(monkeypatch,role,tenant,princ
     assert links.rows==[]
 
 
+def test_founder_hiring_progress_reads_minimal_stage_without_hr_read_permissions(monkeypatch):
+    client,positions,headcount,links,events=harness(monkeypatch)
+    assert request(client).status_code==201
+    candidate_rows=Rows([{"tenant_id":TENANT,"candidate_id":"CAND-1",
+        "requisition_id":REQUISITION["requisition_id"],"stage":"OFFER","revision":7}])
+    offer_rows=Rows([{"tenant_id":TENANT,"candidate_id":"CAND-1",
+        "requisition_id":REQUISITION["requisition_id"],"offer_id":"OFFER-1","status":"DRAFT"}])
+    class Database:
+        def get_collection(self,name,**kwargs):
+            return {subject.CANDIDATE_COLLECTION:candidate_rows,
+                subject.OFFER_COLLECTION:offer_rows}[name]
+    monkeypatch.setattr(subject,"get_database",lambda:Database())
+    links.rows.append({"tenant_id":TENANT,"principal_id":links.rows[0]["principal_id"],
+        "position_id":"POS-UNRELATED","requisition_id":"REQ-"+"B"*24})
+    result=client.get("/api/hr/founder/hiring-progress",params={"requisition_id":REQUISITION["requisition_id"]})
+    assert result.status_code==200,result.text
+    body=result.json()
+    assert body["status"]=="VERIFIED"
+    assert body["candidate_stage"]=="OFFER"
+    assert body["offer_status"]=="DRAFT"
+    assert "candidate_id" not in body and "offer_id" not in body
+    assert "compensation" not in result.text and "profile" not in result.text
+
+
+def test_founder_hiring_progress_rejects_retired_staffing_link(monkeypatch):
+    client,positions,headcount,links,events=harness(monkeypatch)
+    assert request(client).status_code==201
+    links.rows[0]["state"]="REVOKED"
+    class Database:
+        def get_collection(self,name,**kwargs):
+            return {subject.CANDIDATE_COLLECTION:Rows(),
+                subject.OFFER_COLLECTION:Rows()}[name]
+    monkeypatch.setattr(subject,"get_database",lambda:Database())
+    result=client.get("/api/hr/founder/hiring-progress",
+        params={"requisition_id":REQUISITION["requisition_id"]})
+    assert result.status_code==409
+    assert "SOURCE_CHANGED" in result.text
+
+
+def test_founder_hiring_progress_fails_closed_on_ambiguous_candidate(monkeypatch):
+    client,positions,headcount,links,events=harness(monkeypatch)
+    assert request(client).status_code==201
+    candidate_rows=Rows([
+        {"tenant_id":TENANT,"candidate_id":"CAND-1","requisition_id":REQUISITION["requisition_id"],"stage":"OFFER"},
+        {"tenant_id":TENANT,"candidate_id":"CAND-2","requisition_id":REQUISITION["requisition_id"],"stage":"OFFER"},
+    ])
+    class Database:
+        def get_collection(self,name,**kwargs):
+            return {subject.CANDIDATE_COLLECTION:candidate_rows,subject.OFFER_COLLECTION:Rows()}[name]
+    monkeypatch.setattr(subject,"get_database",lambda:Database())
+    result=client.get("/api/hr/founder/hiring-progress",params={"requisition_id":REQUISITION["requisition_id"]})
+    assert result.status_code==409
+    assert "CANDIDATE_AMBIGUOUS" in result.text
+
+
 def test_acknowledgement_is_not_optional(monkeypatch):
     client,positions,headcount,links,events=harness(monkeypatch)
     result=request(client,{**BODY,"founder_acknowledged":False})
@@ -158,7 +214,7 @@ def test_persisted_link_becomes_stale_when_source_revision_changes(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr16_founder_appointment_link_http.py
-# VERSION: v1.0.0-FOUNDER-APPOINTMENT-LINK-HTTP-CERT
+# VERSION: v1.3.1-CURRENT-FOUNDER-LINK-READBACK
 # AUTHORITY BOUNDARY: Synthetic test IAM only; current EOS dual source permissions still mandatory.
 # TENANT POSTURE: Every current source check includes exact WILSY company tenant.
 # FAIL-CLOSED POSTURE: Stale position/requisition and replay disagreement cannot prove hiring authority.

@@ -1,18 +1,17 @@
 /**
- * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
- * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
- * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
- * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
- * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.7-MANAGED-RECOVERY-RETENTION
+ * VERSION: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
- * CERTIFICATION / UPDATE DATE: 2026-12-11
+ * CERTIFICATION / UPDATE DATE: 2026-12-26
+ * CHANGELOG: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL records the exact selected Founder People Governance navigation scope in the runner's integrity changelog; tenant and HR employee denial checks remain read-only.
+ * CHANGELOG: v1.20.9-PEOPLE-GOVERNANCE-READ-ONLY-SCOPE selects the exact authenticated People Governance browser journey and its read-only employee-admission verifier.
+ * CHANGELOG: v1.20.8-POS-ISOLATED-DURABLE-SCOPE routes the POS-only authenticated cashier browser run to its dedicated durable verifier while preserving seeded-source and employee-admission denial checks.
+ * HISTORICAL CHANGELOG: v1.20.7-MANAGED-RECOVERY-RETENTION preserves managed HR fixture records on shutdown; disposable CI cleanup is unchanged. Storage persistence is separately owned by the launcher.
  * CHANGELOG: v1.20.7-MANAGED-RECOVERY-RETENTION preserves managed HR fixture records on shutdown; disposable CI cleanup is unchanged. Storage persistence is separately owned by the launcher.
  * HISTORICAL CHANGELOG: v1.20.6-MANAGED-STOP-PIPE-RELEASE releases the managed runner's owned stop pipe after the explicit stop instruction, allowing normal process exit after child and database cleanup even while the controller retains its write end; no readiness or IAM gate changes.
  * HISTORICAL CHANGELOG: v1.19.3-ISOLATED-HR-CAPACITY-STATE-RESET removes only disposable-origin previous-role principal, discovered-tenant and refresh projections before exchanging the synthetic HR Manager/Director token. EOS independently revalidates every role; the Founder origin and governed maker-checker boundaries remain unchanged.
@@ -895,6 +894,8 @@ if(window.parent===window){
   const broadSuite = browserTestArguments.includes('--grep-invert');
   const hrDashboardSuite = browserTestArguments.length === 1
     && browserTestArguments[0] === 'tests/e2e/hr-dashboard-read-state.browser.spec.js';
+  const peopleGovernanceSuite = browserTestArguments.length === 1
+    && browserTestArguments[0] === 'tests/e2e/people-governance-founder-navigation.browser.spec.js';
   // A selected HR dashboard suite is read-only and verifies only its own
   // employee-admission boundary; it must not demand unrelated Legal evidence.
   // A selected daily-only suite must be certified against its own durable
@@ -906,8 +907,11 @@ if(window.parent===window){
     && browserTestArguments[0] === 'tests/e2e/headquarters-operating-workspace.browser.spec.js';
   const engineeringSuite = browserTestArguments.length === 1
     && browserTestArguments[0] === 'tests/e2e/engineering-tenant-isolation.browser.spec.js';
-  const verificationScope = engineeringSuite ? 'engineering' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
+  const posSuite = browserTestArguments.length === 1
+    && browserTestArguments[0] === 'tests/e2e/pos-workspace.browser.spec.js';
+  const verificationScope = engineeringSuite ? 'engineering' : posSuite ? 'pos' : dockOperatingSuite ? 'dock' : companyDocumentSuite ? 'company-documents' : headquartersSuite ? 'headquarters' : hrDashboardSuite ? 'hr'
     : dailySuite ? 'daily'
+      : peopleGovernanceSuite ? 'hr'
       : systemSuite ? 'system' : broadSuite ? 'broad' : 'combined';
   await runAndWait(
     python,
@@ -1073,7 +1077,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.20.7-MANAGED-RECOVERY-RETENTION
+// VERSION: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

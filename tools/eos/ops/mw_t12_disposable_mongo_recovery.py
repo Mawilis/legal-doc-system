@@ -1,12 +1,19 @@
 """TITLE: MW-T12 disposable MongoDB backup/restore certificate rehearsal.
-VERSION: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES
+VERSION: v1.12.0-MONGO-STARTUP-HEADROOM-AND-CLASSIFICATION
 AUTHORITY: WILSY OS Core Governance / AGENTS.md.
 EPITOME: Run a real synthetic Mongo dump, fault, restore and readback in a
          newly created network-disabled Docker container; never touch EOS.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/ops/mw_t12_disposable_mongo_recovery.py
 COLLABORATION / OWNERSHIP: Python EOS engineering operator / Docker.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
-CHANGELOG: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES uses an explicit container-local direct connection and phase-specific synthetic shell failures without changing isolation or restore requirements.
+CHANGELOG: v1.12.0-MONGO-STARTUP-HEADROOM-AND-CLASSIFICATION increases disposable Mongo tmpfs and container resource headroom, and classifies additional allowlisted startup failures and clean exits without exposing logs or fixture data.
+CHANGELOG: v1.11.0-MONGO-STARTUP-EXIT-DIAGNOSTICS classifies owned-container startup exit status and allowlisted storage-engine failures; expands disposable tmpfs and memory headroom without exposing logs or fixture data.
+CHANGELOG: v1.10.0-MONGO-SHELL-OOM-DIAGNOSTICS classifies owned-container OOM and killed mongosh processes using only Docker state and exit status; no raw stderr or fixture data escapes.
+CHANGELOG: v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION consumes the allowlisted mongosh exception identity emitted by v1.8 and maps it to fixed failure codes; no raw stderr or fixture data escapes.
+CHANGELOG: v1.8.0-MONGO-SHELL-ERROR-IDENTITY emits only allowlisted Mongo shell exception identity for failed disposable fixture operations, enabling evidence-based correction without exposing raw stderr or data.
+CHANGELOG: v1.7.0-STANDALONE-DISPOSABLE-RESTORE removes unnecessary replica-set initiation from the isolated mongodump/mongorestore rehearsal; replica-set transaction and worker guarantees remain independently certified by the real-replica worker suite.
+CHANGELOG: v1.6.0-UID-INDEPENDENT-DISPOSABLE-TMPFS removes fixed container UID assumptions from disposable Mongo data/config tmpfs permissions; isolated synthetic recovery remains network-disabled and ephemeral.
+CHANGELOG: v1.5.0-SAFE-MONGO-ERROR-CLASSIFICATION emits only allowlisted Mongo shell error categories for failed synthetic phases; raw stderr and database data remain suppressed.
 HISTORICAL CHANGELOG: v1.4.1-LOOPBACK-MEMBER-IDENTITY aligns the network-disabled MongoDB replica member's localhost identity with the daemon's loopback binding, retaining non-exposure and fail-closed primary-elections.
 HISTORICAL CHANGELOG: v1.4.0-BOUNDED-INIT-READINESS tolerates only temporary Docker shell failure during replica initialization within 12 bounded attempts; explicit Mongo rejection and cleanup still fail closed.
 HISTORICAL CHANGELOG: v1.3.0-HOSTNAME-VALIDATED-REPLICA-INIT uses MongoDB 7 compatible hostname member identity and refuses failed replSetInitiate responses without enabling networking or weakening rollback verification.
@@ -39,7 +46,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES"
+VERSION = "v1.12.0-MONGO-STARTUP-HEADROOM-AND-CLASSIFICATION"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
@@ -84,6 +91,64 @@ def docker(*arguments: str, timeout: int = 35) -> str:
     except (OSError, subprocess.TimeoutExpired) as error:
         raise RecoveryGateError("DOCKER_" + phase + "_UNAVAILABLE") from None
     if result.returncode:
+        if operation == "exec" and len(arguments) >= 3 and arguments[2] == "mongosh":
+            diagnostic = (result.stderr + "\n" + result.stdout).lower()
+            # Docker may terminate mongosh before its JavaScript catch handler
+            # can emit an exception identity (for example, a container OOM).
+            # Read only the owned container's boolean OOM flag; never expose logs.
+            if len(arguments) >= 2:
+                try:
+                    state = subprocess.run(
+                        ["docker", "inspect", arguments[1], "--format", "{{.State.OOMKilled}}"],
+                        check=False, capture_output=True, text=True, timeout=10,
+                    )
+                except (OSError, subprocess.TimeoutExpired):
+                    state = None
+                if state is not None and state.returncode == 0 and state.stdout.strip() == "true":
+                    raise RecoveryGateError("DOCKER_MONGO_SHELL_FAILED_CONTAINER_OOM") from None
+            if result.returncode in {-9, 137}:
+                raise RecoveryGateError("DOCKER_MONGO_SHELL_FAILED_PROCESS_KILLED") from None
+            safe_codes = {
+                "notwritableprimary": "NOT_PRIMARY",
+                "unauthorized": "AUTHORIZATION_DENIED",
+                "duplicatekey": "DUPLICATE_KEY",
+                "documentvalidationfailure": "DOCUMENT_VALIDATION",
+                "badvalue": "BAD_VALUE",
+                "invalidnamespace": "INVALID_NAMESPACE",
+                "networktimeout": "NETWORK_TIMEOUT",
+                "hostunreachable": "NETWORK_UNAVAILABLE",
+                "mongoservererror": "SERVER_ERROR",
+                "mongonetworkerror": "NETWORK_ERROR",
+                "mongoparseerror": "PARSE_ERROR",
+                "mongoinvalidargumenterror": "INVALID_ARGUMENT",
+                "mongoruntimeerror": "RUNTIME_ERROR",
+                "bsonerror": "BSON_ERROR",
+                "syntaxerror": "SHELL_SYNTAX_ERROR",
+                "referenceerror": "SHELL_REFERENCE_ERROR",
+                "typeerror": "SHELL_TYPE_ERROR",
+                "other": "OTHER",
+            }
+            marker = re.search(r"mw_t12_mongo_error_code=([a-z]+)", diagnostic)
+            if marker is None:
+                marker = re.search(r"mw_t12_mongo_error_name=([a-z]+)", diagnostic)
+            if marker is not None:
+                category = safe_codes.get(marker.group(1), "OTHER")
+            else:
+                categories = (
+                    ("not writable primary", "NOT_PRIMARY"),
+                    ("not primary", "NOT_PRIMARY"),
+                    ("not authorized", "AUTHORIZATION_DENIED"),
+                    ("authentication failed", "AUTHENTICATION_FAILED"),
+                    ("duplicate key", "DUPLICATE_KEY"),
+                    ("e11000", "DUPLICATE_KEY"),
+                    ("document failed validation", "DOCUMENT_VALIDATION"),
+                    ("server selection timed out", "SERVER_SELECTION_TIMEOUT"),
+                    ("connection refused", "CONNECTION_REFUSED"),
+                    ("no route to host", "NETWORK_UNAVAILABLE"),
+                    ("replica set", "REPLICA_SET_STATE"),
+                )
+                category = next((code for phrase, code in categories if phrase in diagnostic), "UNCLASSIFIED")
+            raise RecoveryGateError("DOCKER_MONGO_SHELL_FAILED_" + category)
         raise RecoveryGateError("DOCKER_" + phase + "_FAILED")
     return result.stdout.strip()
 
@@ -97,16 +162,35 @@ def mongo(container: str, expression: str, *, phase: str | None = None) -> str:
     """
     if phase is not None and phase not in SHELL_PHASES:
         raise RecoveryGateError("MONGO_SHELL_PHASE_INVALID")
+    # mongosh exception identity is allowlisted before crossing the
+    # Docker boundary; raw stderr and fixture data remain suppressed.
+    safe_expression = (
+        "try { const __wilsyResult = (" + expression + "); "
+        "if (__wilsyResult !== undefined) print(__wilsyResult); "
+        "} catch (__wilsyError) { "
+        "const __names = ['MongoServerError','MongoNetworkError','MongoParseError',"
+        "'MongoInvalidArgumentError','MongoRuntimeError','BSONError','SyntaxError',"
+        "'ReferenceError','TypeError']; "
+        "const __codes = ['NotWritablePrimary','Unauthorized','DuplicateKey',"
+        "'DocumentValidationFailure','BadValue','InvalidNamespace',"
+        "'NetworkTimeout','HostUnreachable']; "
+        "print('MW_T12_MONGO_ERROR_NAME=' + "
+        "(__names.includes(__wilsyError.name) ? __wilsyError.name : 'OTHER')); "
+        "print('MW_T12_MONGO_ERROR_CODE=' + "
+        "(__codes.includes(__wilsyError.codeName) ? __wilsyError.codeName : 'OTHER')); "
+        "quit(2); }"
+    )
     try:
         return docker(
             "exec", container, "mongosh", "--quiet", LOOPBACK_URI,
-            "--eval", expression,
+            "--eval", safe_expression,
         )
     except RecoveryGateError as error:
         if phase is None:
             raise
-        if error.code == "DOCKER_MONGO_SHELL_FAILED":
-            raise RecoveryGateError("MONGO_" + phase + "_FAILED") from None
+        if error.code.startswith("DOCKER_MONGO_SHELL_FAILED"):
+            category = error.code.removeprefix("DOCKER_MONGO_SHELL_FAILED").lstrip("_") or "UNCLASSIFIED"
+            raise RecoveryGateError("MONGO_" + phase + "_" + category) from None
         if error.code == "DOCKER_MONGO_SHELL_UNAVAILABLE":
             raise RecoveryGateError("MONGO_" + phase + "_UNAVAILABLE") from None
         raise
@@ -129,62 +213,62 @@ def _startup_failure(container: str) -> RecoveryGateError:
     the original startup error. This never reports endpoints or user data.
     """
     try:
-        status = docker("inspect", container, "--format", "{{.State.Status}}")
-        oom = docker("inspect", container, "--format", "{{.State.OOMKilled}}")
+        state = docker(
+            "inspect", container, "--format",
+            "{{.State.Status}}|{{.State.OOMKilled}}|{{.State.ExitCode}}",
+        )
     except RecoveryGateError:
         return RecoveryGateError("MONGO_START_UNAVAILABLE")
-    if oom == "true":
+    parts = state.split("|", 2)
+    status = parts[0] if parts else ""
+    oom = parts[1] if len(parts) > 1 else ""
+    exit_code = parts[2] if len(parts) > 2 else ""
+    if oom == "true" or exit_code == "137":
         return RecoveryGateError("MONGO_CONTAINER_OOM")
     if status in {"exited", "dead", "removing"}:
-        return RecoveryGateError("MONGO_CONTAINER_EXITED")
+        # Reduce daemon-owned diagnostics to fixed categories; never emit logs.
+        try:
+            logs = docker("logs", container, timeout=10).lower()
+        except RecoveryGateError:
+            logs = ""
+        if "no space left on device" in logs or "errno: 28" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_STORAGE_EXHAUSTED")
+        if "permission denied" in logs or "operation not permitted" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_FILESYSTEM_PERMISSION")
+        if "wiredtiger" in logs and any(term in logs for term in ("panic", "fatal", "error")):
+            return RecoveryGateError("MONGO_CONTAINER_STORAGE_ENGINE_FAILURE")
+        if "unrecognized option" in logs or "unknown option" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_INVALID_STARTUP_OPTION")
+        if "error during global initialization" in logs or "fatal assertion" in logs or "uncaught exception" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_FATAL_STARTUP")
+        if "address already in use" in logs or "socketexception" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_LISTENER_FAILURE")
+        if "shutdown complete" in logs and "waiting for connections" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_CLEAN_EXIT_AFTER_READY")
+        if "shutdown complete" in logs:
+            return RecoveryGateError("MONGO_CONTAINER_CLEAN_EXIT_DURING_STARTUP")
+        if exit_code and exit_code != "0":
+            return RecoveryGateError("MONGO_CONTAINER_EXIT_CODE_" + exit_code)
+        return RecoveryGateError("MONGO_CONTAINER_CLEAN_EXIT_UNCLASSIFIED")
     return RecoveryGateError("MONGO_START_UNAVAILABLE")
 
 
-def primary(container: str) -> None:
-    """Wait for an isolated single-node replica-set primary."""
+def standalone_ready(container: str) -> None:
+    """Wait for the isolated standalone Mongo process used only for dump/restore.
+
+    Replica-set transaction semantics are certified separately by the real
+    replica-set worker integration suite. A standalone daemon is sufficient
+    for this independent physical backup/restore rehearsal and avoids adding
+    an unrelated replica-election dependency to mongodump/mongorestore.
+    """
     for _ in range(45):
         try:
             if mongo(container, "db.adminCommand({ping:1}).ok") == "1":
-                break
-        except RecoveryGateError:
-            pass
-        time.sleep(1)
-    else:
-        raise _startup_failure(container)
-    # MongoDB 5+ rejects IP-only replica member identities under split-horizon
-    # validation. DNS "localhost" resolves strictly inside this network-disabled
-    # disposable container; no host port or external network is introduced.
-    # The first successful ping may precede Mongo's readiness to accept
-    # replica initiation on throttled CI Docker hosts. Retry only an ephemeral
-    # shell failure, for a fixed bound; an actual server rejection is final.
-    initiated = None
-    for attempt in range(12):
-        try:
-            initiated = mongo(
-                container, 'JSON.stringify(rs.initiate({_id:"mwT12",'
-                'members:[{_id:0,host:"localhost:27017"}]}))',
-            )
-            break
-        except RecoveryGateError as error:
-            if error.code != "DOCKER_MONGO_SHELL_FAILED" or attempt == 11:
-                raise
-            time.sleep(1)
-    if initiated is None:
-        raise RecoveryGateError("MONGO_REPLICA_INIT_UNAVAILABLE")
-    try:
-        initiation_result = json.loads(initiated)
-    except (ValueError, TypeError) as error:
-        raise RecoveryGateError("MONGO_REPLICA_INIT_INVALID") from None
-    if not isinstance(initiation_result, dict) or initiation_result.get("ok") != 1:
-        raise RecoveryGateError("MONGO_REPLICA_INIT_REJECTED")
-    for _ in range(45):
-        try:
-            if mongo(container, "db.hello().isWritablePrimary") == "true":
                 return
         except RecoveryGateError:
             pass
         time.sleep(1)
-    raise RecoveryGateError("MONGO_PRIMARY_UNAVAILABLE")
+    raise _startup_failure(container)
 
 
 def exercise() -> dict[str, Any]:
@@ -213,12 +297,11 @@ def exercise() -> dict[str, Any]:
             "run", "-d", "--name", name,
             "--label", "wilsy.mw_t12.disposable=true",
             "--network", "none",
-            "--tmpfs", "/data/db:rw,size=256m,uid=999,gid=999,mode=0700",
-            "--tmpfs", "/data/configdb:rw,size=32m,uid=999,gid=999,mode=0700",
+            "--tmpfs", "/data/db:rw,size=2g,mode=1777",
+            "--tmpfs", "/data/configdb:rw,size=32m,mode=1777",
             "--tmpfs", "/tmp:rw,size=128m,mode=1777",
-            "--memory", "768m", "--cpus", "1",
-            IMAGE, "mongod", "--replSet", "mwT12",
-            "--bind_ip", "localhost", "--ipv6",
+            "--memory", "3g", "--memory-swap", "3g", "--cpus", "2",
+            IMAGE, "mongod", "--bind_ip", "localhost", "--ipv6",
             timeout=45,
         )
         started = True
@@ -226,7 +309,7 @@ def exercise() -> dict[str, Any]:
         ports = docker("inspect", name, "--format", "{{json .HostConfig.PortBindings}}")
         if network != "none" or ports not in ("null", "{}"):
             raise RecoveryGateError("ISOLATION_UNVERIFIED")
-        primary(name)
+        standalone_ready(name)
         mongo(name, f'db.getSiblingDB("{dbname}").evidence.insertOne({canonical})',
               phase="BASELINE_INSERT")
         def read() -> dict[str, Any]:
@@ -312,7 +395,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: tools/eos/ops/mw_t12_disposable_mongo_recovery.py
-# VERSION: v1.4.2-DIRECT-ISOLATED-RECOVERY-PHASES
+# VERSION: v1.12.0-MONGO-STARTUP-HEADROOM-AND-CLASSIFICATION
 # AUTHORITY BOUNDARY: Disposable Mongo component rehearsal only, not EOS recovery.
 # TENANT POSTURE: No canonical or external tenant state is touched.
 # FAIL-CLOSED POSTURE: Any Docker, isolation, backup, fault, restore, readback or cleanup failure denies success.

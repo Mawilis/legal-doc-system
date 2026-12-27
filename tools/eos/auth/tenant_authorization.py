@@ -5,9 +5,9 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: WILSY OS Tenant Authorization Composition.
-CHANGELOG: v1.77.0-HR-PRACTICE-RECOVERY-BINDING binds the independent synthetic recovery decision operation to its exact permission; all current IAM, membership and entitlement checks remain required.
+CHANGELOG: v1.78.0-POS-OPERATIONS-BINDINGS binds inventory, procurement and cashier-shift operations to exact tenant permissions without creating assignments.\nCHANGELOG: v1.77.0-HR-PRACTICE-RECOVERY-BINDING binds the independent synthetic recovery decision operation to its exact permission; all current IAM, membership and entitlement checks remain required.
 CHANGELOG: v1.76.0-HR21-CALENDAR-RUNTIME-BINDINGS adds dedicated own-principal Google calendar read/manage permission and least-privilege HR role eligibility.
-VERSION: v1.77.0-HR-PRACTICE-RECOVERY-BINDING
+VERSION: v1.78.0-POS-OPERATIONS-BINDINGS
 CHANGELOG: v1.76.0-HR21-CALENDAR-RUNTIME-BINDINGS Binds exact canonical WILSY candidate-capacity maker/checker and employee-admission commands to their separate permissions.
 AUTHORITY: Read-only composition of current principal, membership, role and permission truth.
 CHANGELOG: v1.74.0-OWNER-WORKFORCE-AGGREGATE-BINDING adds an independent aggregate-only Owner operation; all existing directory, applicant, payroll, decision and admission authority remain unchanged.
@@ -591,6 +591,13 @@ _BINDINGS = MappingProxyType({
     "pos_return_create": "pos:return:create",
     "pos_refund_create": "pos:refund:create",
     "pos_movement_authorize": "pos:payment:authorize",
+    "pos_inventory_read": "pos:inventory:read",
+    "pos_procurement_order_create": "pos:procurement:purchase_order:create",
+    "pos_procurement_order_approve": "pos:procurement:purchase_order:approve",
+    "pos_goods_receipt_post": "pos:procurement:goods_receipt:post",
+    "pos_shift_open": "pos:shift:open",
+    "pos_shift_read": "pos:shift:read",
+    "pos_shift_close": "pos:shift:close",
 })
 
 # Candidate protected-name identity read is a distinct, narrowly scoped permission,\n# never inherited from the general candidate list read.\n# Candidate and offer commands have independent exact tenant IAM bindings.
@@ -711,7 +718,7 @@ _BINDINGS = MappingProxyType({
 })
 
 # ARTIFACT: tools/eos/auth/tenant_authorization.py
-# VERSION: v1.77.0-HR-PRACTICE-RECOVERY-BINDING
+# VERSION: v1.78.0-POS-OPERATIONS-BINDINGS
 # AUTHORITY BOUNDARY: current-truth composition only; no mutation or transport
 # TENANT POSTURE: platform_employer and the internal Projects Platform Owner grant are restricted to the canonical WILSY company tenant; all operations still require exact active membership, eligible business role, exact permission-operation pair, and active granting role
 # FAIL-CLOSED POSTURE: unknown, inactive, missing, ambiguous, unavailable, out-of-scope, mismatched, or financial requests deny; admission has no route or command and offer acceptance remains unbound

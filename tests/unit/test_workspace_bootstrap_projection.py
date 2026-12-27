@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Workspace Bootstrap Projection Certification.
-VERSION: v1.1.0-WILSY-HEADQUARTERS-WORKSPACE-RESOLUTION-TESTS
+VERSION: v1.2.0-POS-PROCUREMENT-WORKSPACE-CERT
 AUTHORITY: Unit-level verification of read-only EOS workspace projection.
 EPITOME: Certifies tenant-aware WILSY Headquarters selection, ordinary customer
          tenant owner routing, current membership/capacity validation and
@@ -9,7 +9,8 @@ ABSOLUTE CANONICAL PATH:
 COLLABORATION / OWNERSHIP: WILSY OS Core Engineering.
 CERTIFICATION / UPDATE DATE: 2026-11-08.
 CHANGELOG:
-    2026-11-08 v1.1.0-WILSY-HEADQUARTERS-WORKSPACE-RESOLUTION-TESTS certifies exact canonical WILSY tenant routing to
+     2026-12-26 v1.2.0-POS-PROCUREMENT-WORKSPACE-CERT requires every published tenant business role, including the separate POS procurement operator, to resolve to exactly one presentation workspace without granting authority.
+    2026-11-08 v1.2.0-POS-PROCUREMENT-WORKSPACE-CERT certifies exact canonical WILSY tenant routing to
     WILSY_HEADQUARTERS without changing customer tenant owner routing.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 SECURITY / PRIVACY POSTURE: Exercises forged transport claims and exact durable
@@ -474,7 +475,7 @@ def test_global_workspace_bootstrap_does_not_fall_back_to_another_active_capacit
     assert _error_code(raised.value) == "WORKSPACE_BOOTSTRAP_BUSINESS_ROLE_REQUIRED"
 
 # ARTIFACT: test_workspace_bootstrap_projection.py
-# VERSION: v1.1.0-WILSY-HEADQUARTERS-WORKSPACE-RESOLUTION-TESTS
+# VERSION: v1.2.0-POS-PROCUREMENT-WORKSPACE-CERT
 # AUTHORITY BOUNDARY: unit certification of read-only workspace projection only
 # TENANT POSTURE: canonical WILSY company tenant and customer tenant cases are isolated
 # FAIL-CLOSED POSTURE: malformed, stale, inactive, mismatched and unknown authority rejects

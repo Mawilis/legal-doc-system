@@ -1,5 +1,5 @@
 # TITLE: WILSY OS Daily Execution Client GitHub Certification Workflow
-# VERSION: v1.4.0-CAPACITY-HOME-FOOTER-CERT
+# VERSION: v1.8.0-ROOT-SURFACE-OVERRIDE-CERT
 # AUTHORITY: WILSY OS Core Governance, test and build evidence only.
 # EPITOME: Certify authenticated My Work, Daily Attention and Headquarters
 #          client behavior on exact reviewed GitHub source and locked packages.
@@ -7,6 +7,9 @@
 # COLLABORATION / OWNERSHIP: Vitest client suite, My Work source integration,
 #                           GitHub Actions and Vite frontend production build.
 # CERTIFICATION / UPDATE DATE: 2026-11-17
+# CHANGELOG: v1.8.0-ROOT-SURFACE-OVERRIDE-CERT certifies root surface specificity against late global Header/Top/Toolbar theme repaints.
+# CHANGELOG: v1.7.0-TENANT-SURFACE-CSS-AUDIT runs a fail-closed source/token audit before My Work and daily execution tests.
+# CHANGELOG: v1.5.0-PAGE-HEADER-SURFACE-CONTRACT adds shared PageHeader inverse/light surface and WCAG token contrast tests to exact-head daily execution certification.
 # CHANGELOG: v1.4.0-CAPACITY-HOME-FOOTER-CERT adds exact-commit Owner and HR Director/Manager logo navigation tests, canonical footer uniqueness, and scoped tenant identity to the existing client gate.
 # CHANGELOG: v1.3.0-PEOPLE-OVERVIEW-RUNTIME-CERT adds mounted People Overview runtime tests, contextual search and exact-tenant Python EOS summary into the protected client build gate.
 # CHANGELOG: v1.2.0-PEOPLE-OWNED-APPLICATION-CI includes the active People component, styles, work-status tokens and fail-closed authority/prototype UI tests in exact-head interactive client certification.
@@ -34,6 +37,19 @@ on:
       - "client/tests/client/App.accountIdentityScope.test.jsx"
       - "client/src/components/chrome/WilsyDailyAttentionCentre.jsx"
       - "client/src/components/chrome/WilsyWorkDeadlineCalendar.jsx"
+      - "client/src/components/chrome/PageHeader.jsx"
+      - "client/src/components/chrome/PageHeader.css"
+      - "client/src/components/crm/CRMDashboard.module.css"
+      - "client/src/components/hr/HrDashboard.module.css"
+      - "client/src/components/os/WilsyOSDashboardChrome.module.css"
+      - "client/src/components/workspaces/ProjectsWorkspace.css"
+      - "client/src/components/os/WilsyOSDashboardChrome.jsx"
+      - "client/scripts/verify-page-header-contract.mjs"
+      - "client/src/__tests__/components/PageHeader.test.jsx"
+      - "client/src/__tests__/components/PageHeaderThemeRuntime.test.jsx"
+      - "client/src/components/account/wilsyAccountThemeTokens.js"
+      - "client/src/components/crm/CRMDashboard.jsx"
+      - "client/src/components/workspaces/ProjectsWorkspace.jsx"
       - "client/src/components/workspaces/MyWorkWorkspace.jsx"
       - "client/src/components/workspaces/WilsyHeadquartersDailyBrief.jsx"
       - "client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx"
@@ -82,11 +98,15 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - name: Restore locked client dependencies on CI only
         run: npm ci --include=dev --no-audit --no-fund --progress=false
+      - name: Enforce shared page-header source contract
+        run: node scripts/verify-page-header-contract.mjs
       - name: Certify authorised daily work interactions
         run: >-
           npx vitest run --config vitest.config.js --maxWorkers=1 --testTimeout=15000
           src/__tests__/components/WilsyDailyAttentionCentre.test.jsx
           src/__tests__/components/WilsyWorkDeadlineCalendar.test.jsx
+          src/__tests__/components/PageHeader.test.jsx
+          src/__tests__/components/PageHeaderThemeRuntime.test.jsx
           src/__tests__/components/MyWorkWorkspaceAttention.test.jsx
           src/__tests__/components/MyWorkWorkspace.test.jsx
           src/__tests__/services/unifiedMyWorkProjection.test.js
@@ -100,7 +120,7 @@ jobs:
         run: npm run build
 
 # ARTIFACT: .github/workflows/daily-execution-client-certification.yml
-# VERSION: v1.4.0-CAPACITY-HOME-FOOTER-CERT
+# VERSION: v1.8.0-ROOT-SURFACE-OVERRIDE-CERT
 # AUTHORITY BOUNDARY: Client-only certificate; Python EOS owns business truth.
 # TENANT POSTURE: No tenant admission or grants.
 # FAIL-CLOSED POSTURE: All tests and build must complete successfully.

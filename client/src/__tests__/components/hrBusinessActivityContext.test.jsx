@@ -6,6 +6,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hrBusinessActivityContext.test.jsx
  * COLLABORATION / OWNERSHIP: WILSY OS People engineering
  * CERTIFICATION / UPDATE DATE: 2026-11-28
+ * CHANGELOG: v1.0.1-M03-HR03-BUSINESS-CONTEXT-ASYNC-READY waits for the verified source state to enable the editor before exercising local proposal selection.
  * CHANGELOG: v1.0.0-M03-HR03-BUSINESS-CONTEXT-UI-CERT adds synthetic nonproduction tests.
  * COMPLIANCE: POPIA section 19 / GDPR Article 32 / SOC 2 CC7.2 technical boundaries.
  * SECURITY / PRIVACY POSTURE: Synthetic tenant and activity references only.
@@ -57,7 +58,9 @@ describe('governed business activity context',()=>{
   it('keeps activity selection local until the operator explicitly saves a proposal',async()=>{
     api.get.mockResolvedValue(response('TENANT-A','UNCONFIGURED'));
     render(<BusinessActivityContextWorkspace tenantId="TENANT-A" scopeKey="TENANT-A/P-A/S-1"/>);
-    fireEvent.click(await screen.findByRole('button',{name:'Manage activities'}));
+    const manageActivities = await screen.findByRole('button',{name:'Manage activities'});
+    await waitFor(() => expect(manageActivities).toBeEnabled());
+    fireEvent.click(manageActivities);
     fireEvent.click(screen.getByRole('checkbox',{name:'Medical practice & clinic'}));
     fireEvent.change(screen.getByRole('textbox',{name:'Business justification'}),{
       target:{value:'We deliver clinical services and patient care'},

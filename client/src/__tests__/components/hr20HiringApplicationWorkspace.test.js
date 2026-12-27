@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY HR20 Hiring Application Operating Workspace Regression Certificate
- * VERSION: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE
+ * VERSION: v1.24.1-HR20-END-SEAL-ALIGNMENT
  * AUTHORITY: WILSY OS Platform Engineering
  * EPITOME: Protect the source-backed hiring work queue, task actions and accessible labels at exact HEAD.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
@@ -8,6 +8,9 @@
  *   HrInterviewDecisionWorkspace.jsx and canonical hrService.js transports.
  * CERTIFICATION / UPDATE DATE: 2026-12-01
  * HISTORICAL CHANGELOG: v1.6.0-HR20-COMPACT-COLOUR-QUEUE-CERT preserved previous compact Hiring test expectations.
+ * CHANGELOG: v1.24.1-HR20-END-SEAL-ALIGNMENT aligns the artifact end seal with the current v1.24 hiring-workspace regression certificate; test coverage and hiring behavior are unchanged.
+ * CHANGELOG: v1.24.0-OFFER-SUBMISSION-NEXT-OWNER-GUIDANCE certifies visible role-aware handoff instructions after offer submission, with one decision action and no implied notification or approval.\n * CHANGELOG: v1.23.0-OFFER-SUBMISSION-READINESS-UX certifies the revision-bound offer approval review, explicit EOS revalidation explanation and separation from dispatch, acceptance and employee admission.\n * CHANGELOG: v1.22.0-OFFER-WORKFLOW-CONTINUITY certifies one connected prepare-register-selected-offer workflow without duplicate lifecycle action strips.
+ * CHANGELOG: v1.17.0-EOS-SELECTION-EVIDENCE-HANDOFF asserts the exact approval receipt is forwarded to candidate transition and the Selected handoff consumes EOS-derived evidence instead of asking for a duplicate upload.
  * CHANGELOG: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE requires independently checker-authorized real EOS Director pending plans, source fail-closed states, bounded pagination and role-validated deep links.\n * HISTORICAL CHANGELOG: v1.15.1-HR-DIRECTOR-SINGLE-REVIEW-ENTRY protects a single director review entry instead of duplicated header and handoff CTAs.\n * HISTORICAL CHANGELOG: v1.15.0-HR-DIRECTOR-ACTION-OVERVIEW-CERT enforces director next-action ordering, role-specific interview-review navigation, compact verified-only metrics and collapsed source diagnostics, excluding legacy gold.\n * HISTORICAL CHANGELOG: v1.14.1-HR20-SOURCE-TITLE-CASE-CERT prevents lowercase candidate sourcing labels (Direct) while preserving the authenticated EOS source value.
  * HISTORICAL CHANGELOG: v1.14.0-HR20-INTERVIEW-ABOVE-FOLD-CERT certifies interview work appears immediately without empty readiness panels or redundant search under a small queue.
  * HISTORICAL CHANGELOG: v1.13.0-HR20-FOCUSED-SCHEDULER-CERT certifies focused work surface replaces the candidate queue and disallows unsaveable booking when approved plans are missing.
@@ -179,6 +182,44 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(transport).toContain('transitionHiringCandidate');
     expect(transport).toContain('recordHiringInterviewRoundScorecard');
     expect(transport).toContain('createHiringOffer');
+  });
+
+  it('presents offer terms in business language and preserves canonical EOS units', () => {
+    expect(source).toContain('Employment type <em className={styles.offerRequiredMark}');
+    expect(source).toContain('<select required value={hiringForm.employment_type || \'\'}');
+    expect(source).toContain("value:'PERMANENT',label:'Permanent'");
+    expect(source).toContain("value:'FIXED_TERM',label:'Fixed-term'");
+    expect(source).toContain('className={styles.offerSourceSummary}');
+    expect(source).toContain('Draft reference · confirmed when EOS saves the offer.');
+    expect(css).toContain('background: #f0fdf4');
+    expect(css).toContain('border: 1px solid #86efac');
+    expect(css).toContain('text-transform: none !important');
+    expect(css).toContain('.peopleSurface label .offerRequiredMark');
+    expect(source).toContain('className={styles.offerFieldHelp}>Choose the contract arrangement');
+    expect(source).toContain('className={styles.offerFieldHelp}>Enter the gross amount');
+    expect(source).toContain('className={styles.offerFieldHelp}>Draft reference');
+    expect(css).toContain('.peopleSurface .offerFieldHelp');
+    expect(css).toContain('text-transform: none !important');
+    expect(css).toContain('-webkit-text-fill-color: #dc2626 !important');
+    expect(css).toContain('.offerSourceSummary *');
+    expect(css).toContain('-webkit-text-fill-color: #0f172a');
+    expect(source).toContain('Gross base compensation ({hiringForm.currency || \'ZAR\'}');
+    expect(source).toContain('gross_compensation_major');
+    expect(source).toContain('gross_compensation_minor: (() =>');
+    expect(source).toContain('maximumFractionDigits');
+    expect(source).toContain('className={styles.offerRequiredMark}');
+    expect(css).toContain('.offerRequiredMark');
+    expect(css).toContain('color: #dc2626');
+  });
+
+  it('forwards the current selection receipt and uses EOS-owned evidence for Selected', () => {
+    expect(source).toContain("onOpenStageTransition={(candidate, approval)=>beginHiringCommand('candidateTransition',candidate,approval)}");
+    expect(source).toContain('sourceGeneratedSelectionEvidence');
+    expect(source).toContain('EOS will revalidate the existing selection approval and immutable panel evidence automatically.');
+    expect(source).toContain("hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED'");
+    expect(router).toContain('INTERVIEW_SELECTION_EVIDENCE_IS_SOURCE_GENERATED');
+    expect(router).toContain('interview-selection://');
+    expect(router).toContain('evidence_fingerprint = decision["fingerprint"]');
   });
 
   it('queries exact-tenant candidate references in EOS, not an imagined global full-text index', () => {
@@ -373,6 +414,53 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).not.toContain('EOS source · revision');
   });
 
+  it('keeps new offer creation secondary while existing authorized offers need action', () => {
+    expect(source).toContain('data-testid="offer-create-disclosure" open={!(offersPageVerified&&datasets.offers.total>0)}');
+    expect(source).toContain("offersPageVerified&&datasets.offers.total>0?'Prepare another offer':'Prepare an offer'");
+    expect(source).toContain('Optional · existing offers need attention first');
+    expect(source).toContain('Offer progress');
+    expect(source).toContain("2 · Drafts to submit");
+    expect(source).toContain("offerStageCount('DRAFT')>0?'border-amber-300 bg-amber-50 text-amber-950'");
+    expect(source).not.toContain('Each offer moves through source verification, preparation, independent approval, controlled delivery and candidate response.');
+  });
+
+  it('presents offers as one connected preparation, register and selected-offer workflow', () => {
+    expect(source).toContain('Offer progress');
+    expect(source).toContain('1. Prepare an offer');
+    expect(source).toContain('2. Offer register');
+    expect(source).toContain('3. Selected offer · lifecycle and evidence');
+    expect(source).toContain('Offer acceptance remains separate from employee admission.');
+    expect(source).not.toContain('Submit draft for approval</button>');
+    expect(source).not.toContain('Queue approved offer</button>');
+  });
+
+  it('gives offer submission a clear revision-bound approval readiness review', () => {
+    expect(source).toContain('data-testid="offer-submit-readiness"');
+    expect(source).toContain('Check this offer before requesting approval');
+    expect(source).toContain('Revision {hiringCommand.item?.revision');
+    expect(source).toContain('What EOS checks when you submit');
+    expect(source).toContain('Your authenticated actor is permitted to submit it');
+    expect(source).toContain('The preparer cannot approve their own offer.');
+    expect(source).toContain('Submitting does not approve or send the offer.');
+    expect(source).toContain('does not contact the candidate');
+    expect(source).toContain("offerSubmit:'Request independent approval'");
+    expect(source).toContain("hiringCommand.kind === 'offerSubmit' ? 'Request independent approval'");
+  });
+
+  it('routes the canonical WILSY first-hire offer to Owner approval, including Owner-prepared offers', () => {
+    expect(source).toContain("tenantId==='WILSYTENANT-4CD2FZ4O'");
+    expect(source).toContain('const ownerCompensatingReview=item.status===\'SUBMITTED\'&&isCanonicalWilsyEmployer&&currentPrincipalIsMaker;');
+    expect(source).toContain('Next step · organisation Owner approval');
+    expect(source).toContain('As the organisation Owner, you can review and approve this submitted offer.');
+    expect(source).toContain('record your Owner approve or reject decision with a reason');
+    expect(source).toContain('Owner compensating review');
+    expect(source).toContain('Next step · independent approval');
+    expect(source).toContain('As the preparer, you cannot approve this offer.');
+    expect(source).toContain('An authorized checker must open this submitted offer in the Offers register');
+    expect(source).toContain('the offer is not approved, must not be sent to the candidate');
+    expect(source).toContain("{state==='SUBMITTED'&&<section");
+  });
+
   it('does not misrepresent source page counts, verification or applicant identity', () => {
     expect(source).toContain('Applicant queue');
     expect(source).toContain('More applicants available');
@@ -386,7 +474,7 @@ describe('HR20 source-backed candidate work queue', () => {
 
 /**
  * ARTIFACT: client/src/__tests__/components/hr20HiringApplicationWorkspace.test.js
- * VERSION: v1.16.0-HR-DIRECTOR-EXACT-EOS-PENDING-QUEUE
+ * VERSION: v1.24.1-HR20-END-SEAL-ALIGNMENT
  * AUTHORITY BOUNDARY: Static regression assurance; no business authorization.
  * TENANT POSTURE: No candidate data leaves test process.
  * FAIL-CLOSED POSTURE: Missing source-backed actions or evidence mounts fail tests.

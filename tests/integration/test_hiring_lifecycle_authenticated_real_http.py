@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS hiring list and command real-Mongo HTTP regressions.
-VERSION: v1.12.1-PROTECTED-NAME-EXACT-NEGATIVE-CASES
+VERSION: v1.13.0-SELECTED-STAGE-EVIDENCE-BOUNDARY
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certifies authenticated hiring commands and bounded candidate/offer reads
          against an isolated writable MongoDB replica set.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/integratio
 COLLABORATION / OWNERSHIP: Direct HTTP integration coverage for hiring_lifecycle_router.py.
 CERTIFICATION / UPDATE DATE: 2026-12-09.
 CHANGELOG:
+  v1.13.0-SELECTED-STAGE-EVIDENCE-BOUNDARY confirms the Selected transition request carries no duplicate file evidence; the authenticated EOS transaction derives its immutable selection receipt after authority and panel revalidation.
   v1.12.1-PROTECTED-NAME-EXACT-NEGATIVE-CASES proves the actual authenticated protected-name route reaches the governed missing-candidate and non-screening gates for independent HR roles, rejecting foreign and unentitled tenants; both HR roles intentionally possess the bounded read permission.
   v1.11.1-AUTHENTICATED-DURABLE-KEY-FIXTURE provisions a unique owner-only fixture key for the exact managed database; retains real Mongo and IAM denial, replay and encrypted readback checks.
   HISTORICAL v1.11.0-AUTHENTICATED-ISOLATED-ROUTE-PROVIDER-CERT runs exact managed-HR isolation admission in the actual authenticated router against writable disposable Mongo, without KMS client mocking or AWS credentials; certifies encrypted candidate storage and denies non-tenant attempts.
@@ -212,6 +213,16 @@ def test_reference_check_transition_accepts_eos_generated_interview_evidence_onl
         expected_revision=4,
         target_stage="REFERENCE_CHECK",
         reason="The completed interview and assigned panel evidence were reviewed.",
+    )
+    assert command.evidence_reference is None
+    assert command.evidence_fingerprint is None
+
+def test_selected_transition_uses_source_generated_selection_evidence():
+    """The current immutable selection receipt, not a duplicate upload, supports Selected."""
+    command = hiring_router.CandidateTransition(
+        expected_revision=5,
+        target_stage="SELECTED",
+        reason="The current independent selection approval and immutable panel evidence were reviewed.",
     )
     assert command.evidence_reference is None
     assert command.evidence_fingerprint is None
@@ -604,7 +615,7 @@ def test_authenticated_hiring_http_uses_durable_iam_and_rejects_wrong_tenant_and
 
 
 # ARTIFACT: tests/integration/test_hiring_lifecycle_authenticated_real_http.py
-# VERSION: v1.12.1-PROTECTED-NAME-EXACT-NEGATIVE-CASES
+# VERSION: v1.13.0-SELECTED-STAGE-EVIDENCE-BOUNDARY
 # AUTHORITY BOUNDARY: Customer HTTP cases use durable synthetic active D22B2 HR entitlement plus exact IAM; platform-employer route contracts remain separately pinned.
 # TENANT POSTURE: UUID-isolated replica-set database; mismatched scopes deny.
 # FAIL-CLOSED POSTURE: Readback, authorization, or cleanup failures fail the test.

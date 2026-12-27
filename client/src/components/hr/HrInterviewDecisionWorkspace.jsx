@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.14.0-CURRENT-APPROVER-REVALIDATION
+ * VERSION: v1.21.0-FOUNDER-REJECTION-TRUTH
+ * CHANGELOG: v1.21.0-FOUNDER-REJECTION-TRUTH presents rejected selection as a terminal no-advance decision instead of describing every source-bound decision as approved.
  * CHANGELOG: v1.14.0-CURRENT-APPROVER-REVALIDATION rechecks the original selector's current tenant HR Director eligibility and authority basis for recorded decisions, and withholds Selected handoff when authority or panel evidence is stale.
  * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
@@ -87,6 +88,8 @@ export default function HrInterviewDecisionWorkspace({
   const [reviewReason, setReviewReason] = useState('ROLE_COMPETENCIES_ASSESSED');
   const [checkerChoice, setCheckerChoice] = useState('APPROVE');
   const [checkerReason, setCheckerReason] = useState('PANEL_EVIDENCE_REVIEWED');
+  const [founderReason, setFounderReason] = useState("Founder reviewed completed interview and panel evidence for the company's first hire.");
+  const [founderAck, setFounderAck] = useState(false);
   const fence = useRef(0);
   const commandKey = useRef(null);
 
@@ -102,9 +105,11 @@ export default function HrInterviewDecisionWorkspace({
     setSelectionAuthorityStatus('NOT_CHECKED');
     setState('NOT_CHECKED');
     setDetail('');
+    setFounderAck(false);
+    setFounderReason("Founder reviewed completed interview and panel evidence for the company's first hire.");
     commandKey.current = null;
     return () => { fence.current += 1; };
-  }, [tenantId, principalId, scopeKey, candidateId, candidate?.revision, candidate?.stage]);
+  }, [tenantId, principalId, scopeKey, candidateId, candidate?.revision, candidate?.stage, capacity]);
 
   const selected = sessions.find(row => row.interview_id === selectedId);
   const isReviewer = candidate?.stage === 'INTERVIEW'
@@ -114,6 +119,12 @@ export default function HrInterviewDecisionWorkspace({
   const isChecker = candidate?.stage === 'REFERENCE_CHECK'
     && capacity === 'tenant_hr_director' && selected?.status === 'COMPLETED'
     && selectionAuthorityStatus === 'VERIFIED' && eligibleApprover;
+  const isFounderApprover = candidate?.stage === 'REFERENCE_CHECK'
+    && ['tenant_owner','owner','founder'].includes(String(capacity || '').toLowerCase())
+    && selected?.status === 'COMPLETED'
+    && selectionAuthorityStatus === 'VERIFIED'
+    && selectionAuthority?.decision_route === 'FOUNDER_FIRST_HIRE'
+    && eligibleApprover;
   const currentReviewerRecommendation = reviews.find(row =>
     row.reviewer_principal_id === principalId);
   const disagreements = new Set(reviews.map(row => row.recommendation)).size > 1;
@@ -153,7 +164,7 @@ export default function HrInterviewDecisionWorkspace({
     .map(row=>[row.reviewer_principal_id,row.fingerprint])
     .sort((a,b)=>a[0].localeCompare(b[0]));
   const selectionEvidenceBound = Boolean(selection?.candidate_revision === candidate?.revision
-    && ['SOLE_HR_DIRECTOR','INDEPENDENT_HR_DIRECTOR'].includes(selection?.authority_basis)
+    && ['SOLE_HR_DIRECTOR','INDEPENDENT_HR_DIRECTOR','CANONICAL_FOUNDER_FIRST_HIRE'].includes(selection?.authority_basis)
     && selectionAuthorityStatus === 'VERIFIED'
     && selection?.authority_basis === selectionAuthority?.authority_basis
     && selectionAuthority?.items?.some(row=>row.principal_id===selection?.selector_principal_id)
@@ -161,12 +172,20 @@ export default function HrInterviewDecisionWorkspace({
     && JSON.stringify(selection.panel_basis) === JSON.stringify(currentPanelBasis)
     && evidenceComplete);
   const canAdvanceToSelected = state==='VERIFIED' && !busy
-    && capacity==='tenant_hr_manager' && candidate?.stage==='REFERENCE_CHECK'
+    && (capacity==='tenant_hr_manager' || isFounderApprover) && candidate?.stage==='REFERENCE_CHECK'
     && selection?.decision==='APPROVE' && selectionEvidenceBound
     && typeof onOpenStageTransition==='function';
   const nextWork = selection
-    ? selectionEvidenceBound
-      ? 'Independent selection approval is current against the candidate revision, active HR Director authority and exact panel fingerprints. HR Manager must complete the separate reference-evidence transition.'
+    ? selection?.decision === 'REJECT'
+      ? 'SELECTION REJECTED · The recorded decision is final for this first-hire route. The candidate cannot advance to Selected or an offer through this decision.'
+      : selectionEvidenceBound
+      ? candidate?.stage==='REFERENCE_CHECK'
+        ? selection?.authority_basis === 'CANONICAL_FOUNDER_FIRST_HIRE' ? 'FOUNDER DECISION APPROVED · Your first-hire Founder decision is complete. The HR Manager is now responsible for the separate “Advance approved candidate to Selected” stage transition. No second selection approval is required.' : 'SELECTION APPROVED · The HR Director decision is complete. The HR Manager is now responsible for the separate “Advance approved candidate to Selected” stage transition. No second selection approval is required.'
+        : candidate?.stage==='SELECTED'
+          ? 'SELECTION APPROVED · Candidate is already at Selected. The HR Manager may proceed to the separately governed offer workflow; this approval does not create or issue an offer.'
+          : candidate?.stage==='OFFER'
+            ? 'SELECTION APPROVED · Candidate has progressed to Offer. Continue in the governed offer workflow; selection approval does not authorize signing or employee admission.'
+            : 'SELECTION APPROVED · Your decision is current. The next candidate-stage action must be completed by the separately authorized HR operator for the candidate’s current stage.'
       : 'A selection record exists, but its current HR Director authority or panel evidence could not be verified. Candidate advancement remains blocked; refresh the source and resolve the stale approval.'
     : sessionStatus === 'SCHEDULED'
       ? 'This session is booked, but booking alone does not prove attendance. Record the actual arrangement and start the interview through the interview operations actions.'
@@ -174,9 +193,10 @@ export default function HrInterviewDecisionWorkspace({
         ? isReviewer ? 'Complete your approved scorecard and record your independent recommendation.' : 'The interview is in progress. Assigned panel members must record their approved scorecards and recommendations.'
         : sessionStatus === 'COMPLETED'
           ? candidate?.stage === 'REFERENCE_CHECK'
-            ? isChecker ? 'You are the current eligible HR Director. Review the exact panel evidence and record the independent selection decision.'
+            ? isFounderApprover ? 'You are the verified canonical Founder for this first-hire decision. Review the exact panel evidence and record an explicit Founder decision.'
+              : isChecker ? 'You are the current eligible HR Director. Review the exact panel evidence and record the independent selection decision.'
               : approverNames.length ? `Awaiting independent selection approval from ${approverNames.join(', ')} in active HR Director capacity.`
-                : 'No eligible active HR Director is currently verified. Establish the required office-holder before selection can proceed.'
+                : "For WILSY's first hire, switch to the verified Founder/Owner capacity to record the canonical Founder first-hire decision. Other tenants must use their active HR Director office-holder."
             : evidenceComplete ? 'Panel recommendations are present. HR Manager must advance the completed interview to reference checks; the HR Director then records the selection decision.' : 'Interview completed, but panel recommendation evidence is still incomplete. Progression must remain blocked.'
           : 'This interview is not in a decision-ready state. Review its source status and available interview operations.';
 
@@ -227,7 +247,17 @@ export default function HrInterviewDecisionWorkspace({
       }
       let authority = null;
       let authorityStatus = 'NOT_REQUIRED';
-      if (candidate?.stage === 'REFERENCE_CHECK' && source.status === 'COMPLETED') {
+      const approverCapacity = capacity === 'tenant_hr_director'
+        || ['tenant_owner','owner','founder'].includes(String(capacity || '').toLowerCase());
+      // A manager reviewing a completed interview before any selection exists
+      // is not the selection approver. Do not query the HR Director directory
+      // from that capacity: canonical WILSY first-hire decisions are made by
+      // the verified Founder/Owner, not by manufacturing an HR Director.
+      // Once a decision exists, every operator still re-reads current authority
+      // so the separate Selected-stage handoff remains source-bound.
+      const shouldReadAuthority = candidate?.stage === 'REFERENCE_CHECK'
+        && source.status === 'COMPLETED' && (prior !== null || approverCapacity);
+      if (shouldReadAuthority) {
         try {
           authority = await hrService.getHiringInterviewSelectionAuthority(
             candidateId, nextId, tenantId,
@@ -239,6 +269,8 @@ export default function HrInterviewDecisionWorkspace({
         } catch (authorityError) {
           authorityStatus = authorityError?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE';
         }
+      } else if (candidate?.stage === 'REFERENCE_CHECK' && source.status === 'COMPLETED') {
+        authorityStatus = 'NOT_ELIGIBLE';
       }
       if (generation !== fence.current) return;
       setSelection(prior);
@@ -296,18 +328,26 @@ export default function HrInterviewDecisionWorkspace({
 
   const submitSelection = async event => {
     event.preventDefault();
-    if (!isChecker || busy || state!=='VERIFIED' || selection) return;
+    if ((!isChecker && !isFounderApprover) || busy || state!=='VERIFIED' || selection) return;
     const generation = fence.current;
     setBusy(true);
     setDetail('');
     try {
       if (!commandKey.current) commandKey.current = crypto.randomUUID();
-      const receipt = await hrService.decideHiringInterviewSelection(
-        candidateId, selected.interview_id, {
-          expected_candidate_revision:candidate.revision,
-          decision:checkerChoice, reason_code:checkerReason,
-        }, tenantId, commandKey.current,
-      );
+      const receipt = isFounderApprover
+        ? await hrService.decideFounderFirstHireInterviewSelection(
+            candidateId, selected.interview_id, {
+              expected_candidate_revision:candidate.revision,
+              decision:checkerChoice, reason_code:founderReason,
+              founder_exception_acknowledged:true,
+            }, tenantId, commandKey.current,
+          )
+        : await hrService.decideHiringInterviewSelection(
+            candidateId, selected.interview_id, {
+              expected_candidate_revision:candidate.revision,
+              decision:checkerChoice, reason_code:checkerReason,
+            }, tenantId, commandKey.current,
+          );
       if (generation !== fence.current) return;
       const stored = await hrService.getHiringInterviewSelection(
         candidateId, selected.interview_id, tenantId,
@@ -322,7 +362,9 @@ export default function HrInterviewDecisionWorkspace({
         throw new Error('Independent selection decision readback did not verify against the current panel evidence.');
       setSelection(stored);
       commandKey.current = null;
-      setDetail('Independent selection persisted in EOS. Candidate-stage advancement is a separate action.');
+      setDetail(isFounderApprover
+        ? 'Founder first-hire decision persisted in EOS and verified by immutable readback. Candidate-stage advancement is a separate action.'
+        : 'Independent selection persisted in EOS. Candidate-stage advancement is a separate action.');
     } catch (error) {
       if (generation === fence.current) setDetail(
         error?.response?.data?.detail || error?.message || 'Selection not verified.',
@@ -436,6 +478,41 @@ export default function HrInterviewDecisionWorkspace({
       {state==='VERIFIED'&&sessions.length===0&&
         <p style={{fontSize:12,color:neutral}}>No interview records for this candidate.</p>}
       {state==='VERIFIED'&&sessions.length>0&&<>
+        {(isChecker||isFounderApprover)&&!selection&&<form onSubmit={submitSelection}
+          style={{display:'grid',gap:10,borderTop:'1px solid #d6e1ec',paddingTop:12}}>
+          <strong style={{fontSize:13,color:ink}}>{isFounderApprover?'Founder first-hire selection decision':'Independent selection decision'}</strong>
+          <label style={{fontSize:12,color:ink}}>Decision
+            <select style={base} value={checkerChoice}
+              onChange={e=>{setCheckerChoice(e.target.value);commandKey.current=null;}}>
+              <option value="APPROVE">Approve selection</option>
+              <option value="REJECT">Reject selection</option>
+            </select>
+          </label>
+          {!isFounderApprover&&<label style={{fontSize:12,color:ink}}>Decision basis
+            <select style={base} value={checkerReason}
+              onChange={e=>{setCheckerReason(e.target.value);commandKey.current=null;}}>
+              <option value="PANEL_EVIDENCE_REVIEWED">Panel evidence reviewed</option>
+              <option value="ROLE_CRITERIA_APPLIED">Role criteria applied</option>
+              <option value="REVIEWER_DISAGREEMENT_REVIEWED">Reviewer disagreement reviewed</option>
+              <option value="EVIDENCE_INSUFFICIENT">Evidence insufficient</option>
+            </select>
+          </label>}
+          {isFounderApprover&&<>
+            <label style={{fontSize:12,color:ink}}>Founder decision rationale (20–120 characters)
+              <textarea required minLength={20} maxLength={120} rows={3} value={founderReason}
+                onChange={e=>{setFounderReason(e.target.value);commandKey.current=null;}}
+                style={{...base,width:'100%',minHeight:76}}/>
+            </label>
+            <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,color:ink}}>
+              <input type="checkbox" checked={founderAck} onChange={e=>setFounderAck(e.target.checked)}/>
+              I acknowledge this is the exceptional canonical Founder first-hire decision, not independent maker-checker approval. EOS must reverify my Owner authority and durable Founder designation.
+            </label>
+          </>}
+          <button type="submit" style={{...action,background:'#173c70',color:'#fff',justifySelf:'start'}}
+            disabled={busy||!evidenceComplete||reviews.length!==(selected?.booking?.panel_principal_ids?.length||0)||(isFounderApprover&&(founderReason.trim().length<20||!founderAck))}>
+            {busy?'Recording…':isFounderApprover?'Record Founder first-hire decision':'Record independent decision'}
+          </button>
+        </form>}
         <label data-review-session-label="true" style={sessionLabel}>Select interview session
           <select data-review-session-picker="true" style={sessionPicker} value={selectedId}
             aria-describedby="wilsy-interview-session-help"
@@ -449,7 +526,13 @@ export default function HrInterviewDecisionWorkspace({
           Choose the actual interview round to inspect its EOS evidence. Selecting a session only loads records; it does not record attendance, approve a candidate or create an offer.
         </p>
         <section aria-label="Selected interview evidence and next action" style={{display:'grid',gap:7,padding:'11px 12px',border:'1px solid #bdcfe0',background:'#fff',borderRadius:8}}>
-          <strong data-review-selection-title="true" style={{fontSize:13,color:ink}}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
+          <strong data-review-selection-title="true" data-status={sessionStatus} style={{
+             display:'inline-flex',alignItems:'center',gap:7,justifySelf:'start',width:'fit-content',
+             fontSize:12,fontWeight:800,letterSpacing:'.015em',padding:'6px 10px',borderRadius:999,
+             color:sessionStatus==='COMPLETED'?'#166534':sessionStatus==='IN_PROGRESS'?'#1d4ed8':sessionStatus==='CANCELLED'?'#991b1b':'#854d0e',
+             background:sessionStatus==='COMPLETED'?'#dcfce7':sessionStatus==='IN_PROGRESS'?'#dbeafe':sessionStatus==='CANCELLED'?'#fee2e2':'#fef3c7',
+             border:'1px solid '+(sessionStatus==='COMPLETED'?'#86efac':sessionStatus==='IN_PROGRESS'?'#93c5fd':sessionStatus==='CANCELLED'?'#fca5a5':'#fcd34d')
+           }}>Selected interview · {sessionStatus.replaceAll('_',' ')}</strong>
           <span style={{fontSize:12,color:ink}}>Panel recommendations: {completedReviews} of {panelCount} recorded{panelCount===0?' (panel membership not verified)':''}.</span>
           <p data-review-next-action="true" style={{fontSize:12,color:ink,margin:0}}><strong>Next action: </strong>{nextWork}</p>
           {canAdvanceToReferenceChecks&&<button type="button" data-review-stage-action="reference-checks"
@@ -590,41 +673,20 @@ export default function HrInterviewDecisionWorkspace({
               </button>
             </form>}
           </section>}
-        {isChecker&&!selection&&<form onSubmit={submitSelection}
-          style={{display:'grid',gap:10,borderTop:'1px solid #d6e1ec',paddingTop:12}}>
-          <strong style={{fontSize:13,color:ink}}>Independent selection decision</strong>
-          <label style={{fontSize:12,color:ink}}>Decision
-            <select style={base} value={checkerChoice}
-              onChange={e=>{setCheckerChoice(e.target.value);commandKey.current=null;}}>
-              <option value="APPROVE">Approve selection</option>
-              <option value="REJECT">Reject selection</option>
-            </select>
-          </label>
-          <label style={{fontSize:12,color:ink}}>Decision basis
-            <select style={base} value={checkerReason}
-              onChange={e=>{setCheckerReason(e.target.value);commandKey.current=null;}}>
-              <option value="PANEL_EVIDENCE_REVIEWED">Panel evidence reviewed</option>
-              <option value="ROLE_CRITERIA_APPLIED">Role criteria applied</option>
-              <option value="REVIEWER_DISAGREEMENT_REVIEWED">Reviewer disagreement reviewed</option>
-              <option value="EVIDENCE_INSUFFICIENT">Evidence insufficient</option>
-            </select>
-          </label>
-          <button type="submit" style={{...action,background:'#173c70',color:'#fff',justifySelf:'start'}}
-            disabled={busy||reviews.length!==(selected?.booking?.panel_principal_ids?.length||0)}>
-            {busy?'Recording…':'Record independent decision'}
-          </button>
-        </form>}
-        {selected?.status==='COMPLETED'&&!selection&&!isChecker&&
+
+        {selected?.status==='COMPLETED'&&!selection&&!isChecker&&!isFounderApprover&&
           <p role={selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'?'alert':'status'}
             style={{fontSize:12,color:selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'
               ?tones.denied.color:tones.pending.color}}>
             {candidate?.stage==='INTERVIEW'
-              ? 'HR Manager action required: advance this completed interview to reference checks. The active tenant HR Director must then record the selection decision.'
+              ? 'HR Manager action required: advance this completed interview to reference checks. The authorized selection decision is a separate step.'
               : selectionAuthorityStatus==='UNAVAILABLE'||selectionAuthorityStatus==='DENIED'
-                ? 'Selection approver source could not be verified. Do not retry candidate advancement; refresh the source or resolve the HR Director directory access.'
-                : approverNames.length
-                  ? `Required approver: ${approverNames.join(', ')} — active tenant HR Director capacity. Switch to one of these separately assigned capacities. EOS will still verify selection permission and maker-checker authority when the decision is recorded.`
-                  : 'No eligible active tenant HR Director is currently verified for this interview. The tenant must establish an active HR Director office-holder who satisfies the maker-checker rule before selection can be approved.'}
+                ? 'Selection approver source could not be verified. Do not retry candidate advancement; refresh the source or resolve the current authority-source failure.'
+                : selectionAuthorityStatus==='NOT_ELIGIBLE'
+                  ? "For WILSY's first hire, switch to the verified canonical Founder/Owner capacity. An HR Director office-holder is not required for this one-time Founder decision."
+                  : approverNames.length
+                    ? `Required approver: ${approverNames.join(', ')} — active tenant HR Director capacity. Switch to one of these separately assigned capacities. EOS will still verify selection permission and maker-checker authority when the decision is recorded.`
+                    : 'No eligible active tenant HR Director is currently verified for this interview. The tenant must establish an active HR Director office-holder who satisfies the maker-checker rule before selection can be approved.'}
           </p>}
         {selection?.decision==='APPROVE'&&!selectionEvidenceBound&&
           <p role="alert" style={{fontSize:12,color:tones.denied.color}}>
@@ -640,7 +702,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.12.0-NAMED-SELECTION-APPROVER
+ * VERSION: v1.21.0-FOUNDER-REJECTION-TRUTH
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM and every candidate-stage transition.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
