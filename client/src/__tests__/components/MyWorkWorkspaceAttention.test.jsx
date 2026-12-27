@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Source-owned My Work Attention Handoff Tests
- * VERSION: v1.7.0-INPLACE-TASK-ATTENTION-HANDOFF-CERT
+ * VERSION: v1.8.0-AUTHENTICATED-SESSION-FIXTURE
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies that Daily Attention and Headquarters focus only exact
  *          work keys admitted by fresh EOS projection and retain session scope.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS /api/my-work and source-owned completion routes.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.7.0-INPLACE-TASK-ATTENTION-HANDOFF-CERT requires exact-source in-place task execution instead of the retired dialog, preserving focus, foreign-source denial and late-result suppression.
+ * CHANGELOG: v1.8.0-AUTHENTICATED-SESSION-FIXTURE supplies the exact authenticated AuthContext required by the shared EOS projection reader in every route-handoff test; production scope validation remains unchanged.\n * CHANGELOG: v1.7.0-INPLACE-TASK-ATTENTION-HANDOFF-CERT requires exact-source in-place task execution instead of the retired dialog, preserving focus, foreign-source denial and late-result suppression.
  * CHANGELOG: v1.6.0-CANONICAL-TASK-DIALOG-HANDOFF-CERT verifies exact-source Attention handoff through the shared Projects-style task dialog, preserving focus, foreign-source denial and late-result suppression.
  * CHANGELOG: v1.5.0-INPLACE-FOCUS-HANDOFF-CERT certifies selected
  *            source-owned task regions in the in-place Projects-style
@@ -48,8 +48,22 @@ const payload = {
   authority: { commands_owned_by: 'SOURCE_SERVICES', permits_completion: false },
 };
 const selectedRow = () => document.querySelector('[role="listitem"] > button');
+const authenticatedAuth = {
+  user: {
+    id: 'principal-a', tenantId: 'tenant-a', role: 'TENANT_OWNER',
+    businessRole: 'tenant_owner', membershipRevision: 4, businessRoleRevision: 9,
+  },
+  token: 'synthetic-authenticated-session-token',
+  sessionGeneration: 12,
+  isAuthenticated: true,
+  authStage: 'AUTHENTICATED',
+};
+const renderAuthenticated = (ui, options) => render(
+  <AuthContext.Provider value={authenticatedAuth}>{ui}</AuthContext.Provider>,
+  options,
+);
 
-const renderWithFocus = (focusWorkItem) => render(
+const renderWithFocus = (focusWorkItem) => renderAuthenticated(
   <MemoryRouter initialEntries={[{ pathname: '/my-work', state: { focusWorkItem } }]}>
     <MyWorkWorkspace />
   </MemoryRouter>,
@@ -78,7 +92,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
   });
 
   it('opens the exact verified source key supplied by Headquarters', async () => {
-    render(<MemoryRouter><MyWorkWorkspace focusWorkItem={item.source_key} /></MemoryRouter>);
+    renderAuthenticated(<MemoryRouter><MyWorkWorkspace focusWorkItem={item.source_key} /></MemoryRouter>);
     await screen.findByRole('region', { name: 'Task execution: ' + item.title });
     expect(selectedRow().closest('article').className).toContain('ring-2');
     expect(api.post).not.toHaveBeenCalled();
@@ -97,7 +111,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     api.get.mockResolvedValueOnce({ data: {
       ...payload, items: [], summary: { active_count: 0, overdue_count: 0, source_counts: { OPERATIONS: 0 } },
     } }).mockResolvedValueOnce({ data: payload });
-    render(<MemoryRouter initialEntries={['/my-work']}><NavigationHarness /></MemoryRouter>);
+    renderAuthenticated(<MemoryRouter initialEntries={['/my-work']}><NavigationHarness /></MemoryRouter>);
     await screen.findByText('No active work in admitted sources');
     fireEvent.click(screen.getByRole('button', { name: 'Open attention item' }));
     await screen.findByRole('region', { name: 'Task execution: ' + item.title });
@@ -125,7 +139,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
       oldRequestConfig = config;
       return new Promise((resolve) => { resolveOld = resolve; });
     }).mockResolvedValueOnce({ data: { ...payload, items: [{ ...item, title: 'Current session work' }] } });
-    const harness = (sessionGeneration) => <AuthContext.Provider value={{ user, sessionGeneration }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
+    const harness = (sessionGeneration) => <AuthContext.Provider value={{ ...authenticatedAuth, user, sessionGeneration }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
     const { rerender } = render(harness(12));
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
     rerender(harness(13));
@@ -142,7 +156,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     api.get.mockResolvedValueOnce({ data: payload }).mockResolvedValueOnce({ data: {
       ...payload, items: [{ ...item, title: 'Revised capacity task' }],
     } });
-    const harness = (user) => <AuthContext.Provider value={{ user, sessionGeneration: 20 }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
+    const harness = (user) => <AuthContext.Provider value={{ ...authenticatedAuth, user, sessionGeneration: 20 }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
     const { rerender } = render(harness(userA));
     await screen.findByText(item.title);
     fireEvent.click(selectedRow());
@@ -163,7 +177,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     api.get.mockResolvedValueOnce({ data: payload }).mockResolvedValueOnce({ data: {
       ...payload, tenant_id: userB.tenantId, principal_id: userB.id, items: [other],
     } });
-    const harness = (user) => <AuthContext.Provider value={{ user }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
+    const harness = (user) => <AuthContext.Provider value={{ ...authenticatedAuth, user }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
     const { rerender } = render(harness(userA));
     await screen.findByText(item.title);
     fireEvent.click(selectedRow());
@@ -179,7 +193,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
   it('fails closed when the server projection tenant differs from AuthContext', async () => {
     const user = { id: 'principal-a', tenantId: 'tenant-a' };
     api.get.mockResolvedValueOnce({ data: { ...payload, tenant_id: 'tenant-b' } });
-    render(<AuthContext.Provider value={{ user }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>);
+    render(<AuthContext.Provider value={{ ...authenticatedAuth, user }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>);
     await screen.findByRole('alert');
     expect(screen.getByText('MY_WORK_SCOPE_MISMATCH')).toBeTruthy();
     expect(screen.queryByText(item.title)).toBeNull();
@@ -189,7 +203,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspaceAttention.test.jsx
- * VERSION: v1.7.0-INPLACE-TASK-ATTENTION-HANDOFF-CERT
+ * VERSION: v1.8.0-AUTHENTICATED-SESSION-FIXTURE
  * AUTHORITY BOUNDARY: Authenticated projection handoff; source owns commands.
  * TENANT POSTURE: Only current exact-scope EOS rows may be focused.
  * FAIL-CLOSED POSTURE: Forged, stale and foreign route records are not displayed.
