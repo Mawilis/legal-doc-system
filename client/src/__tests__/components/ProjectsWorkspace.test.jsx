@@ -3067,7 +3067,7 @@ describe('ProjectsWorkspace source-backed lifecycle', () => {
       response: { status: 403, data: { detail: 'UNEXPECTED_SERVER_TEXT' } },
     }));
     render(<ProjectsWorkspace tenantId={TENANT} principalId={PRINCIPAL} sessionScope="denied-session"/>);
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/EOS denied Projects access/i));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Projects is not authorised for this session/i));
     expect(screen.queryByText('No projects in this tenant')).not.toBeInTheDocument();
     expect(screen.queryByText(/0 active/)).not.toBeInTheDocument();
   });
