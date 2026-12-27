@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Authenticated Daily Attention Centre
- * VERSION: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS
+ * VERSION: v3.13.0-VERIFIED-ZERO-COUNT-LABEL
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Interactive notification-bell entry to exact-tenant, authorised
  *          EOS My Work triage, with actionable navigation to source-owned
@@ -9,6 +9,7 @@
  * COLLABORATION / OWNERSHIP: Python EOS /api/my-work owns work visibility;
  *                            App.jsx owns authenticated chrome and navigation.
  * CERTIFICATION / UPDATE DATE: 2026-11-17
+ * CHANGELOG: v3.13.0-VERIFIED-ZERO-COUNT-LABEL keeps the accessible active-work count available when the verified EOS count is zero, distinguishing verified empty work from unavailable state.
  * CHANGELOG: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS reuses only still-valid exact-session read-through cache instead of forcing a duplicate read on opening; displays a compact non-authoritative task skeleton during verification.
  * CHANGELOG: v3.12.0-CONCURRENT-VERIFIED-SOURCE-READS runs independent EOS My Work and Attention GETs concurrently on session admission and refresh; holds feed privately until coverage is verified against current projection. No partial results or new permissions.
  * CHANGELOG: v3.11.0-SCOPED-REUSE-BOUNDED-LOAD reuses scoped read-through cache and renders a bounded loading skeleton.
@@ -1051,7 +1052,8 @@ export default function WilsyDailyAttentionCentre({
   // evidence received by the persistent global chrome.
   const verifiedCount = validCount(activeCount)
     ? activeCount
-    : open && status === 'READY' ? projection.summary.active_count : null;
+    : status === 'READY' && validCount(projection?.summary?.active_count)
+      ? projection.summary.active_count : null;
   const badgeCount = validCount(verifiedCount) && verifiedCount > 0 ? verifiedCount : null;
   const dueTodayCount = workScope && attentionFeed
     ? attentionFeed.counts.dueToday
