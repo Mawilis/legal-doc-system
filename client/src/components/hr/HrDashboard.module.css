@@ -3,8 +3,8 @@
  * Wilsy OS — Sovereign HR Operating Suite Styles
  * =============================================================================
  * File:           client/src/components/hr/HrDashboard.module.css
- * Version:        v2.18.7-OFFER-GREEN-CARD-RED-REQUIRED
- * Changelog:      v2.18.7-OFFER-GREEN-CARD-RED-REQUIRED restores the approved green verified-source card, removes forced uppercase typography and pins required asterisks to visible red with WebKit text-fill protection. pins People command feedback text and WebKit text fill to its semantic contrast palette so error headings/details are readable without selection; source handling is unchanged.\n * Historical Changelog: v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
+ * Version:        v2.18.8-OFFER-HELPER-SENTENCE-CASE
+ * Changelog:      v2.18.8-OFFER-HELPER-SENTENCE-CASE explicitly neutralizes inherited uppercase label typography on offer helper text. pins People command feedback text and WebKit text fill to its semantic contrast palette so error headings/details are readable without selection; source handling is unchanged.\n * Historical Changelog: v2.18.3-DIRECTOR-AUTHORITY-OVERVIEW distinguishes blocked and actionable Director work and collapses optional calendar setup; preserves source verification.
  * Historical Changelog: v2.18.2-HR-DIRECTOR-ALERT-CONTRAST enforces legible dark-ink source alerts and visible keyboard focus irrespective of inherited global text paint.\n * Historical Changelog: v2.18.1-HR-DIRECTOR-REAL-APPROVAL-ROWS styles real bounded submitted interview plans in readable compact purple review rows, without gold or inferred decision rights.\n * Historical Changelog: v2.18.0-HR-DIRECTOR-NAVY-LAVENDER-OVERVIEW compacts verified HR Director operating overview, replaces legacy gold emphasis with navy/lavender, and makes task hierarchy and source health accessible.\n * Historical Changelog: v2.17.0-HR20-CANDIDATE-LIST-INK restores candidate job-title readability in the compact Hiring row despite inherited legacy gold/white rules.
  * Historical Changelog: v2.16.1-HR20-EXACT-SEARCH-LABEL-CONTRAST also pins new exact server-reference search labels and select controls against gold inheritance.
  * Historical Changelog: v2.16.0-HR20-CANDIDATE-FILTER-ACCESSIBILITY pins readable Hiring search labels, inputs, placeholders and selection against inherited gold and uppercase rules.
@@ -3258,4 +3258,21 @@ END OF WILSY OS SOVEREIGN ARTIFACT
   opacity: 1 !important;
   text-transform: none !important;
   text-shadow: none !important;
+}
+
+/* Offer helper copy sits inside uppercase form labels; reset the inherited
+   transformation explicitly so explanatory sentences remain readable. */
+.peopleSurface .offerFieldHelp {
+  display: block;
+  margin-top: 0.12rem;
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  font-size: 0.72rem !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  font-variant: normal !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
 }
