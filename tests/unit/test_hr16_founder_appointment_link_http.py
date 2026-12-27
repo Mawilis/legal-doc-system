@@ -1,12 +1,12 @@
 """TITLE: WILSY OS HR16 Founder Approved Position Headcount Link Contract
-VERSION: v1.0.0-FOUNDER-APPOINTMENT-LINK-HTTP-CERT
+VERSION: v1.1.0-FOUNDER-HIRING-PROGRESS-CERT
 AUTHORITY: Synthetic exact-tenant FastAPI boundary and transactional source simulation.
 EPITOME: Verify dual IAM admission, current source revisions, exact company/role,
          audited Founder acknowledgement, idempotent readback and no employee.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr16_founder_appointment_link_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.founder_appointment_link_router.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.0.0-FOUNDER-APPOINTMENT-LINK-HTTP-CERT verifies exact Founder binding,
+CHANGELOG: v1.1.0-FOUNDER-HIRING-PROGRESS-CERT verifies exact Founder binding,
          source drift denial, same-key replay, tenant separation and nonemployment.
 COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32.
 SECURITY / PRIVACY POSTURE: Synthetic roles and references; no personal data.
@@ -197,7 +197,7 @@ def test_persisted_link_becomes_stale_when_source_revision_changes(monkeypatch):
 
 
 # ARTIFACT: tests/unit/test_hr16_founder_appointment_link_http.py
-# VERSION: v1.0.0-FOUNDER-APPOINTMENT-LINK-HTTP-CERT
+# VERSION: v1.1.0-FOUNDER-HIRING-PROGRESS-CERT
 # AUTHORITY BOUNDARY: Synthetic test IAM only; current EOS dual source permissions still mandatory.
 # TENANT POSTURE: Every current source check includes exact WILSY company tenant.
 # FAIL-CLOSED POSTURE: Stale position/requisition and replay disagreement cannot prove hiring authority.
