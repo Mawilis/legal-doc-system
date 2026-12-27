@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.18.0-APPROVAL-COMPLETE-NEXT-OPERATOR
- * CHANGELOG: v1.18.0-APPROVAL-COMPLETE-NEXT-OPERATOR marks the Director decision complete after current approval and names the HR Manager's separate Selected-stage transition without asking for duplicate approval.
+ * VERSION: v1.19.0-FOUNDER-FIRST-HIRE-CAPACITY-READ
+ * CHANGELOG: v1.19.0-FOUNDER-FIRST-HIRE-CAPACITY-READ avoids an unnecessary HR Director directory read for a manager before a first-hire decision exists; preserves current authority readback after a decision.
  * CHANGELOG: v1.14.0-CURRENT-APPROVER-REVALIDATION rechecks the original selector's current tenant HR Director eligibility and authority basis for recorded decisions, and withholds Selected handoff when authority or panel evidence is stale.
  * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
@@ -243,7 +243,17 @@ export default function HrInterviewDecisionWorkspace({
       }
       let authority = null;
       let authorityStatus = 'NOT_REQUIRED';
-      if (candidate?.stage === 'REFERENCE_CHECK' && source.status === 'COMPLETED') {
+      const approverCapacity = capacity === 'tenant_hr_director'
+        || ['tenant_owner','owner','founder'].includes(String(capacity || '').toLowerCase());
+      // A manager reviewing a completed interview before any selection exists
+      // is not the selection approver. Do not query the HR Director directory
+      // from that capacity: canonical WILSY first-hire decisions are made by
+      // the verified Founder/Owner, not by manufacturing an HR Director.
+      // Once a decision exists, every operator still re-reads current authority
+      // so the separate Selected-stage handoff remains source-bound.
+      const shouldReadAuthority = candidate?.stage === 'REFERENCE_CHECK'
+        && source.status === 'COMPLETED' && (prior !== null || approverCapacity);
+      if (shouldReadAuthority) {
         try {
           authority = await hrService.getHiringInterviewSelectionAuthority(
             candidateId, nextId, tenantId,
@@ -255,6 +265,8 @@ export default function HrInterviewDecisionWorkspace({
         } catch (authorityError) {
           authorityStatus = authorityError?.response?.status === 403 ? 'DENIED' : 'UNAVAILABLE';
         }
+      } else if (candidate?.stage === 'REFERENCE_CHECK' && source.status === 'COMPLETED') {
+        authorityStatus = 'NOT_ELIGIBLE';
       }
       if (generation !== fence.current) return;
       setSelection(prior);
@@ -656,17 +668,19 @@ export default function HrInterviewDecisionWorkspace({
             </form>}
           </section>}
 
-        {selected?.status==='COMPLETED'&&!selection&&!isChecker&&
+        {selected?.status==='COMPLETED'&&!selection&&!isChecker&&!isFounderApprover&&
           <p role={selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'?'alert':'status'}
             style={{fontSize:12,color:selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'
               ?tones.denied.color:tones.pending.color}}>
             {candidate?.stage==='INTERVIEW'
-              ? 'HR Manager action required: advance this completed interview to reference checks. The active tenant HR Director must then record the selection decision.'
+              ? 'HR Manager action required: advance this completed interview to reference checks. The authorized selection decision is a separate step.'
               : selectionAuthorityStatus==='UNAVAILABLE'||selectionAuthorityStatus==='DENIED'
-                ? 'Selection approver source could not be verified. Do not retry candidate advancement; refresh the source or resolve the HR Director directory access.'
-                : approverNames.length
-                  ? `Required approver: ${approverNames.join(', ')} — active tenant HR Director capacity. Switch to one of these separately assigned capacities. EOS will still verify selection permission and maker-checker authority when the decision is recorded.`
-                  : 'No eligible active tenant HR Director is currently verified for this interview. The tenant must establish an active HR Director office-holder who satisfies the maker-checker rule before selection can be approved.'}
+                ? 'Selection approver source could not be verified. Do not retry candidate advancement; refresh the source or resolve the current authority-source failure.'
+                : selectionAuthorityStatus==='NOT_ELIGIBLE'
+                  ? "For WILSY's first hire, switch to the verified canonical Founder/Owner capacity. An HR Director office-holder is not required for this one-time Founder decision."
+                  : approverNames.length
+                    ? `Required approver: ${approverNames.join(', ')} — active tenant HR Director capacity. Switch to one of these separately assigned capacities. EOS will still verify selection permission and maker-checker authority when the decision is recorded.`
+                    : 'No eligible active tenant HR Director is currently verified for this interview. The tenant must establish an active HR Director office-holder who satisfies the maker-checker rule before selection can be approved.'}
           </p>}
         {selection?.decision==='APPROVE'&&!selectionEvidenceBound&&
           <p role="alert" style={{fontSize:12,color:tones.denied.color}}>
