@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Approved Position-to-Headcount Binding
-VERSION: v1.1.0-FOUNDER-HIRING-PROGRESS-PROJECTION
+VERSION: v1.2.0-ROLE-NEUTRAL-FOUNDER-HIRING-PROGRESS
 AUTHORITY: EOS separately admitted organization and headcount decision IAM.
 EPITOME: Bind one approved canonical WILSY organization position to its exact
          approved requisition with source revisions and compensating Owner audit.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: HR Organization canonical registry, headcount registry,
          current Founder designation and independent employee-admission service.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.1.0-FOUNDER-HIRING-PROGRESS-PROJECTION checks current approved source state on both replay and linked readback so retired or revised records cannot remain a current staffing link.
+CHANGELOG: v1.2.0-ROLE-NEUTRAL-FOUNDER-HIRING-PROGRESS removes the unrelated Senior Architect title restriction; exact approved position, requisition, department, capacity and source revisions remain mandatory.
 CHANGELOG: v1.0.0-FOUNDER-POSITION-HEADCOUNT-LINK adds a majority-transaction
          source-checked, idempotent Founder binding with immutable event, exact
          current revision, department/position title and capacity validation.
@@ -173,7 +173,7 @@ def _public(link:dict,*,current:bool)->dict:
 
 
 @router.post("",status_code=201)
-def link_approved_senior_architect(
+def link_approved_position_to_headcount(
     body:FounderPositionLinkRequest,
     idempotency_key:str=Header(...,alias="Idempotency-Key",min_length=16,max_length=120),
     organization:TenantAuthorizationContext=Depends(_ORG_DECIDE),
@@ -337,7 +337,7 @@ def read_founder_hiring_progress(
 
 
 # ARTIFACT: tools/eos/api/founder_appointment_link_router.py
-# VERSION: v1.1.0-FOUNDER-HIRING-PROGRESS-PROJECTION
+# VERSION: v1.2.0-ROLE-NEUTRAL-FOUNDER-HIRING-PROGRESS
 # AUTHORITY BOUNDARY: Two EOS source permissions plus active canonical Founder designation.
 # TENANT POSTURE: Exact WILSY company and actor; source revisions rechecked on read.
 # FAIL-CLOSED POSTURE: No approved current position/requisition means no link; no employment inferred.
