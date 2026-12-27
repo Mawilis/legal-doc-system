@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Tenant-Scoped HR Client Transport
- * VERSION: v1.40.0-FOUNDER-HIRING-PROGRESS-TRANSPORT
- * CHANGELOG: v1.40.0-FOUNDER-HIRING-PROGRESS-TRANSPORT validates Founder authority projection and sends the explicit Founder selection command through tenant-scoped EOS transport.
+ * VERSION: v1.41.0-EXACT-FOUNDER-REQUISITION-TRANSPORT
+ * CHANGELOG: v1.41.0-EXACT-FOUNDER-REQUISITION-TRANSPORT requires an exact approved requisition identifier for Founder hiring progress and verifies the returned requisition scope.
  * CHANGELOG: v1.38.0-HR-SELECTION-AUTHORITY-TRANSPORT validates the exact-tenant named active HR Director approver projection for a completed interview; office-holder visibility does not imply selection IAM permission.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Transports HR reads and commands while preserving unavailable-source
@@ -493,7 +493,7 @@ export const getFounderHiringProgress = async (tenantId, requisitionId) => {
   });
   const value = response?.data;
   if (!value || value.schema !== 'WILSY-FOUNDER-HIRING-PROGRESS/V1'
-      || value.tenant_id !== tenant
+      || value.tenant_id !== tenant || value.requisition_id !== requisitionId
       || !['VERIFIED','NO_CANDIDATE'].includes(value.status)) {
     throw new Error('FOUNDER_HIRING_PROGRESS_SOURCE_INVALID');
   }
