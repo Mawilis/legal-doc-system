@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Source-owned My Work Attention Handoff Tests
- * VERSION: v1.9.0-ISOLATED-SESSION-READ-SEQUENCE
+ * VERSION: v1.9.1-UNAMBIGUOUS-ROW-ASSERTIONS
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies that Daily Attention and Headquarters focus only exact
  *          work keys admitted by fresh EOS projection and retain session scope.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS /api/my-work and source-owned completion routes.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CHANGELOG: v1.9.1-UNAMBIGUOUS-ROW-ASSERTIONS selects the exact accessible task row when Next up repeats the same title; tenant, session and late-read assertions remain intact.
  * CHANGELOG: v1.9.0-ISOLATED-SESSION-READ-SEQUENCE isolates every test from the coordinator's short-lived exact-session cache and waits on the rendered task row where Next up intentionally repeats its title; tenant and read-sequence assertions remain intact.
  * CHANGELOG: v1.8.0-AUTHENTICATED-SESSION-FIXTURE supplies the exact authenticated AuthContext required by the shared EOS projection reader in every route-handoff test; production scope validation remains unchanged.
  * CHANGELOG: v1.7.0-INPLACE-TASK-ATTENTION-HANDOFF-CERT requires exact-source in-place task execution instead of the retired dialog, preserving focus, foreign-source denial and late-result suppression.
@@ -148,7 +149,8 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     const { rerender } = render(harness(authenticatedAuth.sessionGeneration));
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
     rerender(harness(authenticatedAuth.sessionGeneration + 1));
-    await screen.findByText('Current session work');
+    await waitFor(() => expect(selectedRow()).toBeTruthy());
+    expect(screen.getByRole('button', { name: /Current session work/ })).toBeTruthy();
     expect(oldRequestConfig.signal.aborted).toBe(true);
     await act(async () => resolveOld({ data: { ...payload, items: [{ ...item, title: 'Obsolete session work' }] } }));
     expect(screen.queryByText('Obsolete session work')).toBeNull();
@@ -168,7 +170,8 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     fireEvent.change(screen.getByLabelText('Completion note'), { target: { value: 'Private draft from former capacity' } });
     rerender(harness(userB));
     expect(screen.queryByText(item.title)).toBeNull();
-    await screen.findByText('Revised capacity task');
+    await waitFor(() => expect(selectedRow()).toBeTruthy());
+    expect(screen.getByRole('button', { name: /Revised capacity task/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Revised capacity task/ }));
     expect(screen.getByLabelText('Completion note').value).toBe('');
     expect(api.get).toHaveBeenCalledTimes(2);
@@ -208,7 +211,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspaceAttention.test.jsx
- * VERSION: v1.9.0-ISOLATED-SESSION-READ-SEQUENCE
+ * VERSION: v1.9.1-UNAMBIGUOUS-ROW-ASSERTIONS
  * AUTHORITY BOUNDARY: Authenticated projection handoff; source owns commands.
  * TENANT POSTURE: Only current exact-scope EOS rows may be focused.
  * FAIL-CLOSED POSTURE: Forged, stale and foreign route records are not displayed.
