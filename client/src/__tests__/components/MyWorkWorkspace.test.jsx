@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.31.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT
+ * VERSION: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT
+ * CHANGELOG: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT checks browser-computed filter-label, task-detail heading and blue-action foreground colours against inherited white-text styling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -1236,15 +1237,37 @@ describe('authenticated My Work execution queue', () => {
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps filter labels, task headings and blue actions readable under inherited white-text styles', async () => {
+    renderWorkspace();
+    await screen.findByRole('heading', { name: 'My Work' });
+    const controls = screen.getByRole('region', { name: 'My Work controls' });
+    const sourceLabel = within(controls).getByText('Source').closest('label');
+    expect(window.getComputedStyle(sourceLabel).color).toBe('rgb(71, 85, 105)');
+
+    const nextAction = await screen.findByRole('region', { name: 'Next available work' });
+    const actionButton = within(nextAction).getByRole('button', { name: 'Open next action' });
+    expect(window.getComputedStyle(actionButton).color).toBe('rgb(255, 255, 255)');
+
+    fireEvent.click(screen.getByRole('button', {
+      name: 'Open authorized work: Prepare daily operations report',
+    }));
+    const taskRegion = await screen.findByRole('region', {
+      name: 'Task execution: Prepare daily operations report',
+    });
+    const detailHeading = within(taskRegion).getByRole('heading', { name: 'Task description' });
+    expect(window.getComputedStyle(detailHeading).color).toBe('rgb(15, 39, 73)');
+  });
+
 });
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.31.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT
+ * VERSION: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * CHANGELOG: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT checks browser-computed filter-label, task-detail heading and blue-action foreground colours against inherited white-text styling.
  * CHANGELOG: v1.30.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT proves refresh message text is independently visible during a pending refresh and Next up uses a compact horizontal layout.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
