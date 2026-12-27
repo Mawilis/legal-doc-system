@@ -413,8 +413,16 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).not.toContain('EOS source · revision');
   });
 
+  it('keeps new offer creation secondary while existing authorized offers need action', () => {
+    expect(source).toContain('data-testid="offer-create-disclosure" open={!(offersPageVerified&&datasets.offers.total>0)}');
+    expect(source).toContain("offersPageVerified&&datasets.offers.total>0?'Prepare another offer':'Prepare an offer'");
+    expect(source).toContain('Optional · existing offers need attention first');
+    expect(source).toContain('Offer progress');
+    expect(source).not.toContain('Each offer moves through source verification, preparation, independent approval, controlled delivery and candidate response.');
+  });
+
   it('presents offers as one connected preparation, register and selected-offer workflow', () => {
-    expect(source).toContain('Offer workflow');
+    expect(source).toContain('Offer progress');
     expect(source).toContain('1. Prepare an offer');
     expect(source).toContain('2. Offer register');
     expect(source).toContain('3. Selected offer · lifecycle and evidence');
