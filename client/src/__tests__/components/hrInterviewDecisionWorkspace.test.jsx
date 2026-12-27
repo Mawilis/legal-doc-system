@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.13.0-APPROVAL-COMPLETE-NEXT-OPERATOR
- * CHANGELOG: v1.13.0-APPROVAL-COMPLETE-NEXT-OPERATOR asserts a current Director approval is presented as complete and identifies the HR Manager's separate stage-transition responsibility.
+ * VERSION: v1.14.0-FOUNDER-FIRST-HIRE-CAPACITY-READ
+ * CHANGELOG: v1.14.0-FOUNDER-FIRST-HIRE-CAPACITY-READ proves a manager does not trigger a needless HR Director directory read before the Founder first-hire decision, while Founder capacity receives the dedicated decision form.
  * CHANGELOG: v1.10.0-CURRENT-APPROVER-REVALIDATION verifies current approver identity, maker-checker eligibility, selector authority revalidation and exact panel binding before Selected handoff.
  * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, multi-director maker-checker is enforced, and stale selector authority or panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
@@ -39,6 +39,7 @@ vi.mock('../../services/hrService.js', () => ({
   getHiringInterviewSelectionAuthority: vi.fn(),
   recordHiringInterviewRecommendation: vi.fn(),
   decideHiringInterviewSelection: vi.fn(),
+  decideFounderFirstHireInterviewSelection: vi.fn(),
 }));
 
 const tenant = 'tenant-synthetic-A';
@@ -254,6 +255,55 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     await screen.findByText('Selection approved · current');
     expect(screen.getByText(/SELECTION APPROVED · Your HR Director decision is complete\. The HR Manager is now responsible/)).toBeInTheDocument();
     expect(screen.queryByText(/must complete the separate candidate-stage transition/i)).not.toBeInTheDocument();
+  });
+
+  it('does not query the HR Director directory for a manager before the Founder first-hire decision exists',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,status:'COMPLETED'}],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection.mockRejectedValue({response:{status:404}});
+    mount({candidate:current,capacity:'tenant_hr_manager'});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText(/switch to the verified canonical Founder\/Owner capacity/i);
+    expect(service.getHiringInterviewSelectionAuthority).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button',{name:'Record independent decision'})).not.toBeInTheDocument();
+  });
+
+  it('records the canonical Founder first-hire decision and verifies immutable EOS readback',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    const complete={...interview,status:'COMPLETED'};
+    const founderDecision={...decision,candidate_revision:4,
+      authority_basis:'CANONICAL_FOUNDER_FIRST_HIRE',selector_principal_id:'founder-A'};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection
+      .mockRejectedValueOnce({response:{status:404}})
+      .mockResolvedValueOnce(founderDecision);
+    service.getHiringInterviewSelectionAuthority.mockResolvedValue({
+      tenant_id:tenant,candidate_id:'CND-A',interview_id:complete.interview_id,
+      candidate_revision:4,authority_basis:'CANONICAL_FOUNDER_FIRST_HIRE',
+      decision_route:'FOUNDER_FIRST_HIRE',
+      items:[{principal_id:'founder-A',display_name:'Verified canonical Founder',capacity:'founder_first_hire'}],
+    });
+    service.decideFounderFirstHireInterviewSelection.mockResolvedValue(founderDecision);
+    mount({candidate:current,principalId:'founder-A',capacity:'tenant_owner',
+      scopeKey:'tenant-A:founder-A:session3'});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText('Founder first-hire selection decision');
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button',{name:'Record Founder first-hire decision'}));
+    await waitFor(()=>expect(service.decideFounderFirstHireInterviewSelection)
+      .toHaveBeenCalledWith('CND-A',complete.interview_id,{
+        expected_candidate_revision:4,decision:'APPROVE',
+        reason_code:"Founder reviewed completed interview and panel evidence for the company's first hire.",
+        founder_exception_acknowledged:true,
+      },tenant,expect.any(String)));
+    await screen.findByText('Selection approved · current');
+    expect(service.getHiringInterviewSelection).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Candidate-stage advancement is a separate action/)).toBeInTheDocument();
   });
 
   it('never renders a checker action for HR Manager capacity',async()=>{
