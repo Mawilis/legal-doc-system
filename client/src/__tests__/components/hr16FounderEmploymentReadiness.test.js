@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder appointment source readiness regression
- * VERSION: v1.9.3-FOUNDER-SOURCE-CHECK-CERT
+ * VERSION: v1.10.0-LIVE-CANDIDATE-STAGE-ACTION-CERT
  * AUTHORITY: Source-bound UI regression, no IAM or employee creation.
  * EPITOME: Protect the EOS-informed Founder role, corporate office and employment boundary.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
@@ -283,10 +283,15 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(owner).toContain('onEnterHrCapacity={onEnterHrCapacity}');
   });
 
-  it('presents the next Founder action using WILSY brand and semantic attention colours',()=>{
-    expect(readiness).toContain('Action required · Founder decision · Senior Architect');
-    expect(readiness).toContain('Interview standard &amp; candidate selection');
-    expect(readiness).toContain('Open interview decision workspace');
+  it('derives the Founder action from exact EOS candidate and offer stage instead of hard-coded interview copy',()=>{
+    expect(readiness).toContain('getHiringCandidates(TENANT,{limit:100,offset:0,requisition_id:requisitionId})');
+    expect(readiness).toContain('getHiringOffers(TENANT,{limit:100,offset:0,requisition_id:requisitionId})');
+    expect(readiness).toContain("hiringProgress.status==='VERIFIED'&&hiringProgress.offer");
+    expect(readiness).toContain('Continue offer and employment agreement review');
+    expect(readiness).toContain('The completed interview is not being requested again.');
+    expect(readiness).toContain('Checking the Senior Architect application');
+    expect(readiness).not.toContain('Interview standard &amp; candidate selection');
+    expect(readiness).not.toContain('Open interview decision workspace');
     expect(readiness).toContain('var(--wilsy-dna-cobalt,#2436a4)');
     expect(readiness).toContain('var(--wilsy-dna-royal,#3957ff)');
     expect(readiness).toContain('var(--wilsy-dna-sky,#17bdf2)');
