@@ -1,11 +1,11 @@
 """TITLE: WILSY HR19 guarded interview HTTP command tests.
-VERSION: v1.19.0-FOUNDER-REJECTION-PANEL-SEMANTICS
+VERSION: v1.20.0-FOUNDER-REPLAY-MOCK-CONTRACT
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Certify source, panel, and scorecard gates before interview mutation.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hr19_interview_http.py
 COLLABORATION / OWNERSHIP: tools.eos.api.interview_session_router.
 CERTIFICATION / UPDATE DATE: 2026-12-24.
-CHANGELOG: v1.19.0-FOUNDER-REJECTION-PANEL-SEMANTICS proves a complete HOLD/DECLINE panel may support Founder rejection while approval remains unanimity-gated.
+CHANGELOG: v1.20.0-FOUNDER-REPLAY-MOCK-CONTRACT updates the authenticated Founder command fixture for exact-selection lookup before idempotent replay.
 CHANGELOG: v1.8.0-UTC-AWARE-DIRECTOR-SOURCE-CERT asserts the active office-holder reader requests explicit UTC-aware BSON decoding.\nCHANGELOG: v1.7.0-SELECTION-APPROVER-PROJECTION verifies exact-tenant current HR Director office-holder discovery, migration deduplication and exclusion of future/foreign capacities.
 CHANGELOG: v1.6.0-HR-SINGLE-OFFICE-HOLDER-GOVERNANCE verifies exact-tenant current HR Director capacity, sole-office-holder admission, multi-director distinct-selector posture, future effective dates, and malformed-source denial.\nCHANGELOG: v1.5.0-BOOKING-PYDANTIC-FIELD-CONTRACT guarantees meeting references are a registered strict Pydantic field, accepts existing values and omitted draft values, and rejects unknown inputs.
 CHANGELOG: v1.4.0-NAMED-INTERVIEW-PANEL-OPTIONS-CERT verifies exact-candidate authorized named reviewer choices, filtered denied principals, and same-tenant profile readback.
@@ -610,6 +610,8 @@ def test_canonical_founder_first_hire_selection_uses_durable_designation_not_hr_
             assert tenant_id == WILSY_COMPANY_TENANT_ID
             return SimpleNamespace(status=RequisitionStatus.APPROVED)
     class Outcomes:
+        def get_selection(self, **kwargs):
+            raise route.InterviewOutcomeNotFound("INTERVIEW_SELECTION_NOT_FOUND")
         def panel(self, **kwargs):
             return [{"recommendation": "ADVANCE"}]
         def decide(self, **kwargs):
