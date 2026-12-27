@@ -1,23 +1,22 @@
 """Direct certificate for the authorization-role revocation server mount.
 
 TITLE: Authorization Role Revocation Server Mount Certificate
-VERSION: v1.0.6-SERVER-CURRENT-VERSION-ALIGNMENT
+VERSION: v1.0.7-SERVER-CURRENT-VERSION-ALIGNMENT
 AUTHORITY: Wilsy OS Core Governance / sovereign API composition certification.
 EPITOME: Prove the certified revocation router is imported and mounted exactly
          once without importing unrelated privileged-security bootstraps.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_authorization_role_revocation_server_mount.py
 COLLABORATION / OWNERSHIP: Certifies only server composition of the already
                             certified authorization-role revocation router.
-CERTIFICATION / UPDATE DATE: 2026-10-18
-CHANGELOG: v1.0.6-SERVER-CURRENT-VERSION-ALIGNMENT aligns the runtime-version assertion with the current v1.78.0 sovereign server header, not the historical v1.76.1 changelog; production route and IAM assertions remain unchanged.
+CERTIFICATION / UPDATE DATE: 2026-12-27
+CHANGELOG: v1.0.7-SERVER-CURRENT-VERSION-ALIGNMENT aligns the current-server assertion with the v1.79.0 sovereign server header, runtime constant, changelog and end seal; route and IAM assertions remain unchanged.
+HISTORICAL CHANGELOG: v1.0.6-SERVER-CURRENT-VERSION-ALIGNMENT aligns the runtime-version assertion with the then-current v1.78.0 sovereign server header, not the historical v1.76.1 changelog; production route and IAM assertions remain unchanged.
 HISTORICAL CHANGELOG: v1.0.3-ENGINEERING-CURRENT-SERVER-ALIGNMENT pins the certificate to the current v1.43 server composition; router assertions are unchanged.
 CHANGELOG: v1.0.1-P1-R3E-SERVER-MOUNT-PRESERVATION-HARNESS-REPAIR corrects the composition harness without changing router authority.
-CHANGELOG: v1.0.0-P1-R3E establishes exact import, mount, route, preservation,
-           version-alignment, and privileged-bootstrap exclusion evidence.
+CHANGELOG: v1.0.0-P1-R3E establishes exact import, mount, route, preservation, version-alignment, and privileged-bootstrap exclusion evidence.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
 SECURITY / PRIVACY POSTURE: Static/runtime composition observation only.
-TENANT BOUNDARY: Mounting creates no tenant authority; the router retains
-                 authenticated RequireTenantAuthorization ownership.
+TENANT BOUNDARY: Mounting creates no tenant authority; the router retains authenticated RequireTenantAuthorization ownership.
 AUTHORITY BOUNDARY: Server composition evidence only; no IAM or mutation truth.
 FINANCIAL AUTHORITY BOUNDARY: None; Kennel EOS remains exclusive.
 FAIL-CLOSED DECLARATION: Missing, duplicate, widened, or mixed-authority mounts fail.
@@ -25,7 +24,6 @@ FAIL-CLOSED DECLARATION: Missing, duplicate, widened, or mixed-authority mounts 
 from __future__ import annotations
 
 import re
-
 from pathlib import Path
 
 from fastapi.routing import APIRoute, _iter_routes_with_context
@@ -33,9 +31,10 @@ from fastapi.routing import APIRoute, _iter_routes_with_context
 import tools.eos.api.server as server_api
 
 
-VERSION = "v1.0.1-P1-R3E-SERVER-MOUNT-PRESERVATION-HARNESS-REPAIR"
+VERSION = "v1.0.7-SERVER-CURRENT-VERSION-ALIGNMENT"
 SERVER = Path("tools/eos/api/server.py")
 ROUTE = "/api/tenants/role-assignments/revocations"
+CURRENT_SERVER_VERSION = "v1.79.0-FOUNDER-HIRING-PROGRESS-MOUNT"
 
 
 def _effective_routes() -> list[tuple[str, tuple[str, ...]]]:
@@ -86,7 +85,7 @@ def test_mount_preserves_composition_and_excludes_privileged_bootstrap() -> None
     mounted = {
         match.group(1)
         for match in re.finditer(
-            r"app\.include_router\(\s*([A-Za-z_][A-Za-z0-9_]*)",
+            r"app\\.include_router\\(\\s*([A-Za-z_][A-Za-z0-9_]*)",
             source,
             flags=re.MULTILINE,
         )
@@ -104,8 +103,8 @@ def test_mount_preserves_composition_and_excludes_privileged_bootstrap() -> None
         "tools/eos/api/authorization_role_revocation_router.py"
     ).read_text(encoding="utf-8")
     assert all(item not in revocation_source for item in forbidden)
-    # This is the router's own authorized revocation-evidence
-    # dependency, not a privileged security-index bootstrap.
+    # This is the router's own authorized revocation-evidence dependency,
+    # not a privileged security-index bootstrap.
     assert revocation_source.count(
         "AuthorizationRoleRevocationEvidenceRegistry("
     ) == 1
@@ -132,7 +131,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
     """Certify one current version across header, runtime, changelog, and seal."""
     source = SERVER.read_text(encoding="utf-8")
     current = server_api.VERSION
-    assert current == "v1.78.0-HR21-CALENDAR-WORKER-POS-PRACTICE-MOUNT"
+    assert current == CURRENT_SERVER_VERSION
     assert f"VERSION: {current}" in source
     assert f'VERSION = "{current}"' in source
     assert f"# VERSION: {current}" in source
@@ -143,7 +142,7 @@ def test_server_version_and_authority_surfaces_are_aligned() -> None:
 
 
 # ARTIFACT: test_authorization_role_revocation_server_mount.py
-# VERSION: v1.0.6-SERVER-CURRENT-VERSION-ALIGNMENT
+# VERSION: v1.0.7-SERVER-CURRENT-VERSION-ALIGNMENT
 # AUTHORITY BOUNDARY: server composition verification only; no IAM or mutation authority
 # TENANT POSTURE: mounted router retains authenticated tenant admission ownership
 # FAIL-CLOSED POSTURE: absent, duplicate, widened, or mixed-authority mounts fail
