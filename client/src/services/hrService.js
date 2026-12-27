@@ -2176,7 +2176,7 @@ export default {
 
 /**
  * ARTIFACT: client/src/services/hrService.js
- * VERSION: v1.38.0-HR-SELECTION-AUTHORITY-TRANSPORT
+ * VERSION: v1.39.0-FOUNDER-FIRST-HIRE-SELECTION-TRANSPORT
  * AUTHORITY BOUNDARY: Transport only; Python EOS owns all HR authorization and business truth.
  * TENANT POSTURE: Exact nonempty tenant scope is required for every API operation.
  * FAIL-CLOSED POSTURE: Network, authorization, source, circuit and response-contract failures reject; verified empty pages remain empty.
