@@ -1159,7 +1159,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       // Legacy direct links remain compatible but resolve to the already
       // mounted Headquarters My Work application instead of a separate page.
       await page.goto('/my-work');
-      await expect(page).toHaveURL(/\\/headquarters\\?section=my-work/);
+      await expect(page).toHaveURL(/\/headquarters\?section=my-work/);
       await expect(page.getByRole('heading', {name: 'My Work'})).toBeVisible();
       if (evidenceDirectory) {
         await page.screenshot({
