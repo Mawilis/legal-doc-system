@@ -992,7 +992,7 @@ def test_founder_first_hire_route_uses_canonical_headcount_decision_iam():
 
 
 # ARTIFACT: tests/unit/test_hr19_interview_http.py
-# VERSION: v1.19.0-FOUNDER-REJECTION-PANEL-SEMANTICS
+# VERSION: v1.20.0-FOUNDER-REPLAY-MOCK-CONTRACT
 # AUTHORITY BOUNDARY: Post-IAM business logic only; live identity separate.
 # TENANT POSTURE: Exact tenant, candidate and revision source predicates.
 # FAIL-CLOSED POSTURE: Missing scorecard and foreign panel reject without mutation.
