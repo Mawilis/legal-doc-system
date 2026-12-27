@@ -139,6 +139,7 @@ def test_hr_operating_capacity_does_not_project_projects_work(monkeypatch):
             "work_item_id": "operations-1", "title": "HR operating task",
             "status": "OPEN", "priority": "NORMAL", "kind": "TASK",
             "owner_principal_id": principal_id,
+            "created_by_principal_id": principal_id, "assignment_revision": 0,
         }]}
 
     monkeypatch.setattr(route, "_read_module", read_module)
