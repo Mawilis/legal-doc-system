@@ -286,7 +286,6 @@ describe('Founder appointment readiness is never automatic employment',()=>{
 
   it('derives the Founder action from exact EOS candidate and offer stage instead of hard-coded interview copy',()=>{
     expect(readiness).toContain('getFounderHiringProgress(TENANT)');
-    expect(readiness).toContain('getFounderHiringProgress(TENANT)');
     expect(readiness).not.toContain('getHiringCandidates(TENANT');
     expect(readiness).not.toContain('getHiringOffers(TENANT');
     expect(readiness).toContain("hiringProgress.status==='VERIFIED'&&hiringProgress.offer");
@@ -303,7 +302,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 });
 // ARTIFACT: client/src/__tests__/components/hr16FounderEmploymentReadiness.test.js
-// VERSION: v1.9.3-FOUNDER-SOURCE-CHECK-CERT
+// VERSION: v1.12.0-CURRENT-FOUNDER-HIRING-UX-CONTRACT
 // AUTHORITY BOUNDARY: Static regression only, EOS IAM still required.
 // TENANT POSTURE: Canonical WILSY only.
 // FAIL-CLOSED POSTURE: Unverified current corporate or employee records not claimed.
