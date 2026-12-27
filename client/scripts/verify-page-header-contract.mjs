@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Shared Page Header Source and Token Guard
- * VERSION: v1.0.0-PAGE-HEADER-SOURCE-GUARD
+ * VERSION: v1.1.0-TENANT-SURFACE-CSS-AUDIT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Fails CI when critical page surfaces bypass PageHeader, heading classes regress to black/slate-900, or shared foreground/background tokens miss WCAG AA.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/scripts/verify-page-header-contract.mjs
  * COLLABORATION / OWNERSHIP: Client modules, shared PageHeader component, theme runtime and daily execution CI.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: v1.0.0-PAGE-HEADER-SOURCE-GUARD adds repository source scanning for required PageHeader consumers, forbidden heading ink utilities and semantic token contrast.
+ * CHANGELOG: v1.1.0-TENANT-SURFACE-CSS-AUDIT also checks CRM, People, OS shell and Projects stylesheet surfaces use shared tenant tokens. adds repository source scanning for required PageHeader consumers, forbidden heading ink utilities and semantic token contrast.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Read-only source inspection; no credentials, network calls, tenant data or runtime state.
  * TENANT BOUNDARY: Static code and theme-token contract only.
@@ -87,6 +87,17 @@ for (const [name, value] of Object.entries(ratios)) {
   if (value < 4.5) failures.push(`${name} contrast ${value.toFixed(3)} is below WCAG AA 4.5:1`);
 }
 
+const styleContracts = [
+  ['crm/CRMDashboard.module.css', 'background: var(--surface-inverse)'],
+  ['hr/HrDashboard.module.css', 'background:var(--surface-inverse)'],
+  ['os/WilsyOSDashboardChrome.module.css', 'background: var(--surface-inverse)'],
+  ['workspaces/ProjectsWorkspace.css', 'background:var(--surface-default)'],
+];
+for (const [relativePath, required] of styleContracts) {
+  const source = readFileSync(resolve(componentRoot, relativePath), 'utf8');
+  if (!source.includes(required)) failures.push(`${relativePath} does not bind its page header to ${required}`);
+}
+
 const themeRuntime = readFileSync(resolve(componentRoot, 'account/wilsyAccountThemeTokens.js'), 'utf8');
 for (const required of ["'--surface-inverse': inverseSurface", "'--on-inverse': inverseForeground", "'--surface-default': defaultSurface", "'--on-surface': defaultForeground"]) {
   if (!themeRuntime.includes(required)) failures.push(`Theme runtime does not publish ${required}`);
@@ -101,7 +112,7 @@ if (failures.length) {
 
 /*
  * ARTIFACT: verify-page-header-contract.mjs
- * VERSION: v1.0.0-PAGE-HEADER-SOURCE-GUARD
+ * VERSION: v1.1.0-TENANT-SURFACE-CSS-AUDIT
  * AUTHORITY BOUNDARY: Static CI guard only; no application or EOS authority.
  * TENANT POSTURE: Source and theme-token inspection only.
  * FAIL-CLOSED POSTURE: Missing consumers, tokens or WCAG contrast fail the guard.

@@ -1,11 +1,11 @@
 # TITLE: WILSY OS Page Header Visual and Contrast Certification
-# VERSION: v1.0.1-THEME-RUNTIME-COVERAGE
+# VERSION: v1.0.2-TENANT-SURFACE-CSS-AUDIT
 # AUTHORITY: WILSY OS Core Governance; CI evidence only.
 # EPITOME: Runs the shared page-header contract in Chromium, measures computed WCAG contrast and preserves a hashed screenshot/report artifact.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/page-header-visual-certification.yml
 # COLLABORATION / OWNERSHIP: PageHeader component, tenant theme runtime, Playwright and GitHub Actions.
 # CERTIFICATION / UPDATE DATE: 2026-12-27
-# CHANGELOG: v1.0.1-THEME-RUNTIME-COVERAGE creates an isolated Chromium visual certificate for inverse/light page-header surfaces and late theme overrides.
+# CHANGELOG: v1.0.2-TENANT-SURFACE-CSS-AUDIT creates an isolated Chromium visual certificate for inverse/light page-header surfaces and late theme overrides.
 # COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
 # SECURITY / PRIVACY POSTURE: Synthetic fixture only; no credentials, tenant data, production endpoints or deployment.
 # TENANT BOUNDARY: No tenant admission or business state is read.
@@ -25,6 +25,10 @@ on:
       - "client/src/components/os/WilsyOSDashboardChrome.jsx"
       - "client/src/components/workspaces/MyWorkWorkspace.jsx"
       - "client/src/components/crm/CRMDashboard.jsx"
+      - "client/src/components/crm/CRMDashboard.module.css"
+      - "client/src/components/hr/HrDashboard.module.css"
+      - "client/src/components/os/WilsyOSDashboardChrome.module.css"
+      - "client/src/components/workspaces/ProjectsWorkspace.css"
       - "client/src/components/hr/HrDashboard.jsx"
       - "client/src/components/workspaces/ProjectsWorkspace.jsx"
       - "tests/e2e/page-header-contrast.browser.spec.js"
@@ -67,7 +71,7 @@ jobs:
           if-no-files-found: warn
 
 # ARTIFACT: page-header-visual-certification.yml
-# VERSION: v1.0.1-THEME-RUNTIME-COVERAGE
+# VERSION: v1.0.2-TENANT-SURFACE-CSS-AUDIT
 # AUTHORITY BOUNDARY: CI visual evidence only.
 # TENANT POSTURE: Synthetic fixture only.
 # FAIL-CLOSED POSTURE: Browser assertion failure blocks certification.

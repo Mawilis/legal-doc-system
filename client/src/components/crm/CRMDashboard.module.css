@@ -1,6 +1,17 @@
 /**
- * WILSY OS - CRM COMMAND CENTER STYLES
- * ABSOLUTE PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/crm/CRMDashboard.module.css
+ * TITLE: WILSY OS CRM Command Header Surface Styles
+ * VERSION: v1.0.0-PAGE-HEADER-SURFACE-TOKEN
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Preserves CRM command-header layout while delegating inverse background and foreground to shared tenant surface tokens.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/crm/CRMDashboard.module.css
+ * COLLABORATION / OWNERSHIP: CRMDashboard.jsx and shared PageHeader surface contract.
+ * CERTIFICATION / UPDATE DATE: 2026-12-27
+ * CHANGELOG: v1.0.0-PAGE-HEADER-SURFACE-TOKEN routes CRM owner and command headers through --surface-inverse.
+ * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Styling only; no CRM data or authority is changed.
+ * TENANT BOUNDARY: Active tenant theme tokens supply the header surface.
+ * AUTHORITY BOUNDARY: CRM permissions and source truth remain EOS-owned.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  */
 
 :root {
@@ -309,9 +320,7 @@
   padding: 22px 24px;
   border: 1px solid rgba(255,255,255,0.11);
   border-bottom-color: rgba(232,198,112,0.36);
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.055), rgba(255,255,255,0.018)),
-    rgba(4, 7, 13, 0.92);
+  background: var(--surface-inverse);
   box-shadow: 0 24px 70px rgba(0,0,0,0.32);
 }
 
@@ -327,9 +336,7 @@
   padding: 18px 24px;
   border: 1px solid rgba(255,255,255,0.11);
   border-bottom-color: rgba(232,198,112,0.36);
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.055), rgba(255,255,255,0.018)),
-    rgba(4, 7, 13, 0.92);
+  background: var(--surface-inverse);
   box-shadow: 0 24px 70px rgba(0,0,0,0.32);
 }
 
@@ -1059,7 +1066,7 @@
   border-radius: 26px;
   border: 1px solid color-mix(in srgb, var(--crm-cyan) 26%, rgba(255,255,255,0.12));
   border-bottom-color: color-mix(in srgb, var(--crm-gold) 44%, transparent);
-  background: var(--crm-header-bg, linear-gradient(135deg, rgba(255,255,255,0.055), rgba(255,255,255,0.018)), rgba(4, 7, 13, 0.92));
+  background: var(--surface-inverse) !important;
   box-shadow: var(--crm-shadow, 0 24px 70px rgba(0,0,0,0.54));
 }
 
@@ -3835,10 +3842,7 @@
   padding: 0.88rem 1rem !important;
   border-radius: 1rem !important;
   border-color: rgba(143, 121, 255, 0.36) !important;
-  background:
-    radial-gradient(circle at 76% 12%, rgba(79, 189, 255, 0.12), transparent 28%),
-    radial-gradient(circle at 22% 0%, rgba(186, 143, 255, 0.18), transparent 28%),
-    linear-gradient(135deg, rgba(28, 21, 46, 0.94), rgba(8, 11, 20, 0.94)) !important;
+  background: var(--surface-inverse) !important;
   box-shadow: 0 18px 54px rgba(0, 0, 0, 0.34) !important;
 }
 
@@ -14199,3 +14203,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/*
+ * ARTIFACT: CRMDashboard.module.css
+ * VERSION: v1.0.0-PAGE-HEADER-SURFACE-TOKEN
+ * AUTHORITY BOUNDARY: CSS presentation only; CRM actions remain EOS-owned.
+ * TENANT POSTURE: Inverse header background comes from the active tenant theme.
+ * FAIL-CLOSED POSTURE: Missing token resolves to the shared governed default.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
+ */
