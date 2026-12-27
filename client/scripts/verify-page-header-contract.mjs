@@ -50,10 +50,10 @@ for (const relativePath of requiredConsumers) {
   const file = resolve(componentRoot, relativePath);
   const source = readFileSync(file, 'utf8');
   if (!source.includes('PageHeader')) failures.push(`${relativePath} does not use shared PageHeader`);
-  if (!/<PageHeader\\b/.test(source)) failures.push(`${relativePath} has no PageHeader instance`);
-  const headings = source.match(/<h1\\b[^>]*>/gs) || [];
+  if (!/<PageHeader\b/.test(source)) failures.push(`${relativePath} has no PageHeader instance`);
+  const headings = source.match(/<h1\b[^>]*>/gs) || [];
   for (const heading of headings) {
-    if (/\\btext-(?:black|slate-900)\\b/.test(heading)) {
+    if (/\btext-(?:black|slate-900)\b/.test(heading)) {
       failures.push(`${relativePath} uses forbidden dark ink on an h1`);
     }
   }
@@ -89,10 +89,10 @@ for (const required of ["'--surface-inverse': inverseSurface", "'--on-inverse': 
 }
 
 if (failures.length) {
-  process.stderr.write(`WILSY_PAGE_HEADER_CONTRACT_FAIL\\n- ${failures.join('\\n- ')}\\n`);
+  process.stderr.write(`WILSY_PAGE_HEADER_CONTRACT_FAIL\n- ${failures.join('\n- ')}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`WILSY_PAGE_HEADER_CONTRACT_PASS files=${requiredConsumers.length} inverseTitle=${ratios.inverseTitle.toFixed(3)} inverseEyebrow=${ratios.inverseEyebrow.toFixed(3)} lightTitle=${ratios.lightTitle.toFixed(3)}\\n`);
+  process.stdout.write(`WILSY_PAGE_HEADER_CONTRACT_PASS files=${requiredConsumers.length} inverseTitle=${ratios.inverseTitle.toFixed(3)} inverseEyebrow=${ratios.inverseEyebrow.toFixed(3)} lightTitle=${ratios.lightTitle.toFixed(3)}\n`);
 }
 
 /*

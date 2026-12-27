@@ -24,7 +24,7 @@ const evidenceDirectory = resolve(process.cwd(), 'test-results/page-header-contr
 
 const contrastRatio = (foreground, background) => {
   const luminance = color => {
-    const channels = color.match(/[\\d.]+/g).slice(0, 3).map(value => Number(value) / 255);
+    const channels = color.match(/[\d.]+/g).slice(0, 3).map(value => Number(value) / 255);
     const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
   };
@@ -107,7 +107,7 @@ test('shared PageHeader keeps inverse and light headings readable under late ten
     cssSha256: createHash('sha256').update(css).digest('hex'),
     screenshotSha256: createHash('sha256').update(readFileSync(screenshotPath)).digest('hex'),
   };
-  writeFileSync(resolve(evidenceDirectory, 'page-header-contrast.json'), JSON.stringify(report, null, 2) + '\\n');
+  writeFileSync(resolve(evidenceDirectory, 'page-header-contrast.json'), JSON.stringify(report, null, 2) + '\n');
 });
 
 /*
