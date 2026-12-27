@@ -1,5 +1,6 @@
 """TITLE: WILSY HR19 immutable interview outcome and checker regression.
 VERSION: v1.1.0-FOUNDER-FIRST-HIRE-ACK-AUDIT
+CHANGELOG: v1.1.0-FOUNDER-FIRST-HIRE-ACK-AUDIT covers explicit acknowledgement persistence and immutable fingerprint tamper rejection for the narrow first-hire exception.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Verify distinct reviewer recommendations, independent selection,
     disagreement and immutable event readback under tenant scope.
