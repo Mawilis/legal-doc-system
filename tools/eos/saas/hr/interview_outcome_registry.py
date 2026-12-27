@@ -96,10 +96,15 @@ def _instant() -> datetime:
 def _projection(row: Mapping[str, object]) -> dict[str, object]:
     """Hide Mongo internals while retaining signed semantic receipt fields."""
     result = {k: v for k, v in row.items() if k != "_id"}
-    created_at = result.get("created_at")
-    if isinstance(created_at, datetime):
-        result["created_at"] = (created_at.replace(tzinfo=timezone.utc)
-                                if created_at.tzinfo is None else created_at.astimezone(timezone.utc)).isoformat()
+    created_at_value = result.get("created_at")
+    if isinstance(created_at_value, datetime):
+        created_at: datetime = created_at_value
+        normalized_created_at: datetime = (
+            created_at.replace(tzinfo=timezone.utc)
+            if created_at.tzinfo is None
+            else created_at.astimezone(timezone.utc)
+        )
+        result["created_at"] = normalized_created_at.isoformat()
     return result
 
 
@@ -265,12 +270,13 @@ class InterviewOutcomeRegistry:
                 "decision", "reason_code",
             )
             compatible = row.get("schema") == SCHEMA and row.get("version") == VERSION
-        fingerprint = row.get("fingerprint")
+        fingerprint_value = row.get("fingerprint")
         if (any(field not in row for field in fields)
-            or not compatible or not isinstance(fingerprint, str)):
+            or not compatible or not isinstance(fingerprint_value, str)):
             raise InterviewOutcomeError("INTERVIEW_OUTCOME_SOURCE_CORRUPT")
-        expected = _digest({"action": action, **{field: row[field] for field in fields}})
-        if not hmac.compare_digest(expected, fingerprint):
+        fingerprint: str = fingerprint_value
+        expected: str = _digest({"action": action, **{field: row[field] for field in fields}})
+        if not hmac.compare_digest(expected.encode("ascii"), fingerprint.encode("ascii")):
             raise InterviewOutcomeError("INTERVIEW_OUTCOME_FINGERPRINT_MISMATCH")
         event = self.events.find_one({
             "tenant_id": row["tenant_id"], "interview_id": row["interview_id"],
