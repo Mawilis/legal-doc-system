@@ -73,6 +73,7 @@
  * TITLE: WILSY OS Authenticated HR Workspace Projection
  * VERSION: v4.85.1-CHANGELOG-NEWLINE-REPAIR
  * CHANGELOG: v4.85.1-CHANGELOG-NEWLINE-REPAIR restores actual line boundaries in the sovereign header changelog; no HR workflow, tenant authority, or candidate lifecycle behavior changes.
+ * CHANGELOG: v4.85.1-CHANGELOG-NEWLINE-REPAIR records the current governed artifact version; no HR workflow or authority behavior changes.
  * CHANGELOG: v4.85.0-PAGE-HEADER-EYEBROW-TOKEN routes the People/Hiring application header through the shared inverse-surface token contract; HR tenant scope, source verification, maker-checker and candidate lifecycle authority are unchanged.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER mounts existing HR command feedback as a visible, dismissible live-region banner, so verified scorecard readback and command failures remain visible after modal close; no business authority or persistence contract changes.
  * CHANGELOG: v4.81.19-HIRING-COMMAND-FEEDBACK-RENDER styles the People · Hiring modal context label as a soft-navy module badge, distinct from green verified status and gold action readiness; scorecard authority and persistence unchanged.
