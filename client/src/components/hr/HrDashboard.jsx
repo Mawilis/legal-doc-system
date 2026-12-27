@@ -8520,17 +8520,21 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                     value={hiringForm} onChange={setHiringForm}/>
                 </>}
                 {hiringCommand.kind === 'offerCreate' && <>
-                  <div className="md:col-span-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3">
-                    <p className="text-xs font-bold text-emerald-900">Selected application · Approved role matched</p>
-                    <h3 className="mt-1 text-base font-bold text-slate-950">{hiringForm.position_title||'Position pending source verification'}</h3>
-                    <p className="mt-1 break-all text-xs text-slate-700">Candidate {hiringForm.candidate_id} · Requisition {hiringForm.requisition_id}</p>
-                    <p className="mt-2 text-xs text-slate-700">These identifiers come from the authorized EOS candidate and requisition pages. They cannot be altered in this offer.</p>
-                  </div>
-                  <label><span>Offer reference <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.offer_id || ''}/><small>Generated for this draft; EOS must still accept and persist it.</small></label>
+                  <section className={styles.offerSourceSummary} aria-label="Verified candidate and requisition">
+                    <div className={styles.offerSourceHeading}>
+                      <span>Verified offer source</span>
+                      <span className={styles.offerSourceStatus}>Approved requisition</span>
+                    </div>
+                    <h3>{hiringForm.position_title || 'Position pending source verification'}</h3>
+                    <p>Candidate <strong>{hiringForm.candidate_id}</strong></p>
+                    <p>Requisition <strong>{hiringForm.requisition_id}</strong></p>
+                    <small>Candidate and role details are read from EOS and cannot be changed in offer preparation.</small>
+                  </section>
+                  <label><span>Offer reference <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.offer_id || ''}/><small>Draft reference · confirmed when EOS saves the offer.</small></label>
                   <label><span>Candidate ID <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.candidate_id || ''}/></label>
                   <label><span>Approved requisition ID <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.requisition_id || ''}/></label>
                   <label><span>Position title <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={180} value={hiringForm.position_title || ''}/></label>
-                  <label><span>Employment type <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input readOnly required maxLength={80} value={hiringForm.employment_type || ''}/><small>Inherited from the approved requisition. Change the requisition through its governed workflow; offer preparation cannot override it.</small></label>
+                  <label><span>Employment type <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><select required value={hiringForm.employment_type || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, employment_type: event.target.value }))}><option value="" disabled>Select employment type</option>{[{value:'PERMANENT',label:'Permanent'},{value:'FIXED_TERM',label:'Fixed-term'},{value:'TEMPORARY',label:'Temporary'},{value:'CASUAL',label:'Casual / seasonal'},{value:'LEARNERSHIP',label:'Learnership'},{value:'FULL_TIME',label:'Full-time (legacy requisition value)'},{value:'PART_TIME',label:'Part-time (legacy requisition value)'},{value:'VARIABLE_HOURS',label:'Variable hours (legacy requisition value)'}].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><small>Choose the contract arrangement recorded for the approved requisition. EOS rejects an offer that differs from the approved role; change the requisition through its governed workflow first.</small></label>
                   <label><span>Work location <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input required maxLength={180} value={hiringForm.work_location || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, work_location: event.target.value }))}/></label>
                   <label><span>Currency <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><input required pattern="[A-Z]{3}" maxLength={3} value={hiringForm.currency || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, currency: event.target.value.toUpperCase() }))}/></label>
                   <label><span>Gross base compensation ({hiringForm.currency || 'ZAR'} · {hiringForm.pay_frequency || 'MONTHLY'}) <em className={styles.offerRequiredMark} aria-hidden="true">*</em></span><div className="flex items-center gap-2"><strong className="text-sm text-slate-700">{hiringForm.currency === 'ZAR' ? 'R' : hiringForm.currency}</strong><input type="number" inputMode="decimal" required min="0.01" step="0.01" value={hiringForm.gross_compensation_major || ''} onChange={(event) => setHiringForm((previous) => ({ ...previous, gross_compensation_major: event.target.value }))} placeholder="e.g. 85,000.00"/></div><small>Enter the gross amount in ordinary currency units, not cents. EOS stores the exact amount in the currency's smallest units.</small></label>
