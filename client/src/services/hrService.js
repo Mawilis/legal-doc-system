@@ -481,6 +481,21 @@ export const getRecruitmentCandidates = (tenantId, params = {}) =>
  * @returns {Promise<Object>} Strictly validated source page, including verified empty pages.
  * @throws {Error} On missing scope, EOS denial, unavailable source, open circuit, or malformed response.
  */
+/** Read-only Founder progress projection; EOS validates Owner/Founder and tenant scope. */
+export const getFounderHiringProgress = async (tenantId) => {
+  const tenant = requireTenantScope(tenantId);
+  const response = await api.get('/hr/founder/hiring-progress', {
+    headers: {'X-Tenant-ID': tenant},
+  });
+  const value = response?.data;
+  if (!value || value.schema !== 'WILSY-FOUNDER-HIRING-PROGRESS/V1'
+      || value.tenant_id !== tenant
+      || !['VERIFIED','NO_CANDIDATE'].includes(value.status)) {
+    throw new Error('FOUNDER_HIRING_PROGRESS_SOURCE_INVALID');
+  }
+  return value;
+};
+
 export const getHiringCandidates = (tenantId, params = {}) =>
   getResource(
     '/hr/hiring/candidates',
