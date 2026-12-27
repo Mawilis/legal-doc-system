@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Shared Page Header Source and Token Guard
- * VERSION: v1.1.0-TENANT-SURFACE-CSS-AUDIT
+ * VERSION: v1.2.0-PAGE-HEADER-USAGE-GUARD
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Fails CI when critical page surfaces bypass PageHeader, heading classes regress to black/slate-900, or shared foreground/background tokens miss WCAG AA.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/scripts/verify-page-header-contract.mjs
  * COLLABORATION / OWNERSHIP: Client modules, shared PageHeader component, theme runtime and daily execution CI.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: v1.1.0-TENANT-SURFACE-CSS-AUDIT also checks CRM, People, OS shell and Projects stylesheet surfaces use shared tenant tokens. adds repository source scanning for required PageHeader consumers, forbidden heading ink utilities and semantic token contrast.
+ * CHANGELOG: v1.2.0-PAGE-HEADER-USAGE-GUARD audits the five shared OS/page surfaces, requires title and surface props, forbids dark heading ink utilities, checks tenant CSS token binding and calculates WCAG AA contrast.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Read-only source inspection; no credentials, network calls, tenant data or runtime state.
  * TENANT BOUNDARY: Static code and theme-token contract only.
@@ -51,6 +51,11 @@ for (const relativePath of requiredConsumers) {
   const source = readFileSync(file, 'utf8');
   if (!source.includes('PageHeader')) failures.push(`${relativePath} does not use shared PageHeader`);
   if (!/<PageHeader\b/.test(source)) failures.push(`${relativePath} has no PageHeader instance`);
+  const pageHeaderTags = source.split('<PageHeader').slice(1).map(value => value.split('>')[0]);
+  for (const tag of pageHeaderTags) {
+    if (!tag.includes('title=')) failures.push(`${relativePath} PageHeader is missing its title prop`);
+    if (!tag.includes('surface=')) failures.push(`${relativePath} PageHeader is missing its surface prop`);
+  }
   if (relativePath === 'workspaces/MyWorkWorkspace.jsx'
     && !source.includes('wilsy-page-header__eyebrow text-xs font-medium')) {
     failures.push('My Work breadcrumb must use the muted inverse eyebrow token');
@@ -87,6 +92,11 @@ for (const [name, value] of Object.entries(ratios)) {
   if (value < 4.5) failures.push(`${name} contrast ${value.toFixed(3)} is below WCAG AA 4.5:1`);
 }
 
+const myWorkSource = readFileSync(resolve(componentRoot, 'workspaces/MyWorkWorkspace.jsx'), 'utf8');
+if (!myWorkSource.includes('background:var(--surface-inverse)!important;color:var(--on-inverse)!important')) {
+  failures.push('My Work page header must bind both background and foreground to inverse surface tokens');
+}
+
 const styleContracts = [
   ['crm/CRMDashboard.module.css', 'background: var(--surface-inverse)'],
   ['hr/HrDashboard.module.css', 'background:var(--surface-inverse)'],
@@ -112,7 +122,7 @@ if (failures.length) {
 
 /*
  * ARTIFACT: verify-page-header-contract.mjs
- * VERSION: v1.1.0-TENANT-SURFACE-CSS-AUDIT
+ * VERSION: v1.2.0-PAGE-HEADER-USAGE-GUARD
  * AUTHORITY BOUNDARY: Static CI guard only; no application or EOS authority.
  * TENANT POSTURE: Source and theme-token inspection only.
  * FAIL-CLOSED POSTURE: Missing consumers, tokens or WCAG contrast fail the guard.
