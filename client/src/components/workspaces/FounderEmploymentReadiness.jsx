@@ -37,7 +37,7 @@
  */
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import api from '../../services/api.js';
-import {getHiringCandidates,getHiringOffers} from '../../services/hrService.js';
+import {getFounderHiringProgress} from '../../services/hrService.js';
 import FounderAgreementExecutionDesk from './FounderAgreementExecutionDesk.jsx';
 import {useLocation} from 'react-router-dom';
 
@@ -600,36 +600,21 @@ export default function FounderEmploymentReadiness({
     }
     setHiringProgress({scope:requested,status:'PENDING',candidate:null,offer:null,message:''});
     try{
-      const requisitionId=matching[0].requisition_id;
-      const [candidatePage,offerPage]=await Promise.all([
-        getHiringCandidates(TENANT,{limit:100,offset:0,requisition_id:requisitionId}),
-        getHiringOffers(TENANT,{limit:100,offset:0,requisition_id:requisitionId}),
-      ]);
+      const source=await getFounderHiringProgress(TENANT);
       if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
-      const validPage=page=>page&&page.tenant_id===TENANT&&Array.isArray(page.items)
-        &&Number.isSafeInteger(page.total)&&page.total>=page.items.length
-        &&page.items.length<=100;
-      if(!validPage(candidatePage)||!validPage(offerPage))throw new Error('FOUNDER_HIRING_PROGRESS_SOURCE_INVALID');
-      const candidates=candidatePage.items.filter(row=>row&&row.requisition_id===requisitionId
-        &&typeof row.candidate_id==='string'&&row.candidate_id
-        &&typeof row.stage==='string'&&Number.isSafeInteger(row.revision));
-      if(candidates.length!==1){
-        setHiringProgress({scope:requested,status:candidates.length?'AMBIGUOUS':'NO_CANDIDATE',candidate:null,offer:null,
-          message:candidates.length?'More than one candidate is linked to this Founder requisition; the next action needs review.':'No candidate is currently returned for the approved requisition.'});return;
+      if(source.requisition_id!==matching[0].requisition_id)throw new Error('FOUNDER_HIRING_PROGRESS_SCOPE_MISMATCH');
+      if(source.status==='NO_CANDIDATE'){
+        setHiringProgress({scope:requested,status:'NO_CANDIDATE',candidate:null,offer:null,message:'No candidate is linked to the approved requisition.'});return;
       }
-      const candidate=candidates[0];
-      const offers=offerPage.items.filter(row=>row&&row.candidate_id===candidate.candidate_id
-        &&row.requisition_id===requisitionId&&typeof row.offer_id==='string'
-        &&Number.isSafeInteger(row.revision));
-      if(offers.length>1){
-        setHiringProgress({scope:requested,status:'AMBIGUOUS',candidate,offer:null,message:'Multiple offer records are linked to this candidate; inspect the canonical Offers workspace.'});return;
-      }
-      setHiringProgress({scope:requested,status:'VERIFIED',candidate,offer:offers[0]||null,message:''});
+      const candidate={stage:source.candidate_stage};
+      const offer=source.offer_status?{status:source.offer_status}:null;
+      if(typeof candidate.stage!=='string')throw new Error('FOUNDER_HIRING_PROGRESS_STAGE_INVALID');
+      setHiringProgress({scope:requested,status:'VERIFIED',candidate,offer,message:''});
     }catch(error){
       if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
       const status=error?.response?.status;
       setHiringProgress({scope:requested,status:status===403?'DENIED':'UNAVAILABLE',candidate:null,offer:null,
-        message:status===403?'EOS denied access to the current hiring-stage source.':'The current hiring stage could not be verified. No interview or offer status is inferred.'});
+        message:status===403?'Founder hiring-progress authorization is unavailable.':'The current hiring stage could not be verified. No interview or offer status is inferred.'});
     }
   },[scope,admitted,current.status,matching.length,matching[0]?.requisition_id]);
   useEffect(()=>{void refreshHiringProgress();return()=>{hiringProgressSeq.current+=1;}},[refreshHiringProgress]);
