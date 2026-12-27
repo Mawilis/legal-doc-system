@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Engineering Authenticated Tenant Boundary Browser Certificate
- * VERSION: v1.2.2-ENGINEERING-ASSIGNMENT-STATUS-ASSERTION
+ * VERSION: v1.2.3-ENGINEERING-BROWSER-ERROR-DIAGNOSTICS
+ * CHANGELOG: v1.2.3-ENGINEERING-BROWSER-ERROR-DIAGNOSTICS preserves browser exception messages in failed authenticated People route evidence so runtime defects can be corrected from their actual cause.
  * CHANGELOG: v1.2.2-ENGINEERING-ASSIGNMENT-STATUS-ASSERTION checks the actual source-admission status rendered in the Engineering assigned-work desk rather than release text owned by a separate hidden view.
  * AUTHORITY: Synthetic authenticated browser evidence; EOS retains business truth.
  * EPITOME: Verify WILSY internal engineering lab never leaks into a customer
@@ -163,7 +164,7 @@ for (const [actorKey, roleLabel] of [
         businessWrites.push(u.pathname);
       }
     });
-    page.on('pageerror',error=>errors.push(error.name));
+    page.on('pageerror',error=>errors.push(`${error.name}: ${error.message}`));
     try {
       await page.addInitScript(({token})=>{
         localStorage.setItem('wilsy_auth_token',token);
@@ -193,7 +194,7 @@ for (const [actorKey, roleLabel] of [
 }
 
 // ARTIFACT: tests/e2e/engineering-tenant-isolation.browser.spec.js
-// VERSION: v1.2.2-ENGINEERING-ASSIGNMENT-STATUS-ASSERTION
+// VERSION: v1.2.3-ENGINEERING-BROWSER-ERROR-DIAGNOSTICS
 // AUTHORITY BOUNDARY: Isolated browser reads only, no business grants
 // TENANT POSTURE: Exact ephemeral synthetic tenant
 // FAIL-CLOSED POSTURE: Missing UI, contrast, isolation or browser error fails
