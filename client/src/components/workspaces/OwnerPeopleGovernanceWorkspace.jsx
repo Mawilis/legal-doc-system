@@ -185,6 +185,7 @@ export default function OwnerPeopleGovernanceWorkspace({
           <p className="ownerPeople__meta">Organization decisions and company structure under your verified Owner capacity.</p>
         </div>
         <div className="ownerPeople__toolbar" aria-label="Owner People actions">
+          <button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters')}>Return to Headquarters</button>
           <button type="button" className="ownerPeople__button ownerPeople__button--primary" onClick={()=>navigate('/my-work')}>Open My Work</button>
           <button type="button" className="ownerPeople__button" onClick={()=>navigate('/headquarters/organization-approvals?returnTo=people-governance')}>Review organization decisions</button>
           {tenantId===FOUNDER_COMPANY_TENANT && operatingCapacity==='tenant_owner' &&
