@@ -191,8 +191,8 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain('gross_compensation_minor: (() =>');
     expect(source).toContain('maximumFractionDigits');
     expect(source).toContain('className={styles.offerRequiredMark}');
-    expect(styles).toContain('.offerRequiredMark');
-    expect(styles).toContain('color: #dc2626');
+    expect(css).toContain('.offerRequiredMark');
+    expect(css).toContain('color: #dc2626');
   });
 
   it('forwards the current selection receipt and uses EOS-owned evidence for Selected', () => {
