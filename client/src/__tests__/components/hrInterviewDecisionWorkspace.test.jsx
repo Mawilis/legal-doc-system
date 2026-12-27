@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.14.0-FOUNDER-FIRST-HIRE-CAPACITY-READ
- * CHANGELOG: v1.14.0-FOUNDER-FIRST-HIRE-CAPACITY-READ proves a manager does not trigger a needless HR Director directory read before the Founder first-hire decision, while Founder capacity receives the dedicated decision form.
+ * VERSION: v1.15.0-FOUNDER-APPROVAL-HR-HANDOFF
+ * CHANGELOG: v1.15.0-FOUNDER-APPROVAL-HR-HANDOFF verifies a recorded Founder first-hire approval can be revalidated by HR Manager and handed to the separate Selected-stage action.
  * CHANGELOG: v1.10.0-CURRENT-APPROVER-REVALIDATION verifies current approver identity, maker-checker eligibility, selector authority revalidation and exact panel binding before Selected handoff.
  * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, multi-director maker-checker is enforced, and stale selector authority or panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
@@ -304,6 +304,37 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     await screen.findByText('Selection approved · current');
     expect(service.getHiringInterviewSelection).toHaveBeenCalledTimes(2);
     expect(screen.getByText(/Candidate-stage advancement is a separate action/)).toBeInTheDocument();
+  });
+
+  it('revalidates a recorded Founder approval for the HR Manager Selected-stage handoff',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    const complete={...interview,status:'COMPLETED'};
+    const founderDecision={...decision,candidate_revision:4,
+      authority_basis:'CANONICAL_FOUNDER_FIRST_HIRE',selector_principal_id:'founder-A'};
+    const onOpenStageTransition=vi.fn();
+    service.getHiringInterviewSessions.mockResolvedValue({items:[complete],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    service.getHiringInterviewSelection.mockResolvedValue(founderDecision);
+    service.getHiringInterviewSelectionAuthority.mockResolvedValue({
+      candidate_revision:4,authority_basis:'CANONICAL_FOUNDER_FIRST_HIRE',
+      decision_route:'FOUNDER_FIRST_HIRE',
+      items:[{principal_id:'founder-A',display_name:'Verified canonical Founder',capacity:'founder_first_hire'}],
+    });
+    mount({candidate:current,onOpenStageTransition});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    await screen.findByText(/FOUNDER DECISION APPROVED/);
+    fireEvent.click(await screen.findByRole('button',{name:'Advance approved candidate to Selected'}));
+    expect(onOpenStageTransition).toHaveBeenCalledWith(current,expect.objectContaining({
+      selectionApprovalVerified:true,
+      decisionId:founderDecision.decision_id,
+      decisionFingerprint:founderDecision.fingerprint,
+      candidateRevision:4,
+      panelBasis:founderDecision.panel_basis,
+    }));
+    expect(service.getHiringInterviewSelectionAuthority).toHaveBeenCalledWith(
+      'CND-A',complete.interview_id,tenant,
+    );
   });
 
   it('never renders a checker action for HR Manager capacity',async()=>{
