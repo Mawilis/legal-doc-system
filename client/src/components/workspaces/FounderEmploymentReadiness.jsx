@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.24.4-EXACT-FIRST-HIRE-PROGRESS
+ * VERSION: v1.24.5-FOUNDER-HOOK-ORDER
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.24.4-EXACT-FIRST-HIRE-PROGRESS binds Founder progress reads to the selected requisition, waits for a verified staffing link before querying candidate stage, and permits unrelated staffing links without misrouting this hire.
+ * CHANGELOG: v1.24.5-FOUNDER-HOOK-ORDER keeps all Founder readiness hooks unconditional before the denied-session render return, preventing authenticated bootstrap from changing hook order.
  * HISTORICAL CHANGELOG: v1.22.0-FOUNDER-HIRING-PROGRESS-PROJECTION adds source-backed hiring-stage handoff.
  * HISTORICAL CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
  * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
@@ -589,7 +589,6 @@ export default function FounderEmploymentReadiness({
     panel.focus?.({preventScroll:true});
   },[admitted,scope,location.search,instructionExpanded,instructions,links]);
   const currentLinks=links.scope===scope?links:{status:'PENDING',items:[],message:''};
-  if(!admitted)return null;
   const approvedPositions=organizationVerified && Array.isArray(organizationRecords)
     ?organizationRecords.filter(item=>item.kind==='POSITION'&&item.status==='APPROVED'
       &&typeof item.name==='string'&&item.name.trim()):[];
@@ -1201,6 +1200,7 @@ export default function FounderEmploymentReadiness({
     :positions.length!==1?'Position not uniquely verified'
     :matching.length?'Title and department match · linkage unverified'
     :current.hasMore?'More records to check':'No matching approved requisition';
+  if(!admitted)return null;
   return <section className="ownerPeople__panel founderEmployment" aria-label="Founder employment readiness">
     <style>{css}</style>
     <header className="founderEmployment__heading">
@@ -1912,7 +1912,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.24.4-EXACT-FIRST-HIRE-PROGRESS
+// VERSION: v1.24.5-FOUNDER-HOOK-ORDER
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
