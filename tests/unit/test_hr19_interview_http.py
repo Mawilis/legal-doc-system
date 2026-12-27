@@ -733,6 +733,10 @@ def test_canonical_founder_authority_projection_does_not_require_an_hr_director(
     monkeypatch.setattr(route, "get_database", lambda: Database())
     monkeypatch.setattr(route, "_require_canonical_founder_designation",
                         lambda **kwargs: None)
+    class Outcomes:
+        def get_selection(self, **kwargs):
+            raise route.InterviewOutcomeNotFound("INTERVIEW_SELECTION_NOT_FOUND")
+    monkeypatch.setattr(route, "_outcomes", lambda: Outcomes())
     monkeypatch.setattr(route, "_active_hr_director_principals",
                         lambda **kwargs: (_ for _ in ()).throw(AssertionError("HR Director lookup is not part of canonical Founder authority")))
     monkeypatch.setattr(route, "_source_transaction",
