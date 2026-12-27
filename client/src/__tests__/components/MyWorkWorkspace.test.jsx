@@ -321,7 +321,7 @@ describe('authenticated My Work execution queue', () => {
     renderWorkspace();
     const next = await screen.findByRole('region', { name: 'Next available work' });
     expect(next).toHaveTextContent('Prepare daily operations report');
-    fireEvent.click(within(next).getByRole('button', { name: 'Open next source action' }));
+    fireEvent.click(within(next).getByRole('button', { name: 'Open next action' }));
     expect(await screen.findByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -361,8 +361,11 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.queryByRole('region', { name: 'Work queue summary' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Work status filters' })).toBeNull();
     expect(screen.getByRole('group', { name: 'Work status filters' })).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Work source filters' })).toBeTruthy();
+    expect(screen.getByText('Next up')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open next action' })).toBeTruthy();
     expect(screen.getByText('Due today 0')).toBeTruthy();
+    expect(screen.getByText('Filters')).toBeTruthy();
+    expect(screen.queryByLabelText('Filter by work source')).toBeNull();
     // The verified source instant is stable; its visible local clock time is
     // determined by the browser environment, not the CI runner's region.
     const verifiedInstant = new Date(payload.as_of);
