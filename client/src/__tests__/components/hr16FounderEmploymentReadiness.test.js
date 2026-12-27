@@ -306,7 +306,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
   });
 
   it('derives the Founder action from exact EOS candidate and offer stage instead of hard-coded interview copy',()=>{
-    expect(readiness).toContain('getFounderHiringProgress(TENANT)');
+    expect(readiness).toContain('getFounderHiringProgress(TENANT,matching[0].requisition_id)');
     expect(readiness).not.toContain('getHiringCandidates(TENANT');
     expect(readiness).not.toContain('getHiringOffers(TENANT');
     expect(readiness).toContain("hiringProgress.status==='VERIFIED'&&hiringProgress.offer");
@@ -314,6 +314,10 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('The completed interview is not being requested again.');
     expect(readiness).toContain('Admission gated · offer execution, employee acceptance and custody pending');
     expect(readiness).toContain('Checking the {targetPositionTitle} application');
+    expect(readiness).toContain('Select the approved role and requisition for the first hire');
+    expect(readiness).toContain('setLinkAcknowledged(false);setLinkReason(\'\');setLinkKey(\'\')');
+    expect(readiness).toContain("status:'WAITING_FOR_STAFFING_LINK'");
+    expect(readiness).toContain('Complete the approved first-hire staffing link');
     expect(readiness).not.toContain('Interview standard &amp; candidate selection');
     expect(readiness).not.toContain('Open interview decision workspace');
     expect(readiness).toContain('var(--wilsy-dna-cobalt,#2436a4)');
