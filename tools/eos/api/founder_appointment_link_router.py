@@ -134,7 +134,7 @@ def _run(client,fn):
 
 
 def _source_link(*,position:dict,requisition:dict,body:FounderPositionLinkRequest):
-    """Validate exact approved source revisions and business role/department."""
+    """Validate exact approved source revisions, matching role/department, capacity and effective date."""
     if position is None or requisition is None:
         raise HTTPException(404,"FOUNDER_APPOINTMENT_SOURCE_NOT_FOUND")
     if(position.get("kind")!="POSITION" or position.get("status")!="APPROVED"
@@ -144,7 +144,6 @@ def _source_link(*,position:dict,requisition:dict,body:FounderPositionLinkReques
        or requisition.get("revision")!=body.expected_requisition_revision):
         raise HTTPException(409,"FOUNDER_APPOINTMENT_SOURCE_REVISION_CHANGED")
     if(not isinstance(position.get("name"),str)
-       or position["name"].strip().casefold()!="senior architect"
        or not isinstance(requisition.get("position_title"),str)
        or requisition["position_title"].strip().casefold()!=position["name"].strip().casefold()
        or position.get("department_id")!=requisition.get("department_id")):
@@ -179,7 +178,7 @@ def link_approved_position_to_headcount(
     organization:TenantAuthorizationContext=Depends(_ORG_DECIDE),
     headcount:TenantAuthorizationContext=Depends(_HC_DECIDE),
 )->dict:
-    """Bind already approved source records; never create employee or applicant."""
+    """Bind any exact approved position to its matching requisition; never create employee or applicant."""
     actor=_scope(organization,headcount)
     if not body.founder_acknowledged or len(body.reason.strip())<30:
         raise HTTPException(422,"FOUNDER_APPOINTMENT_COMPENSATING_REASON_REQUIRED")
@@ -302,9 +301,8 @@ def read_founder_hiring_progress(
             pos_row=positions.find_one({"tenant_id":TENANT,"record_id":link_row["position_id"],"kind":"POSITION"},session=session)
             req_row=requisitions.find_one({"tenant_id":TENANT,"requisition_id":link_row["requisition_id"]},session=session)
             if (pos_row and req_row and isinstance(pos_row.get("name"),str)
-                and pos_row["name"].strip().casefold()=="senior architect"
                 and isinstance(req_row.get("position_title"),str)
-                and req_row["position_title"].strip().casefold()=="senior architect"):
+                and req_row["position_title"].strip().casefold()==pos_row["name"].strip().casefold()):
                 matching.append((link_row,pos_row,req_row))
         if len(matching)!=1:
             raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_LINK_AMBIGUOUS" if matching else "FOUNDER_HIRING_PROGRESS_LINK_NOT_FOUND")
