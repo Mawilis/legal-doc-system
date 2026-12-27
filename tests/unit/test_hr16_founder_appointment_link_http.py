@@ -26,7 +26,7 @@ import pytest
 from tools.eos.api import founder_appointment_link_router as subject
 
 TENANT=subject.TENANT
-POSITION={"tenant_id":TENANT,"record_id":"POS-SENIOR-ARCHITECT","kind":"POSITION",
+POSITION={"tenant_id":TENANT,"record_id":"POS-TALENT-ACQUISITION","kind":"POSITION",
     "status":"APPROVED","revision":2,"name":"Talent Acquisition Specialist",
     "department_id":"DEP-TECHNOLOGY","capacity":1,"effective_from":"2026-01-01"}
 REQUISITION={"tenant_id":TENANT,"requisition_id":"REQ-"+"A"*24,
