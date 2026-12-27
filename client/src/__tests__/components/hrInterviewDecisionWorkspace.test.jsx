@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY HR19 interview reviewer and checker React certification
- * VERSION: v1.11.0-INTERVIEW-COMPLETION-STATUS-COLOUR
+ * VERSION: v1.12.0-DIRECTOR-DECISION-TASK-FIRST
+ * CHANGELOG: v1.12.0-DIRECTOR-DECISION-TASK-FIRST asserts the eligible Director's selection form appears before session navigation, with the command still governed by EOS.
  * CHANGELOG: v1.10.0-CURRENT-APPROVER-REVALIDATION verifies current approver identity, maker-checker eligibility, selector authority revalidation and exact panel binding before Selected handoff.
  * CHANGELOG: v1.8.0-NAMED-SELECTION-APPROVER verifies the actual eligible HR Director is shown, multi-director maker-checker is enforced, and stale selector authority or panel evidence cannot advance candidates.
  * CHANGELOG: v1.6.0-EXACT-PANEL-EVIDENCE-GATE binds stage progression fixtures to exact scorecard IDs, fingerprints and interview revisions.
@@ -215,6 +216,21 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
     expect(status).toHaveStyle({color:'#166534',backgroundColor:'#dcfce7'});
   });
 
+  it('puts the eligible Director decision form before session navigation and evidence',async()=>{
+    const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
+    service.getHiringInterviewSessions.mockResolvedValue({items:[{...interview,status:'COMPLETED'}],
+      total:1,limit:100,offset:0,hasMore:false});
+    service.getHiringInterviewRecommendations.mockResolvedValue({items:[review]});
+    mount({candidate:current,principalId:'director-A',
+      capacity:'tenant_hr_director',scopeKey:'tenant-A:director-A:session2'});
+    fireEvent.click(screen.getByRole('button',{name:'Open review'}));
+    const decisionForm=await screen.findByText('Independent selection decision');
+    const sessionPicker=screen.getByLabelText('Select interview session');
+    expect(decisionForm.compareDocumentPosition(sessionPicker)
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Record independent decision'})).toBeInTheDocument();
+  });
+
   it('shows independent HR Director selection only after completed evidence',async()=>{
     const current={...candidate,stage:'REFERENCE_CHECK',revision:4};
     const complete={...interview,status:'COMPLETED'};
@@ -277,7 +293,7 @@ describe('HR19 reviewer and independent checker evidence surface',()=>{
 });
 
 /* ARTIFACT: client/src/__tests__/components/hrInterviewDecisionWorkspace.test.jsx
- * VERSION: v1.10.0-CURRENT-APPROVER-REVALIDATION
+ * VERSION: v1.12.0-DIRECTOR-DECISION-TASK-FIRST
  * AUTHORITY BOUNDARY: Synthetic browser tests cannot grant EOS permissions.
  * TENANT POSTURE: Exact source scope, no PII or cross-tenant actions.
  * FAIL-CLOSED POSTURE: Denied, missing and non-checker states withhold command.
