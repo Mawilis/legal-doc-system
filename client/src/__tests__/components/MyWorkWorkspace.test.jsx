@@ -362,7 +362,12 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.queryByRole('region', { name: 'Work status filters' })).toBeNull();
     expect(screen.getByRole('group', { name: 'Work status filters' })).toBeTruthy();
     expect(screen.getByText('Next up')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open next action' })).toBeTruthy();
+    const nextAction = screen.getByRole('button', { name: 'Open next action' });
+    expect(nextAction).toBeTruthy();
+    expect(nextAction).toHaveClass('!text-white');
+    expect(nextAction).toHaveStyle({ color: '#ffffff' });
+    expect(screen.queryByRole('button', { name: 'Headquarters' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open HR & Hiring' })).toBeNull();
     expect(screen.getByText('Due today 0')).toBeTruthy();
     expect(screen.getByText('Filters')).toBeTruthy();
     expect(screen.queryByLabelText('Filter by work source')).toBeNull();
