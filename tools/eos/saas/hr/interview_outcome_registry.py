@@ -1,5 +1,6 @@
 """TITLE: WILSY EOS independent interview recommendations and selection ledger.
-VERSION: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK\nCHANGELOG: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK verifies the Founder acknowledgement in the immutable fingerprint while preserving v1.3 selection receipt compatibility.
+VERSION: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK
+CHANGELOG: v1.6.0-FOUNDER-ACKNOWLEDGEMENT-READBACK verifies the Founder acknowledgement in the immutable fingerprint while preserving v1.3 selection receipt compatibility.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Persist scorecard-bound independent reviewer recommendations and a
     separate maker-checker selection verdict without advancing candidates.
