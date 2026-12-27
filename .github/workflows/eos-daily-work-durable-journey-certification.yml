@@ -1,5 +1,6 @@
 # TITLE: WILSY OS Real Mongo and Authenticated Daily Work Certification
-# VERSION: v1.2.0-CONSOLIDATION-AUTH-IDENTITY-CERT
+# VERSION: v1.3.0-MY-WORK-SCREENSHOT-EVIDENCE
+# CHANGELOG: v1.3.0-MY-WORK-SCREENSHOT-EVIDENCE sets the Playwright evidence directory so authenticated My Work pending/completed refresh and legacy-route screenshots are retained with the synthetic browser traces.
 # AUTHORITY: Disposable GitHub test runtime, not production IAM or commerce.
 # EPITOME: Certify current EOS source-owned create/read/complete transactions
 #          through a real replica set and desktop/mobile authenticated browser.
@@ -199,6 +200,7 @@ jobs:
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: test-results/daily-work-browser.xml
+          WILSY_DAILY_ATTENTION_EVIDENCE_DIR: test-results/daily-work-screenshots
         run: |
           mkdir -p test-results playwright-report
           suffix="$(python -c 'import uuid; print(uuid.uuid4().hex)')"
@@ -230,7 +232,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: eos-daily-work-durable-journey-certification.yml
-# VERSION: v1.2.0-CONSOLIDATION-AUTH-IDENTITY-CERT
+# VERSION: v1.3.0-MY-WORK-SCREENSHOT-EVIDENCE
 # AUTHORITY BOUNDARY: GitHub disposable synthetic browser + EOS only.
 # TENANT POSTURE: UUID test database, never production or other tenants.
 # FAIL-CLOSED POSTURE: Absent, skipped or failed tests do not certify.

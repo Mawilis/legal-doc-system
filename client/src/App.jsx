@@ -1,6 +1,8 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF
+ * VERSION: v20.26.0-HEADQUARTERS-FOOTER-OWNERSHIP
+ * CHANGELOG: v20.26.0-HEADQUARTERS-FOOTER-OWNERSHIP suppresses the outer authenticated footer on the Headquarters route for every capacity because the mounted Headquarters workspace owns its footer; this prevents duplicate system footers on partner and HR My Work handoffs.
+ * CHANGELOG: v20.25.0-HEADQUARTERS-MY-WORK-MOUNT-REUSE routes generic My Work entry points through the existing /headquarters?section=my-work workspace, retains the mounted Headquarters controller, and carries source focus through the URL; the legacy /my-work path redirects without creating a second workspace mount.
  * CHANGELOG: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF carries an explicit refresh intent when Daily Attention opens the full My Work queue; the destination performs a fresh exact-session EOS read instead of reusing a pre-handoff snapshot.
  * CHANGELOG: v20.23.0-MY-WORK-ABORT-RECOVERY retries the global active-work projection after a superseded shared read; transient AbortError no longer leaves the Daily Attention badge empty until the next minute poll.
  * CHANGELOG: v20.22.0-MY-WORK-INVALIDATION-READ-DEDUPE shares the post-invalidation exact-session EOS refresh across global chrome subscribers; invalidation already supersedes stale reads, so subscribers must not force-abort one another.
@@ -175,7 +177,6 @@ import SovereignDashboardController from './components/sovereign/SovereignDashbo
 import SovereignMfaPortal from './components/auth/SovereignMfaPortal.jsx';
 import Sovereign_TenantManager from './components/sovereign/Sovereign_TenantManager.jsx';
 import LedgerExplorer from './components/billing/LedgerExplorer.jsx';
-import MyWorkWorkspace from './components/workspaces/MyWorkWorkspace.jsx';
 import POSWorkspace from './components/pos/POSWorkspace.jsx';
 import FounderOrganizationApprovals from './components/workspaces/FounderOrganizationApprovals.jsx';
 import FounderHeadcountApprovals from './components/workspaces/FounderHeadcountApprovals.jsx';
@@ -609,7 +610,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
       setSearchValue('');
       setSearchNotice('');
     } else if (query === 'my work' || query === 'tasks') {
-      navigate('/my-work', {state: {refreshMyWork: true}});
+      navigate('/headquarters?section=my-work', {state: {refreshMyWork: true}});
       setSearchOpen(false);
       setSearchValue('');
       setSearchNotice('');
@@ -678,7 +679,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
             onOpenWork={(item) => {
               if (!item) {
                 setNotificationsOpen(false);
-                navigate('/my-work', { state: { refreshMyWork: true } });
+                navigate('/headquarters?section=my-work', { state: { refreshMyWork: true } });
                 return;
               }
               // All Daily Attention and calendar selections use the same
@@ -688,9 +689,22 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
               try { destination = resolveUnifiedWorkRoute(item); }
               catch { return; } // Invalid or foreign source locator fails closed.
               setNotificationsOpen(false);
-              navigate({ pathname: destination.pathname, search: destination.search },
-                { state: { ...(destination.state || {}),
-                  attentionReturn: { pathname: location.pathname, search: location.search } } });
+              const genericMyWork = destination.pathname === '/my-work';
+              const destinationSearch = genericMyWork
+                ? (() => {
+                    const params = new URLSearchParams({ section: 'my-work' });
+                    if (typeof item.source_key === 'string' && item.source_key.length <= 240) {
+                      params.set('work', item.source_key);
+                    }
+                    return '?' + params.toString();
+                  })()
+                : destination.search;
+              navigate({
+                pathname: genericMyWork ? '/headquarters' : destination.pathname,
+                search: destinationSearch,
+              }, { state: { ...(destination.state || {}),
+                ...(genericMyWork ? { refreshMyWork: true } : {}),
+                attentionReturn: { pathname: location.pathname, search: location.search } } });
             }}
             onOpenWorkforce={() => {
               setNotificationsOpen(false);
@@ -746,7 +760,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
                     <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-300">Workspaces</p>
                     {currentWorkScope && (
                       <button type="button" role="menuitem"
-                        onClick={() => { setUserMenuOpen(false); navigate('/my-work'); }}
+                        onClick={() => { setUserMenuOpen(false); navigate('/headquarters?section=my-work'); }}
                         disabled={workspaceSwitchBusy}
                         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                         <span>My Work <span className="block text-xs text-slate-300">Current authorized tasks</span></span>
@@ -892,7 +906,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
       </header>
 
       <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals' || location.pathname === '/my-work') ? `min-h-0 flex-1 overflow-y-auto overscroll-contain${isHrCapacity ? ' bg-[#f5f7fb]' : ''}` : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
-      {!(isOwnerCapacity && ['/headquarters', '/', '/dashboard'].includes(location.pathname)) && (
+      {!(location.pathname === '/headquarters' || (isOwnerCapacity && ['/', '/dashboard'].includes(location.pathname))) && (
         <WilsySystemFooter
           surface={isHrCapacity ? 'People · Hire to Exit' : isOwnerCapacity ? 'Headquarters · Enterprise operations' : 'WILSY OS · Authorized workspace'}
           className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? 'relative z-30 shrink-0' : ''}
@@ -915,7 +929,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Quick navigation</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <button type="button" onClick={() => { navigate('/headquarters'); setSearchOpen(false); setSearchValue(''); setSearchNotice(''); }} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-left text-sm hover:border-amber-300/40"><Home size={17} className="text-amber-300"/> Headquarters</button>
-                <button type="button" onClick={() => { navigate('/my-work'); setSearchOpen(false); setSearchValue(''); setSearchNotice(''); }} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-left text-sm hover:border-amber-300/40"><CheckCircle2 size={17} className="text-amber-300"/> My Work</button>
+                <button type="button" onClick={() => { navigate('/headquarters?section=my-work'); setSearchOpen(false); setSearchValue(''); setSearchNotice(''); }} className="flex items-center gap-3 rounded-xl border border-white/10 p-3 text-left text-sm hover:border-amber-300/40"><CheckCircle2 size={17} className="text-amber-300"/> My Work</button>
               </div>
               {isPeopleWorkspace && <div className="mt-3 flex flex-wrap gap-2" aria-label="People module shortcuts">
                 {['Workforce', 'Hiring', 'Offers', 'Headcount'].map(moduleName => (
@@ -1195,7 +1209,16 @@ const SovereignRouter = () => {
       } />
       <Route path="/my-work" element={
         isAuthenticated && user && !systemServicesSession
-          ? <ErrorBoundary><MyWorkWorkspace /></ErrorBoundary>
+          ? <Navigate to={{
+              pathname: '/headquarters',
+              search: (() => {
+                const params = new URLSearchParams(location.search);
+                params.set('section', 'my-work');
+                const focusKey = location.state?.focusWorkItem;
+                if (typeof focusKey === 'string' && focusKey.length <= 240) params.set('work', focusKey);
+                return '?' + params.toString();
+              })(),
+            }} state={location.state} replace />
           : <Navigate to="/" replace />
       } />
       <Route path="/signature" element={<Navigate to="/covenant" replace />} />
@@ -1561,7 +1584,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF
+ * VERSION: v20.26.0-HEADQUARTERS-FOOTER-OWNERSHIP
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime

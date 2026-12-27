@@ -1,6 +1,10 @@
 /**
  * TITLE: WILSY OS Authenticated My Work Execution Queue Tests
- * VERSION: v1.29.0-WORKER-READY-WORK-ENTRY-CERT
+ * VERSION: v1.32.3-PAGINATION-LABEL-ID-CERT
+ * CHANGELOG: v1.32.3-PAGINATION-LABEL-ID-CERT verifies the stable pagination Rows control receives its explicit foreground despite inherited gold label styling.
+ * CHANGELOG: v1.32.2-FOOTER-LABEL-CONTRAST-CERT verifies the pagination Rows label stays muted blue rather than inheriting gold chrome.
+ * CHANGELOG: v1.32.1-FOREGROUND-ROW-LOCATOR-CERT targets the rendered row's actual accessible title while retaining the computed filter, detail-heading and action foreground assertions.
+ * CHANGELOG: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT checks browser-computed filter-label, task-detail heading and blue-action foreground colours against inherited white-text styling.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Certifies compact queue rendering, source filters, detail access,
  *          keyboard/focus behavior, source-owned completion and EOS readback.
@@ -8,6 +12,7 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS My Work and independent source commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
+ * CHANGELOG: v1.31.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT waits for initial projection refresh to finish before exercising a manual forced refresh, and verifies the retained compact next-action strip.
  * CHANGELOG: v1.29.0-WORKER-READY-WORK-ENTRY-CERT proves every-worker next ready source entry and fail-closed handling of dependency-blocked Projects tasks without command side effects.
  * HISTORICAL CHANGELOG: v1.28.1-UNAMBIGUOUS-STATUS-LANDMARK removed ambiguous status landmark lookup.
  * HISTORICAL CHANGELOG: v1.28.0-BOUNDED-MY-WORK-VERIFY-CERT certified source verification, safe return and deny-by-default work display.
@@ -89,7 +94,7 @@
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import MyWorkWorkspace from '../../components/workspaces/MyWorkWorkspace.jsx';
 import api from '../../services/api.js';
@@ -1213,14 +1218,61 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.getByText('ATTENTION_SOURCE_COVERAGE_INVALID')).toBeTruthy();
     expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
   });
+
+  it('keeps refresh status text visibly readable and the next-action strip compact', async () => {
+    renderWorkspace();
+    await screen.findByRole('heading', { name: 'My Work' });
+    await screen.findByRole('region', { name: 'Next available work' });
+    await screen.findByRole('button', { name: 'Refresh My Work' });
+    let resolveRefresh;
+    api.get.mockImplementationOnce(() => new Promise((resolve) => { resolveRefresh = resolve; }));
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh My Work' }));
+    const status = await screen.findByRole('status');
+    const message = within(status).getByText('Refreshing EOS projection; the displayed rows are the last verified snapshot.');
+    expect(message).toBeTruthy();
+    expect(message).toHaveAttribute('data-my-work-refresh-message');
+    expect(status).toHaveAttribute('data-my-work-refresh-status');
+    const nextAction = screen.getByRole('region', { name: 'Next available work' });
+    expect(nextAction.querySelector('.flex-row')).toBeTruthy();
+    expect(within(nextAction).getByRole('button', { name: 'Open next action' })).toBeTruthy();
+    await act(async () => resolveRefresh({ data: payload }));
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps filter labels, task headings and blue actions readable under inherited white-text styles', async () => {
+    renderWorkspace();
+    await screen.findByRole('heading', { name: 'My Work' });
+    const controls = screen.getByRole('region', { name: 'My Work controls' });
+    const sourceLabel = within(controls).getByText('Source').closest('label');
+    expect(window.getComputedStyle(sourceLabel).color).toBe('rgb(71, 85, 105)');
+
+    const nextAction = await screen.findByRole('region', { name: 'Next available work' });
+    const actionButton = within(nextAction).getByRole('button', { name: 'Open next action' });
+    expect(window.getComputedStyle(actionButton).color).toBe('rgb(255, 255, 255)');
+    const rowsLabel = screen.getByText('Rows').closest('label');
+    expect(window.getComputedStyle(rowsLabel).color).toBe('rgb(82, 103, 135)');
+
+    fireEvent.click(screen.getByRole('button', {
+      name: /Prepare daily operations report/,
+    }));
+    const taskRegion = await screen.findByRole('region', {
+      name: 'Task execution: Prepare daily operations report',
+    });
+    const detailHeading = within(taskRegion).getByRole('heading', { name: 'Task description' });
+    expect(window.getComputedStyle(detailHeading).color).toBe('rgb(15, 39, 73)');
+  });
+
 });
 
 /*
  * ARTIFACT: MyWorkWorkspace.test.jsx
- * VERSION: v1.29.0-WORKER-READY-WORK-ENTRY-CERT
+ * VERSION: v1.32.3-PAGINATION-LABEL-ID-CERT
  * AUTHORITY BOUNDARY: Deterministic client projection and source command evidence only.
  * TENANT POSTURE: Synthetic exact-tenant work projections.
  * FAIL-CLOSED POSTURE: Invalid source metadata and failed commands never invent state.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * CHANGELOG: v1.32.0-FOREGROUND-CONTRAST-REGRESSION-CERT checks browser-computed filter-label, task-detail heading and blue-action foreground colours against inherited white-text styling.
+ * CHANGELOG: v1.30.0-REFRESH-STATUS-COMPACT-NEXT-ACTION-CERT proves refresh message text is independently visible during a pending refresh and Next up uses a compact horizontal layout.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
