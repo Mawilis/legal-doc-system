@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Sovereign Application Root
- * VERSION: v20.23.0-MY-WORK-ABORT-RECOVERY
+ * VERSION: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF
+ * CHANGELOG: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF carries an explicit refresh intent when Daily Attention opens the full My Work queue; the destination performs a fresh exact-session EOS read instead of reusing a pre-handoff snapshot.
  * CHANGELOG: v20.23.0-MY-WORK-ABORT-RECOVERY retries the global active-work projection after a superseded shared read; transient AbortError no longer leaves the Daily Attention badge empty until the next minute poll.
  * CHANGELOG: v20.22.0-MY-WORK-INVALIDATION-READ-DEDUPE shares the post-invalidation exact-session EOS refresh across global chrome subscribers; invalidation already supersedes stale reads, so subscribers must not force-abort one another.
  * CHANGELOG: v20.21.2-CANONICAL-FOUNDER-APPROVAL-SCOPE retains the exact canonical WILSY tenant Owner boundary for the exceptional Founder compensating-approval workspace, matching EOS policy while the general Headquarters and People shell remains tenant-scoped.
@@ -608,7 +609,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
       setSearchValue('');
       setSearchNotice('');
     } else if (query === 'my work' || query === 'tasks') {
-      navigate('/my-work');
+      navigate('/my-work', {state: {refreshMyWork: true}});
       setSearchOpen(false);
       setSearchValue('');
       setSearchNotice('');
@@ -1560,7 +1561,7 @@ export default App;
 
 /**
  * ARTIFACT: client/src/App.jsx
- * VERSION: v20.23.0-MY-WORK-ABORT-RECOVERY
+ * VERSION: v20.24.0-DAILY-ATTENTION-MY-WORK-FRESH-HANDOFF
  * AUTHORITY BOUNDARY: client route and protected-runtime composition only; Python EOS remains authentication, tenant and legal-acceptance authority
  * TENANT POSTURE: discovered tenant may choose login routing but cannot establish authenticated or protected scope
  * FAIL-CLOSED POSTURE: auth revalidation waits; unresolved legal status remains sealed; only server-confirmed legal COMPLETE mounts protected runtime
