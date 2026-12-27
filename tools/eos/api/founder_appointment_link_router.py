@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Founder Approved Position-to-Headcount Binding
-VERSION: v1.3.0-EXACT-FOUNDER-REQUISITION-PROGRESS
+VERSION: v1.3.1-CURRENT-FOUNDER-LINK-READBACK
 AUTHORITY: EOS separately admitted organization and headcount decision IAM.
 EPITOME: Bind one approved canonical WILSY organization position to its exact
          approved requisition with source revisions and compensating Owner audit.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/fo
 COLLABORATION / OWNERSHIP: HR Organization canonical registry, headcount registry,
          current Founder designation and independent employee-admission service.
 CERTIFICATION / UPDATE DATE: 2026-11-29
-CHANGELOG: v1.3.0-EXACT-FOUNDER-REQUISITION-PROGRESS scopes readback to the explicit Founder-selected approved requisition so unrelated position links cannot mask the first hire; exact tenant, revisions and source checks remain mandatory.
+CHANGELOG: v1.3.1-CURRENT-FOUNDER-LINK-READBACK requires the selected Founder staffing link itself to remain CURRENT_LINK in addition to exact approved source revisions.
 CHANGELOG: v1.0.0-FOUNDER-POSITION-HEADCOUNT-LINK adds a majority-transaction
          source-checked, idempotent Founder binding with immutable event, exact
          current revision, department/position title and capacity validation.
@@ -309,7 +309,8 @@ def read_founder_hiring_progress(
             or not isinstance(req.get("position_title"),str) or not req["position_title"].strip()
             or req["position_title"].strip().casefold()!=pos["name"].strip().casefold()):
             raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_POSITION_REQUISITION_MISMATCH")
-        current=bool(pos.get("status")=="APPROVED" and req.get("status")=="APPROVED"
+        current=bool(link.get("state")=="CURRENT_LINK"
+            and pos.get("status")=="APPROVED" and req.get("status")=="APPROVED"
             and pos.get("revision")==link.get("position_revision")
             and req.get("revision")==link.get("requisition_revision")
             and pos.get("department_id")==req.get("department_id"))
@@ -337,7 +338,7 @@ def read_founder_hiring_progress(
 
 
 # ARTIFACT: tools/eos/api/founder_appointment_link_router.py
-# VERSION: v1.3.0-EXACT-FOUNDER-REQUISITION-PROGRESS
+# VERSION: v1.3.1-CURRENT-FOUNDER-LINK-READBACK
 # AUTHORITY BOUNDARY: Two EOS source permissions plus active canonical Founder designation.
 # TENANT POSTURE: Exact WILSY company and actor; source revisions rechecked on read.
 # FAIL-CLOSED POSTURE: No approved current position/requisition means no link; no employment inferred.
