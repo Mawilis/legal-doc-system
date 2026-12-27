@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.20.0-FOUNDER-DECISION-TRUTHFUL-HANDOFF
- * CHANGELOG: v1.20.0-FOUNDER-DECISION-TRUTHFUL-HANDOFF distinguishes Founder compensating review from independent Director approval in reset state, decision receipt and next-action copy.
+ * VERSION: v1.21.0-FOUNDER-REJECTION-TRUTH
+ * CHANGELOG: v1.21.0-FOUNDER-REJECTION-TRUTH presents rejected selection as a terminal no-advance decision instead of describing every source-bound decision as approved.
  * CHANGELOG: v1.14.0-CURRENT-APPROVER-REVALIDATION rechecks the original selector's current tenant HR Director eligibility and authority basis for recorded decisions, and withholds Selected handoff when authority or panel evidence is stale.
  * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
@@ -176,7 +176,9 @@ export default function HrInterviewDecisionWorkspace({
     && selection?.decision==='APPROVE' && selectionEvidenceBound
     && typeof onOpenStageTransition==='function';
   const nextWork = selection
-    ? selectionEvidenceBound
+    ? selection?.decision === 'REJECT'
+      ? 'SELECTION REJECTED · The recorded decision is final for this first-hire route. The candidate cannot advance to Selected or an offer through this decision.'
+      : selectionEvidenceBound
       ? candidate?.stage==='REFERENCE_CHECK'
         ? selection?.authority_basis === 'CANONICAL_FOUNDER_FIRST_HIRE' ? 'FOUNDER DECISION APPROVED · Your first-hire Founder decision is complete. The HR Manager is now responsible for the separate “Advance approved candidate to Selected” stage transition. No second selection approval is required.' : 'SELECTION APPROVED · The HR Director decision is complete. The HR Manager is now responsible for the separate “Advance approved candidate to Selected” stage transition. No second selection approval is required.'
         : candidate?.stage==='SELECTED'
