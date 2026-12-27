@@ -1051,8 +1051,9 @@ describe('authenticated My Work execution queue', () => {
       sources_included: ['LEGAL'],
     } });
     renderWorkspace();
-    const queue = screen.getByRole('list', { name: 'Authorized work items' });
-    await within(queue).findByText('Pagination work 01');
+    const queueRegion = await screen.findByRole('region', { name: 'Authorized work queue' });
+    const queue = await within(queueRegion).findByRole('list', { name: 'Authorized work items' });
+    expect(within(queue).getAllByText('Pagination work 01')).toHaveLength(1);
     fireEvent.click(screen.getByText('Filters'));
     fireEvent.change(screen.getByLabelText('Filter by work source'), { target: { value: 'LEGAL' } });
     expect(screen.getByText('1–10 of 17 · 17 total')).toBeTruthy();
