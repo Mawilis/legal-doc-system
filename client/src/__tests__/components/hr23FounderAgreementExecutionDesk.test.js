@@ -82,7 +82,7 @@ describe('HR23 source-driven Founder agreement execution desk',()=>{
 });
 /*
  * ARTIFACT: client/src/__tests__/components/hr23FounderAgreementExecutionDesk.test.js
- * VERSION: v1.0.1-SOVEREIGN-HR23-UX
+ * VERSION: v1.0.2-CANONICAL-AGREEMENT-STAGE-LABELS
  * AUTHORITY BOUNDARY: Presentation/test only; no issuer or signer authority.
  * TENANT POSTURE: Exact existing institution/client source.
  * FAIL-CLOSED POSTURE: No completed agreement without audited source.
