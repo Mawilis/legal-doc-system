@@ -16,6 +16,8 @@ import json
 import re
 from typing import Final
 
+from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
+
 VERSION: Final[str] = "v1.0.0-HR-CANDIDATE-OFFER"
 SCHEMA: Final[str] = "wilsy.hr.hiring_lifecycle.v1"
 _HEX_512 = re.compile(r"^[0-9a-f]{128}$")
@@ -258,6 +260,8 @@ class OfferDecision:
     approved: bool
     reason: str
     decided_at: datetime
+    reviewed_revision: int | None = None
+    approval_mode: str = "INDEPENDENT_CHECKER"
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "decision_id", _required("offer_decision_id", self.decision_id))
@@ -265,6 +269,10 @@ class OfferDecision:
         object.__setattr__(self, "reason", _required("offer_decision_reason", self.reason, 2000))
         if type(self.approved) is not bool:
             raise HiringLifecycleError("HIRING_OFFER_DECISION_INVALID")
+        if self.reviewed_revision is not None and (type(self.reviewed_revision) is not int or self.reviewed_revision < 1):
+            raise HiringLifecycleError("HIRING_OFFER_DECISION_REVISION_INVALID")
+        if self.approval_mode not in {"INDEPENDENT_CHECKER", "OWNER_COMPENSATING_REVIEW"}:
+            raise HiringLifecycleError("HIRING_OFFER_DECISION_MODE_INVALID")
         object.__setattr__(self, "decided_at", _aware(self.decided_at))
 
     def to_dict(self) -> dict[str, object]:
@@ -272,6 +280,8 @@ class OfferDecision:
             "decision_id": self.decision_id, "actor_principal_id": self.actor_principal_id,
             "approved": self.approved, "reason": self.reason,
             "decided_at": self.decided_at.isoformat(),
+            "reviewed_revision": self.reviewed_revision,
+            "approval_mode": self.approval_mode,
         }
 
 
@@ -429,11 +439,16 @@ class EmploymentOffer:
         values["sent_at"] = None if values["sent_at"] is None else datetime.fromisoformat(str(values["sent_at"]))
         decision = values["decision"]
         if decision is not None:
-            if not isinstance(decision, dict) or set(decision) != {
+            if not isinstance(decision, dict) or set(decision) not in ({
                 "decision_id", "actor_principal_id", "approved", "reason", "decided_at",
-            }:
+            }, {
+                "decision_id", "actor_principal_id", "approved", "reason", "decided_at",
+                "reviewed_revision", "approval_mode",
+            }):
                 raise HiringLifecycleError("HIRING_OFFER_DECISION_SCHEMA_INVALID")
             decision_values = dict(decision)
+            decision_values.setdefault("reviewed_revision", None)
+            decision_values.setdefault("approval_mode", "INDEPENDENT_CHECKER")
             decision_values["decided_at"] = datetime.fromisoformat(str(decision_values["decided_at"]))
             values["decision"] = OfferDecision(**decision_values)
         acceptance = values["acceptance"]
@@ -476,8 +491,16 @@ class EmploymentOffer:
             raise HiringLifecycleError("HIRING_OFFER_REVISION_CONFLICT")
         if self.status is not OfferStatus.SUBMITTED:
             raise HiringLifecycleError("HIRING_OFFER_ONLY_SUBMITTED_CAN_BE_DECIDED")
+        if decision.reviewed_revision is not None and decision.reviewed_revision != expected_revision:
+            raise HiringLifecycleError("HIRING_OFFER_DECISION_REVISION_CONFLICT")
         if decision.actor_principal_id == self.prepared_by_principal_id:
-            raise HiringLifecycleError("HIRING_OFFER_MAKER_CHECKER_VIOLATION")
+            if not (
+                decision.approval_mode == "OWNER_COMPENSATING_REVIEW"
+                and self.tenant_id == WILSY_COMPANY_TENANT_ID
+            ):
+                raise HiringLifecycleError("HIRING_OFFER_MAKER_CHECKER_VIOLATION")
+        elif decision.approval_mode != "INDEPENDENT_CHECKER":
+            raise HiringLifecycleError("HIRING_OFFER_DECISION_MODE_INVALID")
         return EmploymentOffer(
             tenant_id=self.tenant_id, offer_id=self.offer_id, requisition_id=self.requisition_id,
             candidate_id=self.candidate_id, terms=self.terms,
