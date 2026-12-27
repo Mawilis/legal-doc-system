@@ -44,7 +44,7 @@ import sys
 import time
 from typing import Any
 
-VERSION = "v1.9.0-MONGO-SHELL-ERROR-CLASSIFICATION"
+VERSION = "v1.10.0-MONGO-SHELL-OOM-DIAGNOSTICS"
 IMAGE = "mongo:7"
 LOOPBACK_URI = "mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=5000"
 SHELL_PHASES = frozenset({"BASELINE_INSERT", "FIXTURE_READ", "FAULT_UPDATE", "RESTORED_COUNT"})
