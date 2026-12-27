@@ -302,7 +302,9 @@ describe('Founder daily execution opening order', () => {
       target: { value: 'due' },
     });
     expect(titles()[0]).toContain('Old CRM follow-up');
-    fireEvent.click(screen.getByRole('button', { name: 'CRM 1' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by work source' }), {
+      target: { value: 'CRM' },
+    });
     expect(screen.getByText('Old CRM follow-up')).toBeTruthy();
     expect(queue).not.toHaveTextContent('Review governed project milestone');
     expect(api.post).not.toHaveBeenCalled();
