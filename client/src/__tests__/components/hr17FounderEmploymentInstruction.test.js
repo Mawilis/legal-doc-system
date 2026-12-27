@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS HR17 Source-Bound Founder Employment Instruction UI Contract
- * VERSION: v1.11.4-HR17-RECEIPT-ASSERTION-SYNTAX-CERT
+ * VERSION: v1.11.5-HR17-CURRENT-ADMISSION-GATE-COPY
  * AUTHORITY: Contract assertions for Owner-only EOS instruction, no employee grant.
  * EPITOME: Verify executable instruction POST/readback, source guards, secure date picker.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/hr17FounderEmploymentInstruction.test.js
  * COLLABORATION / OWNERSHIP: FounderEmploymentReadiness.jsx and HR17 EOS router.
  * CERTIFICATION / UPDATE DATE: 2026-12-05
- * CHANGELOG: v1.11.4-HR17-RECEIPT-ASSERTION-SYNTAX-CERT escapes literal JSX attribute quotes so the receipt assertion parses without weakening the check.
+ * CHANGELOG: v1.11.5-HR17-CURRENT-ADMISSION-GATE-COPY aligns admission status assertions with the current Founder readiness source projection; no employment or IAM grant is implied.
  * HISTORICAL CHANGELOG: v1.11.3-INTERVIEW-PRIORITY-FULL-SYNTAX-CERT repairs both repeated invalid literals without weakening the existing interview-source assertions.
  * HISTORICAL CHANGELOG: v1.11.2-INTERVIEW-PRIORITY-SYNTAX-CERT escapes the apostrophe in the existing interview-priority string assertion so Vitest can parse and execute it; expected source text is unchanged.
  * HISTORICAL CHANGELOG: v1.11.1-INTERVIEW-PRIORITY-CONTRACT verifies the uncompleted interview is prioritized over premature contract signing and that authentic receipt/identity gates remain separate.
@@ -196,8 +196,8 @@ describe('HR17 Founder agreement instruction is source-checked EOS work',()=>{
     expect(source).toContain('.founderEmployment .founderEmployment__statusNeutral,');
     expect(source).toContain('Staffing preparation only · Agreement not yet executable');
     expect(source).toContain("existingInstruction.intended_start_date<instructionTodayIso?'founderEmployment__statusAttention':'founderEmployment__statusInfo'");
-    expect(source).toContain('Employee admission outstanding');
-    expect(source).toContain('Admission outstanding · Action required');
+    expect(source).toContain('Admission gated · interview and executed agreement pending');
+    expect(source).toContain('Admission gated · offer execution, employee acceptance and custody pending');
   });
   it('provides independent Legal counsel approval with source-bound template bytes',()=>{
     expect(myWorkSource).toContain('EmploymentLegalTemplateReview');
