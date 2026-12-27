@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.16.0-INTERVIEW-COMPLETION-STATUS-COLOUR
- * CHANGELOG: v1.16.0-INTERVIEW-COMPLETION-STATUS-COLOUR renders a source-verified COMPLETED interview as a prominent green WILSY status pill, distinct from pending and denied states.
+ * VERSION: v1.17.0-DIRECTOR-DECISION-TASK-FIRST
+ * CHANGELOG: v1.17.0-DIRECTOR-DECISION-TASK-FIRST moves the eligible Director's independent selection form to the top of the verified interview workspace, before session navigation and supporting evidence.
  * CHANGELOG: v1.14.0-CURRENT-APPROVER-REVALIDATION rechecks the original selector's current tenant HR Director eligibility and authority basis for recorded decisions, and withholds Selected handoff when authority or panel evidence is stale.
  * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
@@ -454,6 +454,41 @@ export default function HrInterviewDecisionWorkspace({
       {state==='VERIFIED'&&sessions.length===0&&
         <p style={{fontSize:12,color:neutral}}>No interview records for this candidate.</p>}
       {state==='VERIFIED'&&sessions.length>0&&<>
+        {(isChecker||isFounderApprover)&&!selection&&<form onSubmit={submitSelection}
+          style={{display:'grid',gap:10,borderTop:'1px solid #d6e1ec',paddingTop:12}}>
+          <strong style={{fontSize:13,color:ink}}>{isFounderApprover?'Founder first-hire selection decision':'Independent selection decision'}</strong>
+          <label style={{fontSize:12,color:ink}}>Decision
+            <select style={base} value={checkerChoice}
+              onChange={e=>{setCheckerChoice(e.target.value);commandKey.current=null;}}>
+              <option value="APPROVE">Approve selection</option>
+              <option value="REJECT">Reject selection</option>
+            </select>
+          </label>
+          {!isFounderApprover&&<label style={{fontSize:12,color:ink}}>Decision basis
+            <select style={base} value={checkerReason}
+              onChange={e=>{setCheckerReason(e.target.value);commandKey.current=null;}}>
+              <option value="PANEL_EVIDENCE_REVIEWED">Panel evidence reviewed</option>
+              <option value="ROLE_CRITERIA_APPLIED">Role criteria applied</option>
+              <option value="REVIEWER_DISAGREEMENT_REVIEWED">Reviewer disagreement reviewed</option>
+              <option value="EVIDENCE_INSUFFICIENT">Evidence insufficient</option>
+            </select>
+          </label>}
+          {isFounderApprover&&<>
+            <label style={{fontSize:12,color:ink}}>Founder decision rationale (20–120 characters)
+              <textarea required minLength={20} maxLength={120} rows={3} value={founderReason}
+                onChange={e=>{setFounderReason(e.target.value);commandKey.current=null;}}
+                style={{...base,width:'100%',minHeight:76}}/>
+            </label>
+            <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,color:ink}}>
+              <input type="checkbox" checked={founderAck} onChange={e=>setFounderAck(e.target.checked)}/>
+              I acknowledge this is the exceptional canonical Founder first-hire decision, not independent maker-checker approval. EOS must reverify my Owner authority and durable Founder designation.
+            </label>
+          </>}
+          <button type="submit" style={{...action,background:'#173c70',color:'#fff',justifySelf:'start'}}
+            disabled={busy||!evidenceComplete||reviews.length!==(selected?.booking?.panel_principal_ids?.length||0)||(isFounderApprover&&(founderReason.trim().length<20||!founderAck))}>
+            {busy?'Recording…':isFounderApprover?'Record Founder first-hire decision':'Record independent decision'}
+          </button>
+        </form>}
         <label data-review-session-label="true" style={sessionLabel}>Select interview session
           <select data-review-session-picker="true" style={sessionPicker} value={selectedId}
             aria-describedby="wilsy-interview-session-help"
@@ -614,41 +649,7 @@ export default function HrInterviewDecisionWorkspace({
               </button>
             </form>}
           </section>}
-        {(isChecker||isFounderApprover)&&!selection&&<form onSubmit={submitSelection}
-          style={{display:'grid',gap:10,borderTop:'1px solid #d6e1ec',paddingTop:12}}>
-          <strong style={{fontSize:13,color:ink}}>{isFounderApprover?'Founder first-hire selection decision':'Independent selection decision'}</strong>
-          <label style={{fontSize:12,color:ink}}>Decision
-            <select style={base} value={checkerChoice}
-              onChange={e=>{setCheckerChoice(e.target.value);commandKey.current=null;}}>
-              <option value="APPROVE">Approve selection</option>
-              <option value="REJECT">Reject selection</option>
-            </select>
-          </label>
-          {!isFounderApprover&&<label style={{fontSize:12,color:ink}}>Decision basis
-            <select style={base} value={checkerReason}
-              onChange={e=>{setCheckerReason(e.target.value);commandKey.current=null;}}>
-              <option value="PANEL_EVIDENCE_REVIEWED">Panel evidence reviewed</option>
-              <option value="ROLE_CRITERIA_APPLIED">Role criteria applied</option>
-              <option value="REVIEWER_DISAGREEMENT_REVIEWED">Reviewer disagreement reviewed</option>
-              <option value="EVIDENCE_INSUFFICIENT">Evidence insufficient</option>
-            </select>
-          </label>}
-          {isFounderApprover&&<>
-            <label style={{fontSize:12,color:ink}}>Founder decision rationale (20–120 characters)
-              <textarea required minLength={20} maxLength={120} rows={3} value={founderReason}
-                onChange={e=>{setFounderReason(e.target.value);commandKey.current=null;}}
-                style={{...base,width:'100%',minHeight:76}}/>
-            </label>
-            <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12,color:ink}}>
-              <input type="checkbox" checked={founderAck} onChange={e=>setFounderAck(e.target.checked)}/>
-              I acknowledge this is the exceptional canonical Founder first-hire decision, not independent maker-checker approval. EOS must reverify my Owner authority and durable Founder designation.
-            </label>
-          </>}
-          <button type="submit" style={{...action,background:'#173c70',color:'#fff',justifySelf:'start'}}
-            disabled={busy||!evidenceComplete||reviews.length!==(selected?.booking?.panel_principal_ids?.length||0)||(isFounderApprover&&(founderReason.trim().length<20||!founderAck))}>
-            {busy?'Recording…':isFounderApprover?'Record Founder first-hire decision':'Record independent decision'}
-          </button>
-        </form>}
+
         {selected?.status==='COMPLETED'&&!selection&&!isChecker&&
           <p role={selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'?'alert':'status'}
             style={{fontSize:12,color:selectionAuthorityStatus==='DENIED'||selectionAuthorityStatus==='UNAVAILABLE'
@@ -675,7 +676,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.15.0-CANONICAL-FOUNDER-FIRST-HIRE
+ * VERSION: v1.17.0-DIRECTOR-DECISION-TASK-FIRST
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM and every candidate-stage transition.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
