@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Page Header Chromium Contrast Certificate
- * VERSION: v1.0.2-ROOT-SURFACE-OVERRIDE
+ * VERSION: v1.0.3-FORENSIC-ALWAYS-ON
  * AUTHORITY: WILSY OS Core Governance; browser evidence only.
  * EPITOME: Verifies computed inverse/light page-header foregrounds survive late day-mode overrides and emits screenshot plus SHA-256 evidence.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/page-header-contrast.browser.spec.js
  * COLLABORATION / OWNERSHIP: Shared PageHeader CSS, account theme runtime and GitHub Actions browser certification.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: v1.0.2-ROOT-SURFACE-OVERRIDE adds real Chromium computed-style contrast checks and a hashed screenshot/report artifact.
+ * CHANGELOG: v1.0.3-FORENSIC-ALWAYS-ON writes the measured contrast report and screenshot before assertions so failed checks also retain diagnostic evidence. adds real Chromium computed-style contrast checks and a hashed screenshot/report artifact.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Synthetic static fixture only; no authenticated tenant data or production endpoint.
  * TENANT BOUNDARY: Synthetic theme tokens only.
@@ -87,25 +87,21 @@ test('shared PageHeader keeps inverse and light headings readable under late ten
     };
   });
 
-  const titleContrast = contrastRatio(measured.titleColor, 'rgb(10, 25, 49)');
-  const eyebrowContrast = contrastRatio(measured.eyebrowColor, 'rgb(10, 25, 49)');
-  const lightContrast = contrastRatio(measured.lightTitleColor, 'rgb(255, 255, 255)');
-  expect(measured.titleColor).toBe('rgb(255, 255, 255)');
-  expect(measured.titleTextFill).toBe('rgb(255, 255, 255)');
-  expect(measured.eyebrowColor).toBe('rgb(168, 182, 204)');
-  expect(titleContrast).toBeGreaterThanOrEqual(4.5);
-  expect(eyebrowContrast).toBeGreaterThanOrEqual(4.5);
-  expect(measured.lightTitleColor).toBe('rgb(16, 42, 67)');
-  expect(measured.lightBackgroundColor).toBe('rgb(255, 255, 255)');
-  expect(measured.inverseBackgroundImage).toContain('rgb(10, 25, 49)');
-  expect(lightContrast).toBeGreaterThanOrEqual(4.5);
+  const toRgb = hex => {
+    const channels = hex.replace('#', '').match(/.{2}/g).map(value => parseInt(value, 16));
+    return `rgb(${channels[0]}, ${channels[1]}, ${channels[2]})`;
+  };
+  const titleContrast = contrastRatio(measured.titleColor, toRgb(measured.inverseSurface));
+  const eyebrowContrast = contrastRatio(measured.eyebrowColor, toRgb(measured.inverseSurface));
+  const lightContrast = contrastRatio(measured.lightTitleColor, toRgb(measured.lightSurface));
 
   mkdirSync(evidenceDirectory, { recursive: true });
   const screenshotPath = resolve(evidenceDirectory, 'page-header-contrast.png');
   await page.screenshot({ path: screenshotPath, fullPage: true });
+  const reportPath = resolve(evidenceDirectory, 'page-header-contrast.json');
   const report = {
     schema: 'WILSY-PAGE-HEADER-CHROMIUM-CONTRAST-CERTIFICATE/V1',
-    result: 'PASS',
+    result: 'MEASURED',
     viewport: '1440x900',
     simulatedLateDayModeOverride: true,
     measured,
@@ -117,12 +113,25 @@ test('shared PageHeader keeps inverse and light headings readable under late ten
     cssSha256: createHash('sha256').update(css).digest('hex'),
     screenshotSha256: createHash('sha256').update(readFileSync(screenshotPath)).digest('hex'),
   };
-  writeFileSync(resolve(evidenceDirectory, 'page-header-contrast.json'), JSON.stringify(report, null, 2) + '\n');
+  writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+
+  expect(measured.titleColor).toBe('rgb(255, 255, 255)');
+  expect(measured.titleTextFill).toBe('rgb(255, 255, 255)');
+  expect(measured.eyebrowColor).toBe('rgb(168, 182, 204)');
+  expect(titleContrast).toBeGreaterThanOrEqual(4.5);
+  expect(eyebrowContrast).toBeGreaterThanOrEqual(4.5);
+  expect(measured.lightTitleColor).toBe('rgb(16, 42, 67)');
+  expect(measured.lightBackgroundColor).toBe('rgb(255, 255, 255)');
+  expect(measured.inverseBackgroundImage).toContain('rgb(10, 25, 49)');
+  expect(lightContrast).toBeGreaterThanOrEqual(4.5);
+
+  report.result = 'PASS';
+  writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
 });
 
 /*
  * ARTIFACT: page-header-contrast.browser.spec.js
- * VERSION: v1.0.2-ROOT-SURFACE-OVERRIDE
+ * VERSION: v1.0.3-FORENSIC-ALWAYS-ON
  * AUTHORITY BOUNDARY: Browser-only visual certification.
  * TENANT POSTURE: Synthetic static theme fixture; no production tenant data.
  * FAIL-CLOSED POSTURE: Any computed foreground contrast below WCAG AA fails.
