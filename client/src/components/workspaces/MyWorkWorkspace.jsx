@@ -1025,33 +1025,25 @@ export default function MyWorkWorkspace(props = {}) {
       <style>{PROJECTS_STYLE_MY_WORK}</style>
       <main hidden={Boolean(selectedItem)} className="px-3 py-4 sm:px-6 sm:py-6 lg:px-10">
         <div className="mx-auto max-w-7xl">
-          <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-                <ShieldCheck size={14} /> WILSY OS / Daily execution
-              </div>
-              <h1 ref={queueHeadingRef} tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight text-slate-950 outline-none">My Work</h1>
+          <header className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 ref={queueHeadingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight text-slate-950 outline-none">My Work</h1>
+              <span className="text-xs text-slate-500">WILSY OS / Daily execution</span>
               <p className="sr-only">Authorized work across your current business capacity.</p>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="hidden text-right text-xs text-slate-400 sm:block">
-                <div><span className="text-white">{projection.summary.active_count}</span> active · <span className="text-rose-200">{projection.summary.overdue_count}</span> overdue</div>
-                <div className="mt-1">Verified {formatVerified(projection.as_of)}</div>
-              </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-xs font-medium tabular-nums text-slate-700">{projection.summary.active_count} active</span>
+              <span className="text-xs font-medium tabular-nums text-rose-700">{projection.summary.overdue_count} overdue</span>
+              <span className="hidden text-xs text-slate-500 sm:inline">Verified {formatVerified(projection.as_of)}</span>
               <button type="button" onClick={() => load({ quiet: true })} disabled={refreshing}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                 aria-label={refreshing ? 'Refreshing My Work' : 'Refresh My Work'}>
-                <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-                <span className="hidden sm:inline">Refresh</span>
+                <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+                Refresh
               </button>
             </div>
           </header>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/10 py-2 text-xs sm:hidden">
-            <span>{projection.summary.active_count} active</span>
-            <span className="text-rose-200">{projection.summary.overdue_count} overdue</span>
-            <span className="text-slate-400">Verified {formatVerified(projection.as_of)}</span>
-          </div>
+          <p className="mb-2 text-[11px] text-slate-500 sm:hidden">Verified {formatVerified(projection.as_of)}</p>
 
           {refreshing && <div role="status" className="border-b border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-100">Refreshing EOS projection; the displayed rows are the last verified snapshot.</div>}
           {error && projection && <div role="alert" className="border-b border-rose-400/20 bg-rose-950/20 px-3 py-2 text-xs text-rose-200">Refresh failed ({error}). Displayed rows remain the prior verified snapshot.</div>}
@@ -1059,18 +1051,18 @@ export default function MyWorkWorkspace(props = {}) {
 
           {nextAvailableWork && !refreshing && !error && <section
             aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
-            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-white px-5 py-5 text-slate-900 shadow-md sm:px-6">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold tracking-wide text-blue-800">Next up</p>
-              <p className="mt-2 text-lg font-semibold tracking-tight">{nextAvailableWork.title}</p>
-              <p className="mt-1 text-sm text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {statusLabel(nextAvailableWork)}</p>
-              <p className="mt-1 text-xs text-slate-500">{nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</p>
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 py-2 text-slate-900">
+            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-blue-800">Next up</span>
+              <span className="min-w-0 text-sm font-semibold tracking-tight text-slate-950">{nextAvailableWork.title}</span>
+              <span className="text-xs text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {statusLabel(nextAvailableWork)}</span>
+              <span className="text-xs text-slate-500">{nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</span>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
-              className="min-h-11 shrink-0 rounded-lg bg-[#174a86] px-5 py-2.5 text-sm font-semibold !text-white shadow-sm hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff' }}>
+              className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff' }}>
               Open next action
             </button>
-          </section>}
+          </section>
 
 
           <section aria-label="My Work controls" className="mt-4 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-4">
