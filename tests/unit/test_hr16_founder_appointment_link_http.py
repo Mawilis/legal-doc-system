@@ -64,6 +64,7 @@ class Rows:
 def harness(monkeypatch,role="tenant_owner",tenant=TENANT,principal="founder-principal"):
     api=FastAPI()
     api.include_router(subject.router)
+    api.include_router(subject.progress_router)
     source=SimpleNamespace(tenant_id=tenant,identity=SimpleNamespace(identity_id=principal),
         decision=SimpleNamespace(business_role=role))
     api.dependency_overrides[subject._ORG_DECIDE]=lambda:source
@@ -136,6 +137,44 @@ def test_wrong_capacity_tenant_and_identity_denied(monkeypatch,role,tenant,princ
     assert request(client).status_code==403
     assert client.get("/api/hr/founder/appointment-links").status_code==403
     assert links.rows==[]
+
+
+def test_founder_hiring_progress_reads_minimal_stage_without_hr_read_permissions(monkeypatch):
+    client,positions,headcount,links,events=harness(monkeypatch)
+    assert request(client).status_code==201
+    candidate_rows=Rows([{"tenant_id":TENANT,"candidate_id":"CAND-1",
+        "requisition_id":REQUISITION["requisition_id"],"stage":"OFFER","revision":7}])
+    offer_rows=Rows([{"tenant_id":TENANT,"candidate_id":"CAND-1",
+        "requisition_id":REQUISITION["requisition_id"],"offer_id":"OFFER-1","status":"DRAFT"}])
+    class Database:
+        def get_collection(self,name,**kwargs):
+            return {subject.CANDIDATE_COLLECTION:candidate_rows,
+                subject.OFFER_COLLECTION:offer_rows}[name]
+    monkeypatch.setattr(subject,"get_database",lambda:Database())
+    result=client.get("/api/hr/founder/hiring-progress")
+    assert result.status_code==200,result.text
+    body=result.json()
+    assert body["status"]=="VERIFIED"
+    assert body["candidate_stage"]=="OFFER"
+    assert body["offer_status"]=="DRAFT"
+    assert "candidate_id" not in body and "offer_id" not in body
+    assert "compensation" not in result.text and "profile" not in result.text
+
+
+def test_founder_hiring_progress_fails_closed_on_ambiguous_candidate(monkeypatch):
+    client,positions,headcount,links,events=harness(monkeypatch)
+    assert request(client).status_code==201
+    candidate_rows=Rows([
+        {"tenant_id":TENANT,"candidate_id":"CAND-1","requisition_id":REQUISITION["requisition_id"],"stage":"OFFER"},
+        {"tenant_id":TENANT,"candidate_id":"CAND-2","requisition_id":REQUISITION["requisition_id"],"stage":"OFFER"},
+    ])
+    class Database:
+        def get_collection(self,name,**kwargs):
+            return {subject.CANDIDATE_COLLECTION:candidate_rows,subject.OFFER_COLLECTION:Rows()}[name]
+    monkeypatch.setattr(subject,"get_database",lambda:Database())
+    result=client.get("/api/hr/founder/hiring-progress")
+    assert result.status_code==409
+    assert "CANDIDATE_AMBIGUOUS" in result.text
 
 
 def test_acknowledgement_is_not_optional(monkeypatch):
