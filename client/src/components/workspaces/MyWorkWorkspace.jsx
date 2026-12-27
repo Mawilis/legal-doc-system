@@ -5,7 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.66.0-PAGE-HEADER-SURFACE-TOKEN
+ * VERSION: v1.67.0-ATTENTION-HANDOFF-FORCED-READ
+ * CHANGELOG: v1.67.0-ATTENTION-HANDOFF-FORCED-READ forces a fresh exact-session EOS projection on a trusted task handoff, superseding stale in-flight reads while ordinary concurrent consumers continue to share snapshots.
  * CHANGELOG: v1.66.0-PAGE-HEADER-SURFACE-TOKEN makes the My Work header background/foreground inherit the active tenant inverse surface tokens; no queue or EOS behaviour changes. moves the My Work breadcrumb to the muted inverse token and removes legacy hard-coded white heading/eyebrow declarations. routes the My Work page heading through the shared tenant-overridable inverse-surface token contract; queue state, EOS projection, refresh semantics and source-owned actions are unchanged.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Presents the current authenticated unified work projection as a
@@ -431,7 +432,7 @@ export default function MyWorkWorkspace(props = {}) {
       const verified = await readUnifiedMyWork(scopeKey, {
         tenantId: authUser?.tenantId,
         principalId: authUser?.id,
-      }, { signal: controller.signal });
+      }, { signal: controller.signal, force: Boolean(focusKey) });
       if (request !== requestRef.current || scopeRef.current !== scopeKey) return null;
       setProjection(verified);
       setProjectionScope(scopeKey);
@@ -456,7 +457,7 @@ export default function MyWorkWorkspace(props = {}) {
         setRefreshing(false);
       }
     }
-  }, [authUser?.id, authUser?.tenantId, scopeKey]);
+  }, [authUser?.id, authUser?.tenantId, scopeKey, focusKey]);
 
   useEffect(() => {
     void load();
@@ -2141,7 +2142,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.66.0-PAGE-HEADER-SURFACE-TOKEN
+ * VERSION: v1.67.0-ATTENTION-HANDOFF-FORCED-READ
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
