@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.24.3-FIRST-HIRE-ROLE-SELECTION
+ * VERSION: v1.24.4-EXACT-FIRST-HIRE-PROGRESS
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.24.3-FIRST-HIRE-ROLE-SELECTION adds an explicit Founder choice when multiple approved position/requisition pairs exist; changing the choice clears prior acknowledgement and idempotency state.
+ * CHANGELOG: v1.24.4-EXACT-FIRST-HIRE-PROGRESS binds Founder progress reads to the selected requisition, waits for a verified staffing link before querying candidate stage, and permits unrelated staffing links without misrouting this hire.
  * HISTORICAL CHANGELOG: v1.22.0-FOUNDER-HIRING-PROGRESS-PROJECTION adds source-backed hiring-stage handoff.
  * HISTORICAL CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
  * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
@@ -608,6 +608,13 @@ export default function FounderEmploymentReadiness({
       :approvedPositions;
   const matching=selectedFirstHirePair?[selectedFirstHirePair.requisition]:matchingPairs.map(pair=>pair.requisition);
   const targetPositionTitle=positions.length===1?positions[0].name:'approved first-hire role';
+  const verifiedLink=currentLinks.status==='VERIFIED'
+    ?currentLinks.items.find(item=>item.state==='CURRENT_LINK'
+      && positions.length===1 && item.position_id===positions[0].record_id
+      && matching.some(req=>req.requisition_id===item.requisition_id
+        && req.revision===item.requisition_revision)
+      && item.position_revision===positions[0].revision)
+    :null;
   const refreshHiringProgress=useCallback(async()=>{
     const request=++hiringProgressSeq.current,requested=scope;
     if(!admitted){setHiringProgress({scope:requested,status:'DENIED',candidate:null,offer:null,message:'Current Founder session is not authorized for hiring progress.'});return;}
@@ -617,9 +624,17 @@ export default function FounderEmploymentReadiness({
           ?'The approved requisition page is incomplete. Verify all source pages before identifying the first-hire role.'
           :'Waiting for one exact approved first-hire position and matching requisition.'});return;
     }
+    if(currentLinks.status!=='VERIFIED'){
+      setHiringProgress({scope:requested,status:currentLinks.status==='DENIED'?'DENIED':'UNAVAILABLE',
+        candidate:null,offer:null,message:'The Founder staffing-link register must be verified before reading candidate progress.'});return;
+    }
+    if(!verifiedLink){
+      setHiringProgress({scope:requested,status:'WAITING_FOR_STAFFING_LINK',candidate:null,offer:null,
+        message:'The approved first-hire role is identified. Complete its exact-revision Founder staffing link before candidate progress is read.'});return;
+    }
     setHiringProgress({scope:requested,status:'PENDING',candidate:null,offer:null,message:''});
     try{
-      const source=await getFounderHiringProgress(TENANT);
+      const source=await getFounderHiringProgress(TENANT,matching[0].requisition_id);
       if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
       if(source.requisition_id!==matching[0].requisition_id)throw new Error('FOUNDER_HIRING_PROGRESS_SCOPE_MISMATCH');
       if(source.status==='NO_CANDIDATE'){
@@ -635,19 +650,12 @@ export default function FounderEmploymentReadiness({
       setHiringProgress({scope:requested,status:status===403?'DENIED':'UNAVAILABLE',candidate:null,offer:null,
         message:status===403?'Founder hiring-progress authorization is unavailable.':'The current hiring stage could not be verified. No interview or offer status is inferred.'});
     }
-  },[scope,admitted,current.status,matching.length,matching[0]?.requisition_id]);
+  },[scope,admitted,current.status,current.hasMore,matching.length,matching[0]?.requisition_id,currentLinks.status,verifiedLink?.link_id]);
   useEffect(()=>{void refreshHiringProgress();return()=>{hiringProgressSeq.current+=1;}},[refreshHiringProgress]);
 
   const positionState=!organizationVerified?'Unverified'
     :positions.length>1?'Multiple positions need review'
     :positions.length===1?'Approved position found':'Position not approved';
-  const verifiedLink=currentLinks.status==='VERIFIED'
-    ?currentLinks.items.find(item=>item.state==='CURRENT_LINK'
-      && positions.length===1 && item.position_id===positions[0].record_id
-      && matching.some(req=>req.requisition_id===item.requisition_id
-        && req.revision===item.requisition_revision)
-      && item.position_revision===positions[0].revision)
-    :null;
   const currentInstructions=instructions.scope===scope?instructions:{status:'PENDING',items:[]};
   const existingInstruction=verifiedLink&&currentInstructions.status==='VERIFIED'
     ?currentInstructions.items.find(item=>item.link_id===verifiedLink.link_id):null;
@@ -1027,7 +1035,8 @@ export default function FounderEmploymentReadiness({
   const mayLink=positions.length===1 && matching.length===1
     && !current.hasMore && current.status==='VERIFIED'
     && currentLinks.status==='VERIFIED' && !verifiedLink
-    && currentLinks.items.length===0;
+    && !currentLinks.items.some(item=>item.position_id===positions[0].record_id
+      ||item.requisition_id===matching[0].requisition_id);
   const submitLink=async event=>{
     event.preventDefault();
     if(!mayLink||!linkAcknowledged||linkReason.trim().length<30
@@ -1209,6 +1218,10 @@ export default function FounderEmploymentReadiness({
           <><span className="founderEmployment__priorityEyebrow">Verifying current hiring stage</span>
             <h2>Checking the {targetPositionTitle} application</h2>
             <p>People Governance is reading the exact approved requisition, candidate stage and offer register from EOS before presenting the next Founder action.</p></>
+          :hiringProgress.status==='WAITING_FOR_STAFFING_LINK'?
+          <><span className="founderEmployment__priorityEyebrow">Staffing link required · {targetPositionTitle}</span>
+            <h2>Complete the approved first-hire staffing link</h2>
+            <p>EOS has not read candidate progress yet. Confirm the exact approved position and requisition, then record the explicit Founder staffing acknowledgement below.</p></>
           :hiringProgress.status==='VERIFIED'&&hiringProgress.offer?
           <><span className="founderEmployment__priorityEyebrow">Offer stage · {targetPositionTitle}</span>
             <h2>Continue offer and employment agreement review</h2>
@@ -1899,7 +1912,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.24.3-FIRST-HIRE-ROLE-SELECTION
+// VERSION: v1.24.4-EXACT-FIRST-HIRE-PROGRESS
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
