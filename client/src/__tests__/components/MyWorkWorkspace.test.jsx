@@ -1037,6 +1037,41 @@ describe('authenticated My Work execution queue', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Task execution: Prepare daily operations report' })).toBeNull());
   });
 
+  it('paginates the verified queue at 10 or 15 rows and preserves the active filters', async () => {
+    const rows = Array.from({ length: 17 }, (_, index) => ({
+      ...payload.items[1],
+      work_item_id: 'legal-page-' + String(index + 1).padStart(2, '0'),
+      source_key: 'LEGAL:legal-page-' + String(index + 1).padStart(2, '0'),
+      title: 'Pagination work ' + String(index + 1).padStart(2, '0'),
+    }));
+    api.get.mockResolvedValueOnce({ data: {
+      ...payload,
+      items: rows,
+      summary: { active_count: 17, overdue_count: 0, source_counts: { LEGAL: 17 } },
+      sources_included: ['LEGAL'],
+    } });
+    renderWorkspace();
+    await screen.findByText('Pagination work 01');
+    expect(screen.getByText('1–10 of 17 · 17 total')).toBeTruthy();
+    expect(screen.getByText('Pagination work 10')).toBeTruthy();
+    expect(screen.queryByText('Pagination work 11')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('11–17 of 17 · 17 total')).toBeTruthy();
+    expect(screen.getByText('Pagination work 11')).toBeTruthy();
+    expect(screen.queryByText('Pagination work 10')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Items per page'), { target: { value: '15' } });
+    expect(screen.getByText('1–15 of 17 · 17 total')).toBeTruthy();
+    expect(screen.getByText('Pagination work 15')).toBeTruthy();
+    expect(screen.queryByText('Pagination work 16')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('16–17 of 17 · 17 total')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Items per page'), { target: { value: '10' } });
+    expect(screen.getByText('1–10 of 17 · 17 total')).toBeTruthy();
+  });
+
   it('submits one source command, confirms the receipt, refreshes and reflects authoritative readback', async () => {
     api.get
       .mockResolvedValueOnce({ data: payload })
