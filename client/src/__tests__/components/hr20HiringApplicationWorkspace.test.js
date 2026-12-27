@@ -450,7 +450,7 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("tenantId==='WILSYTENANT-4CD2FZ4O'");
     expect(source).toContain('const ownerCompensatingReview=item.status===\'SUBMITTED\'&&isCanonicalWilsyEmployer&&currentPrincipalIsMaker;');
     expect(source).toContain('Next step · organisation Owner approval');
-    expect(source).toContain('As the organisation Owner, you can review and approve this first-hire offer.');
+    expect(source).toContain('As the organisation Owner, you can review and approve this submitted offer.');
     expect(source).toContain('record your Owner approve or reject decision with a reason');
     expect(source).toContain('Owner compensating review');
     expect(source).toContain('Next step · independent approval');
