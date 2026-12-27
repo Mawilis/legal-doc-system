@@ -105,7 +105,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain("currentEvidence.status==='DENIED'?'denied'");
     expect(readiness).toContain("completedCount===4?'success':'pending'");
     expect(readiness).toContain("staffingReady?'success':'pending'");
-    expect(readiness).toContain('founderEmployment__fact--attention" role="status">Employee admission outstanding');
+    expect(readiness).toContain('founderEmployment__fact--attention" role="status">Admission gated · interview and executed agreement pending');
     expect(readiness).toContain("founderEmployment__statusTitle--'+nextActionTone");
     expect(readiness).toContain('founderEmployment__statusNote--success');
     expect(readiness).toContain("founderEmployment__disclosureSummary--'+evidenceTone");
@@ -131,7 +131,7 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('font-size:12px;border-top:1px solid #dce5ef');
   });
   it('makes admission outstanding an amber action rather than a blue informational status',()=>{
-    expect(readiness).toContain('founderEmployment__fact--attention" role="status">Employee admission outstanding');
+    expect(readiness).toContain('founderEmployment__fact--attention" role="status">Admission gated · interview and executed agreement pending');
     expect(readiness).toContain('Admission outstanding · Action required');
     expect(readiness).toContain('.founderEmployment .founderEmployment__quickFacts .founderEmployment__fact--attention{color:#805200!important');
     expect(readiness).toContain('.founderEmployment .founderEmployment__status--attention{');
@@ -169,6 +169,14 @@ describe('Founder appointment readiness is never automatic employment',()=>{
     expect(readiness).toContain('value.current_director_verified===false');
     expect(readiness).toContain('value.independent_identity_bound===false');
     expect(readiness).toContain('value.grants_permissions===false');
+  });
+  it('prioritizes the live Founder interview action and labels completed declaration as a milestone',()=>{
+    expect(readiness).toContain('aria-label="Next Founder action"');
+    expect(readiness).toContain('Advance the interview and selection workflow');
+    expect(readiness).toContain('Continue interview workflow');
+    expect(readiness).toContain("nextAction.kind==='COMPLETE'?'Completed governance milestone':'Next required step'");
+    expect(readiness).toContain('This governance milestone is complete; no further Founder declaration action is required.');
+    expect(readiness).toContain('Admission gated · interview and executed agreement pending');
   });
   it('places the EOS-derived next action and completed staffing checks above expandable audit detail',()=>{
     expect(readiness).toContain('aria-label="Appointment status and next action"');
