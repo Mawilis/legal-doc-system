@@ -1052,7 +1052,7 @@ export default function MyWorkWorkspace(props = {}) {
           </header>
           <p className="mb-2 text-[11px] text-slate-500 sm:hidden">Verified {formatVerified(projection.as_of)}</p>
 
-          {refreshing && <div role="status" className="border-b border-amber-300/20 bg-amber-300/5 px-3 py-2 text-xs text-amber-100">Refreshing EOS projection; the displayed rows are the last verified snapshot.</div>}
+          {refreshing && <div role="status" aria-live="polite" className="border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-xs text-blue-800">Refreshing work · Showing the last verified snapshot.</div>}
           {error && projection && <div role="alert" className="border-b border-rose-400/20 bg-rose-950/20 px-3 py-2 text-xs text-rose-200">Refresh failed ({error}). Displayed rows remain the prior verified snapshot.</div>}
           {actionError && <div role="alert" className="mt-3 rounded-lg border border-rose-400/25 bg-rose-950/20 px-3 py-2 text-sm text-rose-200">The source action was not confirmed in the current queue: {actionError}</div>}
 
@@ -2128,9 +2128,9 @@ function Summary({ label, value, tone = 'default' }) {
 function FilterButton({ active, onClick, children }) {
   return (
     <button type="button" aria-pressed={active} onClick={onClick}
-      className={`inline-flex min-h-8 items-center gap-2 rounded-full border px-3 py-1.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 ${active
-        ? 'border-amber-300/60 bg-amber-300/10 text-amber-100'
-        : 'border-white/15 text-slate-300 hover:bg-white/5'}`}>
+      className={`inline-flex min-h-8 items-center gap-2 rounded-md border px-3 py-1.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 ${active
+        ? 'border-blue-700 bg-blue-700 text-white'
+        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}>
       {children}
     </button>
   );
