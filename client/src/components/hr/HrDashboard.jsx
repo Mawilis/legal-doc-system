@@ -7460,13 +7460,11 @@ const HrDashboard = ({ onReturnToHeadquarters } = {}) => {
                                 <p className="text-xs font-bold uppercase tracking-wide text-amber-900">Next step · independent approval</p>
                                 <p className="mt-1 text-sm font-semibold text-slate-900">{makerReview?'Your submission is complete. The offer now requires a different, independently authorized approver.':'This offer is waiting for your independent decision.'}</p>
                                 <p className="mt-1 text-xs leading-5 text-slate-700">{makerReview
-                                  ?'As the preparer, you cannot approve this offer. Do not resubmit it or create a duplicate. An authorized checker must open this submitted offer in the Offers register and choose “Review decision”.'
-                                  :'Open “Review decision” to check the submitted offer against its approved requisition and source evidence, then record an approve or reject decision with a reason. EOS will recheck your authority and the current revision.'}</p>
+                                  ?'As the preparer, you cannot approve this offer. Do not resubmit it or create a duplicate. An authorized checker must open this submitted offer in the Offers register and choose “Review decision” using the action above.'
+                                  :'Use “Review decision” above to check the submitted offer against its approved requisition and source evidence, then record an approve or reject decision with a reason. EOS will recheck your authority and the current revision.'}</p>
                                 <p className="mt-2 text-xs font-medium text-slate-700">Until that separate decision is recorded, the offer is not approved, must not be sent to the candidate, and does not start onboarding or employment.</p>
                               </div>
-                              {!makerReview&&<button type="button" disabled={hiringCommandState.status==='PENDING'}
-                                onClick={()=>beginHiringCommand('offerDecision',item)}
-                                className="min-h-10 shrink-0 rounded-lg bg-[#173c70] px-4 py-2 text-xs font-bold text-white hover:bg-[#102c55] disabled:opacity-50">Review decision</button>}
+
                             </div>
                           </section>}
                           <HrTenantAgreementCase tenantId={tenantId} offer={item} scopeKey={tenantScopeKey}
