@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS Source-owned My Work Attention Handoff Tests
- * VERSION: v1.9.2-CURRENT-SESSION-STALE-READ-ASSERTIONS
+ * VERSION: v1.9.3-EXACT-TENANT-ROW-ASSERTION
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Verifies that Daily Attention and Headquarters focus only exact
  *          work keys admitted by fresh EOS projection and retain session scope.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS /api/my-work and source-owned completion routes.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
+ * CHANGELOG: v1.9.3-EXACT-TENANT-ROW-ASSERTION waits on the unique accessible queue row for tenant-switch isolation instead of a duplicated task-title query.
  * CHANGELOG: v1.9.2-CURRENT-SESSION-STALE-READ-ASSERTIONS selects the exact accessible task row when Next up repeats the same title; tenant, session and late-read assertions remain intact.
  * CHANGELOG: v1.9.0-ISOLATED-SESSION-READ-SEQUENCE isolates every test from the coordinator's short-lived exact-session cache and waits on the rendered task row where Next up intentionally repeats its title; tenant and read-sequence assertions remain intact.
  * CHANGELOG: v1.8.0-AUTHENTICATED-SESSION-FIXTURE supplies the exact authenticated AuthContext required by the shared EOS projection reader in every route-handoff test; production scope validation remains unchanged.
@@ -187,7 +188,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     } });
     const harness = (user) => <AuthContext.Provider value={{ ...authenticatedAuth, user }}><MemoryRouter><MyWorkWorkspace /></MemoryRouter></AuthContext.Provider>;
     const { rerender } = render(harness(userA));
-    await screen.findByRole('button', { name: /Confirm dispatch evidence/ });
+    await waitFor(() => expect(selectedRow()?.textContent).toContain(item.title));
     fireEvent.click(selectedRow());
     fireEvent.change(screen.getByLabelText('Completion note'), { target: { value: 'Prior tenant private draft' } });
     rerender(harness(userB));
@@ -211,7 +212,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
 
 /*
  * ARTIFACT: MyWorkWorkspaceAttention.test.jsx
- * VERSION: v1.9.2-CURRENT-SESSION-STALE-READ-ASSERTIONS
+ * VERSION: v1.9.3-EXACT-TENANT-ROW-ASSERTION
  * AUTHORITY BOUNDARY: Authenticated projection handoff; source owns commands.
  * TENANT POSTURE: Only current exact-scope EOS rows may be focused.
  * FAIL-CLOSED POSTURE: Forged, stale and foreign route records are not displayed.
