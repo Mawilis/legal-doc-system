@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.22.0-FOUNDER-HIRING-PROGRESS-PROJECTION
+ * VERSION: v1.23.0-FOUNDER-HIRING-PROGRESS-DENIAL-ALERT
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.22.0-FOUNDER-HIRING-PROGRESS-PROJECTION prevents premature contract next-action messaging for the uncompleted Senior Architect interview; offers authorized HR workflow handoff before later signing/admission stages.
+ * CHANGELOG: v1.23.0-FOUNDER-HIRING-PROGRESS-DENIAL-ALERT renders denied, unavailable and ambiguous hiring-stage readback as a high-contrast red alert so authorization failures are immediately visible.
+ * HISTORICAL CHANGELOG: v1.22.0-FOUNDER-HIRING-PROGRESS-PROJECTION adds source-backed hiring-stage handoff.
  * HISTORICAL CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
  * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
  * HISTORICAL CHANGELOG: v1.21.0-VERIFIED-AGREEMENT-DEEP-LINK-FOCUS introduced one-time focus on the verified Founder instruction.
@@ -158,6 +159,9 @@ const css=`
 .founderEmployment__instructionHelp{font-size:12px;color:#49617c!important;-webkit-text-fill-color:#49617c!important}
 .founderEmployment__instructionProgress{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:13px;line-height:1.45;font-weight:650;color:#153b67!important;-webkit-text-fill-color:#153b67!important}
 .founderEmployment__instructionProgress[role="alert"]{color:#a12a30!important;-webkit-text-fill-color:#a12a30!important}
+.founderEmployment .founderEmployment__hiringProgressError{display:flex;align-items:flex-start;gap:10px;margin:12px 0 0;padding:13px 15px;border:1px solid #dc2626;border-left:5px solid #b91c1c;border-radius:9px;background:#fef2f2;color:#991b1b!important;-webkit-text-fill-color:#991b1b!important;font-weight:750;line-height:1.5;box-shadow:0 1px 3px rgba(127,29,29,.10)}
+.founderEmployment .founderEmployment__hiringProgressError:before{content:"!";display:inline-grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:#b91c1c;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:13px;font-weight:900}
+.founderEmployment .founderEmployment__hiringProgressError *{color:#991b1b!important;-webkit-text-fill-color:#991b1b!important}
 .founderEmployment__busy{display:inline-block;width:15px;height:15px;border:2px solid #aac1df;border-top-color:#174578;border-radius:50%;animation:founderEmploymentBusy .8s linear infinite;flex:none}
 @keyframes founderEmploymentBusy{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.founderEmployment__busy{animation:none;border-top-color:#174578}}
@@ -1208,7 +1212,7 @@ export default function FounderEmploymentReadiness({
             <p>The current EOS candidate stage is {hiringProgress.candidate?.stage||'not classified'}. Continue from that recorded stage in the authorized HR workspace.</p></>
           :<><span className="founderEmployment__priorityEyebrow">Hiring stage not verified</span>
             <h2>Current candidate progress unavailable</h2>
-            <p>{hiringProgress.message||'EOS has not verified the current candidate and offer records. No interview or offer action is inferred.'}</p></>}
+            <p className="founderEmployment__hiringProgressError" role="alert" aria-live="assertive">{hiringProgress.message||'EOS has not verified the current candidate and offer records. No interview or offer action is inferred.'}</p></>}
       </div>
       <button type="button" className="founderEmployment__button"
         onClick={()=>{if(typeof onEnterHrCapacity==='function')onEnterHrCapacity();}}
