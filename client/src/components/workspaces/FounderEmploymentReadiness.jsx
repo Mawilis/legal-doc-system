@@ -1074,7 +1074,7 @@ export default function FounderEmploymentReadiness({
             :currentEvidence.status!=='VERIFIED'
               ?{title:'Verify protected corporate evidence',detail:'Corporate evidence is unavailable; directorship has not been independently established.',kind:'EVIDENCE'}
               :founderDeclared
-                ?{title:'Founder source declaration recorded',detail:'Your current CIPC evidence and personal declaration are saved. No external reviewer controls this workspace. Any later independent confirmation or employee admission remains a separate step.',kind:'COMPLETE'}
+                ?{title:'Founder source declaration recorded',detail:'Your current CIPC source and Founder declaration are recorded. This governance milestone is complete; no further Founder declaration action is required.',kind:'COMPLETE'}
                 :activeCurrentDisclosure
                   ?{title:'Review and declare current directorship',detail:'Your current CIPC disclosure is held. Open Corporate evidence to record your own accountable Owner declaration against that official record.',kind:'EVIDENCE'}
                   :{title:'Register a current CIPC disclosure',detail:'The original Director appointment is documented. A current disclosure is needed before a source-backed Owner declaration.',kind:'EVIDENCE'};
@@ -1176,7 +1176,7 @@ export default function FounderEmploymentReadiness({
         <div className="founderEmployment__quickFacts" aria-live="polite">
           <span className={'founderEmployment__fact--'+(completedCount===4?'success':'pending')}>{completedCount} / 4 staffing prerequisites verified</span>
           <span className={'founderEmployment__fact--'+(staffingReady?'success':'pending')}>{staffingReady?'Staffing linked':'Staffing incomplete'}</span>
-          <span className="founderEmployment__fact--attention" role="status">Employee admission outstanding</span>
+          <span className="founderEmployment__fact--attention" role="status">Admission gated · interview and executed agreement pending</span>
         </div>
         {verifiedLink&&<p className="founderEmployment__statusNote--success">Persisted EOS staffing link: {verifiedLink.link_id}</p>}
         <p>Corporate office, employment and IAM remain separate governed authorities.</p>
