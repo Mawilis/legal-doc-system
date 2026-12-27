@@ -182,6 +182,16 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(transport).toContain('createHiringOffer');
   });
 
+  it('forwards the current selection receipt and uses EOS-owned evidence for Selected', () => {
+    expect(source).toContain("onOpenStageTransition={(candidate, approval)=>beginHiringCommand('candidateTransition',candidate,approval)}");
+    expect(source).toContain('sourceGeneratedSelectionEvidence');
+    expect(source).toContain('EOS will revalidate the existing selection approval and immutable panel evidence automatically.');
+    expect(source).toContain("hiringCommand.item?.stage==='REFERENCE_CHECK' && hiringForm.target_stage==='SELECTED'");
+    expect(router).toContain('INTERVIEW_SELECTION_EVIDENCE_IS_SOURCE_GENERATED');
+    expect(router).toContain('interview-selection://');
+    expect(router).toContain('evidence_fingerprint = decision["fingerprint"]');
+  });
+
   it('queries exact-tenant candidate references in EOS, not an imagined global full-text index', () => {
     expect(router).toContain('candidate_id: str | None = Query(default=None, min_length=1, max_length=180)');
     expect(router).toContain('stage: CandidateStage | None = Query(default=None)');
