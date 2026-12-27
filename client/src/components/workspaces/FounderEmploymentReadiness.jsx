@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS — Founder employment appointment readiness
- * VERSION: v1.24.1-ROLE-NEUTRAL-FIRST-HIRE-BOUNDED
+ * VERSION: v1.24.2-ROLE-NEUTRAL-FIRST-HIRE-COMPLETE-READ
  * AUTHORITY: Python EOS authorized Organization and Founder headcount sources.
  * EPITOME: An actionable evidence-first view separating Owner designation,
  *   corporate office and employment, without minting an employee or IAM.
@@ -8,7 +8,7 @@
  * COLLABORATION / OWNERSHIP: OwnerPeopleGovernanceWorkspace, EOS headcount and
  *   Organization registries, future corporate-evidence and employee admission owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-02
- * CHANGELOG: v1.24.1-ROLE-NEUTRAL-FIRST-HIRE-BOUNDED derives the first-hire role from a complete bounded approved position/requisition read; incomplete pages cannot be treated as unique.
+ * CHANGELOG: v1.24.2-ROLE-NEUTRAL-FIRST-HIRE-COMPLETE-READ blocks first-hire role selection when the bounded requisition page is incomplete and surfaces the missing-source condition.
  * HISTORICAL CHANGELOG: v1.22.0-FOUNDER-HIRING-PROGRESS-PROJECTION adds source-backed hiring-stage handoff.
  * HISTORICAL CHANGELOG: v1.21.2-STAFFING-INTERVIEW-SEPARATION distinguishes staffing-origin Founder preparation from an independently approved or completed candidate interview; task labels do not imply agreement execution.
  * HISTORICAL CHANGELOG: v1.21.1-EARLY-RETURN-SAFE-AGREEMENT-FOCUS keeps the deep-link focus hook before the denied-session early return, preserving stable React hook order while retaining exact instruction/link checks.
@@ -607,8 +607,11 @@ export default function FounderEmploymentReadiness({
   const refreshHiringProgress=useCallback(async()=>{
     const request=++hiringProgressSeq.current,requested=scope;
     if(!admitted){setHiringProgress({scope:requested,status:'DENIED',candidate:null,offer:null,message:'Current Founder session is not authorized for hiring progress.'});return;}
-    if(current.status!=='VERIFIED'||matching.length!==1){
-      setHiringProgress({scope:requested,status:'WAITING_FOR_REQUISITION',candidate:null,offer:null,message:'Waiting for one exact approved first-hire position and matching requisition.'});return;
+    if(current.status!=='VERIFIED'||current.hasMore||matching.length!==1){
+      setHiringProgress({scope:requested,status:current.hasMore?'UNAVAILABLE':'WAITING_FOR_REQUISITION',
+        candidate:null,offer:null,message:current.hasMore
+          ?'The approved requisition page is incomplete. Verify all source pages before identifying the first-hire role.'
+          :'Waiting for one exact approved first-hire position and matching requisition.'});return;
     }
     setHiringProgress({scope:requested,status:'PENDING',candidate:null,offer:null,message:''});
     try{
@@ -1875,7 +1878,7 @@ export default function FounderEmploymentReadiness({
 }
 
 // ARTIFACT: client/src/components/workspaces/FounderEmploymentReadiness.jsx
-// VERSION: v1.24.1-ROLE-NEUTRAL-FIRST-HIRE-BOUNDED
+// VERSION: v1.24.2-ROLE-NEUTRAL-FIRST-HIRE-COMPLETE-READ
 // AUTHORITY BOUNDARY: Current EOS Owner + separate HR and corporate authority.
  // TENANT POSTURE: Canonical WILSY only; no data disclosed across session scopes.
  // FAIL-CLOSED POSTURE: No source is treated as complete without an authorized read.
