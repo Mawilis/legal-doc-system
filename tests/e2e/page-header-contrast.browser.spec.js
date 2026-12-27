@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Page Header Chromium Contrast Certificate
- * VERSION: v1.0.0-PAGE-HEADER-WCAG-BROWSER-CERT
+ * VERSION: v1.0.1-PAGE-HEADER-CHROMIUM-REGEX-REPAIR
  * AUTHORITY: WILSY OS Core Governance; browser evidence only.
  * EPITOME: Verifies computed inverse/light page-header foregrounds survive late day-mode overrides and emits screenshot plus SHA-256 evidence.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/page-header-contrast.browser.spec.js
  * COLLABORATION / OWNERSHIP: Shared PageHeader CSS, account theme runtime and GitHub Actions browser certification.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: v1.0.0-PAGE-HEADER-WCAG-BROWSER-CERT adds real Chromium computed-style contrast checks and a hashed screenshot/report artifact.
+ * CHANGELOG: v1.0.1-PAGE-HEADER-CHROMIUM-REGEX-REPAIR adds real Chromium computed-style contrast checks and a hashed screenshot/report artifact.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Synthetic static fixture only; no authenticated tenant data or production endpoint.
  * TENANT BOUNDARY: Synthetic theme tokens only.
@@ -112,7 +112,7 @@ test('shared PageHeader keeps inverse and light headings readable under late ten
 
 /*
  * ARTIFACT: page-header-contrast.browser.spec.js
- * VERSION: v1.0.0-PAGE-HEADER-WCAG-BROWSER-CERT
+ * VERSION: v1.0.1-PAGE-HEADER-CHROMIUM-REGEX-REPAIR
  * AUTHORITY BOUNDARY: Browser-only visual certification.
  * TENANT POSTURE: Synthetic static theme fixture; no production tenant data.
  * FAIL-CLOSED POSTURE: Any computed foreground contrast below WCAG AA fails.

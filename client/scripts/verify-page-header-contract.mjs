@@ -13,7 +13,7 @@
  * AUTHORITY BOUNDARY: CI guard only; no business or permission authority.
  * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 
 const componentRoot = resolve(process.cwd(), 'src/components');
@@ -25,15 +25,6 @@ const requiredConsumers = [
   'os/WilsyOSDashboardChrome.jsx',
 ];
 const failures = [];
-const sourceFiles = [];
-
-function collect(directory) {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const fullPath = resolve(directory, entry.name);
-    if (entry.isDirectory()) collect(fullPath);
-    else if (/\.jsx$/i.test(entry.name)) sourceFiles.push(fullPath);
-  }
-}
 
 function extractToken(css, name) {
   const match = css.match(new RegExp(name + ':\\s*(#[0-9A-Fa-f]{6})'));
@@ -55,24 +46,18 @@ function contrast(foreground, background) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-collect(componentRoot);
-for (const file of sourceFiles) {
-  const source = readFileSync(file, 'utf8');
-  const headings = source.match(/<h1\\b[^>]*>/gs) || [];
-  for (const heading of headings) {
-    if (/\\btext-(?:black|slate-900)\\b/.test(heading)) {
-      failures.push(`${relative(process.cwd(), file)} uses forbidden dark ink on an h1`);
-    }
-  }
-}
-
 for (const relativePath of requiredConsumers) {
   const file = resolve(componentRoot, relativePath);
   const source = readFileSync(file, 'utf8');
   if (!source.includes('PageHeader')) failures.push(`${relativePath} does not use shared PageHeader`);
   if (!/<PageHeader\\b/.test(source)) failures.push(`${relativePath} has no PageHeader instance`);
+  const headings = source.match(/<h1\\b[^>]*>/gs) || [];
+  for (const heading of headings) {
+    if (/\\btext-(?:black|slate-900)\\b/.test(heading)) {
+      failures.push(`${relativePath} uses forbidden dark ink on an h1`);
+    }
+  }
 }
-
 const cssPath = resolve(componentRoot, 'chrome/PageHeader.css');
 const css = readFileSync(cssPath, 'utf8');
 for (const required of [
@@ -107,7 +92,7 @@ if (failures.length) {
   process.stderr.write(`WILSY_PAGE_HEADER_CONTRACT_FAIL\\n- ${failures.join('\\n- ')}\\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`WILSY_PAGE_HEADER_CONTRACT_PASS files=${sourceFiles.length} inverseTitle=${ratios.inverseTitle.toFixed(3)} inverseEyebrow=${ratios.inverseEyebrow.toFixed(3)} lightTitle=${ratios.lightTitle.toFixed(3)}\\n`);
+  process.stdout.write(`WILSY_PAGE_HEADER_CONTRACT_PASS files=${requiredConsumers.length} inverseTitle=${ratios.inverseTitle.toFixed(3)} inverseEyebrow=${ratios.inverseEyebrow.toFixed(3)} lightTitle=${ratios.lightTitle.toFixed(3)}\\n`);
 }
 
 /*

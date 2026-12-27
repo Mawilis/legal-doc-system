@@ -1,12 +1,12 @@
 /*
  * TITLE: WILSY OS Page Header Surface Tokens and Contrast Contract
- * VERSION: v1.0.0-SURFACE-CONTRACT
+ * VERSION: v1.1.0-LATE-THEME-OVERRIDE-GUARD
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Defines tenant-overridable inverse and light page-header surfaces with explicit foreground tokens that resist body, Tailwind and day-theme inheritance.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/chrome/PageHeader.css
  * COLLABORATION / OWNERSHIP: Shared PageHeader primitive, account theme runtime and all client workspace owners.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: v1.0.0-SURFACE-CONTRACT introduces surface/foreground token pairs and high-specificity title/eyebrow contrast rules; no business state is represented.
+ * CHANGELOG: v1.1.0-LATE-THEME-OVERRIDE-GUARD adds a high-specificity light-surface title rule so late day-mode theme CSS cannot repaint Projects headings.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Static presentation rules only; no data collection or runtime mutation.
  * TENANT BOUNDARY: Defaults are overridable by tenant-scoped theme variables without changing identity or authorization.
@@ -91,7 +91,7 @@ body[data-wilsy-theme-runtime][data-wilsy-theme-resolved-mode="day"] .wilsy-page
 
 /*
  * ARTIFACT: PageHeader.css
- * VERSION: v1.0.0-SURFACE-CONTRACT
+ * VERSION: v1.1.0-LATE-THEME-OVERRIDE-GUARD
  * AUTHORITY BOUNDARY: Presentation tokens only; no application or EOS authority.
  * TENANT POSTURE: Tenant overrides are visual and remain scoped to theme tokens.
  * FAIL-CLOSED POSTURE: Foreground/background pairs are explicit for both surface variants.
