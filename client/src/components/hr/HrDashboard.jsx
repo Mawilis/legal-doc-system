@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.85.1-CHANGELOG-NEWLINE-REPAIR places the current artifact version in the first contiguous sovereign header changelog block inspected by repository integrity; no HR workflow, tenant authority, or candidate lifecycle behavior changes.
  * CHANGELOG: v4.85.0-OFFER-SUBMISSION-NEXT-OWNER-GUIDANCE adds an always-visible, role-aware next-step instruction to submitted offer records, distinguishing preparer handoff from independent checker action without implying notifications or approval.
  * CHANGELOG: v4.84.0-OFFER-SUBMISSION-READINESS-UX replaces the bare offer-submit prompt with a readable, revision-bound explanation of EOS revalidation, independent approval and the actions submission does not perform.
  * CHANGELOG: v4.85.0-PAGE-HEADER-EYEBROW-TOKEN records the existing shared inverse-surface PageHeader token integration in the contiguous header changelog; no HR authority, tenant scope or candidate lifecycle behavior changes.
