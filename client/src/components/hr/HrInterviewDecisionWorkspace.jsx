@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Interview Reviewer and Independent Selection Workspace
- * VERSION: v1.17.0-DIRECTOR-DECISION-TASK-FIRST
- * CHANGELOG: v1.17.0-DIRECTOR-DECISION-TASK-FIRST moves the eligible Director's independent selection form to the top of the verified interview workspace, before session navigation and supporting evidence.
+ * VERSION: v1.18.0-APPROVAL-COMPLETE-NEXT-OPERATOR
+ * CHANGELOG: v1.18.0-APPROVAL-COMPLETE-NEXT-OPERATOR marks the Director decision complete after current approval and names the HR Manager's separate Selected-stage transition without asking for duplicate approval.
  * CHANGELOG: v1.14.0-CURRENT-APPROVER-REVALIDATION rechecks the original selector's current tenant HR Director eligibility and authority basis for recorded decisions, and withholds Selected handoff when authority or panel evidence is stale.
  * CHANGELOG: v1.12.0-NAMED-SELECTION-APPROVER reads the exact eligible tenant HR Director office-holder set for both pending and recorded decisions, displays the named next approver, and revalidates the selector's current authority before enabling Selected handoff.
  * CHANGELOG: v1.10.0-EXACT-PANEL-EVIDENCE-GATE exposes stage transitions only after every assigned reviewer has one exact, fingerprint-linked EOS scorecard and recommendation.
@@ -175,7 +175,13 @@ export default function HrInterviewDecisionWorkspace({
     && typeof onOpenStageTransition==='function';
   const nextWork = selection
     ? selectionEvidenceBound
-      ? 'Selection approval is current against the candidate revision, verified Founder or HR Director authority and exact panel fingerprints. The authorized decision-maker must complete the separate candidate-stage transition.'
+      ? candidate?.stage==='REFERENCE_CHECK'
+        ? 'SELECTION APPROVED · Your HR Director decision is complete. The HR Manager is now responsible for the separate “Advance approved candidate to Selected” stage transition. No second selection approval is required.'
+        : candidate?.stage==='SELECTED'
+          ? 'SELECTION APPROVED · Candidate is already at Selected. The HR Manager may proceed to the separately governed offer workflow; this approval does not create or issue an offer.'
+          : candidate?.stage==='OFFER'
+            ? 'SELECTION APPROVED · Candidate has progressed to Offer. Continue in the governed offer workflow; selection approval does not authorize signing or employee admission.'
+            : 'SELECTION APPROVED · Your decision is current. The next candidate-stage action must be completed by the separately authorized HR operator for the candidate’s current stage.'
       : 'A selection record exists, but its current HR Director authority or panel evidence could not be verified. Candidate advancement remains blocked; refresh the source and resolve the stale approval.'
     : sessionStatus === 'SCHEDULED'
       ? 'This session is booked, but booking alone does not prove attendance. Record the actual arrangement and start the interview through the interview operations actions.'
@@ -676,7 +682,7 @@ export default function HrInterviewDecisionWorkspace({
 }
 
 /* ARTIFACT: client/src/components/hr/HrInterviewDecisionWorkspace.jsx
- * VERSION: v1.17.0-DIRECTOR-DECISION-TASK-FIRST
+ * VERSION: v1.18.0-APPROVAL-COMPLETE-NEXT-OPERATOR
  * AUTHORITY BOUNDARY: Evidence is readback only; EOS owns reviewer/checker IAM and every candidate-stage transition.
  * TENANT POSTURE: Every command and read is exact authenticated scope.
  * FAIL-CLOSED POSTURE: No invented panel, consent, selected stage or offer.
