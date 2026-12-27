@@ -80,6 +80,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from tools.eos.api.tenant_authorization_http import RequireTenantAuthorization, TenantAuthorizationContext
+from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 from tools.eos.saas.hr.interview_outcome_registry import (
     InterviewOutcomeRegistry, InterviewOutcomeError, InterviewOutcomeNotFound,
     REVIEW_COLLECTION as INTERVIEW_REVIEWS,
@@ -1943,7 +1944,7 @@ async def decide_offer(
                 raise HTTPException(status_code=503, detail=error.code) from error
         owner_compensating_review = (
             current.prepared_by_principal_id == context.identity.identity_id
-            and context.tenant_id == "WILSYTENANT-4CD2FZ4O"
+            and context.tenant_id == WILSY_COMPANY_TENANT_ID
             and context.decision.business_role == "tenant_owner"
         )
         decision = OfferDecision(
