@@ -418,6 +418,8 @@ describe('HR20 source-backed candidate work queue', () => {
     expect(source).toContain("offersPageVerified&&datasets.offers.total>0?'Prepare another offer':'Prepare an offer'");
     expect(source).toContain('Optional · existing offers need attention first');
     expect(source).toContain('Offer progress');
+    expect(source).toContain("2 · Drafts to submit");
+    expect(source).toContain("offerStageCount('DRAFT')>0?'border-amber-300 bg-amber-50 text-amber-950'");
     expect(source).not.toContain('Each offer moves through source verification, preparation, independent approval, controlled delivery and candidate response.');
   });
 
