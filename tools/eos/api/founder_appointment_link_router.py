@@ -42,6 +42,7 @@ from pymongo.write_concern import WriteConcern
 from tools.eos.api.tenant_authorization_http import RequireTenantAuthorization, TenantAuthorizationContext
 from tools.eos.api.headcount_requisition_router import _require_canonical_founder_designation
 from tools.eos.kernel.db import get_client, get_database
+from tools.eos.saas.hr.hiring_lifecycle_registry import CANDIDATE_COLLECTION, OFFER_COLLECTION
 
 TENANT="WILSYTENANT-4CD2FZ4O"
 LINKS="founder_approved_position_headcount_links"
@@ -50,6 +51,7 @@ ORG="hr_organization_records"
 HEADCOUNT="wilsy_headcount_requisitions"
 BASIS="WILSY_CANONICAL_OWNER_POSITION_HEADCOUNT_COMPENSATING_LINK_V1"
 router=APIRouter(prefix="/api/hr/founder/appointment-links",tags=["Founder appointment links"])
+progress_router=APIRouter(prefix="/api/hr/founder",tags=["Founder hiring progress"])
 _ORG_DECIDE=RequireTenantAuthorization(
     "hr:organization:decide","hr_organization_decide",
     platform_employer_permission_id="platform_employer:organization:decide",
@@ -269,6 +271,62 @@ def read_founder_appointment_links(
     return {"schema":"WILSY-FOUNDER-APPOINTMENT-LINKS/V1",
         "tenant_id":TENANT,"items":items,"count":len(items),
         "employee_admitted":False}
+
+
+@progress_router.get("/hiring-progress")
+def read_founder_hiring_progress(
+    organization:TenantAuthorizationContext=Depends(_ORG_READ),
+    headcount:TenantAuthorizationContext=Depends(_HC_READ),
+)->dict:
+    """Read minimal hiring stage for the exact active canonical Founder and linked requisition.
+
+    This is a read-only Founder governance projection, not a hiring capability.
+    It returns no candidate identity, profile, offer terms, compensation,
+    evidence, signing, acceptance, or admission data.
+    """
+    actor=_scope(organization,headcount)
+    client,positions,requisitions,links,_=_database()
+    db=get_database()
+    if db is None:
+        raise HTTPException(503,"FOUNDER_HIRING_PROGRESS_SOURCE_UNAVAILABLE")
+    candidates=db.get_collection(CANDIDATE_COLLECTION,read_concern=ReadConcern("majority"))
+    offers=db.get_collection(OFFER_COLLECTION,read_concern=ReadConcern("majority"))
+    def query(session):
+        _require_canonical_founder_designation(principal_id=actor,session=session)
+        bound=list(links.find({"tenant_id":TENANT,"principal_id":actor},
+            {"_id":0},session=session).sort([("linked_at",-1)]).limit(2))
+        if len(bound)!=1:
+            raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_LINK_AMBIGUOUS")
+        link=bound[0]
+        pos=positions.find_one({"tenant_id":TENANT,"record_id":link["position_id"],"kind":"POSITION"},session=session)
+        req=requisitions.find_one({"tenant_id":TENANT,"requisition_id":link["requisition_id"]},session=session)
+        current=bool(pos and req and pos.get("status")=="APPROVED" and req.get("status")=="APPROVED"
+            and pos.get("revision")==link.get("position_revision")
+            and req.get("revision")==link.get("requisition_revision")
+            and pos.get("department_id")==req.get("department_id")
+            and isinstance(pos.get("name"),str) and isinstance(req.get("position_title"),str)
+            and pos["name"].strip().casefold()==req["position_title"].strip().casefold())
+        if not current:
+            raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_SOURCE_CHANGED")
+        rows=list(candidates.find({"tenant_id":TENANT,"requisition_id":req["requisition_id"]},
+            {"_id":0,"candidate_id":1,"stage":1,"revision":1},session=session).limit(2))
+        if len(rows)>1:
+            raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_CANDIDATE_AMBIGUOUS")
+        if not rows:
+            return {"schema":"WILSY-FOUNDER-HIRING-PROGRESS/V1","tenant_id":TENANT,
+                "requisition_id":req["requisition_id"],"status":"NO_CANDIDATE",
+                "candidate_stage":None,"offer_status":None}
+        candidate=rows[0]
+        offer_rows=list(offers.find({"tenant_id":TENANT,"requisition_id":req["requisition_id"],
+            "candidate_id":candidate["candidate_id"]},
+            {"_id":0,"status":1,"offer_id":1},session=session).limit(2))
+        if len(offer_rows)>1:
+            raise HTTPException(409,"FOUNDER_HIRING_PROGRESS_OFFER_AMBIGUOUS")
+        return {"schema":"WILSY-FOUNDER-HIRING-PROGRESS/V1","tenant_id":TENANT,
+            "requisition_id":req["requisition_id"],"status":"VERIFIED",
+            "candidate_stage":candidate.get("stage"),
+            "offer_status":offer_rows[0].get("status") if offer_rows else None}
+    return _run(client,query)
 
 
 # ARTIFACT: tools/eos/api/founder_appointment_link_router.py
