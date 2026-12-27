@@ -1,7 +1,22 @@
 /* eslint-disable */
 /**
+ * TITLE: WILSY OS Shared Dashboard Chrome Page Header Integration
+ * VERSION: V2.3.0-PAGE-HEADER-SURFACE-CONTRACT
+ * AUTHORITY: WILSY OS Core Governance
+ * EPITOME: Routes the shared tenant-bound dashboard top rail through the PageHeader inverse-surface token contract without changing module admission or navigation.
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/os/WilsyOSDashboardChrome.jsx
+ * COLLABORATION / OWNERSHIP: Shared OS shell, tenant theme runtime and server-issued module manifest.
+ * CERTIFICATION / UPDATE DATE: 2026-12-27
+ * CHANGELOG: V2.3.0-PAGE-HEADER-SURFACE-CONTRACT migrates the global dashboard top rail to PageHeader; tenant identity, product manifest, navigation and permissions are unchanged.
+ * COMPLIANCE: POPIA section 19; GDPR Article 32; WCAG 2.2 AA; SOC 2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Presentation only; existing authenticated identity and tenant-bound manifest checks remain unchanged.
+ * TENANT BOUNDARY: Existing exact-tenant identity and module manifest scope are preserved.
+ * AUTHORITY BOUNDARY: Header cannot grant module access or route authority.
+ * FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
+ */
+/**
  * ╔════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╗
- * ║ WILSY OS – SHARED DASHBOARD CHROME [V2.2.0-EOS-MODULE-MANIFEST-NAVIGATION]                                                                     ║
+ * ║ WILSY OS – SHARED DASHBOARD CHROME [V2.3.0-PAGE-HEADER-SURFACE-CONTRACT]                                                                     ║
  * ║ [EXECUTIVE SHELL | SERVER-ISSUED PRODUCT NAVIGATION | TENANT PLATE | OPERATOR IDENTITY]                                             ║
  * ╠════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╣
  * ║ VERSION: 2.2.0-EOS-MODULE-MANIFEST-NAVIGATION | SERVER-ISSUED PRODUCT NAVIGATION                                                                                 ║
@@ -29,6 +44,7 @@
  */
 
 import React, { useMemo, useRef, useState, useEffect } from 'react';
+import PageHeader from '../chrome/PageHeader.jsx';
 import {
   Briefcase,
   ChevronLeft,
@@ -58,7 +74,7 @@ import api from '../../services/api.js';
 import { validateWilsyModuleManifest } from '../../utils/tenantModuleManifest.js';
 import './WilsyOSDashboardChrome.module.css';
 
-const WILSY_OS_DASHBOARD_CHROME_VERSION = 'V2.0.0-L10-P2C1-INTERACTIVE-COMMAND-CONTRACT';
+const WILSY_OS_DASHBOARD_CHROME_VERSION = 'V2.1.0-PAGE-HEADER-SURFACE-CONTRACT';
 
 
 const MODULE_ICON_BY_KEY = Object.freeze({
@@ -338,7 +354,7 @@ const WilsyOSDashboardChrome = ({
       data-rail-collapsed={railCollapsed ? 'true' : 'false'}
       style={style}
     >
-      <header className="wilsyOsChromeTopRail">
+      <PageHeader title={title || commandLabel || "WILSY OS"} surface="inverse" className="wilsyOsChromeTopRail">
         <div className="wilsyOsChromeTitleBlock">
           <span className="wilsyOsChromeEyebrow">
             <Briefcase
@@ -464,7 +480,7 @@ const WilsyOSDashboardChrome = ({
             </em>
           </div>
         </section>
-      </header>
+      </PageHeader>
 
       {Array.isArray(metrics) && metrics.length > 0 ? (
         <section className="wilsyOsChromeMetricStrip" aria-label="Operating metrics">
@@ -683,4 +699,14 @@ export default WilsyOSDashboardChrome;
  *   ✅ Fully responsive and accessible
  *   ✅ JSDoc documentation
  * ═══════════════════════════════════════════════════════════════════════════════
+ */
+
+/*
+ * ARTIFACT: WilsyOSDashboardChrome.jsx
+ * VERSION: V2.3.0-PAGE-HEADER-SURFACE-CONTRACT
+ * AUTHORITY BOUNDARY: Presentation only; module access remains server-issued.
+ * TENANT POSTURE: Exact authenticated tenant identity and manifest scope are preserved.
+ * FAIL-CLOSED POSTURE: Missing manifest or identity never creates navigation authority.
+ * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
  */

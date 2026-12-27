@@ -1603,6 +1603,64 @@ const getWilsyReadableTextColor = background => {
 };
 
 /**
+ * @function getWilsyWcagContrastRatio
+ * @description Calculates WCAG relative-luminance contrast for normalized hex colors.
+ * @param {string} foreground - Foreground hex color.
+ * @param {string} background - Background hex color.
+ * @returns {number} WCAG contrast ratio.
+ * @collaboration Keeps shared theme surfaces compliant when tenant palettes change.
+ */
+const getWilsyWcagContrastRatio = (foreground, background) => {
+  const luminance = color => {
+    const channels = parseWilsyHexColor(color);
+    const linear = [channels.r, channels.g, channels.b].map(channel => {
+      const value = channel / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return (0.2126 * linear[0]) + (0.7152 * linear[1]) + (0.0722 * linear[2]);
+  };
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+};
+
+/**
+ * @function resolveWilsyHeaderSurface
+ * @description Selects an AA-compliant foreground and adjusts an inverse surface only when neither white nor navy can pass.
+ * @param {string} requestedSurface - Tenant-provided surface hex.
+ * @param {string} requestedForeground - Optional tenant foreground hex.
+ * @param {string} darkForeground - Dark fallback hex.
+ * @returns {{surface: string, foreground: string}} Contrast-safe surface pair.
+ * @collaboration Makes tenant theme changes safe for shared page headers in both display modes.
+ */
+const resolveWilsyHeaderSurface = (requestedSurface, requestedForeground, darkForeground = '#0A1931') => {
+  let surface = normalizeWilsyHexColor(requestedSurface, '#0A1931');
+  const preferred = normalizeWilsyHexColor(requestedForeground, '#FFFFFF');
+  const candidates = [preferred, '#FFFFFF', darkForeground];
+  const passing = candidates
+    .map(foreground => ({ foreground, ratio: getWilsyWcagContrastRatio(foreground, surface) }))
+    .filter(candidate => candidate.ratio >= 4.5)
+    .sort((a, b) => b.ratio - a.ratio);
+  if (passing.length) return { surface, foreground: passing[0].foreground };
+
+  for (let step = 1; step <= 40; step += 1) {
+    const candidateSurface = mixWilsyHexColors(surface, '#0A1931', step / 40);
+    if (getWilsyWcagContrastRatio('#FFFFFF', candidateSurface) >= 4.5) {
+      surface = candidateSurface;
+      return { surface, foreground: '#FFFFFF' };
+    }
+  }
+
+  return { surface: '#0A1931', foreground: '#FFFFFF' };
+};
+
+const resolveWilsyHeaderMutedForeground = (requested, foreground, surface, fallback) => {
+  const preferred = normalizeWilsyHexColor(requested, fallback);
+  if (getWilsyWcagContrastRatio(preferred, surface) >= 4.5) return preferred;
+  const muted = mixWilsyHexColors(foreground, surface, 0.16);
+  return getWilsyWcagContrastRatio(muted, surface) >= 4.5 ? muted : foreground;
+};
+
+/**
  * @function buildWilsySemanticThemeSlots
  * @description Compiles raw theme variables into semantic Wilsy OS component slots.
  * @param {Object} params - Theme runtime params.
@@ -1628,25 +1686,29 @@ const buildWilsySemanticThemeSlots = ({ cssVars = {}, resolvedModeId = 'night', 
   const controlAlt = isDay ? '#E2E8F0' : mixWilsyHexColors(baseNight, '#FFFFFF', 0.055);
   const primary = mixWilsyHexColors(accent, accentTwo, 0.48);
 
-  const inverseSurface = normalizeWilsyHexColor(
+  const inversePair = resolveWilsyHeaderSurface(
     cssVars['--surface-inverse'] || topbar || '#0A1931',
-    '#0A1931'
+    cssVars['--on-inverse'] || '#FFFFFF'
   );
-  const inverseForeground = normalizeWilsyHexColor(
-    cssVars['--on-inverse'] || getWilsyReadableTextColor(inverseSurface),
-    getWilsyReadableTextColor(inverseSurface)
-  );
-  const inverseMuted = normalizeWilsyHexColor(
-    cssVars['--on-inverse-muted'] || mixWilsyHexColors(inverseForeground, inverseSurface, 0.24),
+  const inverseSurface = inversePair.surface;
+  const inverseForeground = inversePair.foreground;
+  const inverseMuted = resolveWilsyHeaderMutedForeground(
+    cssVars['--on-inverse-muted'],
+    inverseForeground,
+    inverseSurface,
     '#A8B6CC'
   );
-  const defaultSurface = normalizeWilsyHexColor(cssVars['--surface-default'] || '#FFFFFF', '#FFFFFF');
-  const defaultForeground = normalizeWilsyHexColor(
-    cssVars['--on-surface'] || getWilsyReadableTextColor(defaultSurface),
-    getWilsyReadableTextColor(defaultSurface)
+  const defaultPair = resolveWilsyHeaderSurface(
+    cssVars['--surface-default'] || '#FFFFFF',
+    cssVars['--on-surface'] || '#102A43',
+    '#102A43'
   );
-  const defaultMuted = normalizeWilsyHexColor(
-    cssVars['--on-surface-muted'] || mixWilsyHexColors(defaultForeground, defaultSurface, 0.28),
+  const defaultSurface = defaultPair.surface;
+  const defaultForeground = defaultPair.foreground;
+  const defaultMuted = resolveWilsyHeaderMutedForeground(
+    cssVars['--on-surface-muted'],
+    defaultForeground,
+    defaultSurface,
     '#526787'
   );
   const headerAccent = normalizeWilsyHexColor(cssVars['--accent-gold'] || accent || '#C9A86A', '#C9A86A');

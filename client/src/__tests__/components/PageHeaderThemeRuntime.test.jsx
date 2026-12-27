@@ -52,6 +52,37 @@ describe('tenant page-header surface token projection', () => {
       expect(document.body.style.getPropertyValue(name)).toBe(value);
     }
   });
+
+  it('repairs a tenant-provided mid-tone inverse surface when the requested foreground cannot meet AA', () => {
+    applyWilsyThemeRuntime({
+      theme: { id: 'synthetic-low-contrast-theme' },
+      effectiveMode: 'day',
+      resolvedMode: 'day',
+      tokens: { cssVars: {
+        '--surface-inverse': '#777777',
+        '--on-inverse': '#FFFFFF',
+        '--on-inverse-muted': '#A8B6CC',
+        '--surface-default': '#FFFFFF',
+        '--on-surface': '#102A43',
+        '--on-surface-muted': '#526787',
+        '--accent-gold': '#C9A86A',
+        '--wilsy-accent': '#C9A86A',
+        '--wilsy-accent-2': '#38BDF8',
+        '--wilsy-bg': '#F8FAFC',
+        '--wilsy-surface': '#FFFFFF',
+      } },
+    });
+
+    const surface = document.documentElement.style.getPropertyValue('--surface-inverse');
+    const foreground = document.documentElement.style.getPropertyValue('--on-inverse');
+    const luminance = hex => {
+      const channels = hex.replace('#', '').match(/.{2}/g).map(value => parseInt(value, 16) / 255);
+      const linear = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+    const values = [luminance(foreground), luminance(surface)].sort((a, b) => b - a);
+    expect((values[0] + 0.05) / (values[1] + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 /*
