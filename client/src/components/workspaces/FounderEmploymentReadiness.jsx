@@ -352,48 +352,6 @@ export default function FounderEmploymentReadiness({
     }
   },[scope,admitted]);
   useEffect(()=>{void refresh();return()=>{seq.current+=1;}},[refresh]);
-  const refreshHiringProgress=useCallback(async()=>{
-    const request=++hiringProgressSeq.current,requested=scope;
-    if(!admitted){setHiringProgress({scope:requested,status:'DENIED',candidate:null,offer:null,message:'Current Founder session is not authorized for hiring progress.'});return;}
-    if(current.status!=='VERIFIED'||matching.length!==1){
-      setHiringProgress({scope:requested,status:'WAITING_FOR_REQUISITION',candidate:null,offer:null,message:'Waiting for the exact approved Senior Architect requisition.'});return;
-    }
-    setHiringProgress({scope:requested,status:'PENDING',candidate:null,offer:null,message:''});
-    try{
-      const requisitionId=matching[0].requisition_id;
-      const [candidatePage,offerPage]=await Promise.all([
-        getHiringCandidates(TENANT,{limit:100,offset:0,requisition_id:requisitionId}),
-        getHiringOffers(TENANT,{limit:100,offset:0,requisition_id:requisitionId}),
-      ]);
-      if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
-      const validPage=page=>page&&page.tenant_id===TENANT&&Array.isArray(page.items)
-        &&Number.isSafeInteger(page.total)&&page.total>=page.items.length
-        &&page.items.length<=100;
-      if(!validPage(candidatePage)||!validPage(offerPage))throw new Error('FOUNDER_HIRING_PROGRESS_SOURCE_INVALID');
-      const candidates=candidatePage.items.filter(row=>row&&row.requisition_id===requisitionId
-        &&typeof row.candidate_id==='string'&&row.candidate_id
-        &&typeof row.stage==='string'&&Number.isSafeInteger(row.revision));
-      if(candidates.length!==1){
-        setHiringProgress({scope:requested,status:candidates.length?'AMBIGUOUS':'NO_CANDIDATE',candidate:null,offer:null,
-          message:candidates.length?'More than one candidate is linked to this Founder requisition; the next action needs review.':'No candidate is currently returned for the approved requisition.'});return;
-      }
-      const candidate=candidates[0];
-      const offers=offerPage.items.filter(row=>row&&row.candidate_id===candidate.candidate_id
-        &&row.requisition_id===requisitionId&&typeof row.offer_id==='string'
-        &&Number.isSafeInteger(row.revision));
-      if(offers.length>1){
-        setHiringProgress({scope:requested,status:'AMBIGUOUS',candidate,offer:null,message:'Multiple offer records are linked to this candidate; inspect the canonical Offers workspace.'});return;
-      }
-      setHiringProgress({scope:requested,status:'VERIFIED',candidate,offer:offers[0]||null,message:''});
-    }catch(error){
-      if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
-      const status=error?.response?.status;
-      setHiringProgress({scope:requested,status:status===403?'DENIED':'UNAVAILABLE',candidate:null,offer:null,
-        message:status===403?'EOS denied access to the current hiring-stage source.':'The current hiring stage could not be verified. No interview or offer status is inferred.'});
-    }
-  },[scope,admitted,current.status,matching.length,matching[0]?.requisition_id]);
-  useEffect(()=>{void refreshHiringProgress();return()=>{hiringProgressSeq.current+=1;}},[refreshHiringProgress]);
-
   const refreshEvidence=useCallback(async()=>{
     const request=++evidenceSeq.current, currentScope=scope;
     if(!admitted){setEvidence({scope:currentScope,status:'DENIED',items:[],message:'Owner session required.'});return;}
@@ -634,6 +592,48 @@ export default function FounderEmploymentReadiness({
     ?current.items.filter(item=>item.status==='APPROVED'
       && item.position_title.trim().toLocaleLowerCase()===APP_TITLE.toLocaleLowerCase()
       && item.department_id===positions[0].department_id):[];
+  const refreshHiringProgress=useCallback(async()=>{
+    const request=++hiringProgressSeq.current,requested=scope;
+    if(!admitted){setHiringProgress({scope:requested,status:'DENIED',candidate:null,offer:null,message:'Current Founder session is not authorized for hiring progress.'});return;}
+    if(current.status!=='VERIFIED'||matching.length!==1){
+      setHiringProgress({scope:requested,status:'WAITING_FOR_REQUISITION',candidate:null,offer:null,message:'Waiting for the exact approved Senior Architect requisition.'});return;
+    }
+    setHiringProgress({scope:requested,status:'PENDING',candidate:null,offer:null,message:''});
+    try{
+      const requisitionId=matching[0].requisition_id;
+      const [candidatePage,offerPage]=await Promise.all([
+        getHiringCandidates(TENANT,{limit:100,offset:0,requisition_id:requisitionId}),
+        getHiringOffers(TENANT,{limit:100,offset:0,requisition_id:requisitionId}),
+      ]);
+      if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
+      const validPage=page=>page&&page.tenant_id===TENANT&&Array.isArray(page.items)
+        &&Number.isSafeInteger(page.total)&&page.total>=page.items.length
+        &&page.items.length<=100;
+      if(!validPage(candidatePage)||!validPage(offerPage))throw new Error('FOUNDER_HIRING_PROGRESS_SOURCE_INVALID');
+      const candidates=candidatePage.items.filter(row=>row&&row.requisition_id===requisitionId
+        &&typeof row.candidate_id==='string'&&row.candidate_id
+        &&typeof row.stage==='string'&&Number.isSafeInteger(row.revision));
+      if(candidates.length!==1){
+        setHiringProgress({scope:requested,status:candidates.length?'AMBIGUOUS':'NO_CANDIDATE',candidate:null,offer:null,
+          message:candidates.length?'More than one candidate is linked to this Founder requisition; the next action needs review.':'No candidate is currently returned for the approved requisition.'});return;
+      }
+      const candidate=candidates[0];
+      const offers=offerPage.items.filter(row=>row&&row.candidate_id===candidate.candidate_id
+        &&row.requisition_id===requisitionId&&typeof row.offer_id==='string'
+        &&Number.isSafeInteger(row.revision));
+      if(offers.length>1){
+        setHiringProgress({scope:requested,status:'AMBIGUOUS',candidate,offer:null,message:'Multiple offer records are linked to this candidate; inspect the canonical Offers workspace.'});return;
+      }
+      setHiringProgress({scope:requested,status:'VERIFIED',candidate,offer:offers[0]||null,message:''});
+    }catch(error){
+      if(request!==hiringProgressSeq.current||scopeRef.current!==requested)return;
+      const status=error?.response?.status;
+      setHiringProgress({scope:requested,status:status===403?'DENIED':'UNAVAILABLE',candidate:null,offer:null,
+        message:status===403?'EOS denied access to the current hiring-stage source.':'The current hiring stage could not be verified. No interview or offer status is inferred.'});
+    }
+  },[scope,admitted,current.status,matching.length,matching[0]?.requisition_id]);
+  useEffect(()=>{void refreshHiringProgress();return()=>{hiringProgressSeq.current+=1;}},[refreshHiringProgress]);
+
   const positionState=!organizationVerified?'Unverified'
     :positions.length>1?'Multiple positions need review'
     :positions.length===1?'Approved position found':'Position not approved';
