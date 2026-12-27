@@ -1537,6 +1537,30 @@ export default function ProjectsWorkspace({ tenantId = null, principalId = null,
     ? `${ownerOnly ? 'Tenant · ' : ''}${summary.active ?? '—'} active · ${summary.total} total`
     : sourceState === 'LOADING' || sourceState === 'REFRESHING' ? 'Counts loading…' : 'Counts unavailable';
 
+  // A denied workspace must not render project search, filters, create actions,
+  // counts or stale list controls. Navigation remains a read-only explanation.
+  if (sourceState === 'DENIED') {
+    const hrCapacity = ['tenant_hr_director', 'tenant_hr_manager'].includes(selectedCapacity);
+    return <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <section role="alert" data-project-state="DENIED" className="rounded-2xl border border-rose-200 bg-white p-6 shadow-sm">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-0.5 shrink-0 text-rose-700" size={22}/>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-rose-700">Access not available</p>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-950">Projects is not authorised for this session</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{hrCapacity
+              ? 'Your current People capacity does not include Projects access. Your project records remain protected; switch to an independently authorised capacity if you need to work in Projects.'
+              : 'EOS denied Projects access for this principal and selected tenant. No project records, counts or actions are available in this session.'}</p>
+            {typeof onReturnToPeople === 'function' && <button type="button" onClick={onReturnToPeople}
+              className="mt-5 min-h-10 rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+              Return to People
+            </button>}
+          </div>
+        </div>
+      </section>
+    </main>;
+  }
+
   if (showAssignedProjects) {
     return <AssignedProjectsWorkspace
       tenantId={tenantId} principalId={principalId}
