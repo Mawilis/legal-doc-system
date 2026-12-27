@@ -5,7 +5,8 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated Daily Attention Calendar Browser Certificate
- * VERSION: v3.16.2-MY-WORK-FOOTER-OWNERSHIP-BROWSER-CERT
+ * VERSION: v3.16.3-PAGINATION-LABEL-ID-BROWSER-CERT
+ * CHANGELOG: v3.16.3-PAGINATION-LABEL-ID-BROWSER-CERT measures the stable pagination Rows label ID after the explicit foreground override and retains the single-footer assertion for the legacy partner route.
  * CHANGELOG: v3.16.2-MY-WORK-FOOTER-OWNERSHIP-BROWSER-CERT measures the visible pagination label foreground and requires exactly one authenticated system footer after the legacy partner route resolves into Headquarters.
  * CHANGELOG: v3.16.1-MY-WORK-FILTER-CONTRAST-BROWSER-CERT expands the real Filters disclosure before measuring its visible source label foreground in Chromium.
  * CHANGELOG: v3.16.0-HEADQUARTERS-MY-WORK-BROWSER-CERT captures authenticated My Work refresh-pending/completed screens, verifies computed filter/action/detail foregrounds, and confirms the legacy /my-work route resolves into the mounted Headquarters application.
@@ -900,7 +901,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
       const nextActionButton = nextAction.getByRole('button', {name: 'Open next action'});
       expect(await nextActionButton.evaluate(node => getComputedStyle(node).color))
         .toBe('rgb(255, 255, 255)');
-      const rowsLabel = page.locator('.wilsy-project-work-surface main>div>footer label');
+      const rowsLabel = page.locator('#my-work-pagination-rows-label');
       expect(await rowsLabel.evaluate(node => getComputedStyle(node).color))
         .toBe('rgb(82, 103, 135)');
 
@@ -1182,7 +1183,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
 }
 
 // ARTIFACT: daily-attention-calendar.browser.spec.js
-// VERSION: v3.16.2-MY-WORK-FOOTER-OWNERSHIP-BROWSER-CERT
+// VERSION: v3.16.3-PAGINATION-LABEL-ID-BROWSER-CERT
 // AUTHORITY BOUNDARY: Synthetic authenticated browser and source-command evidence only.
 // TENANT POSTURE: Existing approved fixture actor in a disposable loopback database.
 // FAIL-CLOSED POSTURE: Missing source, replay conflict, wrong scope or browser error fails.
