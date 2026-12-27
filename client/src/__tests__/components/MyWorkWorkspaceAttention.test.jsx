@@ -8,7 +8,8 @@
  * COLLABORATION / OWNERSHIP: MyWorkWorkspace.jsx, shared projection validator,
  *                            EOS /api/my-work and source-owned completion routes.
  * CERTIFICATION / UPDATE DATE: 2026-11-26
- * CHANGELOG: v1.8.0-AUTHENTICATED-SESSION-FIXTURE supplies the exact authenticated AuthContext required by the shared EOS projection reader in every route-handoff test; production scope validation remains unchanged.\n * CHANGELOG: v1.7.0-INPLACE-TASK-ATTENTION-HANDOFF-CERT requires exact-source in-place task execution instead of the retired dialog, preserving focus, foreign-source denial and late-result suppression.
+ * CHANGELOG: v1.8.0-AUTHENTICATED-SESSION-FIXTURE supplies the exact authenticated AuthContext required by the shared EOS projection reader in every route-handoff test; production scope validation remains unchanged.
+ * CHANGELOG: v1.7.0-INPLACE-TASK-ATTENTION-HANDOFF-CERT requires exact-source in-place task execution instead of the retired dialog, preserving focus, foreign-source denial and late-result suppression.
  * CHANGELOG: v1.6.0-CANONICAL-TASK-DIALOG-HANDOFF-CERT verifies exact-source Attention handoff through the shared Projects-style task dialog, preserving focus, foreign-source denial and late-result suppression.
  * CHANGELOG: v1.5.0-INPLACE-FOCUS-HANDOFF-CERT certifies selected
  *            source-owned task regions in the in-place Projects-style
@@ -122,7 +123,7 @@ describe('Daily Attention and Headquarters My Work handoff', () => {
     let resolveOld;
     api.get.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }))
       .mockResolvedValueOnce({ data: payload });
-    render(<MemoryRouter initialEntries={['/my-work']}><NavigationHarness /></MemoryRouter>);
+    renderAuthenticated(<MemoryRouter initialEntries={['/my-work']}><NavigationHarness /></MemoryRouter>);
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole('button', { name: 'Open attention item' }));
     await screen.findByRole('region', { name: 'Task execution: ' + item.title });
