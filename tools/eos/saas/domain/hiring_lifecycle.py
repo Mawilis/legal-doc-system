@@ -118,7 +118,7 @@ _CANDIDATE_NEXT = {
 @dataclass(frozen=True, slots=True)
 class CandidateStageEvidence:
     actor_principal_id: str
-    target_stage: CandidateStage | str
+    target_stage: CandidateStage
     reason: str
     evidence_reference: str
     evidence_fingerprint: str
@@ -139,7 +139,7 @@ class CandidateStageEvidence:
     def to_dict(self) -> dict[str, object]:
         return {
             "actor_principal_id": self.actor_principal_id,
-            "target_stage": CandidateStage(self.target_stage).value,
+            "target_stage": self.target_stage.value,
             "reason": self.reason,
             "evidence_reference": self.evidence_reference,
             "evidence_fingerprint": self.evidence_fingerprint,
@@ -156,7 +156,7 @@ class CandidateApplication:
     source: str
     created_by_principal_id: str
     created_at: datetime
-    stage: CandidateStage | str = CandidateStage.APPLIED
+    stage: CandidateStage = CandidateStage.APPLIED
     history: tuple[CandidateStageEvidence, ...] = ()
     revision: int = 1
     schema: str = SCHEMA
@@ -194,7 +194,7 @@ class CandidateApplication:
             "requisition_id": self.requisition_id,
             "candidate_profile_reference": self.candidate_profile_reference,
             "source": self.source, "created_by_principal_id": self.created_by_principal_id,
-            "created_at": self.created_at.isoformat(), "stage": CandidateStage(self.stage).value,
+            "created_at": self.created_at.isoformat(), "stage": self.stage.value,
             "history": [item.to_dict() for item in self.history],
             "revision": self.revision, "schema": self.schema, "version": self.version,
         }
@@ -409,7 +409,7 @@ class EmploymentOffer:
     terms: OfferTerms
     prepared_by_principal_id: str
     created_at: datetime
-    status: OfferStatus | str = OfferStatus.DRAFT
+    status: OfferStatus = OfferStatus.DRAFT
     submitted_at: datetime | None = None
     decision: OfferDecision | None = None
     sent_at: datetime | None = None
@@ -479,7 +479,7 @@ class EmploymentOffer:
             "tenant_id": self.tenant_id, "offer_id": self.offer_id,
             "requisition_id": self.requisition_id, "candidate_id": self.candidate_id,
             "terms": self.terms.to_dict(), "prepared_by_principal_id": self.prepared_by_principal_id,
-            "created_at": self.created_at.isoformat(), "status": OfferStatus(self.status).value,
+            "created_at": self.created_at.isoformat(), "status": self.status.value,
             "submitted_at": self.submitted_at.isoformat() if self.submitted_at else None,
             "decision": self.decision.to_dict() if self.decision else None,
             "sent_at": self.sent_at.isoformat() if self.sent_at else None,
