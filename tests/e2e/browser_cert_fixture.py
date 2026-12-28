@@ -1242,7 +1242,7 @@ def seed(state_path: Path) -> None:
             )
         founder_actor["access_token"] = registry.create_session(founder_user).token
 
-        def seed_tenant_authority(session: Any) -> dict[str, Any]:
+        def seed_tenant_authority(session: Any) -> str:
             for actor in actors.values():
                 principal_id = actor["principal_id"]
                 PrincipalAuthorityRepository.create(
@@ -1450,6 +1450,9 @@ def seed(state_path: Path) -> None:
                 idempotency_key=f"browser-cert-target-permission:{suffix}",
                 session=session,
             )
+            return target_permission_assignment_id
+
+        def seed_tenant_branding_and_acceptance(session: Any) -> tuple[dict[str, str], dict[str, str]]:
             branding = _seed_branding_chain(
                 tenant_id=tenant_id,
                 suffix=suffix,
@@ -1527,6 +1530,9 @@ def seed(state_path: Path) -> None:
                         idempotency_key=evidence.idempotency_key,
                         session=session,
                     )
+            return branding, foreign_branding
+
+        def seed_tenant_case_and_incident(session: Any) -> dict[str, Any]:
             matter_id = f"browser-matter-{suffix}"
             LegalOperationsLifecycleRegistry.create(
                 CaseMatter(
@@ -1592,12 +1598,35 @@ def seed(state_path: Path) -> None:
             return {
                 "incident_id": incident_id,
                 "seeded_assignment": seeded_assignment,
-                "target_permission_assignment_id": target_permission_assignment_id,
                 "matter_id": matter_id,
                 "screening": screening,
-                "branding": branding,
-                "foreign_branding": foreign_branding,
             }
+
+        # Keep each durable fixture phase below MongoDB's transaction lifetime.
+        # A single all-in-one seed transaction exceeded the server's transaction
+        # window under CI load and was aborted with TransientTransactionError.
+        with client.start_session() as session:
+            target_permission_assignment_id = session.with_transaction(
+                seed_tenant_authority,
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+            )
+        with client.start_session() as session:
+            branding, foreign_branding = session.with_transaction(
+                seed_tenant_branding_and_acceptance,
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+            )
+        with client.start_session() as session:
+            seeded_case_and_incident = session.with_transaction(
+                seed_tenant_case_and_incident,
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+            )
+        incident_id = seeded_case_and_incident["incident_id"]
+        seeded_assignment = seeded_case_and_incident["seeded_assignment"]
+        matter_id = seeded_case_and_incident["matter_id"]
+        screening = seeded_case_and_incident["screening"]
 
         with client.start_session() as session:
             # PyMongo retries the complete callback with a fresh transaction
