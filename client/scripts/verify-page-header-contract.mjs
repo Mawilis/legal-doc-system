@@ -1,12 +1,12 @@
 /**
  * TITLE: WILSY OS Shared Page Header Source and Token Guard
- * VERSION: v1.3.0-ROOT-SURFACE-OVERRIDE-GUARD
+ * VERSION: v1.4.0-SHARED-EYEBROW-TOKEN-CHECK
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Fails CI when critical page surfaces bypass PageHeader, heading classes regress to black/slate-900, or shared foreground/background tokens miss WCAG AA.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/scripts/verify-page-header-contract.mjs
  * COLLABORATION / OWNERSHIP: Client modules, shared PageHeader component, theme runtime and daily execution CI.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
- * CHANGELOG: v1.3.0-ROOT-SURFACE-OVERRIDE-GUARD audits five shared OS/page surfaces, requires title and surface props, blocks dark heading ink, verifies tenant CSS token binding and checks that the PageHeader root outranks generic runtime repaints.
+ * CHANGELOG: v1.4.0-SHARED-EYEBROW-TOKEN-CHECK verifies the My Work eyebrow against the shared inverse PageHeader CSS token contract instead of requiring a nonexistent consumer-local utility class; all five consumer, surface, contrast and runtime guards remain enforced.
  * COMPLIANCE: WCAG 2.2 AA; POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Read-only source inspection; no credentials, network calls, tenant data or runtime state.
  * TENANT BOUNDARY: Static code and theme-token contract only.
@@ -56,9 +56,14 @@ for (const relativePath of requiredConsumers) {
     if (!tag.includes('title=')) failures.push(`${relativePath} PageHeader is missing its title prop`);
     if (!tag.includes('surface=')) failures.push(`${relativePath} PageHeader is missing its surface prop`);
   }
-  if (relativePath === 'workspaces/MyWorkWorkspace.jsx'
-    && !source.includes('wilsy-page-header__eyebrow text-xs font-medium')) {
-    failures.push('My Work breadcrumb must use the muted inverse eyebrow token');
+  if (relativePath === 'workspaces/MyWorkWorkspace.jsx') {
+    const pageHeaderCss = readFileSync(resolve(componentRoot, 'chrome/PageHeader.css'), 'utf8');
+    const mutedInverseEyebrow = pageHeaderCss.includes(
+      '.wilsy-page-header[data-wilsy-surface="inverse"] :is(small, p, .wilsy-page-header__eyebrow, .wilsy-page-header__description)',
+    ) && pageHeaderCss.includes('color: var(--on-inverse-muted) !important');
+    if (!mutedInverseEyebrow) {
+      failures.push('My Work breadcrumb must use the muted inverse eyebrow token');
+    }
   }
   const headings = source.match(/<h1\b[^>]*>/gs) || [];
   for (const heading of headings) {
@@ -123,7 +128,7 @@ if (failures.length) {
 
 /*
  * ARTIFACT: verify-page-header-contract.mjs
- * VERSION: v1.3.0-ROOT-SURFACE-OVERRIDE-GUARD
+ * VERSION: v1.4.0-SHARED-EYEBROW-TOKEN-CHECK
  * AUTHORITY BOUNDARY: Static CI guard only; no application or EOS authority.
  * TENANT POSTURE: Source and theme-token inspection only.
  * FAIL-CLOSED POSTURE: Missing consumers, tokens or WCAG contrast fail the guard.
