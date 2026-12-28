@@ -283,6 +283,12 @@ const renderHeadquarters = (initialEntries = ['/'], authValue = auth, tenantIdVa
   </AuthContext.Provider>,
 );
 
+const openDisclosure = (label) => {
+  const trigger = screen.getByRole('button', { name: new RegExp(label, 'i') });
+  if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger);
+  return trigger;
+};
+
 describe('WILSY Headquarters authenticated shell', () => {
   it('labels a paying-tenant Owner workday without claiming WILSY Founder status', async () => {
     renderHeadquarters(['/headquarters']);
@@ -359,10 +365,13 @@ describe('WILSY Headquarters authenticated shell', () => {
     });
     try {
       renderHeadquarters(['/headquarters?view=assigned']);
-      expect(await screen.findByText(/Waiting on 1 predecessor\(s\)/)).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', {
+      const projectTask = await screen.findByRole('button', {
         name: 'Open authorized record: Validate tenant configuration',
-      }));
+      });
+      // Dependency diagnostics remain in the source workspace, not the
+      // compact Headquarters action row.
+      expect(projectTask.textContent).not.toMatch(/predecessor/i);
+      fireEvent.click(projectTask);
       expect(document.querySelector('.hq-subworkspace')).toBeTruthy();
       expect(screen.queryByTestId('my-work-focus')).toBeNull();
       const route = screen.getByTestId('hq-canonical-route');
@@ -550,6 +559,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       user: { ...auth.user, tenantId: WILSY_PLATFORM_TENANT_ID },
     };
     renderHeadquarters(['/headquarters'], platformAuth, WILSY_PLATFORM_TENANT_ID);
+    openDisclosure('Operating workspaces');
     const workspaces = within(document.querySelector('.hq-department-grid'));
     const engineering = workspaces.getByRole('button', { name: /Engineering & verification/i });
     expect(engineering).toBeTruthy();
@@ -589,6 +599,7 @@ describe('WILSY Headquarters authenticated shell', () => {
         authority: { publication_owned_by: 'PYTHON_EOS', financial_execution: false } } }) : previous(path, config));
     try {
       renderHeadquarters();
+      if (classification === 'STRATEGY') openDisclosure('Source coverage');
       const control = screen.getByRole('button', { name: classification === 'MISSION' ? 'Our Mission' : 'Our Strategy', exact: true });
       expect(control.closest(classification === 'MISSION' ? '.hq-hero' : '.hq-strategy')).toBeTruthy();
       fireEvent.click(control);
@@ -609,9 +620,11 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('uses explicit measurable operating columns and keeps empty source cards content-sized', () => {
     renderHeadquarters();
+    openDisclosure('Execution workload');
     const workColumn = document.querySelector('[data-hq-column="work"]');
     const organisationColumn = document.querySelector('[data-hq-column="organisation"]');
     const reportingColumn = document.querySelector('[data-hq-column="reporting"]');
+    openDisclosure('Source coverage');
     const strategyAction = screen.getByRole('button', { name: 'Our Strategy', exact: true });
     expect(workColumn?.querySelector('.hq-work')).toBeTruthy();
     expect(workColumn?.querySelector('.hq-performance')).toBeTruthy();
@@ -634,6 +647,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('reveals additional existing destinations through View more without inventing project actions', () => {
     renderHeadquarters();
+    openDisclosure('Quick actions');
     const toggle = screen.getByRole('button', { name: 'View more' });
     const additionalActions = document.getElementById('hq-quick-actions-more');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -789,9 +803,14 @@ describe('WILSY Headquarters authenticated shell', () => {
       const queue = await screen.findByLabelText('Authorized Headquarters work queue');
       await waitFor(() => expect(within(queue).getAllByRole('button').length).toBe(4));
       const rows = within(queue).getAllByRole('button');
-      expect(rows[0]).toHaveAttribute('aria-label', 'Open authorized record: Complete governed employment agreement');
-      expect(rows.some(row => row.getAttribute('aria-label') === 'Open authorized record: Review customer request')).toBe(true);
-      expect(screen.getByRole('button', { name: 'All (4)' })).toBeTruthy();
+      const hrIndex = rows.findIndex(row => row.getAttribute('aria-label')
+        === 'Open authorized record: Complete governed employment agreement');
+      const crmIndex = rows.findIndex(row => row.getAttribute('aria-label')
+        === 'Open authorized record: Review customer request');
+      expect(hrIndex).toBeGreaterThanOrEqual(0);
+      expect(crmIndex).toBeGreaterThan(hrIndex);
+      expect(rows[0]).toHaveAttribute('aria-label', 'Open authorized record: Repair source workflow');
+      expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Open verified work' }));
       await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
         '/headquarters?section=hr-workspace&employment_instruction=FEI-' + 'A'.repeat(32) + '&revision=2',
@@ -814,11 +833,13 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getAllByText('Open an authorized HR capacity').length).toBeGreaterThan(0);
     expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open (3)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'In Progress (0)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Overdue' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'High priority' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'In Progress' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
+    fireEvent.click(screen.getByText('Filter'));
     expect(await screen.findByRole('button', { name: 'Saved drafts (1)' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Overdue (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Overdue' }));
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open authorized record: Ship work release' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Organisation & People/ }));
@@ -861,7 +882,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     try {
       renderHeadquarters();
       const filters = await screen.findByLabelText('Filter Headquarters work by source');
-      expect(await within(filters).findByRole('button', { name: 'Saved drafts count unavailable' })).toBeTruthy();
+      fireEvent.click(screen.getByText('Filter'));
+      expect(await within(filters).findByRole('button', { name: 'Saved drafts (unavailable)' })).toBeTruthy();
       expect(within(filters).queryByRole('button', { name: 'Saved drafts (0)' })).toBeNull();
     } finally { api.get.mockImplementation(previous); }
   });
@@ -887,11 +909,15 @@ describe('WILSY Headquarters authenticated shell', () => {
       title: 'Review HR appointment', status: 'OPEN', priority: 'HIGH',
       due_at: null, is_overdue: false,
     };
+    const projectId = 'prj-' + 'c'.repeat(48);
+    const projectTaskId = 'ptk-' + 'd'.repeat(48);
     const project = {
-      source: 'PROJECTS', source_key: 'PROJECTS:HQ-PROJECT-1',
-      work_item_id: 'HQ-PROJECT-1', title: 'Deliver project milestone',
-      status: 'IN_PROGRESS', priority: 'NORMAL', due_at: null,
-      due_date: '2026-12-30', is_overdue: false,
+      source: 'PROJECTS', source_key: 'PROJECTS:' + projectTaskId,
+      work_item_id: projectTaskId, project_id: projectId,
+      owner_principal_id: exactPrincipal, title: 'Deliver project milestone',
+      kind: 'TASK', status: 'IN_PROGRESS', priority: 'NORMAL',
+      due_at: null, due_date: '2026-12-30', is_overdue: false,
+      action_authority: 'SOURCE_SERVICE_ONLY', completion_route: null,
     };
     const expanded = {
       ...base,
@@ -1010,7 +1036,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
     try {
       renderHeadquarters();
-      expect(await screen.findByText('Current source read verified')).toBeTruthy();
+      expect(await screen.findByText('No items need attention in this view')).toBeTruthy();
       const emptyQueue = document.querySelector('.hq-work-list--empty');
       const emptyStatus = document.querySelector('.hq-verified-empty');
       expect(emptyQueue).toBeTruthy();
@@ -1037,11 +1063,14 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('exposes eight separately guarded operating destinations without fabricating financial metrics', () => {
     renderHeadquarters();
+    openDisclosure('Execution workload');
     expect(screen.getByRole('heading', { name: 'Company performance' })).toBeTruthy();
     expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
+    openDisclosure('Workforce execution');
     expect(screen.getByRole('heading', { name: 'Workforce execution' })).toBeTruthy();
     expect(screen.getByText(/Company revenue and customer analytics remain unavailable/)).toBeTruthy();
     expect(document.querySelectorAll('.hq-department-pending[aria-disabled="true"]')).toHaveLength(0);
+    openDisclosure('Operating workspaces');
     const operatingDestinations = within(document.querySelector('.hq-department-grid'));
     for (const label of ['Engineering', 'Finance', 'Sales', 'Customer Success', 'Operations', 'Point of sale', 'Intelligence', 'Security']) {
       expect(operatingDestinations.getByRole('button', { name: new RegExp(label, 'i') })).toBeTruthy();
@@ -1056,6 +1085,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('opens current authenticated Operations action from its department entry without a generic module detour', async () => {
     renderHeadquarters();
+    openDisclosure('Operating workspaces');
     const departments = within(document.querySelector('.hq-department-grid'));
     const operations = await departments.findByRole('button', {
       name: /Operations.*Open assigned work.*Repair source workflow/i,
