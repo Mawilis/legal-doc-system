@@ -8,7 +8,7 @@
  * TITLE: WILSY OS Headquarters workspace presentation certificate
  * VERSION: v1.70.0-HEADQUARTERS-SOURCE-FILTER-ROUTE-FIXTURE-CERT
  * CHANGELOG: v1.70.0-HEADQUARTERS-SOURCE-FILTER-ROUTE-FIXTURE-CERT starts the source-filter regression fixture at the canonical /headquarters route so its route-preservation assertions test filtering rather than the MemoryRouter default; it preserves source, tenant and authority checks.
- * HISTORICAL CHANGELOG: v1.70.0-HEADQUARTERS-SOURCE-FILTER-ROUTE-FIXTURE-CERT aligns layout and progressive-disclosure assertions with promoted Quick actions, the current Execution workload heading, and the canonical Headquarters route; it preserves source, tenant and authority checks.
+ * HISTORICAL CHANGELOG: v1.69.0-HEADQUARTERS-OPERATING-COMPOSITION-CERT aligns layout and progressive-disclosure assertions with promoted Quick actions, the current Execution workload heading, and the canonical Headquarters route; it preserves source, tenant and authority checks.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
  * HISTORICAL CHANGELOG: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT verifies focused URL work areas, hidden inactive panels and tenant-only delivery without exposing platform controls.
@@ -29,7 +29,7 @@
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
- * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * CERTIFICATION / UPDATE DATE: 2026-12-28
  * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
  * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
