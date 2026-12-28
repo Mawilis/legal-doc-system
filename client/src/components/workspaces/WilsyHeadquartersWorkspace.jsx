@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.76.0-HEADQUARTERS-FIVE-ZONE-WORKSPACE replaces the retired overview composition with the authenticated five-zone Headquarters workspace while preserving source-owned queue, session and tenant boundaries.
+ * CHANGELOG: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION mounts the existing Headquarters overview hero through the shared PageHeader primitive without changing its layout, projections, routes, authority or source reads.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -11,9 +11,9 @@
  *          tenant-scoped workforce truth, and operational destinations.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
- * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.76.0-HEADQUARTERS-FIVE-ZONE-WORKSPACE
- * CHANGELOG: v4.76.0-HEADQUARTERS-FIVE-ZONE-WORKSPACE replaces the retired overview composition with the authenticated five-zone Headquarters workspace while preserving source-owned queue, session and tenant boundaries.
+ * CERTIFICATION / UPDATE DATE: 2026-12-14
+ * VERSION: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION
+ * CHANGELOG: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION mounts the existing Headquarters overview hero through the shared PageHeader primitive without changing its layout, projections, routes, authority or source reads.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -858,39 +858,6 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-my-work-owned .wilsy-project-work-surface>main{padding:clamp(12px,1.5vw,24px)}
 @media(max-width:767px){.hq-global-footer{padding:14px}.wilsyHqShell .hq-people-owned{min-height:0}.wilsyHqShell .hq-my-work-owned .wilsy-project-work-surface>main{padding:10px}}
 
-/* Phase 3: the authenticated Headquarters home is a five-zone workspace. */
-.wilsyHqShell .hq-five-zone-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:100%;min-width:0;padding:12px 0 96px}
-.wilsyHqShell .hq-five-zone-hero{width:100%;min-width:0;min-height:180px;border-radius:14px;background:linear-gradient(115deg,#0d2448,#153e70);color:#fff}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__identity{min-width:0}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__eyebrow{color:#d2e4fc}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__title{color:#fff}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__description{color:#fff;font-size:clamp(15px,1.8vw,24px);font-weight:700;line-height:1.3}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{align-items:center;gap:14px}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{color:#d7e5fa}
-.wilsyHqShell .hq-five-zone-primary-action{display:inline-flex;align-items:center;gap:7px;border:1px solid #b5d0ff;background:#e5efff;color:#11264d;border-radius:8px;padding:10px 14px;font-size:12px;font-weight:750;white-space:nowrap}
-.wilsyHqShell .hq-five-zone-main-grid{display:grid;grid-template-columns:minmax(0,58fr) minmax(300px,42fr);gap:16px;align-items:start;min-width:0}
-.wilsyHqShell .hq-five-zone-queue,.wilsyHqShell .hq-five-zone-rail{min-width:0}
-.wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}
-.wilsyHqShell .hq-five-zone-queue .hq-work-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap}
-.wilsyHqShell .hq-five-zone-queue .hq-work-tabs button{flex:0 0 auto}
-.wilsyHqShell .hq-five-zone-queue .hq-work-list{max-height:none}
-.wilsyHqShell .hq-five-zone-rail{display:grid;gap:16px}
-.wilsyHqShell .hq-five-zone-panel{background:#fff;border:1px solid #d5dfef;border-radius:14px;padding:16px;box-shadow:0 7px 18px #142d5310}
-.wilsyHqShell .hq-five-zone-panel h2{color:#142b49;font-size:16px;font-weight:750;margin:0 0 10px}
-.wilsyHqShell .hq-five-zone-list{display:grid;gap:2px}
-.wilsyHqShell .hq-five-zone-list button{display:grid;gap:4px;width:100%;padding:11px 0;border:0;border-top:1px solid #e6ecf5;background:transparent;color:#142b49;text-align:left}
-.wilsyHqShell .hq-five-zone-list button:first-child{border-top:0}
-.wilsyHqShell .hq-five-zone-list button:hover{color:#075bff}
-.wilsyHqShell .hq-five-zone-list strong{font-size:13px;line-height:1.35}
-.wilsyHqShell .hq-five-zone-list small{color:#526681;font-size:11px;line-height:1.4}
-.wilsyHqShell .hq-five-zone-panel--muted{background:#f7f9fc}
-.wilsyHqShell .hq-five-zone-panel--muted p{margin:5px 0;color:#526681;font-size:12px}
-.wilsyHqShell .hq-five-zone-state-strip{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;border-top:1px solid #d5dfef;padding:10px 2px 0;color:#526681;font-size:12px}
-.wilsyHqShell .hq-five-zone-health-strip{border-top:1px solid #e2e8f0;padding:10px 2px 0;color:#71809a;font-size:11px;line-height:1.5}
-.wilsyHqShell .hq-five-zone-show-all{width:100%;border:0;border-top:1px solid #dfe6ef;background:#f7f9fc;color:#175eae;font-size:12px;font-weight:700;padding:12px}
-@media(max-width:1199px) and (min-width:768px){.wilsyHqShell .hq-five-zone-main-grid{grid-template-columns:minmax(0,1fr)}.wilsyHqShell .hq-five-zone-rail{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.wilsyHqShell .hq-five-zone-panel--muted{grid-column:1/-1}}
-@media(max-width:767px){.wilsyHqShell .hq-five-zone-workspace{gap:10px;padding:9px 0 96px}.wilsyHqShell .hq-five-zone-main-grid{grid-template-columns:minmax(0,1fr);gap:10px}.wilsyHqShell .hq-five-zone-hero{min-height:0}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{align-items:flex-start;flex-direction:column}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__description{font-size:17px}.wilsyHqShell .hq-five-zone-rail{gap:10px}.wilsyHqShell .hq-five-zone-state-strip{gap:6px 12px}}
-
 
 `;
 
@@ -1054,6 +1021,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [workforceSearch, setWorkforceSearch] = useState('');
   const [workforceOffset, setWorkforceOffset] = useState(0);
   const [workforceRefresh, setWorkforceRefresh] = useState(0);
+  const [workforceOverview, setWorkforceOverview] = useState(null);
+  const [workforceOverviewScope, setWorkforceOverviewScope] = useState(null);
+  const [workforceOverviewLoading, setWorkforceOverviewLoading] = useState(false);
+  const [workforceOverviewError, setWorkforceOverviewError] = useState('');
   const workforceRequestScope = JSON.stringify([
     workScope,
     workTenantId,
@@ -1067,6 +1038,15 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [requisitionsError, setRequisitionsError] = useState('');
   const [requisitionsScope, setRequisitionsScope] = useState(null);
   const [requisitionsRefresh, setRequisitionsRefresh] = useState(0);
+  const [founderHeadcountSummary, setFounderHeadcountSummary] = useState(null);
+  const [founderHeadcountSummaryScope, setFounderHeadcountSummaryScope] = useState(null);
+  const [founderHeadcountSummaryState, setFounderHeadcountSummaryState] = useState('LOADING');
+  const [projectsSummary, setProjectsSummary] = useState(null);
+  const [projectsSummaryScope, setProjectsSummaryScope] = useState(null);
+  const [projectsSummaryState, setProjectsSummaryState] = useState('LOADING');
+  const [projectsSummaryError, setProjectsSummaryError] = useState('');
+  const [projectsSummaryRefresh, setProjectsSummaryRefresh] = useState(0);
+  const projectsSummaryRetryRef = useRef({ scope: null, attempts: 0 });
   const kennelHealth = useKennelHealth({ pollInterval: 60000 });
   const [myWorkSnapshot, setMyWorkSnapshot] = useState(null);
   const [myWorkSnapshotScope, setMyWorkSnapshotScope] = useState(null);
@@ -1241,6 +1221,92 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     workTenantId, auth.sessionGeneration, authUser.id, workforceRequestScope, showMyWork,
   ]);
   useEffect(() => {
+    if (section !== 'overview' || showMyWork) return undefined;
+    if (!['tenant_hr_manager','tenant_hr_director'].includes(operatingCapacity)) {
+      setWorkforceOverview(null);setWorkforceOverviewScope(workScope);
+      setWorkforceOverviewError('HR_CAPACITY_REQUIRED');setWorkforceOverviewLoading(false);
+      return undefined;
+    }
+    if (!workScope || !workTenantId || !authUser.id) {
+      setWorkforceOverview(null);
+      setWorkforceOverviewScope(null);
+      setWorkforceOverviewError('AUTHENTICATION_REQUIRED');
+      setWorkforceOverviewLoading(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    let current = true;
+    setWorkforceOverviewLoading(true);
+    setWorkforceOverviewError('');
+    api.get(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? '/hr/workforce/owner-overview' : '/hr/workforce/overview', {
+      headers: { 'X-Tenant-ID': workTenantId },
+      signal: controller.signal,
+      forceNetworkRetry: true,
+    }).then((response) => {
+      const payload = response?.data;
+      if (payload?.schema !== 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1'
+        || payload.tenant_id !== workTenantId
+        || payload.source !== 'AUTHORISED_HR_EMPLOYEE_REGISTRY'
+        || !Number.isFinite(Date.parse(payload.generated_at))
+        || !Number.isSafeInteger(payload.metrics?.active_employees)
+        || payload.metrics.active_employees < 0
+        || !Number.isSafeInteger(payload.metrics?.departments)
+        || payload.metrics.departments < 0
+        || payload.metrics.departments > payload.metrics.active_employees) {
+        throw new Error('WORKFORCE_OVERVIEW_SOURCE_INVALID');
+      }
+      if (current) {
+        setWorkforceOverview(payload);
+        setWorkforceOverviewScope(workScope);
+        setWorkforceOverviewError('');
+      }
+    }).catch((error) => {
+      if (!current || error?.name === 'CanceledError' || error?.name === 'AbortError') return;
+      const status = error?.response?.status ?? error?.status;
+      setWorkforceOverview(null);
+      setWorkforceOverviewScope(workScope);
+      setWorkforceOverviewError(status === 401 ? 'AUTHENTICATION_REQUIRED'
+        : status === 403 ? 'ACCESS_DENIED'
+          : error?.message === 'WORKFORCE_OVERVIEW_SOURCE_INVALID'
+            ? 'SOURCE_RESPONSE_INVALID' : 'SOURCE_UNAVAILABLE');
+    }).finally(() => { if (current) setWorkforceOverviewLoading(false); });
+    return () => { current = false; controller.abort(); };
+  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration, operatingCapacity]);
+
+  useEffect(() => {
+    if (section !== 'overview' || showMyWork || !platformOwnerWorkspace || !workScope || !workTenantId) return undefined;
+    const requestedScope = workScope;
+    const controller = new AbortController();
+    let current = true;
+    setFounderHeadcountSummary(null);
+    setFounderHeadcountSummaryScope(requestedScope);
+    setFounderHeadcountSummaryState('LOADING');
+    api.get('/hr/headcount-requisitions/status-summary', {
+      headers: { 'X-Tenant-ID': workTenantId }, signal: controller.signal,
+    }).then((response) => {
+      const payload = response?.data;
+      const countKeys = ['total','draft','submitted','approved','rejected'];
+      if (payload?.schema !== 'WILSY-HEADCOUNT-STATUS-SUMMARY/V1' ||
+          payload?.source !== 'EOS_HEADCOUNT_REQUISITIONS' ||
+          payload?.tenant_id !== workTenantId ||
+          countKeys.some(key => !Number.isSafeInteger(payload[key]) || payload[key] < 0) ||
+          payload.total !== payload.draft + payload.submitted + payload.approved + payload.rejected ||
+          !Number.isFinite(Date.parse(payload.generated_at))) throw new Error('HEADCOUNT_SUMMARY_INVALID');
+      if (current) {
+        setFounderHeadcountSummary(payload);
+        setFounderHeadcountSummaryState('VERIFIED');
+      }
+    }).catch((error) => {
+      if (current && error?.name !== 'CanceledError' && error?.name !== 'AbortError') {
+        setFounderHeadcountSummary(null);
+        setFounderHeadcountSummaryState(error?.response?.status === 401 || error?.response?.status === 403
+          ? 'DENIED' : 'UNAVAILABLE');
+      }
+    });
+    return () => { current = false; controller.abort(); };
+  }, [section, showMyWork, platformOwnerWorkspace, workScope, workTenantId, auth.sessionGeneration]);
+
+  useEffect(() => {
     // The canonical Owner's Founder queue owns its own independently authorized
     // paged EOS read. Never fire the retired Headquarters list request beside it.
     if (section !== 'hiring' || (platformOwnerWorkspace && operatingCapacity === 'tenant_owner')) return undefined;
@@ -1304,6 +1370,114 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
       });
     return () => { current = false; controller.abort(); };
   }, [auth.sessionGeneration, authUser.id, section, requisitionsRefresh, workScope, workTenantId, platformOwnerWorkspace, operatingCapacity]);
+  useEffect(() => {
+    if (section !== 'overview' || showMyWork) return undefined;
+    if (!workScope || !workTenantId || !authUser.id) {
+      setProjectsSummary(null);
+      setProjectsSummaryScope(null);
+      setProjectsSummaryError('AUTHENTICATION_REQUIRED');
+      setProjectsSummaryState('DENIED');
+      return undefined;
+    }
+    const requestedScope = workScope;
+    if (projectsSummaryRetryRef.current.scope !== requestedScope) {
+      projectsSummaryRetryRef.current = { scope: requestedScope, attempts: 0 };
+    }
+    const controller = new AbortController();
+    let current = true;
+    setProjectsSummaryState('LOADING');
+    setProjectsSummaryError('');
+    // In React's development StrictMode, first effect setup is immediately
+    // cleaned up and replayed. Defer the GET to a microtask so the discarded
+    // setup never consumes EOS authorization and MongoDB resources.
+    queueMicrotask(() => {
+      if (!current) return;
+      void api.get('/projects/summary', {
+        forceNetworkRetry: true,
+        signal: controller.signal,
+        headers: { 'X-Tenant-ID': workTenantId },
+      })
+      .then((response) => {
+        const payload = response?.data;
+        const counts = payload?.counts;
+        const statuses = ['active', 'planned', 'on_hold', 'done', 'cancelled'];
+        if (
+          payload?.schema !== 'WILSY-PROJECT-SUMMARY/V1'
+          || payload?.tenant_id !== workTenantId
+          || payload?.principal_id !== authUser.id
+          || !counts || !Number.isSafeInteger(counts.total) || counts.total < 0
+          || !statuses.every((key) => Number.isSafeInteger(counts[key]) && counts[key] >= 0)
+          || statuses.reduce((total, key) => total + counts[key], 0) !== counts.total
+        ) throw new Error('PROJECT_SUMMARY_SCOPE_OR_SHAPE_INVALID');
+        if (current) {
+          projectsSummaryRetryRef.current = { scope: requestedScope, attempts: 0 };
+          setProjectsSummary(counts);
+          setProjectsSummaryScope(requestedScope);
+          setProjectsSummaryState('READY');
+        }
+      })
+      .catch((error) => {
+        if (!current || error?.name === 'CanceledError' || error?.name === 'AbortError') return;
+        const status = error?.response?.status;
+        const detail = error?.response?.data?.detail;
+        const eosCode = typeof detail === 'string' ? detail : detail?.error || detail?.code;
+        const code = status === 401 ? 'AUTHENTICATION_REQUIRED'
+          : status === 403 && eosCode === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'PROJECTS_ENTITLEMENT_REQUIRED'
+            : status === 403 ? 'ACCESS_DENIED'
+              : status === 404 && eosCode === 'Not Found' ? 'PROJECTS_ROUTE_NOT_MOUNTED'
+                : Number.isInteger(status) && status >= 500 ? 'PROJECTS_SERVICE_UNAVAILABLE'
+                  : error?.code === 'ECONNABORTED' || /timeout/i.test(String(error?.message || ''))
+                    ? 'PROJECTS_REQUEST_TIMEOUT'
+                    : error?.message === 'PROJECT_SUMMARY_SCOPE_OR_SHAPE_INVALID'
+                      ? 'PROJECTS_RESPONSE_INVALID'
+                      : status === 404 ? 'PROJECTS_RESOURCE_NOT_FOUND'
+                        : status === 422 ? 'PROJECTS_REQUEST_INVALID'
+                          : 'PROJECT_SOURCE_UNAVAILABLE';
+        setProjectsSummary(null);
+        setProjectsSummaryScope(requestedScope);
+        setProjectsSummaryError(code);
+        setProjectsSummaryState(status === 401 || status === 403 ? 'DENIED' : 'UNAVAILABLE');
+      });
+    });
+    return () => { current = false; controller.abort(); };
+  }, [auth.sessionGeneration, authUser.id, projectsSummaryRefresh, section, showMyWork, workScope, workTenantId]);
+  useEffect(() => {
+    if (section !== 'overview' || showMyWork || !workScope
+      || projectsSummaryScope !== workScope || projectsSummaryState !== 'UNAVAILABLE'
+      || !['PROJECTS_SERVICE_UNAVAILABLE', 'PROJECTS_REQUEST_TIMEOUT',
+        'PROJECT_SOURCE_UNAVAILABLE'].includes(projectsSummaryError)) return undefined;
+    if (projectsSummaryRetryRef.current.scope !== workScope) {
+      projectsSummaryRetryRef.current = { scope: workScope, attempts: 0 };
+    }
+    if (projectsSummaryRetryRef.current.attempts >= 2) return undefined;
+    const retry = () => {
+      if (document.visibilityState !== 'visible'
+        || projectsSummaryRetryRef.current.scope !== workScope) return;
+      projectsSummaryRetryRef.current.attempts += 1;
+      setProjectsSummaryRefresh((value) => value + 1);
+    };
+    const delay = projectsSummaryRetryRef.current.attempts === 0 ? 3000 : 10000;
+    const timer = window.setTimeout(retry, delay);
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      window.clearTimeout(timer);
+      retry();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [projectsSummaryError, projectsSummaryScope, projectsSummaryState,
+    projectsSummaryRefresh, section, showMyWork, workScope]);
+  const retryProjectsSummary = () => {
+    projectsSummaryRetryRef.current = { scope: workScope, attempts: 0 };
+    setProjectsSummaryRefresh((value) => value + 1);
+  };
+  const currentProjectsSummary = projectsSummaryScope === workScope ? projectsSummary : null;
+  const currentProjectsSummaryState = !workScope ? 'DENIED'
+    : projectsSummaryScope === workScope ? projectsSummaryState : 'LOADING';
+  const currentProjectsSummaryError = projectsSummaryScope === workScope ? projectsSummaryError : '';
   const selectedDepartment = departments.find((item) => item.id === section);
   const workforceScopeCurrent = workforceScope === workforceRequestScope;
   const currentWorkforce = workforceScopeCurrent ? workforce : null;
@@ -1312,6 +1486,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     : workforceScopeCurrent ? workforceError : '';
   const currentWorkforceLoading = section === 'people' && !showMyWork
     && (workforceLoading || (Boolean(workScope) && !workforceScopeCurrent));
+  const currentWorkforceOverview = workforceOverviewScope === workScope ? workforceOverview : null;
+  const currentWorkforceOverviewLoading = section === 'overview' && !showMyWork
+    && (workforceOverviewLoading || (Boolean(workScope) && workforceOverviewScope !== workScope));
+  const currentWorkforceOverviewError = !workScope ? 'AUTHENTICATION_REQUIRED'
+    : workforceOverviewScope === workScope ? workforceOverviewError : '';
   const currentSnapshot = myWorkSnapshotScope === workScope ? myWorkSnapshot : null;
   // A retained same-scope snapshot may be useful for retry, but must never
   // masquerade as current action authority during an EOS read failure/refresh.
@@ -1333,6 +1512,14 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     else params.delete('engineeringDepartment');
     navigate({pathname:'/headquarters',search:'?'+params.toString()});
   };
+  const currentFounderHeadcountSummary = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
+    ? founderHeadcountSummary : null;
+  const currentFounderHeadcountState = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
+    ? founderHeadcountSummaryState : 'LOADING';
+  const currentRequisitions = requisitionsScope === workScope ? requisitions : null;
+  const pendingApprovalCount = currentRequisitions
+    ? currentRequisitions.items.filter((item) => item.status === 'SUBMITTED').length
+    : null;
   // Projects delivers a date-only deadline rather than a due_at instant.
   // Include it in the preview without assigning an invented time of day.
   const workDeadline = (item) => item.source === 'PROJECTS' && item.due_date
@@ -1565,22 +1752,69 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             </section>
           ) : section === 'overview' ? (
             <>
-              <div className="hq-five-zone-workspace" data-hq-layout="five-zone" data-testid="hq-five-zone-workspace">
+              <div className={currentVerifiedWork?.items.some((item) => item.source_key === myWorkFocusItem) ? 'hq-overview hq-record-active' : 'hq-overview'}>
                 <PageHeader
-                  title="Your next action"
-                  eyebrow="YOUR NEXT ACTION"
+                  title={platformOwnerWorkspace && ownerPriorityWork?.kind !== 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Your next decision' : 'Your next action'}
                   surface="inverse"
-                  className="hq-five-zone-hero"
+                  className="hq-hero hq-hero--command"
                   data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}
-                  description={ownerPriorityWork ? ownerPriorityWork.title : myWorkLoading ? 'Verifying your authorized EOS work projection…' : 'No current authorized action is available.'}
-                  meta={ownerPriorityWork ? `${unifiedMyWorkSourceLabel(ownerPriorityWork.source)} · ${ownerPriorityWork.is_overdue ? 'Overdue' : 'Assigned'} · ${ownerPriorityWork.source === 'PROJECTS' && ownerPriorityWork.due_date ? new Date(`${ownerPriorityWork.due_date}T00:00:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : formatHeadquartersDeadline(ownerPriorityWork.due_at)}` : 'Authorized EOS projection required'}
-                  action={ownerPriorityWork ? <button type="button" className="hq-five-zone-primary-action" onClick={() => openGovernedWork(ownerPriorityWork)}>Open work <ArrowUpRight size={15}/></button> : <button type="button" className="hq-five-zone-primary-action" onClick={() => { myWorkRetryRef.current = { scope: workScope, attempts: 0 }; invalidateUnifiedMyWork(workScope); }}>Retry authorized work <RefreshCw size={15}/></button>}
-                />
-                <div className="hq-five-zone-main-grid">
-                  <div className="hq-five-zone-queue" data-hq-zone="work-queue">
+                >
+                  <div className="hq-hero-copy">
+                    <p className="hq-command-eyebrow">{platformOwnerWorkspace
+                      ? 'Enterprise leadership operating desk' : operatingCapacity === 'tenant_owner'
+                        ? 'Company owner operating desk' : 'Team operating desk'} · authenticated source work</p>
+                    <h1 id="hq-title">{platformOwnerWorkspace && ownerPriorityWork?.kind !== 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Your next decision' : 'Your next action'}</h1>
+                    {ownerPriorityWork ? (
+                      <>
+                        <h2>{ownerPriorityWork.title}</h2>
+                        <p>{unifiedMyWorkSourceLabel(ownerPriorityWork.source)} · Open the owning EOS workflow to review authority, evidence and next actions.</p>
+                        <button type="button" className="hq-command-primary" onClick={() => openGovernedWork(ownerPriorityWork)}>
+                          Open verified work <ArrowUpRight size={15}/>
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <h2>{myWorkLoading ? 'Verifying your current work…' : myWorkError ? 'Current work source unavailable' : currentVerifiedWork ? 'No active work in admitted sources' : 'Work verification required'}</h2>
+                        <p>{currentVerifiedWork ? 'The included sources report no open tasks. Other module coverage is not implied.' : 'A current authenticated read is required before any source task is actionable.'}</p>
+                        <button type="button" className="hq-command-primary" onClick={() => {
+                          myWorkRetryRef.current = { scope: workScope, attempts: 0 };
+                          invalidateUnifiedMyWork(workScope);
+                        }}>Retry authorized work <RefreshCw size={15}/></button>
+                      </>
+                    )}
+                  </div>
+                  <div className="hq-command-summary" aria-label="Current authenticated workload">
+                    <span>Assigned actions <strong>{currentVerifiedWork ? currentVerifiedWork.summary.active_count : '—'}</strong></span>
+                    <span>Overdue actions <strong>{currentVerifiedWork ? currentVerifiedWork.summary.overdue_count : '—'}</strong></span>
+                    <button type="button" onClick={() => openMyWork()}>Open My Work <ArrowUpRight size={13}/></button>
+                    <button type="button" onClick={() => openOperatingDocument('MISSION')}>Our Mission <ArrowUpRight size={13}/></button>
+                  </div>
+                </PageHeader>
+                <section className="hq-panel hq-glance" aria-labelledby="hq-glance-title">
+                  <h2 id="hq-glance-title">Company at a glance</h2>
+                  <div className="hq-glance-row"><Users size={18}/><span>Employees</span><strong>{workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</strong></div>
+                  <div className="hq-glance-row"><CheckCircle2 size={18}/><span>Active work</span><strong>{currentSnapshot && !myWorkLoading && !myWorkError ? currentSnapshot.summary.active_count : '—'}</strong></div>
+                  <div className="hq-glance-row"><Activity size={18}/><span>EOS kernel API</span><strong>{kernelMetricValue(kennelHealth)}</strong></div>
+                  <details className="hq-source-note"><summary>Source coverage</summary><p>Projects: {currentProjectsSummaryState === 'READY' ? 'verified EOS summary' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'access denied' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route not mounted' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS service unavailable' : currentProjectsSummaryState === 'LOADING' ? 'verifying current session' : 'unavailable'}</p><p>Sales, POS and Intelligence operations open their independently authorized EOS sources. No commercial metrics are inferred.</p><p>Kernel response does not establish platform uptime.</p>{currentProjectsSummaryState === 'UNAVAILABLE' && <><p>Projects feed: {currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'request timed out' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'server unavailable' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'invalid EOS summary response' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'route not mounted' : currentProjectsSummaryError === 'PROJECTS_REQUEST_INVALID' ? 'request rejected' : 'read failed'}.</p><button type="button" onClick={retryProjectsSummary} className="hq-text-button" aria-label="Retry Projects source">Retry Projects source <RefreshCw size={12}/></button></>}</details>
+                </section>
+                <section className="hq-kpis" aria-label="Executive operating indicators">
+                  <button type="button" onClick={() => openMyWork()} className="hq-kpi"><span className="hq-round hq-blue"><CheckCircle2 size={22}/></span><span><small>My Work</small><strong>{currentSnapshot && !myWorkLoading && !myWorkError ? currentSnapshot.summary.active_count : '—'}</strong><em>View tasks <ArrowUpRight size={12}/></em></span></button>
+                  <button type="button" onClick={() => navigateSection('projects')} className="hq-kpi" data-source-state={currentProjectsSummaryState} aria-label={currentProjectsSummaryState === 'READY' ? `Projects: ${currentProjectsSummary.total} verified` : `Projects: ${currentProjectsSummaryError || currentProjectsSummaryState}`}><span className="hq-round hq-purple"><Code2 size={22}/></span><span><small>Projects</small><strong className="hq-kpi-label">{currentProjectsSummaryState === 'READY' ? currentProjectsSummary.total : currentProjectsSummaryState === 'LOADING' ? 'Verifying…' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'Entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'Access denied' : currentProjectsSummaryError === 'AUTHENTICATION_REQUIRED' ? 'Sign in required' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route unavailable' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'Service unavailable' : currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'Request timed out' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'Invalid source response' : 'Source unavailable'}</strong><em>{currentProjectsSummaryState === 'READY' ? `${currentProjectsSummary.active} active · View projects` : currentProjectsSummaryState === 'LOADING' ? 'Checking authorized EOS source' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'Running EOS has no Projects route' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS returned a server failure' : 'Open Projects for source details'} <ArrowUpRight size={12}/></em></span></button>
+                  <button type="button" onClick={() => navigateSection('hiring')} className="hq-kpi"><span className={`hq-round ${platformOwnerWorkspace ? currentFounderHeadcountState !== 'VERIFIED' ? 'hq-neutral' : currentFounderHeadcountSummary.submitted > 0 ? 'hq-blue' : 'hq-green' : 'hq-green'}`}><BriefcaseBusiness size={22}/></span><span><small>{platformOwnerWorkspace ? 'Founder headcount' : 'Approvals'}</small><strong className="hq-kpi-label">{platformOwnerWorkspace
+                    ? currentFounderHeadcountState !== 'VERIFIED' ? currentFounderHeadcountState === 'LOADING' ? 'Checking decisions…' : 'Status unavailable'
+                      : currentFounderHeadcountSummary.submitted > 0 ? `${currentFounderHeadcountSummary.submitted} awaiting decision`
+                      : currentFounderHeadcountSummary.total === 0 ? 'No headcount requests yet' : 'No decisions pending'
+                    : pendingApprovalCount === null ? 'Not verified' : pendingApprovalCount}</strong><em>{platformOwnerWorkspace
+                    ? currentFounderHeadcountState !== 'VERIFIED' ? 'Open authorized headcount'
+                      : currentFounderHeadcountSummary.submitted > 0 ? 'Review pending decisions'
+                      : `${currentFounderHeadcountSummary.approved} approved · ${currentFounderHeadcountSummary.rejected} rejected · View history`
+                    : pendingApprovalCount === null ? 'Verify authorized source' : 'Submitted requisitions'} <ArrowUpRight size={12}/></em></span></button>
+                  <button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Employees' : 'Team'}</small><strong>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError) : Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
+                </section>
+                <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
+                  <div className="hq-operating-column hq-work-column" data-hq-column="work">
                 <MyWorkSnapshot key={workScope || 'UNAUTHENTICATED'}
                   loading={myWorkLoading} error={myWorkError} snapshot={currentVerifiedWork}
-                  fiveZone
                   scopeKey={workScope} principalId={authUser.id} tenantId={workTenantId}
                   view={workView} onViewChange={setWorkView}
                   selectedKey={myWorkFocusItem} onSelect={(sourceKey) => {
@@ -1602,15 +1836,133 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   onManage={() => { setSection('operations'); setShowMyWork(false); }}
                   ownerLabel={[authUser.firstName, authUser.lastName].filter(Boolean).join(' ') || 'Current authenticated principal'}
                 />
+                <section className="hq-panel hq-performance" aria-labelledby="hq-performance-title" data-source-state="UNAVAILABLE">
+                  <div className="hq-panel-heading"><h2 id="hq-performance-title">Company performance</h2><BarChart3 size={16}/></div>
+                  <p className="hq-unavailable-title">Financial performance source unavailable</p>
+                  <p className="hq-muted">Revenue, customer growth and uptime are not inferred from work records.</p>
+                  {currentSnapshot && !myWorkLoading && !myWorkError && (
+                    <div className="hq-execution-source-breakdown" aria-label="Authenticated execution workload by source">
+                      <p className="hq-muted"><strong>Verified execution workload</strong> · {currentSnapshot.summary.active_count} active tasks</p>
+                      {currentSnapshot.sources_included.map((name) => {
+                        const count = currentSnapshot.summary.source_counts[name];
+                        return count > 0 ? <button key={name} type="button"
+                          className="hq-workload-source-link"
+                          onClick={() => openMyWork()}
+                          aria-label={name + ': open ' + count + ' source-owned tasks in My Work'}>
+                          <span>{unifiedMyWorkSourceLabel(name)}</span>
+                          <strong>{count}</strong><ArrowUpRight size={12}/>
+                        </button> : null;
+                      })}
+                    </div>
+                  )}
+                </section>
                   </div>
-                  <HeadquartersRightRail snapshot={currentVerifiedWork} items={currentVerifiedWork?.items || []} onOpen={openGovernedWork}/>
+                  <div className="hq-operating-column hq-organisation-column" data-hq-column="organisation">
+                <section className="hq-panel hq-organisation" aria-labelledby="hq-organization-title">
+                  <div className="hq-panel-heading"><h2 id="hq-organization-title">Organisation overview</h2><button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')}>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : 'View directory'} <ArrowUpRight size={12}/></button></div>
+                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.active_employees) ? currentWorkforceOverview.metrics.active_employees.toLocaleString() : '—'}</strong><small>Active employees</small></div><span className="hq-org-divider"/><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.departments) ? currentWorkforceOverview.metrics.departments.toLocaleString() : '—'}</strong><small>Active departments</small></div></div>
+                  <p className="hq-muted">{workforceOverviewMetricDetail(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</p>
+                  {operatingCapacity && <div className="hq-org-capacity"><ShieldCheck size={15}/><span>Current capacity · {operatingCapacity.replace(/^tenant_/, '').replace(/_/g, ' ')}</span></div>}
+                </section>
+                  <section className="hq-panel hq-departments" aria-labelledby="hq-departments-title">
+                    <div className="hq-panel-heading"><h2 id="hq-departments-title">Operating workspaces</h2></div>
+                    <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
+                      const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue','hq-orange','hq-purple'][index];
+                      const connected = ['finance', 'engineering', 'security', 'operations', 'sales', 'pos', 'intelligence', 'customer-success'].includes(id);
+                      // An admitted source can nominate one actionable work
+                      // item, never an employee/team backlog or inferred task.
+                      // Finance only maps explicitly approved HR finance kinds;
+                      // CRM activity is not mislabelled as Sales revenue.
+                      const source = ({ operations: 'OPERATIONS',
+                        intelligence: 'INTELLIGENCE', 'customer-success': 'CUSTOMER_SUCCESS' })[id];
+                      const financeKinds = ['HR_FINANCE_BUDGET_DECISION', 'HR_FINANCE_OFFER_REVIEW',
+                        'HR_FOUNDER_AGREEMENT_FINANCE_REVIEW', 'HR_FOUNDER_AGREEMENT_FUNDING_RESERVE',
+                        'HR_FOUNDER_AGREEMENT_FUNDING_RELEASE'];
+                      const admitted = source && currentVerifiedWork?.sources_included.includes(source);
+                      const assignedCount = admitted ? currentVerifiedWork.summary.source_counts[source] : null;
+                      const workCandidates = currentVerifiedWork?.items.filter((item) =>
+                        (item.owner_principal_id === authUser.id
+                          || (item.owner_principal_id == null
+                            && ['OPERATIONS', 'INTELLIGENCE', 'LEGAL'].includes(item.source)))
+                        && (source ? admitted && item.source === source
+                          : id === 'finance' && item.source === 'HR'
+                            && financeKinds.includes(item.kind))) || [];
+                      // Do not advertise a prerequisite-blocked project as
+                      // immediately executable. Opening it still shows owning
+                      // source evidence and the reason it is blocked.
+                      const nextWork = workCandidates.find((item) =>
+                        item.source !== 'PROJECTS'
+                        || (item.dependency_remaining === 0 && item.status !== 'BLOCKED'))
+                        || workCandidates[0] || null;
+                      const waiting = nextWork?.source === 'PROJECTS'
+                        && (nextWork.dependency_remaining > 0 || nextWork.status === 'BLOCKED');
+                      const description = id === 'engineering'
+                        ? 'Open Founder Engineering test businesses and verification; Projects delivery is separate'
+                        : nextWork
+                        ? (waiting ? 'Inspect blocked work · ' : 'Open assigned work · ') + nextWork.title
+                        : assignedCount !== null
+                          ? assignedCount === 0 ? 'No assigned actions in this admitted source'
+                            : assignedCount + ' assigned actions · Open source'
+                          : id === 'finance' ? 'Open governed HR Finance work'
+                              : id === 'security' ? 'Report tenant incidents'
+                                : id === 'customer-success' ? 'Verify assigned cases'
+                                  : connected ? 'Open governed work' : 'Source not integrated';
+                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small title={description}>{description}</small></>;
+                      return connected
+                        ? <button key={id} type="button" data-source-state={nextWork ? 'VERIFIED_ACTION' : admitted ? 'VERIFIED_NO_ACTION' : 'SOURCE_RECHECK_REQUIRED'}
+                            onClick={() => id === 'engineering' ? navigateSection('engineering') : nextWork ? openGovernedWork(nextWork) : navigateSection(id)}
+                            title={nextWork ? 'Open EOS source record; current actor and revision are rechecked'
+                              : 'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
+                        : <div key={id} className="hq-department-pending" aria-disabled="true" data-source-state="UNAVAILABLE" title={label + ' source is not connected'}>{content}</div>;
+                    })}</div>
+                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens its own governed verification and HR test-business workspace. Projects delivery is a separate destination; CI and deployments remain independently governed. Security opens authenticated tenant incident reporting only; privileged SYSTEM response remains governed. Finance opens independently admitted HR Finance decisions, not a general ledger. Sales, Customer Success, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
+                  </section>
+                  <section className="hq-strategy" aria-label="Source coverage and operating accountability">
+                    <span className="hq-strategy-icon"><ShieldCheck size={28} aria-hidden="true"/></span>
+                    <div><h2>Source coverage is not company performance</h2><p>Finance ledger, customer-account reference verification, contractual SLAs, analytics and deployed release certification need independent authorized evidence. No missing source is treated as zero.</p></div>
+                    <button type="button" onClick={() => openOperatingDocument('STRATEGY')}>Our Strategy <ArrowUpRight size={14}/></button>
+                  </section>
+                  </div>
+                  <div className="hq-operating-column hq-reporting-column" data-hq-column="reporting">
+                <div className="hq-main-reporting" aria-label="Work calendar and reports">
+                  <section className="hq-panel hq-calendar-panel" aria-labelledby="hq-calendar-title">
+                    <div className="hq-panel-heading"><h2 id="hq-calendar-title"><CalendarDays size={17}/> Work calendar</h2><button type="button" onClick={() => setCalendarOpen(true)} aria-label="Open Headquarters work calendar">View calendar <ArrowUpRight size={12}/></button></div>
+                    <div className="hq-agenda">{currentVerifiedWork ? datedWork.length ? (
+                      <>
+                        {overdueDatedWork.length > 0 && <p className="hq-agenda-section" data-status="OVERDUE">Overdue · {overdueDatedWork.length} verified actions</p>}
+                        {overdueDatedWork.slice(0,2).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)} aria-label={'Open overdue work: ' + item.title}><span className="hq-agenda-icon"><Clock3 size={18}/></span><span><small>Overdue · {item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
+                        {todayDatedWork.length > 0 && <p className="hq-agenda-section">Today · {todayDatedWork.length} due actions</p>}
+                        {todayDatedWork.slice(0,3).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)}><span className="hq-agenda-icon"><CalendarDays size={18}/></span><span><small>{item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
+                        {otherDatedWork.length > 0 && <p className="hq-agenda-section">Other dated work · {otherDatedWork.length}</p>}
+                        {otherDatedWork.slice(0,2).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)}><span className="hq-agenda-icon"><CalendarDays size={18}/></span><span><small>{item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
+                        {datedWork.length > 5 && <button type="button" onClick={() => setCalendarOpen(true)}>View all verified dated work <ArrowUpRight size={12}/></button>}
+                      </>
+                    ) : <p className="hq-muted">No dated work in the included sources.</p> : <p className="hq-muted" role="status">{myWorkLoading ? 'Verifying current-session deadlines…' : myWorkError ? 'Live work source unavailable; older deadlines are not actionable until refreshed.' : 'Calendar awaits a verified work projection.'}</p>}</div>
+                    
+                  </section>
+                  <section className="hq-panel hq-reports" aria-labelledby="hq-reports-title">
+                    <div className="hq-panel-heading"><h2 id="hq-reports-title">Workforce execution</h2><button type="button" onClick={() => openMyWork()}>Review execution queue <ArrowUpRight size={12}/></button></div>
+                    {currentSnapshot && !myWorkLoading && !myWorkError ? (
+                      <div aria-label="Current verified work summary" data-source-state="VERIFIED">
+                        <div className="hq-glance-row"><CheckCircle2 size={16}/><span>Assigned active actions</span><strong>{currentSnapshot.summary.active_count}</strong></div>
+                        <div className="hq-glance-row"><Clock3 size={16}/><span>Overdue actions</span><strong>{currentSnapshot.summary.overdue_count}</strong></div>
+                        <button type="button" className="hq-workload-source-link" onClick={() => openMyWork()}>Review actionable source work <ArrowUpRight size={12}/></button>
+                      </div>
+                    ) : <p className="hq-muted" role="status">Current-session EOS work evidence {myWorkLoading ? 'is being verified' : 'is unavailable'}. No values are inferred.</p>}
+                    <p className="hq-muted">Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.</p>
+                  </section>
                 </div>
-                {currentVerifiedWork && <div className="hq-five-zone-state-strip" aria-label="Authorized workspace state">
-                  {Object.entries(currentVerifiedWork.summary?.source_counts || {}).map(([source, count]) => <span key={source}>{unifiedMyWorkSourceLabel(source)} {count} active</span>)}
-                  {currentVerifiedWork.summary?.overdue_count > 0 && <span>{currentVerifiedWork.summary.overdue_count} overdue</span>}
-                </div>}
-                <div className="hq-five-zone-health-strip" aria-label="Headquarters system health">
-                  {employerName && employerReference ? `${employerName} · ${employerReference} · ${operatingCapacity || 'Capacity unavailable'} · EOS ${kennelHealth?.version || 'version unavailable'} ${kernelMetricValue(kennelHealth)} · Python Kennel EOS` : 'Tenant verification pending · EOS health unavailable'}
+                  <section className="hq-panel hq-release-panel" aria-labelledby="hq-release-title">
+                    <div className="hq-panel-heading"><h2 id="hq-release-title">Release & runtime status</h2></div>
+                    <div className="hq-release"><span className="hq-round hq-green"><Activity size={20}/></span><div><strong>EOS {kennelHealth?.version || 'version unavailable'}</strong><small>{kernelMetricValue(kennelHealth)} · kernel API probe only</small></div></div>
+                    <p className="hq-muted">Release certification and deployment readiness are not exposed by this status check.</p>
+                  </section>
+                  <section className="hq-panel hq-quick-actions-panel" aria-labelledby="hq-quick-actions-title">
+                    <div className="hq-panel-heading"><h2 id="hq-quick-actions-title">Quick actions</h2><button type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-more" onClick={() => setQuickActionsExpanded((expanded) => !expanded)}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
+                    <div className="hq-quick-actions"><button type="button" onClick={() => navigateSection('hiring')}><Users size={20}/><span>Review headcount</span></button><button type="button" onClick={() => navigateSection('operations')}><BriefcaseBusiness size={20}/><span>Create or delegate work</span></button><button type="button" onClick={() => navigateSection('hr-workspace')}><Building2 size={20}/><span>HR workspace</span></button><button type="button" onClick={() => navigateSection('diagnostics')}><Activity size={20}/><span>Diagnostics</span></button></div>
+                    <div id="hq-quick-actions-more" className="hq-quick-actions-more" hidden={!quickActionsExpanded}><button type="button" onClick={() => navigateSection('customer-success')}><Headphones size={18}/><span>Customer Success cases</span></button><button type="button" onClick={() => navigateSection('people')}><Users size={18}/><span>Organisation directory</span></button><button type="button" onClick={() => navigateSection('sales')}><BriefcaseBusiness size={18}/><span>Sales follow-ups</span></button><button type="button" onClick={() => navigateSection('crm')}><CheckCircle2 size={18}/><span>CRM activities</span></button><button type="button" onClick={() => navigateSection('pos')}><Wallet size={18}/><span>POS operations</span></button><button type="button" onClick={() => navigateSection('intelligence')}><Activity size={18}/><span>Intelligence work</span></button></div>
+                  </section>
+                  </div>
                 </div>
               </div>
             </>
@@ -2131,82 +2483,6 @@ function formatHeadquartersDeadline(value) {
     : date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-function formatFiveZoneDate(value) {
-  if (!value) return 'No deadline';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Deadline unavailable';
-  const today = new Date();
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-  const sameDay = (left, right) => left.getFullYear() === right.getFullYear()
-    && left.getMonth() === right.getMonth() && left.getDate() === right.getDate();
-  const day = sameDay(date, today) ? 'Today'
-    : sameDay(date, tomorrow) ? 'Tomorrow'
-      : date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
-  return `${day} · ${date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
-}
-
-function fiveZoneWorkStatus(item) {
-  if (item?.is_overdue === true) return 'Overdue';
-  if (item?.status === 'IN_PROGRESS') return 'In progress';
-  if (item?.status === 'BLOCKED') return 'Blocked';
-  if (item?.status === 'OPEN') return 'Open';
-  return typeof item?.status === 'string' && item.status.trim() ? item.status : 'Assigned';
-}
-
-function fiveZoneWorkMeta(item) {
-  const workspace = unifiedMyWorkSourceLabel(item?.source);
-  const status = fiveZoneWorkStatus(item);
-  const date = fiveZoneDueLabel(item);
-  return `${workspace} · ${status} · ${date}`;
-}
-
-function fiveZoneDueLabel(item) {
-  if (item?.source === 'PROJECTS' && item?.due_date) {
-    return new Date(`${item.due_date}T00:00:00`).toLocaleDateString(undefined, {
-      day: '2-digit', month: 'short', year: 'numeric',
-    });
-  }
-  return formatFiveZoneDate(item?.due_at);
-}
-
-function HeadquartersRightRail({ snapshot, items, onOpen }) {
-  const decisions = items.filter((item) => item?.kind === 'APPROVAL'
-    && ['OPEN', 'IN_PROGRESS', 'PENDING_ACTION'].includes(item.status));
-  const datedItems = items.filter((item) => item?.due_at || (item?.source === 'PROJECTS' && item?.due_date))
-    .filter((item) => item?.is_overdue !== true)
-    .sort((left, right) => Date.parse(left.due_at || left.due_date) - Date.parse(right.due_at || right.due_date))
-    .slice(0, 3);
-  const included = Array.isArray(snapshot?.sources_included) ? snapshot.sources_included : [];
-  const notConnected = snapshot && !included.includes('HR') && !included.includes('FINANCE')
-    ? ['HR capacity: Not opened', 'Finance source: Not connected'] : [];
-
-  return (
-    <aside className="hq-five-zone-rail" aria-label="Headquarters right rail">
-      {decisions.length > 0 && <section className="hq-five-zone-panel" aria-labelledby="hq-decisions-title">
-        <h2 id="hq-decisions-title">Decisions waiting</h2>
-        <div className="hq-five-zone-list">
-          {decisions.map((item) => <button type="button" key={item.source_key} onClick={() => onOpen(item)}>
-            <strong>{item.title}</strong><small>{unifiedMyWorkSourceLabel(item.source)} · {fiveZoneWorkStatus(item)} · {fiveZoneDueLabel(item)}</small>
-          </button>)}
-        </div>
-      </section>}
-      {datedItems.length > 0 && <section className="hq-five-zone-panel" aria-labelledby="hq-next-up-title">
-        <h2 id="hq-next-up-title">Next up</h2>
-        <div className="hq-five-zone-list">
-          {datedItems.map((item) => <button type="button" key={item.source_key} onClick={() => onOpen(item)}>
-            <strong>{item.title}</strong><small>{formatFiveZoneDate(item.due_at || item.due_date)}</small>
-          </button>)}
-        </div>
-      </section>}
-      {notConnected.length > 0 && <section className="hq-five-zone-panel hq-five-zone-panel--muted" aria-labelledby="hq-not-connected-title">
-        <h2 id="hq-not-connected-title">Not connected yet</h2>
-        {notConnected.map((message) => <p key={message}>{message}</p>)}
-      </section>}
-    </aside>
-  );
-}
-
 /**
  * @description Lists current authorized work and executes existing source-owned
  * completion inside Headquarters, with independent aggregate readback.
@@ -2222,12 +2498,11 @@ function HeadquartersRightRail({ snapshot, items, onOpen }) {
  */
 function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
   principalId, tenantId, selectedKey, onSelect, onVerified, view, onViewChange,
-  onManage, ownerLabel, fiveZone = false }) {
+  onManage, ownerLabel }) {
   const [query, setQuery] = useState('');
   const [source, setSource] = useState('ALL');
   const [actions, setActions] = useState({});
   const [note, setNote] = useState('');
-  const [showAllRows, setShowAllRows] = useState(false);
   const [command, setCommand] = useState({ state: 'IDLE', message: '' });
   const [draftEvidence, setDraftEvidence] = useState({ scope: null, state: 'UNVERIFIED', count: null });
   const activeRef = useRef(true);
@@ -2297,7 +2572,6 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
       typeof value === 'string' && value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
     )))
   )).sort((left, right) => ownerWorkRank(left) - ownerWorkRank(right));
-  const displayedItems = fiveZone && !showAllRows ? visibleItems.slice(0, 7) : visibleItems;
   const performCompletion = async (event) => {
     event.preventDefault();
     if (commandRef.current || !activeRef.current || !selected || !scopeKey
@@ -2343,30 +2617,41 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
   };
   return (
     <section className={selected ? 'hq-panel hq-work hq-work--selected' : 'hq-panel hq-work'} aria-labelledby="my-work-snapshot-heading" data-hq-work="true">
-      <header className="hq-work-heading"><h2 id="my-work-snapshot-heading">{selected ? 'Work details' : fiveZone ? 'My Work' : 'My Work — What needs your attention'}</h2><button type="button" onClick={onOpen}>View all <ArrowUpRight size={12}/></button></header>
-      {!selected && <div className="hq-work-tabs" role="group" aria-label="Filter Headquarters work by source">
-        <button type="button" aria-pressed={source === 'ALL' && view === 'ALL'} onClick={() => { setSource('ALL'); onViewChange('ALL'); }}>All{snapshot ? ` (${snapshot.summary.active_count})` : ''}</button>
-        {fiveZone ? <>
-          {['CRM', 'HR', 'PROJECTS'].filter((id) => snapshot?.sources_included?.includes(id)).map((id) => <button key={id} type="button" aria-pressed={source === id} onClick={() => { setSource(id); onViewChange('ALL'); }}>{unifiedMyWorkSourceLabel(id)} ({snapshot.summary.source_counts[id] || 0})</button>)}
-          <button type="button" aria-pressed={view === 'OVERDUE'} onClick={() => { setSource('ALL'); onViewChange(view === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }}>Overdue {snapshot ? '(' + overdueCount + ')' : ''}</button>
-        </> : <>
-          {(snapshot?.sources_included || []).map((id) => <button key={id} type="button" aria-pressed={source === id} onClick={() => { setSource(id); onViewChange('ALL'); }}>{unifiedMyWorkSourceLabel(id)} ({snapshot.summary.source_counts[id]})</button>)}
-          <button type="button" aria-pressed={view === 'OVERDUE'} onClick={() => { setSource('ALL'); onViewChange(view === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }}>Overdue {snapshot ? '(' + overdueCount + ')' : ''}</button>
-          <button type="button" aria-pressed={view === 'OPEN'} onClick={() => { setSource('ALL'); onViewChange(view === 'OPEN' ? 'ALL' : 'OPEN'); }}>Open {snapshot ? '(' + openCount + ')' : ''}</button>
-          <button type="button" aria-pressed={view === 'IN_PROGRESS'} onClick={() => { setSource('ALL'); onViewChange(view === 'IN_PROGRESS' ? 'ALL' : 'IN_PROGRESS'); }}>In Progress {snapshot ? '(' + progressCount + ')' : ''}</button>
-          <button type="button" aria-pressed={view === 'BLOCKED'} onClick={() => { setSource('ALL'); onViewChange(view === 'BLOCKED' ? 'ALL' : 'BLOCKED'); }}>Blocked {snapshot ? '(' + blockedCount + ')' : ''}</button>
-        </>}
-        {snapshot?.sources_included.includes('CRM') && <button type="button"
-          title={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
-            ? 'Open your EOS-verified saved CRM drafts' : 'Saved draft count requires independent EOS verification'}
-          aria-label={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
-            ? 'Saved drafts (' + draftEvidence.count + ')' : 'Saved drafts count unavailable'}
-          onClick={() => onOpen()}>
-          Saved drafts {draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
-            ? '(' + draftEvidence.count + ')' : draftEvidence.state === 'VERIFYING' ? '(verifying)' : '(unavailable)'}
-        </button>}
+      <header className="hq-work-heading"><div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">WILSY OS / Work execution</p><h2 id="my-work-snapshot-heading">{selected ? 'Work details' : 'My Work'}</h2><p className="mt-1 text-xs text-slate-500">Your current-session work, verified by its owning EOS sources.</p></div><div className="flex items-center gap-3"><span className="text-xs tabular-nums text-slate-500">{snapshot && !loading && !error ? `${snapshot.summary.active_count} active · ${overdueCount} overdue` : 'Verifying current work'}</span><button type="button" onClick={onOpen}>View all <ArrowUpRight size={12}/></button></div></header>
+      {!selected && snapshot && !loading && !error && (() => {
+        const nextUp = visibleItems.find((item) =>
+          (item.owner_principal_id === principalId
+            || (item.owner_principal_id == null && ['OPERATIONS', 'INTELLIGENCE', 'LEGAL'].includes(item.source)))
+          && item.status !== 'BLOCKED' && item.status !== 'WAITING_CUSTOMER'
+          && (item.source !== 'PROJECTS' || item.dependency_readiness === 'READY'));
+        return nextUp ? <section aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED" data-next-work-status={nextUp.is_overdue ? 'OVERDUE' : 'ACTION_REQUIRED'} className="grid items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-950 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <div className="flex shrink-0 items-center gap-2"><span className="rounded-md bg-blue-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-900">Next up</span><span data-next-work-state className="rounded-md bg-slate-200 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-800">{nextUp.is_overdue ? 'Overdue' : 'Action required'}</span></div>
+          <div className="min-w-0"><p className="truncate text-xs font-semibold leading-4">{nextUp.title}</p><p className="truncate text-[11px] leading-4 text-slate-600">{unifiedMyWorkSourceLabel(nextUp.source)} · {nextUp.priority.charAt(0) + nextUp.priority.slice(1).toLowerCase()} priority · {nextUp.source === 'PROJECTS' && nextUp.due_date ? 'Due ' + nextUp.due_date : formatHeadquartersDeadline(nextUp.due_at)}</p></div>
+          <button type="button" onClick={() => { onOpen(nextUp); setCommand({ state: 'IDLE', message: '' }); }} className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72]" style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>Open next action</button>
+        </section> : null;
+      })()}
+      {!selected && <div className="hq-work-controls">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="hq-work-tabs" role="group" aria-label="Work status filters">
+            <button type="button" aria-pressed={view === 'ALL' && source === 'ALL'} onClick={() => { setSource('ALL'); onViewChange('ALL'); }}>Active{snapshot ? ' (' + snapshot.summary.active_count + ')' : ''}</button>
+            <button type="button" aria-pressed={view === 'OVERDUE'} onClick={() => { setSource('ALL'); onViewChange(view === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }}>Overdue ({overdueCount})</button>
+            <button type="button" aria-pressed={view === 'OPEN'} onClick={() => { setSource('ALL'); onViewChange(view === 'OPEN' ? 'ALL' : 'OPEN'); }}>Open ({openCount})</button>
+            <button type="button" aria-pressed={view === 'IN_PROGRESS'} onClick={() => { setSource('ALL'); onViewChange(view === 'IN_PROGRESS' ? 'ALL' : 'IN_PROGRESS'); }}>In Progress ({progressCount})</button>
+          </div>
+          <span className="ml-auto text-xs tabular-nums text-slate-500">Due today {items.filter((item) => { const value = item.due_at || item.due_date; return value && new Date(value).toDateString() === new Date().toDateString(); }).length}</span>
+        </div>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label className="hq-work-search"><Search size={14}/><input id="hq-work-search" aria-label="Search headquarters work" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your work…"/></label>
+          <details className="relative">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50">Filters <span aria-hidden="true">⌄</span></summary>
+            <div className="mt-2 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Source</span><select aria-label="Filter by work source" value={source} onChange={(event) => { setSource(event.target.value); onViewChange('ALL'); }} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"><option value="ALL">All sources</option>{(snapshot?.sources_included || []).map((id) => <option key={id} value={id}>{unifiedMyWorkSourceLabel(id)} ({snapshot.summary.source_counts[id]})</option>)}</select></label>
+              <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Lifecycle</span><select aria-label="Filter by work lifecycle" value={view} onChange={(event) => onViewChange(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"><option value="ALL">All active</option><option value="BLOCKED">Blocked ({blockedCount})</option><option value="OPEN">Open ({openCount})</option><option value="IN_PROGRESS">In progress ({progressCount})</option><option value="OVERDUE">Overdue ({overdueCount})</option></select></label>
+              {snapshot?.sources_included.includes('CRM') && <button type="button" title="Saved draft count requires independent EOS verification" aria-label={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey ? 'Saved drafts (' + draftEvidence.count + ')' : 'Saved drafts count unavailable'} onClick={() => onOpen()} className="min-h-9 self-end rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Saved drafts {draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey ? '(' + draftEvidence.count + ')' : draftEvidence.state === 'VERIFYING' ? '(verifying)' : '(unavailable)'}</button>}
+            </div>
+          </details>
+        </div>
       </div>}
-      {!selected && <label className="hq-work-search"><Search size={14}/><input id="hq-work-search" aria-label="Search headquarters work" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your authorized work…"/></label>}
       {snapshot && (loading || error) && (
         <div className="hq-work-status" role={error ? 'alert' : 'status'} data-work-state="LAST_VERIFIED">
           <strong>Last verified source snapshot · revalidation {loading ? 'in progress' : 'unavailable'}</strong>
@@ -2378,12 +2663,11 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
         : !snapshot ? <div className="hq-work-status" role="alert"><strong>{error === 'MY_WORK_ACCESS_DENIED' ? 'My Work authorization required' : 'My Work snapshot unavailable'}</strong><p>Current work could not be verified. Retry the source read.</p><button type="button" onClick={onRefresh}>Retry source read</button></div>
           : !selected ? <div className={visibleItems.length ? 'hq-work-list' : 'hq-work-list hq-work-list--empty'} aria-label="Authorized Headquarters work queue">
             {visibleItems.length === 0 ? <div className="hq-work-status hq-verified-empty" data-work-state={items.length ? 'FILTERED_EMPTY' : 'VERIFIED_EMPTY'}><span className="hq-empty-icon"><CheckCircle2 size={21}/></span><div><strong>{items.length ? 'No matching work' : 'Current source read verified'}</strong><p>{!items.length ? snapshot.sources_included.length ? 'No active work was returned by the authorized sources at the recorded time.' : 'No work source was included in this session.' : 'No work matches these filters.'}</p>{snapshot.sources_included.includes('OPERATIONS') && <button type="button" onClick={onManage}>Create or manage Operations work</button>}<span className="hq-empty-time">Verified {formatHeadquartersDeadline(snapshot.as_of)}</span></div></div>
-              : displayedItems.map((item) => <button type="button" key={item.source_key} className="hq-work-row" aria-label={'Open authorized record: ' + item.title} aria-pressed={selectedKey === item.source_key} onClick={() => { onOpen(item); setCommand({ state: 'IDLE', message: '' }); }}>
+              : visibleItems.map((item) => <button type="button" key={item.source_key} className="hq-work-row" aria-label={'Open authorized record: ' + item.title} aria-pressed={selectedKey === item.source_key} onClick={() => { onOpen(item); setCommand({ state: 'IDLE', message: '' }); }}>
                 <span className={'hq-round ' + ({ LEGAL: 'hq-purple', OPERATIONS: 'hq-green', INTELLIGENCE: 'hq-blue', CRM: 'hq-orange' }[item.source] || 'hq-blue')}>{item.source === 'LEGAL' ? <FileText size={17}/> : item.source === 'CRM' ? <Users size={17}/> : <CheckCircle2 size={17}/>}</span>
-                <span className="hq-work-row-main"><strong>{item.title}</strong><small>{fiveZone ? fiveZoneWorkMeta(item) : `${unifiedMyWorkSourceLabel(item.source)} · ${item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}${item.is_overdue ? ' · Overdue' : ''}${item.source === 'PROJECTS' ? item.dependency_readiness === 'WAITING' ? ' · Waiting on ' + item.dependency_remaining + ' predecessor(s)' : item.dependency_readiness === 'READY' ? item.dependency_total ? ' · Predecessors complete' : ' · No predecessor gate' : ' · Readiness unverified' : ''}`}</small></span>
+                <span className="hq-work-row-main"><strong>{item.title}</strong><small>{unifiedMyWorkSourceLabel(item.source)} · {item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}{item.is_overdue ? ' · Overdue' : ''}{item.source === 'PROJECTS' ? item.dependency_readiness === 'WAITING' ? ' · Waiting on ' + item.dependency_remaining + ' predecessor(s)' : item.dependency_readiness === 'READY' ? item.dependency_total ? ' · Predecessors complete' : ' · No predecessor gate' : ' · Readiness unverified' : ''}</small></span>
                 <span className="hq-priority" data-priority={item.priority}>{item.priority === 'NORMAL' ? 'Normal' : item.priority === 'HIGH' ? 'High' : item.priority === 'LOW' ? 'Low' : 'Critical'}</span><ChevronRight size={13}/>
               </button>)}
-            {fiveZone && visibleItems.length > 7 && !showAllRows && <button type="button" className="hq-five-zone-show-all" onClick={() => setShowAllRows(true)}>Show all {visibleItems.length}</button>}
           </div> : null}
       {selected && !loading && !error && <section className="hq-record" aria-label="Selected work record"><div className="hq-record-heading"><button type="button" aria-label="Close work record" onClick={() => onSelect(null)} className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100">← Back to work</button></div><h3 className="mt-3">{selected.title}</h3>{selected.description && <p>{selected.description}</p>}<dl><dt>Source</dt><dd>{unifiedMyWorkSourceLabel(selected.source)}</dd><dt>Status</dt><dd>{selected.status}</dd><dt>Priority</dt><dd>{selected.priority}</dd><dt>Deadline</dt><dd>{selected.source === 'PROJECTS' && selected.due_date ? 'Due ' + selected.due_date + ' (calendar date)' : formatHeadquartersDeadline(selected.due_at)}</dd><dt>Owner</dt><dd>Not included in this source projection</dd>{selected.source === 'PROJECTS' && <><dt>Predecessors</dt><dd>{selected.dependency_readiness === 'WAITING' ? selected.dependency_remaining + ' of ' + selected.dependency_total + ' unfinished' : selected.dependency_readiness === 'READY' ? selected.dependency_total ? 'All ' + selected.dependency_total + ' complete' : 'None recorded' : 'Readiness unverified — restart current EOS and refresh'}</dd></>}<dt>Viewed by</dt><dd>{ownerLabel}</dd></dl>
         {actions[selected.source]?.includes('COMPLETE') ? <form className="hq-command" onSubmit={performCompletion}><label>Completion note<textarea aria-label={'Completion note for ' + selected.title} value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} required disabled={command.state === 'PENDING'}/></label><button type="submit" disabled={!note.trim() || command.state === 'PENDING'}>{command.state === 'PENDING' ? 'Verifying completion…' : 'Complete work'}</button><p>EOS verifies your authority and records the result.</p></form>
@@ -2405,6 +2689,20 @@ function WorkforceStatePanel({ state, onRetry }) {
   const [title, detail] = messages[state] || messages.SOURCE_UNAVAILABLE;
   const retryAllowed = state === 'SOURCE_UNAVAILABLE' || state === 'SOURCE_RESPONSE_INVALID';
   return <section role={state === 'AUTHENTICATION_REQUIRED' || state === 'ACCESS_DENIED' ? 'alert' : 'status'} data-workforce-state={state} className="rounded-2xl border border-amber-300/15 bg-[#101a2a] p-5 sm:p-6"><div className="flex items-start gap-3"><CircleAlert size={19} className="mt-0.5 shrink-0 text-amber-200"/><div className="min-w-0"><h2 className="font-semibold text-white">{title}</h2><p className="mt-2 text-sm leading-6 text-slate-300">{detail}</p>{retryAllowed && <button type="button" onClick={onRetry} className="mt-4 min-h-10 rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-slate-100 hover:border-amber-200/40">Retry authorized directory read</button>}</div></div></section>;
+}
+
+function workforceOverviewMetricValue(source, loading, error) {
+  if (loading) return 'Verifying';
+  if (Number.isSafeInteger(source?.metrics?.active_employees))
+    return source.metrics.active_employees.toLocaleString();
+  return workforceStateLabel(null, false, error);
+}
+
+function workforceOverviewMetricDetail(source, loading, error) {
+  if (loading) return 'Checking exact-tenant active workforce aggregate';
+  if (Number.isSafeInteger(source?.metrics?.active_employees))
+    return 'Verified active employees · authoritative EOS HR source · no personal records requested';
+  return workforceStateLabel(null, false, error);
 }
 
 function workforceMetricValue(workforce, loading, error) {
@@ -2674,7 +2972,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.76.0-HEADQUARTERS-FIVE-ZONE-WORKSPACE
+ * VERSION: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

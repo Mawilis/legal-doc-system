@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.12.0-COMPOSE-MONGO-STARTUP-DIAGNOSTICS
+# VERSION: v1.13.0-HEADQUARTERS-FOUR-VIEWPORT-CERT
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
-# CERTIFICATION / UPDATE DATE: 2026-12-11
-# CHANGELOG: v1.12.0-COMPOSE-MONGO-STARTUP-DIAGNOSTICS avoids Compose --wait short-circuiting the launcher's bounded readiness and Mongo log diagnostics when disposable mongod exits early.
+# CERTIFICATION / UPDATE DATE: 2026-12-28
+# CHANGELOG: v1.13.0-HEADQUARTERS-FOUR-VIEWPORT-CERT adds an explicit noninteractive --headquarters mode that runs the existing tenant-isolated four-viewport Headquarters browser journey on a separate disposable Mongo/EOS/Vite stack; default Engineering behavior is unchanged.
 # CHANGELOG: v1.11.0-MONGO-KERNEL-COMPAT-RUNNER removes the ineffective GLIBC_TUNABLES override; the Engineering browser workflow now pins its disposable Mongo job to Ubuntu 22.04/kernel 6.8 because MongoDB 7.0.37's startup guard rejects newer kernels before allocator tunables can apply.
 # CHANGELOG: v1.9.0-MONGO-STARTUP-DIAGNOSTICS captures bounded container state and Mongo startup logs when managed replica readiness fails, so CI exposes the actual daemon error instead of a generic ping timeout.
 # CHANGELOG: v1.8.0-HR-MONGO-ENTRYPOINT-ARGS passes MongoDB daemon flags as container arguments to the official Community Server image entrypoint; disposable replica-set startup now matches the image contract and remains loopback/synthetic only.
@@ -37,7 +37,10 @@ fi
 interactive=false
 managed=false
 standalone_hr=false
-if [[ "$#" -eq 1 && "$1" == "--interactive" ]]; then
+headquarters=false
+if [[ "$#" -eq 1 && "$1" == "--headquarters" ]]; then
+  headquarters=true
+elif [[ "$#" -eq 1 && "$1" == "--interactive" ]]; then
   interactive=true
 elif [[ "$#" -eq 1 && "$1" == "--hr-interactive" ]]; then
   if [[ ! -t 0 || ! -t 1 || -n "${WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE:-}" ||
@@ -61,7 +64,7 @@ elif [[ "$#" -eq 1 && "$1" == "--managed" ]]; then
     exit 2
   fi
 elif [[ "$#" -ne 0 ]]; then
-  echo "ENGINEERING_DENIED: Only --interactive, --hr-interactive or --managed are admitted" >&2
+  echo "ENGINEERING_DENIED: Only --headquarters, --interactive, --hr-interactive or --managed are admitted" >&2
   exit 2
 fi
 if [[ "$standalone_hr" == false && -n "${WILSY_ENGINEERING_STANDALONE_HR:-}" ]]; then
@@ -267,11 +270,19 @@ if [[ "$interactive" == true ]]; then
   fi
   export WILSY_ENGINEERING_INTERACTIVE=1
 fi
-node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.browser.spec.js
+if [[ "$headquarters" == true ]]; then
+  [[ -f "$repo/tests/e2e/headquarters-operating-workspace.browser.spec.js" ]] || {
+    echo "ENGINEERING_DENIED: Headquarters browser certificate source missing" >&2
+    exit 2
+  }
+  node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js
+else
+  node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.browser.spec.js
+fi
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.12.0-COMPOSE-MONGO-STARTUP-DIAGNOSTICS
+# VERSION: v1.13.0-HEADQUARTERS-FOUR-VIEWPORT-CERT
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture only; interactive HR named volume retained, CI ephemeral
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks

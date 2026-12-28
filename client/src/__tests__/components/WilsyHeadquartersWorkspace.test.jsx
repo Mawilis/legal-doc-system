@@ -6,8 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.71.0-FIVE-ZONE-WORKSPACE-CERT
- * CHANGELOG: v1.71.0-FIVE-ZONE-WORKSPACE-CERT verifies the authenticated five-zone Headquarters structure, compact queue contract and retired overview absence while preserving PageHeader and route-owned authorization.
+ * VERSION: v1.69.0-PAGEHEADER-CONSUMER-CERT
+ * CHANGELOG: v1.69.0-PAGEHEADER-CONSUMER-CERT verifies the existing Headquarters hero is mounted through the shared PageHeader landmark without changing source projections or navigation authority.
  * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -287,6 +287,7 @@ const renderHeadquarters = (initialEntries = ['/'], authValue = auth, tenantIdVa
 describe('WILSY Headquarters authenticated shell', () => {
   it('labels a paying-tenant Owner workday without claiming WILSY Founder status', async () => {
     renderHeadquarters(['/headquarters']);
+    expect(screen.getByText(/Company owner operating desk · authenticated source work/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Your next action' })).toBeTruthy();
     expect(screen.getByRole('banner', { name: 'Your next action page header' })).toBeTruthy();
     expect(screen.queryByText(/Founder operating desk/)).toBeNull();
@@ -294,7 +295,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('labels an admitted team capacity without granting it Owner decisions', () => {
     renderHeadquarters(['/headquarters'], hrOperatingAuth);
-    expect(screen.getByRole('heading', { name: 'Your next action' })).toBeTruthy();
+    expect(screen.getByText(/Team operating desk · authenticated source work/)).toBeTruthy();
     expect(screen.queryByText(/Founder operating desk/)).toBeNull();
   });
   it('returns directly from a Strategy-originated Projects task to the existing M04 execution document', async () => {
@@ -360,8 +361,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     });
     try {
       renderHeadquarters(['/headquarters?view=assigned']);
-      expect(await screen.findByRole('button', { name: 'Open authorized record: Validate tenant configuration' })).toBeTruthy();
-      expect(screen.queryByText(/Waiting on 1 predecessor\(s\)/)).not.toBeInTheDocument();
+      expect(await screen.findByText(/Waiting on 1 predecessor\(s\)/)).toBeTruthy();
       fireEvent.click(screen.getByRole('button', {
         name: 'Open authorized record: Validate tenant configuration',
       }));
@@ -546,6 +546,22 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it('opens Founder Engineering from the overview instead of hijacking a Projects task', async () => {
+    const platformAuth = {
+      ...auth,
+      user: { ...auth.user, tenantId: WILSY_PLATFORM_TENANT_ID },
+    };
+    renderHeadquarters(['/headquarters'], platformAuth, WILSY_PLATFORM_TENANT_ID);
+    const workspaces = within(document.querySelector('.hq-department-grid'));
+    const engineering = workspaces.getByRole('button', { name: /Engineering & verification/i });
+    expect(engineering).toBeTruthy();
+    fireEvent.click(engineering);
+    expect(await screen.findByRole('heading', { name: 'Engineering & verification' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Practice environments' }));
+    expect(await screen.findByRole('heading', { name: 'HR test business · Hire to Exit' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Projects', exact: true })).toBeNull();
+  });
+
   it('opens the EOS Projects workspace from the governed navigation with the selected tenant scope', async () => {
     const previous = api.get.getMockImplementation();
     api.get.mockImplementation((path, config = {}) => {
@@ -574,7 +590,10 @@ describe('WILSY Headquarters authenticated shell', () => {
         as_of: '2026-11-13T00:00:00Z', relationships: { state: 'NOT_GOVERNED' },
         authority: { publication_owned_by: 'PYTHON_EOS', financial_execution: false } } }) : previous(path, config));
     try {
-      renderHeadquarters(['/headquarters?document=' + classification]);
+      renderHeadquarters();
+      const control = screen.getByRole('button', { name: classification === 'MISSION' ? 'Our Mission' : 'Our Strategy', exact: true });
+      expect(control.closest(classification === 'MISSION' ? '.hq-hero' : '.hq-strategy')).toBeTruthy();
+      fireEvent.click(control);
       expect(await screen.findByRole('dialog')).toHaveAttribute('data-company-document', classification);
       // Founder-approved v1.1.0 is readable to authorized EOS readers even
       // while official source publication remains independently pending.
@@ -590,60 +609,47 @@ describe('WILSY Headquarters authenticated shell', () => {
     } finally { api.get.mockImplementation(previous); }
   });
 
-  it('removes the retired overview cards while retaining PageHeader, My Work and governed actions', async () => {
+  it('uses explicit measurable operating columns and keeps empty source cards content-sized', () => {
     renderHeadquarters();
-    expect(screen.getByRole('banner', { name: 'Your next action page header' })).toBeInTheDocument();
-    expect(await screen.findByLabelText('Authorized Headquarters work queue')).toBeInTheDocument();
-    for (const label of ['Company at a glance', 'Organisation overview', 'Workforce execution', 'Company performance', 'Operating workspaces']) {
-      expect(screen.queryByText(label, { exact: true })).not.toBeInTheDocument();
-    }
-    expect(screen.queryByRole('region', { name: 'Executive operating indicators' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Work calendar' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Open the owning EOS workflow to review authority, evidence and next actions.')).not.toBeInTheDocument();
+    const workColumn = document.querySelector('[data-hq-column="work"]');
+    const organisationColumn = document.querySelector('[data-hq-column="organisation"]');
+    const reportingColumn = document.querySelector('[data-hq-column="reporting"]');
+    const strategyAction = screen.getByRole('button', { name: 'Our Strategy', exact: true });
+    expect(workColumn?.querySelector('.hq-work')).toBeTruthy();
+    expect(workColumn?.querySelector('.hq-performance')).toBeTruthy();
+    expect(workColumn?.contains(strategyAction)).toBe(false);
+    expect(organisationColumn?.querySelector('.hq-organisation')).toBeTruthy();
+    expect(organisationColumn?.querySelector('.hq-departments')).toBeTruthy();
+    expect(organisationColumn?.contains(strategyAction)).toBe(true);
+    expect(reportingColumn?.querySelector('.hq-main-reporting')).toBeTruthy();
+    expect(reportingColumn?.querySelector('.hq-release-panel')).toBeTruthy();
+    expect(reportingColumn?.querySelector('.hq-quick-actions-panel')).toBeTruthy();
+    const style = document.querySelector('.wilsyHqShell style').textContent;
+    expect(style).toContain('.hq-work-column{grid-column:1/span 5}');
+    expect(style).toContain('.hq-organisation-column{grid-column:6/span 4}');
+    expect(style).toContain('.hq-reporting-column{grid-column:10/span 3}');
+    expect(style).toContain('.hq-overview>.hq-hero{grid-column:1/span 9');
+    expect(style).toContain('.hq-overview>.hq-glance{grid-column:10/span 3');
+    expect(style).not.toContain('display:contents');
+    expect(screen.getByRole('heading', { name: 'Company performance' })).toBeInTheDocument();
   });
 
-  it('renders the locked five-zone structure from the authorized queue projection', async () => {
-    const previous = api.get.getMockImplementation();
-    const source = workProjection();
-    const queueItems = [...source.items, ...Array.from({ length: 5 }, (_, index) => ({
-      source: 'CRM',
-      source_key: `CRM:ZONE-${index}`,
-      work_item_id: `ZONE-${index}`,
-      title: `Authorized zone task ${index + 1}`,
-      status: 'OPEN', priority: 'NORMAL',
-      due_at: index === 0 ? '2026-12-28T10:30:00Z' : null,
-      due_date: undefined,
-      is_overdue: false,
-      kind: index === 1 ? 'APPROVAL' : 'TASK',
-      owner_principal_id: exactPrincipal,
-    }))];
-    api.get.mockImplementation((path, config) => path === '/my-work'
-      ? Promise.resolve({ data: { ...source, items: queueItems, sources_included: ['OPERATIONS', 'CRM'], summary: {
-        active_count: queueItems.length, overdue_count: 1, source_counts: { OPERATIONS: 2, CRM: 6 },
-      } } }) : previous(path, config));
-    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
-    try {
-      renderHeadquarters();
-      expect(await screen.findByTestId('hq-five-zone-workspace')).toBeInTheDocument();
-      expect(document.querySelector('.hq-five-zone-main-grid')).toBeInTheDocument();
-      expect(document.querySelector('.hq-five-zone-queue')).toBeInTheDocument();
-      expect(document.querySelector('.hq-five-zone-rail')).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'My Work' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Show all 8' })).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Decisions waiting' })).toBeInTheDocument();
-      expect(screen.queryByText(/calendar date|No predecessor gate/i)).not.toBeInTheDocument();
-      expect(screen.queryByText('0 overdue')).not.toBeInTheDocument();
-    } finally {
-      api.get.mockImplementation(previous);
-      invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
-    }
-  });
-
-  it('keeps the five-zone home free of retired dashboard action cards', () => {
+  it('reveals additional existing destinations through View more without inventing project actions', () => {
     renderHeadquarters();
-    expect(screen.queryByRole('button', { name: 'View more' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Customer Success cases' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Create or delegate work' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'View more' });
+    const additionalActions = document.getElementById('hq-quick-actions-more');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(additionalActions).toHaveAttribute('hidden');
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Customer Success cases' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Organisation directory' })).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Open My Work' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /create project/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open My Work' }));
+    expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeVisible();
   });
 
   it('opens the canonical governed HR workflow through attention centre URL', async () => {
@@ -744,14 +750,16 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(layout.className).not.toContain('hq-layout--navigation-collapsed');
   });
 
-  it('does not eagerly read the deleted overview sources', async () => {
+  it('presents the company operating environment and the verified Projects summary', async () => {
     renderHeadquarters();
     expect(screen.getByRole('heading', { name: 'Your next action' })).toBeTruthy();
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     expect(within(navigation).getByRole('button', { name: /My Work/ })).toBeTruthy();
-    await waitFor(() => expect(api.get.mock.calls.some(([path]) => path === '/projects/summary')).toBe(false));
-    expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/overview')).toBe(false);
-    expect(api.get.mock.calls.some(([path]) => path === '/hr/headcount-requisitions/status-summary')).toBe(false);
+    expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toHaveAttribute('data-source-state', 'READY');
+    expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
+    const request = api.get.mock.calls.find(([path]) => path === '/projects/summary');
+    expect(request[1].headers).toEqual({ 'X-Tenant-ID': exactTenant });
+    expect(request[1].signal).toBeInstanceOf(AbortSignal);
   });
 
   it('prioritizes verified HR execution over stale CRM tasks on the Headquarters overview without removing CRM', async () => {
@@ -785,8 +793,8 @@ describe('WILSY Headquarters authenticated shell', () => {
       const rows = within(queue).getAllByRole('button');
       expect(rows[0]).toHaveAttribute('aria-label', 'Open authorized record: Complete governed employment agreement');
       expect(rows.some(row => row.getAttribute('aria-label') === 'Open authorized record: Review customer request')).toBe(true);
-      expect(screen.getByRole('button', { name: 'All (4)' })).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Open work' }));
+      expect(screen.getByRole('button', { name: 'Active (4)' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Open verified work' }));
       await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
         '/headquarters?section=hr-workspace&employment_instruction=FEI-' + 'A'.repeat(32) + '&revision=2',
       ));
@@ -801,14 +809,16 @@ describe('WILSY Headquarters authenticated shell', () => {
   it('keeps Owner Headquarters free of speculative HR aggregate requests, with directory read only on Organisation entry', async () => {
     renderHeadquarters();
     expect((await screen.findAllByText('3')).length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toBeTruthy();
+    expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
     expect(api.get.mock.calls.some(([path])=>path==='/hr/workforce/overview')).toBe(false);
-    expect(api.get.mock.calls.some(([path])=>path==='/hr/headcount-requisitions/status-summary')).toBe(false);
-    expect(api.get.mock.calls.some(([path])=>path==='/projects/summary')).toBe(false);
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
+    expect(screen.getAllByText('Open an authorized HR capacity').length).toBeGreaterThan(0);
+    expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'All (3)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open (3)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'In Progress (0)' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Saved drafts (1)' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Overdue (1)' }));
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
@@ -821,6 +831,30 @@ describe('WILSY Headquarters authenticated shell', () => {
 
 
 
+  it('reads the exact no-PII workforce aggregate only in an HR operating capacity',async()=>{
+    renderHeadquarters(['/headquarters'],hrOperatingAuth);
+    await waitFor(()=>expect(api.get.mock.calls.some(([path,config])=>path==='/hr/workforce/overview'&&config.headers['X-Tenant-ID']===exactTenant)).toBe(true));
+    expect(await screen.findByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
+    expect(api.get.mock.calls.some(([path])=>path==='/hr/workforce')).toBe(false);
+  });
+
+  it('never promotes malformed workforce overview metrics to employee counts', async () => {
+    const originalGet = api.get.getMockImplementation();
+    api.get.mockImplementation((path, config = {}) => path === '/hr/workforce/overview'
+      ? Promise.resolve({ data: {
+        schema: 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1',
+        tenant_id: exactTenant, source: 'AUTHORISED_HR_EMPLOYEE_REGISTRY',
+        generated_at: '2026-12-04T08:00:00+02:00',
+        metrics: { active_employees: -1, departments: 0 },
+      } }) : originalGet(path, config));
+    try {
+      renderHeadquarters(['/headquarters'],hrOperatingAuth);
+      const glance = screen.getByRole('region', { name: 'Company at a glance' });
+      await waitFor(() => expect(within(glance).getByText('Invalid source response')).toBeTruthy());
+      expect(within(glance).queryByText('-1')).toBeNull();
+    } finally { api.get.mockImplementation(originalGet); }
+  });
+
   it('never presents zero saved drafts when separate exact-owner EOS evidence is unavailable', async () => {
     const previous = api.get.getMockImplementation();
     api.get.mockImplementation((path, config) => path === '/crm/owner-workspace/drafts'
@@ -828,9 +862,71 @@ describe('WILSY Headquarters authenticated shell', () => {
       : previous(path, config));
     try {
       renderHeadquarters();
-      const filters = await screen.findByLabelText('Filter Headquarters work by source');
+      const filters = screen.getByText('Filters').closest('details');
+      expect(filters).toBeTruthy();
+      expect(filters.open).toBe(false);
+      fireEvent.click(within(filters).getByText('Filters'));
       expect(await within(filters).findByRole('button', { name: 'Saved drafts count unavailable' })).toBeTruthy();
       expect(within(filters).queryByRole('button', { name: 'Saved drafts (0)' })).toBeNull();
+    } finally { api.get.mockImplementation(previous); }
+  });
+
+  it('shows missing Projects entitlement without substituting a zero count', async () => {
+    const previous = api.get.getMockImplementation();
+    api.get.mockImplementation((path, config = {}) => path === '/projects/summary'
+      ? Promise.reject({ response: { status: 403, data: { detail: 'PROJECTS_ENTITLEMENT_REQUIRED' } } })
+      : previous(path, config));
+    try {
+      renderHeadquarters();
+      const indicators = screen.getByRole('region', { name: 'Executive operating indicators' });
+      const projects = await within(indicators).findByRole('button', { name: 'Projects: PROJECTS_ENTITLEMENT_REQUIRED' });
+      expect(projects).toHaveAttribute('data-source-state', 'DENIED');
+      expect(within(projects).getByText('Entitlement required')).toBeTruthy();
+      expect(within(projects).queryByText('0')).toBeNull();
+    } finally { api.get.mockImplementation(previous); }
+  });
+
+  it.each([
+    { status: 401, detail: 'AUTHENTICATION_REQUIRED', code: 'AUTHENTICATION_REQUIRED', label: 'Sign in required' },
+    { status: 404, detail: 'Not Found', code: 'PROJECTS_ROUTE_NOT_MOUNTED', label: 'EOS route unavailable' },
+    { status: 503, detail: 'SERVICE_UNAVAILABLE', code: 'PROJECTS_SERVICE_UNAVAILABLE', label: 'Service unavailable' },
+  ])('renders Projects HTTP $status as $code, never as zero', async ({ status, detail, code, label }) => {
+    const previous = api.get.getMockImplementation();
+    api.get.mockImplementation((path, config = {}) => path === '/projects/summary'
+      ? Promise.reject({ response: { status, data: { detail } } })
+      : previous(path, config));
+    try {
+      renderHeadquarters();
+      const indicators = screen.getByRole('region', { name: 'Executive operating indicators' });
+      const projects = await within(indicators).findByRole('button', { name: `Projects: ${code}` });
+      expect(within(projects).getByText(label)).toBeTruthy();
+      expect(within(projects).queryByText('0')).toBeNull();
+      expect(projects).toHaveAttribute('data-source-state', status === 401 ? 'DENIED' : 'UNAVAILABLE');
+    } finally { api.get.mockImplementation(previous); }
+  });
+
+  it('rejects a delayed Projects summary from a prior capacity and session scope', async () => {
+    const previous = api.get.getMockImplementation();
+    let resolvePrior;
+    let summaryCalls = 0;
+    const priorSummary = new Promise((resolve) => { resolvePrior = resolve; });
+    api.get.mockImplementation((path, config = {}) => {
+      if (path !== '/projects/summary') return previous(path, config);
+      summaryCalls += 1;
+      return summaryCalls === 1 ? priorSummary : Promise.resolve({
+        data: projectSummary({ total: 4, active: 1, planned: 1, on_hold: 1, done: 1, cancelled: 0 }),
+      });
+    });
+    try {
+      const { rerender } = renderHeadquarters();
+      await waitFor(() => expect(summaryCalls).toBe(1));
+      const changedAuth = { ...auth, sessionGeneration: auth.sessionGeneration + 1,
+        user: { ...auth.user, businessRole: 'tenant_admin', businessRoleRevision: auth.user.businessRoleRevision + 1 } };
+      rerender(<AuthContext.Provider value={changedAuth}><MemoryRouter><WilsyHeadquartersWorkspace tenantId={exactTenant}/></MemoryRouter></AuthContext.Provider>);
+      const indicators = screen.getByRole('region', { name: 'Executive operating indicators' });
+      expect(await within(indicators).findByRole('button', { name: 'Projects: 4 verified' })).toBeTruthy();
+      await act(async () => { resolvePrior({ data: projectSummary({ total: 1, active: 1, planned: 0, on_hold: 0, done: 0, cancelled: 0 }) }); });
+      expect(within(indicators).getByRole('button', { name: 'Projects: 4 verified' })).toBeTruthy();
     } finally { api.get.mockImplementation(previous); }
   });
 
@@ -867,12 +963,48 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(await screen.findByText('My Work snapshot unavailable')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Retry source read' })).toBeTruthy();
       expect(screen.queryByText('0 active work')).toBeNull();
+      expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
     } finally { api.get.mockImplementation(originalGet); }
   });
 
+  it('exposes eight separately guarded operating destinations without fabricating financial metrics', () => {
+    renderHeadquarters();
+    expect(screen.getByRole('heading', { name: 'Company performance' })).toBeTruthy();
+    expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Workforce execution' })).toBeTruthy();
+    expect(screen.getByText(/Company revenue and customer analytics remain unavailable/)).toBeTruthy();
+    expect(document.querySelectorAll('.hq-department-pending[aria-disabled="true"]')).toHaveLength(0);
+    const operatingDestinations = within(document.querySelector('.hq-department-grid'));
+    for (const label of ['Engineering', 'Finance', 'Sales', 'Customer Success', 'Operations', 'Point of sale', 'Intelligence', 'Security']) {
+      expect(operatingDestinations.getByRole('button', { name: new RegExp(label, 'i') })).toBeTruthy();
+    }
+    expect(screen.getByText(/Engineering opens its own governed verification and HR test-business workspace/)).toBeTruthy();
+    expect(document.querySelector('.hq-overview').textContent).toContain('Work calendar');
+    const style = document.querySelector('.wilsyHqShell style').textContent;
+    expect(style).toContain('grid-template-columns:repeat(12,minmax(0,1fr))');
+    expect(style).toContain('grid-template-columns:repeat(2,minmax(0,1fr))');
+    expect(style).toContain('grid-template-columns:minmax(0,1fr)');
+  });
+
+  it('opens current authenticated Operations action from its department entry without a generic module detour', async () => {
+    renderHeadquarters();
+    const departments = within(document.querySelector('.hq-department-grid'));
+    const operations = await departments.findByRole('button', {
+      name: /Operations.*Open assigned work.*Repair source workflow/i,
+    });
+    expect(operations).toHaveAttribute('data-source-state', 'VERIFIED_ACTION');
+    fireEvent.click(operations);
+    expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeTruthy();
+    expect(screen.getByTestId('my-work-focus')).toHaveTextContent('OPERATIONS:HQ-1');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('opens governed Operations delegation with a refreshable URL, not a transient tile state', async () => {
-    renderHeadquarters(['/headquarters?section=operations']);
-    await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('/headquarters?section=operations'));
+    renderHeadquarters(['/headquarters']);
+    fireEvent.click(screen.getByRole('button', { name: 'Create or delegate work' }));
+    await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
+      '/headquarters?section=operations',
+    ));
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -1316,9 +1448,27 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it('restores the compact My Work header, source-backed Next up card and collapsed filters', async () => {
+    renderHeadquarters();
+    expect(await screen.findByRole('heading', { name: 'My Work', exact: true })).toBeTruthy();
+    expect(screen.getByText('WILSY OS / Work execution')).toBeTruthy();
+    const nextUp = screen.getByRole('region', { name: 'Next available work' });
+    expect(nextUp).toHaveAttribute('data-workday-action', 'EOS_SOURCE_VERIFIED');
+    expect(within(nextUp).getByRole('button', { name: 'Open next action' })).toHaveClass('!text-white');
+    expect(screen.getByRole('group', { name: 'Work status filters' })).toBeTruthy();
+    expect(screen.getByText('Filters')).toBeTruthy();
+    const filterDetails = screen.getByText('Filters').closest('details');
+    expect(filterDetails).toBeTruthy();
+    expect(filterDetails.open).toBe(false);
+    fireEvent.click(within(filterDetails).getByText('Filters'));
+    expect(filterDetails.open).toBe(true);
+    expect(within(filterDetails).getByLabelText('Filter by work source')).toBeTruthy();
+    expect(within(filterDetails).getByLabelText('Filter by work lifecycle')).toBeTruthy();
+  });
+
   it('refreshes source projections through the API instead of local browser state', async () => {
     renderHeadquarters();
-    await screen.findByRole('heading', { name: 'My Work' });
+    await screen.findByRole('heading', { name: 'My Work', exact: true });
     const initialMyWorkReads = api.get.mock.calls.filter(([path]) => path === '/my-work').length;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh snapshot' }));
     await waitFor(() => {
@@ -1336,7 +1486,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.71.0-FIVE-ZONE-WORKSPACE-CERT
+ * VERSION: v1.69.0-PAGEHEADER-CONSUMER-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.

@@ -1,7 +1,8 @@
 /**
  * TITLE: WILSY OS Unified My Work Client Projection Contract
- * VERSION: v1.17.0-CANDIDATE-TASK-VALIDATION
- * CHANGELOG: v1.17.0-CANDIDATE-TASK-VALIDATION Rejects misbound enrollment tasks and generic completion paths.
+ * VERSION: v1.18.0-OPTIONAL-SOURCE-OVERDUE-VALIDATION
+ * CHANGELOG: v1.18.0-OPTIONAL-SOURCE-OVERDUE-VALIDATION Rejects misbound enrollment tasks and generic completion paths.
+ * CHANGELOG: v1.18.0-OPTIONAL-SOURCE-OVERDUE-VALIDATION accepts the additive EOS source_overdue_counts summary when present, validates exact admitted-source coverage and row parity, and remains compatible with older EOS payloads that omit the optional field.
  * AUTHORITY: Wilsy OS Core Governance
  * EPITOME: Validates the existing EOS My Work read shape consistently across
  *          Daily Attention, Headquarters, and My Work without creating authority.
@@ -105,10 +106,12 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
 
   const included = payload.sources_included;
   const sourceCounts = payload.summary.source_counts;
+  const sourceOverdueCounts = payload.summary.source_overdue_counts;
   if (
     !Array.isArray(included)
     || !sourceCounts || typeof sourceCounts !== 'object'
     || Array.isArray(sourceCounts)
+    || (sourceOverdueCounts !== undefined && (!sourceOverdueCounts || typeof sourceOverdueCounts !== 'object' || Array.isArray(sourceOverdueCounts)))
   ) {
     throw new Error('ATTENTION_SOURCE_COVERAGE_INVALID');
   }
@@ -136,6 +139,7 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
   const seen = new Set();
   const observedCounts = new Map();
   let observedOverdue = 0;
+  const observedOverdueCounts = new Map();
   for (const item of payload.items) {
     if (
       !item || typeof item !== 'object' || Array.isArray(item)
@@ -289,6 +293,7 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
     }
     seen.add(item.source_key);
     if (item.is_overdue) observedOverdue += 1;
+    if (item.is_overdue) observedOverdueCounts.set(item.source, (observedOverdueCounts.get(item.source) || 0) + 1);
     observedCounts.set(item.source, (observedCounts.get(item.source) || 0) + 1);
   }
 
@@ -309,6 +314,17 @@ export function assertUnifiedMyWorkProjection(payload, expectedScope = {}) {
   }
   if (total !== payload.summary.active_count) {
     throw new Error('ATTENTION_SOURCE_COVERAGE_INVALID');
+  }
+  if (sourceOverdueCounts !== undefined) {
+    const overdueSources = Object.keys(sourceOverdueCounts);
+    if (
+      overdueSources.length !== includedSet.size
+      || overdueSources.some((source) => !includedSet.has(source))
+      || included.some((source) => !validCount(sourceOverdueCounts[source])
+        || sourceOverdueCounts[source] !== (observedOverdueCounts.get(source) || 0))
+    ) {
+      throw new Error('ATTENTION_SOURCE_COVERAGE_INVALID');
+    }
   }
 
   return payload;
@@ -420,7 +436,7 @@ export function unifiedMyWorkSourceLabel(source) {
 
 /*
  * ARTIFACT: unifiedMyWorkProjection.js
- * VERSION: v1.17.0-CANDIDATE-TASK-VALIDATION
+ * VERSION: v1.18.0-OPTIONAL-SOURCE-OVERDUE-VALIDATION
  * AUTHORITY BOUNDARY: Client projection validation and source labels only.
  * TENANT POSTURE: Exact supplied scope is checked; server authorization remains canonical.
  * FAIL-CLOSED POSTURE: Malformed scope, counts, rows or source metadata are rejected.
