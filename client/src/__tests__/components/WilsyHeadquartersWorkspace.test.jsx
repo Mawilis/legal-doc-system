@@ -6,8 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.80.0-EXACT-OVERDUE-COUNT-CERT
- * CHANGELOG: v1.80.0-EXACT-OVERDUE-COUNT-CERT aligns synthetic per-source overdue counts with the actual fixture rows and asserts that Zone D is absent when its authorized CRM/HR/Projects measures are all zero.
+ * VERSION: v1.81.0-POSITIVE-SOURCE-STATE-CERT
+ * CHANGELOG: v1.81.0-POSITIVE-SOURCE-STATE-CERT verifies Zone D renders only positive source-owned CRM overdue and Projects active metrics while suppressing unrelated Operations counts.
  * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -650,6 +650,48 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(screen.queryByText(/HR capacity: Not opened|Finance source: Not connected/)).not.toBeInTheDocument();
       expect(screen.queryByText(/calendar date|No predecessor gate/i)).not.toBeInTheDocument();
       expect(screen.queryByText('0 overdue')).not.toBeInTheDocument();
+    } finally {
+      api.get.mockImplementation(previous);
+      invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    }
+  });
+
+  it('renders only positive CRM overdue and Projects active state metrics from the same queue projection', async () => {
+    const previous = api.get.getMockImplementation();
+    const source = workProjection();
+    const items = [
+      {
+        source: 'CRM', source_key: 'CRM:STATE-1', work_item_id: 'STATE-1',
+        title: 'Overdue customer request', status: 'OPEN', priority: 'HIGH',
+        due_at: '2026-11-08T01:00:00+00:00', is_overdue: true,
+      },
+      {
+        source: 'PROJECTS', source_key: 'PROJECTS:STATE-1', work_item_id: 'STATE-1',
+        title: 'Active project delivery', status: 'IN_PROGRESS', priority: 'NORMAL',
+        due_at: null, is_overdue: false,
+      },
+    ];
+    api.get.mockImplementation((path, config) => path === '/my-work'
+      ? Promise.resolve({ data: {
+        ...source,
+        items,
+        sources_included: ['CRM', 'PROJECTS'],
+        summary: {
+          active_count: 2,
+          overdue_count: 1,
+          source_counts: { CRM: 1, PROJECTS: 1 },
+          source_overdue_counts: { CRM: 1, PROJECTS: 0 },
+        },
+      } })
+      : previous(path, config));
+    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    try {
+      renderHeadquarters();
+      await screen.findByRole('button', { name: 'CRM (1)' });
+      expect(document.querySelector('.hq-five-zone-state-strip')).toHaveTextContent(
+        'CRM 1 overdue · Projects 1 active',
+      );
+      expect(document.querySelector('.hq-five-zone-state-strip')).not.toHaveTextContent('Operations');
     } finally {
       api.get.mockImplementation(previous);
       invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
@@ -1357,7 +1399,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.80.0-EXACT-OVERDUE-COUNT-CERT
+ * VERSION: v1.81.0-POSITIVE-SOURCE-STATE-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
