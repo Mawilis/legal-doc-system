@@ -1120,7 +1120,14 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
       if (event.defaultPrevented) return;
       event.preventDefault();
       setSection('overview'); setShowMyWork(false);
-      requestAnimationFrame(() => document.getElementById('hq-work-search')?.focus());
+      requestAnimationFrame(() => {
+        // The search control now lives inside the compact Filter disclosure.
+        // Open its ancestor before focusing; focus() on a closed-details
+        // descendant is ignored by browsers and breaks the global search shortcut.
+        const filterDisclosure = document.querySelector('.hq-work-filter-menu');
+        if (filterDisclosure instanceof HTMLDetailsElement) filterDisclosure.open = true;
+        document.getElementById('hq-work-search')?.focus();
+      });
     };
     window.addEventListener('wilsy:open-command-search', focusAuthorizedSearch);
     window.addEventListener('wilsy:focus-headquarters-work-search', focusAuthorizedSearch);
@@ -1185,7 +1192,9 @@ const [desktopNavigationOpen, setDesktopNavigationOpen] = useState(true);
 const [expandedNavigation, setExpandedNavigation] = useState({});
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [quickActionsExpanded, setQuickActionsExpanded] = useState(false);
-  const [expandedSecondarySection, setExpandedSecondarySection] = useState(null);
+  // Keep the promoted primary shortcuts visible on first entry; other
+  // secondary panels remain progressively disclosed.
+  const [expandedSecondarySection, setExpandedSecondarySection] = useState('quick-actions');
   const toggleSecondarySection = (key) => setExpandedSecondarySection((current) => current === key ? null : key);
   const quickActionsToggleRef = useRef(null);
   // Existing Headquarters destinations only. Each destination reauthorizes in its owning EOS workspace.
