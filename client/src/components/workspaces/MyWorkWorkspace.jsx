@@ -1043,7 +1043,7 @@ export default function MyWorkWorkspace(props = {}) {
             <div className="flex min-w-0 flex-col items-start gap-0.5">
               <h1 ref={queueHeadingRef} tabIndex={-1}
                 className="wilsy-page-header__title text-xl font-semibold leading-tight tracking-tight text-white outline-none sm:text-2xl">My Work</h1>
-              <span className="wilsy-page-header__eyebrow text-[11px] font-bold uppercase leading-4 tracking-[0.08em] text-slate-200">WILSY OS / Work execution</span>
+              <span className="wilsy-page-header__eyebrow text-xs font-bold leading-4 tracking-wide text-slate-200">WILSY OS / Work execution</span>
               <p className="text-sm leading-5 text-slate-200">Authorized work across your current business capacity.</p>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
