@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.81.0-HEADQUARTERS-STYLESHEET-SEAL corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * CHANGELOG: v4.82.0-HEADQUARTERS-EXACT-DATE-COPY corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -12,8 +12,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.81.0-HEADQUARTERS-STYLESHEET-SEAL
- * CHANGELOG: v4.81.0-HEADQUARTERS-STYLESHEET-SEAL corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * VERSION: v4.82.0-HEADQUARTERS-EXACT-DATE-COPY
+ * CHANGELOG: v4.82.0-HEADQUARTERS-EXACT-DATE-COPY corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -2199,12 +2199,12 @@ function fiveZoneHeroMeta(item) {
   if (!rawDate) return `${workspace} · ${status} · No deadline`;
   const date = new Date(item?.source === 'PROJECTS' ? `${rawDate}T00:00:00` : rawDate);
   if (Number.isNaN(date.getTime())) return `${workspace} · ${status} · Deadline unavailable`;
-  return `${workspace} · ${status} · Due ${date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}`;
+  return `${workspace} · ${status} · Due ${date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`;
 }
 
 function fiveZoneDueLabel(item) {
   if (item?.source === 'PROJECTS' && item?.due_date) {
-    return new Date(`${item.due_date}T00:00:00`).toLocaleDateString(undefined, {
+    return new Date(`${item.due_date}T00:00:00`).toLocaleDateString('en-GB', {
       day: '2-digit', month: 'short', year: 'numeric',
     });
   }
@@ -2723,7 +2723,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.81.0-HEADQUARTERS-STYLESHEET-SEAL
+ * VERSION: v4.82.0-HEADQUARTERS-EXACT-DATE-COPY
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
