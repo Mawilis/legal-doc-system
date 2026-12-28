@@ -528,6 +528,9 @@ class EmploymentOffer:
 
         decision: OfferDecision | None = None
         raw_decision = values["decision"]
+        legacy_decision_shape = isinstance(raw_decision, dict) and set(raw_decision) == {
+            "decision_id", "actor_principal_id", "approved", "reason", "decided_at",
+        }
         if raw_decision is not None:
             legacy_keys = {"decision_id", "actor_principal_id", "approved", "reason", "decided_at"}
             current_keys = legacy_keys | {"reviewed_revision", "approval_mode"}
@@ -574,6 +577,21 @@ class EmploymentOffer:
                 _persisted_datetime(item[timestamp_key], error_code),
             )
 
+        stored_fingerprint = _persisted_string(
+            values["fingerprint"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID",
+        )
+        if legacy_decision_shape:
+            legacy_payload = dict(values)
+            legacy_payload["terms"] = terms.to_dict()
+            legacy_payload["decision"] = dict(raw_decision)
+            legacy_payload["created_at"] = _persisted_string(
+                values["created_at"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID",
+            )
+            if not _HEX_512.fullmatch(stored_fingerprint) or not hmac.compare_digest(
+                stored_fingerprint, _fingerprint(legacy_payload),
+            ):
+                raise HiringLifecycleError("HIRING_OFFER_FINGERPRINT_MISMATCH")
+
         acceptance_values = parse_optional_evidence(
             values["acceptance"],
             {"evidence_reference", "evidence_fingerprint", "accepted_at"},
@@ -614,7 +632,7 @@ class EmploymentOffer:
                 revision=_persisted_integer(values["revision"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
                 schema=_persisted_string(values["schema"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
                 version=_persisted_string(values["version"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
-                fingerprint=_persisted_string(values["fingerprint"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                fingerprint="" if legacy_decision_shape else stored_fingerprint,
             )
         except (TypeError, ValueError) as error:
             if isinstance(error, HiringLifecycleError):
