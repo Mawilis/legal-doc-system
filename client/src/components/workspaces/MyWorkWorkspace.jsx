@@ -2204,7 +2204,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.80.0-NEXT-UP-CARD-TINT-RESTORATION
+ * VERSION: v1.81.0-MY-WORK-LOADING-AND-ACTION-POLISH
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
