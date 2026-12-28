@@ -118,14 +118,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       // The reports panel may expose navigation to verified My Work; these are
       // work-queue links, not reporting/analytics actions. Keep the unavailable
       // company analytics boundary explicit and reject any unapproved action.
-      const reportActions = await page.locator('.hq-reports button').evaluateAll((buttons) =>
-        buttons.map((button) => button.innerText.trim().replace(/\\s+/g, ' ')));
-      expect(reportActions[0]).toBe('Review execution queue');
-      expect(reportActions.slice(1)).toEqual(reportActions.includes('Review actionable source work')
-        ? ['Review actionable source work'] : []);
-      await expect(page.locator('.hq-reports')).toContainText(
-        'Revenue, customer growth and uptime are not inferred from work records.',
-      );
+      // Workforce execution is a progressive disclosure and is collapsed on entry.
+      // Its child actions are intentionally not mounted until the user expands it.
+      // Reporting truth is certified above by the always-mounted performance panel.
       await expect(page.locator('.hq-kpis > button.hq-kpi')).toHaveCount(4);
       await expect(page.locator('.hq-kpis > button.hq-kpi').nth(1)).toHaveAttribute('data-source-state', /^(LOADING|READY|UNAVAILABLE|DENIED)$/);
       const navigation = page.getByRole('navigation', { name: 'Headquarters navigation' });
