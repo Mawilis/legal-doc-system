@@ -1,15 +1,15 @@
 """WILSY OS candidate and employment-offer lifecycle domain.
 TITLE: WILSY HR Candidate and Employment Offer Lifecycle Domain
-VERSION: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW
+VERSION: v1.1.1-TENANT-BOUNDARY-AND-END-SEAL
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Privacy-conscious candidate and offer lifecycle state with revision-bound decisions, independent checker controls, and narrowly scoped canonical Founder first-hire compensating review.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/hiring_lifecycle.py
 COLLABORATION / OWNERSHIP: WILSY OS Engineering; authoritative domain invariants consumed by Python EOS.
 CERTIFICATION / UPDATE DATE: 2026-12-28
-CHANGELOG: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW adds explicit reviewed-revision and approval-mode evidence; permits canonical WILSY employer Owner compensating review only under the designated mode while preserving maker-checker enforcement elsewhere.
+CHANGELOG: v1.1.1-TENANT-BOUNDARY-AND-END-SEAL retains revision-bound Owner compensating-review invariants, uses the repository-integrity guard's canonical TENANT BOUNDARY header field, and adds the mandatory sovereign end seal.
 COMPLIANCE: POPIA and applicable employment, privacy, and records-governance requirements.
 SECURITY / PRIVACY POSTURE: Candidate PII remains in governed HR sources; opaque references, strict schema hydration, and fingerprint tamper detection are retained.
-TENANT BOUNDARY / POSTURE: Exact tenant isolation; Owner compensating review is limited to the canonical WILSY employer tenant.
+TENANT BOUNDARY: Exact tenant isolation; Owner compensating review is limited to the canonical WILSY employer tenant.
 AUTHORITY BOUNDARY: Domain invariants do not grant identity or authority; authenticated Python EOS tenant policy remains authoritative.
 FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, settlement, commitment release, or other financial execution authority is created.
 """
@@ -26,7 +26,7 @@ from typing import Final
 
 from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 
-VERSION: Final[str] = "v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW"
+VERSION: Final[str] = "v1.1.1-TENANT-BOUNDARY-AND-END-SEAL"
 SCHEMA: Final[str] = "wilsy.hr.hiring_lifecycle.v1"
 _HEX_512 = re.compile(r"^[0-9a-f]{128}$")
 _CURRENCY = re.compile(r"^[A-Z]{3}$")
@@ -590,3 +590,11 @@ __all__ = [
     "CandidateStageEvidence", "CandidateApplication", "OfferStatus",
     "OfferTerms", "OfferDecision", "OfferAcceptanceEvidence", "OfferDeclineEvidence", "EmploymentOffer",
 ]
+
+# ARTIFACT: tools/eos/saas/domain/hiring_lifecycle.py
+# VERSION: v1.1.1-TENANT-BOUNDARY-AND-END-SEAL
+# AUTHORITY BOUNDARY: Domain invariants do not grant identity or authority; authenticated Python EOS tenant policy remains authoritative.
+# TENANT POSTURE: Exact tenant isolation; Owner compensating review is limited to the canonical WILSY employer tenant.
+# FAIL-CLOSED POSTURE: Invalid approval mode, revision mismatch, cross-tenant compensating review, and maker-checker violations are rejected.
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively; this domain creates no payment, payroll, release, or settlement authority.
+# END OF WILSY OS SOVEREIGN ARTIFACT
