@@ -5,8 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.69.0-MY-WORK-HEADER-CONTRAST
- * CHANGELOG: v1.69.0-MY-WORK-HEADER-CONTRAST applies AA-conscious inverse-surface foregrounds to My Work breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
+ * VERSION: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST
+ * CHANGELOG: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST evolves the My Work eyebrow to concise enterprise-facing copy (“WILSY OS / Work execution”) and applies explicit high-contrast inverse-surface foregrounds to breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
  * CHANGELOG: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF forces a fresh exact-session EOS projection when Daily Attention opens the full queue, including the no-item handoff; ordinary concurrent consumers continue to share snapshots.
  * CHANGELOG: v1.66.0-PAGE-HEADER-SURFACE-TOKEN makes the My Work header background/foreground inherit the active tenant inverse surface tokens; no queue or EOS behaviour changes. moves the My Work breadcrumb to the muted inverse token and removes legacy hard-coded white heading/eyebrow declarations. routes the My Work page heading through the shared tenant-overridable inverse-surface token contract; queue state, EOS projection, refresh semantics and source-owned actions are unchanged.
  * AUTHORITY: Wilsy OS Core Governance
@@ -1039,7 +1039,7 @@ export default function MyWorkWorkspace(props = {}) {
           <PageHeader title="My Work" surface="inverse" className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 ref={queueHeadingRef} tabIndex={-1} className="wilsy-page-header__title rounded-sm bg-[#174a86] px-2 py-0.5 text-sm font-semibold tracking-tight outline-none">My Work</h1>
-              <span className="wilsy-page-header__eyebrow text-xs font-medium" style={{ '--on-inverse-muted': '#E2E8F0' }}>WILSY OS / Daily execution</span>
+              <span className="wilsy-page-header__eyebrow text-xs font-medium" style={{ '--on-inverse-muted': '#E2E8F0' }}>WILSY OS / Work execution</span>
               <p className="sr-only">Authorized work across your current business capacity.</p>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -2143,7 +2143,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.69.0-MY-WORK-HEADER-CONTRAST
+ * VERSION: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
