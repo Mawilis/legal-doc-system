@@ -5,6 +5,12 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
+ * VERSION: v1.75.0-PAGEHEADER-CONSUMER-MIGRATION
+ * CHANGELOG: v1.75.0-PAGEHEADER-CONSUMER-MIGRATION uses the shared PageHeader singular action slot for My Work while preserving the EOS owner avatar, queue, refresh behavior, source authority and completion readback.
+ * CHANGELOG: v1.74.0-EOS-OWNER-AVATAR-IDENTITY renders the authenticated Owner avatar only from the EOS workspace-bootstrap identity descriptor, with a neutral fallback for source-owned or unavailable identities; queue authority and source actions are unchanged.
+ * CHANGELOG: v1.73.0-MY-WORK-PRODUCTION-WORK-QUEUE-COLUMNS exposes verified source/type, owner scope, predecessor readiness and an explicit row action in the work queue; pagination, EOS projection authority and source-owned commands remain unchanged.
+ * CHANGELOG: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST carries forward only the My Work header readability and Founder agreement action contrast from the isolated My Work branch while retaining the complete current offer-decision base tree.
+ * CHANGELOG: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST evolves the My Work eyebrow to concise enterprise-facing copy (WILSY OS / Work execution) and applies explicit high-contrast inverse-surface foregrounds to breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
  * VERSION: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF
  * CHANGELOG: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF forces a fresh exact-session EOS projection when Daily Attention opens the full queue, including the no-item handoff; ordinary concurrent consumers continue to share snapshots.
  * CHANGELOG: v1.66.0-PAGE-HEADER-SURFACE-TOKEN makes the My Work header background/foreground inherit the active tenant inverse surface tokens; no queue or EOS behaviour changes. moves the My Work breadcrumb to the muted inverse token and removes legacy hard-coded white heading/eyebrow declarations. routes the My Work page heading through the shared tenant-overridable inverse-surface token contract; queue state, EOS projection, refresh semantics and source-owned actions are unchanged.
@@ -215,7 +221,7 @@ import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx
 import HrAgreementMyWorkAction from './HrAgreementMyWorkAction.jsx';
 import {
   AlertTriangle, CheckCircle2, Circle, Clock3, Loader2, RefreshCw,
-  ShieldCheck, X,
+  ShieldCheck, UserRound, X,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../../services/api.js';
@@ -298,6 +304,16 @@ const kindLabel = (item) => (
       : 'Type unavailable'
 );
 
+const readinessLabel = (item) => {
+  if (item?.source !== 'PROJECTS') return 'Not applicable';
+  if (item.dependency_readiness === 'WAITING') {
+    return 'Waiting on ' + item.dependency_remaining + ' predecessor' + (item.dependency_remaining === 1 ? '' : 's');
+  }
+  if (item.dependency_readiness === 'READY' && item.dependency_total > 0) return 'Predecessors complete';
+  if (item.dependency_readiness === 'READY') return 'No predecessor gate';
+  return 'Readiness unavailable';
+};
+
 const isDueToday = (item, now = new Date()) => {
   if (!item.due_at) return false;
   const due = new Date(item.due_at);
@@ -367,7 +383,6 @@ export default function MyWorkWorkspace(props = {}) {
   const [taskDetailTab, setTaskDetailTab] = useState('DETAILS');
   const [crmTaskCapability, setCrmTaskCapability] = useState({ key: null, edit: false, complete: false });
   const closeButtonRef = useRef(null);
-  const queueHeadingRef = useRef(null);
   const previousSelectedRef = useRef(null);
   const lastRouteFocusRef = useRef(null);
   const pendingRef = useRef(new Set());
@@ -750,7 +765,7 @@ export default function MyWorkWorkspace(props = {}) {
       window.requestAnimationFrame(() => {
         const row = rowRefs.current.get(prior);
         if (row?.isConnected) row.focus();
-        else queueHeadingRef.current?.focus();
+        else document.querySelector('[data-wilsy-page-header][aria-label="My Work page header"]')?.focus();
       });
     }
     return undefined;
@@ -1035,24 +1050,25 @@ export default function MyWorkWorkspace(props = {}) {
       <style>{PROJECTS_STYLE_MY_WORK}</style>
       <main hidden={Boolean(selectedItem)} className="px-3 py-2 sm:px-4 sm:py-3 lg:px-6">
         <div className="mx-auto max-w-7xl">
-          <PageHeader title="My Work" surface="inverse" className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 ref={queueHeadingRef} tabIndex={-1} className="wilsy-page-header__title rounded-sm bg-[#174a86] px-2 py-0.5 text-sm font-semibold tracking-tight outline-none">My Work</h1>
-              <span className="wilsy-page-header__eyebrow text-xs font-medium">WILSY OS / Daily execution</span>
-              <p className="sr-only">Authorized work across your current business capacity.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="text-xs font-medium tabular-nums text-slate-700">{projection.summary.active_count} active</span>
-              <span className="text-xs font-medium tabular-nums text-rose-700">{projection.summary.overdue_count} overdue</span>
-              <span className="hidden text-xs text-slate-500 sm:inline">Verified {formatVerified(projection.as_of)}</span>
-              <button type="button" onClick={() => load({ quiet: true })} disabled={refreshing}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-                aria-label={refreshing ? 'Refreshing My Work' : 'Refresh My Work'}>
-                <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
-                Refresh
-              </button>
-            </div>
-          </PageHeader>
+          <PageHeader
+            title="My Work"
+            eyebrow="WILSY OS / Work execution"
+            surface="inverse"
+            tabIndex={-1}
+            className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2 outline-none"
+            description="Authorized work across your current business capacity."
+            meta={<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-xs font-medium tabular-nums text-slate-100">{projection.summary.active_count} active</span>
+              <span className="text-xs font-semibold tabular-nums text-rose-300">{projection.summary.overdue_count} overdue</span>
+              <span className="hidden text-xs text-slate-200 sm:inline">Verified {formatVerified(projection.as_of)}</span>
+            </div>}
+            action={<button type="button" onClick={() => load({ quiet: true })} disabled={refreshing}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              aria-label={refreshing ? 'Refreshing My Work' : 'Refresh My Work'}>
+              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+              Refresh
+            </button>}
+          />
           <p className="mb-2 text-[11px] text-slate-500 sm:hidden">Verified {formatVerified(projection.as_of)}</p>
 
           {refreshing && <div data-my-work-refresh-status role="status" aria-live="polite" className="border-b border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800" style={{ color: "#1e40af", WebkitTextFillColor: "#1e40af", opacity: 1, visibility: "visible" }}>Refreshing EOS projection · Showing the last verified snapshot.</div>}
@@ -1061,16 +1077,18 @@ export default function MyWorkWorkspace(props = {}) {
 
           {nextAvailableWork && !refreshing && !error && <section
             aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
-            className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-200 py-1 text-slate-900">
-            <div className="flex min-w-0 flex-1 flex-col gap-0">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-blue-800">Next up</span>
-                <span className="min-w-0 text-[11px] font-semibold leading-[13px] tracking-tight text-slate-950">{nextAvailableWork.title}</span>
-              </div>
-              <span className="text-[10px] leading-[12px] text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</span>
+            data-next-work-status={nextAvailableWork.is_overdue ? 'OVERDUE' : 'ACTION_REQUIRED'}
+            className="grid items-center gap-2 rounded-lg border px-3 py-2 text-slate-950 shadow-sm sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide">Next up</span>
+              <span data-next-work-state className="rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide">{nextAvailableWork.is_overdue ? 'Overdue' : 'Action required'}</span>
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-[12px] font-semibold leading-4 tracking-tight">{nextAvailableWork.title}</p>
+              <p className="truncate text-[11px] leading-4">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</p>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
-              className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff' }}>
+              className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>
               Open next action
             </button>
           </section>}
@@ -1130,9 +1148,9 @@ export default function MyWorkWorkspace(props = {}) {
           {sortMode === 'owner-focus' && sourceFilter === 'ALL' && items.some(item => item.source === 'CRM') && (
             <span className="sr-only">Owner focus prioritizes governed HR and Projects work while retaining all admitted tasks.</span>
           )}
-          <section aria-label="Authorized work queue" className={workTaskBlueprint.list}>
-            <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
-              <span>Work</span><span>Priority</span><span>Deadline</span><span>Status</span>
+          <section aria-label="Authorized work queue" className={`${workTaskBlueprint.list} overflow-x-auto`}>
+            <div className="hidden min-w-[70rem] grid-cols-[minmax(18rem,1.4fr)_8rem_8rem_9rem_10rem_9rem_6rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
+              <span>Work</span><span>Owner</span><span>Priority</span><span>Deadline</span><span>Readiness</span><span>Status</span><span>Action</span>
             </div>
             {filteredItems.length ? (
               <div role="list" aria-label="Authorized work items" className="divide-y divide-slate-200">
@@ -1147,7 +1165,7 @@ export default function MyWorkWorkspace(props = {}) {
                           else rowRefs.current.delete(item.source_key);
                         }}
                         onClick={() => openSourceOwnedWork(item)}
-                        className="grid min-h-14 w-full grid-cols-1 items-center gap-2 px-3 py-2 text-left outline-none hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-700 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] sm:gap-3 sm:px-4">
+                        className="grid min-h-14 w-full grid-cols-1 items-center gap-2 px-3 py-2 text-left outline-none hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-700 sm:min-w-[70rem] sm:grid-cols-[minmax(18rem,1.4fr)_8rem_8rem_9rem_10rem_9rem_6rem] sm:gap-3 sm:px-4">
                         <span className="min-w-0">
                           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="truncate text-sm font-semibold text-slate-950">{item.title}</span>
@@ -1156,13 +1174,25 @@ export default function MyWorkWorkspace(props = {}) {
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                             <span className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-slate-700">{SOURCE_LABELS[item.source] || item.source}</span>
                             <span>{kindLabel(item)}</span>
-                            {item.source === 'PROJECTS' && (item.dependency_readiness !== 'READY' || item.dependency_total > 0) && <span className={item.dependency_readiness === 'WAITING' ? 'font-semibold text-amber-800' : item.dependency_readiness === 'READY' ? 'text-emerald-800' : 'text-slate-600'}>
-                              {item.dependency_readiness === 'WAITING'
-                                ? 'Waiting on ' + item.dependency_remaining + ' predecessor' + (item.dependency_remaining === 1 ? '' : 's')
-                                : item.dependency_readiness === 'READY' && item.dependency_total > 0
-                                  ? 'Predecessors complete'
-                                  : 'Dependency readiness unverified'}
-                            </span>}
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-2 text-xs text-slate-700">
+                          <span className="text-slate-500 sm:hidden">Owner</span>
+                          <span className="inline-flex min-w-0 items-center gap-2">
+                            <span
+                              data-owner-avatar
+                              aria-hidden="true"
+                              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-800"
+                            >
+                              {item.owner_principal_id === authUser?.id && authUser?.avatar?.kind === 'INITIALS'
+                                ? authUser.avatar.initials
+                                : <UserRound size={14} />}
+                            </span>
+                            <span className="font-medium">
+                              {item.owner_principal_id === authUser?.id
+                                ? (authUser?.firstName || authUser?.lastName ? 'You' : 'Owner identity verified')
+                                : item.owner_principal_id ? 'Assigned' : 'Source-owned'}
+                            </span>
                           </span>
                         </span>
                         <span className="flex items-center gap-2 text-xs sm:block">
@@ -1172,8 +1202,13 @@ export default function MyWorkWorkspace(props = {}) {
                         <span className={`flex items-center gap-1.5 text-xs ${item.is_overdue ? 'font-semibold text-rose-700' : 'text-slate-700'}`}>
                           <Clock3 size={13} className={`shrink-0 ${item.is_overdue ? 'text-rose-600' : 'text-slate-500'}`} /> {formatWorkDue(item)}
                         </span>
+                        <span className="text-xs font-medium text-slate-700">
+                          <span className={item.source === 'PROJECTS' && item.dependency_readiness === 'WAITING' ? 'font-semibold text-amber-800' : item.source === 'PROJECTS' && item.dependency_readiness === 'READY' ? 'text-emerald-800' : 'text-slate-600'}>{readinessLabel(item)}</span>
+                        </span>
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800">
-                          <Circle size={9} className={item.is_overdue ? 'fill-rose-600 text-rose-600' : item.status === 'IN_PROGRESS' ? 'fill-emerald-600 text-emerald-600' : 'fill-blue-600 text-blue-600'} /> {statusLabel(item)}
+                          <Circle size={9} className={item.is_overdue || item.status === 'BLOCKED' ? 'fill-rose-600 text-rose-600' : item.status === 'PENDING_ACTION' ? 'fill-amber-600 text-amber-600' : item.status === 'IN_PROGRESS' ? 'fill-emerald-600 text-emerald-600' : 'fill-blue-600 text-blue-600'} /> {statusLabel(item)}
+                        </span>
+                        <span className="text-xs font-semibold text-blue-800">Open <span aria-hidden="true">→</span>
                         </span>
                       </button>
                     </WorkTaskBlueprintRow>
@@ -1443,11 +1478,11 @@ export default function MyWorkWorkspace(props = {}) {
                 && Number.isSafeInteger(selectedItem.revision) && selectedItem.revision>=1
                 && selectedItem.owner_principal_id===authUser?.id
                 && <section aria-label="Founder employment agreement work" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-slate-900">
-                  <h3 className="text-sm font-bold text-slate-900">Senior Architect agreement · Action required</h3>
-                  <p className="mt-1 text-xs leading-5 text-slate-800">
+                  <h3 className="text-sm font-bold !text-slate-900" style={{ color: "#0f172a", WebkitTextFillColor: "#0f172a", opacity: 1 }}>Senior Architect agreement · Action required</h3>
+                  <p className="mt-1 text-xs leading-5 !text-slate-800" style={{ color: "#1e293b", WebkitTextFillColor: "#1e293b", opacity: 1 }}>
                     Open the same EOS instruction in Headquarters. Its revision and staffing link will be checked again before any work proceeds. This is not a signed agreement.
                   </p>
-                  <button type="button" className="mt-3 min-h-11 rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                  <button type="button" className="mt-3 min-h-11 rounded-lg border border-blue-950 bg-blue-900 px-4 py-2 text-sm font-bold !text-white hover:bg-blue-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" style={{ backgroundColor: "#1e3a8a", color: "#ffffff", WebkitTextFillColor: "#ffffff", opacity: 1 }}
                     onClick={()=>navigate({pathname:'/headquarters',search:'?section=hr-workspace&employment_instruction='
                       +encodeURIComponent(selectedItem.work_item_id.split(':')[1])
                       +'&revision='+encodeURIComponent(String(selectedItem.revision))})}>
@@ -1648,7 +1683,15 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div{max-width:none;width:100%}
 .wilsy-project-work-surface main>div>header{background:var(--surface-inverse)!important;color:var(--on-inverse)!important;border-radius:14px 14px 0 0;padding:16px 22px}
 .wilsy-project-work-surface main>div>section{background:#fff;border:1px solid #d5dfef;padding:14px 20px}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{display:flex;align-items:center;gap:8px;padding:4px 10px!important;min-height:0!important;border:1px solid #d5dfef;border-radius:8px;background:#fff!important;line-height:1.15}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:10px!important;min-height:54px!important;margin:0 0 8px!important;padding:8px 12px!important;border:1px solid #f0c36a!important;border-left:4px solid #d97706!important;border-radius:10px!important;background:#fff8e8!important;color:#172e52!important;line-height:1.25!important;overflow:visible!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:first-child>span:first-child{background:#ffe7b0!important;color:#7a4800!important;-webkit-text-fill-color:#7a4800!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"] [data-next-work-state]{background:#fff0c7!important;color:#7a4800!important;-webkit-text-fill-color:#7a4800!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:first-child{color:#102a4c!important;-webkit-text-fill-color:#102a4c!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:last-child{color:#526787!important;-webkit-text-fill-color:#526787!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]{border-color:#fda4af!important;border-left-color:#e11d48!important;background:#fff1f2!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]>div:first-child>span{background:#ffe4e6!important;color:#9f1239!important;-webkit-text-fill-color:#9f1239!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]>div:nth-child(2) p:last-child{color:#9f1239!important;-webkit-text-fill-color:#9f1239!important}
+@media(max-width:767px){.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{grid-template-columns:minmax(0,1fr)!important;gap:7px!important;padding:10px 12px!important}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:first-child{justify-content:space-between}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{width:100%}}
 .wilsy-project-work-surface [data-my-work-refresh-status]{display:block!important;min-height:30px;padding:6px 10px!important;margin:4px 0 6px!important;border:1px solid #93c5fd!important;border-radius:6px!important;background:#eff6ff!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;opacity:1!important;visibility:visible!important;font-size:12px!important;font-weight:600!important;line-height:16px!important}
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
 .wilsy-project-work-surface main>div>section :is(.text-slate-400,.text-slate-500){color:#526787!important}
@@ -2142,10 +2185,11 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF
+ * VERSION: v1.75.0-PAGEHEADER-CONSUMER-MIGRATION
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
  * FINANCIAL EXECUTION AUTHORITY: Kennel EOS exclusively.
+ * CHANGELOG: v1.74.0-EOS-OWNER-AVATAR-IDENTITY renders the authenticated Owner avatar only from the EOS workspace-bootstrap identity descriptor, with a neutral fallback for source-owned or unavailable identities; queue authority and source actions are unchanged.
  * END OF WILSY OS SOVEREIGN ARTIFACT
  */
