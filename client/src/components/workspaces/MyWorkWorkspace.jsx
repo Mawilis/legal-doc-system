@@ -5,8 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS
- * CHANGELOG: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS assigns amber to Action required and rose to Overdue, with neutral source action controls; status colour is derived only from the verified overdue flag.\n * CHANGELOG: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY presents My Work as the primary heading, followed by the bold WILSY OS / Work execution identifier and the supporting authorization description; compact inverse-surface layout and all queue/source authority remain unchanged.
+ * VERSION: v1.75.0-MY-WORK-OWNER-TABLE-AVATAR-RESTORATION
+ * CHANGELOG: v1.75.0-MY-WORK-OWNER-TABLE-AVATAR-RESTORATION restores the seven-column Work/Owner/Priority/Deadline/Readiness/Status/Action table with EOS-verified owner initials or neutral identity fallback; queue projection, tenant boundaries and source-owned actions remain unchanged.\n * CHANGELOG: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS assigns amber to Action required and rose to Overdue, with neutral source action controls; status colour is derived only from the verified overdue flag.\n * CHANGELOG: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY presents My Work as the primary heading, followed by the bold WILSY OS / Work execution identifier and the supporting authorization description; compact inverse-surface layout and all queue/source authority remain unchanged.
  * CHANGELOG: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST carries forward only the My Work header readability and Founder agreement action contrast from the isolated My Work branch while retaining the complete current offer-decision base tree.
  * CHANGELOG: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST evolves the My Work eyebrow to concise enterprise-facing copy (WILSY OS / Work execution) and applies explicit high-contrast inverse-surface foregrounds to breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
  * VERSION: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF
@@ -219,7 +219,7 @@ import { WorkTaskBlueprintRow, workTaskBlueprint } from './WorkTaskBlueprint.jsx
 import HrAgreementMyWorkAction from './HrAgreementMyWorkAction.jsx';
 import {
   AlertTriangle, CheckCircle2, Circle, Clock3, Loader2, RefreshCw,
-  ShieldCheck, X,
+  ShieldCheck, UserRound, X,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../../services/api.js';
@@ -295,6 +295,16 @@ const statusLabel = (item) => {
   return typeof item.status === 'string'
     ? labels[item.status] || 'Status unavailable' : 'Status unavailable';
 };
+const readinessLabel = (item) => {
+  if (item?.source !== 'PROJECTS') return 'Not applicable';
+  if (item.dependency_readiness === 'WAITING') {
+    return 'Waiting on ' + item.dependency_remaining + ' predecessor' + (item.dependency_remaining === 1 ? '' : 's');
+  }
+  if (item.dependency_readiness === 'READY' && item.dependency_total > 0) return 'Predecessors complete';
+  if (item.dependency_readiness === 'READY') return 'No predecessor gate';
+  return 'Readiness unavailable';
+};
+
 const kindLabel = (item) => (
   item?.kind === 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Employment agreement'
     : typeof item.kind === 'string' && item.kind.trim()
@@ -1144,9 +1154,9 @@ export default function MyWorkWorkspace(props = {}) {
           {sortMode === 'owner-focus' && sourceFilter === 'ALL' && items.some(item => item.source === 'CRM') && (
             <span className="sr-only">Owner focus prioritizes governed HR and Projects work while retaining all admitted tasks.</span>
           )}
-          <section aria-label="Authorized work queue" className={workTaskBlueprint.list}>
-            <div className="hidden grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
-              <span>Work</span><span>Priority</span><span>Deadline</span><span>Status</span>
+          <section aria-label="Authorized work queue" className={`${workTaskBlueprint.list} overflow-x-auto`}>
+            <div className="hidden min-w-[70rem] grid-cols-[minmax(18rem,1.4fr)_8rem_8rem_9rem_10rem_9rem_6rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
+              <span>Work</span><span>Owner</span><span>Priority</span><span>Deadline</span><span>Readiness</span><span>Status</span><span>Action</span>
             </div>
             {filteredItems.length ? (
               <div role="list" aria-label="Authorized work items" className="divide-y divide-slate-200">
@@ -1161,7 +1171,7 @@ export default function MyWorkWorkspace(props = {}) {
                           else rowRefs.current.delete(item.source_key);
                         }}
                         onClick={() => openSourceOwnedWork(item)}
-                        className="grid min-h-14 w-full grid-cols-1 items-center gap-2 px-3 py-2 text-left outline-none hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-700 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_7rem] sm:gap-3 sm:px-4">
+                        className="grid min-h-14 w-full grid-cols-1 items-center gap-2 px-3 py-2 text-left outline-none hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-700 sm:min-w-[70rem] sm:grid-cols-[minmax(18rem,1.4fr)_8rem_8rem_9rem_10rem_9rem_6rem] sm:gap-3 sm:px-4">
                         <span className="min-w-0">
                           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="truncate text-sm font-semibold text-slate-950">{item.title}</span>
@@ -1170,13 +1180,25 @@ export default function MyWorkWorkspace(props = {}) {
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                             <span className="rounded border border-slate-300 bg-white px-1.5 py-0.5 text-slate-700">{SOURCE_LABELS[item.source] || item.source}</span>
                             <span>{kindLabel(item)}</span>
-                            {item.source === 'PROJECTS' && (item.dependency_readiness !== 'READY' || item.dependency_total > 0) && <span className={item.dependency_readiness === 'WAITING' ? 'font-semibold text-amber-800' : item.dependency_readiness === 'READY' ? 'text-emerald-800' : 'text-slate-600'}>
-                              {item.dependency_readiness === 'WAITING'
-                                ? 'Waiting on ' + item.dependency_remaining + ' predecessor' + (item.dependency_remaining === 1 ? '' : 's')
-                                : item.dependency_readiness === 'READY' && item.dependency_total > 0
-                                  ? 'Predecessors complete'
-                                  : 'Dependency readiness unverified'}
-                            </span>}
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-2 text-xs text-slate-700">
+                          <span className="text-slate-500 sm:hidden">Owner</span>
+                          <span className="inline-flex min-w-0 items-center gap-2">
+                            <span
+                              data-owner-avatar
+                              aria-hidden="true"
+                              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-800"
+                            >
+                              {item.owner_principal_id === authUser?.id && authUser?.avatar?.kind === 'INITIALS'
+                                ? authUser.avatar.initials
+                                : <UserRound size={14} />}
+                            </span>
+                            <span className="font-medium">
+                              {item.owner_principal_id === authUser?.id
+                                ? (authUser?.firstName || authUser?.lastName ? 'You' : 'Owner identity verified')
+                                : item.owner_principal_id ? 'Assigned' : 'Source-owned'}
+                            </span>
                           </span>
                         </span>
                         <span className="flex items-center gap-2 text-xs sm:block">
@@ -1186,8 +1208,13 @@ export default function MyWorkWorkspace(props = {}) {
                         <span className={`flex items-center gap-1.5 text-xs ${item.is_overdue ? 'font-semibold text-rose-700' : 'text-slate-700'}`}>
                           <Clock3 size={13} className={`shrink-0 ${item.is_overdue ? 'text-rose-600' : 'text-slate-500'}`} /> {formatWorkDue(item)}
                         </span>
+                        <span className="text-xs font-medium text-slate-700">
+                          <span className={item.source === 'PROJECTS' && item.dependency_readiness === 'WAITING' ? 'font-semibold text-amber-800' : item.source === 'PROJECTS' && item.dependency_readiness === 'READY' ? 'text-emerald-800' : 'text-slate-600'}>{readinessLabel(item)}</span>
+                        </span>
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800">
-                          <Circle size={9} className={item.is_overdue ? 'fill-rose-600 text-rose-600' : item.status === 'IN_PROGRESS' ? 'fill-emerald-600 text-emerald-600' : 'fill-blue-600 text-blue-600'} /> {statusLabel(item)}
+                          <Circle size={9} className={item.is_overdue || item.status === 'BLOCKED' ? 'fill-rose-600 text-rose-600' : item.status === 'PENDING_ACTION' ? 'fill-amber-600 text-amber-600' : item.status === 'IN_PROGRESS' ? 'fill-emerald-600 text-emerald-600' : 'fill-blue-600 text-blue-600'} /> {statusLabel(item)}
+                        </span>
+                        <span className="text-xs font-semibold text-blue-800">Open <span aria-hidden="true">→</span>
                         </span>
                       </button>
                     </WorkTaskBlueprintRow>
