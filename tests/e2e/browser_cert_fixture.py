@@ -1229,11 +1229,7 @@ def seed(state_path: Path) -> None:
             session.commit_transaction()
         founder_actor["access_token"] = registry.create_session(founder_user).token
 
-        with client.start_session() as session:
-            session.start_transaction(
-                read_concern=ReadConcern("snapshot"),
-                write_concern=WriteConcern(w="majority", j=True),
-            )
+        def seed_tenant_authority(session: Any) -> dict[str, Any]:
             for actor in actors.values():
                 principal_id = actor["principal_id"]
                 PrincipalAuthorityRepository.create(
@@ -1580,7 +1576,29 @@ def seed(state_path: Path) -> None:
                 idempotency_key=f"browser-cert-assignment:{suffix}",
                 session=session,
             )
-            session.commit_transaction()
+            return {
+                "incident_id": incident_id,
+                "seeded_assignment": seeded_assignment,
+                "target_permission_assignment_id": target_permission_assignment_id,
+                "matter_id": matter_id,
+                "screening": screening,
+                "branding": branding,
+                "foreign_branding": foreign_branding,
+            }
+
+        with client.start_session() as session:
+            # PyMongo retries the complete callback with a fresh transaction
+            # after TransientTransactionError. Re-running is safe because every
+            # fixture identity is deterministic within this UUID-scoped database
+            # and all writes participate in this transaction.
+            seeded_authority = session.with_transaction(seed_tenant_authority)
+        incident_id = seeded_authority["incident_id"]
+        seeded_assignment = seeded_authority["seeded_assignment"]
+        target_permission_assignment_id = seeded_authority["target_permission_assignment_id"]
+        matter_id = seeded_authority["matter_id"]
+        screening = seeded_authority["screening"]
+        branding = seeded_authority["branding"]
+        foreign_branding = seeded_authority["foreign_branding"]
 
         specialist_workflows = _seed_canonical_specialist_workflows(
             client=client,
