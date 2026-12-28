@@ -1015,12 +1015,13 @@ body:has(.wilsyHqShell)::after{display:none}
 /* Headquarters My Work precision strip — Commit F. Queue and source actions
    remain governed by the existing EOS projection; only the HQ presentation
    is narrowed to a ranked five-item attention surface. */
-.wilsyHqShell .hq-work-focus-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #e8edf7;background:#fff}
-.wilsyHqShell .hq-work-focus-chips{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
-.wilsyHqShell .hq-work-focus-chips button{min-height:29px;padding:5px 10px;border:1px solid #d9e2ef;border-radius:16px;background:#f8fafc;color:#344765;font-size:10px;font-weight:650;white-space:nowrap}
-.wilsyHqShell .hq-work-focus-chips button[aria-pressed=true]{border-color:#174f91;background:#eaf1fb;color:#123b6c}
+.wilsyHqShell .hq-work-focus-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid #e8edf7;background:#fff}
+.wilsyHqShell .hq-work-focus-chips{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.wilsyHqShell .hq-work-focus-chips button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 13px;border:1px solid #d5dfec;border-radius:999px;background:#f7f9fc;color:#30445f;font-size:12px;line-height:1.2;font-weight:650;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.wilsyHqShell .hq-work-focus-chips button:hover{border-color:#9db4d1;background:#f0f5fb;color:#173d6c}
+.wilsyHqShell .hq-work-focus-chips button[aria-pressed=true]{border-color:#174f91;background:#eaf1fb;color:#123b6c;box-shadow:inset 0 0 0 1px #174f9120}
 .wilsyHqShell .hq-work-filter-menu{position:relative;flex:0 0 auto}
-.wilsyHqShell .hq-work-filter-menu>summary{display:flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:5px 10px;border:1px solid #cbd6e5;border-radius:7px;background:#fff;color:#243a59;font-size:10px;font-weight:700;cursor:pointer;list-style:none}
+.wilsyHqShell .hq-work-filter-menu>summary{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 12px;border:1px solid #cbd6e5;border-radius:9px;background:#fff;color:#243a59;font-size:12px;font-weight:700;cursor:pointer;list-style:none}
 .wilsyHqShell .hq-work-filter-menu>summary::-webkit-details-marker{display:none}
 .wilsyHqShell .hq-work-filter-menu[open]>summary{border-color:#174f91;background:#f1f6fd}
 .wilsyHqShell .hq-work-filter-panel{position:absolute;z-index:12;top:calc(100% + 6px);right:0;display:grid;gap:9px;width:min(290px,calc(100vw - 44px));padding:12px;border:1px solid #d8e1ee;border-radius:10px;background:#fff;box-shadow:0 12px 28px #142c4d24}
@@ -1045,7 +1046,7 @@ body:has(.wilsyHqShell)::after{display:none}
 @media(max-width:767px){
  .wilsyHqShell .hq-work-focus-controls{align-items:flex-start}
  .wilsyHqShell .hq-work-focus-chips{gap:4px}
- .wilsyHqShell .hq-work-focus-chips button{padding:5px 8px;font-size:9px}
+ .wilsyHqShell .hq-work-focus-chips button{min-height:34px;padding:6px 10px;font-size:11px}
  .wilsyHqShell .hq-work .hq-work-row{gap:7px;padding:9px 7px}
  .wilsyHqShell .hq-work-status-indicator{font-size:8px}
 }
@@ -2829,6 +2830,22 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
     return dueOrder || ownerWorkRank(left) - ownerWorkRank(right);
   });
   const displayedItems = visibleItems.slice(0, 5);
+  // Keep the HQ row's accessible status wording aligned with the canonical
+  // My Work workspace. This helper is local and presentation-only.
+  const focusStatusLabel = (item) => {
+    const labels = {
+      DRAFT: 'Draft',
+      OPEN: 'Open',
+      IN_PROGRESS: 'In Progress',
+      BLOCKED: 'Blocked',
+      PENDING_ACTION: 'Action required',
+      COMPLETED: 'Completed',
+      CANCELLED: 'Cancelled',
+    };
+    return typeof item?.status === 'string'
+      ? labels[item.status] || 'Status unavailable'
+      : 'Status unavailable';
+  };
   const formatFocusDue = (item) => {
     const value = item.source === 'PROJECTS' && item.due_date
       ? item.due_date + 'T00:00:00Z' : item.due_at;
@@ -2926,7 +2943,7 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
           : !selected ? <div className={visibleItems.length ? 'hq-work-list' : 'hq-work-list hq-work-list--empty'} aria-label="Authorized Headquarters work queue">
             {visibleItems.length === 0 ? <div className="hq-work-status hq-verified-empty" data-work-state={items.length ? 'FILTERED_EMPTY' : 'VERIFIED_EMPTY'}><span className="hq-empty-icon"><CheckCircle2 size={21}/></span><div><strong>No items need attention in this view</strong><p>{!items.length ? snapshot.sources_included.length ? 'The authorized sources returned no active work in this verified snapshot.' : 'No work source was included in this session.' : 'Try another focus filter or open the full queue to review all governed work.'}</p>{snapshot.sources_included.includes('OPERATIONS') && !items.length && <button type="button" onClick={onManage}>Create or manage Operations work</button>}<span className="hq-empty-time">Verified {formatHeadquartersDeadline(snapshot.as_of)}</span></div></div>
               : displayedItems.map((item, index) => <button type="button" key={item.source_key} className="hq-work-row" data-focus-first={index === 0 ? 'true' : undefined} data-overdue={item.is_overdue ? 'true' : 'false'} aria-label={'Open authorized record: ' + item.title} aria-pressed={selectedKey === item.source_key} onClick={() => { onOpen(item); setCommand({ state: 'IDLE', message: '' }); }}>
-                <span className="hq-work-status-indicator" data-status={item.status} data-overdue={item.is_overdue ? 'true' : 'false'} aria-label={item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : statusLabel(item)} title={item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : statusLabel(item)}>
+                <span className="hq-work-status-indicator" data-status={item.status} data-overdue={item.is_overdue ? 'true' : 'false'} aria-label={item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : focusStatusLabel(item)} title={item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : focusStatusLabel(item)}>
                   <span aria-hidden="true"/>{item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : ''}
                 </span>
                 <span className="hq-work-row-main"><strong>{item.title}</strong><small>{unifiedMyWorkSourceLabel(item.source)} · {formatFocusDue(item)}</small></span>
