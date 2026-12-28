@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.85.0-HEADQUARTERS-SHARED-HEADER-TOKENS corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * CHANGELOG: v4.86.0-HEADQUARTERS-NEUTRAL-QUEUE-ROWS corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -12,8 +12,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.85.0-HEADQUARTERS-SHARED-HEADER-TOKENS
- * CHANGELOG: v4.85.0-HEADQUARTERS-SHARED-HEADER-TOKENS corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * VERSION: v4.86.0-HEADQUARTERS-NEUTRAL-QUEUE-ROWS
+ * CHANGELOG: v4.86.0-HEADQUARTERS-NEUTRAL-QUEUE-ROWS corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -870,7 +870,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-five-zone-primary-action{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--on-inverse);background:var(--surface-default);color:var(--surface-inverse);border-radius:8px;padding:10px 14px;font-size:12px;font-weight:750;white-space:nowrap}
 .wilsyHqShell .hq-five-zone-main-grid{display:grid;width:100%;max-width:none;min-width:0;grid-template-columns:minmax(0,58fr) minmax(320px,42fr);gap:16px;align-items:start}.hq-five-zone-main-grid--queue-only{grid-template-columns:minmax(0,1fr)}.hq-five-zone-queue{width:100%;min-width:0}
 .wilsyHqShell .hq-five-zone-queue,.wilsyHqShell .hq-five-zone-rail{width:100%;max-width:none;min-width:0}
-.wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}
+.wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}.wilsyHqShell .hq-five-zone-queue .hq-work-row{grid-template-columns:minmax(0,1fr) auto 14px}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs{display:flex;width:100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 16px),transparent 100%)}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs button{flex:0 0 auto}
 .wilsyHqShell .hq-five-zone-queue .hq-work-list{max-height:none}
@@ -2397,7 +2397,7 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
           : !selected ? <div className={visibleItems.length ? 'hq-work-list' : 'hq-work-list hq-work-list--empty'} aria-label="Authorized Headquarters work queue">
             {visibleItems.length === 0 ? <div className="hq-work-status hq-verified-empty" data-work-state={items.length ? 'FILTERED_EMPTY' : 'VERIFIED_EMPTY'}><span className="hq-empty-icon"><CheckCircle2 size={21}/></span><div><strong>{items.length ? 'No matching work' : 'Current source read verified'}</strong><p>{!items.length ? snapshot.sources_included.length ? 'No active work was returned by the authorized sources at the recorded time.' : 'No work source was included in this session.' : 'No work matches these filters.'}</p>{snapshot.sources_included.includes('OPERATIONS') && <button type="button" onClick={onManage}>Create or manage Operations work</button>}<span className="hq-empty-time">Verified {formatHeadquartersDeadline(snapshot.as_of)}</span></div></div>
               : displayedItems.map((item) => <button type="button" key={item.source_key} className="hq-work-row" aria-label={'Open authorized record: ' + item.title} aria-pressed={selectedKey === item.source_key} onClick={() => { onOpen(item); setCommand({ state: 'IDLE', message: '' }); }}>
-                <span className={'hq-round ' + ({ LEGAL: 'hq-purple', OPERATIONS: 'hq-green', INTELLIGENCE: 'hq-blue', CRM: 'hq-orange' }[item.source] || 'hq-blue')}>{item.source === 'LEGAL' ? <FileText size={17}/> : item.source === 'CRM' ? <Users size={17}/> : <CheckCircle2 size={17}/>}</span>
+                {!fiveZone && <span className={'hq-round ' + ({ LEGAL: 'hq-purple', OPERATIONS: 'hq-green', INTELLIGENCE: 'hq-blue', CRM: 'hq-orange' }[item.source] || 'hq-blue')}>{item.source === 'LEGAL' ? <FileText size={17}/> : item.source === 'CRM' ? <Users size={17}/> : <CheckCircle2 size={17}/>}</span>}
                 <span className="hq-work-row-main"><strong>{item.title}</strong><small>{fiveZone ? fiveZoneWorkMeta(item) : `${unifiedMyWorkSourceLabel(item.source)} · ${item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}${item.is_overdue ? ' · Overdue' : ''}${item.source === 'PROJECTS' ? item.dependency_readiness === 'WAITING' ? ' · Waiting on ' + item.dependency_remaining + ' predecessor(s)' : item.dependency_readiness === 'READY' ? item.dependency_total ? ' · Predecessors complete' : ' · No predecessor gate' : ' · Readiness unverified' : ''}`}</small></span>
                 <span className="hq-priority" data-priority={item.priority}>{item.priority === 'NORMAL' ? 'Normal' : item.priority === 'HIGH' ? 'High' : item.priority === 'LOW' ? 'Low' : 'Critical'}</span><ChevronRight size={13}/>
               </button>)}
@@ -2692,7 +2692,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.85.0-HEADQUARTERS-SHARED-HEADER-TOKENS
+ * VERSION: v4.86.0-HEADQUARTERS-NEUTRAL-QUEUE-ROWS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
