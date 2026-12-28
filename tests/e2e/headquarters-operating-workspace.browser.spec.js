@@ -479,7 +479,7 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
       browser_errors: errors,
       writes: writes,
       screenshot: path.basename(screenshotPath),
-    }, null, 2) + '\\n', { mode: 0o600 });
+    }, null, 2) + '\n', { mode: 0o600 });
     console.info('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE=' + JSON.stringify({
       commit_sha: commitSha, screenshot: screenshotPath, metadata: metadataPath,
       viewport: dimensions, my_work_read_status: myWorkReadStatus,
