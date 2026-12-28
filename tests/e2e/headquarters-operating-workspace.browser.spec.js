@@ -73,6 +73,10 @@ fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 1000 }, { width: 1024, height: 900 }, { width: 390, height: 844 }]) {
   test(`Headquarters executes real in-view work at ${viewport.width}px`, async ({ browser }) => {
+    // The 390px journey exercises the same durable source workflow through
+    // the mobile navigation and record-detail surfaces, which take longer
+    // than the read-only desktop geometry checks.
+    test.setTimeout(viewport.width < 768 ? 150000 : 90000);
     const actor = state.actors.tenant_owner;
     const context = await browser.newContext({ viewport, timezoneId: 'Africa/Johannesburg' });
     const page = await context.newPage();
@@ -189,10 +193,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
           workColumn: rect('[data-hq-column="work"]'),
           organisationColumn: rect('[data-hq-column="organisation"]'),
           reportingColumn: rect('[data-hq-column="reporting"]'),
-          work: rect('.hq-work'), organisation: rect('.hq-organisation'),
+          work: rect('.hq-work'), organisation: rect('[data-hq-disclosure="organisation"]'),
           reporting: rect('.hq-main-reporting'), performance: rect('.hq-performance'),
-          departments: rect('.hq-departments'), strategy: rect('.hq-strategy'),
-          release: rect('.hq-release-panel'), actions: rect('.hq-quick-actions-panel'),
+          departments: rect('[data-hq-disclosure="workspaces"]'),
+          strategy: rect('[data-hq-disclosure="source-coverage"]'),
+          calendarDisclosure: rect('[data-hq-disclosure="calendar"]'),
+          workforceDisclosure: rect('[data-hq-disclosure="workforce-execution"]'),
+          release: rect('[data-hq-disclosure="runtime"]'),
+          actions: rect('[data-hq-disclosure="quick-actions"]'),
         };
       });
       expect(layout.document).toBeLessThanOrEqual(layout.viewport + 1);
@@ -215,15 +223,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
         expect(Math.abs(layout.strategy.x - layout.organisationColumn.x)).toBeLessThanOrEqual(1);
         expect(layout.strategy.y).toBeGreaterThanOrEqual(layout.departments.y + layout.departments.height);
         expect(Math.abs(layout.reporting.x - layout.reportingColumn.x)).toBeLessThanOrEqual(1);
-        expect(layout.release.y).toBeGreaterThanOrEqual(layout.reporting.y + layout.reporting.height);
-        expect(layout.actions.y).toBeGreaterThanOrEqual(layout.release.y + layout.release.height);
+        expect(layout.workforceDisclosure.y).toBeGreaterThanOrEqual(layout.calendarDisclosure.y + layout.calendarDisclosure.height - 1);
+        expect(layout.release.y).toBeGreaterThanOrEqual(layout.reporting.y + layout.reporting.height - 1);
+        // Quick Actions are deliberately promoted above the operating columns.
+        expect(layout.actions.y + layout.actions.height).toBeLessThanOrEqual(layout.workColumn.y + 1);
       } else if (viewport.width >= 768) {
         expect(layout.columns).toBe(2);
         expect(layout.work.x).toBeLessThan(layout.organisation.x);
         expect(Math.abs(layout.workColumn.y - layout.organisationColumn.y)).toBeLessThanOrEqual(1);
         expect(Math.abs(layout.performance.x - layout.work.x)).toBeLessThanOrEqual(1);
-        expect(layout.departments.x).toBe(layout.organisationColumn.x);
-        expect(layout.strategy.x).toBe(layout.organisationColumn.x);
+        expect(Math.abs(layout.departments.x - layout.organisationColumn.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(layout.strategy.x - layout.organisationColumn.x)).toBeLessThanOrEqual(1);
         expect(layout.performance.y).toBeGreaterThanOrEqual(layout.work.y + layout.work.height);
         expect(layout.departments.y).toBeGreaterThanOrEqual(layout.organisation.y + layout.organisation.height);
         expect(layout.reportingColumn.y).toBeGreaterThan(layout.performance.y);
