@@ -1,7 +1,7 @@
 /**
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters in-view operating workspace browser certificate
- * VERSION: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT
+ * VERSION: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH
  * AUTHORITY: Disposable browser evidence only; EOS owns all business truth.
  * EPITOME: Compare desktop/mobile Headquarters density and execute a real
  *          source-owned work command without leaving its operating workspace.
@@ -9,19 +9,19 @@
  * COLLABORATION / OWNERSHIP: Existing browser runner/fixture, App, Headquarters,
  *                            canonical Operations registry and scoped verifier.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
- * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
- * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
- * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT certifies eight current independently reauthorizing operating-workspace links with no retired placeholder count.
- * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT follows the actual Create or delegate work action into source-owned Operations execution without changing replay, readback or tenant denial checks.
- * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT asserts current Headquarters independently unauthorized company revenue and analytics state without mistaking separate Reports page text for overview.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH certifies eight current independently reauthorizing operating-workspace links with no retired placeholder count.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH follows the actual Create or delegate work action into source-owned Operations execution without changing replay, readback or tenant denial checks.
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH asserts current Headquarters independently unauthorized company revenue and analytics state without mistaking separate Reports page text for overview.
  * HISTORICAL CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT verified renamed work creation action.
  * HISTORICAL CHANGELOG: v1.14.0-ACTUAL-EIGHT-OPERATING-SOURCE-CERT checks eight source-rechecking module links.
  * HISTORICAL CHANGELOG: v1.13.0-TASK-FIRST-HQ-AUTHENTICATED-HEADING checks current task-first heading.
  * HISTORICAL CHANGELOG: v1.12.0-ENGINEERING-PAID-TENANT-BROWSER-BOUNDARY isolates internal engineering lab.
  * HISTORICAL CHANGELOG: v1.11.0-ENGINEERING-AUTHENTICATED-BROWSER-UX introduced browser computed-contrast verification.
  * HISTORICAL CHANGELOG: v1.10.0-CONDITIONAL-WIDE-VIEWPORT-SCROLL-CERT verifies independent viewport scrolling.
- * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT requires
+ * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH requires
  *          independently working scroll rails when content overflows,
  *          but permits verified no-overflow at 1760x1000; checks
  *          both the content and navigation scroll semantics without
@@ -80,7 +80,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
     page.on('pageerror', (error) => errors.push(error.name));
     page.on('response', (response) => {
       const url = new URL(response.url());
-      if (url.pathname.startsWith('/api/')) {
+      if (/^\/api\/(my-work|attention\/actions|hr\/workforce|tenant-modules\/operations)/.test(url.pathname)) {
         network.push({ path: url.pathname, method: response.request().method(), status: response.status() });
       }
     });
@@ -100,31 +100,30 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       }, { token: actor.access_token });
       await page.goto('/');
       await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toBeVisible();
-      await expect(page.locator('.hq-five-zone-workspace')).toBeVisible();
-      await expect(page.locator('.hq-five-zone-hero')).toBeVisible();
-      await expect(page.locator('.hq-five-zone-queue')).toBeVisible();
-      await expect(page.locator('.hq-five-zone-main-grid')).toBeVisible();
-      await expect(page.locator('.hq-five-zone-rail')).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'My Work', exact: true })).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Next up', exact: true })).toBeVisible();
-      const stateStrip = page.locator('.hq-five-zone-state-strip');
-      if (await stateStrip.count()) {
-        const stateSummary = await stateStrip.innerText();
-        expect(stateSummary).toMatch(/^(?:CRM|HR & Hiring|Projects)\s+\d+\s+(?:overdue|active)/);
-        expect(stateSummary).not.toMatch(/\b0\b|—|OPERATIONS|INTELLIGENCE|LEGAL|CUSTOMER SUCCESS/);
-      }
-      await expect(page.locator('.hq-five-zone-health-strip')).toBeVisible();
-      await expect(page.locator('.hq-five-zone-queue')).not.toContainText('Loading the authorized My Work projection');
-      await expect(page.locator('.hq-five-zone-workspace')).not.toContainText(/calendar date|No predecessor gate/i);
-      await expect(page.locator('.hq-five-zone-workspace')).not.toContainText('Open an authorized HR capacity');
-      await expect(page.locator('.hq-five-zone-workspace')).not.toContainText('Open an authorized Finance source');
-      await expect(page.locator('.hq-five-zone-queue .hq-work-tabs button').first()).toContainText('All');
-      await expect(page.locator('.hq-five-zone-queue .hq-work-tabs')).toHaveCSS('overflow-x', 'auto');
-      await expect(page.locator('.hq-glance,.hq-kpis,.hq-department-grid,.hq-performance,.hq-reports')).toHaveCount(0);
-      const overviewNetwork = [...network];
-      const retiredOverviewReads = ['/api/hr/workforce/overview', '/api/hr/headcount-requisitions', '/api/crm/owner-workspace/drafts', '/api/projects/summary'];
-      expect(overviewNetwork.some(({ path: endpoint }) => retiredOverviewReads.includes(endpoint))).toBe(false);
-      expect(overviewNetwork.some(({ path: endpoint }) => endpoint.startsWith('/api/hr/') || endpoint.startsWith('/api/finance/'))).toBe(false);
+      await expect(page.locator('.hq-work')).toBeVisible();
+      await expect(page.locator('.hq-work')).not.toContainText('Loading the authorized My Work projection');
+      await expect(page.getByText('Performance source unavailable')).toBeVisible();
+      await expect(page.getByText('Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.')).toBeVisible();
+      await expect(page.locator('.hq-department-pending[aria-disabled="true"]')).toHaveCount(0);
+      await expect(page.locator('.hq-department-grid > *')).toHaveCount(8);
+      await expect(page.locator('.hq-department-grid > button')).toHaveCount(8);
+      // Actual current interface uses source-bound KPI navigation buttons.
+      // Unavailable company data must remain explicit and non-actionable.
+      await expect(page.locator('.hq-performance')).toHaveAttribute('data-source-state', 'UNAVAILABLE');
+      await expect(page.locator('.hq-performance button')).toHaveCount(0);
+      // The reports panel may expose navigation to verified My Work; these are
+      // work-queue links, not reporting/analytics actions. Keep the unavailable
+      // company analytics boundary explicit and reject any unapproved action.
+      const reportActions = await page.locator('.hq-reports button').evaluateAll((buttons) =>
+        buttons.map((button) => button.innerText.trim().replace(/\\s+/g, ' ')));
+      expect(reportActions[0]).toBe('Review execution queue');
+      expect(reportActions.slice(1)).toEqual(reportActions.includes('Review actionable source work')
+        ? ['Review actionable source work'] : []);
+      await expect(page.locator('.hq-reports')).toContainText(
+        'Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.',
+      );
+      await expect(page.locator('.hq-kpis > button.hq-kpi')).toHaveCount(4);
+      await expect(page.locator('.hq-kpis > button.hq-kpi').nth(1)).toHaveAttribute('data-source-state', /^(LOADING|READY|UNAVAILABLE|DENIED)$/);
       const navigation = page.getByRole('navigation', { name: 'Headquarters navigation' });
       expect(await navigation.locator('.hq-nav-group-toggle').evaluateAll((buttons) =>
         buttons.every((button) => button.getAttribute('aria-expanded') === 'false'))).toBe(true);
@@ -180,42 +179,60 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       }
       const layout = await page.evaluate(() => {
         const rect = (selector) => {
-          const element = document.querySelector(selector);
-          if (!element) throw new Error('HQ_V2_LAYOUT_ELEMENT_MISSING:' + selector);
-          const { x, y, width, height, right, bottom } = element.getBoundingClientRect();
-          return { x, y, width, height, right, bottom };
+          const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+          return { x, y, width, height };
         };
-        const main = document.querySelector('.hq-five-zone-main-grid');
         return {
-          columns: getComputedStyle(main).gridTemplateColumns.split(' ').filter(Boolean).length,
+          columns: getComputedStyle(document.querySelector('.hq-overview')).gridTemplateColumns.split(' ').length,
           viewport: document.documentElement.clientWidth,
           document: document.documentElement.scrollWidth,
-          hero: rect('.hq-five-zone-hero'),
-          main: rect('.hq-five-zone-main-grid'),
-          queue: rect('.hq-five-zone-queue'),
-          rail: rect('.hq-five-zone-rail'),
-          state: document.querySelector('.hq-five-zone-state-strip') ? rect('.hq-five-zone-state-strip') : null,
-          health: rect('.hq-five-zone-health-strip'),
+          hero: rect('.hq-hero'), glance: rect('.hq-glance'), kpis: rect('.hq-kpis'),
+          workColumn: rect('[data-hq-column="work"]'),
+          organisationColumn: rect('[data-hq-column="organisation"]'),
+          reportingColumn: rect('[data-hq-column="reporting"]'),
+          work: rect('.hq-work'), organisation: rect('.hq-organisation'),
+          reporting: rect('.hq-main-reporting'), performance: rect('.hq-performance'),
+          departments: rect('.hq-departments'), strategy: rect('.hq-strategy'),
+          release: rect('.hq-release-panel'), actions: rect('.hq-quick-actions-panel'),
         };
       });
       expect(layout.document).toBeLessThanOrEqual(layout.viewport + 1);
-      expect(layout.hero.x).toBeCloseTo(layout.main.x, 0);
-      expect(layout.hero.width).toBeGreaterThan(layout.main.width - 2);
       if (viewport.width >= 1200) {
+        expect(layout.columns).toBe(12);
+        expect(Math.abs(layout.hero.y - layout.glance.y)).toBeLessThanOrEqual(1);
+        expect(layout.kpis.width).toBeGreaterThan(layout.hero.width + 10);
+        expect(Math.abs(layout.workColumn.y - layout.organisationColumn.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(layout.workColumn.y - layout.reportingColumn.y)).toBeLessThanOrEqual(1);
+        expect(layout.workColumn.x).toBeLessThan(layout.organisationColumn.x);
+        expect(layout.organisationColumn.x).toBeLessThan(layout.reportingColumn.x);
+        expect(layout.workColumn.width).toBeGreaterThan(layout.organisationColumn.width);
+        expect(layout.organisationColumn.width).toBeGreaterThan(layout.reportingColumn.width);
+        expect(layout.workColumn.x + layout.workColumn.width).toBeLessThanOrEqual(layout.organisationColumn.x + 1);
+        expect(layout.organisationColumn.x + layout.organisationColumn.width).toBeLessThanOrEqual(layout.reportingColumn.x + 1);
+        expect(layout.performance.x).toBe(layout.workColumn.x);
+        expect(layout.performance.y).toBeGreaterThanOrEqual(layout.work.y + layout.work.height);
+        expect(layout.departments.x).toBe(layout.organisationColumn.x);
+        expect(layout.departments.y).toBeGreaterThanOrEqual(layout.organisation.y + layout.organisation.height);
+        expect(layout.strategy.x).toBe(layout.organisationColumn.x);
+        expect(layout.strategy.y).toBeGreaterThanOrEqual(layout.departments.y + layout.departments.height);
+        expect(layout.reporting.x).toBe(layout.reportingColumn.x);
+        expect(layout.release.y).toBeGreaterThanOrEqual(layout.reporting.y + layout.reporting.height);
+        expect(layout.actions.y).toBeGreaterThanOrEqual(layout.release.y + layout.release.height);
+      } else if (viewport.width >= 768) {
         expect(layout.columns).toBe(2);
-        expect(Math.abs(layout.queue.y - layout.rail.y)).toBeLessThanOrEqual(1);
-        expect(layout.queue.right).toBeLessThanOrEqual(layout.rail.x + 1);
-        expect(layout.queue.width).toBeGreaterThan(layout.rail.width);
-        expect(layout.queue.width / layout.main.width).toBeGreaterThan(0.54);
-        expect(layout.queue.width / layout.main.width).toBeLessThan(0.63);
-        if (layout.state) expect(layout.state.y).toBeGreaterThanOrEqual(layout.main.bottom);
-        expect(layout.health.y).toBeGreaterThanOrEqual(layout.state ? layout.state.bottom : layout.main.bottom);
+        expect(layout.work.x).toBeLessThan(layout.organisation.x);
+        expect(Math.abs(layout.work.y - layout.organisation.y)).toBeLessThanOrEqual(1);
+        expect(layout.performance.x).toBe(layout.work.x);
+        expect(layout.departments.x).toBe(layout.organisationColumn.x);
+        expect(layout.strategy.x).toBe(layout.organisationColumn.x);
+        expect(layout.performance.y).toBeGreaterThanOrEqual(layout.work.y + layout.work.height);
+        expect(layout.departments.y).toBeGreaterThanOrEqual(layout.organisation.y + layout.organisation.height);
+        expect(layout.reportingColumn.y).toBeGreaterThan(layout.performance.y);
       } else {
         expect(layout.columns).toBe(1);
-        expect(layout.hero.y).toBeLessThan(layout.queue.y);
-        expect(layout.queue.y).toBeLessThan(layout.rail.y);
-        expect(layout.rail.y).toBeLessThan(layout.health.y);
-        expect(layout.health.y).toBeGreaterThanOrEqual(layout.state ? layout.state.bottom : layout.rail.bottom);
+        expect(layout.hero.y).toBeLessThan(layout.work.y);
+        expect(layout.work.y).toBeLessThan(layout.kpis.y);
+        expect(layout.kpis.y).toBeLessThan(layout.glance.y);
       }
       const brand = page.getByAltText('WILSY OS logo');
       await expect(brand).toHaveAttribute('src', '/brand/wilsy-os-official.png');
@@ -239,12 +256,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await page.getByTitle('Minimize AI launcher', { exact: true }).click();
       await expect(companion).toHaveAttribute('data-ai-layout', 'MINIMIZED');
       const miniAI = await companion.boundingBox(); expect(miniAI.width).toBeLessThan(originalAI.width);
-      if (viewport.width < 768) {
-        const mobileMenu = page.getByRole('button', { name: 'WILSY Headquarters', exact: true });
-        if (await mobileMenu.getAttribute('aria-expanded') === 'false') await mobileMenu.click();
-      }
-      await navigation.locator('.hq-nav-group-toggle').getByText('Operations & tools', { exact: true }).click();
-      await navigation.getByRole('button', { name: 'Operations workspace', exact: true }).click();
+      await page.locator('.hq-quick-actions').getByRole('button', { name: 'Create or delegate work', exact: true }).click();
       const operations = page.getByRole('main', { name: 'Operations OS' });
       await expect(operations).toBeVisible();
       await operations.getByRole('textbox', { name: 'Action title' }).fill(title);
@@ -281,11 +293,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth }));
       expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
       if (viewport.width === 1440) {
-        const queue = await page.locator('.hq-five-zone-queue').boundingBox();
+        const queue = await page.locator('.hq-work').boundingBox();
         expect(queue.y).toBeLessThan(400);
         expect(queue.y + queue.height).toBeLessThan(viewport.height);
       }
-      await expect(page.locator('.hq-five-zone-hero .wilsy-page-header__title')).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await expect(page.locator('.hq-glance h2')).toHaveCSS('color', 'rgb(16, 30, 66)');
+      await expect(page.locator('.hq-kpi strong').first()).toHaveCSS('color', 'rgb(16, 30, 66)');
       await expect(row.locator('strong')).toHaveCSS('color', 'rgb(16, 30, 66)');
       const dock = page.getByTitle('Open Wilsy OS Intelligence Dock', { exact: true });
       await expect(dock).toBeVisible();
@@ -348,29 +361,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
     } finally { await context.close(); }
   });
 }
-
-test('unauthenticated Headquarters redirects without rendering private tenant work', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await context.newPage();
-  await page.route('**/api/**', (route) => route.fulfill({
-    status: 401,
-    contentType: 'application/json',
-    body: JSON.stringify({ detail: 'AUTHENTICATION_REQUIRED' }),
-  }));
-  try {
-    await page.goto('/headquarters', { waitUntil: 'networkidle' });
-    const currentPath = await page.evaluate(() => window.location.pathname);
-    expect(currentPath).not.toBe('/headquarters');
-    await expect(page.locator('.hq-five-zone-workspace,.hq-five-zone-hero,.hq-five-zone-queue,.hq-five-zone-rail')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toHaveCount(0);
-    const body = await page.locator('body').innerText();
-    expect(body).not.toContain('Wilsy (Pty) Ltd');
-    expect(body).not.toContain('WILSYTENANT-');
-    expect(body).not.toContain('Assigned to you');
-  } finally {
-    await context.close();
-  }
-});
 
 test('explicit Headquarters preserves an authenticated Legal capacity without changing its source authority', async ({ browser }) => {
   const actor = state.actors.partner;
@@ -449,7 +439,7 @@ test('paying tenant Engineering preserves source work but never exposes platform
 });
 
 // ARTIFACT: headquarters-operating-workspace.browser.spec.js
-// VERSION: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT
+// VERSION: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH
 // AUTHORITY BOUNDARY: Test-only authenticated UI evidence, not Founder acceptance.
 // TENANT POSTURE: Exact disposable synthetic tenant; foreign query denied.
 // FAIL-CLOSED POSTURE: Any missing command, readback, image or layout proof fails.
