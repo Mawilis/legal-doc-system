@@ -329,8 +329,19 @@ def _create_and_resolve_fixture_tenant(
     try:
         canonical = TenantRegistry.resolve_canonical_tenant(tenant_id)
     except Exception as exc:
+        # Preserve only the bounded registry error token in the child-process
+        # certificate. The previous wrapper discarded the underlying cause,
+        # making repeated canonical-readback failures impossible to diagnose.
+        cause_type = type(exc).__name__
+        cause_value = str(exc).strip()
+        cause_code = (
+            cause_value
+            if re.fullmatch(r"[A-Z][A-Z0-9_]{0,95}", cause_value)
+            else "UNCLASSIFIED"
+        )
         raise RuntimeError(
-            "BROWSER_CERT_FIXTURE_TENANT_CANONICAL_READBACK_FAILED"
+            "BROWSER_CERT_FIXTURE_TENANT_CANONICAL_READBACK_FAILED:"
+            f"{cause_type}:{cause_code}"
         ) from exc
     if (
         getattr(canonical, "tenant_id", None) != tenant_id
