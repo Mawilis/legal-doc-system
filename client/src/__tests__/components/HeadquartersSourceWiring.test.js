@@ -1,6 +1,7 @@
 /**
  * TITLE: WILSY OS Headquarters EOS Source Wiring Contract
- * VERSION: v1.4.1-P0-VITEST-PATH-RESOLUTION
+ * CHANGELOG: v1.5.0-CRM-QUICK-ACTION-DESTINATION-CONTRACT checks the CRM quick-action destination against the shared navigation handler instead of a retired hard-coded navigateSection('crm') call.
+ * VERSION: v1.5.0-CRM-QUICK-ACTION-DESTINATION-CONTRACT
  * AUTHORITY: Exact-head repository integration test, not authenticated browser proof.
  * EPITOME: Keep actionable Sales, POS and Intelligence modules inside
  *          the existing Headquarters route without granting source IAM.
@@ -54,7 +55,10 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain("section === 'crm'");
     expect(headquarters).toContain('initialSource="CRM"');
     expect(headquarters).toContain("(showMyWork || section === 'crm') ? 'hq-subworkspace hq-my-work-owned'");
-    expect(headquarters).toContain("navigateSection('crm')");
+    // CRM quick action is routed through the shared destination handler;
+    // do not require a removed hard-coded navigation call.
+    expect(headquarters).toContain("id: 'crm-activities', label: 'CRM activities', icon: CheckCircle2, section: 'crm'");
+    expect(headquarters).toContain('onClick={() => navigateSection(destination)}');
     expect(source).toContain("initialSource === 'CRM' ? 'CRM' : 'ALL'");
     expect(headquarters).not.toMatch(/<CRMDashboard\\b/);
   });
