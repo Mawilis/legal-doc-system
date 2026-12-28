@@ -1,12 +1,12 @@
 """WILSY OS candidate and employment-offer lifecycle domain.
 TITLE: WILSY HR Candidate and Employment Offer Lifecycle Domain
-VERSION: v1.1.1-TENANT-BOUNDARY-AND-END-SEAL
+VERSION: v1.1.2-STRICT-TYPED-PERSISTED-HYDRATION
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Privacy-conscious candidate and offer lifecycle state with revision-bound decisions, independent checker controls, and narrowly scoped canonical Founder first-hire compensating review.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/hiring_lifecycle.py
 COLLABORATION / OWNERSHIP: WILSY OS Engineering; authoritative domain invariants consumed by Python EOS.
 CERTIFICATION / UPDATE DATE: 2026-12-28
-CHANGELOG: v1.1.1-TENANT-BOUNDARY-AND-END-SEAL retains revision-bound Owner compensating-review invariants, uses the repository-integrity guard's canonical TENANT BOUNDARY header field, and adds the mandatory sovereign end seal.
+CHANGELOG: v1.1.2-STRICT-TYPED-PERSISTED-HYDRATION validates and narrows every persisted candidate/offer field before construction, normalizes lifecycle enums consistently, preserves legacy decision hydration, and retains revision-bound Owner compensating-review invariants.
 COMPLIANCE: POPIA and applicable employment, privacy, and records-governance requirements.
 SECURITY / PRIVACY POSTURE: Candidate PII remains in governed HR sources; opaque references, strict schema hydration, and fingerprint tamper detection are retained.
 TENANT BOUNDARY: Exact tenant isolation; Owner compensating review is limited to the canonical WILSY employer tenant.
@@ -26,7 +26,7 @@ from typing import Final
 
 from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 
-VERSION: Final[str] = "v1.1.1-TENANT-BOUNDARY-AND-END-SEAL"
+VERSION: Final[str] = "v1.1.2-STRICT-TYPED-PERSISTED-HYDRATION"
 SCHEMA: Final[str] = "wilsy.hr.hiring_lifecycle.v1"
 _HEX_512 = re.compile(r"^[0-9a-f]{128}$")
 _CURRENCY = re.compile(r"^[A-Z]{3}$")
@@ -46,6 +46,47 @@ def _aware(value: datetime) -> datetime:
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise HiringLifecycleError("HIRING_TIMESTAMP_MUST_BE_TIMEZONE_AWARE")
     return value.astimezone(timezone.utc)
+
+
+
+def _persisted_mapping(value: object, expected: set[str], error_code: str) -> dict[str, object]:
+    """Validate a persisted object shape before any field is interpreted."""
+    if not isinstance(value, dict) or set(value) != expected:
+        raise HiringLifecycleError(error_code)
+    return value
+
+
+def _persisted_string(value: object, error_code: str) -> str:
+    if not isinstance(value, str):
+        raise HiringLifecycleError(error_code)
+    return value
+
+
+def _persisted_datetime(value: object, error_code: str) -> datetime:
+    if not isinstance(value, str):
+        raise HiringLifecycleError(error_code)
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError as error:
+        raise HiringLifecycleError(error_code) from error
+
+
+def _persisted_date(value: object, error_code: str) -> date:
+    if not isinstance(value, str):
+        raise HiringLifecycleError(error_code)
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError as error:
+        raise HiringLifecycleError(error_code) from error
+    if isinstance(parsed, datetime):
+        raise HiringLifecycleError(error_code)
+    return parsed
+
+
+def _persisted_integer(value: object, error_code: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise HiringLifecycleError(error_code)
+    return value
 
 
 def _fingerprint(payload: dict[str, object]) -> str:
@@ -98,7 +139,7 @@ class CandidateStageEvidence:
     def to_dict(self) -> dict[str, object]:
         return {
             "actor_principal_id": self.actor_principal_id,
-            "target_stage": self.target_stage.value,
+            "target_stage": CandidateStage(self.target_stage).value,
             "reason": self.reason,
             "evidence_reference": self.evidence_reference,
             "evidence_fingerprint": self.evidence_fingerprint,
@@ -153,7 +194,7 @@ class CandidateApplication:
             "requisition_id": self.requisition_id,
             "candidate_profile_reference": self.candidate_profile_reference,
             "source": self.source, "created_by_principal_id": self.created_by_principal_id,
-            "created_at": self.created_at.isoformat(), "stage": self.stage.value,
+            "created_at": self.created_at.isoformat(), "stage": CandidateStage(self.stage).value,
             "history": [item.to_dict() for item in self.history],
             "revision": self.revision, "schema": self.schema, "version": self.version,
         }
@@ -171,27 +212,53 @@ class CandidateApplication:
             "source", "created_by_principal_id", "created_at", "stage", "history",
             "revision", "schema", "version", "fingerprint",
         }
-        if not isinstance(payload, dict) or set(payload) != expected:
-            raise HiringLifecycleError("HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID")
-        raw_history = payload["history"]
+        values = _persisted_mapping(
+            payload, expected, "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID",
+        )
+        raw_history = values["history"]
         if not isinstance(raw_history, list):
             raise HiringLifecycleError("HIRING_CANDIDATE_HISTORY_INVALID")
-        history = []
+        history: list[CandidateStageEvidence] = []
+        evidence_keys = {
+            "actor_principal_id", "target_stage", "reason", "evidence_reference",
+            "evidence_fingerprint", "occurred_at",
+        }
         for raw in raw_history:
-            if not isinstance(raw, dict) or set(raw) != {
-                "actor_principal_id", "target_stage", "reason", "evidence_reference",
-                "evidence_fingerprint", "occurred_at",
-            }:
-                raise HiringLifecycleError("HIRING_CANDIDATE_EVIDENCE_SCHEMA_INVALID")
-            values = dict(raw)
-            values["occurred_at"] = datetime.fromisoformat(str(values["occurred_at"]))
-            history.append(CandidateStageEvidence(**values))
-        values = dict(payload)
-        values["created_at"] = datetime.fromisoformat(str(values["created_at"]))
-        values["history"] = tuple(history)
+            item = _persisted_mapping(
+                raw, evidence_keys, "HIRING_CANDIDATE_EVIDENCE_SCHEMA_INVALID",
+            )
+            try:
+                history.append(CandidateStageEvidence(
+                    actor_principal_id=_persisted_string(item["actor_principal_id"], "HIRING_CANDIDATE_EVIDENCE_SCHEMA_INVALID"),
+                    target_stage=CandidateStage(_persisted_string(item["target_stage"], "HIRING_CANDIDATE_EVIDENCE_SCHEMA_INVALID")),
+                    reason=_persisted_string(item["reason"], "HIRING_CANDIDATE_EVIDENCE_SCHEMA_INVALID"),
+                    evidence_reference=_persisted_string(item["evidence_reference"], "HIRING_CANDIDATE_EVIDENCE_SCHEMA_INVALID"),
+                    evidence_fingerprint=_persisted_string(item["evidence_fingerprint"], "HIRING_CANDIDATE_EVIDENCE_SCHEMA_INVALID"),
+                    occurred_at=_persisted_datetime(item["occurred_at"], "HIRING_CANDIDATE_EVIDENCE_SCHEMA_INVALID"),
+                ))
+            except (TypeError, ValueError) as error:
+                if isinstance(error, HiringLifecycleError):
+                    raise
+                raise HiringLifecycleError("HIRING_CANDIDATE_EVIDENCE_SCHEMA_INVALID") from error
         try:
-            return cls(**values)
-        except TypeError as error:
+            return cls(
+                tenant_id=_persisted_string(values["tenant_id"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                candidate_id=_persisted_string(values["candidate_id"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                requisition_id=_persisted_string(values["requisition_id"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                candidate_profile_reference=_persisted_string(values["candidate_profile_reference"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                source=_persisted_string(values["source"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                created_by_principal_id=_persisted_string(values["created_by_principal_id"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                created_at=_persisted_datetime(values["created_at"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                stage=CandidateStage(_persisted_string(values["stage"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID")),
+                history=tuple(history),
+                revision=_persisted_integer(values["revision"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                schema=_persisted_string(values["schema"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                version=_persisted_string(values["version"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+                fingerprint=_persisted_string(values["fingerprint"], "HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID"),
+            )
+        except (TypeError, ValueError) as error:
+            if isinstance(error, HiringLifecycleError):
+                raise
             raise HiringLifecycleError("HIRING_CANDIDATE_PERSISTED_SCHEMA_INVALID") from error
 
     def advance(
@@ -201,7 +268,7 @@ class CandidateApplication:
         if expected_revision != self.revision:
             raise HiringLifecycleError("HIRING_CANDIDATE_REVISION_CONFLICT")
         target = CandidateStage(target_stage)
-        if target not in _CANDIDATE_NEXT[self.stage] and target not in {CandidateStage.DECLINED, CandidateStage.WITHDRAWN}:
+        if target not in _CANDIDATE_NEXT[CandidateStage(self.stage)] and target not in {CandidateStage.DECLINED, CandidateStage.WITHDRAWN}:
             raise HiringLifecycleError("HIRING_CANDIDATE_TRANSITION_NOT_ALLOWED")
         if evidence.target_stage is not target:
             raise HiringLifecycleError("HIRING_CANDIDATE_EVIDENCE_STAGE_MISMATCH")
@@ -412,7 +479,7 @@ class EmploymentOffer:
             "tenant_id": self.tenant_id, "offer_id": self.offer_id,
             "requisition_id": self.requisition_id, "candidate_id": self.candidate_id,
             "terms": self.terms.to_dict(), "prepared_by_principal_id": self.prepared_by_principal_id,
-            "created_at": self.created_at.isoformat(), "status": self.status.value,
+            "created_at": self.created_at.isoformat(), "status": OfferStatus(self.status).value,
             "submitted_at": self.submitted_at.isoformat() if self.submitted_at else None,
             "decision": self.decision.to_dict() if self.decision else None,
             "sent_at": self.sent_at.isoformat() if self.sent_at else None,
@@ -432,66 +499,132 @@ class EmploymentOffer:
         expected = {
             "tenant_id", "offer_id", "requisition_id", "candidate_id", "terms",
             "prepared_by_principal_id", "created_at", "status", "submitted_at",
-            "decision", "sent_at", "acceptance", "decline_evidence", "revision", "schema", "version",
-            "fingerprint",
+            "decision", "sent_at", "acceptance", "decline_evidence", "revision",
+            "schema", "version", "fingerprint",
         }
-        if not isinstance(payload, dict) or set(payload) != expected:
-            raise HiringLifecycleError("HIRING_OFFER_PERSISTED_SCHEMA_INVALID")
-        values = dict(payload)
-        terms = values.pop("terms")
-        if not isinstance(terms, dict) or set(terms) != {
+        values = _persisted_mapping(
+            payload, expected, "HIRING_OFFER_PERSISTED_SCHEMA_INVALID",
+        )
+        terms_keys = {
             "position_title", "employment_type", "work_location", "currency",
             "gross_compensation_minor", "pay_frequency", "start_date", "expires_at",
-        }:
-            raise HiringLifecycleError("HIRING_OFFER_TERMS_SCHEMA_INVALID")
-        terms_values = dict(terms)
-        terms_values["start_date"] = date.fromisoformat(str(terms_values["start_date"]))
-        terms_values["expires_at"] = datetime.fromisoformat(str(terms_values["expires_at"]))
-        values["terms"] = OfferTerms(**terms_values)
-        values["created_at"] = datetime.fromisoformat(str(values["created_at"]))
-        values["submitted_at"] = None if values["submitted_at"] is None else datetime.fromisoformat(str(values["submitted_at"]))
-        values["sent_at"] = None if values["sent_at"] is None else datetime.fromisoformat(str(values["sent_at"]))
-        decision = values["decision"]
-        if decision is not None:
-            if not isinstance(decision, dict) or set(decision) not in ({
-                "decision_id", "actor_principal_id", "approved", "reason", "decided_at",
-            }, {
-                "decision_id", "actor_principal_id", "approved", "reason", "decided_at",
-                "reviewed_revision", "approval_mode",
-            }):
-                raise HiringLifecycleError("HIRING_OFFER_DECISION_SCHEMA_INVALID")
-            decision_values = dict(decision)
-            decision_values.setdefault("reviewed_revision", None)
-            decision_values.setdefault("approval_mode", "INDEPENDENT_CHECKER")
-            decision_values["decided_at"] = datetime.fromisoformat(str(decision_values["decided_at"]))
-            values["decision"] = OfferDecision(**decision_values)
-        acceptance = values["acceptance"]
-        if acceptance is not None:
-            if not isinstance(acceptance, dict) or set(acceptance) != {
-                "evidence_reference", "evidence_fingerprint", "accepted_at",
-            }:
-                raise HiringLifecycleError("HIRING_OFFER_ACCEPTANCE_SCHEMA_INVALID")
-            acceptance_values = dict(acceptance)
-            acceptance_values["accepted_at"] = datetime.fromisoformat(str(acceptance_values["accepted_at"]))
-            values["acceptance"] = OfferAcceptanceEvidence(**acceptance_values)
-        decline = values["decline_evidence"]
-        if decline is not None:
-            if not isinstance(decline, dict) or set(decline) != {
-                "evidence_reference", "evidence_fingerprint", "declined_at",
-            }:
-                raise HiringLifecycleError("HIRING_OFFER_DECLINE_SCHEMA_INVALID")
-            decline_values = dict(decline)
-            decline_values["declined_at"] = datetime.fromisoformat(str(decline_values["declined_at"]))
-            values["decline_evidence"] = OfferDeclineEvidence(**decline_values)
+        }
+        raw_terms = _persisted_mapping(values["terms"], terms_keys, "HIRING_OFFER_TERMS_SCHEMA_INVALID")
         try:
-            return cls(**values)
-        except TypeError as error:
+            terms = OfferTerms(
+                position_title=_persisted_string(raw_terms["position_title"], "HIRING_OFFER_TERMS_SCHEMA_INVALID"),
+                employment_type=_persisted_string(raw_terms["employment_type"], "HIRING_OFFER_TERMS_SCHEMA_INVALID"),
+                work_location=_persisted_string(raw_terms["work_location"], "HIRING_OFFER_TERMS_SCHEMA_INVALID"),
+                currency=_persisted_string(raw_terms["currency"], "HIRING_OFFER_TERMS_SCHEMA_INVALID"),
+                gross_compensation_minor=_persisted_integer(raw_terms["gross_compensation_minor"], "HIRING_OFFER_TERMS_SCHEMA_INVALID"),
+                pay_frequency=_persisted_string(raw_terms["pay_frequency"], "HIRING_OFFER_TERMS_SCHEMA_INVALID"),
+                start_date=_persisted_date(raw_terms["start_date"], "HIRING_OFFER_TERMS_SCHEMA_INVALID"),
+                expires_at=_persisted_datetime(raw_terms["expires_at"], "HIRING_OFFER_TERMS_SCHEMA_INVALID"),
+            )
+        except (TypeError, ValueError) as error:
+            if isinstance(error, HiringLifecycleError):
+                raise
+            raise HiringLifecycleError("HIRING_OFFER_TERMS_SCHEMA_INVALID") from error
+
+        decision: OfferDecision | None = None
+        raw_decision = values["decision"]
+        if raw_decision is not None:
+            legacy_keys = {"decision_id", "actor_principal_id", "approved", "reason", "decided_at"}
+            current_keys = legacy_keys | {"reviewed_revision", "approval_mode"}
+            item = _persisted_mapping(
+                raw_decision, legacy_keys if isinstance(raw_decision, dict) and set(raw_decision) == legacy_keys else current_keys,
+                "HIRING_OFFER_DECISION_SCHEMA_INVALID",
+            )
+            if set(item) not in (legacy_keys, current_keys):
+                raise HiringLifecycleError("HIRING_OFFER_DECISION_SCHEMA_INVALID")
+            approved = item["approved"]
+            if type(approved) is not bool:
+                raise HiringLifecycleError("HIRING_OFFER_DECISION_SCHEMA_INVALID")
+            reviewed_revision: int | None = None
+            if "reviewed_revision" in item:
+                raw_revision = item["reviewed_revision"]
+                reviewed_revision = None if raw_revision is None else _persisted_integer(raw_revision, "HIRING_OFFER_DECISION_SCHEMA_INVALID")
+            approval_mode = item.get("approval_mode", "INDEPENDENT_CHECKER")
+            if not isinstance(approval_mode, str):
+                raise HiringLifecycleError("HIRING_OFFER_DECISION_SCHEMA_INVALID")
+            try:
+                decision = OfferDecision(
+                    decision_id=_persisted_string(item["decision_id"], "HIRING_OFFER_DECISION_SCHEMA_INVALID"),
+                    actor_principal_id=_persisted_string(item["actor_principal_id"], "HIRING_OFFER_DECISION_SCHEMA_INVALID"),
+                    approved=approved,
+                    reason=_persisted_string(item["reason"], "HIRING_OFFER_DECISION_SCHEMA_INVALID"),
+                    decided_at=_persisted_datetime(item["decided_at"], "HIRING_OFFER_DECISION_SCHEMA_INVALID"),
+                    reviewed_revision=reviewed_revision,
+                    approval_mode=approval_mode,
+                )
+            except (TypeError, ValueError) as error:
+                if isinstance(error, HiringLifecycleError):
+                    raise
+                raise HiringLifecycleError("HIRING_OFFER_DECISION_SCHEMA_INVALID") from error
+
+        def parse_optional_evidence(
+            raw: object, keys: set[str], timestamp_key: str, error_code: str,
+        ) -> tuple[str, str, datetime] | None:
+            if raw is None:
+                return None
+            item = _persisted_mapping(raw, keys, error_code)
+            return (
+                _persisted_string(item["evidence_reference"], error_code),
+                _persisted_string(item["evidence_fingerprint"], error_code),
+                _persisted_datetime(item[timestamp_key], error_code),
+            )
+
+        acceptance_values = parse_optional_evidence(
+            values["acceptance"],
+            {"evidence_reference", "evidence_fingerprint", "accepted_at"},
+            "accepted_at", "HIRING_OFFER_ACCEPTANCE_SCHEMA_INVALID",
+        )
+        acceptance = None if acceptance_values is None else OfferAcceptanceEvidence(
+            evidence_reference=acceptance_values[0],
+            evidence_fingerprint=acceptance_values[1],
+            accepted_at=acceptance_values[2],
+        )
+        decline_values = parse_optional_evidence(
+            values["decline_evidence"],
+            {"evidence_reference", "evidence_fingerprint", "declined_at"},
+            "declined_at", "HIRING_OFFER_DECLINE_SCHEMA_INVALID",
+        )
+        decline = None if decline_values is None else OfferDeclineEvidence(
+            evidence_reference=decline_values[0],
+            evidence_fingerprint=decline_values[1],
+            declined_at=decline_values[2],
+        )
+        submitted_raw = values["submitted_at"]
+        sent_raw = values["sent_at"]
+        try:
+            return cls(
+                tenant_id=_persisted_string(values["tenant_id"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                offer_id=_persisted_string(values["offer_id"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                requisition_id=_persisted_string(values["requisition_id"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                candidate_id=_persisted_string(values["candidate_id"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                terms=terms,
+                prepared_by_principal_id=_persisted_string(values["prepared_by_principal_id"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                created_at=_persisted_datetime(values["created_at"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                status=OfferStatus(_persisted_string(values["status"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID")),
+                submitted_at=None if submitted_raw is None else _persisted_datetime(submitted_raw, "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                decision=decision,
+                sent_at=None if sent_raw is None else _persisted_datetime(sent_raw, "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                acceptance=acceptance,
+                decline_evidence=decline,
+                revision=_persisted_integer(values["revision"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                schema=_persisted_string(values["schema"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                version=_persisted_string(values["version"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+                fingerprint=_persisted_string(values["fingerprint"], "HIRING_OFFER_PERSISTED_SCHEMA_INVALID"),
+            )
+        except (TypeError, ValueError) as error:
+            if isinstance(error, HiringLifecycleError):
+                raise
             raise HiringLifecycleError("HIRING_OFFER_PERSISTED_SCHEMA_INVALID") from error
 
     def submit(self, *, actor_principal_id: str, submitted_at: datetime, expected_revision: int) -> "EmploymentOffer":
         if expected_revision != self.revision:
             raise HiringLifecycleError("HIRING_OFFER_REVISION_CONFLICT")
-        if self.status is not OfferStatus.DRAFT or actor_principal_id != self.prepared_by_principal_id:
+        if OfferStatus(self.status) is not OfferStatus.DRAFT or actor_principal_id != self.prepared_by_principal_id:
             raise HiringLifecycleError("HIRING_OFFER_SUBMISSION_NOT_ALLOWED")
         return EmploymentOffer(
             tenant_id=self.tenant_id, offer_id=self.offer_id, requisition_id=self.requisition_id,
@@ -503,7 +636,7 @@ class EmploymentOffer:
     def decide(self, decision: OfferDecision, *, expected_revision: int) -> "EmploymentOffer":
         if expected_revision != self.revision:
             raise HiringLifecycleError("HIRING_OFFER_REVISION_CONFLICT")
-        if self.status is not OfferStatus.SUBMITTED:
+        if OfferStatus(self.status) is not OfferStatus.SUBMITTED:
             raise HiringLifecycleError("HIRING_OFFER_ONLY_SUBMITTED_CAN_BE_DECIDED")
         if decision.reviewed_revision is not None and decision.reviewed_revision != expected_revision:
             raise HiringLifecycleError("HIRING_OFFER_DECISION_REVISION_CONFLICT")
@@ -526,7 +659,7 @@ class EmploymentOffer:
     def send(self, *, actor_principal_id: str, sent_at: datetime, expected_revision: int) -> "EmploymentOffer":
         if expected_revision != self.revision:
             raise HiringLifecycleError("HIRING_OFFER_REVISION_CONFLICT")
-        if self.status is not OfferStatus.APPROVED:
+        if OfferStatus(self.status) is not OfferStatus.APPROVED:
             raise HiringLifecycleError("HIRING_OFFER_MUST_BE_APPROVED_BEFORE_SEND")
         _required("offer_sender", actor_principal_id)
         if _aware(sent_at) >= self.terms.expires_at:
@@ -542,7 +675,7 @@ class EmploymentOffer:
     def decline(self, evidence: OfferDeclineEvidence, *, expected_revision: int) -> "EmploymentOffer":
         if expected_revision != self.revision:
             raise HiringLifecycleError("HIRING_OFFER_REVISION_CONFLICT")
-        if self.status is not OfferStatus.SENT:
+        if OfferStatus(self.status) is not OfferStatus.SENT:
             raise HiringLifecycleError("HIRING_OFFER_MUST_BE_SENT_BEFORE_DECLINE")
         if evidence.declined_at >= self.terms.expires_at:
             raise HiringLifecycleError("HIRING_OFFER_DECLINE_AFTER_EXPIRY")
@@ -592,7 +725,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/saas/domain/hiring_lifecycle.py
-# VERSION: v1.1.1-TENANT-BOUNDARY-AND-END-SEAL
+# VERSION: v1.1.2-STRICT-TYPED-PERSISTED-HYDRATION
 # AUTHORITY BOUNDARY: Domain invariants do not grant identity or authority; authenticated Python EOS tenant policy remains authoritative.
 # TENANT POSTURE: Exact tenant isolation; Owner compensating review is limited to the canonical WILSY employer tenant.
 # FAIL-CLOSED POSTURE: Invalid approval mode, revision mismatch, cross-tenant compensating review, and maker-checker violations are rejected.
