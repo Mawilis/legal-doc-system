@@ -1,12 +1,12 @@
 """WILSY OS candidate and employment-offer domain certification.
 TITLE: WILSY HR Candidate and Employment Offer Domain Certification
-VERSION: v1.1.4-PERSISTED-HYDRATION-FAIL-CLOSED-CERT
+VERSION: v1.1.5-PYLANCE-STRICT-FIXTURE-NARROWING
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies candidate lifecycle evidence, offer revision integrity, independent checker separation, and canonical Founder first-hire compensating review.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hiring_lifecycle_domain.py
 COLLABORATION / OWNERSHIP: HR domain engineering; synthetic unit certification only.
 CERTIFICATION / UPDATE DATE: 2026-12-28
-CHANGELOG: v1.1.4-PERSISTED-HYDRATION-FAIL-CLOSED-CERT certifies strict typed persisted-data hydration, malformed nested payload rejection, legacy offer-decision fingerprint compatibility, and enum-normalized fixture inputs.
+CHANGELOG: v1.1.5-PYLANCE-STRICT-FIXTURE-NARROWING adds explicit runtime validation and typed mapping copies in malformed-payload fixtures so static analysis sees only validated string-keyed persisted mappings; all rejection assertions remain intact.
 COMPLIANCE: POPIA; applicable employment and privacy requirements; evidence minimisation.
 SECURITY / PRIVACY POSTURE: Synthetic identifiers only; strict hydration and fingerprint tamper detection remain required.
 TENANT BOUNDARY: Exact tenant identity; compensating review is limited to the canonical WILSY employer tenant.
@@ -100,7 +100,9 @@ def test_candidate_scope_and_opaque_profile_reference_are_preserved_without_pii(
     value = candidate()
     payload = value.to_dict()
     assert payload["tenant_id"] == TENANT
-    assert payload["candidate_profile_reference"].startswith("candidate-profile://")
+    profile_reference = payload["candidate_profile_reference"]
+    assert isinstance(profile_reference, str)
+    assert profile_reference.startswith("candidate-profile://")
     assert "email" not in payload and "phone" not in payload and "full_name" not in payload
 
 
@@ -194,6 +196,23 @@ def test_owner_compensating_review_is_rejected_outside_canonical_employer():
 
 
 
+def _validated_string_mapping(value: object, field_name: str) -> dict[str, object]:
+    """Return a defensive string-keyed copy of a persisted fixture mapping.
+
+    Raises AssertionError when a test fixture does not have the expected shape;
+    this helper does not coerce malformed persisted values or change domain
+    hydration behavior.
+    """
+    if not isinstance(value, dict):
+        raise AssertionError(f"{field_name} fixture must be a mapping")
+    result: dict[str, object] = {}
+    for key, item in value.items():
+        if not isinstance(key, str):
+            raise AssertionError(f"{field_name} fixture keys must be strings")
+        result[key] = item
+    return result
+
+
 def test_candidate_hydration_rejects_malformed_nested_and_scalar_values():
     value = candidate().advance(
         CandidateStage.SCREENING, stage_evidence(CandidateStage.SCREENING),
@@ -205,7 +224,11 @@ def test_candidate_hydration_rejects_malformed_nested_and_scalar_values():
         CandidateApplication.from_dict(malformed)
 
     malformed = dict(value.to_dict())
-    malformed["history"] = [dict(value.to_dict()["history"][0], target_stage=42)]
+    history = value.to_dict()["history"]
+    if not isinstance(history, list) or not history:
+        raise AssertionError("candidate history fixture must be a non-empty list")
+    history_entry = _validated_string_mapping(history[0], "candidate history entry")
+    malformed["history"] = [{**history_entry, "target_stage": 42}]
     with pytest.raises(HiringLifecycleError, match="EVIDENCE_SCHEMA_INVALID"):
         CandidateApplication.from_dict(malformed)
 
@@ -218,7 +241,8 @@ def test_candidate_hydration_rejects_malformed_nested_and_scalar_values():
 def test_offer_hydration_rejects_malformed_nested_and_scalar_values():
     payload = offer().to_dict()
     malformed = dict(payload)
-    malformed["terms"] = dict(payload["terms"], gross_compensation_minor="8500000")
+    terms = _validated_string_mapping(payload["terms"], "offer terms")
+    malformed["terms"] = {**terms, "gross_compensation_minor": "8500000"}
     with pytest.raises(HiringLifecycleError, match="TERMS_SCHEMA_INVALID"):
         EmploymentOffer.from_dict(malformed)
 
@@ -238,7 +262,7 @@ def test_offer_hydration_rejects_malformed_nested_and_scalar_values():
         expected_revision=2,
     )
     malformed = approved.to_dict()
-    legacy_decision = dict(malformed["decision"])
+    legacy_decision = _validated_string_mapping(malformed["decision"], "legacy offer decision")
     legacy_decision.pop("reviewed_revision")
     legacy_decision.pop("approval_mode")
     malformed["decision"] = legacy_decision
@@ -266,7 +290,8 @@ def test_offer_hydration_rejects_non_boolean_legacy_decision_flag():
         expected_revision=2,
     )
     malformed = approved.to_dict()
-    malformed["decision"] = dict(malformed["decision"], approved="true")
+    decision = _validated_string_mapping(malformed["decision"], "offer decision")
+    malformed["decision"] = {**decision, "approved": "true"}
     with pytest.raises(HiringLifecycleError, match="DECISION_SCHEMA_INVALID"):
         EmploymentOffer.from_dict(malformed)
 
@@ -337,7 +362,7 @@ def test_offer_strict_hydration_and_fingerprint_tamper_detection():
 
 
 # ARTIFACT: tests/unit/test_hiring_lifecycle_domain.py
-# VERSION: v1.1.4-PERSISTED-HYDRATION-FAIL-CLOSED-CERT
+# VERSION: v1.1.5-PYLANCE-STRICT-FIXTURE-NARROWING
 # AUTHORITY BOUNDARY: Tests validate domain invariants only; authenticated Python EOS policy remains authoritative.
 # TENANT POSTURE: Synthetic tenant fixtures are isolated; compensating review is restricted to the canonical WILSY employer tenant.
 # FAIL-CLOSED POSTURE: Revision mismatch, invalid approval mode, cross-tenant compensating review, and maker-checker violations must be rejected.
