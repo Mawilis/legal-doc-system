@@ -5,8 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY
- * CHANGELOG: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY presents My Work as the primary heading, followed by the bold WILSY OS / Work execution identifier and the supporting authorization description; compact inverse-surface layout and all queue/source authority remain unchanged.
+ * VERSION: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS
+ * CHANGELOG: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS assigns amber to Action required and rose to Overdue, with neutral source action controls; status colour is derived only from the verified overdue flag.\n * CHANGELOG: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY presents My Work as the primary heading, followed by the bold WILSY OS / Work execution identifier and the supporting authorization description; compact inverse-surface layout and all queue/source authority remain unchanged.
  * CHANGELOG: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST carries forward only the My Work header readability and Founder agreement action contrast from the isolated My Work branch while retaining the complete current offer-decision base tree.
  * CHANGELOG: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST evolves the My Work eyebrow to concise enterprise-facing copy (WILSY OS / Work execution) and applies explicit high-contrast inverse-surface foregrounds to breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
  * VERSION: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF
@@ -1067,17 +1067,24 @@ export default function MyWorkWorkspace(props = {}) {
           {nextAvailableWork && !refreshing && !error && <section
             aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
             data-next-work-status={nextAvailableWork.is_overdue ? 'OVERDUE' : 'ACTION_REQUIRED'}
-            className="grid items-center gap-2 rounded-lg border px-3 py-2 text-slate-950 shadow-sm sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+            className={`grid items-center gap-2 rounded-lg border px-3 py-2 shadow-sm sm:grid-cols-[auto_minmax(0,1fr)_auto] ${nextAvailableWork.is_overdue
+              ? 'border-rose-300 bg-rose-50 text-rose-950'
+              : 'border-amber-300 bg-amber-50 text-amber-950'}`}>
             <div className="flex shrink-0 items-center gap-2">
-              <span className="rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide">Next up</span>
-              <span data-next-work-state className="rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide">{nextAvailableWork.is_overdue ? 'Overdue' : 'Action required'}</span>
+              <span className="rounded-md border border-current/15 bg-white/70 px-2 py-1 text-[10px] font-bold uppercase tracking-wide">Next up</span>
+              <span data-next-work-state
+                className={`rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${nextAvailableWork.is_overdue
+                  ? 'bg-rose-200 text-rose-900'
+                  : 'bg-amber-200 text-amber-950'}`}>
+                {nextAvailableWork.is_overdue ? 'Overdue' : 'Action required'}
+              </span>
             </div>
             <div className="min-w-0">
               <p className="truncate text-[12px] font-semibold leading-4 tracking-tight">{nextAvailableWork.title}</p>
-              <p className="truncate text-[11px] leading-4">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</p>
+              <p className="truncate text-[11px] leading-4 text-slate-700">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</p>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
-              className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>
+              className="min-h-8 shrink-0 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
               Open next action
             </button>
           </section>}
@@ -2157,7 +2164,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST
+ * VERSION: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
