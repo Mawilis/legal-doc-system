@@ -4,10 +4,10 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * HISTORICAL CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
+ * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.76.0-SOURCE-OWNED-STATE-STRIP-CERT
- * CHANGELOG: v1.76.0-SOURCE-OWNED-STATE-STRIP-CERT verifies the full-width loading queue, conditional rail, exact queue tabs, task-first hero actions and no inferred disconnected-source state.
+ * VERSION: v1.77.0-HEADQUARTERS-STATE-STRIP-CERT
+ * CHANGELOG: v1.77.0-HEADQUARTERS-STATE-STRIP-CERT certifies the exact five-zone source-state contract, suppresses zero/repeated counts, preserves the governed project handoff and keeps Operations navigation unambiguous.
  * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -19,18 +19,18 @@
  * CHANGELOG: v1.59.1-COLLAPSED-LAB-DOM-CONTRACT verifies test lab remains accessible as collapsed details but does not demand a hidden heading be in the accessible tree.
  * CHANGELOG: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT ensures task-first My Work and Projects for engineers, truthful release source-unavailable text and Owner-only collapsed test instructions.
  * CHANGELOG: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT checks platform Owner sees the real interactive lab command with secondary test commands collapsed while paying tenants cannot access it.
- * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
- * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
- * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
- * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT retires obsolete Projects-only Engineering expectation, asserting paying tenant source-owned task work and separation from platform-only laboratory.
- * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT requires the disposable browser laboratory command only for the exact platform Owner and verifies paying tenants see no internal runner reference.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT retires obsolete Projects-only Engineering expectation, asserting paying tenant source-owned task work and separation from platform-only laboratory.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT requires the disposable browser laboratory command only for the exact platform Owner and verifies paying tenants see no internal runner reference.
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
+ * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
  * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
  * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
@@ -619,7 +619,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     }))];
     api.get.mockImplementation((path, config) => path === '/my-work'
       ? Promise.resolve({ data: { ...source, items: queueItems, sources_included: ['OPERATIONS', 'CRM'], summary: {
-        active_count: queueItems.length, overdue_count: 1, source_counts: { OPERATIONS: 2, CRM: 6 }, source_overdue_counts: { CRM: 1 }, 
+        active_count: queueItems.length, overdue_count: 1, source_counts: { OPERATIONS: 2, CRM: 6 }, source_overdue_counts: { CRM: 1 },
       } } }) : previous(path, config));
     invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
     try {
@@ -1356,7 +1356,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.76.0-SOURCE-OWNED-STATE-STRIP-CERT
+ * VERSION: v1.77.0-HEADQUARTERS-STATE-STRIP-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
