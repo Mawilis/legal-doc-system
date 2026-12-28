@@ -880,6 +880,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__title{color:#FFFFFF}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{color:#A8B6CC}
 .wilsyHqShell .hq-five-zone-workspace{padding-bottom:120px}
+@media(min-width:1200px){.wilsyHqShell .hq-layout{grid-template-columns:224px minmax(0,1fr)!important}.wilsyHqShell .hq-sidebar{display:flex!important;visibility:visible!important;transform:none!important}.wilsyHqShell .hq-navigation-open{display:none!important}}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs{display:flex;width:100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 16px),transparent 100%)}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs button{flex:0 0 auto}
 .wilsyHqShell .hq-five-zone-queue .hq-work-list{max-height:none}
@@ -1490,6 +1491,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           <div className="hq-sidebar-title"><span>{platformOwnerWorkspace ? 'Platform owner workspace' : 'Company workspace'}</span><button type="button" className="hq-navigation-collapse" aria-label="Collapse Headquarters navigation" aria-expanded="true" onClick={() => setDesktopNavigationOpen(false)}><ChevronLeft size={15}/></button></div>
           <nav id="hq-navigation" className="hq-nav" data-open={mobileMenuOpen} aria-label="Headquarters navigation" onClick={(event) => { if (event.target.closest('[data-nav-destination="true"]')) setMobileMenuOpen(false); }}>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('overview')} className="hq-nav-button" aria-current={section === 'overview' && !showMyWork ? 'page' : undefined}><Building2/> Headquarters</button>
+            <button type="button" data-nav-destination="true" onClick={() => { setSection('overview'); setShowMyWork(false); setCalendarOpen(true); }} className="hq-nav-button"><CalendarDays/> Work calendar</button>
+            <button type="button" data-nav-destination="true" onClick={() => { setSection('overview'); setShowMyWork(false); setOperatingDocumentClass('STRATEGY'); }} className="hq-nav-button"><FileText/> Strategy</button>
             <button type="button" data-nav-destination="true" onClick={() => openMyWork()} className="hq-nav-button" aria-current={showMyWork ? 'page' : undefined}><CheckCircle2/> My Work{currentVerifiedWork && <span className="hq-nav-badge">{currentVerifiedWork.summary.active_count}</span>}</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('people')} className="hq-nav-button" aria-label="Organisation & People" aria-current={section === 'people' ? 'page' : undefined}><Users/> Organisation</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('hr-workspace')} className="hq-nav-button" aria-current={section === 'hr-workspace' ? 'page' : undefined}><BriefcaseBusiness/> HR & People</button>
