@@ -1052,8 +1052,8 @@ export default function MyWorkWorkspace(props = {}) {
         <div className="mx-auto max-w-7xl">
           <PageHeader
             title="My Work"
-            eyebrow="WILSY OS / Work execution"
             surface="inverse"
+            eyebrow={<span className="wilsy-page-header__eyebrow text-xs font-medium">WILSY OS / Work execution</span>}
             tabIndex={-1}
             className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2 outline-none"
             description="Authorized work across your current business capacity."
@@ -1077,15 +1077,13 @@ export default function MyWorkWorkspace(props = {}) {
 
           {nextAvailableWork && !refreshing && !error && <section
             aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED"
-            data-next-work-status={nextAvailableWork.is_overdue ? 'OVERDUE' : 'ACTION_REQUIRED'}
-            className="grid items-center gap-2 rounded-lg border px-3 py-2 text-slate-950 shadow-sm sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide">Next up</span>
-              <span data-next-work-state className="rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide">{nextAvailableWork.is_overdue ? 'Overdue' : 'Action required'}</span>
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-[12px] font-semibold leading-4 tracking-tight">{nextAvailableWork.title}</p>
-              <p className="truncate text-[11px] leading-4">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</p>
+            className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-slate-200 py-1 text-slate-900">
+            <div className="flex min-w-0 flex-1 flex-col gap-0">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-blue-800">Next up</span>
+                <span className="min-w-0 text-[11px] font-semibold leading-[13px] tracking-tight text-slate-950">{nextAvailableWork.title}</span>
+              </div>
+              <span className="text-[10px] leading-[12px] text-slate-600">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</span>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
               className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800" style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>
@@ -1683,19 +1681,14 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div{max-width:none;width:100%}
 .wilsy-project-work-surface main>div>header{background:var(--surface-inverse)!important;color:var(--on-inverse)!important;border-radius:14px 14px 0 0;padding:16px 22px}
 .wilsy-project-work-surface main>div>section{background:#fff;border:1px solid #d5dfef;padding:14px 20px}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:10px!important;min-height:54px!important;margin:0 0 8px!important;padding:8px 12px!important;border:1px solid #f0c36a!important;border-left:4px solid #d97706!important;border-radius:10px!important;background:#fff8e8!important;color:#172e52!important;line-height:1.25!important;overflow:visible!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:first-child>span:first-child{background:#ffe7b0!important;color:#7a4800!important;-webkit-text-fill-color:#7a4800!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"] [data-next-work-state]{background:#fff0c7!important;color:#7a4800!important;-webkit-text-fill-color:#7a4800!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:first-child{color:#102a4c!important;-webkit-text-fill-color:#102a4c!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:last-child{color:#526787!important;-webkit-text-fill-color:#526787!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]{border-color:#fda4af!important;border-left-color:#e11d48!important;background:#fff1f2!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]>div:first-child>span{background:#ffe4e6!important;color:#9f1239!important;-webkit-text-fill-color:#9f1239!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]>div:nth-child(2) p:last-child{color:#9f1239!important;-webkit-text-fill-color:#9f1239!important}
-@media(max-width:767px){.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{grid-template-columns:minmax(0,1fr)!important;gap:7px!important;padding:10px 12px!important}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:first-child{justify-content:space-between}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{width:100%}}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{display:flex;align-items:center;gap:8px;padding:4px 10px!important;min-height:0!important;border:1px solid #d5dfef;border-radius:8px;background:#fff!important;line-height:1.15}
 .wilsy-project-work-surface [data-my-work-refresh-status]{display:block!important;min-height:30px;padding:6px 10px!important;margin:4px 0 6px!important;border:1px solid #93c5fd!important;border-radius:6px!important;background:#eff6ff!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;opacity:1!important;visibility:visible!important;font-size:12px!important;font-weight:600!important;line-height:16px!important}
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
 .wilsy-project-work-surface main>div>section :is(.text-slate-400,.text-slate-500){color:#526787!important}
 .wilsy-project-work-surface main>div>section :is(input,select){background:#fff!important;color:#172e52!important;border-color:#c3d2e8!important}
+.wilsy-project-work-surface main>div>section[aria-label="My Work controls"] summary{color:#334155!important;-webkit-text-fill-color:#334155!important}
+.wilsy-project-work-surface main>div>section[aria-label="My Work controls"] label:not(.sr-only){color:#334155!important;-webkit-text-fill-color:#334155!important}
+.wilsy-project-work-surface main>div>section[aria-label="My Work controls"] :is(input,select){color:#172e52!important;-webkit-text-fill-color:#172e52!important}
 .wilsy-project-work-surface main>div>section .text-rose-200{color:#9f1239!important}
 .wilsy-project-work-surface main>div>section .text-amber-100{color:#133b75!important}
 .wilsy-project-work-surface main>div>section .border-rose-200.bg-rose-50{border-color:#be123c!important;background:#fff1f2!important;color:#881337!important}
