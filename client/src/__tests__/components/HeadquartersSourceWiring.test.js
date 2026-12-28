@@ -1,7 +1,7 @@
 /**
  * TITLE: WILSY OS Headquarters EOS Source Wiring Contract
- * CHANGELOG: v1.6.0-APPROVED-HQ-BASELINE-NAVIGATION-CONTRACT checks the restored approved Quick Actions markup and its direct allowlisted Headquarters destinations without requiring a later data-driven layout refactor.
- * VERSION: v1.6.0-APPROVED-HQ-BASELINE-NAVIGATION-CONTRACT
+ * CHANGELOG: v1.5.0-CRM-QUICK-ACTION-DESTINATION-CONTRACT checks the CRM quick-action destination against the shared navigation handler instead of a retired hard-coded navigateSection('crm') call.
+ * VERSION: v1.5.0-CRM-QUICK-ACTION-DESTINATION-CONTRACT
  * AUTHORITY: Exact-head repository integration test, not authenticated browser proof.
  * EPITOME: Keep actionable Sales, POS and Intelligence modules inside
  *          the existing Headquarters route without granting source IAM.
@@ -38,13 +38,13 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain(importPath);
     expect(headquarters).toContain(`'${section}'`);
     expect(headquarters).toMatch(new RegExp(`section === '${section}'`));
-    const quickActionLabel = {
-      sales: 'Sales follow-ups',
-      pos: 'POS operations',
-      intelligence: 'Intelligence work',
+    const quickActionEntry = {
+      sales: "id: 'sales-follow-ups', label: 'Sales follow-ups', icon: BriefcaseBusiness, section: 'sales'",
+      pos: "id: 'pos-operations', label: 'POS operations', icon: Wallet, section: 'pos'",
+      intelligence: "id: 'intelligence', label: 'Intelligence', icon: Activity, section: 'intelligence'",
     }[section];
-    expect(headquarters).toContain(`onClick={() => navigateSection('${section}')}`);
-    expect(headquarters).toContain(`<span>${quickActionLabel}</span>`);
+    expect(headquarters).toContain(quickActionEntry);
+    expect(headquarters).toContain('onClick={() => navigateSection(destination)}');
     expect(headquarters).toContain(component);
   });
 
@@ -55,9 +55,10 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain("section === 'crm'");
     expect(headquarters).toContain('initialSource="CRM"');
     expect(headquarters).toContain("(showMyWork || section === 'crm') ? 'hq-subworkspace hq-my-work-owned'");
-    // The approved Headquarters baseline uses an explicit, allowlisted CRM destination.
-    expect(headquarters).toContain("onClick={() => navigateSection('crm')}");
-    expect(headquarters).toContain('<span>CRM activities</span>');
+    // CRM quick action is routed through the shared destination handler;
+    // do not require a removed hard-coded navigation call.
+    expect(headquarters).toContain("id: 'crm-activities', label: 'CRM activities', icon: CheckCircle2, section: 'crm'");
+    expect(headquarters).toContain('onClick={() => navigateSection(destination)}');
     expect(source).toContain("initialSource === 'CRM' ? 'CRM' : 'ALL'");
     expect(headquarters).not.toMatch(/<CRMDashboard\\b/);
   });
@@ -124,7 +125,7 @@ describe('Headquarters owns navigation but never source commands', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/HeadquartersSourceWiring.test.js
- * VERSION: v1.6.0-APPROVED-HQ-BASELINE-NAVIGATION-CONTRACT
+ * VERSION: v1.5.0-CRM-QUICK-ACTION-DESTINATION-CONTRACT
  * AUTHORITY BOUNDARY: Contract-only; no authentication or production readback claims.
  * TENANT POSTURE: Context-owned, no global or MASTER fallback.
  * FAIL-CLOSED POSTURE: Missing source route or invalid fake performance claim fails.
