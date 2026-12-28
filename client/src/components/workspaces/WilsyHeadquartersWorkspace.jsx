@@ -862,7 +862,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-content:has(.hq-five-zone-workspace){width:100%;max-width:none;min-width:0}.wilsyHqShell .hq-five-zone-workspace{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:16px;width:100%;max-width:none;min-width:0;padding:12px 0 96px}
 .wilsyHqShell .hq-five-zone-hero{display:flex;align-items:center;align-self:stretch;justify-content:space-between;gap:clamp(18px,2.4vw,32px);width:100%;max-width:none;min-width:0;min-height:180px;padding:clamp(18px,2.2vw,30px);border-radius:14px;box-shadow:0 8px 24px #0a19311c}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__identity{min-width:0}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__eyebrow{color:var(--on-inverse-muted)}
+.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__eyebrow{color:#C9A86A}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__title{color:var(--on-inverse)}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__description{color:var(--on-inverse);font-size:clamp(15px,1.8vw,24px);font-weight:700;line-height:1.3}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{display:grid;justify-items:end;align-items:center;gap:12px;min-width:min(100%,230px)}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{display:grid;gap:6px;text-align:right}.wilsyHqShell .hq-five-zone-stats{color:var(--on-inverse);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}.wilsyHqShell .hq-five-zone-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.wilsyHqShell .hq-five-zone-secondary-action{display:inline-flex;align-items:center;gap:7px;min-height:38px;border:1px solid var(--on-inverse-muted);background:transparent;color:var(--on-inverse);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -870,7 +870,16 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-five-zone-primary-action{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--on-inverse);background:var(--surface-default);color:var(--surface-inverse);border-radius:8px;padding:10px 14px;font-size:12px;font-weight:750;white-space:nowrap}
 .wilsyHqShell .hq-five-zone-main-grid{display:grid;width:100%;max-width:none;min-width:0;grid-template-columns:minmax(0,58fr) minmax(320px,42fr);gap:16px;align-items:start}.hq-five-zone-main-grid--queue-only{grid-template-columns:minmax(0,1fr)}.hq-five-zone-queue{width:100%;min-width:0}
 .wilsyHqShell .hq-five-zone-queue,.wilsyHqShell .hq-five-zone-rail{width:100%;max-width:none;min-width:0}
-.wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}.wilsyHqShell .hq-five-zone-queue .hq-work-row{grid-template-columns:minmax(0,1fr) auto 14px}.wilsyHqShell .hq-five-zone-queue .hq-work-row-main strong{color:#101e42}
+.wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}.wilsyHqShell .hq-five-zone-queue .hq-work-row{grid-template-columns:minmax(0,1fr) auto 14px}.wilsyHqShell .hq-five-zone-queue .hq-work-row{min-height:0;padding:14px 16px;grid-template-columns:minmax(0,1fr) auto 14px;gap:10px}
+.wilsyHqShell .hq-five-zone-queue .hq-work-row-main strong{color:#0F172A;font-size:14px;font-weight:600;white-space:normal;overflow:visible;text-overflow:clip}
+.wilsyHqShell .hq-five-zone-queue .hq-work-row-main small{color:#64748B;font-size:12.5px}
+.wilsyHqShell .hq-five-zone-rail .hq-five-zone-panel h2{color:#0F172A;font-size:15px;font-weight:600}
+.wilsyHqShell .hq-five-zone-rail .hq-five-zone-list button{color:#0F172A}
+.wilsyHqShell .hq-five-zone-rail .hq-five-zone-list button strong{color:#0F172A;font-size:14px;font-weight:600}
+.wilsyHqShell .hq-five-zone-rail .hq-five-zone-list button small{color:#64748B;font-size:12.5px}
+.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__title{color:#FFFFFF}
+.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{color:#A8B6CC}
+.wilsyHqShell .hq-five-zone-workspace{padding-bottom:120px}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs{display:flex;width:100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 16px),transparent 100%)}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs button{flex:0 0 auto}
 .wilsyHqShell .hq-five-zone-queue .hq-work-list{max-height:none}
@@ -1567,12 +1576,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             <>
               <div className="hq-five-zone-workspace" data-hq-layout="five-zone" data-testid="hq-five-zone-workspace">
                 <PageHeader
-                  title="Your next action"
+                  title={ownerPriorityWork?.title || (myWorkLoading ? 'Verifying authorized work' : 'No current action available')}
                   eyebrow="YOUR NEXT ACTION"
                   surface="inverse"
                   className="hq-five-zone-hero"
                   data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}
-                  description={ownerPriorityWork ? ownerPriorityWork.title : myWorkLoading ? 'Verifying your authorized EOS work projection…' : 'No current authorized action is available.'}
                   meta={currentVerifiedWork && ownerPriorityWork ? <><span>{fiveZoneHeroMeta(ownerPriorityWork)}</span><span className="hq-five-zone-stats">{currentVerifiedWork.summary.overdue_count} Overdue · {currentVerifiedWork.summary.active_count} Assigned to you</span></> : 'Authorized EOS projection required'}
                   action={<div className="hq-five-zone-actions">
                     {ownerPriorityWork
@@ -1619,7 +1627,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   ))}
                 </div>}
                 <div className="hq-five-zone-health-strip" aria-label="Headquarters system health">
-                  {employerName && employerReference ? `${employerName} · ${employerReference} · ${operatingCapacity || 'Capacity unavailable'} · EOS ${kennelHealth?.version || 'version unavailable'} ${kernelMetricValue(kennelHealth)} · Python Kennel EOS` : 'Tenant verification pending · EOS health unavailable'}
+                  {employerName && employerReference ? `${employerName} · ${employerReference} · ${String(operatingCapacity || 'Capacity unavailable').toLowerCase() === 'tenant_owner' ? 'Founder' : String(operatingCapacity || 'Capacity unavailable').replace(/_/g, ' ')} · EOS ${kennelHealth?.version || 'version unavailable'} ${kernelMetricValue(kennelHealth)} · Python Kennel EOS` : 'Tenant verification pending · EOS health unavailable'}
                 </div>
               </div>
             </>
@@ -2157,10 +2165,19 @@ function formatFiveZoneDate(value) {
 
 function fiveZoneWorkStatus(item) {
   if (item?.is_overdue === true) return 'Overdue';
-  if (item?.status === 'IN_PROGRESS') return 'In progress';
-  if (item?.status === 'BLOCKED') return 'Blocked';
-  if (item?.status === 'OPEN') return 'Open';
-  return typeof item?.status === 'string' && item.status.trim() ? item.status : 'Assigned';
+  const labels = {
+    IN_PROGRESS: 'In progress',
+    PENDING_ACTION: 'Pending action',
+    PENDING: 'Pending',
+    BLOCKED: 'Blocked',
+    OPEN: 'Open',
+    COMPLETED: 'Completed',
+    CANCELLED: 'Cancelled',
+    ON_HOLD: 'On hold',
+    NOT_STARTED: 'Not started',
+  };
+  const raw = typeof item?.status === 'string' ? item.status.trim().toUpperCase() : '';
+  return labels[raw] || (raw ? raw.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'Assigned');
 }
 
 function fiveZoneWorkMeta(item) {
