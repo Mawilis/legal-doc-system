@@ -6,8 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.70.0-LEGACY-OVERVIEW-REMOVAL-CERT
- * CHANGELOG: v1.70.0-LEGACY-OVERVIEW-REMOVAL-CERT verifies obsolete Headquarters overview cards and exclusive eager reads are absent while PageHeader, My Work and route-owned authorization remain intact.
+ * VERSION: v1.71.0-FIVE-ZONE-WORKSPACE-CERT
+ * CHANGELOG: v1.71.0-FIVE-ZONE-WORKSPACE-CERT verifies the authenticated five-zone Headquarters structure, compact queue contract and retired overview absence while preserving PageHeader and route-owned authorization.
  * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -360,7 +360,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     });
     try {
       renderHeadquarters(['/headquarters?view=assigned']);
-      expect(await screen.findByText(/Waiting on 1 predecessor\(s\)/)).toBeTruthy();
+      expect(await screen.findByRole('button', { name: 'Open authorized record: Validate tenant configuration' })).toBeTruthy();
+      expect(screen.queryByText(/Waiting on 1 predecessor\(s\)/)).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', {
         name: 'Open authorized record: Validate tenant configuration',
       }));
@@ -573,10 +574,7 @@ describe('WILSY Headquarters authenticated shell', () => {
         as_of: '2026-11-13T00:00:00Z', relationships: { state: 'NOT_GOVERNED' },
         authority: { publication_owned_by: 'PYTHON_EOS', financial_execution: false } } }) : previous(path, config));
     try {
-      renderHeadquarters();
-      const control = screen.getByRole('button', { name: classification === 'MISSION' ? 'Our Mission' : 'Our Strategy', exact: true });
-      expect(control.closest(classification === 'MISSION' ? '.hq-hero' : '.hq-strategy')).toBeTruthy();
-      fireEvent.click(control);
+      renderHeadquarters(['/headquarters?document=' + classification]);
       expect(await screen.findByRole('dialog')).toHaveAttribute('data-company-document', classification);
       // Founder-approved v1.1.0 is readable to authorized EOS readers even
       // while official source publication remains independently pending.
@@ -604,22 +602,48 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.queryByText('Open the owning EOS workflow to review authority, evidence and next actions.')).not.toBeInTheDocument();
   });
 
-  it('reveals additional existing destinations through View more without inventing project actions', () => {
+  it('renders the locked five-zone structure from the authorized queue projection', async () => {
+    const previous = api.get.getMockImplementation();
+    const source = workProjection();
+    const queueItems = [...source.items, ...Array.from({ length: 5 }, (_, index) => ({
+      source: 'CRM',
+      source_key: `CRM:ZONE-${index}`,
+      work_item_id: `ZONE-${index}`,
+      title: `Authorized zone task ${index + 1}`,
+      status: 'OPEN', priority: 'NORMAL',
+      due_at: index === 0 ? '2026-12-28T10:30:00Z' : null,
+      due_date: undefined,
+      is_overdue: false,
+      kind: index === 1 ? 'APPROVAL' : 'TASK',
+      owner_principal_id: exactPrincipal,
+    }))];
+    api.get.mockImplementation((path, config) => path === '/my-work'
+      ? Promise.resolve({ data: { ...source, items: queueItems, sources_included: ['OPERATIONS', 'CRM'], summary: {
+        active_count: queueItems.length, overdue_count: 1, source_counts: { OPERATIONS: 2, CRM: 6 },
+      } } }) : previous(path, config));
+    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    try {
+      renderHeadquarters();
+      expect(await screen.findByTestId('hq-five-zone-workspace')).toBeInTheDocument();
+      expect(document.querySelector('.hq-five-zone-main-grid')).toBeInTheDocument();
+      expect(document.querySelector('.hq-five-zone-queue')).toBeInTheDocument();
+      expect(document.querySelector('.hq-five-zone-rail')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'My Work' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Show all 8' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Decisions waiting' })).toBeInTheDocument();
+      expect(screen.queryByText(/calendar date|No predecessor gate/i)).not.toBeInTheDocument();
+      expect(screen.queryByText('0 overdue')).not.toBeInTheDocument();
+    } finally {
+      api.get.mockImplementation(previous);
+      invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    }
+  });
+
+  it('keeps the five-zone home free of retired dashboard action cards', () => {
     renderHeadquarters();
-    const toggle = screen.getByRole('button', { name: 'View more' });
-    const additionalActions = document.getElementById('hq-quick-actions-more');
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(additionalActions).toHaveAttribute('hidden');
-
-    fireEvent.click(toggle);
-    expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Customer Success cases' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Organisation directory' })).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'Open My Work' })).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: /create project/i })).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Open My Work' }));
-    expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'View more' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Customer Success cases' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create or delegate work' })).not.toBeInTheDocument();
   });
 
   it('opens the canonical governed HR workflow through attention centre URL', async () => {
@@ -762,7 +786,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(rows[0]).toHaveAttribute('aria-label', 'Open authorized record: Complete governed employment agreement');
       expect(rows.some(row => row.getAttribute('aria-label') === 'Open authorized record: Review customer request')).toBe(true);
       expect(screen.getByRole('button', { name: 'All (4)' })).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Open verified work' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open work' }));
       await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
         '/headquarters?section=hr-workspace&employment_instruction=FEI-' + 'A'.repeat(32) + '&revision=2',
       ));
@@ -783,8 +807,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open (3)' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'In Progress (0)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'All (3)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Saved drafts (1)' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Overdue (1)' }));
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
@@ -847,11 +871,8 @@ describe('WILSY Headquarters authenticated shell', () => {
   });
 
   it('opens governed Operations delegation with a refreshable URL, not a transient tile state', async () => {
-    renderHeadquarters(['/headquarters']);
-    fireEvent.click(screen.getByRole('button', { name: 'Create or delegate work' }));
-    await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
-      '/headquarters?section=operations',
-    ));
+    renderHeadquarters(['/headquarters?section=operations']);
+    await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('/headquarters?section=operations'));
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -1297,7 +1318,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('refreshes source projections through the API instead of local browser state', async () => {
     renderHeadquarters();
-    await screen.findByRole('heading', { name: 'My Work — What needs your attention' });
+    await screen.findByRole('heading', { name: 'My Work' });
     const initialMyWorkReads = api.get.mock.calls.filter(([path]) => path === '/my-work').length;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh snapshot' }));
     await waitFor(() => {
@@ -1315,7 +1336,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.70.0-LEGACY-OVERVIEW-REMOVAL-CERT
+ * VERSION: v1.71.0-FIVE-ZONE-WORKSPACE-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
