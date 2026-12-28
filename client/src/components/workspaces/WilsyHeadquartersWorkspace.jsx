@@ -984,8 +984,8 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-disclosure-label small{font-size:11px;line-height:1.35;color:#64748B;text-align:right}
 .wilsyHqShell .hq-disclosure-chevron{flex:0 0 auto;color:#64748B;transition:transform 200ms ease}
 .wilsyHqShell .hq-disclosure.is-open .hq-disclosure-chevron{transform:rotate(180deg)}
-.wilsyHqShell .hq-disclosure-content{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows 200ms ease,visibility 200ms ease}
-.wilsyHqShell .hq-disclosure.is-open .hq-disclosure-content{grid-template-rows:1fr;visibility:visible}
+.wilsyHqShell .hq-disclosure-content{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows 200ms ease,visibility 0s linear 200ms}
+.wilsyHqShell .hq-disclosure.is-open .hq-disclosure-content{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows 200ms ease,visibility 0s}
 .wilsyHqShell .hq-disclosure-content-inner{min-height:0;overflow:hidden}
 .wilsyHqShell .hq-disclosure-content-inner>.hq-panel,.wilsyHqShell .hq-disclosure-content-inner>.hq-strategy{border:0;border-top:1px solid #e8edf7;border-radius:0;box-shadow:none;margin:0}
 .wilsyHqShell .hq-disclosure-content-inner>.hq-panel{padding:14px 16px}
@@ -2062,7 +2062,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </HeadquartersDisclosure>
                   <HeadquartersDisclosure sectionKey="workspaces" title="Operating workspaces" open={expandedSecondarySection === 'workspaces'} onToggle={toggleSecondarySection}>
                   <section className="hq-panel hq-departments" aria-labelledby="hq-departments-title">
-                    <div className="hq-panel-heading"><h2 id="hq-departments-title" className="sr-only">Operating workspaces</h2></div>
+                    <div className="hq-panel-heading sr-only"><h2 id="hq-departments-title">Operating workspaces</h2></div>
                     <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
                       const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue','hq-orange','hq-purple'][index];
                       const connected = ['finance', 'engineering', 'security', 'operations', 'sales', 'pos', 'intelligence', 'customer-success'].includes(id);
@@ -2158,7 +2158,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                 </div>
                   <HeadquartersDisclosure sectionKey="runtime" title="Release & runtime status" signal={kernelMetricValue(kennelHealth)} open={expandedSecondarySection === 'runtime'} onToggle={toggleSecondarySection}>
                   <section className="hq-panel hq-release-panel" aria-labelledby="hq-release-title">
-                    <div className="hq-panel-heading"><h2 id="hq-release-title" className="sr-only">Release & runtime status</h2></div>
+                    <div className="hq-panel-heading sr-only"><h2 id="hq-release-title">Release & runtime status</h2></div>
                     <div className="hq-release"><span className="hq-round hq-green"><Activity size={20}/></span><div><strong>EOS {kennelHealth?.version || 'version unavailable'}</strong><small>{kernelMetricValue(kennelHealth)} · kernel API probe only</small></div></div>
                     <p className="hq-muted">Release certification and deployment readiness are not exposed by this status check.</p>
                   </section>
