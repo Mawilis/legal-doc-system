@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.77.0-HEADQUARTERS-QUICK-ACTIONS-AND-SEARCH-ACCESS keeps promoted Quick actions expanded on entry and opens the My Work Filter disclosure before focusing its search field from the global shortcut.
  * CHANGELOG: v4.76.0-HEADQUARTERS-QUICK-ACTIONS-PROMOTION promotes the existing Quick actions panel directly below the executive indicators and before the operating dashboard; action handlers, destinations, authorization checks and source authority are unchanged.
  * HISTORICAL CHANGELOG: v4.75.0-HEADQUARTERS-WORKLOAD-DEDUPLICATION removes repeated executive workload counts from the hero destinations, Company at a glance and My Work KPI while preserving authoritative workload evidence in the detailed Workforce execution and Work calendar panels.
  * HISTORICAL CHANGELOG: v4.73.1-HEADCOUNT-RETURN-HISTORY preserves the headcount destination in browser history by pushing the return to Owner People Governance rather than replacing the current route; EOS authority and decision safeguards are unchanged.
@@ -14,7 +15,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.76.0-HEADQUARTERS-QUICK-ACTIONS-PROMOTION
+ * VERSION: v4.77.0-HEADQUARTERS-QUICK-ACTIONS-AND-SEARCH-ACCESS
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
