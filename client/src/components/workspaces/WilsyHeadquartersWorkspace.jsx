@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION mounts the existing Headquarters overview hero through the shared PageHeader primitive without changing its layout, projections, routes, authority or source reads.
+ * CHANGELOG: v4.75.0-HEADQUARTERS-LEGACY-OVERVIEW-REMOVAL deletes the obsolete Headquarters overview cards and their exclusive eager HR, headcount-summary and Projects-summary reads while retaining authenticated My Work and route-owned workspaces.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -12,8 +12,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * VERSION: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION
- * CHANGELOG: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION mounts the existing Headquarters overview hero through the shared PageHeader primitive without changing its layout, projections, routes, authority or source reads.
+ * VERSION: v4.75.0-HEADQUARTERS-LEGACY-OVERVIEW-REMOVAL
+ * CHANGELOG: v4.75.0-HEADQUARTERS-LEGACY-OVERVIEW-REMOVAL deletes the obsolete Headquarters overview cards and their exclusive eager HR, headcount-summary and Projects-summary reads while retaining authenticated My Work and route-owned workspaces.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -1021,10 +1021,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [workforceSearch, setWorkforceSearch] = useState('');
   const [workforceOffset, setWorkforceOffset] = useState(0);
   const [workforceRefresh, setWorkforceRefresh] = useState(0);
-  const [workforceOverview, setWorkforceOverview] = useState(null);
-  const [workforceOverviewScope, setWorkforceOverviewScope] = useState(null);
-  const [workforceOverviewLoading, setWorkforceOverviewLoading] = useState(false);
-  const [workforceOverviewError, setWorkforceOverviewError] = useState('');
   const workforceRequestScope = JSON.stringify([
     workScope,
     workTenantId,
@@ -1038,15 +1034,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [requisitionsError, setRequisitionsError] = useState('');
   const [requisitionsScope, setRequisitionsScope] = useState(null);
   const [requisitionsRefresh, setRequisitionsRefresh] = useState(0);
-  const [founderHeadcountSummary, setFounderHeadcountSummary] = useState(null);
-  const [founderHeadcountSummaryScope, setFounderHeadcountSummaryScope] = useState(null);
-  const [founderHeadcountSummaryState, setFounderHeadcountSummaryState] = useState('LOADING');
-  const [projectsSummary, setProjectsSummary] = useState(null);
-  const [projectsSummaryScope, setProjectsSummaryScope] = useState(null);
-  const [projectsSummaryState, setProjectsSummaryState] = useState('LOADING');
-  const [projectsSummaryError, setProjectsSummaryError] = useState('');
-  const [projectsSummaryRefresh, setProjectsSummaryRefresh] = useState(0);
-  const projectsSummaryRetryRef = useRef({ scope: null, attempts: 0 });
   const kennelHealth = useKennelHealth({ pollInterval: 60000 });
   const [myWorkSnapshot, setMyWorkSnapshot] = useState(null);
   const [myWorkSnapshotScope, setMyWorkSnapshotScope] = useState(null);
@@ -1221,92 +1208,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     workTenantId, auth.sessionGeneration, authUser.id, workforceRequestScope, showMyWork,
   ]);
   useEffect(() => {
-    if (section !== 'overview' || showMyWork) return undefined;
-    if (!['tenant_hr_manager','tenant_hr_director'].includes(operatingCapacity)) {
-      setWorkforceOverview(null);setWorkforceOverviewScope(workScope);
-      setWorkforceOverviewError('HR_CAPACITY_REQUIRED');setWorkforceOverviewLoading(false);
-      return undefined;
-    }
-    if (!workScope || !workTenantId || !authUser.id) {
-      setWorkforceOverview(null);
-      setWorkforceOverviewScope(null);
-      setWorkforceOverviewError('AUTHENTICATION_REQUIRED');
-      setWorkforceOverviewLoading(false);
-      return undefined;
-    }
-    const controller = new AbortController();
-    let current = true;
-    setWorkforceOverviewLoading(true);
-    setWorkforceOverviewError('');
-    api.get(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? '/hr/workforce/owner-overview' : '/hr/workforce/overview', {
-      headers: { 'X-Tenant-ID': workTenantId },
-      signal: controller.signal,
-      forceNetworkRetry: true,
-    }).then((response) => {
-      const payload = response?.data;
-      if (payload?.schema !== 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1'
-        || payload.tenant_id !== workTenantId
-        || payload.source !== 'AUTHORISED_HR_EMPLOYEE_REGISTRY'
-        || !Number.isFinite(Date.parse(payload.generated_at))
-        || !Number.isSafeInteger(payload.metrics?.active_employees)
-        || payload.metrics.active_employees < 0
-        || !Number.isSafeInteger(payload.metrics?.departments)
-        || payload.metrics.departments < 0
-        || payload.metrics.departments > payload.metrics.active_employees) {
-        throw new Error('WORKFORCE_OVERVIEW_SOURCE_INVALID');
-      }
-      if (current) {
-        setWorkforceOverview(payload);
-        setWorkforceOverviewScope(workScope);
-        setWorkforceOverviewError('');
-      }
-    }).catch((error) => {
-      if (!current || error?.name === 'CanceledError' || error?.name === 'AbortError') return;
-      const status = error?.response?.status ?? error?.status;
-      setWorkforceOverview(null);
-      setWorkforceOverviewScope(workScope);
-      setWorkforceOverviewError(status === 401 ? 'AUTHENTICATION_REQUIRED'
-        : status === 403 ? 'ACCESS_DENIED'
-          : error?.message === 'WORKFORCE_OVERVIEW_SOURCE_INVALID'
-            ? 'SOURCE_RESPONSE_INVALID' : 'SOURCE_UNAVAILABLE');
-    }).finally(() => { if (current) setWorkforceOverviewLoading(false); });
-    return () => { current = false; controller.abort(); };
-  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration, operatingCapacity]);
-
-  useEffect(() => {
-    if (section !== 'overview' || showMyWork || !platformOwnerWorkspace || !workScope || !workTenantId) return undefined;
-    const requestedScope = workScope;
-    const controller = new AbortController();
-    let current = true;
-    setFounderHeadcountSummary(null);
-    setFounderHeadcountSummaryScope(requestedScope);
-    setFounderHeadcountSummaryState('LOADING');
-    api.get('/hr/headcount-requisitions/status-summary', {
-      headers: { 'X-Tenant-ID': workTenantId }, signal: controller.signal,
-    }).then((response) => {
-      const payload = response?.data;
-      const countKeys = ['total','draft','submitted','approved','rejected'];
-      if (payload?.schema !== 'WILSY-HEADCOUNT-STATUS-SUMMARY/V1' ||
-          payload?.source !== 'EOS_HEADCOUNT_REQUISITIONS' ||
-          payload?.tenant_id !== workTenantId ||
-          countKeys.some(key => !Number.isSafeInteger(payload[key]) || payload[key] < 0) ||
-          payload.total !== payload.draft + payload.submitted + payload.approved + payload.rejected ||
-          !Number.isFinite(Date.parse(payload.generated_at))) throw new Error('HEADCOUNT_SUMMARY_INVALID');
-      if (current) {
-        setFounderHeadcountSummary(payload);
-        setFounderHeadcountSummaryState('VERIFIED');
-      }
-    }).catch((error) => {
-      if (current && error?.name !== 'CanceledError' && error?.name !== 'AbortError') {
-        setFounderHeadcountSummary(null);
-        setFounderHeadcountSummaryState(error?.response?.status === 401 || error?.response?.status === 403
-          ? 'DENIED' : 'UNAVAILABLE');
-      }
-    });
-    return () => { current = false; controller.abort(); };
-  }, [section, showMyWork, platformOwnerWorkspace, workScope, workTenantId, auth.sessionGeneration]);
-
-  useEffect(() => {
     // The canonical Owner's Founder queue owns its own independently authorized
     // paged EOS read. Never fire the retired Headquarters list request beside it.
     if (section !== 'hiring' || (platformOwnerWorkspace && operatingCapacity === 'tenant_owner')) return undefined;
@@ -1370,114 +1271,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
       });
     return () => { current = false; controller.abort(); };
   }, [auth.sessionGeneration, authUser.id, section, requisitionsRefresh, workScope, workTenantId, platformOwnerWorkspace, operatingCapacity]);
-  useEffect(() => {
-    if (section !== 'overview' || showMyWork) return undefined;
-    if (!workScope || !workTenantId || !authUser.id) {
-      setProjectsSummary(null);
-      setProjectsSummaryScope(null);
-      setProjectsSummaryError('AUTHENTICATION_REQUIRED');
-      setProjectsSummaryState('DENIED');
-      return undefined;
-    }
-    const requestedScope = workScope;
-    if (projectsSummaryRetryRef.current.scope !== requestedScope) {
-      projectsSummaryRetryRef.current = { scope: requestedScope, attempts: 0 };
-    }
-    const controller = new AbortController();
-    let current = true;
-    setProjectsSummaryState('LOADING');
-    setProjectsSummaryError('');
-    // In React's development StrictMode, first effect setup is immediately
-    // cleaned up and replayed. Defer the GET to a microtask so the discarded
-    // setup never consumes EOS authorization and MongoDB resources.
-    queueMicrotask(() => {
-      if (!current) return;
-      void api.get('/projects/summary', {
-        forceNetworkRetry: true,
-        signal: controller.signal,
-        headers: { 'X-Tenant-ID': workTenantId },
-      })
-      .then((response) => {
-        const payload = response?.data;
-        const counts = payload?.counts;
-        const statuses = ['active', 'planned', 'on_hold', 'done', 'cancelled'];
-        if (
-          payload?.schema !== 'WILSY-PROJECT-SUMMARY/V1'
-          || payload?.tenant_id !== workTenantId
-          || payload?.principal_id !== authUser.id
-          || !counts || !Number.isSafeInteger(counts.total) || counts.total < 0
-          || !statuses.every((key) => Number.isSafeInteger(counts[key]) && counts[key] >= 0)
-          || statuses.reduce((total, key) => total + counts[key], 0) !== counts.total
-        ) throw new Error('PROJECT_SUMMARY_SCOPE_OR_SHAPE_INVALID');
-        if (current) {
-          projectsSummaryRetryRef.current = { scope: requestedScope, attempts: 0 };
-          setProjectsSummary(counts);
-          setProjectsSummaryScope(requestedScope);
-          setProjectsSummaryState('READY');
-        }
-      })
-      .catch((error) => {
-        if (!current || error?.name === 'CanceledError' || error?.name === 'AbortError') return;
-        const status = error?.response?.status;
-        const detail = error?.response?.data?.detail;
-        const eosCode = typeof detail === 'string' ? detail : detail?.error || detail?.code;
-        const code = status === 401 ? 'AUTHENTICATION_REQUIRED'
-          : status === 403 && eosCode === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'PROJECTS_ENTITLEMENT_REQUIRED'
-            : status === 403 ? 'ACCESS_DENIED'
-              : status === 404 && eosCode === 'Not Found' ? 'PROJECTS_ROUTE_NOT_MOUNTED'
-                : Number.isInteger(status) && status >= 500 ? 'PROJECTS_SERVICE_UNAVAILABLE'
-                  : error?.code === 'ECONNABORTED' || /timeout/i.test(String(error?.message || ''))
-                    ? 'PROJECTS_REQUEST_TIMEOUT'
-                    : error?.message === 'PROJECT_SUMMARY_SCOPE_OR_SHAPE_INVALID'
-                      ? 'PROJECTS_RESPONSE_INVALID'
-                      : status === 404 ? 'PROJECTS_RESOURCE_NOT_FOUND'
-                        : status === 422 ? 'PROJECTS_REQUEST_INVALID'
-                          : 'PROJECT_SOURCE_UNAVAILABLE';
-        setProjectsSummary(null);
-        setProjectsSummaryScope(requestedScope);
-        setProjectsSummaryError(code);
-        setProjectsSummaryState(status === 401 || status === 403 ? 'DENIED' : 'UNAVAILABLE');
-      });
-    });
-    return () => { current = false; controller.abort(); };
-  }, [auth.sessionGeneration, authUser.id, projectsSummaryRefresh, section, showMyWork, workScope, workTenantId]);
-  useEffect(() => {
-    if (section !== 'overview' || showMyWork || !workScope
-      || projectsSummaryScope !== workScope || projectsSummaryState !== 'UNAVAILABLE'
-      || !['PROJECTS_SERVICE_UNAVAILABLE', 'PROJECTS_REQUEST_TIMEOUT',
-        'PROJECT_SOURCE_UNAVAILABLE'].includes(projectsSummaryError)) return undefined;
-    if (projectsSummaryRetryRef.current.scope !== workScope) {
-      projectsSummaryRetryRef.current = { scope: workScope, attempts: 0 };
-    }
-    if (projectsSummaryRetryRef.current.attempts >= 2) return undefined;
-    const retry = () => {
-      if (document.visibilityState !== 'visible'
-        || projectsSummaryRetryRef.current.scope !== workScope) return;
-      projectsSummaryRetryRef.current.attempts += 1;
-      setProjectsSummaryRefresh((value) => value + 1);
-    };
-    const delay = projectsSummaryRetryRef.current.attempts === 0 ? 3000 : 10000;
-    const timer = window.setTimeout(retry, delay);
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible') return;
-      window.clearTimeout(timer);
-      retry();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [projectsSummaryError, projectsSummaryScope, projectsSummaryState,
-    projectsSummaryRefresh, section, showMyWork, workScope]);
-  const retryProjectsSummary = () => {
-    projectsSummaryRetryRef.current = { scope: workScope, attempts: 0 };
-    setProjectsSummaryRefresh((value) => value + 1);
-  };
-  const currentProjectsSummary = projectsSummaryScope === workScope ? projectsSummary : null;
-  const currentProjectsSummaryState = !workScope ? 'DENIED'
-    : projectsSummaryScope === workScope ? projectsSummaryState : 'LOADING';
-  const currentProjectsSummaryError = projectsSummaryScope === workScope ? projectsSummaryError : '';
   const selectedDepartment = departments.find((item) => item.id === section);
   const workforceScopeCurrent = workforceScope === workforceRequestScope;
   const currentWorkforce = workforceScopeCurrent ? workforce : null;
@@ -1486,11 +1279,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     : workforceScopeCurrent ? workforceError : '';
   const currentWorkforceLoading = section === 'people' && !showMyWork
     && (workforceLoading || (Boolean(workScope) && !workforceScopeCurrent));
-  const currentWorkforceOverview = workforceOverviewScope === workScope ? workforceOverview : null;
-  const currentWorkforceOverviewLoading = section === 'overview' && !showMyWork
-    && (workforceOverviewLoading || (Boolean(workScope) && workforceOverviewScope !== workScope));
-  const currentWorkforceOverviewError = !workScope ? 'AUTHENTICATION_REQUIRED'
-    : workforceOverviewScope === workScope ? workforceOverviewError : '';
   const currentSnapshot = myWorkSnapshotScope === workScope ? myWorkSnapshot : null;
   // A retained same-scope snapshot may be useful for retry, but must never
   // masquerade as current action authority during an EOS read failure/refresh.
@@ -1512,14 +1300,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     else params.delete('engineeringDepartment');
     navigate({pathname:'/headquarters',search:'?'+params.toString()});
   };
-  const currentFounderHeadcountSummary = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
-    ? founderHeadcountSummary : null;
-  const currentFounderHeadcountState = platformOwnerWorkspace && founderHeadcountSummaryScope === workScope
-    ? founderHeadcountSummaryState : 'LOADING';
-  const currentRequisitions = requisitionsScope === workScope ? requisitions : null;
-  const pendingApprovalCount = currentRequisitions
-    ? currentRequisitions.items.filter((item) => item.status === 'SUBMITTED').length
-    : null;
   // Projects delivers a date-only deadline rather than a due_at instant.
   // Include it in the preview without assigning an invented time of day.
   const workDeadline = (item) => item.source === 'PROJECTS' && item.due_date
@@ -1760,14 +1540,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}
                 >
                   <div className="hq-hero-copy">
-                    <p className="hq-command-eyebrow">{platformOwnerWorkspace
-                      ? 'Enterprise leadership operating desk' : operatingCapacity === 'tenant_owner'
-                        ? 'Company owner operating desk' : 'Team operating desk'} · authenticated source work</p>
                     <h1 id="hq-title">{platformOwnerWorkspace && ownerPriorityWork?.kind !== 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Your next decision' : 'Your next action'}</h1>
                     {ownerPriorityWork ? (
                       <>
                         <h2>{ownerPriorityWork.title}</h2>
-                        <p>{unifiedMyWorkSourceLabel(ownerPriorityWork.source)} · Open the owning EOS workflow to review authority, evidence and next actions.</p>
+                        <p>{unifiedMyWorkSourceLabel(ownerPriorityWork.source)}</p>
                         <button type="button" className="hq-command-primary" onClick={() => openGovernedWork(ownerPriorityWork)}>
                           Open verified work <ArrowUpRight size={15}/>
                         </button>
@@ -1790,27 +1567,6 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <button type="button" onClick={() => openOperatingDocument('MISSION')}>Our Mission <ArrowUpRight size={13}/></button>
                   </div>
                 </PageHeader>
-                <section className="hq-panel hq-glance" aria-labelledby="hq-glance-title">
-                  <h2 id="hq-glance-title">Company at a glance</h2>
-                  <div className="hq-glance-row"><Users size={18}/><span>Employees</span><strong>{workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</strong></div>
-                  <div className="hq-glance-row"><CheckCircle2 size={18}/><span>Active work</span><strong>{currentSnapshot && !myWorkLoading && !myWorkError ? currentSnapshot.summary.active_count : '—'}</strong></div>
-                  <div className="hq-glance-row"><Activity size={18}/><span>EOS kernel API</span><strong>{kernelMetricValue(kennelHealth)}</strong></div>
-                  <details className="hq-source-note"><summary>Source coverage</summary><p>Projects: {currentProjectsSummaryState === 'READY' ? 'verified EOS summary' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'access denied' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route not mounted' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS service unavailable' : currentProjectsSummaryState === 'LOADING' ? 'verifying current session' : 'unavailable'}</p><p>Sales, POS and Intelligence operations open their independently authorized EOS sources. No commercial metrics are inferred.</p><p>Kernel response does not establish platform uptime.</p>{currentProjectsSummaryState === 'UNAVAILABLE' && <><p>Projects feed: {currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'request timed out' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'server unavailable' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'invalid EOS summary response' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'route not mounted' : currentProjectsSummaryError === 'PROJECTS_REQUEST_INVALID' ? 'request rejected' : 'read failed'}.</p><button type="button" onClick={retryProjectsSummary} className="hq-text-button" aria-label="Retry Projects source">Retry Projects source <RefreshCw size={12}/></button></>}</details>
-                </section>
-                <section className="hq-kpis" aria-label="Executive operating indicators">
-                  <button type="button" onClick={() => openMyWork()} className="hq-kpi"><span className="hq-round hq-blue"><CheckCircle2 size={22}/></span><span><small>My Work</small><strong>{currentSnapshot && !myWorkLoading && !myWorkError ? currentSnapshot.summary.active_count : '—'}</strong><em>View tasks <ArrowUpRight size={12}/></em></span></button>
-                  <button type="button" onClick={() => navigateSection('projects')} className="hq-kpi" data-source-state={currentProjectsSummaryState} aria-label={currentProjectsSummaryState === 'READY' ? `Projects: ${currentProjectsSummary.total} verified` : `Projects: ${currentProjectsSummaryError || currentProjectsSummaryState}`}><span className="hq-round hq-purple"><Code2 size={22}/></span><span><small>Projects</small><strong className="hq-kpi-label">{currentProjectsSummaryState === 'READY' ? currentProjectsSummary.total : currentProjectsSummaryState === 'LOADING' ? 'Verifying…' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'Entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'Access denied' : currentProjectsSummaryError === 'AUTHENTICATION_REQUIRED' ? 'Sign in required' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route unavailable' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'Service unavailable' : currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'Request timed out' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'Invalid source response' : 'Source unavailable'}</strong><em>{currentProjectsSummaryState === 'READY' ? `${currentProjectsSummary.active} active · View projects` : currentProjectsSummaryState === 'LOADING' ? 'Checking authorized EOS source' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'Running EOS has no Projects route' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS returned a server failure' : 'Open Projects for source details'} <ArrowUpRight size={12}/></em></span></button>
-                  <button type="button" onClick={() => navigateSection('hiring')} className="hq-kpi"><span className={`hq-round ${platformOwnerWorkspace ? currentFounderHeadcountState !== 'VERIFIED' ? 'hq-neutral' : currentFounderHeadcountSummary.submitted > 0 ? 'hq-blue' : 'hq-green' : 'hq-green'}`}><BriefcaseBusiness size={22}/></span><span><small>{platformOwnerWorkspace ? 'Founder headcount' : 'Approvals'}</small><strong className="hq-kpi-label">{platformOwnerWorkspace
-                    ? currentFounderHeadcountState !== 'VERIFIED' ? currentFounderHeadcountState === 'LOADING' ? 'Checking decisions…' : 'Status unavailable'
-                      : currentFounderHeadcountSummary.submitted > 0 ? `${currentFounderHeadcountSummary.submitted} awaiting decision`
-                      : currentFounderHeadcountSummary.total === 0 ? 'No headcount requests yet' : 'No decisions pending'
-                    : pendingApprovalCount === null ? 'Not verified' : pendingApprovalCount}</strong><em>{platformOwnerWorkspace
-                    ? currentFounderHeadcountState !== 'VERIFIED' ? 'Open authorized headcount'
-                      : currentFounderHeadcountSummary.submitted > 0 ? 'Review pending decisions'
-                      : `${currentFounderHeadcountSummary.approved} approved · ${currentFounderHeadcountSummary.rejected} rejected · View history`
-                    : pendingApprovalCount === null ? 'Verify authorized source' : 'Submitted requisitions'} <ArrowUpRight size={12}/></em></span></button>
-                  <button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Employees' : 'Team'}</small><strong>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError) : Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
-                </section>
                 <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
                   <div className="hq-operating-column hq-work-column" data-hq-column="work">
                 <MyWorkSnapshot key={workScope || 'UNAUTHENTICATED'}
@@ -1836,122 +1592,11 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   onManage={() => { setSection('operations'); setShowMyWork(false); }}
                   ownerLabel={[authUser.firstName, authUser.lastName].filter(Boolean).join(' ') || 'Current authenticated principal'}
                 />
-                <section className="hq-panel hq-performance" aria-labelledby="hq-performance-title" data-source-state="UNAVAILABLE">
-                  <div className="hq-panel-heading"><h2 id="hq-performance-title">Company performance</h2><BarChart3 size={16}/></div>
-                  <p className="hq-unavailable-title">Financial performance source unavailable</p>
-                  <p className="hq-muted">Revenue, customer growth and uptime are not inferred from work records.</p>
-                  {currentSnapshot && !myWorkLoading && !myWorkError && (
-                    <div className="hq-execution-source-breakdown" aria-label="Authenticated execution workload by source">
-                      <p className="hq-muted"><strong>Verified execution workload</strong> · {currentSnapshot.summary.active_count} active tasks</p>
-                      {currentSnapshot.sources_included.map((name) => {
-                        const count = currentSnapshot.summary.source_counts[name];
-                        return count > 0 ? <button key={name} type="button"
-                          className="hq-workload-source-link"
-                          onClick={() => openMyWork()}
-                          aria-label={name + ': open ' + count + ' source-owned tasks in My Work'}>
-                          <span>{unifiedMyWorkSourceLabel(name)}</span>
-                          <strong>{count}</strong><ArrowUpRight size={12}/>
-                        </button> : null;
-                      })}
-                    </div>
-                  )}
-                </section>
-                  </div>
-                  <div className="hq-operating-column hq-organisation-column" data-hq-column="organisation">
-                <section className="hq-panel hq-organisation" aria-labelledby="hq-organization-title">
-                  <div className="hq-panel-heading"><h2 id="hq-organization-title">Organisation overview</h2><button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')}>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : 'View directory'} <ArrowUpRight size={12}/></button></div>
-                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.active_employees) ? currentWorkforceOverview.metrics.active_employees.toLocaleString() : '—'}</strong><small>Active employees</small></div><span className="hq-org-divider"/><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.departments) ? currentWorkforceOverview.metrics.departments.toLocaleString() : '—'}</strong><small>Active departments</small></div></div>
-                  <p className="hq-muted">{workforceOverviewMetricDetail(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</p>
-                  {operatingCapacity && <div className="hq-org-capacity"><ShieldCheck size={15}/><span>Current capacity · {operatingCapacity.replace(/^tenant_/, '').replace(/_/g, ' ')}</span></div>}
-                </section>
-                  <section className="hq-panel hq-departments" aria-labelledby="hq-departments-title">
-                    <div className="hq-panel-heading"><h2 id="hq-departments-title">Operating workspaces</h2></div>
-                    <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
-                      const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue','hq-orange','hq-purple'][index];
-                      const connected = ['finance', 'engineering', 'security', 'operations', 'sales', 'pos', 'intelligence', 'customer-success'].includes(id);
-                      // An admitted source can nominate one actionable work
-                      // item, never an employee/team backlog or inferred task.
-                      // Finance only maps explicitly approved HR finance kinds;
-                      // CRM activity is not mislabelled as Sales revenue.
-                      const source = ({ operations: 'OPERATIONS',
-                        intelligence: 'INTELLIGENCE', 'customer-success': 'CUSTOMER_SUCCESS' })[id];
-                      const financeKinds = ['HR_FINANCE_BUDGET_DECISION', 'HR_FINANCE_OFFER_REVIEW',
-                        'HR_FOUNDER_AGREEMENT_FINANCE_REVIEW', 'HR_FOUNDER_AGREEMENT_FUNDING_RESERVE',
-                        'HR_FOUNDER_AGREEMENT_FUNDING_RELEASE'];
-                      const admitted = source && currentVerifiedWork?.sources_included.includes(source);
-                      const assignedCount = admitted ? currentVerifiedWork.summary.source_counts[source] : null;
-                      const workCandidates = currentVerifiedWork?.items.filter((item) =>
-                        (item.owner_principal_id === authUser.id
-                          || (item.owner_principal_id == null
-                            && ['OPERATIONS', 'INTELLIGENCE', 'LEGAL'].includes(item.source)))
-                        && (source ? admitted && item.source === source
-                          : id === 'finance' && item.source === 'HR'
-                            && financeKinds.includes(item.kind))) || [];
-                      // Do not advertise a prerequisite-blocked project as
-                      // immediately executable. Opening it still shows owning
-                      // source evidence and the reason it is blocked.
-                      const nextWork = workCandidates.find((item) =>
-                        item.source !== 'PROJECTS'
-                        || (item.dependency_remaining === 0 && item.status !== 'BLOCKED'))
-                        || workCandidates[0] || null;
-                      const waiting = nextWork?.source === 'PROJECTS'
-                        && (nextWork.dependency_remaining > 0 || nextWork.status === 'BLOCKED');
-                      const description = id === 'engineering'
-                        ? 'Open Founder Engineering test businesses and verification; Projects delivery is separate'
-                        : nextWork
-                        ? (waiting ? 'Inspect blocked work · ' : 'Open assigned work · ') + nextWork.title
-                        : assignedCount !== null
-                          ? assignedCount === 0 ? 'No assigned actions in this admitted source'
-                            : assignedCount + ' assigned actions · Open source'
-                          : id === 'finance' ? 'Open governed HR Finance work'
-                              : id === 'security' ? 'Report tenant incidents'
-                                : id === 'customer-success' ? 'Verify assigned cases'
-                                  : connected ? 'Open governed work' : 'Source not integrated';
-                      const content = <><span className={iconClass}><Icon size={18}/></span><span>{label}</span><small title={description}>{description}</small></>;
-                      return connected
-                        ? <button key={id} type="button" data-source-state={nextWork ? 'VERIFIED_ACTION' : admitted ? 'VERIFIED_NO_ACTION' : 'SOURCE_RECHECK_REQUIRED'}
-                            onClick={() => id === 'engineering' ? navigateSection('engineering') : nextWork ? openGovernedWork(nextWork) : navigateSection(id)}
-                            title={nextWork ? 'Open EOS source record; current actor and revision are rechecked'
-                              : 'Open ' + label + '; original EOS module rechecks authorization'}>{content}</button>
-                        : <div key={id} className="hq-department-pending" aria-disabled="true" data-source-state="UNAVAILABLE" title={label + ' source is not connected'}>{content}</div>;
-                    })}</div>
-                    <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens its own governed verification and HR test-business workspace. Projects delivery is a separate destination; CI and deployments remain independently governed. Security opens authenticated tenant incident reporting only; privileged SYSTEM response remains governed. Finance opens independently admitted HR Finance decisions, not a general ledger. Sales, Customer Success, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
-                  </section>
                   <section className="hq-strategy" aria-label="Source coverage and operating accountability">
                     <span className="hq-strategy-icon"><ShieldCheck size={28} aria-hidden="true"/></span>
-                    <div><h2>Source coverage is not company performance</h2><p>Finance ledger, customer-account reference verification, contractual SLAs, analytics and deployed release certification need independent authorized evidence. No missing source is treated as zero.</p></div>
+                    <div><h2>Source coverage is not company performance</h2><p>Finance ledger, customer-account reference verification, contractual SLAs, analytics and deployed release certification need independent authorized evidence.</p></div>
                     <button type="button" onClick={() => openOperatingDocument('STRATEGY')}>Our Strategy <ArrowUpRight size={14}/></button>
                   </section>
-                  </div>
-                  <div className="hq-operating-column hq-reporting-column" data-hq-column="reporting">
-                <div className="hq-main-reporting" aria-label="Work calendar and reports">
-                  <section className="hq-panel hq-calendar-panel" aria-labelledby="hq-calendar-title">
-                    <div className="hq-panel-heading"><h2 id="hq-calendar-title"><CalendarDays size={17}/> Work calendar</h2><button type="button" onClick={() => setCalendarOpen(true)} aria-label="Open Headquarters work calendar">View calendar <ArrowUpRight size={12}/></button></div>
-                    <div className="hq-agenda">{currentVerifiedWork ? datedWork.length ? (
-                      <>
-                        {overdueDatedWork.length > 0 && <p className="hq-agenda-section" data-status="OVERDUE">Overdue · {overdueDatedWork.length} verified actions</p>}
-                        {overdueDatedWork.slice(0,2).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)} aria-label={'Open overdue work: ' + item.title}><span className="hq-agenda-icon"><Clock3 size={18}/></span><span><small>Overdue · {item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
-                        {todayDatedWork.length > 0 && <p className="hq-agenda-section">Today · {todayDatedWork.length} due actions</p>}
-                        {todayDatedWork.slice(0,3).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)}><span className="hq-agenda-icon"><CalendarDays size={18}/></span><span><small>{item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
-                        {otherDatedWork.length > 0 && <p className="hq-agenda-section">Other dated work · {otherDatedWork.length}</p>}
-                        {otherDatedWork.slice(0,2).map((item) => <button type="button" key={item.source_key} onClick={() => openGovernedWork(item)}><span className="hq-agenda-icon"><CalendarDays size={18}/></span><span><small>{item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}</small><strong>{item.title}</strong></span></button>)}
-                        {datedWork.length > 5 && <button type="button" onClick={() => setCalendarOpen(true)}>View all verified dated work <ArrowUpRight size={12}/></button>}
-                      </>
-                    ) : <p className="hq-muted">No dated work in the included sources.</p> : <p className="hq-muted" role="status">{myWorkLoading ? 'Verifying current-session deadlines…' : myWorkError ? 'Live work source unavailable; older deadlines are not actionable until refreshed.' : 'Calendar awaits a verified work projection.'}</p>}</div>
-                    
-                  </section>
-                  <section className="hq-panel hq-reports" aria-labelledby="hq-reports-title">
-                    <div className="hq-panel-heading"><h2 id="hq-reports-title">Workforce execution</h2><button type="button" onClick={() => openMyWork()}>Review execution queue <ArrowUpRight size={12}/></button></div>
-                    {currentSnapshot && !myWorkLoading && !myWorkError ? (
-                      <div aria-label="Current verified work summary" data-source-state="VERIFIED">
-                        <div className="hq-glance-row"><CheckCircle2 size={16}/><span>Assigned active actions</span><strong>{currentSnapshot.summary.active_count}</strong></div>
-                        <div className="hq-glance-row"><Clock3 size={16}/><span>Overdue actions</span><strong>{currentSnapshot.summary.overdue_count}</strong></div>
-                        <button type="button" className="hq-workload-source-link" onClick={() => openMyWork()}>Review actionable source work <ArrowUpRight size={12}/></button>
-                      </div>
-                    ) : <p className="hq-muted" role="status">Current-session EOS work evidence {myWorkLoading ? 'is being verified' : 'is unavailable'}. No values are inferred.</p>}
-                    <p className="hq-muted">Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.</p>
-                  </section>
-                </div>
                   <section className="hq-panel hq-release-panel" aria-labelledby="hq-release-title">
                     <div className="hq-panel-heading"><h2 id="hq-release-title">Release & runtime status</h2></div>
                     <div className="hq-release"><span className="hq-round hq-green"><Activity size={20}/></span><div><strong>EOS {kennelHealth?.version || 'version unavailable'}</strong><small>{kernelMetricValue(kennelHealth)} · kernel API probe only</small></div></div>
@@ -2675,20 +2320,6 @@ function WorkforceStatePanel({ state, onRetry }) {
   return <section role={state === 'AUTHENTICATION_REQUIRED' || state === 'ACCESS_DENIED' ? 'alert' : 'status'} data-workforce-state={state} className="rounded-2xl border border-amber-300/15 bg-[#101a2a] p-5 sm:p-6"><div className="flex items-start gap-3"><CircleAlert size={19} className="mt-0.5 shrink-0 text-amber-200"/><div className="min-w-0"><h2 className="font-semibold text-white">{title}</h2><p className="mt-2 text-sm leading-6 text-slate-300">{detail}</p>{retryAllowed && <button type="button" onClick={onRetry} className="mt-4 min-h-10 rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-slate-100 hover:border-amber-200/40">Retry authorized directory read</button>}</div></div></section>;
 }
 
-function workforceOverviewMetricValue(source, loading, error) {
-  if (loading) return 'Verifying';
-  if (Number.isSafeInteger(source?.metrics?.active_employees))
-    return source.metrics.active_employees.toLocaleString();
-  return workforceStateLabel(null, false, error);
-}
-
-function workforceOverviewMetricDetail(source, loading, error) {
-  if (loading) return 'Checking exact-tenant active workforce aggregate';
-  if (Number.isSafeInteger(source?.metrics?.active_employees))
-    return 'Verified active employees · authoritative EOS HR source · no personal records requested';
-  return workforceStateLabel(null, false, error);
-}
-
 function workforceMetricValue(workforce, loading, error) {
   if (loading) return 'Verifying';
   if (Number.isSafeInteger(workforce?.total)) return workforce.total.toLocaleString();
@@ -2956,7 +2587,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION
+ * VERSION: v4.75.0-HEADQUARTERS-LEGACY-OVERVIEW-REMOVAL
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
