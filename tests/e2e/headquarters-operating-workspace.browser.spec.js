@@ -80,7 +80,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
     page.on('pageerror', (error) => errors.push(error.name));
     page.on('response', (response) => {
       const url = new URL(response.url());
-      if (/^\/api\/(my-work|attention\/actions|hr\/workforce|tenant-modules\/operations)/.test(url.pathname)) {
+      if (url.pathname.startsWith('/api/')) {
         network.push({ path: url.pathname, method: response.request().method(), status: response.status() });
       }
     });
