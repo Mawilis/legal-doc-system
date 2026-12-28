@@ -891,7 +891,7 @@ export const AuthenticatedGlobalChrome = ({ user, onLogout, children, workspaceR
         </div>
       </header>
 
-      <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals' || location.pathname === '/my-work') ? `min-h-0 flex-1 overflow-y-auto overscroll-contain${isHrCapacity ? ' bg-[#f5f7fb]' : ''}` : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
+      <div className={(isHrCapacity || location.pathname === '/headquarters/organization-approvals' || location.pathname === '/my-work') ? `min-h-0 flex-1 overflow-y-auto overscroll-contain${isHrCapacity ? ' bg-[#f5f7fb]' : location.pathname === '/my-work' ? ' bg-[#f5f7fc]' : ''}` : "min-h-0 flex-1"} data-wilsy-workspace-scroll={(isHrCapacity || location.pathname === '/headquarters/organization-approvals') ? "true" : undefined}>{children}</div>
       {!(isOwnerCapacity && ['/headquarters', '/', '/dashboard'].includes(location.pathname)) && (
         <WilsySystemFooter
           surface={isHrCapacity ? 'People · Hire to Exit' : isOwnerCapacity ? 'Headquarters · Enterprise operations' : 'WILSY OS · Authorized workspace'}
