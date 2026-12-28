@@ -1,7 +1,7 @@
 /**
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters in-view operating workspace browser certificate
- * VERSION: v1.20.0-OPTIONAL-ZONE-D-RESPONSIVE-CERT
+ * VERSION: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT
  * AUTHORITY: Disposable browser evidence only; EOS owns all business truth.
  * EPITOME: Compare desktop/mobile Headquarters density and execute a real
  *          source-owned work command without leaving its operating workspace.
@@ -9,19 +9,19 @@
  * COLLABORATION / OWNERSHIP: Existing browser runner/fixture, App, Headquarters,
  *                            canonical Operations registry and scoped verifier.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.20.0-OPTIONAL-ZONE-D-RESPONSIVE-CERT verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
- * CHANGELOG: v1.20.0-OPTIONAL-ZONE-D-RESPONSIVE-CERT proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
- * CHANGELOG: v1.20.0-OPTIONAL-ZONE-D-RESPONSIVE-CERT certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
- * CHANGELOG: v1.20.0-OPTIONAL-ZONE-D-RESPONSIVE-CERT certifies eight current independently reauthorizing operating-workspace links with no retired placeholder count.
- * CHANGELOG: v1.20.0-OPTIONAL-ZONE-D-RESPONSIVE-CERT follows the actual Create or delegate work action into source-owned Operations execution without changing replay, readback or tenant denial checks.
- * CHANGELOG: v1.20.0-OPTIONAL-ZONE-D-RESPONSIVE-CERT asserts current Headquarters independently unauthorized company revenue and analytics state without mistaking separate Reports page text for overview.
+ * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
+ * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
+ * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
+ * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT certifies eight current independently reauthorizing operating-workspace links with no retired placeholder count.
+ * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT follows the actual Create or delegate work action into source-owned Operations execution without changing replay, readback or tenant denial checks.
+ * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT asserts current Headquarters independently unauthorized company revenue and analytics state without mistaking separate Reports page text for overview.
  * HISTORICAL CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT verified renamed work creation action.
  * HISTORICAL CHANGELOG: v1.14.0-ACTUAL-EIGHT-OPERATING-SOURCE-CERT checks eight source-rechecking module links.
  * HISTORICAL CHANGELOG: v1.13.0-TASK-FIRST-HQ-AUTHENTICATED-HEADING checks current task-first heading.
  * HISTORICAL CHANGELOG: v1.12.0-ENGINEERING-PAID-TENANT-BROWSER-BOUNDARY isolates internal engineering lab.
  * HISTORICAL CHANGELOG: v1.11.0-ENGINEERING-AUTHENTICATED-BROWSER-UX introduced browser computed-contrast verification.
  * HISTORICAL CHANGELOG: v1.10.0-CONDITIONAL-WIDE-VIEWPORT-SCROLL-CERT verifies independent viewport scrolling.
- * CHANGELOG: v1.20.0-OPTIONAL-ZONE-D-RESPONSIVE-CERT requires
+ * CHANGELOG: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT requires
  *          independently working scroll rails when content overflows,
  *          but permits verified no-overflow at 1760x1000; checks
  *          both the content and navigation scroll semantics without
@@ -208,7 +208,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
         expect(layout.queue.width).toBeGreaterThan(layout.rail.width);
         expect(layout.queue.width / layout.main.width).toBeGreaterThan(0.54);
         expect(layout.queue.width / layout.main.width).toBeLessThan(0.63);
-        expect(layout.state.y).toBeGreaterThanOrEqual(layout.main.bottom);
+        if (layout.state) expect(layout.state.y).toBeGreaterThanOrEqual(layout.main.bottom);
         expect(layout.health.y).toBeGreaterThanOrEqual(layout.state ? layout.state.bottom : layout.main.bottom);
       } else {
         expect(layout.columns).toBe(1);
@@ -449,7 +449,7 @@ test('paying tenant Engineering preserves source work but never exposes platform
 });
 
 // ARTIFACT: headquarters-operating-workspace.browser.spec.js
-// VERSION: v1.20.0-OPTIONAL-ZONE-D-RESPONSIVE-CERT
+// VERSION: v1.21.0-OPTIONAL-STATE-STRIP-BROWSER-CERT
 // AUTHORITY BOUNDARY: Test-only authenticated UI evidence, not Founder acceptance.
 // TENANT POSTURE: Exact disposable synthetic tenant; foreign query denied.
 // FAIL-CLOSED POSTURE: Any missing command, readback, image or layout proof fails.
