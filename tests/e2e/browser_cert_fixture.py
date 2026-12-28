@@ -751,27 +751,27 @@ def _seed_canonical_specialist_workflows(
 
     def seed_workflow_catalogue(session: Any) -> None:
         operating_models.create_or_replay(operating_model, session=session)
-            activations.create_or_replay(activation, session=session)
-            definitions.create_or_replay(definition, session=session)
-            topologies.create_or_replay(
-                topology,
-                owner="PLATFORM",
-                owner_tenant_id=None,
-                session=session,
-            )
+        activations.create_or_replay(activation, session=session)
+        definitions.create_or_replay(definition, session=session)
+        topologies.create_or_replay(
+            topology,
+            owner="PLATFORM",
+            owner_tenant_id=None,
+            session=session,
+        )
+        stages.create_or_replay(
+            source,
+            owner="PLATFORM",
+            owner_tenant_id=None,
+            session=session,
+        )
+        for target_stage in target_stages.values():
             stages.create_or_replay(
-                source,
+                target_stage,
                 owner="PLATFORM",
                 owner_tenant_id=None,
                 session=session,
             )
-            for target_stage in target_stages.values():
-                stages.create_or_replay(
-                    target_stage,
-                    owner="PLATFORM",
-                    owner_tenant_id=None,
-                    session=session,
-                )
 
     with client.start_session() as session:
         session.with_transaction(seed_workflow_catalogue)
@@ -826,62 +826,62 @@ def _seed_canonical_specialist_workflows(
 
         def seed_specialist_instance(session: Any) -> dict[str, Any]:
             instances.create_or_replay(instance, session=session)
-                transition = transition_service.execute(
-                    tenant_id=tenant_id,
-                    transitioned_by_principal_id=actor["principal_id"],
-                    transition_id=transition_id,
-                    workflow_instance_id=instance_id,
-                    target_stage_definition_id=target_stage.stage_definition_id,
-                    gate_satisfaction_ids=(),
-                    branch_selection_evidence_reference=(
-                        f"browser-cert-specialist-branch-selection:{actor_key}:{tenant_id}"
-                    ),
-                    transitioned_at=now + timedelta(minutes=1),
-                    transition_authorization_evidence_reference=(
-                        f"browser-cert-transition-authorization:{actor_key}:{tenant_id}"
-                    ),
-                    session=session,
+            transition = transition_service.execute(
+                tenant_id=tenant_id,
+                transitioned_by_principal_id=actor["principal_id"],
+                transition_id=transition_id,
+                workflow_instance_id=instance_id,
+                target_stage_definition_id=target_stage.stage_definition_id,
+                gate_satisfaction_ids=(),
+                branch_selection_evidence_reference=(
+                    f"browser-cert-specialist-branch-selection:{actor_key}:{tenant_id}"
+                ),
+                transitioned_at=now + timedelta(minutes=1),
+                transition_authorization_evidence_reference=(
+                    f"browser-cert-transition-authorization:{actor_key}:{tenant_id}"
+                ),
+                session=session,
+            )
+            policies.create_or_replay(policy, session=session)
+            materialized = materializer.materialize(
+                tenant_id,
+                instance_id,
+                transition.transition_id,
+                session=session,
+            )
+            if materialized.receipt is None or len(materialized.work_items) != 2:
+                raise RuntimeError(
+                    f"BROWSER_CERT_SPECIALIST_MATERIALIZATION_INVALID:{actor_key}"
                 )
-                policies.create_or_replay(policy, session=session)
-                materialized = materializer.materialize(
-                    tenant_id,
-                    instance_id,
-                    transition.transition_id,
-                    session=session,
+            assignment_ids: list[str] = []
+            for work_item in materialized.work_items:
+                # Keep the durable assignment identity within the domain's
+                # 160-character contract even when a work-item ID is maximal.
+                # Actor + full work-item identity remain collision-resistant.
+                assignment_id = (
+                    f"browser-specialist-{actor_key}-"
+                    f"{sha3_256(work_item.work_item_id.encode('utf-8')).hexdigest()}"
                 )
-                if materialized.receipt is None or len(materialized.work_items) != 2:
-                    raise RuntimeError(
-                        f"BROWSER_CERT_SPECIALIST_MATERIALIZATION_INVALID:{actor_key}"
-                    )
-                assignment_ids: list[str] = []
-                for work_item in materialized.work_items:
-                    # Keep the durable assignment identity within the domain's
-                    # 160-character contract even when a work-item ID is maximal.
-                    # Actor + full work-item identity remain collision-resistant.
-                    assignment_id = (
-                        f"browser-specialist-{actor_key}-"
-                        f"{sha3_256(work_item.work_item_id.encode('utf-8')).hexdigest()}"
-                    )
-                    assignments.persist(
-                        LegalWorkAssignment(
-                            assignment_id=assignment_id,
-                            tenant_id=tenant_id,
-                            case_matter_id=matter_id,
-                            work_item_id=work_item.work_item_id,
-                            assignee_principal_id=actor["principal_id"],
-                            assigned_by_principal_id=assignment_authority_principal,
-                            assigned_at=now + timedelta(minutes=2),
-                            assignment_reason_reference=(
-                                f"browser-cert-specialist-responsibility:{actor_key}"
-                            ),
-                            authorization_evidence_reference=(
-                                f"browser-cert-specialist-assignment-evidence:{actor_key}"
-                            ),
-                            supersedes_assignment_id=None,
+                assignments.persist(
+                    LegalWorkAssignment(
+                        assignment_id=assignment_id,
+                        tenant_id=tenant_id,
+                        case_matter_id=matter_id,
+                        work_item_id=work_item.work_item_id,
+                        assignee_principal_id=actor["principal_id"],
+                        assigned_by_principal_id=assignment_authority_principal,
+                        assigned_at=now + timedelta(minutes=2),
+                        assignment_reason_reference=(
+                            f"browser-cert-specialist-responsibility:{actor_key}"
                         ),
-                        session=session,
-                    )
-                    assignment_ids.append(assignment_id)
+                        authorization_evidence_reference=(
+                            f"browser-cert-specialist-assignment-evidence:{actor_key}"
+                        ),
+                        supersedes_assignment_id=None,
+                    ),
+                    session=session,
+                )
+                assignment_ids.append(assignment_id)
             return {
                 "transition": transition,
                 "materialized": materialized,
