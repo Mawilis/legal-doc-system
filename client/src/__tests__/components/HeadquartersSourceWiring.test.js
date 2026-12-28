@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Headquarters EOS Source Wiring Contract
- * VERSION: v1.5.0-FIVE-ZONE-SOURCE-WIRING-CERT
+ * VERSION: v1.6.0-DELEGATED-NAVIGATION-CONTRACT-CERT
  * AUTHORITY: Exact-head repository integration test, not authenticated browser proof.
  * EPITOME: Keep actionable Sales, POS and Intelligence modules inside
  *          the existing Headquarters route without granting source IAM.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/HeadquartersSourceWiring.test.js
  * COLLABORATION / OWNERSHIP: Headquarters navigation, Sales CRM, POS and Intelligence.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.5.0-FIVE-ZONE-SOURCE-WIRING-CERT replaces retired overview-era source assertions with exact five-zone projection, current-snapshot gating and deleted-surface regressions.
+ * CHANGELOG: v1.6.0-DELEGATED-NAVIGATION-CONTRACT-CERT replaces retired overview-era source assertions with exact five-zone projection, current-snapshot gating and deleted-surface regressions.
  * HISTORICAL CHANGELOG: v1.4.0-P0-STALE-EOS-READBACK-FREEZE denies actionable calendar and queue preview from retained stale EOS snapshot during loading, denial or unavailability.
  * HISTORICAL CHANGELOG: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS requires all admitted EOS source counts and verified overdue count, not a hardcoded subset.
  * HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-NESTED-CHROME-REGRESSION certifies that embedded Operations/Intelligence omit duplicate dashboard chrome while direct module navigation preserves it.
@@ -37,7 +37,8 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain(importPath);
     expect(headquarters).toContain(`'${section}'`);
     expect(headquarters).toMatch(new RegExp(`section === '${section}'`));
-    expect(headquarters).toContain(`navigateSection('${section}')`);
+    expect(headquarters).toContain(`{ id: '${section}'`);
+    expect(headquarters).toContain('onClick={() => navigateSection(sectionId)}');
     expect(headquarters).toContain(component);
   });
 
@@ -48,7 +49,8 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain("section === 'crm'");
     expect(headquarters).toContain('initialSource="CRM"');
     expect(headquarters).toContain("(showMyWork || section === 'crm') ? 'hq-subworkspace hq-my-work-owned'");
-    expect(headquarters).toContain("navigateSection('crm')");
+    expect(headquarters).toContain("{ id: 'crm', label: 'CRM activities'");
+    expect(headquarters).toContain('onClick={() => navigateSection(sectionId)}');
     expect(source).toContain("initialSource === 'CRM' ? 'CRM' : 'ALL'");
     expect(headquarters).not.toMatch(/<CRMDashboard\\b/);
   });
@@ -114,7 +116,7 @@ describe('Headquarters owns navigation but never source commands', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/HeadquartersSourceWiring.test.js
- * VERSION: v1.5.0-FIVE-ZONE-SOURCE-WIRING-CERT
+ * VERSION: v1.6.0-DELEGATED-NAVIGATION-CONTRACT-CERT
  * AUTHORITY BOUNDARY: Contract-only; no authentication or production readback claims.
  * TENANT POSTURE: Context-owned, no global or MASTER fallback.
  * FAIL-CLOSED POSTURE: Missing source route or invalid fake performance claim fails.
