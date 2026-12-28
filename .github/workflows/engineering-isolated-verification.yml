@@ -562,7 +562,7 @@ jobs:
           with MongoClient(uri, serverSelectionTimeoutMS=5000) as client:
               db = client.get_default_database()
               assert client.admin.command("hello")["isWritablePrimary"]
-              db.storage_restart_probe.insert_one({"_id":"durability","value":1})
+              db.storage_restart_probe.update_one({"_id":"durability"},{"$setOnInsert":{"value":1}},upsert=True)
               Path(os.environ["STORAGE_PROBE_URI_FILE"]).write_text(uri)
           """)
               probe.chmod(0o700)
