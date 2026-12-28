@@ -110,7 +110,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       const stateStrip = page.locator('.hq-five-zone-state-strip');
       if (await stateStrip.count()) {
         const stateSummary = await stateStrip.innerText();
-        expect(stateSummary).toMatch(/^(?:CRM|HR & Hiring|Projects)\s+\\d+\s+(?:overdue|active)/);
+        expect(stateSummary).toMatch(/^(?:CRM|HR & Hiring|Projects)\s+\d+\s+(?:overdue|active)/);
         expect(stateSummary).not.toMatch(/\b0\b|—|OPERATIONS|INTELLIGENCE|LEGAL|CUSTOMER SUCCESS/);
       }
       await expect(page.locator('.hq-five-zone-health-strip')).toBeVisible();
