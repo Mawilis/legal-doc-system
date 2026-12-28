@@ -1042,6 +1042,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(emptyQueue).toBeTruthy();
       expect(emptyStatus.getAttribute('data-work-state')).toBe('VERIFIED_EMPTY');
       expect(window.getComputedStyle(emptyQueue).maxHeight).toBe('none');
+      openDisclosure('Workforce execution');
       expect(screen.getByText('CRM: 0')).toBeTruthy();
       expect(screen.queryByText('OPERATIONS: 0')).toBeNull();
     } finally { api.get.mockImplementation(originalGet); }
