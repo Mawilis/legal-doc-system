@@ -401,7 +401,7 @@ describe('authenticated My Work execution queue', () => {
     expect(overdueFilter.className).not.toMatch(/text-(amber|yellow)|gold/i);
     const nextAction = screen.getByRole('button', { name: 'Open next action' });
     expect(nextAction).toBeTruthy();
-    expect(nextAction).toHaveClass('!text-white');
+    expect(nextAction).toHaveClass('text-white');
     expect(nextAction).toHaveStyle({ color: '#ffffff' });
     expect(screen.queryByRole('button', { name: 'Headquarters' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open HR & Hiring' })).toBeNull();
