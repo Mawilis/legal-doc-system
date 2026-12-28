@@ -2197,7 +2197,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.78.0-COMPACT-NEXT-UP-STATUS-STRIP
+ * VERSION: v1.79.0-STATUS-BADGE-ISOLATION-AND-HEADER-SIMPLIFICATION
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
