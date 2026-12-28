@@ -1,11 +1,12 @@
 /**
  * TITLE: WILSY OS Page Header Surface Contract Tests
- * VERSION: v1.0.2-VITEST-CWD-CSS-RESOLUTION
+ * VERSION: v1.1.0-SINGULAR-ACTION-SLOT
  * AUTHORITY: WILSY OS Core Governance
  * EPITOME: Locks shared page-header surface semantics, token contrast and resistance to global theme regressions.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/PageHeader.test.jsx
  * COLLABORATION / OWNERSHIP: Shared PageHeader component, CSS tokens and frontend certification.
  * CERTIFICATION / UPDATE DATE: 2026-12-27
+ * CHANGELOG: v1.1.0-SINGULAR-ACTION-SLOT certifies the public singular action slot while retaining legacy action rendering and contrast assertions.
  * CHANGELOG: v1.0.2-VITEST-CWD-CSS-RESOLUTION resolves the shared stylesheet from the client test working directory because Vitest import.meta.url is virtual, not a filesystem URL; all token and WCAG AA assertions remain active.
  * CHANGELOG: v1.0.1-READ-CSS-FILE-ON-DISK reads the actual shared PageHeader stylesheet from the source tree instead of relying on a Vitest CSS ?raw transform that returns an empty module; all token and WCAG AA assertions remain active.
  * CHANGELOG: v1.0.0-SURFACE-CONTRACT adds inverse/light rendering and WCAG AA token contrast assertions.
@@ -69,6 +70,16 @@ describe('WILSY OS shared PageHeader surface contract', () => {
     expect(contrastRatio(token('--on-surface'), token('--surface-default'))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('renders the singular governed action slot without requiring legacy actions', () => {
+    render(<PageHeader title="Headquarters" action={<button type="button">Open next action</button>} />);
+    expect(screen.getByRole('button', { name: 'Open next action' })).toBeInTheDocument();
+  });
+
+  it('preserves the legacy actions slot when singular action is absent', () => {
+    render(<PageHeader title="Projects" actions={<button type="button">View projects</button>} />);
+    expect(screen.getByRole('button', { name: 'View projects' })).toBeInTheDocument();
+  });
+
   it('preserves custom workspace layout while enforcing the shared header surface', () => {
     render(<PageHeader title="People"><div><h1>People</h1><span>Hire to Exit</span></div></PageHeader>);
     const header = screen.getByRole('banner', { name: 'People page header' });
@@ -79,7 +90,7 @@ describe('WILSY OS shared PageHeader surface contract', () => {
 
 /*
  * ARTIFACT: PageHeader.test.jsx
- * VERSION: v1.0.2-VITEST-CWD-CSS-RESOLUTION
+ * VERSION: v1.1.0-SINGULAR-ACTION-SLOT
  * AUTHORITY BOUNDARY: Test-only; no application or EOS authority.
  * TENANT POSTURE: Synthetic fixture scope only.
  * FAIL-CLOSED POSTURE: Missing token or contrast below WCAG AA fails the test.
