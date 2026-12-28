@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.77.0-HEADQUARTERS-RAIL-AND-FULL-WIDTH corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * CHANGELOG: v4.78.0-HEADQUARTERS-FULL-WIDTH-RAIL-REFINEMENT corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -12,8 +12,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.77.0-HEADQUARTERS-RAIL-AND-FULL-WIDTH
- * CHANGELOG: v4.77.0-HEADQUARTERS-RAIL-AND-FULL-WIDTH corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * VERSION: v4.78.0-HEADQUARTERS-FULL-WIDTH-RAIL-REFINEMENT
+ * CHANGELOG: v4.78.0-HEADQUARTERS-FULL-WIDTH-RAIL-REFINEMENT corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -893,6 +893,33 @@ body:has(.wilsyHqShell)::after{display:none}
 
 
 `;
+
+/* v4.78: the five-zone canvas owns the full authenticated content track. */
+.wilsyHqShell .hq-content:has(.hq-five-zone-workspace){width:100%;max-width:none;min-width:0}
+.wilsyHqShell .hq-five-zone-workspace{width:100%;max-width:none;min-width:0;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.wilsyHqShell .hq-five-zone-hero{width:100%;max-width:none;min-width:0;align-self:stretch}
+.wilsyHqShell .hq-five-zone-main-grid{display:grid;width:100%;max-width:none;min-width:0;grid-template-columns:minmax(0,58fr) minmax(320px,42fr);gap:16px;align-items:start}
+.wilsyHqShell .hq-five-zone-queue,.wilsyHqShell .hq-five-zone-rail{width:100%;max-width:none;min-width:0}
+.wilsyHqShell .hq-five-zone-rail{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px}
+.wilsyHqShell .hq-five-zone-panel{min-width:0}
+.wilsyHqShell .hq-five-zone-queue .hq-work-tabs{width:100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.wilsyHqShell .hq-five-zone-queue .hq-work-tabs button{flex:0 0 auto;white-space:nowrap}
+.wilsyHqShell .hq-five-zone-state-strip,.wilsyHqShell .hq-five-zone-health-strip{width:100%;min-width:0}
+@media(max-width:1199px) and (min-width:768px){
+  .wilsyHqShell .hq-five-zone-main-grid{grid-template-columns:minmax(0,1fr)}
+  .wilsyHqShell .hq-five-zone-rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:767px){
+  .wilsyHqShell .hq-content:has(.hq-five-zone-workspace){padding:10px}
+  .wilsyHqShell .hq-five-zone-workspace{gap:12px;padding:8px 0 96px}
+  .wilsyHqShell .hq-five-zone-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-height:0;padding:18px}
+  .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{justify-items:start;align-items:start;min-width:0}
+  .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{text-align:left}
+  .wilsyHqShell .hq-five-zone-actions{justify-content:flex-start}
+  .wilsyHqShell .hq-five-zone-main-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .wilsyHqShell .hq-five-zone-rail{grid-template-columns:minmax(0,1fr);gap:12px}
+  .wilsyHqShell .hq-five-zone-state-strip{gap:7px 12px}
+}
 
 
 function SourceBoundary({ title, description }) {
@@ -2683,7 +2710,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.77.0-HEADQUARTERS-RAIL-AND-FULL-WIDTH
+ * VERSION: v4.78.0-HEADQUARTERS-FULL-WIDTH-RAIL-REFINEMENT
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
