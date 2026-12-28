@@ -380,8 +380,11 @@ describe('authenticated My Work execution queue', () => {
     const nextRegion = screen.getByRole('region', { name: 'Next available work' });
     expect(nextRegion.getAttribute('data-next-work-status')).toMatch(/^(OVERDUE|ACTION_REQUIRED)$/);
     const workQueue = screen.getByRole('region', { name: 'Authorized work queue' });
-    for (const column of ['Work', 'Owner', 'Priority', 'Deadline', 'Readiness', 'Status', 'Action']) {
-      expect(within(workQueue).getByText(column, { selector: 'span' })).toBeTruthy();
+    const columnHeader = workQueue.querySelector('[data-work-queue-columns]');
+    expect(columnHeader).toBeTruthy();
+    expect(columnHeader.textContent).toContain('Work');
+    for (const column of ['Owner', 'Priority', 'Deadline', 'Readiness', 'Status', 'Action']) {
+      expect(columnHeader.textContent).toContain(column);
     }
     expect(workQueue.querySelectorAll('[data-owner-avatar]').length).toBeGreaterThan(0);
     const nextState = within(nextRegion).getByText(/^(Overdue|Action required)$/);
