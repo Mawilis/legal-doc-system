@@ -6,8 +6,8 @@
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
-# CERTIFICATION / UPDATE DATE: 2026-12-11
-# CHANGELOG: v1.13.0-HEADQUARTERS-FOUR-VIEWPORT-CERT avoids Compose --wait short-circuiting the launcher's bounded readiness and Mongo log diagnostics when disposable mongod exits early.
+# CERTIFICATION / UPDATE DATE: 2026-12-28
+# CHANGELOG: v1.13.0-HEADQUARTERS-FOUR-VIEWPORT-CERT adds an explicit noninteractive --headquarters mode that runs the existing tenant-isolated four-viewport Headquarters browser journey on a separate disposable Mongo/EOS/Vite stack; default Engineering behavior is unchanged.
 # CHANGELOG: v1.11.0-MONGO-KERNEL-COMPAT-RUNNER removes the ineffective GLIBC_TUNABLES override; the Engineering browser workflow now pins its disposable Mongo job to Ubuntu 22.04/kernel 6.8 because MongoDB 7.0.37's startup guard rejects newer kernels before allocator tunables can apply.
 # CHANGELOG: v1.9.0-MONGO-STARTUP-DIAGNOSTICS captures bounded container state and Mongo startup logs when managed replica readiness fails, so CI exposes the actual daemon error instead of a generic ping timeout.
 # CHANGELOG: v1.8.0-HR-MONGO-ENTRYPOINT-ARGS passes MongoDB daemon flags as container arguments to the official Community Server image entrypoint; disposable replica-set startup now matches the image contract and remains loopback/synthetic only.
