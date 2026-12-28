@@ -1,4 +1,5 @@
-"""TITLE: WILSY HR Candidate and Employment Offer Domain Certification
+"""WILSY OS candidate and employment-offer domain certification.
+TITLE: WILSY HR Candidate and Employment Offer Domain Certification
 VERSION: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies candidate lifecycle evidence, offer revision integrity, independent checker separation, and canonical Founder first-hire compensating review.
