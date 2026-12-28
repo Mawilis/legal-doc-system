@@ -401,6 +401,9 @@ describe('authenticated My Work execution queue', () => {
       .join('\\n');
     expect(workspaceStyles).toContain('[data-next-work-status="ACTION_REQUIRED"] [data-next-work-state="ACTION_REQUIRED"]');
     expect(workspaceStyles).toContain('[data-next-work-status="OVERDUE"] [data-next-work-state="OVERDUE"]');
+    expect(workspaceStyles).toContain('[data-next-work-status="ACTION_REQUIRED"]{border-color:#fcd34d!important;background:#fffbeb!important}');
+    expect(workspaceStyles).toContain('[data-next-work-status="OVERDUE"]{border-color:#fda4af!important;background:#fff1f2!important}');
+    expect(workspaceStyles).not.toContain('[aria-label="Next available work"]{background:#fff!important');
     expect(workspaceStyles).not.toContain('[data-next-work-status="OVERDUE"]>div:first-child>span');
     expect(within(nextRegion).getByRole('button', { name: 'Open next action' })).toHaveClass('bg-slate-900');
     const overdueFilter = screen.getByRole('button', { name: 'Overdue (1)' });
