@@ -1052,7 +1052,7 @@ export default function MyWorkWorkspace(props = {}) {
         <div className="mx-auto max-w-7xl">
           <PageHeader
             title="My Work"
-            eyebrow="WILSY OS / Work execution"
+            eyebrow={<span className="wilsy-page-header__eyebrow text-xs font-medium">WILSY OS / Work execution</span>}
             surface="inverse"
             tabIndex={-1}
             className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2 outline-none"
