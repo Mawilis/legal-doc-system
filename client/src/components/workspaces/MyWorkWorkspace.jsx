@@ -5,7 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.77.0-MY-WORK-NEXT-ACTION-CONTRAST
+ * VERSION: v1.78.0-COMPACT-NEXT-UP-STATUS-STRIP
+ * CHANGELOG: v1.78.0-COMPACT-NEXT-UP-STATUS-STRIP restores the compact horizontal Next up strip while retaining the Action required/Overdue state, task metadata, source-owned Open next action control and all queue authority.
  * CHANGELOG: v1.76.0-MY-WORK-CI-CONTRACT-RECONCILIATION aligns the muted inverse eyebrow token and matching certification assertions, and reconciles the current artifact version seal; the approved header, seven-column queue and EOS authority boundaries are unchanged.\n * CHANGELOG: v1.77.0-MY-WORK-NEXT-ACTION-CONTRAST preserves the neutral slate next-action control while restoring its white foreground against the workspace's scoped light-text override; no queue, calendar, strategy, tenant or source-authority behavior changes.
  * CHANGELOG: v1.75.0-MY-WORK-OWNER-TABLE-AVATAR-RESTORATION restores the seven-column Work/Owner/Priority/Deadline/Readiness/Status/Action table with EOS-verified owner initials or neutral identity fallback; queue projection, tenant boundaries and source-owned actions remain unchanged.\n * CHANGELOG: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS assigns amber to Action required and rose to Overdue, with neutral source action controls; status colour is derived only from the verified overdue flag.\n * CHANGELOG: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY presents My Work as the primary heading, followed by the bold WILSY OS / Work execution identifier and the supporting authorization description; compact inverse-surface layout and all queue/source authority remain unchanged.
  * CHANGELOG: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST carries forward only the My Work header readability and Founder agreement action contrast from the isolated My Work branch while retaining the complete current offer-decision base tree.
@@ -1690,15 +1691,16 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div{max-width:none;width:100%}
 .wilsy-project-work-surface main>div>header{background:var(--surface-inverse)!important;color:var(--on-inverse)!important;border-radius:12px 12px 0 0;padding:10px 14px!important}
 .wilsy-project-work-surface main>div>section{background:#fff;border:1px solid #d5dfef;padding:14px 20px}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:10px!important;min-height:54px!important;margin:0 0 8px!important;padding:8px 12px!important;border:1px solid #bfdbfe!important;border-left:4px solid #2563eb!important;border-radius:10px!important;background:#f8fbff!important;color:#172e52!important;line-height:1.25!important;overflow:visible!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:first-child>span:first-child{background:#dbeafe!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"] [data-next-work-state]{background:#e0e7ff!important;color:#3730a3!important;-webkit-text-fill-color:#3730a3!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;min-height:0!important;margin:0 0 6px!important;padding:4px 10px!important;border:1px solid #d5dfef!important;border-radius:8px!important;background:#fff!important;color:#172e52!important;line-height:1.15!important;box-shadow:none!important;overflow:visible!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:first-child{gap:6px!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:first-child>span{padding:2px 6px!important;font-size:10px!important;line-height:13px!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2){flex:1 1 260px!important;min-width:0!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:first-child{color:#102a4c!important;-webkit-text-fill-color:#102a4c!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:last-child{color:#526787!important;-webkit-text-fill-color:#526787!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]{border-color:#fda4af!important;border-left-color:#e11d48!important;background:#fff1f2!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]{border-color:#fda4af!important;background:#fff1f2!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]>div:first-child>span{background:#ffe4e6!important;color:#9f1239!important;-webkit-text-fill-color:#9f1239!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]>div:nth-child(2) p:last-child{color:#9f1239!important;-webkit-text-fill-color:#9f1239!important}
-@media(max-width:767px){.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{grid-template-columns:minmax(0,1fr)!important;gap:7px!important;padding:10px 12px!important}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:first-child{justify-content:space-between}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{width:100%}}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{min-height:30px!important;padding:5px 10px!important;font-size:11px!important}
+@media(max-width:767px){.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{gap:5px!important;padding:5px 8px!important}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{width:auto!important;margin-left:auto!important}}
 .wilsy-project-work-surface [data-my-work-refresh-status]{display:block!important;min-height:30px;padding:6px 10px!important;margin:4px 0 6px!important;border:1px solid #93c5fd!important;border-radius:6px!important;background:#eff6ff!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;opacity:1!important;visibility:visible!important;font-size:12px!important;font-weight:600!important;line-height:16px!important}
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
@@ -2193,7 +2195,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.77.0-MY-WORK-NEXT-ACTION-CONTRAST
+ * VERSION: v1.78.0-COMPACT-NEXT-UP-STATUS-STRIP
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
