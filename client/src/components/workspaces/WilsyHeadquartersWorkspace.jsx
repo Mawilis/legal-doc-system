@@ -1,5 +1,6 @@
 /**
- * CHANGELOG: v4.73.1-HEADCOUNT-RETURN-HISTORY preserves the headcount destination in browser history by pushing the return to Owner People Governance rather than replacing the current route; EOS authority and decision safeguards are unchanged.
+ * CHANGELOG: v4.74.0-HEADQUARTERS-UX-HIERARCHY refines only the Headquarters overview hierarchy and responsive card rhythm; existing source bindings, navigation, execution workspaces and EOS authority are unchanged.
+ * HISTORICAL CHANGELOG: v4.73.1-HEADCOUNT-RETURN-HISTORY preserves the headcount destination in browser history by pushing the return to Owner People Governance rather than replacing the current route; EOS authority and decision safeguards are unchanged.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -11,8 +12,8 @@
  *          tenant-scoped workforce truth, and operational destinations.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
- * CERTIFICATION / UPDATE DATE: 2026-12-14
- * VERSION: v4.73.1-HEADCOUNT-RETURN-HISTORY
+ * CERTIFICATION / UPDATE DATE: 2026-12-28
+ * VERSION: v4.74.0-HEADQUARTERS-UX-HIERARCHY
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -855,6 +856,50 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-my-work-owned .mx-auto.max-w-7xl{max-width:none;width:100%}
 .wilsyHqShell .hq-my-work-owned .wilsy-project-work-surface>main{padding:clamp(12px,1.5vw,24px)}
 @media(max-width:767px){.hq-global-footer{padding:14px}.wilsyHqShell .hq-people-owned{min-height:0}.wilsyHqShell .hq-my-work-owned .wilsy-project-work-surface>main{padding:10px}}
+
+
+/* Headquarters overview hierarchy v4.74.0: visual-only composition refinement.
+   Keep the established 9/3 overview and 5/4/3 operating columns; no source,
+   route, action, data or shared-shell behavior is changed. */
+.wilsyHqShell .hq-overview{gap:14px}
+.wilsyHqShell .hq-overview>.hq-hero{border-radius:14px;padding:clamp(18px,1.7vw,26px);min-height:184px}
+.wilsyHqShell .hq-hero--command .hq-hero-copy{max-width:min(100%,760px)}
+.wilsyHqShell .hq-hero--command h1{font-size:clamp(22px,2.15vw,30px);letter-spacing:-.035em}
+.wilsyHqShell .hq-hero--command h2{max-width:760px;font-size:clamp(14px,1.2vw,17px);line-height:1.35}
+.wilsyHqShell .hq-hero--command p{max-width:680px;font-size:12px;line-height:1.5}
+.wilsyHqShell .hq-hero--command .hq-command-summary{width:184px;gap:11px;padding-left:18px}
+.wilsyHqShell .hq-glance{padding:17px 18px;border-radius:14px}
+.wilsyHqShell .hq-glance>h2{font-size:16px;letter-spacing:-.025em;margin-bottom:8px}
+.wilsyHqShell .hq-glance-row{min-height:36px;gap:9px;font-size:11px}
+.wilsyHqShell .hq-glance-row strong{font-size:12px;text-align:right}
+.wilsyHqShell .hq-source-note{margin-top:7px;padding-top:7px;border-top:1px solid #e8edf7}
+.wilsyHqShell .hq-kpis{gap:10px}
+.wilsyHqShell .hq-kpi{min-height:82px;padding:12px 13px;border-radius:12px;gap:11px}
+.wilsyHqShell .hq-kpi>.hq-round{width:36px;height:36px}
+.wilsyHqShell .hq-kpi small{font-size:10px;line-height:1.35}
+.wilsyHqShell .hq-kpi strong{font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums}
+.wilsyHqShell .hq-kpi strong.hq-kpi-label{font-size:12px;line-height:1.4}
+.wilsyHqShell .hq-kpi em{font-size:10px;line-height:1.35}
+.wilsyHqShell .hq-operating-grid{gap:14px}
+.wilsyHqShell .hq-operating-column{gap:14px}
+.wilsyHqShell .hq-work-heading{min-height:42px;padding:10px 14px}
+.wilsyHqShell .hq-work-heading h2{font-size:13px}
+.wilsyHqShell .hq-panel-heading{margin-bottom:13px}
+@media(max-width:1199px) and (min-width:768px){
+ .wilsyHqShell .hq-overview{gap:12px}
+ .wilsyHqShell .hq-operating-grid,.wilsyHqShell .hq-operating-column{gap:12px}
+ .wilsyHqShell .hq-kpis{gap:8px}
+ .wilsyHqShell .hq-kpi{padding:10px;gap:8px}
+}
+@media(max-width:767px){
+ .wilsyHqShell .hq-overview{gap:10px}
+ .wilsyHqShell .hq-overview>.hq-hero{padding:17px;min-height:165px}
+ .wilsyHqShell .hq-hero--command .hq-command-summary{width:100%;gap:8px}
+ .wilsyHqShell .hq-glance{padding:14px}
+ .wilsyHqShell .hq-kpis{gap:7px}
+ .wilsyHqShell .hq-kpi{min-height:74px;padding:9px;gap:8px}
+ .wilsyHqShell .hq-operating-grid,.wilsyHqShell .hq-operating-column{gap:10px}
+}
 
 
 `;
@@ -2949,7 +2994,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.73.1-HEADCOUNT-RETURN-HISTORY
+ * VERSION: v4.74.0-HEADQUARTERS-UX-HIERARCHY
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
