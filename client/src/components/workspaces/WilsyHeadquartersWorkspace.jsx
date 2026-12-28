@@ -2620,7 +2620,9 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
       <header className="hq-work-heading"><div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">WILSY OS / Work execution</p><h2 id="my-work-snapshot-heading">{selected ? 'Work details' : 'My Work'}</h2><p className="mt-1 text-xs text-slate-500">Your current-session work, verified by its owning EOS sources.</p></div><div className="flex items-center gap-3"><span className="text-xs tabular-nums text-slate-500">{snapshot && !loading && !error ? `${snapshot.summary.active_count} active · ${overdueCount} overdue` : 'Verifying current work'}</span><button type="button" onClick={onOpen}>View all <ArrowUpRight size={12}/></button></div></header>
       {!selected && snapshot && !loading && !error && (() => {
         const nextUp = visibleItems.find((item) =>
-          item.status !== 'BLOCKED' && item.status !== 'WAITING_CUSTOMER'
+          (item.owner_principal_id === principalId
+            || (item.owner_principal_id == null && ['OPERATIONS', 'INTELLIGENCE', 'LEGAL'].includes(item.source)))
+          && item.status !== 'BLOCKED' && item.status !== 'WAITING_CUSTOMER'
           && (item.source !== 'PROJECTS' || item.dependency_readiness === 'READY'));
         return nextUp ? <section aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED" data-next-work-status={nextUp.is_overdue ? 'OVERDUE' : 'ACTION_REQUIRED'} className="grid items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-950 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
           <div className="flex shrink-0 items-center gap-2"><span className="rounded-md bg-blue-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-900">Next up</span><span data-next-work-state className="rounded-md bg-slate-200 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-800">{nextUp.is_overdue ? 'Overdue' : 'Action required'}</span></div>
