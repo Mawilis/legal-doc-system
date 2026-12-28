@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.79.0-STATUS-BADGE-ISOLATION-AND-HEADER-SIMPLIFICATION
+ * VERSION: v1.80.0-NEXT-UP-CARD-TINT-RESTORATION
  * CHANGELOG: v1.79.0-STATUS-BADGE-ISOLATION-AND-HEADER-SIMPLIFICATION restores amber Action required and rose Overdue badge colours using card-local data attributes only; simplifies the page eyebrow to Work execution and removes redundant supporting copy. Queue structure, source actions, tenant boundaries and shared theme styles remain unchanged.
  * CHANGELOG: v1.76.0-MY-WORK-CI-CONTRACT-RECONCILIATION aligns the muted inverse eyebrow token and matching certification assertions, and reconciles the current artifact version seal; the approved header, seven-column queue and EOS authority boundaries are unchanged.\n * CHANGELOG: v1.77.0-MY-WORK-NEXT-ACTION-CONTRAST preserves the neutral slate next-action control while restoring its white foreground against the workspace's scoped light-text override; no queue, calendar, strategy, tenant or source-authority behavior changes.
  * CHANGELOG: v1.75.0-MY-WORK-OWNER-TABLE-AVATAR-RESTORATION restores the seven-column Work/Owner/Priority/Deadline/Readiness/Status/Action table with EOS-verified owner initials or neutral identity fallback; queue projection, tenant boundaries and source-owned actions remain unchanged.\n * CHANGELOG: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS assigns amber to Action required and rose to Overdue, with neutral source action controls; status colour is derived only from the verified overdue flag.\n * CHANGELOG: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY presents My Work as the primary heading, followed by the bold WILSY OS / Work execution identifier and the supporting authorization description; compact inverse-surface layout and all queue/source authority remain unchanged.
@@ -1696,6 +1696,8 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2){flex:1 1 260px!important;min-width:0!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:first-child{color:#102a4c!important;-webkit-text-fill-color:#102a4c!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:last-child{color:#526787!important;-webkit-text-fill-color:#526787!important}
+/* The card surface tint is separate from the badge tint and scoped to this card only. */
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="ACTION_REQUIRED"]{border-color:#fcd34d!important;background:#fffbeb!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]{border-color:#fda4af!important;background:#fff1f2!important}
 
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{min-height:30px!important;padding:5px 10px!important;font-size:11px!important}
