@@ -868,7 +868,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{display:grid;justify-items:end;align-items:center;gap:12px;min-width:min(100%,230px)}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{display:grid;gap:6px;text-align:right}.wilsyHqShell .hq-five-zone-stats{color:#fff;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}.wilsyHqShell .hq-five-zone-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.wilsyHqShell .hq-five-zone-secondary-action{display:inline-flex;align-items:center;gap:7px;min-height:38px;border:1px solid #a9c2e4;background:#102b4d;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{color:#d7e5fa}
 .wilsyHqShell .hq-five-zone-primary-action{display:inline-flex;align-items:center;gap:7px;border:1px solid #b5d0ff;background:#e5efff;color:#11264d;border-radius:8px;padding:10px 14px;font-size:12px;font-weight:750;white-space:nowrap}
-.wilsyHqShell .hq-five-zone-main-grid{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:16px;align-items:start;min-width:0}.hq-five-zone-main-grid:not(:has(> .hq-five-zone-rail)){grid-template-columns:minmax(0,1fr)}.hq-five-zone-queue{width:100%;min-width:0}
+.wilsyHqShell .hq-five-zone-main-grid{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:16px;align-items:start;min-width:0}.hq-five-zone-main-grid--queue-only{grid-template-columns:minmax(0,1fr)}.hq-five-zone-queue{width:100%;min-width:0}
 .wilsyHqShell .hq-five-zone-queue,.wilsyHqShell .hq-five-zone-rail{min-width:0}
 .wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 16px),transparent 100%)}
@@ -1581,7 +1581,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     {currentVerifiedWork && <button type="button" className="hq-five-zone-secondary-action" onClick={() => document.getElementById('hq-my-work-queue')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>View queue ({currentVerifiedWork.summary.active_count})</button>}
                   </div>}
                 />
-                <div className="hq-five-zone-main-grid">
+                <div className={currentVerifiedWork ? "hq-five-zone-main-grid" : "hq-five-zone-main-grid hq-five-zone-main-grid--queue-only"}>
                   <div id="hq-my-work-queue" className="hq-five-zone-queue" data-hq-zone="work-queue">
                 <MyWorkSnapshot key={workScope || 'UNAUTHENTICATED'}
                   loading={myWorkLoading} error={myWorkError} snapshot={currentVerifiedWork}
