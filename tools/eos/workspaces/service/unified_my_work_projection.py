@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Unified My Work Read Projection
-VERSION: v1.28.0-CANDIDATE-WORK-REVISION
+VERSION: v1.29.0-SOURCE-OVERDUE-COUNTS
 HISTORICAL CHANGELOG: v1.27.0-AUDITED-DEPARTMENT-WORKSPACE-PROJECTION validates exact tenant/project/department revision provenance and source-audited workspace designation without changing purpose or commands.
 HISTORICAL CHANGELOG: v1.26.0-PROJECT-DEPARTMENT-PROJECTION carries validated active department metadata only from admitted Projects rows; separate from work purpose and command authority.
 HISTORICAL CHANGELOG: v1.25.0-CUSTOMER-CASE-PERSONAL-WORK-PROJECTION admits only source-authorized, exact-tenant, current-owner Customer Success case work and revision into personal queue; no generalized CRM authority or case completion claim.
@@ -14,7 +14,7 @@ HISTORICAL CHANGELOG: v1.14.0-HR23-LEGAL-TEMPLATE-WORK-CUSTODY validates
 HISTORICAL CHANGELOG: v1.10.1-HR18-SOVEREIGN-CHANGELOG-CORRECTION repairs historical version attribution without changing HR Finance source revision semantics.
 HISTORICAL CHANGELOG: v1.10.0-HR18-FINANCE-WORK-REVISION-CUSTODY forwards only exact HR Finance task revision and principal ownership from the authenticated source, without exposing compensation or granting decision authority.
 HISTORICAL CHANGELOG: v1.5.0-HR03-EXACT-APPROVAL-DESTINATION carries only exact EOS-attested approval IDs through My Work for governed destination routing.
-CHANGELOG: v1.28.0-CANDIDATE-WORK-REVISION retains authorized enrollment revisions for current HR owners.
+CHANGELOG: v1.29.0-SOURCE-OVERDUE-COUNTS adds exact per-source overdue totals to the existing admitted-source summary; absent sources remain absent and consumers do not derive counts from rows.
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Deterministically compose independently admitted EOS source work while
          preserving source identity, tenant scope and visibility provenance.
@@ -69,7 +69,7 @@ from typing import Any, Iterable, Mapping
 
 from tools.eos.workspaces.service.work_audience_policy import evaluate_work_audience, WorkAudiencePolicyError
 
-VERSION = "v1.28.0-CANDIDATE-WORK-REVISION"
+VERSION = "v1.29.0-SOURCE-OVERDUE-COUNTS"
 SCHEMA = "WILSY-OS-UNIFIED-MY-WORK/V1"
 
 _SOURCE_ORDER = ("LEGAL", "OPERATIONS", "INTELLIGENCE", "CRM", "CUSTOMER_SUCCESS", "HR", "PROJECTS")
@@ -473,6 +473,14 @@ def build_unified_my_work(
                 for source in _SOURCE_ORDER
                 if payloads[source] is not None
             },
+            "source_overdue_counts": {
+                source: sum(
+                    1 for item in rows
+                    if item["source"] == source and item["is_overdue"]
+                )
+                for source in _SOURCE_ORDER
+                if payloads[source] is not None
+            },
         },
         "authority": {
             "permits_assignment": False,
@@ -487,7 +495,7 @@ def build_unified_my_work(
 __all__ = ["SCHEMA", "VERSION", "UnifiedMyWorkProjectionError", "build_unified_my_work"]
 
 # ARTIFACT: unified_my_work_projection.py
-# VERSION: v1.28.0-CANDIDATE-WORK-REVISION
+# VERSION: v1.29.0-SOURCE-OVERDUE-COUNTS
 # AUTHORITY BOUNDARY: Read projection of independently admitted source work only.
 # TENANT POSTURE: Exact envelope and explicit item tenant binding; no cross-tenant lookup.
 # FAIL-CLOSED POSTURE: Malformed, foreign and divergent source evidence rejects.
