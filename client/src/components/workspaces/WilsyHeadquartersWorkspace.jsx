@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.73.1-HEADCOUNT-RETURN-HISTORY preserves the headcount destination in browser history by pushing the return to Owner People Governance rather than replacing the current route; EOS authority and decision safeguards are unchanged.
+ * CHANGELOG: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION mounts the existing Headquarters overview hero through the shared PageHeader primitive without changing its layout, projections, routes, authority or source reads.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -12,7 +12,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * VERSION: v4.73.1-HEADCOUNT-RETURN-HISTORY
+ * VERSION: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION
+ * CHANGELOG: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION mounts the existing Headquarters overview hero through the shared PageHeader primitive without changing its layout, projections, routes, authority or source reads.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -287,6 +288,7 @@ import FounderPOSPracticeEnvironment from '../engineering/FounderPOSPracticeEnvi
 import EngineeringDepartmentSettings from '../engineering/EngineeringDepartmentSettings.jsx';
 import WilsyWorkDeadlineCalendar from '../chrome/WilsyWorkDeadlineCalendar.jsx';
 import WilsySystemFooter from '../chrome/WilsySystemFooter.jsx';
+import PageHeader from '../chrome/PageHeader.jsx';
 import { unifiedMyWorkSourceLabel } from '../../services/unifiedMyWorkProjection.js';
 import { readAttentionSourceActions, completeAttentionSourceWork } from '../../services/attentionFeedClient.js';
 import { isWilsyPlatformTenant, WILSY_PLATFORM_LOGO_SRC } from '../os/wilsyDashboardChromeConfig.js';
@@ -1751,7 +1753,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           ) : section === 'overview' ? (
             <>
               <div className={currentVerifiedWork?.items.some((item) => item.source_key === myWorkFocusItem) ? 'hq-overview hq-record-active' : 'hq-overview'}>
-                <section className="hq-hero hq-hero--command" aria-labelledby="hq-title" data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}>
+                <PageHeader
+                  title={platformOwnerWorkspace && ownerPriorityWork?.kind !== 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Your next decision' : 'Your next action'}
+                  surface="inverse"
+                  className="hq-hero hq-hero--command"
+                  data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}
+                >
                   <div className="hq-hero-copy">
                     <p className="hq-command-eyebrow">{platformOwnerWorkspace
                       ? 'Enterprise leadership operating desk' : operatingCapacity === 'tenant_owner'
@@ -1782,7 +1789,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <button type="button" onClick={() => openMyWork()}>Open My Work <ArrowUpRight size={13}/></button>
                     <button type="button" onClick={() => openOperatingDocument('MISSION')}>Our Mission <ArrowUpRight size={13}/></button>
                   </div>
-                </section>
+                </PageHeader>
                 <section className="hq-panel hq-glance" aria-labelledby="hq-glance-title">
                   <h2 id="hq-glance-title">Company at a glance</h2>
                   <div className="hq-glance-row"><Users size={18}/><span>Employees</span><strong>{workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</strong></div>
@@ -2949,7 +2956,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.73.1-HEADCOUNT-RETURN-HISTORY
+ * VERSION: v4.74.0-PAGEHEADER-CONSUMER-MIGRATION
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

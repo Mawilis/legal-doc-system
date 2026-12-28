@@ -6,7 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT
+ * VERSION: v1.69.0-PAGEHEADER-CONSUMER-CERT
+ * CHANGELOG: v1.69.0-PAGEHEADER-CONSUMER-CERT verifies the existing Headquarters hero is mounted through the shared PageHeader landmark without changing source projections or navigation authority.
  * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -288,6 +289,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     renderHeadquarters(['/headquarters']);
     expect(screen.getByText(/Company owner operating desk · authenticated source work/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Your next action' })).toBeTruthy();
+    expect(screen.getByRole('banner', { name: 'Your next action page header' })).toBeTruthy();
     expect(screen.queryByText(/Founder operating desk/)).toBeNull();
   });
 
@@ -1463,7 +1465,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT
+ * VERSION: v1.69.0-PAGEHEADER-CONSUMER-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
