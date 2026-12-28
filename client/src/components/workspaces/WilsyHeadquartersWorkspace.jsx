@@ -778,7 +778,6 @@ body:has(.wilsyHqShell)::after{display:none}
  .wilsyHqShell .hq-work-list{max-height:320px}
  .wilsyHqShell .hq-panel{padding:14px;border-radius:13px}
  .wilsyHqShell .hq-work{padding:0}
- .wilsyHqShell .hq-quick-actions-more{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* EOS chrome locks document scrolling. Headquarters therefore owns two
@@ -903,23 +902,26 @@ body:has(.wilsyHqShell)::after{display:none}
 }
 
 
-/* Quick actions are a first-class Headquarters command surface, not a footer.
-   The existing section is rendered immediately after executive indicators. */
+/* Quick actions share one tile grid in collapsed and expanded states. */
 .wilsyHqShell .hq-overview>.hq-quick-actions-panel{grid-column:1/-1;grid-row:auto;min-width:0;display:block}
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button{min-height:72px;padding:10px;display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left}
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button span{font-size:11px}
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button{min-width:0;min-height:84px;padding:20px;border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;display:flex;align-items:center;justify-content:flex-start;gap:12px;text-align:left;color:#0F172A}
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button:hover{background:#f1f6fc;border-color:#b8c9df}
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button svg{width:22px;height:22px;flex:0 0 22px;color:#2563EB}
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button span{min-width:0;font-size:14px;font-weight:600;line-height:1.35;color:#0F172A;overflow-wrap:anywhere}
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button:focus-visible,
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-panel-heading button:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #C49A45}
 .wilsyHqShell .hq-overview.hq-record-active>.hq-quick-actions-panel{display:none}
 @media(max-width:1199px) and (min-width:768px){
  .wilsyHqShell .hq-overview>.hq-quick-actions-panel{grid-column:1/-1}
+ .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:767px){
  .wilsyHqShell .hq-overview>.hq-glance{order:1}
  .wilsyHqShell .hq-overview>.hq-kpis{order:3}
  .wilsyHqShell .hq-overview>.hq-quick-actions-panel{order:2}
  .wilsyHqShell .hq-overview>.hq-operating-grid{order:4}
- .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
- .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button{min-height:64px}
+ .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:minmax(0,1fr)}
 }
 
 
@@ -1038,6 +1040,21 @@ const [desktopNavigationOpen, setDesktopNavigationOpen] = useState(true);
 const [expandedNavigation, setExpandedNavigation] = useState({});
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [quickActionsExpanded, setQuickActionsExpanded] = useState(false);
+  const quickActionsToggleRef = useRef(null);
+  // Existing Headquarters destinations only. Each destination reauthorizes in its owning EOS workspace.
+  const quickActionItems = [
+    { id: 'review-headcount', label: 'Review headcount', icon: Users, section: 'hiring' },
+    { id: 'delegate-work', label: 'Create or delegate work', icon: BriefcaseBusiness, section: 'operations' },
+    { id: 'hr-workspace', label: 'HR workspace', icon: Building2, section: 'hr-workspace' },
+    { id: 'diagnostics', label: 'Diagnostics', icon: Activity, section: 'diagnostics' },
+    { id: 'customer-success', label: 'Customer Success', icon: Headphones, section: 'customer-success' },
+    { id: 'organisation-directory', label: 'Organisation directory', icon: Users, section: 'people' },
+    { id: 'sales-follow-ups', label: 'Sales follow-ups', icon: BriefcaseBusiness, section: 'sales' },
+    { id: 'crm-activities', label: 'CRM activities', icon: CheckCircle2, section: 'crm' },
+    { id: 'pos-operations', label: 'POS operations', icon: Wallet, section: 'pos' },
+    { id: 'intelligence', label: 'Intelligence', icon: Activity, section: 'intelligence' },
+  ];
+  const visibleQuickActions = quickActionsExpanded ? quickActionItems : quickActionItems.slice(0, 4);
   const [engineeringSearch, setEngineeringSearch] = useState('');
   const [engineeringGroup, setEngineeringGroup] = useState('All surfaces');
   const [engineeringCatalogueOpen, setEngineeringCatalogueOpen] = useState(false);
@@ -1868,9 +1885,14 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Employees' : 'Team'}</small><strong>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError) : Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
                 </section>
                   <section className="hq-panel hq-quick-actions-panel" aria-labelledby="hq-quick-actions-title">
-                    <div className="hq-panel-heading"><h2 id="hq-quick-actions-title">Quick actions</h2><button type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-more" onClick={() => setQuickActionsExpanded((expanded) => !expanded)}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
-                    <div className="hq-quick-actions"><button type="button" onClick={() => navigateSection('hiring')}><Users size={20}/><span>Review headcount</span></button><button type="button" onClick={() => navigateSection('operations')}><BriefcaseBusiness size={20}/><span>Create or delegate work</span></button><button type="button" onClick={() => navigateSection('hr-workspace')}><Building2 size={20}/><span>HR workspace</span></button><button type="button" onClick={() => navigateSection('diagnostics')}><Activity size={20}/><span>Diagnostics</span></button></div>
-                    <div id="hq-quick-actions-more" className="hq-quick-actions-more" hidden={!quickActionsExpanded}><button type="button" onClick={() => navigateSection('customer-success')}><Headphones size={18}/><span>Customer Success cases</span></button><button type="button" onClick={() => navigateSection('people')}><Users size={18}/><span>Organisation directory</span></button><button type="button" onClick={() => navigateSection('sales')}><BriefcaseBusiness size={18}/><span>Sales follow-ups</span></button><button type="button" onClick={() => navigateSection('crm')}><CheckCircle2 size={18}/><span>CRM activities</span></button><button type="button" onClick={() => navigateSection('pos')}><Wallet size={18}/><span>POS operations</span></button><button type="button" onClick={() => navigateSection('intelligence')}><Activity size={18}/><span>Intelligence work</span></button></div>
+                    <div className="hq-panel-heading"><h2 id="hq-quick-actions-title">Quick actions</h2><button ref={quickActionsToggleRef} type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-grid" onClick={() => { setQuickActionsExpanded((expanded) => !expanded); quickActionsToggleRef.current?.focus(); }}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
+                    <div id="hq-quick-actions-grid" className="hq-quick-actions">
+                      {visibleQuickActions.map(({ id, label, icon: Icon, section: destination }) => (
+                        <button key={id} type="button" onClick={() => navigateSection(destination)}>
+                          <Icon size={22} aria-hidden="true"/><span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </section>
                                 <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
                   <div className="hq-operating-column hq-work-column" data-hq-column="work">
