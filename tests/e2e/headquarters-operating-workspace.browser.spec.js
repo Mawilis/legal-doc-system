@@ -119,6 +119,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       const overviewNetwork = [...network];
       const retiredOverviewReads = ['/api/hr/workforce/overview', '/api/hr/headcount-requisitions', '/api/crm/owner-workspace/drafts', '/api/projects/summary'];
       expect(overviewNetwork.some(({ path: endpoint }) => retiredOverviewReads.includes(endpoint))).toBe(false);
+      expect(overviewNetwork.some(({ path: endpoint }) => endpoint.startsWith('/api/hr/') || endpoint.startsWith('/api/finance/'))).toBe(false);
       const navigation = page.getByRole('navigation', { name: 'Headquarters navigation' });
       expect(await navigation.locator('.hq-nav-group-toggle').evaluateAll((buttons) =>
         buttons.every((button) => button.getAttribute('aria-expanded') === 'false'))).toBe(true);
