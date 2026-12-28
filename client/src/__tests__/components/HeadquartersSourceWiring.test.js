@@ -37,7 +37,13 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain(importPath);
     expect(headquarters).toContain(`'${section}'`);
     expect(headquarters).toMatch(new RegExp(`section === '${section}'`));
-    expect(headquarters).toContain(`navigateSection('${section}')`);
+    const quickActionEntry = {
+      sales: "id: 'sales-follow-ups', label: 'Sales follow-ups', icon: BriefcaseBusiness, section: 'sales'",
+      pos: "id: 'pos-operations', label: 'POS operations', icon: Wallet, section: 'pos'",
+      intelligence: "id: 'intelligence', label: 'Intelligence', icon: Activity, section: 'intelligence'",
+    }[section];
+    expect(headquarters).toContain(quickActionEntry);
+    expect(headquarters).toContain('onClick={() => navigateSection(destination)}');
     expect(headquarters).toContain(component);
   });
 
