@@ -642,6 +642,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(style).toContain('.hq-overview>.hq-hero{grid-column:1/span 9');
     expect(style).toContain('.hq-overview>.hq-glance{grid-column:10/span 3');
     expect(style).not.toContain('display:contents');
+    openDisclosure('Execution workload');
     expect(screen.getByRole('heading', { name: 'Company performance' })).toBeInTheDocument();
   });
 
@@ -649,19 +650,18 @@ describe('WILSY Headquarters authenticated shell', () => {
     renderHeadquarters();
     openDisclosure('Quick actions');
     const toggle = screen.getByRole('button', { name: 'View more' });
-    const additionalActions = document.getElementById('hq-quick-actions-more');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(additionalActions).toHaveAttribute('hidden');
+    expect(screen.queryByRole('button', { name: 'Customer Success' })).toBeNull();
 
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Customer Success cases' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Organisation directory' })).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'Open My Work' })).toHaveLength(1);
+    for (const label of ['Customer Success', 'Organisation directory', 'Sales follow-ups',
+      'CRM activities', 'POS operations', 'Intelligence']) {
+      expect(screen.getByRole('button', { name: label })).toBeVisible();
+    }
+    expect(screen.getByRole('button', { name: 'Create or delegate work' })).toBeVisible();
     expect(screen.queryByRole('button', { name: /create project/i })).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Open My Work' }));
-    expect(screen.getByRole('heading', { name: 'My Work certified task centre' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Open My Work' })).toBeNull();
   });
 
   it('opens the canonical governed HR workflow through attention centre URL', async () => {
@@ -881,10 +881,10 @@ describe('WILSY Headquarters authenticated shell', () => {
       : previous(path, config));
     try {
       renderHeadquarters();
-      const filters = await screen.findByLabelText('Filter Headquarters work by source');
+      await screen.findByLabelText('Filter Headquarters work by source');
       fireEvent.click(screen.getByText('Filter'));
-      expect(await within(filters).findByRole('button', { name: 'Saved drafts (unavailable)' })).toBeTruthy();
-      expect(within(filters).queryByRole('button', { name: 'Saved drafts (0)' })).toBeNull();
+      expect(await screen.findByRole('button', { name: 'Saved drafts (unavailable)' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Saved drafts (0)' })).toBeNull();
     } finally { api.get.mockImplementation(previous); }
   });
 
