@@ -4,7 +4,7 @@
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
- * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
+ * HISTORICAL CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
  * VERSION: v1.76.0-SOURCE-OWNED-STATE-STRIP-CERT
  * CHANGELOG: v1.76.0-SOURCE-OWNED-STATE-STRIP-CERT verifies the full-width loading queue, conditional rail, exact queue tabs, task-first hero actions and no inferred disconnected-source state.
@@ -19,18 +19,18 @@
  * CHANGELOG: v1.59.1-COLLAPSED-LAB-DOM-CONTRACT verifies test lab remains accessible as collapsed details but does not demand a hidden heading be in the accessible tree.
  * CHANGELOG: v1.59.0-ENGINEER-DAILY-WORK-DESK-CERT ensures task-first My Work and Projects for engineers, truthful release source-unavailable text and Owner-only collapsed test instructions.
  * CHANGELOG: v1.58.0-ENGINEERING-INTERACTIVE-UI-LAB-CERT checks platform Owner sees the real interactive lab command with secondary test commands collapsed while paying tenants cannot access it.
- * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
- * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
- * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
- * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT retires obsolete Projects-only Engineering expectation, asserting paying tenant source-owned task work and separation from platform-only laboratory.
- * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT requires the disposable browser laboratory command only for the exact platform Owner and verifies paying tenants see no internal runner reference.
+ * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT certifies task-first Engineering, complete catalogue, no eager Projects mount and explicit governed source opening.
+ * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT certifies the Engineering module inventory opens only after explicit Browse and never masks task-first source work.
+ * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT verifies a paying tenant cannot see platform-only Engineering verification, CI lab or WILSY internal product catalogue, while authorized Projects source remains accessible.
+ * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT retires obsolete Projects-only Engineering expectation, asserting paying tenant source-owned task work and separation from platform-only laboratory.
+ * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT requires the disposable browser laboratory command only for the exact platform Owner and verifies paying tenants see no internal runner reference.
  * AUTHORITY: WILSY EOS frontend regression evidence
  * EPITOME: Verifies Headquarters renders only the source-backed My Work, Team,
  *          and HR requisition projections without manufacturing operational truth.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/WilsyHeadquartersWorkspace.test.jsx
  * COLLABORATION / OWNERSHIP: Exercises WilsyHeadquartersWorkspace and its API adapter seam.
  * CERTIFICATION / UPDATE DATE: 2026-12-14
- * CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
+ * CHANGELOG: v4.90.0-HEADQUARTERS-STATE-STRIP-CERT certifies exact-tenant no-PII active employee aggregate, rejection of malformed metrics and isolation of full employee directory to Organisation.
  * HISTORICAL CHANGELOG: v1.50.0-GOVERNED-DELEGATION-URL-CERT certified persistent delegation URL.
  * HISTORICAL CHANGELOG: v1.49.0-PAYING-TENANT-OWNER-WORKDAY verified paying-tenant Owner/team workday labels.
  * HISTORICAL CHANGELOG: v1.48.0-DIRECT-MODULE-WORK-ENTRY certified direct source-owned module work entry without command side effects.
@@ -359,7 +359,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       return previous(path, config);
     });
     try {
-      renderHeadquarters(['/headquarters?view=assigned']);
+      renderHeadquarters(['/headquarters']);
       expect(await screen.findByRole('button', { name: 'Open authorized record: Validate tenant configuration' })).toBeTruthy();
       expect(screen.queryByText(/Waiting on 1 predecessor\(s\)/)).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', {
@@ -619,7 +619,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     }))];
     api.get.mockImplementation((path, config) => path === '/my-work'
       ? Promise.resolve({ data: { ...source, items: queueItems, sources_included: ['OPERATIONS', 'CRM'], summary: {
-        active_count: queueItems.length, overdue_count: 1, source_counts: { OPERATIONS: 2, CRM: 6 },
+        active_count: queueItems.length, overdue_count: 1, source_counts: { OPERATIONS: 2, CRM: 6 }, source_overdue_counts: { CRM: 1 }, 
       } } }) : previous(path, config));
     invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
     try {
@@ -638,8 +638,8 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(screen.getByText(/1 Overdue · 8 Assigned to you/)).toBeInTheDocument();
       expect(document.querySelector('.hq-five-zone-hero')).toHaveTextContent(/Due 08 Nov 2026/);
       expect(document.querySelectorAll('.hq-five-zone-queue .hq-round')).toHaveLength(0);
-      expect(document.querySelector('.hq-five-zone-state-strip')).toHaveTextContent('CRM 0 overdue');
-      expect(document.querySelector('.hq-five-zone-state-strip')).toHaveTextContent('Operations 2 active');
+      expect(document.querySelector('.hq-five-zone-state-strip')).toHaveTextContent('CRM 1 overdue');
+      expect(document.querySelector('.hq-five-zone-state-strip')).not.toHaveTextContent('Operations');
       const queueFooter = document.querySelector('.hq-five-zone-queue .hq-work-footer');
       expect(queueFooter).toHaveTextContent('Current authenticated session');
       expect(queueFooter).not.toHaveTextContent('CRM: 6');
@@ -870,7 +870,8 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(emptyQueue).toBeTruthy();
       expect(emptyStatus.getAttribute('data-work-state')).toBe('VERIFIED_EMPTY');
       expect(window.getComputedStyle(emptyQueue).maxHeight).toBe('none');
-      expect(screen.getByText('CRM: 0')).toBeTruthy();
+      expect(screen.queryByText('CRM: 0')).toBeNull();
+      expect(document.querySelector('.hq-five-zone-state-strip')).toBeNull();
       expect(screen.queryByText('OPERATIONS: 0')).toBeNull();
     } finally { api.get.mockImplementation(originalGet); }
   });
@@ -1299,14 +1300,15 @@ describe('WILSY Headquarters authenticated shell', () => {
     });
     try {
       renderHeadquarters();
-      await screen.findByText('OPERATIONS: 2');
+      expect(await screen.findByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
       await act(async () => {
         expect(invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant))).toBe(true);
       });
       expect(await screen.findByText(
         'No active work was returned by the authorized sources at the recorded time.',
       )).toBeTruthy();
-      expect(screen.getByText('OPERATIONS: 0')).toBeTruthy();
+      expect(screen.queryByText('OPERATIONS: 0')).toBeNull();
+      expect(screen.queryByText('CRM 0 overdue')).toBeNull();
       expect(reads).toBe(2);
     } finally {
       api.get.mockImplementation(originalGet);
