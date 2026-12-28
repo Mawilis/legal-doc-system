@@ -65,6 +65,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import struct
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
