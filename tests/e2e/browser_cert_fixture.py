@@ -1588,10 +1588,13 @@ def seed(state_path: Path) -> None:
 
         with client.start_session() as session:
             # PyMongo retries the complete callback with a fresh transaction
-            # after TransientTransactionError. Re-running is safe because every
-            # fixture identity is deterministic within this UUID-scoped database
-            # and all writes participate in this transaction.
-            seeded_authority = session.with_transaction(seed_tenant_authority)
+            # after TransientTransactionError. Writes from an aborted attempt
+            # are rolled back; stable fixture idempotency keys are retained.
+            seeded_authority = session.with_transaction(
+                seed_tenant_authority,
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+            )
         incident_id = seeded_authority["incident_id"]
         seeded_assignment = seeded_authority["seeded_assignment"]
         target_permission_assignment_id = seeded_authority["target_permission_assignment_id"]
