@@ -1445,9 +1445,24 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it('restores the compact My Work header, source-backed Next up card and collapsed filters', async () => {
+    renderHeadquarters();
+    expect(await screen.findByRole('heading', { name: 'My Work', exact: true })).toBeTruthy();
+    expect(screen.getByText('WILSY OS / Work execution')).toBeTruthy();
+    const nextUp = screen.getByRole('region', { name: 'Next available work' });
+    expect(nextUp).toHaveAttribute('data-workday-action', 'EOS_SOURCE_VERIFIED');
+    expect(within(nextUp).getByRole('button', { name: 'Open next action' })).toHaveClass('!text-white');
+    expect(screen.getByRole('group', { name: 'Work status filters' })).toBeTruthy();
+    expect(screen.getByText('Filters')).toBeTruthy();
+    expect(screen.queryByLabelText('Filter by work source')).toBeNull();
+    fireEvent.click(screen.getByText('Filters'));
+    expect(screen.getByLabelText('Filter by work source')).toBeTruthy();
+    expect(screen.getByLabelText('Filter by work lifecycle')).toBeTruthy();
+  });
+
   it('refreshes source projections through the API instead of local browser state', async () => {
     renderHeadquarters();
-    await screen.findByRole('heading', { name: 'My Work — What needs your attention' });
+    await screen.findByRole('heading', { name: 'My Work', exact: true });
     const initialMyWorkReads = api.get.mock.calls.filter(([path]) => path === '/my-work').length;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh snapshot' }));
     await waitFor(() => {
