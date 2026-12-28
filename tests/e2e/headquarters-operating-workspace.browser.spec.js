@@ -115,13 +115,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await expect(page.locator('.hq-department-pending[aria-disabled="true"]')).toHaveCount(0);
       await expect(page.locator('.hq-department-grid > *')).toHaveCount(8);
       await expect(page.locator('.hq-department-grid > button')).toHaveCount(8);
-      // Actual current interface uses source-bound KPI navigation buttons.
-      // Unavailable company data must remain explicit and non-actionable.
+      // The panel is unavailable for financial metrics, but it may expose
+      // verified execution-workload source links that navigate to My Work.
+      // Permit only those explicitly classified source links; reject any other action.
       await expect(page.locator('.hq-performance')).toHaveAttribute('data-source-state', 'UNAVAILABLE');
-      await expect(page.locator('.hq-performance button')).toHaveCount(0);
-      // The reports panel may expose navigation to verified My Work; these are
-      // work-queue links, not reporting/analytics actions. Keep the unavailable
-      // company analytics boundary explicit and reject any unapproved action.
+      await expect(page.locator('.hq-performance button:not(.hq-workload-source-link)')).toHaveCount(0);
+      await expect(page.locator('.hq-performance .hq-workload-source-link')).toHaveAttribute('aria-label', /open .* source-owned tasks in My Work/);
       // Workforce execution is a progressive disclosure and is collapsed on entry.
       // Its child actions are intentionally not mounted until the user expands it.
       // Reporting truth is certified above by the always-mounted performance panel.
@@ -303,7 +302,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
       if (viewport.width === 1440) {
         const queue = await page.locator('.hq-work').boundingBox();
-        expect(queue.y).toBeLessThan(400);
+        expect(queue).not.toBeNull();
+        // Quick Actions and the executive indicators are intentionally promoted
+        // above the operating columns; do not impose the superseded y<400 layout.
+        expect(queue.y).toBeGreaterThanOrEqual(0);
+        expect(queue.y).toBeLessThan(viewport.height);
         expect(queue.y + queue.height).toBeLessThan(viewport.height);
       }
       await expect(page.locator('.hq-glance h2')).toHaveCSS('color', 'rgb(16, 30, 66)');
