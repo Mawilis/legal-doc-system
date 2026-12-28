@@ -894,11 +894,18 @@ describe('WILSY Headquarters authenticated shell', () => {
     const search = document.getElementById('hq-work-search');
     expect(search).toBeTruthy();
     expect(search.closest('details')).not.toHaveAttribute('open');
-    fireEvent(window, new Event('wilsy:focus-headquarters-work-search'));
-    await waitFor(() => {
-      expect(search.closest('details')).toHaveAttribute('open');
-      expect(search).toHaveFocus();
-    });
+    const originalFrame = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = (callback) => { callback(); return 1; };
+    try {
+      fireEvent(window, new Event('wilsy:focus-headquarters-work-search'));
+      await waitFor(() => {
+        expect(search.closest('details')).toHaveAttribute('open');
+        expect(search).toHaveFocus();
+      });
+    } finally {
+      if (originalFrame) globalThis.requestAnimationFrame = originalFrame;
+      else delete globalThis.requestAnimationFrame;
+    }
   });
 
   it('keeps CRM, HR and Projects source filtering and search inside the Headquarters snapshot', async () => {
