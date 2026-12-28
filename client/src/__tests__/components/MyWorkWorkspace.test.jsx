@@ -412,7 +412,6 @@ describe('authenticated My Work execution queue', () => {
     expect(overdueFilter.className).not.toMatch(/text-(amber|yellow)|gold/i);
     const nextAction = screen.getByRole('button', { name: 'Open next action' });
     expect(nextAction).toBeTruthy();
-    expect(nextAction).toHaveClass('text-white');
     expect(nextAction).toHaveClass('bg-white', 'text-blue-700');
     const actionLink = workQueue.querySelector('[data-work-queue-action-link]');
     expect(actionLink).toBeTruthy();
