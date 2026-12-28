@@ -1126,7 +1126,7 @@ export default function WilsyHeadquartersWorkspace({ tenantId = null, productNav
         // Open its ancestor before focusing; focus() on a closed-details
         // descendant is ignored by browsers and breaks the global search shortcut.
         const filterDisclosure = document.querySelector('.hq-work-filter-menu');
-        if (filterDisclosure instanceof HTMLDetailsElement) filterDisclosure.open = true;
+        if (filterDisclosure) filterDisclosure.open = true;
         document.getElementById('hq-work-search')?.focus();
       });
     };
