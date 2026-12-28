@@ -5,9 +5,10 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.71.0-SENIOR-ARCHITECT-AGREEMENT-CONTRAST
- * CHANGELOG: v1.71.0-SENIOR-ARCHITECT-AGREEMENT-CONTRAST pins only the Founder agreement task heading, instruction and primary action to explicit high-contrast foreground/text-fill and action-surface colors; no other task type, projection, navigation target or source command changes.
- * CHANGELOG: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST evolves the My Work eyebrow to concise enterprise-facing copy (“WILSY OS / Work execution”) and applies explicit high-contrast inverse-surface foregrounds to breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
+ * VERSION: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST
+ * CHANGELOG: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST carries forward only the My Work header readability and Founder agreement action contrast from the isolated My Work branch while retaining the complete current offer-decision base tree.
+ * CHANGELOG: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST evolves the My Work eyebrow to concise enterprise-facing copy (WILSY OS / Work execution) and applies explicit high-contrast inverse-surface foregrounds to breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
+ * VERSION: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF
  * CHANGELOG: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF forces a fresh exact-session EOS projection when Daily Attention opens the full queue, including the no-item handoff; ordinary concurrent consumers continue to share snapshots.
  * CHANGELOG: v1.66.0-PAGE-HEADER-SURFACE-TOKEN makes the My Work header background/foreground inherit the active tenant inverse surface tokens; no queue or EOS behaviour changes. moves the My Work breadcrumb to the muted inverse token and removes legacy hard-coded white heading/eyebrow declarations. routes the My Work page heading through the shared tenant-overridable inverse-surface token contract; queue state, EOS projection, refresh semantics and source-owned actions are unchanged.
  * AUTHORITY: Wilsy OS Core Governance
@@ -2144,7 +2145,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.71.0-SENIOR-ARCHITECT-AGREEMENT-CONTRAST
+ * VERSION: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
