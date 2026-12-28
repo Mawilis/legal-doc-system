@@ -125,7 +125,7 @@ describe('Headquarters owns navigation but never source commands', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/HeadquartersSourceWiring.test.js
- * VERSION: v1.4.1-P0-VITEST-PATH-RESOLUTION
+ * VERSION: v1.5.0-CRM-QUICK-ACTION-DESTINATION-CONTRACT
  * AUTHORITY BOUNDARY: Contract-only; no authentication or production readback claims.
  * TENANT POSTURE: Context-owned, no global or MASTER fallback.
  * FAIL-CLOSED POSTURE: Missing source route or invalid fake performance claim fails.
