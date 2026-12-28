@@ -866,6 +866,66 @@ describe('WILSY Headquarters authenticated shell', () => {
     } finally { api.get.mockImplementation(previous); }
   });
 
+  it('keeps CRM, HR and Projects source filtering and search inside the Headquarters snapshot', async () => {
+    const previous = api.get.getMockImplementation();
+    const base = workProjection();
+    const hr = {
+      source: 'HR', source_key: 'HR:HQ-HR-1', work_item_id: 'HQ-HR-1',
+      title: 'Review HR appointment', status: 'OPEN', priority: 'HIGH',
+      due_at: null, is_overdue: false,
+    };
+    const project = {
+      source: 'PROJECTS', source_key: 'PROJECTS:HQ-PROJECT-1',
+      work_item_id: 'HQ-PROJECT-1', title: 'Deliver project milestone',
+      status: 'IN_PROGRESS', priority: 'NORMAL', due_at: null,
+      due_date: '2026-12-30', is_overdue: false,
+    };
+    const expanded = {
+      ...base,
+      items: [...base.items, hr, project],
+      sources_included: ['OPERATIONS', 'CRM', 'HR', 'PROJECTS'],
+      summary: {
+        active_count: 5, overdue_count: 1,
+        source_counts: { OPERATIONS: 2, CRM: 1, HR: 1, PROJECTS: 1 },
+      },
+    };
+    api.get.mockImplementation((path, config = {}) => path === '/my-work'
+      ? Promise.resolve({ data: expanded }) : previous(path, config));
+    invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    try {
+      renderHeadquarters();
+      const queue = await screen.findByLabelText('Authorized Headquarters work queue');
+      const initialReads = api.get.mock.calls.filter(([path]) => path === '/my-work').length;
+      fireEvent.click(screen.getByText('Filter'));
+      const sourceSelect = screen.getByLabelText('Filter Headquarters work by source');
+      for (const [sourceId, visibleTitle, hiddenTitles] of [
+        ['CRM', 'Review customer request', ['Review HR appointment', 'Deliver project milestone', 'Repair source workflow']],
+        ['HR', 'Review HR appointment', ['Review customer request', 'Deliver project milestone', 'Repair source workflow']],
+        ['PROJECTS', 'Deliver project milestone', ['Review customer request', 'Review HR appointment', 'Repair source workflow']],
+      ]) {
+        fireEvent.change(sourceSelect, { target: { value: sourceId } });
+        expect(await within(queue).findByRole('button', { name: 'Open authorized record: ' + visibleTitle })).toBeTruthy();
+        for (const hiddenTitle of hiddenTitles) {
+          expect(within(queue).queryByRole('button', { name: 'Open authorized record: ' + hiddenTitle })).toBeNull();
+        }
+        expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('/headquarters');
+      }
+      fireEvent.change(sourceSelect, { target: { value: 'ALL' } });
+      const search = screen.getByRole('searchbox', { name: 'Search Headquarters work' });
+      fireEvent.change(search, { target: { value: 'customer' } });
+      expect(await within(queue).findByRole('button', { name: 'Open authorized record: Review customer request' })).toBeTruthy();
+      expect(within(queue).queryByRole('button', { name: 'Open authorized record: Review HR appointment' })).toBeNull();
+      expect(within(queue).queryByRole('button', { name: 'Open authorized record: Deliver project milestone' })).toBeNull();
+      expect(api.get.mock.calls.filter(([path]) => path === '/my-work')).toHaveLength(initialReads);
+      expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('/headquarters');
+      expect(screen.queryByRole('heading', { name: 'Canonical HR operating workspace' })).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'My Work certified task centre' })).toBeNull();
+    } finally {
+      api.get.mockImplementation(previous);
+      invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
+    }
+  });
+
   it('shows missing Projects entitlement without substituting a zero count', async () => {
     const previous = api.get.getMockImplementation();
     api.get.mockImplementation((path, config = {}) => path === '/projects/summary'
@@ -1413,7 +1473,7 @@ describe('WILSY Headquarters authenticated shell', () => {
         expect(invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant))).toBe(true);
       });
       expect(await screen.findByText(
-        'No active work was returned by the authorized sources at the recorded time.',
+        'No active work in admitted sources',
       )).toBeTruthy();
       expect(screen.getByText('OPERATIONS: 0')).toBeTruthy();
       expect(reads).toBe(2);
