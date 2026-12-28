@@ -409,6 +409,10 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
       message: 'Authenticated /api/my-work projection must complete successfully before capture',
       timeout: 30000,
     }).toBe(200);
+    // The separate People workforce aggregate must also leave its loading state.
+    const organisation = page.locator('.hq-organisation');
+    await expect(organisation).toContainText(/Checking exact-tenant active workforce aggregate|Verified active employees|People data unavailable|Authentication required|Access denied|Unavailable|Not yet verified/, { timeout: 30000 });
+    await expect(organisation).not.toContainText('Checking exact-tenant active workforce aggregate', { timeout: 30000 });
     await expect(page.getByText(/Hydrating people operating ledger/i)).toHaveCount(0);
 
     const quickActions = page.locator('section[data-hq-disclosure="quick-actions"]');
@@ -447,12 +451,21 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
     expect(organisationBox.x).toBeLessThan(reportingBox.x);
 
     await expect(work.locator('.hq-work-list')).toBeVisible();
-    await expect(workColumn.locator('.hq-performance')).toBeVisible();
-    await expect(organisationColumn.locator('.hq-organisation')).toBeVisible();
-    await expect(organisationColumn.locator('.hq-departments')).toBeVisible();
-    await expect(organisationColumn.locator('.hq-strategy')).toBeVisible();
-    await expect(reportingColumn.locator('.hq-main-reporting')).toBeVisible();
-    await expect(reportingColumn.locator('.hq-release-panel')).toBeVisible();
+    // Lower disclosures intentionally remain progressive; certify their order
+    // and mounted panels without forcing them open or changing their behavior.
+    const disclosureOrder = await Promise.all([
+      workColumn.locator('[data-hq-disclosure]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-hq-disclosure'))),
+      organisationColumn.locator('[data-hq-disclosure]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-hq-disclosure'))),
+      reportingColumn.locator('[data-hq-disclosure]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-hq-disclosure'))),
+    ]);
+    expect(disclosureOrder).toEqual([
+      ['execution-workload'],
+      ['organisation', 'workspaces', 'strategy'],
+      ['calendar', 'workforce-execution', 'runtime'],
+    ]);
+    for (const selector of ['.hq-performance', '.hq-organisation', '.hq-departments', '.hq-strategy', '.hq-calendar-panel', '.hq-reports', '.hq-release-panel']) {
+      await expect(page.locator(selector)).toHaveCount(1);
+    }
 
     const dimensions = await page.evaluate(() => ({
       viewportWidth: document.documentElement.clientWidth,
