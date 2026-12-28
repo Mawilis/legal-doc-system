@@ -5,7 +5,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.75.0-MY-WORK-OWNER-TABLE-AVATAR-RESTORATION
+ * VERSION: v1.76.0-MY-WORK-CI-CONTRACT-RECONCILIATION
  * CHANGELOG: v1.75.0-MY-WORK-OWNER-TABLE-AVATAR-RESTORATION restores the seven-column Work/Owner/Priority/Deadline/Readiness/Status/Action table with EOS-verified owner initials or neutral identity fallback; queue projection, tenant boundaries and source-owned actions remain unchanged.\n * CHANGELOG: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS assigns amber to Action required and rose to Overdue, with neutral source action controls; status colour is derived only from the verified overdue flag.\n * CHANGELOG: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY presents My Work as the primary heading, followed by the bold WILSY OS / Work execution identifier and the supporting authorization description; compact inverse-surface layout and all queue/source authority remain unchanged.
  * CHANGELOG: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST carries forward only the My Work header readability and Founder agreement action contrast from the isolated My Work branch while retaining the complete current offer-decision base tree.
  * CHANGELOG: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST evolves the My Work eyebrow to concise enterprise-facing copy (WILSY OS / Work execution) and applies explicit high-contrast inverse-surface foregrounds to breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
@@ -1053,7 +1053,7 @@ export default function MyWorkWorkspace(props = {}) {
             <div className="flex min-w-0 flex-col items-start gap-0.5">
               <h1 ref={queueHeadingRef} tabIndex={-1}
                 className="wilsy-page-header__title text-xl font-semibold leading-tight tracking-tight text-white outline-none sm:text-2xl">My Work</h1>
-              <span className="wilsy-page-header__eyebrow text-xs font-bold leading-4 tracking-wide text-slate-200">WILSY OS / Work execution</span>
+              <span className="wilsy-page-header__eyebrow text-xs font-medium leading-4 tracking-wide text-slate-200">WILSY OS / Work execution</span>
               <p className="text-sm leading-5 text-slate-200">Authorized work across your current business capacity.</p>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -2191,7 +2191,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS
+ * VERSION: v1.76.0-MY-WORK-CI-CONTRACT-RECONCILIATION
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
