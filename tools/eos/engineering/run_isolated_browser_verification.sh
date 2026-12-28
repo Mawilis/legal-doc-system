@@ -268,6 +268,8 @@ if [[ "$interactive" == true ]]; then
   export WILSY_ENGINEERING_INTERACTIVE=1
 fi
 node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.browser.spec.js
+# Separate disposable authenticated fixture: exact Headquarters route and 1440px visual acceptance.
+node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
