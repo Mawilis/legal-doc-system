@@ -171,60 +171,41 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       }
       const layout = await page.evaluate(() => {
         const rect = (selector) => {
-          const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
-          return { x, y, width, height };
+          const element = document.querySelector(selector);
+          if (!element) throw new Error('HQ_V2_LAYOUT_ELEMENT_MISSING:' + selector);
+          const { x, y, width, height, right, bottom } = element.getBoundingClientRect();
+          return { x, y, width, height, right, bottom };
         };
+        const main = document.querySelector('.hq-five-zone-main-grid');
         return {
-          columns: getComputedStyle(document.querySelector('.hq-overview')).gridTemplateColumns.split(' ').length,
+          columns: getComputedStyle(main).gridTemplateColumns.split(' ').filter(Boolean).length,
           viewport: document.documentElement.clientWidth,
           document: document.documentElement.scrollWidth,
-          hero: rect('.hq-hero'), glance: rect('.hq-glance'), kpis: rect('.hq-kpis'),
-          workColumn: rect('[data-hq-column="work"]'),
-          organisationColumn: rect('[data-hq-column="organisation"]'),
-          reportingColumn: rect('[data-hq-column="reporting"]'),
-          work: rect('.hq-work'), organisation: rect('.hq-organisation'),
-          reporting: rect('.hq-main-reporting'), performance: rect('.hq-performance'),
-          departments: rect('.hq-departments'), strategy: rect('.hq-strategy'),
-          release: rect('.hq-release-panel'), actions: rect('.hq-quick-actions-panel'),
+          hero: rect('.hq-five-zone-hero'),
+          main: rect('.hq-five-zone-main-grid'),
+          queue: rect('.hq-five-zone-queue'),
+          rail: rect('.hq-five-zone-rail'),
+          state: rect('.hq-five-zone-state-strip'),
+          health: rect('.hq-five-zone-health-strip'),
         };
       });
       expect(layout.document).toBeLessThanOrEqual(layout.viewport + 1);
+      expect(layout.hero.x).toBeCloseTo(layout.main.x, 0);
+      expect(layout.hero.width).toBeGreaterThan(layout.main.width - 2);
       if (viewport.width >= 1200) {
-        expect(layout.columns).toBe(12);
-        expect(Math.abs(layout.hero.y - layout.glance.y)).toBeLessThanOrEqual(1);
-        expect(layout.kpis.width).toBeGreaterThan(layout.hero.width + 10);
-        expect(Math.abs(layout.workColumn.y - layout.organisationColumn.y)).toBeLessThanOrEqual(1);
-        expect(Math.abs(layout.workColumn.y - layout.reportingColumn.y)).toBeLessThanOrEqual(1);
-        expect(layout.workColumn.x).toBeLessThan(layout.organisationColumn.x);
-        expect(layout.organisationColumn.x).toBeLessThan(layout.reportingColumn.x);
-        expect(layout.workColumn.width).toBeGreaterThan(layout.organisationColumn.width);
-        expect(layout.organisationColumn.width).toBeGreaterThan(layout.reportingColumn.width);
-        expect(layout.workColumn.x + layout.workColumn.width).toBeLessThanOrEqual(layout.organisationColumn.x + 1);
-        expect(layout.organisationColumn.x + layout.organisationColumn.width).toBeLessThanOrEqual(layout.reportingColumn.x + 1);
-        expect(layout.performance.x).toBe(layout.workColumn.x);
-        expect(layout.performance.y).toBeGreaterThanOrEqual(layout.work.y + layout.work.height);
-        expect(layout.departments.x).toBe(layout.organisationColumn.x);
-        expect(layout.departments.y).toBeGreaterThanOrEqual(layout.organisation.y + layout.organisation.height);
-        expect(layout.strategy.x).toBe(layout.organisationColumn.x);
-        expect(layout.strategy.y).toBeGreaterThanOrEqual(layout.departments.y + layout.departments.height);
-        expect(layout.reporting.x).toBe(layout.reportingColumn.x);
-        expect(layout.release.y).toBeGreaterThanOrEqual(layout.reporting.y + layout.reporting.height);
-        expect(layout.actions.y).toBeGreaterThanOrEqual(layout.release.y + layout.release.height);
-      } else if (viewport.width >= 768) {
         expect(layout.columns).toBe(2);
-        expect(layout.work.x).toBeLessThan(layout.organisation.x);
-        expect(Math.abs(layout.work.y - layout.organisation.y)).toBeLessThanOrEqual(1);
-        expect(layout.performance.x).toBe(layout.work.x);
-        expect(layout.departments.x).toBe(layout.organisationColumn.x);
-        expect(layout.strategy.x).toBe(layout.organisationColumn.x);
-        expect(layout.performance.y).toBeGreaterThanOrEqual(layout.work.y + layout.work.height);
-        expect(layout.departments.y).toBeGreaterThanOrEqual(layout.organisation.y + layout.organisation.height);
-        expect(layout.reportingColumn.y).toBeGreaterThan(layout.performance.y);
+        expect(Math.abs(layout.queue.y - layout.rail.y)).toBeLessThanOrEqual(1);
+        expect(layout.queue.right).toBeLessThanOrEqual(layout.rail.x + 1);
+        expect(layout.queue.width).toBeGreaterThan(layout.rail.width);
+        expect(layout.queue.width / layout.main.width).toBeGreaterThan(0.54);
+        expect(layout.queue.width / layout.main.width).toBeLessThan(0.63);
+        expect(layout.state.y).toBeGreaterThanOrEqual(layout.main.bottom);
+        expect(layout.health.y).toBeGreaterThanOrEqual(layout.state.bottom);
       } else {
         expect(layout.columns).toBe(1);
-        expect(layout.hero.y).toBeLessThan(layout.work.y);
-        expect(layout.work.y).toBeLessThan(layout.kpis.y);
-        expect(layout.kpis.y).toBeLessThan(layout.glance.y);
+        expect(layout.hero.y).toBeLessThan(layout.queue.y);
+        expect(layout.queue.y).toBeLessThan(layout.rail.y);
+        expect(layout.rail.y).toBeLessThan(layout.health.y);
       }
       const brand = page.getByAltText('WILSY OS logo');
       await expect(brand).toHaveAttribute('src', '/brand/wilsy-os-official.png');
