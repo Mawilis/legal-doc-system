@@ -1,15 +1,15 @@
 """WILSY OS candidate and employment-offer domain certification.
 TITLE: WILSY HR Candidate and Employment Offer Domain Certification
-VERSION: v1.1.1-NONCANONICAL-TENANT-MAKER-CHECKER-TEST
+VERSION: v1.1.2-CANONICAL-TENANT-HEADER-FIELD
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies candidate lifecycle evidence, offer revision integrity, independent checker separation, and canonical Founder first-hire compensating review.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hiring_lifecycle_domain.py
 COLLABORATION / OWNERSHIP: HR domain engineering; synthetic unit certification only.
 CERTIFICATION / UPDATE DATE: 2026-12-28
-CHANGELOG: v1.1.1-NONCANONICAL-TENANT-MAKER-CHECKER-TEST corrects the negative-path fixture to use an explicitly noncanonical customer tenant, so the test independently proves cross-tenant compensating review is rejected.
+CHANGELOG: v1.1.2-CANONICAL-TENANT-HEADER-FIELD retains the explicit noncanonical customer-tenant negative-path fixture and uses the exact TENANT BOUNDARY field recognized by repository integrity.
 COMPLIANCE: POPIA; applicable employment and privacy requirements; evidence minimisation.
 SECURITY / PRIVACY POSTURE: Synthetic identifiers only; strict hydration and fingerprint tamper detection remain required.
-TENANT BOUNDARY / POSTURE: Exact tenant identity; compensating review is limited to the canonical WILSY employer tenant.
+TENANT BOUNDARY: Exact tenant identity; compensating review is limited to the canonical WILSY employer tenant.
 AUTHORITY BOUNDARY: Domain invariants only; Python EOS policy and authenticated tenant context remain authoritative.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution, commitment release, payroll, settlement, or payment authority is created by these tests.
 """
@@ -257,5 +257,5 @@ def test_offer_strict_hydration_and_fingerprint_tamper_detection():
 
 
 # ARTIFACT: tests/unit/test_hiring_lifecycle_domain.py
-# VERSION: v1.1.1-NONCANONICAL-TENANT-MAKER-CHECKER-TEST
+# VERSION: v1.1.2-CANONICAL-TENANT-HEADER-FIELD
 # END OF WILSY OS SOVEREIGN ARTIFACT
