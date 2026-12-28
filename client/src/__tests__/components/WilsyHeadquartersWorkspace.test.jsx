@@ -866,6 +866,19 @@ describe('WILSY Headquarters authenticated shell', () => {
     } finally { api.get.mockImplementation(previous); }
   });
 
+  it('opens the promoted Quick actions and the My Work search disclosure is focusable from the global shortcut', async () => {
+    renderHeadquarters(['/headquarters']);
+    expect(screen.getByRole('button', { name: 'Create or delegate work' })).toBeVisible();
+    const search = document.getElementById('hq-work-search');
+    expect(search).toBeTruthy();
+    expect(search.closest('details')).not.toHaveAttribute('open');
+    fireEvent(window, new Event('wilsy:focus-headquarters-work-search'));
+    await waitFor(() => {
+      expect(search.closest('details')).toHaveAttribute('open');
+      expect(search).toHaveFocus();
+    });
+  });
+
   it('keeps CRM, HR and Projects source filtering and search inside the Headquarters snapshot', async () => {
     const previous = api.get.getMockImplementation();
     const base = workProjection();
