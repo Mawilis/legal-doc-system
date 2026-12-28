@@ -1,12 +1,12 @@
 """WILSY OS candidate and employment-offer domain certification.
 TITLE: WILSY HR Candidate and Employment Offer Domain Certification
-VERSION: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW
+VERSION: v1.1.1-NONCANONICAL-TENANT-MAKER-CHECKER-TEST
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies candidate lifecycle evidence, offer revision integrity, independent checker separation, and canonical Founder first-hire compensating review.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hiring_lifecycle_domain.py
 COLLABORATION / OWNERSHIP: HR domain engineering; synthetic unit certification only.
 CERTIFICATION / UPDATE DATE: 2026-12-28
-CHANGELOG: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW certifies exact reviewed offer revision persistence and canonical WILSY Owner compensating review while retaining non-WILSY maker-checker enforcement.
+CHANGELOG: v1.1.1-NONCANONICAL-TENANT-MAKER-CHECKER-TEST corrects the negative-path fixture to use an explicitly noncanonical customer tenant, so the test independently proves cross-tenant compensating review is rejected.
 COMPLIANCE: POPIA; applicable employment and privacy requirements; evidence minimisation.
 SECURITY / PRIVACY POSTURE: Synthetic identifiers only; strict hydration and fingerprint tamper detection remain required.
 TENANT BOUNDARY / POSTURE: Exact tenant identity; compensating review is limited to the canonical WILSY employer tenant.
@@ -173,7 +173,9 @@ def test_canonical_owner_first_hire_review_is_explicit_and_revision_bound():
 
 
 def test_owner_compensating_review_is_rejected_outside_canonical_employer():
-    submitted = offer(prepared_by="founder-owner").submit(
+    submitted = offer(
+        tenant_id="CUSTOMER-TENANT-NOT-WILSY", prepared_by="founder-owner",
+    ).submit(
         actor_principal_id="founder-owner", submitted_at=NOW, expected_revision=1,
     )
     with pytest.raises(HiringLifecycleError, match="MAKER_CHECKER"):
@@ -255,5 +257,5 @@ def test_offer_strict_hydration_and_fingerprint_tamper_detection():
 
 
 # ARTIFACT: tests/unit/test_hiring_lifecycle_domain.py
-# VERSION: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW
+# VERSION: v1.1.1-NONCANONICAL-TENANT-MAKER-CHECKER-TEST
 # END OF WILSY OS SOVEREIGN ARTIFACT
