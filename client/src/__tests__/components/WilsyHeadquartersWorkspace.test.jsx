@@ -6,8 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT
- * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
+ * VERSION: v1.69.0-HEADQUARTERS-OPERATING-COMPOSITION-CERT
+ * CHANGELOG: v1.69.0-HEADQUARTERS-OPERATING-COMPOSITION-CERT aligns layout and progressive-disclosure assertions with promoted Quick actions, the current Execution workload heading, and the canonical Headquarters route; it preserves source, tenant and authority checks.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
  * HISTORICAL CHANGELOG: v1.66.0-FOCUSED-ENGINEERING-WORKSPACE-CERT verifies focused URL work areas, hidden inactive panels and tenant-only delivery without exposing platform controls.
@@ -634,7 +634,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(organisationColumn?.contains(strategyAction)).toBe(true);
     expect(reportingColumn?.querySelector('.hq-main-reporting')).toBeTruthy();
     expect(reportingColumn?.querySelector('.hq-release-panel')).toBeTruthy();
-    expect(reportingColumn?.querySelector('.hq-quick-actions-panel')).toBeTruthy();
+    expect(document.querySelector('.hq-overview > .hq-quick-actions-panel')).toBeTruthy();
+    expect(reportingColumn?.querySelector('.hq-quick-actions-panel')).toBeNull();
     const style = document.querySelector('.wilsyHqShell style').textContent;
     expect(style).toContain('.hq-work-column{grid-column:1/span 5}');
     expect(style).toContain('.hq-organisation-column{grid-column:6/span 4}');
@@ -643,7 +644,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(style).toContain('.hq-overview>.hq-glance{grid-column:10/span 3');
     expect(style).not.toContain('display:contents');
     openDisclosure('Execution workload');
-    expect(screen.getByRole('heading', { name: 'Company performance' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Execution workload' })).toBeInTheDocument();
   });
 
   it('reveals additional existing destinations through View more without inventing project actions', () => {
@@ -651,13 +652,15 @@ describe('WILSY Headquarters authenticated shell', () => {
     openDisclosure('Quick actions');
     const toggle = screen.getByRole('button', { name: 'View more' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('button', { name: 'Customer Success' })).toBeNull();
+    const quickActions = document.querySelector('.hq-quick-actions-panel');
+    expect(quickActions).toBeTruthy();
+    expect(within(quickActions).queryByRole('button', { name: 'Customer Success' })).toBeNull();
 
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
     for (const label of ['Customer Success', 'Organisation directory', 'Sales follow-ups',
       'CRM activities', 'POS operations', 'Intelligence']) {
-      expect(screen.getByRole('button', { name: label })).toBeVisible();
+      expect(within(quickActions).getByRole('button', { name: label })).toBeVisible();
     }
     expect(screen.getByRole('button', { name: 'Create or delegate work' })).toBeVisible();
     expect(screen.queryByRole('button', { name: /create project/i })).toBeNull();
@@ -799,7 +802,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       ? Promise.resolve({ data: revised }) : originalGet(path, config));
     invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
     try {
-      renderHeadquarters();
+      renderHeadquarters(['/headquarters']);
       const queue = await screen.findByLabelText('Authorized Headquarters work queue');
       await waitFor(() => expect(within(queue).getAllByRole('button').length).toBe(4));
       const rows = within(queue).getAllByRole('button');
@@ -1072,7 +1075,7 @@ describe('WILSY Headquarters authenticated shell', () => {
   it('exposes eight separately guarded operating destinations without fabricating financial metrics', () => {
     renderHeadquarters();
     openDisclosure('Execution workload');
-    expect(screen.getByRole('heading', { name: 'Company performance' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Execution workload' })).toBeTruthy();
     expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
     openDisclosure('Workforce execution');
     expect(screen.getByRole('heading', { name: 'Workforce execution' })).toBeTruthy();
@@ -1574,7 +1577,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT
+ * VERSION: v1.69.0-HEADQUARTERS-OPERATING-COMPOSITION-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
