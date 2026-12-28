@@ -18,7 +18,7 @@ from typing import Final
 
 from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 
-VERSION: Final[str] = "v1.0.0-HR-CANDIDATE-OFFER"
+VERSION: Final[str] = "v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW"
 SCHEMA: Final[str] = "wilsy.hr.hiring_lifecycle.v1"
 _HEX_512 = re.compile(r"^[0-9a-f]{128}$")
 _CURRENCY = re.compile(r"^[A-Z]{3}$")
@@ -377,7 +377,13 @@ class EmploymentOffer:
             if self.decision.approved is not expected:
                 raise HiringLifecycleError("HIRING_OFFER_DECISION_STATUS_MISMATCH")
             if self.decision.actor_principal_id == self.prepared_by_principal_id:
-                raise HiringLifecycleError("HIRING_OFFER_MAKER_CHECKER_VIOLATION")
+                if not (
+                    self.decision.approval_mode == "OWNER_COMPENSATING_REVIEW"
+                    and self.tenant_id == WILSY_COMPANY_TENANT_ID
+                ):
+                    raise HiringLifecycleError("HIRING_OFFER_MAKER_CHECKER_VIOLATION")
+            elif self.decision.approval_mode != "INDEPENDENT_CHECKER":
+                raise HiringLifecycleError("HIRING_OFFER_DECISION_MODE_INVALID")
         if status in {OfferStatus.SENT, OfferStatus.ACCEPTED, OfferStatus.DECLINED, OfferStatus.EXPIRED} and self.sent_at is None:
             raise HiringLifecycleError("HIRING_OFFER_SENT_EVIDENCE_REQUIRED")
         if status is OfferStatus.ACCEPTED and self.acceptance is None:
