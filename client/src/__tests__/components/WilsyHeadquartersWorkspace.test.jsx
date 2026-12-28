@@ -793,7 +793,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       const rows = within(queue).getAllByRole('button');
       expect(rows[0]).toHaveAttribute('aria-label', 'Open authorized record: Complete governed employment agreement');
       expect(rows.some(row => row.getAttribute('aria-label') === 'Open authorized record: Review customer request')).toBe(true);
-      expect(screen.getByRole('button', { name: 'All (4)' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Active (4)' })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Open verified work' }));
       await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
         '/headquarters?section=hr-workspace&employment_instruction=FEI-' + 'A'.repeat(32) + '&revision=2',
@@ -862,7 +862,10 @@ describe('WILSY Headquarters authenticated shell', () => {
       : previous(path, config));
     try {
       renderHeadquarters();
-      const filters = await screen.findByLabelText('Filter Headquarters work by source');
+      const filters = screen.getByText('Filters').closest('details');
+      expect(filters).toBeTruthy();
+      expect(filters.open).toBe(false);
+      fireEvent.click(within(filters).getByText('Filters'));
       expect(await within(filters).findByRole('button', { name: 'Saved drafts count unavailable' })).toBeTruthy();
       expect(within(filters).queryByRole('button', { name: 'Saved drafts (0)' })).toBeNull();
     } finally { api.get.mockImplementation(previous); }
@@ -1454,10 +1457,13 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(within(nextUp).getByRole('button', { name: 'Open next action' })).toHaveClass('!text-white');
     expect(screen.getByRole('group', { name: 'Work status filters' })).toBeTruthy();
     expect(screen.getByText('Filters')).toBeTruthy();
-    expect(screen.queryByLabelText('Filter by work source')).toBeNull();
-    fireEvent.click(screen.getByText('Filters'));
-    expect(screen.getByLabelText('Filter by work source')).toBeTruthy();
-    expect(screen.getByLabelText('Filter by work lifecycle')).toBeTruthy();
+    const filterDetails = screen.getByText('Filters').closest('details');
+    expect(filterDetails).toBeTruthy();
+    expect(filterDetails.open).toBe(false);
+    fireEvent.click(within(filterDetails).getByText('Filters'));
+    expect(filterDetails.open).toBe(true);
+    expect(within(filterDetails).getByLabelText('Filter by work source')).toBeTruthy();
+    expect(within(filterDetails).getByLabelText('Filter by work lifecycle')).toBeTruthy();
   });
 
   it('refreshes source projections through the API instead of local browser state', async () => {
