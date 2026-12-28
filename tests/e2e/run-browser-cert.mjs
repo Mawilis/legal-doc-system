@@ -713,7 +713,7 @@ try {
   await runAndWait(
     python,
     [fixture, 'seed', '--state', statePath],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    { env: environment, stdio: ['ignore', 'pipe', 'pipe'] },
     'FIXTURE_SEED',
   );
 
