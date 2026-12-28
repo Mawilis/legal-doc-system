@@ -1700,6 +1700,7 @@ const PROJECTS_STYLE_MY_WORK = `
 @media(max-width:767px){.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{grid-template-columns:minmax(0,1fr)!important;gap:7px!important;padding:10px 12px!important}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:first-child{justify-content:space-between}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{width:100%}}
 .wilsy-project-work-surface [data-my-work-refresh-status]{display:block!important;min-height:30px;padding:6px 10px!important;margin:4px 0 6px!important;border:1px solid #93c5fd!important;border-radius:6px!important;background:#eff6ff!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;opacity:1!important;visibility:visible!important;font-size:12px!important;font-weight:600!important;line-height:16px!important}
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button[aria-label="Open next action"]{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
 .wilsy-project-work-surface main>div>section :is(.text-slate-400,.text-slate-500){color:#526787!important}
 .wilsy-project-work-surface main>div>section :is(input,select){background:#fff!important;color:#172e52!important;border-color:#c3d2e8!important}
 .wilsy-project-work-surface main>div>section .text-rose-200{color:#9f1239!important}
