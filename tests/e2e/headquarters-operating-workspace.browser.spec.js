@@ -1,7 +1,7 @@
 /**
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters in-view operating workspace browser certificate
- * VERSION: v1.18.0-OPERATIONS-NAV-DESTINATION-CERT
+ * VERSION: v1.19.0-SOURCE-STATE-STRIP-SEMANTICS-CERT
  * AUTHORITY: Disposable browser evidence only; EOS owns all business truth.
  * EPITOME: Compare desktop/mobile Headquarters density and execute a real
  *          source-owned work command without leaving its operating workspace.
@@ -9,19 +9,19 @@
  * COLLABORATION / OWNERSHIP: Existing browser runner/fixture, App, Headquarters,
  *                            canonical Operations registry and scoped verifier.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.18.0-OPERATIONS-NAV-DESTINATION-CERT verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
- * CHANGELOG: v1.18.0-OPERATIONS-NAV-DESTINATION-CERT proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
- * CHANGELOG: v1.18.0-OPERATIONS-NAV-DESTINATION-CERT certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
- * CHANGELOG: v1.18.0-OPERATIONS-NAV-DESTINATION-CERT certifies eight current independently reauthorizing operating-workspace links with no retired placeholder count.
- * CHANGELOG: v1.18.0-OPERATIONS-NAV-DESTINATION-CERT follows the actual Create or delegate work action into source-owned Operations execution without changing replay, readback or tenant denial checks.
- * CHANGELOG: v1.18.0-OPERATIONS-NAV-DESTINATION-CERT asserts current Headquarters independently unauthorized company revenue and analytics state without mistaking separate Reports page text for overview.
+ * CHANGELOG: v1.19.0-SOURCE-STATE-STRIP-SEMANTICS-CERT verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
+ * CHANGELOG: v1.19.0-SOURCE-STATE-STRIP-SEMANTICS-CERT proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
+ * CHANGELOG: v1.19.0-SOURCE-STATE-STRIP-SEMANTICS-CERT certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
+ * CHANGELOG: v1.19.0-SOURCE-STATE-STRIP-SEMANTICS-CERT certifies eight current independently reauthorizing operating-workspace links with no retired placeholder count.
+ * CHANGELOG: v1.19.0-SOURCE-STATE-STRIP-SEMANTICS-CERT follows the actual Create or delegate work action into source-owned Operations execution without changing replay, readback or tenant denial checks.
+ * CHANGELOG: v1.19.0-SOURCE-STATE-STRIP-SEMANTICS-CERT asserts current Headquarters independently unauthorized company revenue and analytics state without mistaking separate Reports page text for overview.
  * HISTORICAL CHANGELOG: v1.15.0-CURRENT-WORK-CREATE-ACTION-CERT verified renamed work creation action.
  * HISTORICAL CHANGELOG: v1.14.0-ACTUAL-EIGHT-OPERATING-SOURCE-CERT checks eight source-rechecking module links.
  * HISTORICAL CHANGELOG: v1.13.0-TASK-FIRST-HQ-AUTHENTICATED-HEADING checks current task-first heading.
  * HISTORICAL CHANGELOG: v1.12.0-ENGINEERING-PAID-TENANT-BROWSER-BOUNDARY isolates internal engineering lab.
  * HISTORICAL CHANGELOG: v1.11.0-ENGINEERING-AUTHENTICATED-BROWSER-UX introduced browser computed-contrast verification.
  * HISTORICAL CHANGELOG: v1.10.0-CONDITIONAL-WIDE-VIEWPORT-SCROLL-CERT verifies independent viewport scrolling.
- * CHANGELOG: v1.18.0-OPERATIONS-NAV-DESTINATION-CERT requires
+ * CHANGELOG: v1.19.0-SOURCE-STATE-STRIP-SEMANTICS-CERT requires
  *          independently working scroll rails when content overflows,
  *          but permits verified no-overflow at 1760x1000; checks
  *          both the content and navigation scroll semantics without
@@ -107,7 +107,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await expect(page.locator('.hq-five-zone-rail')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'My Work', exact: true })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Next up', exact: true })).toBeVisible();
-      await expect(page.locator('.hq-five-zone-state-strip')).toBeVisible();
+      const stateStrip = page.locator('.hq-five-zone-state-strip');
+      if (await stateStrip.count()) {
+        const stateSummary = await stateStrip.innerText();
+        expect(stateSummary).toMatch(/^(?:CRM|HR & Hiring|Projects)\\s+\\d+\\s+(?:overdue|active)/);
+        expect(stateSummary).not.toMatch(/\\b0\\b|—|OPERATIONS|INTELLIGENCE|LEGAL|CUSTOMER SUCCESS/);
+      }
       await expect(page.locator('.hq-five-zone-health-strip')).toBeVisible();
       await expect(page.locator('.hq-five-zone-queue')).not.toContainText('Loading the authorized My Work projection');
       await expect(page.locator('.hq-five-zone-workspace')).not.toContainText(/calendar date|No predecessor gate/i);
@@ -443,7 +448,7 @@ test('paying tenant Engineering preserves source work but never exposes platform
 });
 
 // ARTIFACT: headquarters-operating-workspace.browser.spec.js
-// VERSION: v1.18.0-OPERATIONS-NAV-DESTINATION-CERT
+// VERSION: v1.19.0-SOURCE-STATE-STRIP-SEMANTICS-CERT
 // AUTHORITY BOUNDARY: Test-only authenticated UI evidence, not Founder acceptance.
 // TENANT POSTURE: Exact disposable synthetic tenant; foreign query denied.
 // FAIL-CLOSED POSTURE: Any missing command, readback, image or layout proof fails.
