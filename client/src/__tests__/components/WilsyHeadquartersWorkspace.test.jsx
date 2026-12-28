@@ -6,8 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.71.0-FIVE-ZONE-WORKSPACE-CERT
- * CHANGELOG: v1.71.0-FIVE-ZONE-WORKSPACE-CERT verifies the authenticated five-zone Headquarters structure, compact queue contract and retired overview absence while preserving PageHeader and route-owned authorization.
+ * VERSION: v1.72.0-FIVE-ZONE-RAIL-REGRESSION-CERT
+ * CHANGELOG: v1.72.0-FIVE-ZONE-RAIL-REGRESSION-CERT verifies the full-width loading queue, conditional rail, exact queue tabs, task-first hero actions and no inferred disconnected-source state.
  * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -631,6 +631,12 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(screen.getByRole('heading', { name: 'My Work' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Show all 8' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Decisions waiting' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Next up' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'CRM (6)' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Saved drafts (0)' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'View queue (8)' })).toBeInTheDocument();
+      expect(screen.getByText(/1 Overdue · 8 Assigned to you/)).toBeInTheDocument();
+      expect(screen.queryByText(/HR capacity: Not opened|Finance source: Not connected/)).not.toBeInTheDocument();
       expect(screen.queryByText(/calendar date|No predecessor gate/i)).not.toBeInTheDocument();
       expect(screen.queryByText('0 overdue')).not.toBeInTheDocument();
     } finally {
@@ -1336,7 +1342,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.71.0-FIVE-ZONE-WORKSPACE-CERT
+ * VERSION: v1.72.0-FIVE-ZONE-RAIL-REGRESSION-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
