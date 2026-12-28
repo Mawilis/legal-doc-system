@@ -2914,7 +2914,12 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
           <summary aria-label="Additional My Work filters">Filter <ChevronDown size={12}/></summary>
           <div className="hq-work-filter-panel">
             <label>Source
-              <select aria-label="Filter Headquarters work by source" value={source} onChange={(event) => setSource(event.target.value)}>
+              <select aria-label="Filter Headquarters work by source" value={source} onChange={(event) => {
+                setSource(event.target.value);
+                // A source selection is a complete local scope choice. Do not
+                // carry an unrelated quick-filter predicate into that scope.
+                onViewChange('ALL');
+              }}>
                 <option value="ALL">All sources</option>
                 {(snapshot?.sources_included || []).map((id) => <option key={id} value={id}>{unifiedMyWorkSourceLabel(id)}</option>)}
               </select>
