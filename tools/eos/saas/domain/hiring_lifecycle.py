@@ -1,12 +1,12 @@
 """WILSY OS candidate and employment-offer lifecycle domain.
 TITLE: WILSY HR Candidate and Employment Offer Lifecycle Domain
-VERSION: v1.1.2-STRICT-TYPED-PERSISTED-HYDRATION
+VERSION: v1.1.3-NORMALIZED-ENUM-TYPE-CONTRACT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Privacy-conscious candidate and offer lifecycle state with revision-bound decisions, independent checker controls, and narrowly scoped canonical Founder first-hire compensating review.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/hiring_lifecycle.py
 COLLABORATION / OWNERSHIP: WILSY OS Engineering; authoritative domain invariants consumed by Python EOS.
 CERTIFICATION / UPDATE DATE: 2026-12-28
-CHANGELOG: v1.1.2-STRICT-TYPED-PERSISTED-HYDRATION validates and narrows every persisted candidate/offer field before construction, normalizes lifecycle enums consistently, preserves legacy decision hydration, and retains revision-bound Owner compensating-review invariants.
+CHANGELOG: v1.1.3-NORMALIZED-ENUM-TYPE-CONTRACT validates and narrows every persisted candidate/offer field before construction, preserves legacy decision hydration, narrows normalized lifecycle state to enum types, and retains revision-bound Owner compensating-review invariants.
 COMPLIANCE: POPIA and applicable employment, privacy, and records-governance requirements.
 SECURITY / PRIVACY POSTURE: Candidate PII remains in governed HR sources; opaque references, strict schema hydration, and fingerprint tamper detection are retained.
 TENANT BOUNDARY: Exact tenant isolation; Owner compensating review is limited to the canonical WILSY employer tenant.
@@ -26,7 +26,7 @@ from typing import Final
 
 from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 
-VERSION: Final[str] = "v1.1.2-STRICT-TYPED-PERSISTED-HYDRATION"
+VERSION: Final[str] = "v1.1.3-NORMALIZED-ENUM-TYPE-CONTRACT"
 SCHEMA: Final[str] = "wilsy.hr.hiring_lifecycle.v1"
 _HEX_512 = re.compile(r"^[0-9a-f]{128}$")
 _CURRENCY = re.compile(r"^[A-Z]{3}$")
@@ -743,7 +743,7 @@ __all__ = [
 ]
 
 # ARTIFACT: tools/eos/saas/domain/hiring_lifecycle.py
-# VERSION: v1.1.2-STRICT-TYPED-PERSISTED-HYDRATION
+# VERSION: v1.1.3-NORMALIZED-ENUM-TYPE-CONTRACT
 # AUTHORITY BOUNDARY: Domain invariants do not grant identity or authority; authenticated Python EOS tenant policy remains authoritative.
 # TENANT POSTURE: Exact tenant isolation; Owner compensating review is limited to the canonical WILSY employer tenant.
 # FAIL-CLOSED POSTURE: Invalid approval mode, revision mismatch, cross-tenant compensating review, and maker-checker violations are rejected.
