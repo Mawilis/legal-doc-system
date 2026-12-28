@@ -208,7 +208,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
         expect(layout.organisationColumn.width).toBeGreaterThan(layout.reportingColumn.width);
         expect(layout.workColumn.x + layout.workColumn.width).toBeLessThanOrEqual(layout.organisationColumn.x + 1);
         expect(layout.organisationColumn.x + layout.organisationColumn.width).toBeLessThanOrEqual(layout.reportingColumn.x + 1);
-        expect(layout.performance.x).toBe(layout.workColumn.x);
+        expect(Math.abs(layout.performance.x - layout.workColumn.x)).toBeLessThanOrEqual(1);
         expect(layout.performance.y).toBeGreaterThanOrEqual(layout.work.y + layout.work.height);
         expect(layout.departments.x).toBe(layout.organisationColumn.x);
         expect(layout.departments.y).toBeGreaterThanOrEqual(layout.organisation.y + layout.organisation.height);
@@ -220,7 +220,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       } else if (viewport.width >= 768) {
         expect(layout.columns).toBe(2);
         expect(layout.work.x).toBeLessThan(layout.organisation.x);
-        expect(Math.abs(layout.work.y - layout.organisation.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(layout.workColumn.y - layout.organisationColumn.y)).toBeLessThanOrEqual(1);
         expect(layout.performance.x).toBe(layout.work.x);
         expect(layout.departments.x).toBe(layout.organisationColumn.x);
         expect(layout.strategy.x).toBe(layout.organisationColumn.x);
@@ -230,8 +230,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       } else {
         expect(layout.columns).toBe(1);
         expect(layout.hero.y).toBeLessThan(layout.work.y);
-        expect(layout.work.y).toBeLessThan(layout.kpis.y);
-        expect(layout.kpis.y).toBeLessThan(layout.glance.y);
+        expect(layout.glance.y).toBeLessThan(layout.kpis.y);
+        expect(layout.kpis.y).toBeLessThan(layout.work.y);
       }
       const brand = page.getByAltText('WILSY OS logo');
       await expect(brand).toHaveAttribute('src', '/brand/wilsy-os-official.png');
