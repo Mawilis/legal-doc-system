@@ -1031,7 +1031,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-work .hq-work-list{max-height:none;overflow:visible;padding:0 10px}
 .wilsyHqShell .hq-work .hq-work-row{min-height:58px;display:flex;align-items:center;gap:10px;padding:9px 10px;border-left:3px solid transparent}
 .wilsyHqShell .hq-work .hq-work-row[data-focus-first=true]{background:#f7faff;border-left-color:#c6d8f0}
-.wilsyHqShell .hq-work .hq-work-row[data-overdue=true] .hq-work-status-indicator{color:#98621b}
+.wilsyHqShell .hq-work .hq-work-row[data-overdue=true] .hq-work-status-indicator{color:#98621b}.wilsyHqShell .hq-work-status-indicator[data-overdue=true]>span{background:#d69a36}
 .wilsyHqShell .hq-work-status-indicator{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;min-width:9px;color:#64748b;font-size:9px;font-weight:700;white-space:nowrap}
 .wilsyHqShell .hq-work-status-indicator>span{width:7px;height:7px;border-radius:50%;background:#64748b}
 .wilsyHqShell .hq-work-status-indicator[data-status=OVERDUE]>span{background:#d69a36}
@@ -2742,7 +2742,6 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
   onViewAll, onManage, ownerLabel }) {
   const [query, setQuery] = useState('');
   const [source, setSource] = useState('ALL');
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [actions, setActions] = useState({});
   const [note, setNote] = useState('');
   const [command, setCommand] = useState({ state: 'IDLE', message: '' });
@@ -2751,10 +2750,6 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
   const commandRef = useRef(null);
   const readbackRef = useRef(null);
   const items = snapshot?.items || [];
-  const openCount = items.filter((item) => item.status === 'OPEN').length;
-  const progressCount = items.filter((item) => item.status === 'IN_PROGRESS').length;
-  const blockedCount = items.filter((item) => item.status === 'BLOCKED').length;
-  const overdueCount = snapshot?.summary?.overdue_count ?? 0;
   const includedKey = (snapshot?.sources_included || []).join(',');
   const selected = items.find((item) => item.source_key === selectedKey);
   useEffect(() => {
@@ -2898,7 +2893,7 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
           <button type="button" aria-pressed={view === 'IN_PROGRESS'} onClick={() => { setSource('ALL'); onViewChange(view === 'IN_PROGRESS' ? 'ALL' : 'IN_PROGRESS'); }}>In Progress</button>
           <button type="button" aria-pressed={view === 'ALL' && source === 'ALL'} onClick={() => { setSource('ALL'); onViewChange('ALL'); }}>All</button>
         </div>
-        <details className="hq-work-filter-menu" open={filtersOpen} onToggle={(event) => setFiltersOpen(event.currentTarget.open)}>
+        <details className="hq-work-filter-menu">
           <summary aria-label="Additional My Work filters">Filter <ChevronDown size={12}/></summary>
           <div className="hq-work-filter-panel">
             <label>Source
@@ -2931,8 +2926,8 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
           : !selected ? <div className={visibleItems.length ? 'hq-work-list' : 'hq-work-list hq-work-list--empty'} aria-label="Authorized Headquarters work queue">
             {visibleItems.length === 0 ? <div className="hq-work-status hq-verified-empty" data-work-state={items.length ? 'FILTERED_EMPTY' : 'VERIFIED_EMPTY'}><span className="hq-empty-icon"><CheckCircle2 size={21}/></span><div><strong>No items need attention in this view</strong><p>{!items.length ? snapshot.sources_included.length ? 'The authorized sources returned no active work in this verified snapshot.' : 'No work source was included in this session.' : 'Try another focus filter or open the full queue to review all governed work.'}</p>{snapshot.sources_included.includes('OPERATIONS') && !items.length && <button type="button" onClick={onManage}>Create or manage Operations work</button>}<span className="hq-empty-time">Verified {formatHeadquartersDeadline(snapshot.as_of)}</span></div></div>
               : displayedItems.map((item, index) => <button type="button" key={item.source_key} className="hq-work-row" data-focus-first={index === 0 ? 'true' : undefined} data-overdue={item.is_overdue ? 'true' : 'false'} aria-label={'Open authorized record: ' + item.title} aria-pressed={selectedKey === item.source_key} onClick={() => { onOpen(item); setCommand({ state: 'IDLE', message: '' }); }}>
-                <span className="hq-work-status-indicator" data-status={item.is_overdue ? 'OVERDUE' : item.status} aria-label={item.is_overdue ? 'Overdue' : statusLabel(item)} title={item.is_overdue ? 'Overdue' : statusLabel(item)}>
-                  <span aria-hidden="true"/>{item.is_overdue ? 'Overdue' : item.status === 'BLOCKED' ? 'Blocked' : ''}
+                <span className="hq-work-status-indicator" data-status={item.status} data-overdue={item.is_overdue ? 'true' : 'false'} aria-label={item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : statusLabel(item)} title={item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : statusLabel(item)}>
+                  <span aria-hidden="true"/>{item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : ''}
                 </span>
                 <span className="hq-work-row-main"><strong>{item.title}</strong><small>{unifiedMyWorkSourceLabel(item.source)} · {formatFocusDue(item)}</small></span>
                 <span className="hq-priority" data-priority={item.priority}>{item.priority === 'NORMAL' ? 'Normal' : item.priority === 'HIGH' ? 'High' : item.priority === 'LOW' ? 'Low' : 'Critical'}</span><ChevronRight size={13}/>
