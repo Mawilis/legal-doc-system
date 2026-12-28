@@ -973,9 +973,65 @@ body:has(.wilsyHqShell)::after{display:none}
 }
 
 
+/* Headquarters progressive disclosure — Commit E. Secondary surfaces remain
+   mounted and data-backed; only their visibility is controlled. */
+.wilsyHqShell .hq-disclosure{min-width:0;width:100%;border:1px solid #d5dfef;border-radius:14px;background:#fff;overflow:hidden;align-self:stretch}
+.wilsyHqShell .hq-disclosure-trigger{width:100%;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;text-align:left;background:#fff;color:#0F172A;transition:background-color 180ms ease,border-color 180ms ease}
+.wilsyHqShell .hq-disclosure-trigger:hover{background:#f8fafc}
+.wilsyHqShell .hq-disclosure-trigger:focus-visible{outline:3px solid #1769e8;outline-offset:-3px}
+.wilsyHqShell .hq-disclosure-label{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0;flex:1}
+.wilsyHqShell .hq-disclosure-label strong{font-size:13px;line-height:1.35;font-weight:700;color:#0F172A}
+.wilsyHqShell .hq-disclosure-label small{font-size:11px;line-height:1.35;color:#64748B;text-align:right}
+.wilsyHqShell .hq-disclosure-chevron{flex:0 0 auto;color:#64748B;transition:transform 200ms ease}
+.wilsyHqShell .hq-disclosure.is-open .hq-disclosure-chevron{transform:rotate(180deg)}
+.wilsyHqShell .hq-disclosure-content{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows 200ms ease,visibility 200ms ease}
+.wilsyHqShell .hq-disclosure.is-open .hq-disclosure-content{grid-template-rows:1fr;visibility:visible}
+.wilsyHqShell .hq-disclosure-content-inner{min-height:0;overflow:hidden}
+.wilsyHqShell .hq-disclosure-content-inner>.hq-panel,.wilsyHqShell .hq-disclosure-content-inner>.hq-strategy{border:0;border-top:1px solid #e8edf7;border-radius:0;box-shadow:none;margin:0}
+.wilsyHqShell .hq-disclosure-content-inner>.hq-panel{padding:14px 16px}
+.wilsyHqShell .hq-disclosure-content-inner>.hq-strategy{padding:16px}
+.wilsyHqShell .hq-operating-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;align-items:stretch;gap:12px}
+.wilsyHqShell .hq-operating-column,.wilsyHqShell .hq-main-reporting,.wilsyHqShell .hq-work-column,.wilsyHqShell .hq-organisation-column,.wilsyHqShell .hq-reporting-column{display:contents}
+.wilsyHqShell .hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:1;min-width:0}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="execution-workload"]{grid-column:1;grid-row:2}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="organisation"]{grid-column:2;grid-row:2}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="workspaces"]{grid-column:1;grid-row:3}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="calendar"]{grid-column:2;grid-row:3}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="workforce-execution"]{grid-column:1;grid-row:4}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="runtime"]{grid-column:2;grid-row:4}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="source-coverage"]{grid-column:1/-1;grid-row:5}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"]{grid-column:1/-1;grid-row:auto}
+.wilsyHqShell .hq-overview.hq-record-active>[data-hq-disclosure="quick-actions"]{display:none}
+.wilsyHqShell .hq-work .hq-work-list{max-height:min(48dvh,460px);overflow-y:auto}
+@media(max-width:767px){
+ .wilsyHqShell .hq-disclosure-trigger{min-height:54px;padding:11px 13px}
+ .wilsyHqShell .hq-disclosure-label{align-items:flex-start;flex-direction:column;gap:2px}
+ .wilsyHqShell .hq-operating-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ .wilsyHqShell .hq-operating-grid [data-hq-disclosure]{grid-column:1/-1!important;grid-row:auto!important}
+ .wilsyHqShell .hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:auto}
+}
+@media(prefers-reduced-motion:reduce){.wilsyHqShell .hq-disclosure-trigger,.wilsyHqShell .hq-disclosure-chevron,.wilsyHqShell .hq-disclosure-content{transition:none}}
+
+
 
 `;
 
+
+function HeadquartersDisclosure({ sectionKey, title, signal, open, onToggle, children }) {
+  const panelId = `hq-disclosure-${sectionKey}`;
+  return (
+    <section className={open ? 'hq-disclosure is-open' : 'hq-disclosure'} data-hq-disclosure={sectionKey}>
+      <button type="button" className="hq-disclosure-trigger" aria-expanded={open}
+        aria-controls={panelId} onClick={() => onToggle(sectionKey)}>
+        <span className="hq-disclosure-label"><strong>{title}</strong>{signal ? <small>{signal}</small> : null}</span>
+        <ChevronDown size={17} aria-hidden="true" className="hq-disclosure-chevron"/>
+      </button>
+      <div id={panelId} className="hq-disclosure-content" aria-hidden={!open}>
+        <div className="hq-disclosure-content-inner">{children}</div>
+      </div>
+    </section>
+  );
+}
 
 function SourceBoundary({ title, description }) {
   return (
@@ -1089,6 +1145,8 @@ const [desktopNavigationOpen, setDesktopNavigationOpen] = useState(true);
 const [expandedNavigation, setExpandedNavigation] = useState({});
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [quickActionsExpanded, setQuickActionsExpanded] = useState(false);
+  const [expandedSecondarySection, setExpandedSecondarySection] = useState(null);
+  const toggleSecondarySection = (key) => setExpandedSecondarySection((current) => current === key ? null : key);
   const quickActionsToggleRef = useRef(null);
   // Existing Headquarters destinations only. Each destination reauthorizes in its owning EOS workspace.
   const quickActionItems = [
@@ -1933,8 +1991,9 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     : pendingApprovalCount === null ? 'Verify authorized source' : 'Submitted requisitions'} <ArrowUpRight size={12}/></em></span></button>
                   <button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Employees' : 'Team'}</small><strong>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError) : Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
                 </section>
+                  <HeadquartersDisclosure sectionKey="quick-actions" title="Quick actions" open={expandedSecondarySection === 'quick-actions'} onToggle={toggleSecondarySection}>
                   <section className="hq-panel hq-quick-actions-panel" aria-labelledby="hq-quick-actions-title">
-                    <div className="hq-panel-heading"><h2 id="hq-quick-actions-title">Quick actions</h2><button ref={quickActionsToggleRef} type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-grid" onClick={() => { setQuickActionsExpanded((expanded) => !expanded); quickActionsToggleRef.current?.focus(); }}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
+                    <div className="hq-panel-heading"><h2 id="hq-quick-actions-title" className="sr-only">Quick actions</h2><button ref={quickActionsToggleRef} type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-grid" onClick={() => { setQuickActionsExpanded((expanded) => !expanded); quickActionsToggleRef.current?.focus(); }}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
                     <div id="hq-quick-actions-grid" className="hq-quick-actions">
                       {visibleQuickActions.map(({ id, label, icon: Icon, section: destination }) => (
                         <button key={id} type="button" onClick={() => navigateSection(destination)}>
@@ -1943,6 +2002,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       ))}
                     </div>
                   </section>
+                  </HeadquartersDisclosure>
                                 <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
                   <div className="hq-operating-column hq-work-column" data-hq-column="work">
                 <MyWorkSnapshot key={workScope || 'UNAUTHENTICATED'}
@@ -1968,8 +2028,9 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   onManage={() => { setSection('operations'); setShowMyWork(false); }}
                   ownerLabel={[authUser.firstName, authUser.lastName].filter(Boolean).join(' ') || 'Current authenticated principal'}
                 />
+                <HeadquartersDisclosure sectionKey="execution-workload" title="Execution workload" signal={currentSnapshot && !myWorkLoading && !myWorkError ? `${currentSnapshot.summary.active_count} active tasks` : 'Source verification'} open={expandedSecondarySection === 'execution-workload'} onToggle={toggleSecondarySection}>
                 <section className="hq-panel hq-performance" aria-labelledby="hq-performance-title" data-source-state="UNAVAILABLE">
-                  <div className="hq-panel-heading"><h2 id="hq-performance-title">Company performance</h2><BarChart3 size={16}/></div>
+                  <div className="hq-panel-heading"><h2 id="hq-performance-title" className="sr-only">Execution workload</h2><BarChart3 size={16}/></div>
                   <p className="hq-unavailable-title">Financial performance source unavailable</p>
                   <p className="hq-muted">Revenue, customer growth and uptime are not inferred from work records.</p>
                   {currentSnapshot && !myWorkLoading && !myWorkError && (
@@ -1988,16 +2049,20 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     </div>
                   )}
                 </section>
+                </HeadquartersDisclosure>
                   </div>
                   <div className="hq-operating-column hq-organisation-column" data-hq-column="organisation">
+                <HeadquartersDisclosure sectionKey="organisation" title="Organisation overview" signal={Number.isSafeInteger(currentWorkforceOverview?.metrics?.active_employees) ? `${currentWorkforceOverview.metrics.active_employees} active employees` : 'People data unavailable'} open={expandedSecondarySection === 'organisation'} onToggle={toggleSecondarySection}>
                 <section className="hq-panel hq-organisation" aria-labelledby="hq-organization-title">
-                  <div className="hq-panel-heading"><h2 id="hq-organization-title">Organisation overview</h2><button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')}>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : 'View directory'} <ArrowUpRight size={12}/></button></div>
+                  <div className="hq-panel-heading"><h2 id="hq-organization-title" className="sr-only">Organisation overview</h2><button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')}>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : 'View directory'} <ArrowUpRight size={12}/></button></div>
                   <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.active_employees) ? currentWorkforceOverview.metrics.active_employees.toLocaleString() : '—'}</strong><small>Active employees</small></div><span className="hq-org-divider"/><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.departments) ? currentWorkforceOverview.metrics.departments.toLocaleString() : '—'}</strong><small>Active departments</small></div></div>
                   <p className="hq-muted">{workforceOverviewMetricDetail(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</p>
                   {operatingCapacity && <div className="hq-org-capacity"><ShieldCheck size={15}/><span>Current capacity · {operatingCapacity.replace(/^tenant_/, '').replace(/_/g, ' ')}</span></div>}
                 </section>
+                </HeadquartersDisclosure>
+                  <HeadquartersDisclosure sectionKey="workspaces" title="Operating workspaces" open={expandedSecondarySection === 'workspaces'} onToggle={toggleSecondarySection}>
                   <section className="hq-panel hq-departments" aria-labelledby="hq-departments-title">
-                    <div className="hq-panel-heading"><h2 id="hq-departments-title">Operating workspaces</h2></div>
+                    <div className="hq-panel-heading"><h2 id="hq-departments-title" className="sr-only">Operating workspaces</h2></div>
                     <div className="hq-department-grid">{departments.map(({id,label,icon:Icon}, index) => {
                       const iconClass = 'hq-round ' + ['hq-blue','hq-green','hq-purple','hq-orange','hq-teal','hq-blue','hq-orange','hq-purple'][index];
                       const connected = ['finance', 'engineering', 'security', 'operations', 'sales', 'pos', 'intelligence', 'customer-success'].includes(id);
@@ -2049,16 +2114,20 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     })}</div>
                     <p className="hq-muted">Operating surfaces are navigable where an owning EOS application exists. Engineering opens its own governed verification and HR test-business workspace. Projects delivery is a separate destination; CI and deployments remain independently governed. Security opens authenticated tenant incident reporting only; privileged SYSTEM response remains governed. Finance opens independently admitted HR Finance decisions, not a general ledger. Sales, Customer Success, Operations, POS and Intelligence independently recheck permissions; other integrations remain pending.</p>
                   </section>
+                  </HeadquartersDisclosure>
+                  <HeadquartersDisclosure sectionKey="source-coverage" title="Source coverage" signal="Evidence boundaries" open={expandedSecondarySection === 'source-coverage'} onToggle={toggleSecondarySection}>
                   <section className="hq-strategy" aria-label="Source coverage and operating accountability">
                     <span className="hq-strategy-icon"><ShieldCheck size={28} aria-hidden="true"/></span>
                     <div><h2>Source coverage is not company performance</h2><p>Finance ledger, customer-account reference verification, contractual SLAs, analytics and deployed release certification need independent authorized evidence. No missing source is treated as zero.</p></div>
                     <button type="button" onClick={() => openOperatingDocument('STRATEGY')}>Our Strategy <ArrowUpRight size={14}/></button>
                   </section>
+                  </HeadquartersDisclosure>
                   </div>
                   <div className="hq-operating-column hq-reporting-column" data-hq-column="reporting">
                 <div className="hq-main-reporting" aria-label="Work calendar and reports">
+                  <HeadquartersDisclosure sectionKey="calendar" title="Work calendar" signal={overdueDatedWork.length ? `${overdueDatedWork.length} overdue` : datedWork.length ? `${datedWork.length} dated actions` : 'No dated actions'} open={expandedSecondarySection === 'calendar'} onToggle={toggleSecondarySection}>
                   <section className="hq-panel hq-calendar-panel" aria-labelledby="hq-calendar-title">
-                    <div className="hq-panel-heading"><h2 id="hq-calendar-title"><CalendarDays size={17}/> Work calendar</h2><button type="button" onClick={() => setCalendarOpen(true)} aria-label="Open Headquarters work calendar">View calendar <ArrowUpRight size={12}/></button></div>
+                    <div className="hq-panel-heading"><h2 id="hq-calendar-title" className="sr-only"><CalendarDays size={17}/> Work calendar</h2><button type="button" onClick={() => setCalendarOpen(true)} aria-label="Open Headquarters work calendar">View calendar <ArrowUpRight size={12}/></button></div>
                     <div className="hq-agenda">{currentVerifiedWork ? datedWork.length ? (
                       <>
                         {overdueDatedWork.length > 0 && <p className="hq-agenda-section" data-status="OVERDUE">Overdue · {overdueDatedWork.length} verified actions</p>}
@@ -2072,8 +2141,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     ) : <p className="hq-muted">No dated work in the included sources.</p> : <p className="hq-muted" role="status">{myWorkLoading ? 'Verifying current-session deadlines…' : myWorkError ? 'Live work source unavailable; older deadlines are not actionable until refreshed.' : 'Calendar awaits a verified work projection.'}</p>}</div>
                     
                   </section>
+                  </HeadquartersDisclosure>
+                  <HeadquartersDisclosure sectionKey="workforce-execution" title="Workforce execution" signal={currentSnapshot && !myWorkLoading && !myWorkError ? `${currentSnapshot.summary.active_count} active` : 'Source verification'} open={expandedSecondarySection === 'workforce-execution'} onToggle={toggleSecondarySection}>
                   <section className="hq-panel hq-reports" aria-labelledby="hq-reports-title">
-                    <div className="hq-panel-heading"><h2 id="hq-reports-title">Workforce execution</h2><button type="button" onClick={() => openMyWork()}>Review execution queue <ArrowUpRight size={12}/></button></div>
+                    <div className="hq-panel-heading"><h2 id="hq-reports-title" className="sr-only">Workforce execution</h2><button type="button" onClick={() => openMyWork()}>Review execution queue <ArrowUpRight size={12}/></button></div>
                     {currentSnapshot && !myWorkLoading && !myWorkError ? (
                       <div aria-label="Current verified work summary" data-source-state="VERIFIED">
                         <div className="hq-glance-row"><CheckCircle2 size={16}/><span>Assigned active actions</span><strong>{currentSnapshot.summary.active_count}</strong></div>
@@ -2083,12 +2154,15 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     ) : <p className="hq-muted" role="status">Current-session EOS work evidence {myWorkLoading ? 'is being verified' : 'is unavailable'}. No values are inferred.</p>}
                     <p className="hq-muted">Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.</p>
                   </section>
+                  </HeadquartersDisclosure>
                 </div>
+                  <HeadquartersDisclosure sectionKey="runtime" title="Release & runtime status" signal={kernelMetricValue(kennelHealth)} open={expandedSecondarySection === 'runtime'} onToggle={toggleSecondarySection}>
                   <section className="hq-panel hq-release-panel" aria-labelledby="hq-release-title">
-                    <div className="hq-panel-heading"><h2 id="hq-release-title">Release & runtime status</h2></div>
+                    <div className="hq-panel-heading"><h2 id="hq-release-title" className="sr-only">Release & runtime status</h2></div>
                     <div className="hq-release"><span className="hq-round hq-green"><Activity size={20}/></span><div><strong>EOS {kennelHealth?.version || 'version unavailable'}</strong><small>{kernelMetricValue(kennelHealth)} · kernel API probe only</small></div></div>
                     <p className="hq-muted">Release certification and deployment readiness are not exposed by this status check.</p>
                   </section>
+                  </HeadquartersDisclosure>
 
                   </div>
                 </div>
@@ -2700,6 +2774,7 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
       typeof value === 'string' && value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
     )))
   )).sort((left, right) => ownerWorkRank(left) - ownerWorkRank(right));
+  const displayedItems = visibleItems.slice(0, 7);
   const performCompletion = async (event) => {
     event.preventDefault();
     if (commandRef.current || !activeRef.current || !selected || !scopeKey
@@ -2775,7 +2850,7 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
         : !snapshot ? <div className="hq-work-status" role="alert"><strong>{error === 'MY_WORK_ACCESS_DENIED' ? 'My Work authorization required' : 'My Work snapshot unavailable'}</strong><p>Current work could not be verified. Retry the source read.</p><button type="button" onClick={onRefresh}>Retry source read</button></div>
           : !selected ? <div className={visibleItems.length ? 'hq-work-list' : 'hq-work-list hq-work-list--empty'} aria-label="Authorized Headquarters work queue">
             {visibleItems.length === 0 ? <div className="hq-work-status hq-verified-empty" data-work-state={items.length ? 'FILTERED_EMPTY' : 'VERIFIED_EMPTY'}><span className="hq-empty-icon"><CheckCircle2 size={21}/></span><div><strong>{items.length ? 'No matching work' : 'Current source read verified'}</strong><p>{!items.length ? snapshot.sources_included.length ? 'No active work was returned by the authorized sources at the recorded time.' : 'No work source was included in this session.' : 'No work matches these filters.'}</p>{snapshot.sources_included.includes('OPERATIONS') && <button type="button" onClick={onManage}>Create or manage Operations work</button>}<span className="hq-empty-time">Verified {formatHeadquartersDeadline(snapshot.as_of)}</span></div></div>
-              : visibleItems.map((item) => <button type="button" key={item.source_key} className="hq-work-row" aria-label={'Open authorized record: ' + item.title} aria-pressed={selectedKey === item.source_key} onClick={() => { onOpen(item); setCommand({ state: 'IDLE', message: '' }); }}>
+              : displayedItems.map((item) => <button type="button" key={item.source_key} className="hq-work-row" aria-label={'Open authorized record: ' + item.title} aria-pressed={selectedKey === item.source_key} onClick={() => { onOpen(item); setCommand({ state: 'IDLE', message: '' }); }}>
                 <span className={'hq-round ' + ({ LEGAL: 'hq-purple', OPERATIONS: 'hq-green', INTELLIGENCE: 'hq-blue', CRM: 'hq-orange' }[item.source] || 'hq-blue')}>{item.source === 'LEGAL' ? <FileText size={17}/> : item.source === 'CRM' ? <Users size={17}/> : <CheckCircle2 size={17}/>}</span>
                 <span className="hq-work-row-main"><strong>{item.title}</strong><small>{unifiedMyWorkSourceLabel(item.source)} · {item.source === 'PROJECTS' && item.due_date ? 'Due ' + item.due_date + ' (calendar date)' : formatHeadquartersDeadline(item.due_at)}{item.is_overdue ? ' · Overdue' : ''}{item.source === 'PROJECTS' ? item.dependency_readiness === 'WAITING' ? ' · Waiting on ' + item.dependency_remaining + ' predecessor(s)' : item.dependency_readiness === 'READY' ? item.dependency_total ? ' · Predecessors complete' : ' · No predecessor gate' : ' · Readiness unverified' : ''}</small></span>
                 <span className="hq-priority" data-priority={item.priority}>{item.priority === 'NORMAL' ? 'Normal' : item.priority === 'HIGH' ? 'High' : item.priority === 'LOW' ? 'Low' : 'Critical'}</span><ChevronRight size={13}/>
