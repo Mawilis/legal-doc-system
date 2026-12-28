@@ -322,7 +322,8 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.getByRole('heading', { name: 'Opening your authorized work' })).toBeTruthy();
     expect(screen.getByText('Verifying your authorized work…').closest('[role="status"]')).toBeTruthy();
     expect(screen.queryAllByText('Prepare daily operations report')[0] || null).toBeNull();
-    expect(screen.getByRole('main')).toHaveClass('bg-[#f5f7fc]');
+    expect(screen.getByRole('main')).toHaveClass('bg-[#f5f7fc]', 'min-h-full', 'w-full');
+    expect(screen.getByRole('main')).toHaveAttribute('data-my-work-loading-surface');
     fireEvent.click(screen.getByRole('button', { name: 'Return to Headquarters' }));
     expect(screen.getByTestId('current-work-route')).toHaveTextContent('/headquarters');
     expect(api.post).not.toHaveBeenCalled();
@@ -373,10 +374,49 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.queryByRole('region', { name: 'Work status filters' })).toBeNull();
     expect(screen.getByRole('group', { name: 'Work status filters' })).toBeTruthy();
     expect(screen.getByText('Next up')).toBeTruthy();
+    const pageTitle = screen.getByRole('heading', { name: 'My Work' });
+    expect(pageTitle).toHaveClass('text-xl', 'sm:text-2xl');
+    expect(screen.getByText('Work execution')).toHaveClass('font-medium', 'tracking-wide');
+    expect(screen.queryByText('WILSY OS / Work execution')).toBeNull();
+    expect(screen.queryByText('Authorized work across your current business capacity.')).toBeNull();
+    const nextRegion = screen.getByRole('region', { name: 'Next available work' });
+    expect(nextRegion.getAttribute('data-next-work-status')).toMatch(/^(OVERDUE|ACTION_REQUIRED)$/);
+    const workQueue = screen.getByRole('region', { name: 'Authorized work queue' });
+    const columnHeader = workQueue.querySelector('[data-work-queue-columns]');
+    expect(columnHeader).toBeTruthy();
+    expect(columnHeader.textContent).toContain('Work');
+    for (const column of ['Owner', 'Priority', 'Deadline', 'Readiness', 'Status', 'Action']) {
+      expect(columnHeader.textContent).toContain(column);
+    }
+    expect(workQueue.querySelectorAll('[data-owner-avatar]').length).toBeGreaterThan(0);
+    const nextState = within(nextRegion).getByText(/^(Overdue|Action required)$/);
+    const nextStateValue = nextRegion.getAttribute('data-next-work-status');
+    expect(nextState.getAttribute('data-next-work-state')).toBe(nextStateValue);
+    if (nextStateValue === 'OVERDUE') {
+      expect(nextState).toHaveClass('bg-rose-200', 'text-rose-900');
+    } else {
+      expect(nextState).toHaveClass('bg-amber-200', 'text-amber-950');
+    }
+    const workspaceStyles = [...document.querySelectorAll('style')]
+      .map((style) => style.textContent || '')
+      .join('\\n');
+    expect(workspaceStyles).toContain('[data-next-work-status="ACTION_REQUIRED"] [data-next-work-state="ACTION_REQUIRED"]');
+    expect(workspaceStyles).toContain('[data-next-work-status="OVERDUE"] [data-next-work-state="OVERDUE"]');
+    expect(workspaceStyles).toContain('[data-next-work-status="ACTION_REQUIRED"]{border-color:#ead8a7!important;background:#fffdf7!important}');
+    expect(workspaceStyles).toContain('[data-next-work-status="OVERDUE"]{border-color:#e9c4c9!important;background:#fffafb!important}');
+    expect(workspaceStyles).not.toContain('[aria-label="Next available work"]{background:#fff!important');
+    expect(workspaceStyles).not.toContain('[data-next-work-status="OVERDUE"]>div:first-child>span');
+    expect(within(nextRegion).getByRole('button', { name: 'Open next action' })).toHaveClass('bg-white', 'text-blue-700', 'border-blue-200');
+    const overdueFilter = screen.getByRole('button', { name: 'Overdue (1)' });
+    expect(overdueFilter).toHaveClass('text-slate-700');
+    expect(overdueFilter.className).not.toMatch(/text-(amber|yellow)|gold/i);
     const nextAction = screen.getByRole('button', { name: 'Open next action' });
     expect(nextAction).toBeTruthy();
-    expect(nextAction).toHaveClass('!text-white');
-    expect(nextAction).toHaveStyle({ color: '#ffffff' });
+    expect(nextAction).toHaveClass('bg-white', 'text-blue-700');
+    const actionLink = workQueue.querySelector('[data-work-queue-action-link]');
+    expect(actionLink).toBeTruthy();
+    expect(actionLink).toHaveClass('text-blue-700', 'hover:underline');
+    expect(workspaceStyles).toContain('[data-work-queue-action-link]{color:#1d4ed8!important');
     expect(screen.queryByRole('button', { name: 'Headquarters' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open HR & Hiring' })).toBeNull();
     expect(screen.getByText('Due today 0')).toBeTruthy();
