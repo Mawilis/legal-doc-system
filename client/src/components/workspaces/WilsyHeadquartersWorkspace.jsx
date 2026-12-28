@@ -924,6 +924,55 @@ body:has(.wilsyHqShell)::after{display:none}
  .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:minmax(0,1fr)}
 }
 
+/* Headquarters continuous operating canvas v4.77.0.
+   Use aligned rows rather than independent vertical stacks: each row shares
+   one measured height, cards fill that row, and the final strategy surface
+   closes the operating canvas. Source components and handlers are unchanged. */
+.wilsyHqShell .hq-operating-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-flow:row;
+  align-items:stretch;
+  gap:14px;
+}
+.wilsyHqShell .hq-operating-column,
+.wilsyHqShell .hq-main-reporting{display:contents}
+.wilsyHqShell .hq-operating-grid .hq-work{
+  grid-column:1/-1;
+  grid-row:1;
+  width:100%;
+  align-self:stretch;
+}
+.wilsyHqShell .hq-operating-grid .hq-performance{grid-column:1;grid-row:2;align-self:stretch}
+.wilsyHqShell .hq-operating-grid .hq-organisation{grid-column:2;grid-row:2;align-self:stretch}
+.wilsyHqShell .hq-operating-grid .hq-departments{grid-column:1;grid-row:3;align-self:stretch}
+.wilsyHqShell .hq-operating-grid .hq-calendar-panel{grid-column:2;grid-row:3;align-self:stretch}
+.wilsyHqShell .hq-operating-grid .hq-reports{grid-column:1;grid-row:4;align-self:stretch}
+.wilsyHqShell .hq-operating-grid .hq-release-panel{grid-column:2;grid-row:4;align-self:stretch}
+.wilsyHqShell .hq-operating-grid .hq-strategy{grid-column:1/-1;grid-row:5;align-self:stretch}
+.wilsyHqShell .hq-operating-grid .hq-panel,
+.wilsyHqShell .hq-operating-grid .hq-strategy{height:100%;min-width:0}
+@media(max-width:767px){
+  .wilsyHqShell .hq-operating-grid{
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+  }
+  .wilsyHqShell .hq-operating-grid .hq-work,
+  .wilsyHqShell .hq-operating-grid .hq-performance,
+  .wilsyHqShell .hq-operating-grid .hq-organisation,
+  .wilsyHqShell .hq-operating-grid .hq-departments,
+  .wilsyHqShell .hq-operating-grid .hq-calendar-panel,
+  .wilsyHqShell .hq-operating-grid .hq-reports,
+  .wilsyHqShell .hq-operating-grid .hq-release-panel,
+  .wilsyHqShell .hq-operating-grid .hq-strategy{
+    grid-column:1/-1;
+    grid-row:auto;
+    width:100%;
+    height:auto;
+  }
+}
+
+
 
 `;
 
