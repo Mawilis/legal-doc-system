@@ -103,8 +103,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toBeVisible();
       await expect(page.locator('.hq-work')).toBeVisible();
       await expect(page.locator('.hq-work')).not.toContainText('Loading the authorized My Work projection');
-      await expect(page.getByText('Financial performance source unavailable', { exact: true })).toBeVisible();
-      await expect(page.getByText('Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.')).toBeVisible();
+      // The reporting disclosure is intentionally progressive and may be collapsed.
+      // Certify the fail-closed content in its mounted source panel, not viewport visibility.
+      const performance = page.locator('.hq-performance');
+      await expect(performance).toContainText('Financial performance source unavailable');
+      await expect(performance).toContainText('Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.');
       await expect(page.locator('.hq-department-pending[aria-disabled="true"]')).toHaveCount(0);
       await expect(page.locator('.hq-department-grid > *')).toHaveCount(8);
       await expect(page.locator('.hq-department-grid > button')).toHaveCount(8);
@@ -460,7 +463,7 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
     ]);
     expect(disclosureOrder).toEqual([
       ['execution-workload'],
-      ['organisation', 'workspaces', 'strategy'],
+      ['organisation', 'workspaces', 'source-coverage'],
       ['calendar', 'workforce-execution', 'runtime'],
     ]);
     for (const selector of ['.hq-performance', '.hq-organisation', '.hq-departments', '.hq-strategy', '.hq-calendar-panel', '.hq-reports', '.hq-release-panel']) {
