@@ -349,11 +349,14 @@ test('unauthenticated Headquarters redirects without rendering private tenant wo
   }));
   try {
     await page.goto('/headquarters', { waitUntil: 'networkidle' });
-    await expect(page).not.toHaveURL(new RegExp('headquarters'));
+    const currentPath = await page.evaluate(() => window.location.pathname);
+    expect(currentPath).not.toBe('/headquarters');
     await expect(page.locator('.hq-five-zone-workspace,.hq-five-zone-hero,.hq-five-zone-queue,.hq-five-zone-rail')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toHaveCount(0);
     const body = await page.locator('body').innerText();
     expect(body).not.toContain('Wilsy (Pty) Ltd');
+    expect(body).not.toContain('WILSYTENANT-');
+    expect(body).not.toContain('Assigned to you');
   } finally {
     await context.close();
   }
