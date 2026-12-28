@@ -1,13 +1,13 @@
 /**
  * TITLE: WILSY OS Headquarters EOS Source Wiring Contract
- * VERSION: v1.8.0-LOCKED-STATE-STRIP-CERT
+ * VERSION: v1.4.1-P0-VITEST-PATH-RESOLUTION
  * AUTHORITY: Exact-head repository integration test, not authenticated browser proof.
  * EPITOME: Keep actionable Sales, POS and Intelligence modules inside
  *          the existing Headquarters route without granting source IAM.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/__tests__/components/HeadquartersSourceWiring.test.js
  * COLLABORATION / OWNERSHIP: Headquarters navigation, Sales CRM, POS and Intelligence.
  * CERTIFICATION / UPDATE DATE: 2026-12-04
- * CHANGELOG: v1.8.0-LOCKED-STATE-STRIP-CERT certifies explicit Engineering route preservation, unambiguous Operations grouping and the locked CRM/HR overdue plus Projects active state-strip source contract.
+ * CHANGELOG: v1.4.1-P0-VITEST-PATH-RESOLUTION reads exact repository source files from Vitest's client-root cwd without relying on bundler-rewritten import.meta.url.
  * HISTORICAL CHANGELOG: v1.4.0-P0-STALE-EOS-READBACK-FREEZE denies actionable calendar and queue preview from retained stale EOS snapshot during loading, denial or unavailability.
  * HISTORICAL CHANGELOG: v1.3.1-P0-ALL-ADMITTED-WORK-METRICS requires all admitted EOS source counts and verified overdue count, not a hardcoded subset.
  * HISTORICAL CHANGELOG: v1.3.0-P0-MODULE-NESTED-CHROME-REGRESSION certifies that embedded Operations/Intelligence omit duplicate dashboard chrome while direct module navigation preserves it.
@@ -37,8 +37,7 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain(importPath);
     expect(headquarters).toContain(`'${section}'`);
     expect(headquarters).toMatch(new RegExp(`section === '${section}'`));
-    expect(headquarters).toContain(`{ id: '${section}'`);
-    expect(headquarters).toContain("onClick={() => id === 'engineering' ? navigateSection('engineering') : navigateSection(sectionId)}");
+    expect(headquarters).toContain(`navigateSection('${section}')`);
     expect(headquarters).toContain(component);
   });
 
@@ -49,8 +48,7 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain("section === 'crm'");
     expect(headquarters).toContain('initialSource="CRM"');
     expect(headquarters).toContain("(showMyWork || section === 'crm') ? 'hq-subworkspace hq-my-work-owned'");
-    expect(headquarters).toContain("{ id: 'crm', label: 'CRM activities'");
-    expect(headquarters).toContain("onClick={() => id === 'engineering' ? navigateSection('engineering') : navigateSection(sectionId)}");
+    expect(headquarters).toContain("navigateSection('crm')");
     expect(source).toContain("initialSource === 'CRM' ? 'CRM' : 'ALL'");
     expect(headquarters).not.toMatch(/<CRMDashboard\\b/);
   });
@@ -76,37 +74,35 @@ describe('Headquarters owns navigation but never source commands', () => {
     expect(headquarters).toContain('updateWorkspaceUrl(nextSection');
   });
 
-  it('keeps Headquarters overview source-bound and does not restore retired overview surfaces', () => {
-    expect(headquarters).toContain('data-hq-layout="five-zone"');
-    expect(headquarters).toContain('HeadquartersRightRail snapshot={currentVerifiedWork}');
-    expect(headquarters).toContain('snapshot={currentVerifiedWork}');
-    expect(headquarters).toContain("MyWorkSnapshot key={workScope || 'UNAUTHENTICATED'}");
+  it('keeps independent source mount and rejects fictional access claims', () => {
+    expect(headquarters).toContain('TenantModuleWorkspace moduleId="OPERATIONS"');
+    expect(headquarters).toContain('IntelligenceExecutionWorkspace');
+    expect(headquarters).toContain('SalesExecutionWorkspace');
+    expect(headquarters).toContain('POSExecutionWorkspace');
+    expect(headquarters).toContain('Source not integrated');
+    expect(headquarters).toContain('original EOS module rechecks authorization');
     expect(headquarters).not.toMatch(/<CRMDashboard\b/);
-    expect(headquarters).not.toContain('Company at a glance');
-    expect(headquarters).not.toContain('Organisation overview');
-    expect(headquarters).not.toContain('Workforce execution');
-    expect(headquarters).not.toContain('Company performance');
   });
 
-  it('uses one verified My Work projection for hero, queue and workspace-state counts', () => {
-    expect(headquarters).toContain('const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;');
-    expect(headquarters).toContain('currentVerifiedWork.summary.overdue_count');
-    expect(headquarters).toContain('currentVerifiedWork.summary.active_count');
-    expect(headquarters).toContain('fiveZoneWorkspaceStateRows(currentVerifiedWork)');
-    expect(headquarters).toContain('summary.source_overdue_counts?.[source]');
-    expect(headquarters).toContain('summary.source_counts?.PROJECTS');
-    expect(headquarters).toContain('count > 0');
-    expect(headquarters).toContain('snapshot={currentVerifiedWork}');
-    expect(headquarters).not.toContain('Company at a glance');
-    expect(headquarters).not.toContain('Company performance');
+  it('shows only source-derived work counts rather than made-up financial KPIs', () => {
+    expect(headquarters).toContain('currentSnapshot.sources_included.map((name) => {');
+    expect(headquarters).toContain('currentSnapshot.summary.source_counts[name]');
+    expect(headquarters).toContain('unifiedMyWorkSourceLabel(name)');
+    expect(headquarters).toContain('Financial performance source unavailable');
+    expect(headquarters).toContain('Revenue, customer growth and uptime are not inferred');
+    expect(headquarters).toContain('Current verified work summary');
+    expect(headquarters).toContain('currentSnapshot.summary.overdue_count');
+    expect(headquarters).toContain('Company revenue and customer analytics remain unavailable');
+    expect(headquarters).toContain('openMyWork()');
   });
 
-  it('withholds actionable rail and queue projections until the current authenticated read verifies', () => {
+  it('never offers stale HQ actions while authenticated EOS work is unverified', () => {
     expect(headquarters).toContain('const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;');
-    expect(headquarters).toContain('HeadquartersRightRail snapshot={currentVerifiedWork}');
-    expect(headquarters).toContain('if (!snapshot) return null;');
+    expect(headquarters).toContain('WilsyWorkDeadlineCalendar items={currentVerifiedWork.items}');
     expect(headquarters).toContain('snapshot={currentVerifiedWork}');
     expect(headquarters).toContain('currentVerifiedWork?.items.find((row) => row.source_key === sourceKey)');
+    expect(headquarters).toContain('currentVerifiedWork ? datedWork.length');
+    expect(headquarters).toContain('older deadlines are not actionable until refreshed');
   });
 
   it('preserves independent Owner People and Founder headcount work', () => {
@@ -119,7 +115,7 @@ describe('Headquarters owns navigation but never source commands', () => {
 
 /*
  * ARTIFACT: client/src/__tests__/components/HeadquartersSourceWiring.test.js
- * VERSION: v1.8.0-LOCKED-STATE-STRIP-CERT
+ * VERSION: v1.4.1-P0-VITEST-PATH-RESOLUTION
  * AUTHORITY BOUNDARY: Contract-only; no authentication or production readback claims.
  * TENANT POSTURE: Context-owned, no global or MASTER fallback.
  * FAIL-CLOSED POSTURE: Missing source route or invalid fake performance claim fails.
