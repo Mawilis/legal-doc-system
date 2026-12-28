@@ -1403,7 +1403,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   ]);
   useEffect(() => {
     if (section !== 'overview' || showMyWork) return undefined;
-    if (!['tenant_hr_manager','tenant_hr_director'].includes(operatingCapacity)) {
+    if (!['tenant_hr_manager','tenant_hr_director','tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase())) {
       setWorkforceOverview(null);setWorkforceOverviewScope(workScope);
       setWorkforceOverviewError('HR_CAPACITY_REQUIRED');setWorkforceOverviewLoading(false);
       return undefined;
