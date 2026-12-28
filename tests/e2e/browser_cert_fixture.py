@@ -314,19 +314,30 @@ def _create_and_resolve_fixture_tenant(
     A rejected create or missing, duplicate, inactive, or unreadable canonical
     row stops fixture seeding before any authentication identity is registered.
     """
-    result = TenantRegistry.create(
-        {
-            "tenant_id": tenant_id,
-            "name": name,
-            "alias": alias,
-            "industry": industry,
-            "region": "ZA",
-            "status": "ACTIVE",
-            "verified": True,
-        }
-    )
-    if not isinstance(result, dict) or result.get("success") is not True:
-        raise RuntimeError("BROWSER_CERT_FIXTURE_TENANT_CREATE_REJECTED")
+    # The browser runner intentionally retains this disposable database across
+    # recovery attempts. Reuse one exact tenant row on retry instead of inserting
+    # a duplicate canonical identity. Never repair or delete duplicate rows here.
+    database = kernel_db.get_database()
+    if database is None:
+        raise RuntimeError("BROWSER_CERT_KERNEL_DATABASE_UNAVAILABLE")
+    tenant_collection = database["tenants"]
+    existing_count = tenant_collection.count_documents({"tenant_id": tenant_id})
+    if existing_count > 1:
+        raise RuntimeError("BROWSER_CERT_FIXTURE_TENANT_EXISTING_DUPLICATE")
+    if existing_count == 0:
+        result = TenantRegistry.create(
+            {
+                "tenant_id": tenant_id,
+                "name": name,
+                "alias": alias,
+                "industry": industry,
+                "region": "ZA",
+                "status": "ACTIVE",
+                "verified": True,
+            }
+        )
+        if not isinstance(result, dict) or result.get("success") is not True:
+            raise RuntimeError("BROWSER_CERT_FIXTURE_TENANT_CREATE_REJECTED")
     try:
         canonical = TenantRegistry.resolve_canonical_tenant(tenant_id)
     except Exception as exc:
