@@ -5,7 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST
+ * VERSION: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY
+ * CHANGELOG: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY presents My Work as the primary heading, followed by the bold WILSY OS / Work execution identifier and the supporting authorization description; compact inverse-surface layout and all queue/source authority remain unchanged.
  * CHANGELOG: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST carries forward only the My Work header readability and Founder agreement action contrast from the isolated My Work branch while retaining the complete current offer-decision base tree.
  * CHANGELOG: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST evolves the My Work eyebrow to concise enterprise-facing copy (WILSY OS / Work execution) and applies explicit high-contrast inverse-surface foregrounds to breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
  * VERSION: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF
@@ -1039,12 +1040,11 @@ export default function MyWorkWorkspace(props = {}) {
       <main hidden={Boolean(selectedItem)} className="px-3 py-2 sm:px-4 sm:py-3 lg:px-6">
         <div className="mx-auto max-w-7xl">
           <PageHeader title="My Work" surface="inverse" className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 pb-2">
-            <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h1 ref={queueHeadingRef} tabIndex={-1} className="wilsy-page-header__title rounded-sm bg-[#174a86] px-2 py-0.5 text-sm font-semibold tracking-tight outline-none">My Work</h1>
-                <span className="wilsy-page-header__eyebrow text-xs font-medium">WILSY OS / Work execution</span>
-              </div>
-              <p className="text-xs leading-4">Authorized work across your current business capacity.</p>
+            <div className="flex min-w-0 flex-col items-start gap-0.5">
+              <h1 ref={queueHeadingRef} tabIndex={-1}
+                className="wilsy-page-header__title text-xl font-semibold leading-tight tracking-tight text-white outline-none sm:text-2xl">My Work</h1>
+              <span className="wilsy-page-header__eyebrow text-[11px] font-bold uppercase leading-4 tracking-[0.08em] text-slate-200">WILSY OS / Work execution</span>
+              <p className="text-sm leading-5 text-slate-200">Authorized work across your current business capacity.</p>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-xs font-medium tabular-nums text-slate-100">{projection.summary.active_count} active</span>
