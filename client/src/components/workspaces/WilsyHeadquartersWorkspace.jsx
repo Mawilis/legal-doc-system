@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.78.0-HEADQUARTERS-EXPLICIT-DISCLOSURE-COLUMNS restores the explicit 12-column Headquarters operating stacks by removing stale display:contents overrides; progressive-disclosure panels remain nested in their owning work, organisation and reporting columns, with routes, source reads and authority unchanged.
  * CHANGELOG: v4.77.0-HEADQUARTERS-QUICK-ACTIONS-AND-SEARCH-ACCESS keeps promoted Quick actions expanded on entry and opens the My Work Filter disclosure before focusing its search field from the global shortcut.
  * CHANGELOG: v4.76.0-HEADQUARTERS-QUICK-ACTIONS-PROMOTION promotes the existing Quick actions panel directly below the executive indicators and before the operating dashboard; action handlers, destinations, authorization checks and source authority are unchanged.
  * HISTORICAL CHANGELOG: v4.75.0-HEADQUARTERS-WORKLOAD-DEDUPLICATION removes repeated executive workload counts from the hero destinations, Company at a glance and My Work KPI while preserving authoritative workload evidence in the detailed Workforce execution and Work calendar panels.
@@ -15,7 +16,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.77.0-HEADQUARTERS-QUICK-ACTIONS-AND-SEARCH-ACCESS
+ * VERSION: v4.78.0-HEADQUARTERS-EXPLICIT-DISCLOSURE-COLUMNS
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -925,55 +926,6 @@ body:has(.wilsyHqShell)::after{display:none}
  .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:minmax(0,1fr)}
 }
 
-/* Headquarters continuous operating canvas v4.77.0.
-   Use aligned rows rather than independent vertical stacks: each row shares
-   one measured height, cards fill that row, and the final strategy surface
-   closes the operating canvas. Source components and handlers are unchanged. */
-.wilsyHqShell .hq-operating-grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-auto-flow:row;
-  align-items:stretch;
-  gap:14px;
-}
-.wilsyHqShell .hq-operating-column,
-.wilsyHqShell .hq-main-reporting{display:contents}
-.wilsyHqShell .hq-operating-grid .hq-work{
-  grid-column:1/-1;
-  grid-row:1;
-  width:100%;
-  align-self:stretch;
-}
-.wilsyHqShell .hq-operating-grid .hq-performance{grid-column:1;grid-row:2;align-self:stretch}
-.wilsyHqShell .hq-operating-grid .hq-organisation{grid-column:2;grid-row:2;align-self:stretch}
-.wilsyHqShell .hq-operating-grid .hq-departments{grid-column:1;grid-row:3;align-self:stretch}
-.wilsyHqShell .hq-operating-grid .hq-calendar-panel{grid-column:2;grid-row:3;align-self:stretch}
-.wilsyHqShell .hq-operating-grid .hq-reports{grid-column:1;grid-row:4;align-self:stretch}
-.wilsyHqShell .hq-operating-grid .hq-release-panel{grid-column:2;grid-row:4;align-self:stretch}
-.wilsyHqShell .hq-operating-grid .hq-strategy{grid-column:1/-1;grid-row:5;align-self:stretch}
-.wilsyHqShell .hq-operating-grid .hq-panel,
-.wilsyHqShell .hq-operating-grid .hq-strategy{height:100%;min-width:0}
-@media(max-width:767px){
-  .wilsyHqShell .hq-operating-grid{
-    grid-template-columns:minmax(0,1fr);
-    gap:10px;
-  }
-  .wilsyHqShell .hq-operating-grid .hq-work,
-  .wilsyHqShell .hq-operating-grid .hq-performance,
-  .wilsyHqShell .hq-operating-grid .hq-organisation,
-  .wilsyHqShell .hq-operating-grid .hq-departments,
-  .wilsyHqShell .hq-operating-grid .hq-calendar-panel,
-  .wilsyHqShell .hq-operating-grid .hq-reports,
-  .wilsyHqShell .hq-operating-grid .hq-release-panel,
-  .wilsyHqShell .hq-operating-grid .hq-strategy{
-    grid-column:1/-1;
-    grid-row:auto;
-    width:100%;
-    height:auto;
-  }
-}
-
-
 /* Headquarters progressive disclosure — Commit E. Secondary surfaces remain
    mounted and data-backed; only their visibility is controlled. */
 .wilsyHqShell .hq-disclosure{min-width:0;width:100%;border:1px solid #d5dfef;border-radius:14px;background:#fff;overflow:hidden;align-self:stretch}
@@ -991,16 +943,6 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-disclosure-content-inner>.hq-panel,.wilsyHqShell .hq-disclosure-content-inner>.hq-strategy{border:0;border-top:1px solid #e8edf7;border-radius:0;box-shadow:none;margin:0}
 .wilsyHqShell .hq-disclosure-content-inner>.hq-panel{padding:14px 16px}
 .wilsyHqShell .hq-disclosure-content-inner>.hq-strategy{padding:16px}
-.wilsyHqShell .hq-operating-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;align-items:stretch;gap:12px}
-.wilsyHqShell .hq-operating-column,.wilsyHqShell .hq-main-reporting,.wilsyHqShell .hq-work-column,.wilsyHqShell .hq-organisation-column,.wilsyHqShell .hq-reporting-column{display:contents}
-.wilsyHqShell .hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:1;min-width:0}
-.wilsyHqShell .hq-operating-grid [data-hq-disclosure="execution-workload"]{grid-column:1;grid-row:2}
-.wilsyHqShell .hq-operating-grid [data-hq-disclosure="organisation"]{grid-column:2;grid-row:2}
-.wilsyHqShell .hq-operating-grid [data-hq-disclosure="workspaces"]{grid-column:1;grid-row:3}
-.wilsyHqShell .hq-operating-grid [data-hq-disclosure="calendar"]{grid-column:2;grid-row:3}
-.wilsyHqShell .hq-operating-grid [data-hq-disclosure="workforce-execution"]{grid-column:1;grid-row:4}
-.wilsyHqShell .hq-operating-grid [data-hq-disclosure="runtime"]{grid-column:2;grid-row:4}
-.wilsyHqShell .hq-operating-grid [data-hq-disclosure="source-coverage"]{grid-column:1/-1;grid-row:5}
 .wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"]{grid-column:1/-1;grid-row:auto}
 .wilsyHqShell .hq-overview.hq-record-active>[data-hq-disclosure="quick-actions"]{display:none}
 .wilsyHqShell .hq-work .hq-work-list{max-height:min(48dvh,460px);overflow-y:auto}
@@ -3268,7 +3210,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.77.0-HEADQUARTERS-QUICK-ACTIONS-AND-SEARCH-ACCESS
+ * VERSION: v4.78.0-HEADQUARTERS-EXPLICIT-DISCLOSURE-COLUMNS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
