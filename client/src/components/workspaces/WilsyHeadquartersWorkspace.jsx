@@ -276,7 +276,7 @@ import {
 } from '../../services/unifiedMyWorkSync.js';
 import { useKennelHealth } from '../../hooks/useKennelHealth.js';
 import {
-  Activity, ArrowUpRight, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight,
+  Activity, ArrowUpRight, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
   Clock3, Search, ShieldCheck, X, Menu, CircleAlert, Code2, FileText, Globe2, Headphones, LockKeyhole, RefreshCw,
   Users, Wallet, Settings, CircleHelp, BarChart3,
 } from 'lucide-react';
