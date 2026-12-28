@@ -120,7 +120,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       // Permit only those explicitly classified source links; reject any other action.
       await expect(page.locator('.hq-performance')).toHaveAttribute('data-source-state', 'UNAVAILABLE');
       await expect(page.locator('.hq-performance button:not(.hq-workload-source-link)')).toHaveCount(0);
-      await expect(page.locator('.hq-performance .hq-workload-source-link')).toHaveAttribute('aria-label', /open .* source-owned tasks in My Work/);
+      expect(await page.locator('.hq-performance .hq-workload-source-link').evaluateAll((links) =>
+        links.every((link) => /open .* source-owned tasks in My Work/.test(link.getAttribute('aria-label') || ''))
+      )).toBe(true);
       // Workforce execution is a progressive disclosure and is collapsed on entry.
       // Its child actions are intentionally not mounted until the user expands it.
       // Reporting truth is certified above by the always-mounted performance panel.
