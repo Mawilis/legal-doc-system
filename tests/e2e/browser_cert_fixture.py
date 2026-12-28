@@ -301,6 +301,44 @@ BROWSER_CERT_DATABASE_PREFIX = "wilsy_l8_8m_r3_"
 BRANDING_EVIDENCE_FINGERPRINT = "f" * 128
 
 
+def _create_and_resolve_fixture_tenant(
+    tenant_id: str,
+    *,
+    name: str,
+    alias: str,
+    industry: str,
+) -> None:
+    """Create one synthetic tenant and prove exact canonical readback immediately.
+
+    A rejected create or missing, duplicate, inactive, or unreadable canonical
+    row stops fixture seeding before any authentication identity is registered.
+    """
+    result = TenantRegistry.create(
+        {
+            "tenant_id": tenant_id,
+            "name": name,
+            "alias": alias,
+            "industry": industry,
+            "region": "ZA",
+            "status": "ACTIVE",
+            "verified": True,
+        }
+    )
+    if not isinstance(result, dict) or result.get("success") is not True:
+        raise RuntimeError("BROWSER_CERT_FIXTURE_TENANT_CREATE_REJECTED")
+    try:
+        canonical = TenantRegistry.resolve_canonical_tenant(tenant_id)
+    except Exception as exc:
+        raise RuntimeError(
+            "BROWSER_CERT_FIXTURE_TENANT_CANONICAL_READBACK_FAILED"
+        ) from exc
+    if (
+        getattr(canonical, "tenant_id", None) != tenant_id
+        or str(getattr(canonical, "status", "")).upper() != "ACTIVE"
+    ):
+        raise RuntimeError("BROWSER_CERT_FIXTURE_TENANT_CANONICAL_READBACK_MISMATCH")
+
+
 def _png_pixel(red: int, green: int, blue: int) -> bytes:
     """Build a deterministic valid 1x1 RGBA PNG for disposable image evidence."""
     def chunk(kind: bytes, payload: bytes) -> bytes:
@@ -932,40 +970,25 @@ def seed(state_path: Path) -> None:
         current = datetime.now(timezone.utc)
         now = current.replace(microsecond=(current.microsecond // 1000) * 1000)
 
-        TenantRegistry.create(
-            {
-                "tenant_id": tenant_id,
-                "name": "Synthetic Browser Certification Tenant",
-                "alias": f"browser-{suffix}",
-                "industry": "Legal",
-                "region": "ZA",
-                "status": "ACTIVE",
-                "verified": True,
-            }
+        _create_and_resolve_fixture_tenant(
+            tenant_id,
+            name="Synthetic Browser Certification Tenant",
+            alias=f"browser-{suffix}",
+            industry="Legal",
         )
         canonical_founder_tenant_id = "WILSYTENANT-4CD2FZ4O"
-        TenantRegistry.create(
-            {
-                "tenant_id": canonical_founder_tenant_id,
-                "name": "Synthetic Canonical Founder Browser Tenant",
-                "alias": f"browser-founder-{suffix}",
-                "industry": "Technology",
-                "region": "ZA",
-                "status": "ACTIVE",
-                "verified": True,
-            }
+        _create_and_resolve_fixture_tenant(
+            canonical_founder_tenant_id,
+            name="Synthetic Canonical Founder Browser Tenant",
+            alias=f"browser-founder-{suffix}",
+            industry="Technology",
         )
         foreign_tenant_id = f"browser-foreign-{suffix}"
-        TenantRegistry.create(
-            {
-                "tenant_id": foreign_tenant_id,
-                "name": "Synthetic Foreign Branding Tenant",
-                "alias": f"browser-foreign-{suffix}",
-                "industry": "Legal",
-                "region": "ZA",
-                "status": "ACTIVE",
-                "verified": True,
-            }
+        _create_and_resolve_fixture_tenant(
+            foreign_tenant_id,
+            name="Synthetic Foreign Branding Tenant",
+            alias=f"browser-foreign-{suffix}",
+            industry="Legal",
         )
         registry = AuthRegistry()
         actors: dict[str, dict[str, str]] = {}
