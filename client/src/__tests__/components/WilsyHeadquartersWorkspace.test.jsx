@@ -6,8 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.79.0-OVERDUE-SOURCE-PARITY-CERT
- * CHANGELOG: v1.79.0-OVERDUE-SOURCE-PARITY-CERT supplies exact source_overdue_counts parity in synthetic queue fixtures so the strict additive EOS projection validator can admit them.
+ * VERSION: v1.80.0-EXACT-OVERDUE-COUNT-CERT
+ * CHANGELOG: v1.80.0-EXACT-OVERDUE-COUNT-CERT aligns synthetic per-source overdue counts with the actual fixture rows and asserts that Zone D is absent when its authorized CRM/HR/Projects measures are all zero.
  * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -620,7 +620,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     }))];
     api.get.mockImplementation((path, config) => path === '/my-work'
       ? Promise.resolve({ data: { ...source, items: queueItems, sources_included: ['OPERATIONS', 'CRM'], summary: {
-        active_count: queueItems.length, overdue_count: 1, source_counts: { OPERATIONS: 2, CRM: 6 }, source_overdue_counts: { OPERATIONS: 0, CRM: 1 },
+        active_count: queueItems.length, overdue_count: 1, source_counts: { OPERATIONS: 2, CRM: 6 }, source_overdue_counts: { OPERATIONS: 1, CRM: 0 },
       } } }) : previous(path, config));
     invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
     try {
@@ -640,8 +640,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(screen.getByText(/1 Overdue · 8 Assigned to you/)).toBeInTheDocument();
       expect(document.querySelector('.hq-five-zone-hero')).toHaveTextContent(/Due 08 Nov 2026/);
       expect(document.querySelectorAll('.hq-five-zone-queue .hq-round')).toHaveLength(0);
-      expect(document.querySelector('.hq-five-zone-state-strip')).toHaveTextContent('CRM 1 overdue');
-      expect(document.querySelector('.hq-five-zone-state-strip')).not.toHaveTextContent('Operations');
+      expect(document.querySelector('.hq-five-zone-state-strip')).toBeNull();
       const queueFooter = document.querySelector('.hq-five-zone-queue .hq-work-footer');
       expect(queueFooter).toHaveTextContent('Current authenticated session');
       expect(queueFooter).not.toHaveTextContent('CRM: 6');
@@ -1358,7 +1357,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.79.0-OVERDUE-SOURCE-PARITY-CERT
+ * VERSION: v1.80.0-EXACT-OVERDUE-COUNT-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
