@@ -1,9 +1,17 @@
-"""Privacy-conscious candidate and employment-offer lifecycle domains.
-
-Candidate PII remains in the governed candidate/HR source; this domain stores
-only opaque profile references. Offer acceptance is evidence of consent only:
-it never creates an employee, global principal, tenant membership, capacity,
-IAM grant, payroll record, or payment instruction.
+"""WILSY OS candidate and employment-offer lifecycle domain.
+TITLE: WILSY HR Candidate and Employment Offer Lifecycle Domain
+VERSION: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW
+AUTHORITY: Wilsy OS Core Governance
+EPITOME: Privacy-conscious candidate and offer lifecycle state with revision-bound decisions, independent checker controls, and narrowly scoped canonical Founder first-hire compensating review.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/saas/domain/hiring_lifecycle.py
+COLLABORATION / OWNERSHIP: WILSY OS Engineering; authoritative domain invariants consumed by Python EOS.
+CERTIFICATION / UPDATE DATE: 2026-12-28
+CHANGELOG: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW adds explicit reviewed-revision and approval-mode evidence; permits canonical WILSY employer Owner compensating review only under the designated mode while preserving maker-checker enforcement elsewhere.
+COMPLIANCE: POPIA and applicable employment, privacy, and records-governance requirements.
+SECURITY / PRIVACY POSTURE: Candidate PII remains in governed HR sources; opaque references, strict schema hydration, and fingerprint tamper detection are retained.
+TENANT BOUNDARY / POSTURE: Exact tenant isolation; Owner compensating review is limited to the canonical WILSY employer tenant.
+AUTHORITY BOUNDARY: Domain invariants do not grant identity or authority; authenticated Python EOS tenant policy remains authoritative.
+FINANCIAL AUTHORITY BOUNDARY: No payroll, payment, settlement, commitment release, or other financial execution authority is created.
 """
 from __future__ import annotations
 
