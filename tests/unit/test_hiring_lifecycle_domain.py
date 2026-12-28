@@ -1,3 +1,17 @@
+"""TITLE: WILSY HR Candidate and Employment Offer Domain Certification
+VERSION: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW
+AUTHORITY: Wilsy OS Core Governance
+EPITOME: Certifies candidate lifecycle evidence, offer revision integrity, independent checker separation, and canonical Founder first-hire compensating review.
+ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hiring_lifecycle_domain.py
+COLLABORATION / OWNERSHIP: HR domain engineering; synthetic unit certification only.
+CERTIFICATION / UPDATE DATE: 2026-12-28
+CHANGELOG: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW certifies exact reviewed offer revision persistence and canonical WILSY Owner compensating review while retaining non-WILSY maker-checker enforcement.
+COMPLIANCE: POPIA; applicable employment and privacy requirements; evidence minimisation.
+SECURITY / PRIVACY POSTURE: Synthetic identifiers only; strict hydration and fingerprint tamper detection remain required.
+TENANT BOUNDARY / POSTURE: Exact tenant identity; compensating review is limited to the canonical WILSY employer tenant.
+AUTHORITY BOUNDARY: Domain invariants only; Python EOS policy and authenticated tenant context remain authoritative.
+FINANCIAL AUTHORITY BOUNDARY: No financial execution, commitment release, payroll, settlement, or payment authority is created by these tests.
+"""
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -9,6 +23,7 @@ from tools.eos.saas.domain.hiring_lifecycle import (
 )
 from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 
+# Synthetic domain fixtures; no production offer or candidate is mutated.
 NOW = datetime(2026, 11, 7, 10, tzinfo=timezone.utc)
 TENANT = "WILSYTENANT-4CD2FZ4O"
 EVIDENCE = "a" * 128
@@ -236,3 +251,8 @@ def test_offer_strict_hydration_and_fingerprint_tamper_detection():
     changed["candidate_id"] = "CAN-TAMPERED"
     with pytest.raises(HiringLifecycleError, match="FINGERPRINT_MISMATCH"):
         EmploymentOffer.from_dict(changed)
+
+
+# ARTIFACT: tests/unit/test_hiring_lifecycle_domain.py
+# VERSION: v1.1.0-REVISION-BOUND-OWNER-COMPENSATING-REVIEW
+# END OF WILSY OS SOVEREIGN ARTIFACT
