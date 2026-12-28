@@ -6,8 +6,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.72.0-FIVE-ZONE-RAIL-REGRESSION-CERT
- * CHANGELOG: v1.72.0-FIVE-ZONE-RAIL-REGRESSION-CERT verifies the full-width loading queue, conditional rail, exact queue tabs, task-first hero actions and no inferred disconnected-source state.
+ * VERSION: v1.73.0-RETIRED-DRAFT-READ-REGRESSION-CERT
+ * CHANGELOG: v1.73.0-RETIRED-DRAFT-READ-REGRESSION-CERT verifies the full-width loading queue, conditional rail, exact queue tabs, task-first hero actions and no inferred disconnected-source state.
  * CHANGELOG: v1.68.0-AUDITED-DEPARTMENT-WORK-CERT asserts the retained assigned-work surface, canonical area URL and source-owned navigation without requiring removed static framing.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -815,7 +815,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'All (3)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Overdue (1)' })).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Saved drafts (1)' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Saved drafts/ })).toBeNull();
+    expect(api.get.mock.calls.some(([path]) => path === '/crm/owner-workspace/drafts')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Overdue (1)' }));
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open authorized record: Ship work release' })).toBeNull();
@@ -827,7 +828,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 
 
 
-  it('never presents zero saved drafts when separate exact-owner EOS evidence is unavailable', async () => {
+  it('does not request or render the retired saved-draft projection on Headquarters overview', async () => {
     const previous = api.get.getMockImplementation();
     api.get.mockImplementation((path, config) => path === '/crm/owner-workspace/drafts'
       ? Promise.reject(Object.assign(new Error('FORBIDDEN'), { response: { status: 403 } }))
@@ -835,8 +836,9 @@ describe('WILSY Headquarters authenticated shell', () => {
     try {
       renderHeadquarters();
       const filters = await screen.findByLabelText('Filter Headquarters work by source');
-      expect(await within(filters).findByRole('button', { name: 'Saved drafts count unavailable' })).toBeTruthy();
-      expect(within(filters).queryByRole('button', { name: 'Saved drafts (0)' })).toBeNull();
+      expect(await within(filters).findByRole('button', { name: 'All (3)' })).toBeTruthy();
+      expect(within(filters).queryByRole('button', { name: /Saved drafts/ })).toBeNull();
+      expect(api.get.mock.calls.some(([path]) => path === '/crm/owner-workspace/drafts')).toBe(false);
     } finally { api.get.mockImplementation(previous); }
   });
 
@@ -1342,7 +1344,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.72.0-FIVE-ZONE-RAIL-REGRESSION-CERT
+ * VERSION: v1.73.0-RETIRED-DRAFT-READ-REGRESSION-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
