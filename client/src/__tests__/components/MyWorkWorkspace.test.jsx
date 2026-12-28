@@ -375,8 +375,9 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.getByText('Next up')).toBeTruthy();
     const pageTitle = screen.getByRole('heading', { name: 'My Work' });
     expect(pageTitle).toHaveClass('text-xl', 'sm:text-2xl');
-    expect(screen.getByText('WILSY OS / Work execution')).toHaveClass('font-medium', 'tracking-wide');
-    expect(screen.getByText('Authorized work across your current business capacity.')).toHaveClass('text-sm');
+    expect(screen.getByText('Work execution')).toHaveClass('font-medium', 'tracking-wide');
+    expect(screen.queryByText('WILSY OS / Work execution')).toBeNull();
+    expect(screen.queryByText('Authorized work across your current business capacity.')).toBeNull();
     const nextRegion = screen.getByRole('region', { name: 'Next available work' });
     expect(nextRegion.getAttribute('data-next-work-status')).toMatch(/^(OVERDUE|ACTION_REQUIRED)$/);
     const workQueue = screen.getByRole('region', { name: 'Authorized work queue' });
@@ -388,13 +389,19 @@ describe('authenticated My Work execution queue', () => {
     }
     expect(workQueue.querySelectorAll('[data-owner-avatar]').length).toBeGreaterThan(0);
     const nextState = within(nextRegion).getByText(/^(Overdue|Action required)$/);
-    if (nextRegion.getAttribute('data-next-work-status') === 'OVERDUE') {
-      expect(nextRegion).toHaveClass('border-rose-300', 'bg-rose-50', 'text-rose-950');
+    const nextStateValue = nextRegion.getAttribute('data-next-work-status');
+    expect(nextState.getAttribute('data-next-work-state')).toBe(nextStateValue);
+    if (nextStateValue === 'OVERDUE') {
       expect(nextState).toHaveClass('bg-rose-200', 'text-rose-900');
     } else {
-      expect(nextRegion).toHaveClass('border-amber-300', 'bg-amber-50', 'text-amber-950');
       expect(nextState).toHaveClass('bg-amber-200', 'text-amber-950');
     }
+    const workspaceStyles = [...document.querySelectorAll('style')]
+      .map((style) => style.textContent || '')
+      .join('\\n');
+    expect(workspaceStyles).toContain('[data-next-work-status="ACTION_REQUIRED"] [data-next-work-state="ACTION_REQUIRED"]');
+    expect(workspaceStyles).toContain('[data-next-work-status="OVERDUE"] [data-next-work-state="OVERDUE"]');
+    expect(workspaceStyles).not.toContain('[data-next-work-status="OVERDUE"]>div:first-child>span');
     expect(within(nextRegion).getByRole('button', { name: 'Open next action' })).toHaveClass('bg-slate-900');
     const overdueFilter = screen.getByRole('button', { name: 'Overdue (1)' });
     expect(overdueFilter).toHaveClass('text-slate-700');
