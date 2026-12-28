@@ -2617,25 +2617,39 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
   };
   return (
     <section className={selected ? 'hq-panel hq-work hq-work--selected' : 'hq-panel hq-work'} aria-labelledby="my-work-snapshot-heading" data-hq-work="true">
-      <header className="hq-work-heading"><h2 id="my-work-snapshot-heading">{selected ? 'Work details' : 'My Work — What needs your attention'}</h2><button type="button" onClick={onOpen}>View all <ArrowUpRight size={12}/></button></header>
-      {!selected && <div className="hq-work-tabs" role="group" aria-label="Filter Headquarters work by source">
-        <button type="button" aria-pressed={source === 'ALL' && view === 'ALL'} onClick={() => { setSource('ALL'); onViewChange('ALL'); }}>All{snapshot ? ` (${snapshot.summary.active_count})` : ''}</button>
-        {(snapshot?.sources_included || []).map((id) => <button key={id} type="button" aria-pressed={source === id} onClick={() => { setSource(id); onViewChange('ALL'); }}>{unifiedMyWorkSourceLabel(id)} ({snapshot.summary.source_counts[id]})</button>)}
-        <button type="button" aria-pressed={view === 'OVERDUE'} onClick={() => { setSource('ALL'); onViewChange(view === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }}>Overdue {snapshot ? '(' + overdueCount + ')' : ''}</button>
-        <button type="button" aria-pressed={view === 'OPEN'} onClick={() => { setSource('ALL'); onViewChange(view === 'OPEN' ? 'ALL' : 'OPEN'); }}>Open {snapshot ? '(' + openCount + ')' : ''}</button>
-        <button type="button" aria-pressed={view === 'IN_PROGRESS'} onClick={() => { setSource('ALL'); onViewChange(view === 'IN_PROGRESS' ? 'ALL' : 'IN_PROGRESS'); }}>In Progress {snapshot ? '(' + progressCount + ')' : ''}</button>
-        <button type="button" aria-pressed={view === 'BLOCKED'} onClick={() => { setSource('ALL'); onViewChange(view === 'BLOCKED' ? 'ALL' : 'BLOCKED'); }}>Blocked {snapshot ? '(' + blockedCount + ')' : ''}</button>
-        {snapshot?.sources_included.includes('CRM') && <button type="button"
-          title={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
-            ? 'Open your EOS-verified saved CRM drafts' : 'Saved draft count requires independent EOS verification'}
-          aria-label={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
-            ? 'Saved drafts (' + draftEvidence.count + ')' : 'Saved drafts count unavailable'}
-          onClick={() => onOpen()}>
-          Saved drafts {draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
-            ? '(' + draftEvidence.count + ')' : draftEvidence.state === 'VERIFYING' ? '(verifying)' : '(unavailable)'}
-        </button>}
+      <header className="hq-work-heading"><div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">WILSY OS / Work execution</p><h2 id="my-work-snapshot-heading">{selected ? 'Work details' : 'My Work'}</h2><p className="mt-1 text-xs text-slate-500">Your current-session work, verified by its owning EOS sources.</p></div><div className="flex items-center gap-3"><span className="text-xs tabular-nums text-slate-500">{snapshot && !loading && !error ? `${snapshot.summary.active_count} active · ${overdueCount} overdue` : 'Verifying current work'}</span><button type="button" onClick={onOpen}>View all <ArrowUpRight size={12}/></button></div></header>
+      {!selected && snapshot && !loading && !error && (() => {
+        const nextUp = visibleItems.find((item) =>
+          item.status !== 'BLOCKED' && item.status !== 'WAITING_CUSTOMER'
+          && (item.source !== 'PROJECTS' || item.dependency_readiness === 'READY'));
+        return nextUp ? <section aria-label="Next available work" data-workday-action="EOS_SOURCE_VERIFIED" data-next-work-status={nextUp.is_overdue ? 'OVERDUE' : 'ACTION_REQUIRED'} className="grid items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-950 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <div className="flex shrink-0 items-center gap-2"><span className="rounded-md bg-blue-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-900">Next up</span><span data-next-work-state className="rounded-md bg-slate-200 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-800">{nextUp.is_overdue ? 'Overdue' : 'Action required'}</span></div>
+          <div className="min-w-0"><p className="truncate text-xs font-semibold leading-4">{nextUp.title}</p><p className="truncate text-[11px] leading-4 text-slate-600">{unifiedMyWorkSourceLabel(nextUp.source)} · {nextUp.priority.charAt(0) + nextUp.priority.slice(1).toLowerCase()} priority · {nextUp.source === 'PROJECTS' && nextUp.due_date ? 'Due ' + nextUp.due_date : formatHeadquartersDeadline(nextUp.due_at)}</p></div>
+          <button type="button" onClick={() => { onOpen(nextUp); setCommand({ state: 'IDLE', message: '' }); }} className="min-h-8 shrink-0 rounded-md bg-[#174a86] px-3 py-1.5 text-xs font-semibold !text-white hover:bg-[#123d72]" style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>Open next action</button>
+        </section> : null;
+      })()}
+      {!selected && <div className="hq-work-controls">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="hq-work-tabs" role="group" aria-label="Work status filters">
+            <button type="button" aria-pressed={view === 'ALL' && source === 'ALL'} onClick={() => { setSource('ALL'); onViewChange('ALL'); }}>Active{snapshot ? ' (' + snapshot.summary.active_count + ')' : ''}</button>
+            <button type="button" aria-pressed={view === 'OVERDUE'} onClick={() => { setSource('ALL'); onViewChange(view === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }}>Overdue ({overdueCount})</button>
+            <button type="button" aria-pressed={view === 'OPEN'} onClick={() => { setSource('ALL'); onViewChange(view === 'OPEN' ? 'ALL' : 'OPEN'); }}>Open ({openCount})</button>
+            <button type="button" aria-pressed={view === 'IN_PROGRESS'} onClick={() => { setSource('ALL'); onViewChange(view === 'IN_PROGRESS' ? 'ALL' : 'IN_PROGRESS'); }}>In Progress ({progressCount})</button>
+          </div>
+          <span className="ml-auto text-xs tabular-nums text-slate-500">Due today {items.filter((item) => { const value = item.due_at || item.due_date; return value && new Date(value).toDateString() === new Date().toDateString(); }).length}</span>
+        </div>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label className="hq-work-search"><Search size={14}/><input id="hq-work-search" aria-label="Search headquarters work" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your work…"/></label>
+          <details className="relative">
+            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50">Filters <span aria-hidden="true">⌄</span></summary>
+            <div className="mt-2 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Source</span><select aria-label="Filter by work source" value={source} onChange={(event) => { setSource(event.target.value); onViewChange('ALL'); }} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"><option value="ALL">All sources</option>{(snapshot?.sources_included || []).map((id) => <option key={id} value={id}>{unifiedMyWorkSourceLabel(id)} ({snapshot.summary.source_counts[id]})</option>)}</select></label>
+              <label className="flex flex-col gap-1 text-xs text-slate-600"><span>Lifecycle</span><select aria-label="Filter by work lifecycle" value={view} onChange={(event) => onViewChange(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900"><option value="ALL">All active</option><option value="BLOCKED">Blocked ({blockedCount})</option><option value="OPEN">Open ({openCount})</option><option value="IN_PROGRESS">In progress ({progressCount})</option><option value="OVERDUE">Overdue ({overdueCount})</option></select></label>
+              {snapshot?.sources_included.includes('CRM') && <button type="button" title="Saved draft count requires independent EOS verification" aria-label={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey ? 'Saved drafts (' + draftEvidence.count + ')' : 'Saved drafts count unavailable'} onClick={() => onOpen()} className="min-h-9 self-end rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Saved drafts {draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey ? '(' + draftEvidence.count + ')' : draftEvidence.state === 'VERIFYING' ? '(verifying)' : '(unavailable)'}</button>}
+            </div>
+          </details>
+        </div>
       </div>}
-      {!selected && <label className="hq-work-search"><Search size={14}/><input id="hq-work-search" aria-label="Search headquarters work" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your authorized work…"/></label>}
       {snapshot && (loading || error) && (
         <div className="hq-work-status" role={error ? 'alert' : 'status'} data-work-state="LAST_VERIFIED">
           <strong>Last verified source snapshot · revalidation {loading ? 'in progress' : 'unavailable'}</strong>
