@@ -5,7 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.80.0-NEXT-UP-CARD-TINT-RESTORATION
+ * VERSION: v1.81.0-MY-WORK-LOADING-AND-ACTION-POLISH
+ * CHANGELOG: v1.81.0-MY-WORK-LOADING-AND-ACTION-POLISH softens Next up surfaces, restores a restrained blue action treatment, scopes the table Open link colour, and makes source-verification loading fill the My Work workspace; no source, tenant, identity or command authority changes.
  * CHANGELOG: v1.80.0-NEXT-UP-CARD-TINT-RESTORATION restores source-state-specific amber and rose card surface tints independently of the status badge styling; task copy, metadata, action control and unrelated workspace surfaces remain neutral.
  * CHANGELOG: v1.79.0-STATUS-BADGE-ISOLATION-AND-HEADER-SIMPLIFICATION restores amber Action required and rose Overdue badge colours using card-local data attributes only; simplifies the page eyebrow to Work execution and removes redundant supporting copy. Queue structure, source actions, tenant boundaries and shared theme styles remain unchanged.
  * CHANGELOG: v1.76.0-MY-WORK-CI-CONTRACT-RECONCILIATION aligns the muted inverse eyebrow token and matching certification assertions, and reconciles the current artifact version seal; the approved header, seven-column queue and EOS authority boundaries are unchanged.\n * CHANGELOG: v1.77.0-MY-WORK-NEXT-ACTION-CONTRAST preserves the neutral slate next-action control while restoring its white foreground against the workspace's scoped light-text override; no queue, calendar, strategy, tenant or source-authority behavior changes.
@@ -1007,8 +1008,8 @@ export default function MyWorkWorkspace(props = {}) {
 
   if (loading && !projection) {
     return (
-      <main className="min-h-[24rem] bg-[#f5f7fc] px-4 py-8 text-[#182f51] sm:px-8" aria-busy="true">
-        <section aria-labelledby="my-work-verification-title" className="mx-auto max-w-3xl rounded-xl border border-[#cbd6e6] bg-white p-5 shadow-sm sm:p-7">
+      <main data-my-work-loading-surface className="flex min-h-full w-full flex-col items-center justify-center bg-[#f5f7fc] px-4 py-8 text-[#182f51] sm:px-8" aria-busy="true">
+        <section aria-labelledby="my-work-verification-title" className="w-full max-w-2xl rounded-xl border border-[#d8e1ed] bg-white p-5 shadow-sm sm:p-7">
           <p className="text-xs font-bold uppercase tracking-wider text-[#466080]">WILSY OS · My Work</p>
           <h1 id="my-work-verification-title" className="mt-2 text-xl font-bold">Opening your authorized work</h1>
           <div role="status" aria-live="polite" className="mt-5 flex items-center gap-3 text-sm font-medium text-[#24466c]">
@@ -1016,7 +1017,7 @@ export default function MyWorkWorkspace(props = {}) {
             Verifying your authorized work…
           </div>
           <p className="mt-3 text-sm leading-6 text-[#48617e]">
-            EOS is checking your current tenant, identity and source-owned tasks. No unverified work or completion is shown.
+            EOS is verifying your current tenant, identity and source-owned tasks. Unverified work remains hidden.
           </p>
           <button type="button" onClick={() => navigate('/headquarters')}
             className="mt-5 rounded-lg border border-[#8ca9cd] bg-white px-4 py-2 text-sm font-semibold text-[#15365d] hover:bg-[#eaf2ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
@@ -1096,7 +1097,7 @@ export default function MyWorkWorkspace(props = {}) {
               <p className="truncate text-[11px] leading-4 text-slate-700">{SOURCE_LABELS[nextAvailableWork.source] || nextAvailableWork.source} · {kindLabel(nextAvailableWork)} · {nextAvailableWork.priority.charAt(0) + nextAvailableWork.priority.slice(1).toLowerCase()} priority · {formatWorkDue(nextAvailableWork)}</p>
             </div>
             <button type="button" onClick={() => openSourceOwnedWork(nextAvailableWork)}
-              className="min-h-8 shrink-0 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+              className="min-h-8 shrink-0 rounded-md border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
               Open next action
             </button>
           </section>}
@@ -1216,7 +1217,7 @@ export default function MyWorkWorkspace(props = {}) {
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800">
                           <Circle size={9} className={item.is_overdue || item.status === 'BLOCKED' ? 'fill-rose-600 text-rose-600' : item.status === 'PENDING_ACTION' ? 'fill-amber-600 text-amber-600' : item.status === 'IN_PROGRESS' ? 'fill-emerald-600 text-emerald-600' : 'fill-blue-600 text-blue-600'} /> {statusLabel(item)}
                         </span>
-                        <span className="text-xs font-semibold text-blue-800">Open <span aria-hidden="true">→</span>
+                        <span data-work-queue-action-link className="text-xs font-semibold text-blue-700 underline-offset-2 hover:text-blue-900 hover:underline">Open <span aria-hidden="true">→</span>
                         </span>
                       </button>
                     </WorkTaskBlueprintRow>
@@ -1698,14 +1699,17 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:first-child{color:#102a4c!important;-webkit-text-fill-color:#102a4c!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:last-child{color:#526787!important;-webkit-text-fill-color:#526787!important}
 /* The card surface tint is separate from the badge tint and scoped to this card only. */
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="ACTION_REQUIRED"]{border-color:#fcd34d!important;background:#fffbeb!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]{border-color:#fda4af!important;background:#fff1f2!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="ACTION_REQUIRED"]{border-color:#ead8a7!important;background:#fffdf7!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]{border-color:#e9c4c9!important;background:#fffafb!important}
 
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{min-height:30px!important;padding:5px 10px!important;font-size:11px!important}
 @media(max-width:767px){.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{gap:5px!important;padding:5px 8px!important}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{width:auto!important;margin-left:auto!important}}
 .wilsy-project-work-surface [data-my-work-refresh-status]{display:block!important;min-height:30px;padding:6px 10px!important;margin:4px 0 6px!important;border:1px solid #93c5fd!important;border-radius:6px!important;background:#eff6ff!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;opacity:1!important;visibility:visible!important;font-size:12px!important;font-weight:600!important;line-height:16px!important}
 .wilsy-project-work-surface main>div>section :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300){color:#172e52!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{color:#1d4ed8!important;-webkit-text-fill-color:#1d4ed8!important;background:#fff!important;border:1px solid #bfdbfe!important}
+.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button:hover{background:#eff6ff!important;border-color:#93c5fd!important}
+.wilsy-project-work-surface [data-work-queue-action-link]{color:#1d4ed8!important;-webkit-text-fill-color:#1d4ed8!important;text-decoration:none!important}
+.wilsy-project-work-surface [data-work-queue-action-link]:hover{color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;text-decoration:underline!important;text-underline-offset:2px!important}
 .wilsy-project-work-surface main>div>section :is(.text-slate-400,.text-slate-500){color:#526787!important}
 .wilsy-project-work-surface main>div>section :is(input,select){background:#fff!important;color:#172e52!important;border-color:#c3d2e8!important}
 .wilsy-project-work-surface main>div>section .text-rose-200{color:#9f1239!important}
