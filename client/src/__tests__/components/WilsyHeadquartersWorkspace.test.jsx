@@ -211,7 +211,7 @@ vi.mock('../../services/api.js', () => ({
     post: vi.fn(),
     get: vi.fn((path, config = {}) => {
       if (path === '/projects/summary') return Promise.resolve({ data: projectSummary() });
-      if (path === '/hr/workforce/overview') return Promise.resolve({ data: {
+      if (path === '/hr/workforce/overview' || path === '/hr/workforce/owner-overview') return Promise.resolve({ data: {
         schema: 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1',
         tenant_id: exactTenant, source: 'AUTHORISED_HR_EMPLOYEE_REGISTRY',
         generated_at: '2026-12-04T08:00:00+02:00',
@@ -830,14 +830,15 @@ describe('WILSY Headquarters authenticated shell', () => {
     }
   });
 
-  it('keeps Owner Headquarters free of speculative HR aggregate requests, with directory read only on Organisation entry', async () => {
+  it('uses the owner-safe HR aggregate in Owner Headquarters, with directory read only on Organisation entry', async () => {
     renderHeadquarters();
     expect((await screen.findAllByText('3')).length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toBeTruthy();
     expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
-    expect(api.get.mock.calls.some(([path])=>path==='/hr/workforce/overview')).toBe(false);
+    await waitFor(() => expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/owner-overview')).toBe(true));
+    expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/overview')).toBe(false);
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
-    expect(screen.getAllByText('Open an authorized HR capacity').length).toBeGreaterThan(0);
+    expect(await screen.findByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
     expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Overdue' })).toBeTruthy();
