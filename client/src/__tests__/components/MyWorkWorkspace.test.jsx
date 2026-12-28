@@ -379,6 +379,15 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.getByText('Authorized work across your current business capacity.')).toHaveClass('text-sm');
     const nextRegion = screen.getByRole('region', { name: 'Next available work' });
     expect(nextRegion.getAttribute('data-next-work-status')).toMatch(/^(OVERDUE|ACTION_REQUIRED)$/);
+    const nextState = within(nextRegion).getByText(/^(Overdue|Action required)$/);
+    if (nextRegion.getAttribute('data-next-work-status') === 'OVERDUE') {
+      expect(nextRegion).toHaveClass('border-rose-300', 'bg-rose-50', 'text-rose-950');
+      expect(nextState).toHaveClass('bg-rose-200', 'text-rose-900');
+    } else {
+      expect(nextRegion).toHaveClass('border-amber-300', 'bg-amber-50', 'text-amber-950');
+      expect(nextState).toHaveClass('bg-amber-200', 'text-amber-950');
+    }
+    expect(within(nextRegion).getByRole('button', { name: 'Open next action' })).toHaveClass('bg-slate-900');
     const overdueFilter = screen.getByRole('button', { name: 'Overdue (1)' });
     expect(overdueFilter).toHaveClass('text-slate-700');
     expect(overdueFilter.className).not.toMatch(/text-(amber|yellow)|gold/i);
