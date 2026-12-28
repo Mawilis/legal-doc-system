@@ -1,5 +1,6 @@
 /**
- * CHANGELOG: v4.75.0-HEADQUARTERS-WORKLOAD-DEDUPLICATION removes repeated executive workload counts from the hero destinations, Company at a glance and My Work KPI while preserving authoritative workload evidence in the detailed Workforce execution and Work calendar panels.
+ * CHANGELOG: v4.76.0-HEADQUARTERS-QUICK-ACTIONS-PROMOTION promotes the existing Quick actions panel directly below the executive indicators and before the operating dashboard; action handlers, destinations, authorization checks and source authority are unchanged.
+ * HISTORICAL CHANGELOG: v4.75.0-HEADQUARTERS-WORKLOAD-DEDUPLICATION removes repeated executive workload counts from the hero destinations, Company at a glance and My Work KPI while preserving authoritative workload evidence in the detailed Workforce execution and Work calendar panels.
  * HISTORICAL CHANGELOG: v4.73.1-HEADCOUNT-RETURN-HISTORY preserves the headcount destination in browser history by pushing the return to Owner People Governance rather than replacing the current route; EOS authority and decision safeguards are unchanged.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
@@ -13,7 +14,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.75.0-HEADQUARTERS-WORKLOAD-DEDUPLICATION
+ * VERSION: v4.76.0-HEADQUARTERS-QUICK-ACTIONS-PROMOTION
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -902,10 +903,27 @@ body:has(.wilsyHqShell)::after{display:none}
 }
 
 
-`;
+/* Quick actions are a first-class Headquarters command surface, not a footer.
+   The existing section is rendered immediately after executive indicators. */
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel{grid-column:1/-1;grid-row:auto;min-width:0;display:block}
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button{min-height:72px;padding:10px;display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left}
+.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button span{font-size:11px}
+.wilsyHqShell .hq-overview.hq-record-active>.hq-quick-actions-panel{display:none}
+@media(max-width:1199px) and (min-width:768px){
+ .wilsyHqShell .hq-overview>.hq-quick-actions-panel{grid-column:1/-1}
+}
+@media(max-width:767px){
+ .wilsyHqShell .hq-overview>.hq-glance{order:1}
+ .wilsyHqShell .hq-overview>.hq-kpis{order:3}
+ .wilsyHqShell .hq-overview>.hq-quick-actions-panel{order:2}
+ .wilsyHqShell .hq-overview>.hq-operating-grid{order:4}
+ .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button{min-height:64px}
+}
 
 
-function SourceBoundary({ title, description }) {
+;\n\n\nfunction SourceBoundary({ title, description }) {
   return (
     <section className="rounded-2xl border border-amber-300/20 bg-[#101a2a] p-6" data-source-state="NOT_CONNECTED">
       <div className="flex items-start gap-3">
@@ -1846,7 +1864,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     : pendingApprovalCount === null ? 'Verify authorized source' : 'Submitted requisitions'} <ArrowUpRight size={12}/></em></span></button>
                   <button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Employees' : 'Team'}</small><strong>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError) : Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
                 </section>
-                <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
+                  <section className="hq-panel hq-quick-actions-panel" aria-labelledby="hq-quick-actions-title">
+                    <div className="hq-panel-heading"><h2 id="hq-quick-actions-title">Quick actions</h2><button type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-more" onClick={() => setQuickActionsExpanded((expanded) => !expanded)}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
+                    <div className="hq-quick-actions"><button type="button" onClick={() => navigateSection('hiring')}><Users size={20}/><span>Review headcount</span></button><button type="button" onClick={() => navigateSection('operations')}><BriefcaseBusiness size={20}/><span>Create or delegate work</span></button><button type="button" onClick={() => navigateSection('hr-workspace')}><Building2 size={20}/><span>HR workspace</span></button><button type="button" onClick={() => navigateSection('diagnostics')}><Activity size={20}/><span>Diagnostics</span></button></div>
+                    <div id="hq-quick-actions-more" className="hq-quick-actions-more" hidden={!quickActionsExpanded}><button type="button" onClick={() => navigateSection('customer-success')}><Headphones size={18}/><span>Customer Success cases</span></button><button type="button" onClick={() => navigateSection('people')}><Users size={18}/><span>Organisation directory</span></button><button type="button" onClick={() => navigateSection('sales')}><BriefcaseBusiness size={18}/><span>Sales follow-ups</span></button><button type="button" onClick={() => navigateSection('crm')}><CheckCircle2 size={18}/><span>CRM activities</span></button><button type="button" onClick={() => navigateSection('pos')}><Wallet size={18}/><span>POS operations</span></button><button type="button" onClick={() => navigateSection('intelligence')}><Activity size={18}/><span>Intelligence work</span></button></div>
+                  </section>
+                                <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
                   <div className="hq-operating-column hq-work-column" data-hq-column="work">
                 <MyWorkSnapshot key={workScope || 'UNAUTHENTICATED'}
                   loading={myWorkLoading} error={myWorkError} snapshot={currentVerifiedWork}
@@ -1992,11 +2015,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                     <div className="hq-release"><span className="hq-round hq-green"><Activity size={20}/></span><div><strong>EOS {kennelHealth?.version || 'version unavailable'}</strong><small>{kernelMetricValue(kennelHealth)} · kernel API probe only</small></div></div>
                     <p className="hq-muted">Release certification and deployment readiness are not exposed by this status check.</p>
                   </section>
-                  <section className="hq-panel hq-quick-actions-panel" aria-labelledby="hq-quick-actions-title">
-                    <div className="hq-panel-heading"><h2 id="hq-quick-actions-title">Quick actions</h2><button type="button" className="hq-text-button" aria-expanded={quickActionsExpanded} aria-controls="hq-quick-actions-more" onClick={() => setQuickActionsExpanded((expanded) => !expanded)}>{quickActionsExpanded ? 'Show less' : 'View more'}</button></div>
-                    <div className="hq-quick-actions"><button type="button" onClick={() => navigateSection('hiring')}><Users size={20}/><span>Review headcount</span></button><button type="button" onClick={() => navigateSection('operations')}><BriefcaseBusiness size={20}/><span>Create or delegate work</span></button><button type="button" onClick={() => navigateSection('hr-workspace')}><Building2 size={20}/><span>HR workspace</span></button><button type="button" onClick={() => navigateSection('diagnostics')}><Activity size={20}/><span>Diagnostics</span></button></div>
-                    <div id="hq-quick-actions-more" className="hq-quick-actions-more" hidden={!quickActionsExpanded}><button type="button" onClick={() => navigateSection('customer-success')}><Headphones size={18}/><span>Customer Success cases</span></button><button type="button" onClick={() => navigateSection('people')}><Users size={18}/><span>Organisation directory</span></button><button type="button" onClick={() => navigateSection('sales')}><BriefcaseBusiness size={18}/><span>Sales follow-ups</span></button><button type="button" onClick={() => navigateSection('crm')}><CheckCircle2 size={18}/><span>CRM activities</span></button><button type="button" onClick={() => navigateSection('pos')}><Wallet size={18}/><span>POS operations</span></button><button type="button" onClick={() => navigateSection('intelligence')}><Activity size={18}/><span>Intelligence work</span></button></div>
-                  </section>
+
                   </div>
                 </div>
               </div>
@@ -2991,7 +3010,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.75.0-HEADQUARTERS-WORKLOAD-DEDUPLICATION
+ * VERSION: v4.76.0-HEADQUARTERS-QUICK-ACTIONS-PROMOTION
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
