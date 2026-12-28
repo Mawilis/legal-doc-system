@@ -107,7 +107,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       // Certify the fail-closed content in its mounted source panel, not viewport visibility.
       const performance = page.locator('.hq-performance');
       await expect(performance).toContainText('Financial performance source unavailable');
-      await expect(performance).toContainText('Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.');
+      await expect(performance).toContainText('Revenue, customer growth and uptime are not inferred from work records.');
       await expect(page.locator('.hq-department-pending[aria-disabled="true"]')).toHaveCount(0);
       await expect(page.locator('.hq-department-grid > *')).toHaveCount(8);
       await expect(page.locator('.hq-department-grid > button')).toHaveCount(8);
@@ -124,7 +124,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       expect(reportActions.slice(1)).toEqual(reportActions.includes('Review actionable source work')
         ? ['Review actionable source work'] : []);
       await expect(page.locator('.hq-reports')).toContainText(
-        'Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.',
+        'Revenue, customer growth and uptime are not inferred from work records.',
       );
       await expect(page.locator('.hq-kpis > button.hq-kpi')).toHaveCount(4);
       await expect(page.locator('.hq-kpis > button.hq-kpi').nth(1)).toHaveAttribute('data-source-state', /^(LOADING|READY|UNAVAILABLE|DENIED)$/);
