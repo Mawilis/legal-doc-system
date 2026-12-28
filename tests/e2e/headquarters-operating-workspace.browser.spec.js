@@ -339,6 +339,26 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
   });
 }
 
+test('unauthenticated Headquarters redirects without rendering private tenant work', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.route('**/api/**', (route) => route.fulfill({
+    status: 401,
+    contentType: 'application/json',
+    body: JSON.stringify({ detail: 'AUTHENTICATION_REQUIRED' }),
+  }));
+  try {
+    await page.goto('/headquarters', { waitUntil: 'networkidle' });
+    await expect(page).not.toHaveURL(/\\/headquarters(?:\\/|$)/);
+    await expect(page.locator('.hq-five-zone-workspace,.hq-five-zone-hero,.hq-five-zone-queue,.hq-five-zone-rail')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toHaveCount(0);
+    const body = await page.locator('body').innerText();
+    expect(body).not.toMatch(/WILSYTENANT-[A-Z0-9]+|Wilsy \\(Pty\\) Ltd|Assigned to you/);
+  } finally {
+    await context.close();
+  }
+});
+
 test('explicit Headquarters preserves an authenticated Legal capacity without changing its source authority', async ({ browser }) => {
   const actor = state.actors.partner;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
