@@ -749,9 +749,8 @@ def _seed_canonical_specialist_workflows(
         dependency_registry=dependencies,
     )
 
-    with client.start_session() as session:
-        with session.start_transaction():
-            operating_models.create_or_replay(operating_model, session=session)
+    def seed_workflow_catalogue(session: Any) -> None:
+        operating_models.create_or_replay(operating_model, session=session)
             activations.create_or_replay(activation, session=session)
             definitions.create_or_replay(definition, session=session)
             topologies.create_or_replay(
@@ -773,6 +772,9 @@ def _seed_canonical_specialist_workflows(
                     owner_tenant_id=None,
                     session=session,
                 )
+
+    with client.start_session() as session:
+        session.with_transaction(seed_workflow_catalogue)
 
     seeded: dict[str, dict[str, Any]] = {}
     assignment_authority_principal = actors["tenant_owner"]["principal_id"]
@@ -822,9 +824,8 @@ def _seed_canonical_specialist_workflows(
             ),
         )
 
-        with client.start_session() as session:
-            with session.start_transaction():
-                instances.create_or_replay(instance, session=session)
+        def seed_specialist_instance(session: Any) -> dict[str, Any]:
+            instances.create_or_replay(instance, session=session)
                 transition = transition_service.execute(
                     tenant_id=tenant_id,
                     transitioned_by_principal_id=actor["principal_id"],
@@ -881,6 +882,17 @@ def _seed_canonical_specialist_workflows(
                         session=session,
                     )
                     assignment_ids.append(assignment_id)
+            return {
+                "transition": transition,
+                "materialized": materialized,
+                "assignment_ids": assignment_ids,
+            }
+
+        with client.start_session() as session:
+            specialist_result = session.with_transaction(seed_specialist_instance)
+        transition = specialist_result["transition"]
+        materialized = specialist_result["materialized"]
+        assignment_ids = specialist_result["assignment_ids"]
 
         seeded[actor_key] = {
             "principal_id": actor["principal_id"],
@@ -1170,11 +1182,7 @@ def seed(state_path: Path) -> None:
         # replica-set database. Its exact tenant designation satisfies the
         # production route's independent Owner/Founder checks without using
         # the real Founder principal, credentials, ownership ledger or data.
-        with client.start_session() as session:
-            session.start_transaction(
-                read_concern=ReadConcern("snapshot"),
-                write_concern=WriteConcern(w="majority", j=True),
-            )
+        def seed_founder_authority(session: Any) -> None:
             PrincipalAuthorityRepository.create(
                 PrincipalAuthority(founder_actor["principal_id"], PrincipalStatus.ACTIVE, 0),
                 collections["principal"], session=session,
@@ -1226,7 +1234,12 @@ def seed(state_path: Path) -> None:
                 "occurred_at": now.isoformat(),
                 "grants_permissions": False,
             }, session=session)
-            session.commit_transaction()
+        with client.start_session() as session:
+            session.with_transaction(
+                seed_founder_authority,
+                read_concern=ReadConcern("snapshot"),
+                write_concern=WriteConcern(w="majority", j=True),
+            )
         founder_actor["access_token"] = registry.create_session(founder_user).token
 
         def seed_tenant_authority(session: Any) -> dict[str, Any]:
