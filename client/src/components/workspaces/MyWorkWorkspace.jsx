@@ -5,7 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST
+ * VERSION: v1.71.0-SENIOR-ARCHITECT-AGREEMENT-CONTRAST
+ * CHANGELOG: v1.71.0-SENIOR-ARCHITECT-AGREEMENT-CONTRAST pins only the Founder agreement task heading, instruction and primary action to explicit high-contrast foreground/text-fill and action-surface colors; no other task type, projection, navigation target or source command changes.
  * CHANGELOG: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST evolves the My Work eyebrow to concise enterprise-facing copy (“WILSY OS / Work execution”) and applies explicit high-contrast inverse-surface foregrounds to breadcrumb, active/overdue counts and verification timestamp; no shared CSS, theme token, queue, projection or source-action behavior changes.
  * CHANGELOG: v1.68.0-ATTENTION-QUEUE-FRESH-HANDOFF forces a fresh exact-session EOS projection when Daily Attention opens the full queue, including the no-item handoff; ordinary concurrent consumers continue to share snapshots.
  * CHANGELOG: v1.66.0-PAGE-HEADER-SURFACE-TOKEN makes the My Work header background/foreground inherit the active tenant inverse surface tokens; no queue or EOS behaviour changes. moves the My Work breadcrumb to the muted inverse token and removes legacy hard-coded white heading/eyebrow declarations. routes the My Work page heading through the shared tenant-overridable inverse-surface token contract; queue state, EOS projection, refresh semantics and source-owned actions are unchanged.
@@ -1444,11 +1445,11 @@ export default function MyWorkWorkspace(props = {}) {
                 && Number.isSafeInteger(selectedItem.revision) && selectedItem.revision>=1
                 && selectedItem.owner_principal_id===authUser?.id
                 && <section aria-label="Founder employment agreement work" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-slate-900">
-                  <h3 className="text-sm font-bold text-slate-900">Senior Architect agreement · Action required</h3>
-                  <p className="mt-1 text-xs leading-5 text-slate-800">
+                  <h3 className="text-sm font-bold !text-slate-900" style={{ color: "#0f172a", WebkitTextFillColor: "#0f172a", opacity: 1 }}>Senior Architect agreement · Action required</h3>
+                  <p className="mt-1 text-xs leading-5 !text-slate-800" style={{ color: "#1e293b", WebkitTextFillColor: "#1e293b", opacity: 1 }}>
                     Open the same EOS instruction in Headquarters. Its revision and staffing link will be checked again before any work proceeds. This is not a signed agreement.
                   </p>
-                  <button type="button" className="mt-3 min-h-11 rounded-lg bg-blue-900 px-4 py-2 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                  <button type="button" className="mt-3 min-h-11 rounded-lg border border-blue-950 bg-blue-900 px-4 py-2 text-sm font-bold !text-white hover:bg-blue-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" style={{ backgroundColor: "#1e3a8a", color: "#ffffff", WebkitTextFillColor: "#ffffff", opacity: 1 }}
                     onClick={()=>navigate({pathname:'/headquarters',search:'?section=hr-workspace&employment_instruction='
                       +encodeURIComponent(selectedItem.work_item_id.split(':')[1])
                       +'&revision='+encodeURIComponent(String(selectedItem.revision))})}>
@@ -2143,7 +2144,7 @@ function FilterButton({ active, onClick, children }) {
 
 /*
  * ARTIFACT: MyWorkWorkspace.jsx
- * VERSION: v1.70.0-MY-WORK-HEADER-COPY-AND-CONTRAST
+ * VERSION: v1.71.0-SENIOR-ARCHITECT-AGREEMENT-CONTRAST
  * AUTHORITY BOUNDARY: Read-only validated projection plus source-owned commands.
  * TENANT POSTURE: Current exact authenticated tenant and principal only.
  * FAIL-CLOSED POSTURE: Invalid/denied projections clear queue; failed refreshes are marked stale.
