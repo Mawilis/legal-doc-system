@@ -5,9 +5,11 @@ TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-g
 AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
 FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
 TITLE: Tenant Authority Policy Certification.
+CHANGELOG: v1.27.0-WILSY-OWNER-OFFER-DECISION-CERT pins canonical Owner offer-checker eligibility and denial for unrelated capacities.
+CHANGELOG: v1.27.0-WILSY-OWNER-OFFER-DECISION-CERT pins the canonical Owner offer-checker eligibility while asserting all unrelated capacities remain denied.
 CHANGELOG: v1.26.0-POS-PROCUREMENT-ROLE-CERT certifies the separate procurement operator role with inventory, purchase-order draft and goods-receipt permissions while approval and financial execution remain denied.
 CHANGELOG: v1.25.0-HR21-CALENDAR-ELIGIBILITY-CERT certifies least-privilege Google calendar permission metadata, HR capacity eligibility and role grants.
-VERSION: v1.26.0-POS-PROCUREMENT-ROLE-CERT
+VERSION: v1.27.0-WILSY-OWNER-OFFER-DECISION-CERT
 AUTHORITY: Pure policy-canon certification only.
 EPITOME: Proves immutable tenant eligibility, WILSY AI usage-capacity and
 billing-intelligence evidence-read eligibility, WILSY platform-employer
@@ -702,6 +704,20 @@ def test_directory_provisioning_eligibility_is_sheriff_only() -> None:
     ) is SystemAuthorityClassification.SYSTEM_NOT_INHERENTLY_REQUIRED
     assert permission_for_business_role_operation(operation) is None
 
+def test_offer_decision_owner_capacity_is_explicit_and_least_privilege() -> None:
+    """Canonical employer Owner is policy-eligible; EOS still enforces exact tenant and checker evidence."""
+    operation = "hr_hiring_offer_decide"
+    assert operation in OPERATIONS
+    assert permission_for_business_role_operation(operation) == "hr:hiring_offer:decide"
+    assert tenant_role_operation_eligibility("tenant_owner", operation) == ELIGIBLE
+    assert tenant_role_operation_eligibility("tenant_hr_director", operation) == ELIGIBLE
+    for role in TENANT_ROLES - {"tenant_owner", "tenant_hr_director"}:
+        assert tenant_role_operation_eligibility(role, operation) == DENY
+    assert requires_system_authority(
+        operation
+    ) is SystemAuthorityClassification.SYSTEM_NOT_INHERENTLY_REQUIRED
+
+
 def test_acceptance_receipt_eligibility_is_sheriff_only() -> None:
     """Office receipt is sheriff-only and distinct from allocation/service."""
     operation = "legal_receipt_write"
@@ -1192,7 +1208,7 @@ def test_platform_employer_operations_have_granular_least_privilege_eligibility(
 
 
 # ARTIFACT: tests/unit/test_tenant_authority_policy.py
-# VERSION: v1.26.0-POS-PROCUREMENT-ROLE-CERT
+# VERSION: v1.27.0-WILSY-OWNER-OFFER-DECISION-CERT
 # AUTHORITY BOUNDARY: certification of policy facts only; no role or permission assignment
 # TENANT POSTURE: Projects business eligibility is owner-capacity only and remains conjunctive with tenant-scoped assignment, membership and entitlement
 # FAIL-CLOSED POSTURE: every non-owner business capacity remains denied; eligibility alone creates no IAM assignment or entitlement

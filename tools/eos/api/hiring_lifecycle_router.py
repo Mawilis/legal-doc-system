@@ -1,5 +1,5 @@
 """TITLE: WILSY EOS authenticated candidate and employment-offer lifecycle API.
-VERSION: v2.31.0-SELECTED-STAGE-SOURCE-EVIDENCE
+VERSION: v2.32.0-REVISION-BOUND-OWNER-OFFER-DECISION
 AUTHORITY: Wilsy OS Core Governance.
 EPITOME: Exposes tenant-authorized hiring reads and commands over the canonical
          candidate, offer, evidence, and signature registries.
@@ -7,6 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/api/hi
 COLLABORATION / OWNERSHIP: Mounted by the Python EOS API server; consumed by the HR client and candidate-evidence routes.
 CERTIFICATION / UPDATE DATE: 2026-12-11.
 CHANGELOG:
+  v2.32.0-REVISION-BOUND-OWNER-OFFER-DECISION stores the exact reviewed revision and explicit canonical Owner compensating-review mode in immutable offer decision evidence; no other tenant gains Owner checker capacity.
   v2.31.0-SELECTED-STAGE-SOURCE-EVIDENCE derives candidate Selected-stage history evidence from the same-transaction verified immutable HR Director selection receipt and complete current panel basis; no duplicate candidate-profile upload is required.
   v2.30.0-SELECTION-AUTHORITY-REVALIDATION — Revalidates the active HR Director office-holder basis, immutable selection event, candidate revision and complete current panel fingerprint set in the same candidate-transition transaction.
   v2.29.0-HR19-SOURCE-GENERATED-INTERVIEW-TRANSITION — Derives immutable completed interview evidence from exact-tenant session, assigned panel, event-verified scorecards and recommendations inside the candidate transition transaction; removes duplicate HR Manager upload without changing other evidence gates.
@@ -80,6 +81,7 @@ from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
 from tools.eos.api.tenant_authorization_http import RequireTenantAuthorization, TenantAuthorizationContext
+from tools.eos.auth.workspace_bootstrap_projection import WILSY_COMPANY_TENANT_ID
 from tools.eos.saas.hr.interview_outcome_registry import (
     InterviewOutcomeRegistry, InterviewOutcomeError, InterviewOutcomeNotFound,
     REVIEW_COLLECTION as INTERVIEW_REVIEWS,
@@ -1941,10 +1943,17 @@ async def decide_offer(
                 raise HTTPException(status_code=409, detail=error.code) from error
             except OfferFundingError as error:
                 raise HTTPException(status_code=503, detail=error.code) from error
+        owner_compensating_review = (
+            current.prepared_by_principal_id == context.identity.identity_id
+            and context.tenant_id == WILSY_COMPANY_TENANT_ID
+            and context.decision.business_role == "tenant_owner"
+        )
         decision = OfferDecision(
             decision_id=_idempotent_id(context.tenant_id, f"{offer_id}:{body.expected_revision}", "HOD"),
             actor_principal_id=context.identity.identity_id, approved=body.approved,
             reason=body.reason, decided_at=now,
+            reviewed_revision=body.expected_revision,
+            approval_mode="OWNER_COMPENSATING_REVIEW" if owner_compensating_review else "INDEPENDENT_CHECKER",
         )
         updated = current.decide(decision, expected_revision=body.expected_revision)
         persisted = registry.transition_offer(
@@ -2371,7 +2380,7 @@ __all__ = ["VERSION", "router"]
 
 
 # ARTIFACT: tools/eos/api/hiring_lifecycle_router.py
-# VERSION: v2.31.0-SELECTED-STAGE-SOURCE-EVIDENCE
+# VERSION: v2.32.0-REVISION-BOUND-OWNER-OFFER-DECISION
 # AUTHORITY BOUNDARY: Existing exact-tenant EOS capabilities authorize each route; employer pairs are canonical-WILSY-only, while customer HR also requires active HR entitlement.
 # TENANT POSTURE: Read and command context is authenticated; tenant inputs are not caller-controlled.
 # FAIL-CLOSED POSTURE: Candidate create requires approved headcount and exact-tenant encrypted profile custody; offer acceptance remains disabled pending candidate identity proof.
