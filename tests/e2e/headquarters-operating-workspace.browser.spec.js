@@ -58,6 +58,7 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial command; Kennel EOS exclusively.
  */
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
@@ -361,6 +362,133 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
     } finally { await context.close(); }
   });
 }
+
+
+test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydrated approved overview', async ({ browser }) => {
+  const actor = state.actors.tenant_owner;
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    deviceScaleFactor: 1,
+    timezoneId: 'Africa/Johannesburg',
+  });
+  const page = await context.newPage();
+  const errors = [];
+  const writes = [];
+  let myWorkReadStatus = null;
+  page.on('pageerror', (error) => errors.push(error.name));
+  page.on('request', (request) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
+      writes.push(new URL(request.url()).pathname);
+    }
+  });
+  page.on('response', (response) => {
+    if (new URL(response.url()).pathname === '/api/my-work') {
+      myWorkReadStatus = response.status();
+    }
+  });
+  const commitSha = process.env.GITHUB_SHA
+    || execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  if (!/^[a-f0-9]{40}$/i.test(commitSha)) throw new Error('HEADQUARTERS_EXACT_COMMIT_SHA_REQUIRED');
+  const screenshotPath = path.join(evidence, `headquarters-approved-layout-1440-${commitSha}.png`);
+  const metadataPath = path.join(evidence, `headquarters-approved-layout-1440-${commitSha}.json`);
+  try {
+    await page.addInitScript(({ token }) => {
+      localStorage.setItem('wilsy_auth_token', token);
+      localStorage.setItem('token', token);
+    }, { token: actor.access_token });
+    await page.goto('/headquarters');
+    await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toBeVisible();
+
+    // The real authenticated EOS projection must finish before layout is judged.
+    const work = page.locator('.hq-work');
+    await expect(work).toBeVisible();
+    await expect(work).not.toContainText('Loading the authorized My Work projection');
+    await expect(work.locator('.hq-work-list')).toBeVisible({ timeout: 30000 });
+    await expect(work.locator('.hq-work-status[role="alert"]')).toHaveCount(0);
+    await expect.poll(() => myWorkReadStatus, {
+      message: 'Authenticated /api/my-work projection must complete successfully before capture',
+      timeout: 30000,
+    }).toBe(200);
+    await expect(page.getByText(/Hydrating people operating ledger/i)).toHaveCount(0);
+
+    const quickActions = page.locator('section[data-hq-disclosure="quick-actions"]');
+    await expect(quickActions).toBeVisible();
+    await expect(quickActions.getByRole('button', { name: /Quick actions/i })).toHaveAttribute('aria-expanded', 'true');
+    const quickActionsPanel = quickActions.locator('.hq-quick-actions-panel');
+    await expect(quickActionsPanel).toBeVisible();
+    await expect(quickActionsPanel.locator('.hq-quick-actions button')).toHaveCount(4);
+    await expect(quickActionsPanel.getByRole('button', { name: 'Review headcount', exact: true })).toBeVisible();
+    await expect(quickActionsPanel.getByRole('button', { name: 'Create or delegate work', exact: true })).toBeVisible();
+    await expect(quickActionsPanel.getByRole('button', { name: 'View more', exact: true })).toBeVisible();
+
+    const kpis = page.locator('.hq-kpis');
+    const operatingGrid = page.locator('.hq-operating-grid[data-hq-layout="explicit-column-stacks"]');
+    await expect(kpis).toBeVisible();
+    await expect(operatingGrid).toBeVisible();
+    const actionsBox = await quickActions.boundingBox();
+    const kpisBox = await kpis.boundingBox();
+    const gridBox = await operatingGrid.boundingBox();
+    expect(actionsBox, 'Quick Actions must have measurable rendered geometry').not.toBeNull();
+    expect(kpisBox, 'Executive indicators must have measurable rendered geometry').not.toBeNull();
+    expect(gridBox, 'Operating columns must have measurable rendered geometry').not.toBeNull();
+    expect(actionsBox.y).toBeGreaterThanOrEqual(kpisBox.y + kpisBox.height - 1);
+    expect(gridBox.y).toBeGreaterThanOrEqual(actionsBox.y + actionsBox.height - 1);
+
+    const workColumn = page.locator('[data-hq-column="work"]');
+    const organisationColumn = page.locator('[data-hq-column="organisation"]');
+    const reportingColumn = page.locator('[data-hq-column="reporting"]');
+    for (const column of [workColumn, organisationColumn, reportingColumn]) await expect(column).toBeVisible();
+    const [workBox, organisationBox, reportingBox] = await Promise.all([
+      workColumn.boundingBox(), organisationColumn.boundingBox(), reportingColumn.boundingBox(),
+    ]);
+    expect(workBox.width).toBeGreaterThan(organisationBox.width);
+    expect(organisationBox.width).toBeGreaterThan(reportingBox.width);
+    expect(workBox.x).toBeLessThan(organisationBox.x);
+    expect(organisationBox.x).toBeLessThan(reportingBox.x);
+
+    await expect(work.locator('.hq-work-list')).toBeVisible();
+    await expect(workColumn.locator('.hq-performance')).toBeVisible();
+    await expect(organisationColumn.locator('.hq-organisation')).toBeVisible();
+    await expect(organisationColumn.locator('.hq-departments')).toBeVisible();
+    await expect(organisationColumn.locator('.hq-strategy')).toBeVisible();
+    await expect(reportingColumn.locator('.hq-main-reporting')).toBeVisible();
+    await expect(reportingColumn.locator('.hq-release-panel')).toBeVisible();
+
+    const dimensions = await page.evaluate(() => ({
+      viewportWidth: document.documentElement.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      viewportHeight: document.documentElement.clientHeight,
+    }));
+    expect(dimensions.viewportWidth).toBe(1440);
+    expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
+    expect(writes, 'Headquarters visual acceptance must remain read-only').toEqual([]);
+    expect(errors, 'Authenticated Headquarters must render without browser exceptions').toEqual([]);
+
+    await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled' });
+    fs.writeFileSync(metadataPath, JSON.stringify({
+      schema: 'WILSY-HEADQUARTERS-AUTHENTICATED-VISUAL-ACCEPTANCE/V1',
+      commit_sha: commitSha,
+      route: '/headquarters',
+      viewport: { width: 1440, height: 1000 },
+      fixture: 'DISPOSABLE_SYNTHETIC_TENANT_OWNER',
+      my_work_read_status: myWorkReadStatus,
+      quick_actions_expanded: true,
+      quick_action_tiles_visible: 4,
+      operating_columns: ['work', 'organisation', 'reporting'],
+      horizontal_overflow: false,
+      browser_errors: errors,
+      writes: writes,
+      screenshot: path.basename(screenshotPath),
+    }, null, 2) + '\\n', { mode: 0o600 });
+    console.info('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE=' + JSON.stringify({
+      commit_sha: commitSha, screenshot: screenshotPath, metadata: metadataPath,
+      viewport: dimensions, my_work_read_status: myWorkReadStatus,
+    }));
+  } finally {
+    await context.close();
+  }
+});
+
 
 test('explicit Headquarters preserves an authenticated Legal capacity without changing its source authority', async ({ browser }) => {
   const actor = state.actors.partner;
