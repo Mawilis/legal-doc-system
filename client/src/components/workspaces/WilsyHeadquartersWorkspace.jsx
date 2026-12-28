@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.84.0-HEADQUARTERS-CANONICAL-RESPONSIVE-RULES corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * CHANGELOG: v4.85.0-HEADQUARTERS-SHARED-HEADER-TOKENS corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -12,8 +12,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.84.0-HEADQUARTERS-CANONICAL-RESPONSIVE-RULES
- * CHANGELOG: v4.84.0-HEADQUARTERS-CANONICAL-RESPONSIVE-RULES corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * VERSION: v4.85.0-HEADQUARTERS-SHARED-HEADER-TOKENS
+ * CHANGELOG: v4.85.0-HEADQUARTERS-SHARED-HEADER-TOKENS corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -860,14 +860,14 @@ body:has(.wilsyHqShell)::after{display:none}
 
 /* Phase 3: the authenticated Headquarters home is a five-zone workspace. */
 .wilsyHqShell .hq-content:has(.hq-five-zone-workspace){width:100%;max-width:none;min-width:0}.wilsyHqShell .hq-five-zone-workspace{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:16px;width:100%;max-width:none;min-width:0;padding:12px 0 96px}
-.wilsyHqShell .hq-five-zone-hero{display:flex;align-items:center;align-self:stretch;justify-content:space-between;gap:clamp(18px,2.4vw,32px);width:100%;max-width:none;min-width:0;min-height:180px;padding:clamp(18px,2.2vw,30px);border-radius:14px;background:linear-gradient(115deg,#0d2448,#153e70);color:#fff;box-shadow:0 8px 24px #0a19311c}
+.wilsyHqShell .hq-five-zone-hero{display:flex;align-items:center;align-self:stretch;justify-content:space-between;gap:clamp(18px,2.4vw,32px);width:100%;max-width:none;min-width:0;min-height:180px;padding:clamp(18px,2.2vw,30px);border-radius:14px;box-shadow:0 8px 24px #0a19311c}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__identity{min-width:0}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__eyebrow{color:#d2e4fc}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__title{color:#fff}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__description{color:#fff;font-size:clamp(15px,1.8vw,24px);font-weight:700;line-height:1.3}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{display:grid;justify-items:end;align-items:center;gap:12px;min-width:min(100%,230px)}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{display:grid;gap:6px;text-align:right}.wilsyHqShell .hq-five-zone-stats{color:#fff;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}.wilsyHqShell .hq-five-zone-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.wilsyHqShell .hq-five-zone-secondary-action{display:inline-flex;align-items:center;gap:7px;min-height:38px;border:1px solid #a9c2e4;background:#102b4d;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{color:#d7e5fa}
-.wilsyHqShell .hq-five-zone-primary-action{display:inline-flex;align-items:center;gap:7px;border:1px solid #b5d0ff;background:#e5efff;color:#11264d;border-radius:8px;padding:10px 14px;font-size:12px;font-weight:750;white-space:nowrap}
+.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__eyebrow{color:var(--on-inverse-muted)}
+.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__title{color:var(--on-inverse)}
+.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__description{color:var(--on-inverse);font-size:clamp(15px,1.8vw,24px);font-weight:700;line-height:1.3}
+.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{display:grid;justify-items:end;align-items:center;gap:12px;min-width:min(100%,230px)}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{display:grid;gap:6px;text-align:right}.wilsyHqShell .hq-five-zone-stats{color:var(--on-inverse);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}.wilsyHqShell .hq-five-zone-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.wilsyHqShell .hq-five-zone-secondary-action{display:inline-flex;align-items:center;gap:7px;min-height:38px;border:1px solid var(--on-inverse-muted);background:transparent;color:var(--on-inverse);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{color:var(--on-inverse-muted)}
+.wilsyHqShell .hq-five-zone-primary-action{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--on-inverse);background:var(--surface-default);color:var(--surface-inverse);border-radius:8px;padding:10px 14px;font-size:12px;font-weight:750;white-space:nowrap}
 .wilsyHqShell .hq-five-zone-main-grid{display:grid;width:100%;max-width:none;min-width:0;grid-template-columns:minmax(0,58fr) minmax(320px,42fr);gap:16px;align-items:start}.hq-five-zone-main-grid--queue-only{grid-template-columns:minmax(0,1fr)}.hq-five-zone-queue{width:100%;min-width:0}
 .wilsyHqShell .hq-five-zone-queue,.wilsyHqShell .hq-five-zone-rail{width:100%;max-width:none;min-width:0}
 .wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}
@@ -2177,12 +2177,11 @@ function fiveZoneHeroMeta(item) {
 }
 
 function fiveZoneDueLabel(item) {
-  if (item?.source === 'PROJECTS' && item?.due_date) {
-    return new Date(`${item.due_date}T00:00:00`).toLocaleDateString('en-GB', {
-      day: '2-digit', month: 'short', year: 'numeric',
-    });
-  }
-  return formatFiveZoneDate(item?.due_at);
+  const rawDate = item?.source === 'PROJECTS' ? item?.due_date : item?.due_at;
+  if (!rawDate) return 'No deadline';
+  const date = new Date(item?.source === 'PROJECTS' ? `${rawDate}T00:00:00` : rawDate);
+  if (Number.isNaN(date.getTime())) return 'Deadline unavailable';
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 }
 
 function HeadquartersRightRail({ snapshot, items, onOpen }) {
@@ -2693,7 +2692,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.84.0-HEADQUARTERS-CANONICAL-RESPONSIVE-RULES
+ * VERSION: v4.85.0-HEADQUARTERS-SHARED-HEADER-TOKENS
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
