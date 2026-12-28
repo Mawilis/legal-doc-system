@@ -1,14 +1,15 @@
 # TITLE: WILSY OS Headquarters EOS Source Wiring Certification
-# VERSION: v1.2.1-P0-HQ-BABEL-JSX-PARSER
+# VERSION: v1.3.0-HQ-V2-BROWSER-SPEC-TRIGGERS
 # AUTHORITY: Exact-head client compile and static route-contract certification.
 # EPITOME: Enforce source-owned Sales, POS, Intelligence HQ navigation with no unauthorized CRM fallback.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/wilsy-headquarters-source-wiring-certification.yml
 # COLLABORATION / OWNERSHIP: Headquarters, EOS CRM Sales, POS, Intelligence and My Work.
 # CERTIFICATION / UPDATE DATE: 2026-12-04
-# CHANGELOG: v1.2.1-P0-HQ-BABEL-JSX-PARSER uses the actually installed client Babel JSX compiler rather than a nonexistent esbuild path, without skipping parse checks.
+# CHANGELOG: v1.3.0-HQ-V2-BROWSER-SPEC-TRIGGERS uses the actually installed client Babel JSX compiler rather than a nonexistent esbuild path, without skipping parse checks.
 # HISTORICAL CHANGELOG: v1.2.0-P0-HQ-NESTED-CHROME-CERT adds embedded source-module JSX parse and 9-case navigation/chrome integrity gate.
 # HISTORICAL CHANGELOG: v1.1.0-P0-HQ-CRM-PERSONAL-SOURCE-CERT includes the CRM-owned My Work source filter and source editor compilation without alternate task ownership.
 # HISTORICAL CHANGELOG: v1.0.0-P0-HQ-GOVERNED-NAVIGATION-EXACT-HEAD proves parse, guarded routes, existing sources and no fabricated KPI display.
+# CHANGELOG: v1.3.0-HQ-V2-BROWSER-SPEC-TRIGGERS also runs exact-head Headquarters source wiring whenever either Headquarters privacy or authenticated five-zone browser evidence changes; no unrelated source or authority workflow is widened.
 # COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; WCAG 2.2 AA.
 # SECURITY / PRIVACY POSTURE: No tenant keys or production data in CI.
 # TENANT BOUNDARY: Browser acceptance and IAM remain independent gates.
@@ -27,6 +28,8 @@ on:
       - 'client/src/components/pos/POSWorkspace.jsx'
       - 'client/src/components/intelligence/IntelligenceDashboard.jsx'
       - 'client/src/__tests__/components/HeadquartersSourceWiring.test.js'
+      - 'tests/e2e/headquarters-layout.browser.spec.js'
+      - 'tests/e2e/headquarters-operating-workspace.browser.spec.js'
       - '.github/workflows/wilsy-headquarters-source-wiring-certification.yml'
   workflow_dispatch:
 
@@ -115,7 +118,7 @@ jobs:
           retention-days: 7
 
 # ARTIFACT: .github/workflows/wilsy-headquarters-source-wiring-certification.yml
-# VERSION: v1.2.1-P0-HQ-BABEL-JSX-PARSER
+# VERSION: v1.3.0-HQ-V2-BROWSER-SPEC-TRIGGERS
 # AUTHORITY BOUNDARY: Client compilation and route integrity only, not tenant-source admission.
 # TENANT POSTURE: No production principal.
 # FAIL-CLOSED POSTURE: Exact reviewed head, JSX parse and nine non-skipped cases required.
