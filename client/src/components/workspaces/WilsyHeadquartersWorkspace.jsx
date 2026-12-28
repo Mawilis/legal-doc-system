@@ -923,7 +923,10 @@ body:has(.wilsyHqShell)::after{display:none}
 }
 
 
-;\n\n\nfunction SourceBoundary({ title, description }) {
+;
+
+
+function SourceBoundary({ title, description }) {
   return (
     <section className="rounded-2xl border border-amber-300/20 bg-[#101a2a] p-6" data-source-state="NOT_CONNECTED">
       <div className="flex items-start gap-3">
