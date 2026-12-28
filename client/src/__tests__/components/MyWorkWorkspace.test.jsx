@@ -373,6 +373,12 @@ describe('authenticated My Work execution queue', () => {
     expect(screen.queryByRole('region', { name: 'Work status filters' })).toBeNull();
     expect(screen.getByRole('group', { name: 'Work status filters' })).toBeTruthy();
     expect(screen.getByText('Next up')).toBeTruthy();
+    expect(screen.getByText('Authorized work across your current business capacity.')).toBeTruthy();
+    const nextRegion = screen.getByRole('region', { name: 'Next available work' });
+    expect(nextRegion.getAttribute('data-next-work-status')).toMatch(/^(OVERDUE|ACTION_REQUIRED)$/);
+    const overdueFilter = screen.getByRole('button', { name: 'Overdue (1)' });
+    expect(overdueFilter).toHaveClass('text-slate-700');
+    expect(overdueFilter.className).not.toMatch(/text-(amber|yellow)|gold/i);
     const nextAction = screen.getByRole('button', { name: 'Open next action' });
     expect(nextAction).toBeTruthy();
     expect(nextAction).toHaveClass('!text-white');
