@@ -1,5 +1,5 @@
 """TITLE: WILSY OS Unified My Work Source Projection Certificate
-VERSION: v1.24.0-AUDITED-DEPARTMENT-PROVENANCE-CERT
+VERSION: v1.25.0-SOURCE-OVERDUE-COUNTS-CERT
 AUTHORITY: Synthetic read-only EOS source composition and denial tests.
 EPITOME: Verify independently admitted Legal, Operations, Intelligence, CRM,
          HR and Projects work shapes, cross-tenant rejection and blocked work.
@@ -7,7 +7,7 @@ ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_
 COLLABORATION / OWNERSHIP: unified_my_work_projection composes only sources
          already admitted by the canonical authenticated My Work router.
 CERTIFICATION / UPDATE DATE: 2026-12-14
-CHANGELOG: v1.24.0-AUDITED-DEPARTMENT-PROVENANCE-CERT rejects foreign, stale and malformed workspace provenance independently of work purpose.
+CHANGELOG: v1.25.0-SOURCE-OVERDUE-COUNTS-CERT rejects foreign, stale and malformed workspace provenance independently of work purpose.
 HISTORICAL CHANGELOG: v1.13.0-PROJECT-DEPARTMENT-PROJECTION-CERT verifies current department, reassignment, absence and malformed evidence independently of purpose.
 HISTORICAL CHANGELOG: v1.12.0-P0-DELEGATED-WORK-PROVENANCE-CERT rejects foreign module creator without valid positive source assignment revision, verifies legitimate reassignment and rejects invalid revision types.
 HISTORICAL CHANGELOG: v1.11.0-P0-CRM-OWNER-ISOLATION-CERT rejects foreign CRM task owner from the same tenant at the final My Work read-projection boundary, preserving source-specific command and IAM ownership.
@@ -132,6 +132,9 @@ def test_unifies_authorized_source_reads_and_preserves_source_ownership():
     assert result["summary"]["source_counts"] == {
         "LEGAL": 1, "OPERATIONS": 1, "INTELLIGENCE": 1, "CRM": 1,
     }
+    assert result["summary"]["source_overdue_counts"] == {
+        "LEGAL": 0, "OPERATIONS": 0, "INTELLIGENCE": 0, "CRM": 0,
+    }
     legal = next(row for row in result["items"] if row["source"] == "LEGAL")
     assert legal["visibility_provenance"] == ["LEGAL_ASSIGNED", "LEGAL_SUPERVISED"]
     assert legal["action_authority"] == "SOURCE_SERVICE_ONLY"
@@ -155,6 +158,7 @@ def test_queue_is_deterministic_and_orders_overdue_before_other_work():
     )
     assert [row["work_item_id"] for row in result["items"]] == ["overdue", "later"]
     assert result["summary"]["overdue_count"] == 1
+    assert result["summary"]["source_overdue_counts"] == {"OPERATIONS": 1}
 
 
 def test_same_work_item_id_in_different_sources_does_not_collide():
@@ -251,6 +255,7 @@ def test_project_tasks_join_daily_attention_without_inherited_authority():
     )
     assert result["summary"]["active_count"] == 2
     assert result["summary"]["source_counts"] == {"PROJECTS": 2}
+    assert result["summary"]["source_overdue_counts"] == {"PROJECTS": 0}
     rows = result["items"]
     assert {row["source_key"] for row in rows} == {
         "PROJECTS:ptk-" + "b" * 48, "PROJECTS:ptk-" + "c" * 48,
@@ -614,7 +619,7 @@ def test_crm_work_owner_cannot_be_replaced_by_tenant_read_permission():
             )
 
 # ARTIFACT: test_unified_my_work_projection.py
-# VERSION: v1.24.0-AUDITED-DEPARTMENT-PROVENANCE-CERT
+# VERSION: v1.25.0-SOURCE-OVERDUE-COUNTS-CERT
 # AUTHORITY BOUNDARY: pure projection checks; no IAM or source mutation
 # TENANT POSTURE: exact source envelope and row validation
 # FAIL-CLOSED POSTURE: malformed, forged or foreign project work denies
