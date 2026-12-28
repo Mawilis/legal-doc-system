@@ -229,7 +229,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await page.getByTitle('Minimize AI launcher', { exact: true }).click();
       await expect(companion).toHaveAttribute('data-ai-layout', 'MINIMIZED');
       const miniAI = await companion.boundingBox(); expect(miniAI.width).toBeLessThan(originalAI.width);
-      await page.locator('.hq-quick-actions').getByRole('button', { name: 'Create or delegate work', exact: true }).click();
+      if (viewport.width < 768) {
+        const mobileMenu = page.getByRole('button', { name: 'WILSY Headquarters', exact: true });
+        if (await mobileMenu.getAttribute('aria-expanded') === 'false') await mobileMenu.click();
+      }
+      await navigation.getByRole('button', { name: 'Operations', exact: true }).click();
+      await navigation.getByRole('button', { name: 'Operations workspace', exact: true }).click();
       const operations = page.getByRole('main', { name: 'Operations OS' });
       await expect(operations).toBeVisible();
       await operations.getByRole('textbox', { name: 'Action title' }).fill(title);
@@ -266,12 +271,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, document: document.documentElement.scrollWidth }));
       expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
       if (viewport.width === 1440) {
-        const queue = await page.locator('.hq-work').boundingBox();
+        const queue = await page.locator('.hq-five-zone-queue').boundingBox();
         expect(queue.y).toBeLessThan(400);
         expect(queue.y + queue.height).toBeLessThan(viewport.height);
       }
-      await expect(page.locator('.hq-glance h2')).toHaveCSS('color', 'rgb(16, 30, 66)');
-      await expect(page.locator('.hq-kpi strong').first()).toHaveCSS('color', 'rgb(16, 30, 66)');
+      await expect(page.locator('.hq-five-zone-hero .wilsy-page-header__title')).toHaveCSS('color', 'rgb(255, 255, 255)');
       await expect(row.locator('strong')).toHaveCSS('color', 'rgb(16, 30, 66)');
       const dock = page.getByTitle('Open Wilsy OS Intelligence Dock', { exact: true });
       await expect(dock).toBeVisible();
