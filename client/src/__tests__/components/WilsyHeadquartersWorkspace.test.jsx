@@ -6,10 +6,11 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * CHANGELOG: v1.72.0-HEADQUARTERS-PROJECT-HANDOFF-TIME-BUDGET-CERT gives the source-verified project predecessor handoff test a bounded 15-second budget for its multi-source asynchronous route journey; all source, tenant, navigation and no-mutation assertions remain unchanged.
- * VERSION: v1.72.0-HEADQUARTERS-PROJECT-HANDOFF-TIME-BUDGET-CERT
- * CHANGELOG: v1.72.0-HEADQUARTERS-PROJECT-HANDOFF-TIME-BUDGET-CERT aligns Quick actions assertions with the actual HeadquartersDisclosure wrapper and scopes duplicate-action absence to the Quick actions panel, preserving the executive hero action and source, tenant and authority contracts.
- * HISTORICAL CHANGELOG: v1.72.0-HEADQUARTERS-PROJECT-HANDOFF-TIME-BUDGET-CERT starts the source-filter regression fixture at the canonical /headquarters route so its route-preservation assertions test filtering rather than the MemoryRouter default; it preserves source, tenant and authority checks.
+ * CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT gives the source-verified project predecessor handoff test a bounded 15-second budget for its multi-source asynchronous route journey; all source, tenant, navigation and no-mutation assertions remain unchanged.
+ * CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT bounds five independently identified Headquarters UI tests at 15 seconds after isolated-runner contention caused default 5-second timeouts; test assertions and application behavior remain unchanged.
+ * VERSION: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT
+ * CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT aligns Quick actions assertions with the actual HeadquartersDisclosure wrapper and scopes duplicate-action absence to the Quick actions panel, preserving the executive hero action and source, tenant and authority contracts.
+ * HISTORICAL CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT starts the source-filter regression fixture at the canonical /headquarters route so its route-preservation assertions test filtering rather than the MemoryRouter default; it preserves source, tenant and authority checks.
  * HISTORICAL CHANGELOG: v1.69.0-HEADQUARTERS-OPERATING-COMPOSITION-CERT aligns layout and progressive-disclosure assertions with promoted Quick actions, the current Execution workload heading, and the canonical Headquarters route; it preserves source, tenant and authority checks.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -619,7 +620,7 @@ describe('WILSY Headquarters authenticated shell', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Close company document' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     } finally { api.get.mockImplementation(previous); }
-  });
+  }, 15000);
 
   it('uses explicit measurable operating columns and keeps empty source cards content-sized', () => {
     renderHeadquarters();
@@ -648,7 +649,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(style).not.toContain('display:contents');
     openDisclosure('Execution workload');
     expect(screen.getByRole('heading', { name: 'Execution workload' })).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('reveals additional existing destinations through View more without inventing project actions', () => {
     renderHeadquarters();
@@ -852,7 +853,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(await screen.findByText('Test Directory Person')).toBeTruthy();
     expect(api.get.mock.calls.some(([path, config]) => path === '/hr/workforce'
       && config?.params?.limit === 50)).toBe(true);
-  });
+  }, 15000);
 
 
 
@@ -1095,7 +1096,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(style).toContain('grid-template-columns:repeat(12,minmax(0,1fr))');
     expect(style).toContain('grid-template-columns:repeat(2,minmax(0,1fr))');
     expect(style).toContain('grid-template-columns:minmax(0,1fr)');
-  });
+  }, 15000);
 
   it('opens current authenticated Operations action from its department entry without a generic module detour', async () => {
     renderHeadquarters();
@@ -1576,11 +1577,11 @@ describe('WILSY Headquarters authenticated shell', () => {
     await waitFor(() => {
       expect(api.get.mock.calls.filter(([path]) => path === '/hr/headcount-requisitions').length).toBeGreaterThan(initialRequisitionReads);
     });
-  });
+  }, 15000);
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.72.0-HEADQUARTERS-PROJECT-HANDOFF-TIME-BUDGET-CERT
+ * VERSION: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
