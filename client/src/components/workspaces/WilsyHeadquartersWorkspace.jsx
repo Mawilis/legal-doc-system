@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.76.0-HEADQUARTERS-FIVE-ZONE-WORKSPACE replaces the retired overview composition with the authenticated five-zone Headquarters workspace while preserving source-owned queue, session and tenant boundaries.
+ * CHANGELOG: v4.77.0-HEADQUARTERS-RAIL-AND-FULL-WIDTH corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -12,8 +12,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.76.0-HEADQUARTERS-FIVE-ZONE-WORKSPACE
- * CHANGELOG: v4.76.0-HEADQUARTERS-FIVE-ZONE-WORKSPACE replaces the retired overview composition with the authenticated five-zone Headquarters workspace while preserving source-owned queue, session and tenant boundaries.
+ * VERSION: v4.77.0-HEADQUARTERS-RAIL-AND-FULL-WIDTH
+ * CHANGELOG: v4.77.0-HEADQUARTERS-RAIL-AND-FULL-WIDTH corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -860,18 +860,18 @@ body:has(.wilsyHqShell)::after{display:none}
 
 /* Phase 3: the authenticated Headquarters home is a five-zone workspace. */
 .wilsyHqShell .hq-five-zone-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:100%;min-width:0;padding:12px 0 96px}
-.wilsyHqShell .hq-five-zone-hero{width:100%;min-width:0;min-height:180px;border-radius:14px;background:linear-gradient(115deg,#0d2448,#153e70);color:#fff}
+.wilsyHqShell .hq-five-zone-hero{display:flex;align-items:center;justify-content:space-between;gap:clamp(18px,2.4vw,32px);width:100%;max-width:none;min-width:0;min-height:180px;padding:clamp(18px,2.2vw,30px);border-radius:14px;background:linear-gradient(115deg,#0d2448,#153e70);color:#fff;box-shadow:0 8px 24px #0a19311c}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__identity{min-width:0}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__eyebrow{color:#d2e4fc}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__title{color:#fff}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__description{color:#fff;font-size:clamp(15px,1.8vw,24px);font-weight:700;line-height:1.3}
-.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{align-items:center;gap:14px}
+.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{display:grid;justify-items:end;align-items:center;gap:12px;min-width:min(100%,230px)}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{display:grid;gap:6px;text-align:right}.wilsyHqShell .hq-five-zone-stats{color:#fff;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}.wilsyHqShell .hq-five-zone-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.wilsyHqShell .hq-five-zone-secondary-action{display:inline-flex;align-items:center;gap:7px;min-height:38px;border:1px solid #a9c2e4;background:#102b4d;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap}
 .wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{color:#d7e5fa}
 .wilsyHqShell .hq-five-zone-primary-action{display:inline-flex;align-items:center;gap:7px;border:1px solid #b5d0ff;background:#e5efff;color:#11264d;border-radius:8px;padding:10px 14px;font-size:12px;font-weight:750;white-space:nowrap}
-.wilsyHqShell .hq-five-zone-main-grid{display:grid;grid-template-columns:minmax(0,58fr) minmax(300px,42fr);gap:16px;align-items:start;min-width:0}
+.wilsyHqShell .hq-five-zone-main-grid{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:16px;align-items:start;min-width:0}.hq-five-zone-main-grid:not(:has(> .hq-five-zone-rail)){grid-template-columns:minmax(0,1fr)}.hq-five-zone-queue{width:100%;min-width:0}
 .wilsyHqShell .hq-five-zone-queue,.wilsyHqShell .hq-five-zone-rail{min-width:0}
 .wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}
-.wilsyHqShell .hq-five-zone-queue .hq-work-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap}
+.wilsyHqShell .hq-five-zone-queue .hq-work-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 16px),transparent 100%)}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs button{flex:0 0 auto}
 .wilsyHqShell .hq-five-zone-queue .hq-work-list{max-height:none}
 .wilsyHqShell .hq-five-zone-rail{display:grid;gap:16px}
@@ -880,7 +880,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-five-zone-list{display:grid;gap:2px}
 .wilsyHqShell .hq-five-zone-list button{display:grid;gap:4px;width:100%;padding:11px 0;border:0;border-top:1px solid #e6ecf5;background:transparent;color:#142b49;text-align:left}
 .wilsyHqShell .hq-five-zone-list button:first-child{border-top:0}
-.wilsyHqShell .hq-five-zone-list button:hover{color:#075bff}
+.wilsyHqShell .hq-five-zone-list button:hover{color:#075bff}.wilsyHqShell .hq-five-zone-empty{margin:0;padding:10px 0;color:#526681;font-size:12px;line-height:1.5}
 .wilsyHqShell .hq-five-zone-list strong{font-size:13px;line-height:1.35}
 .wilsyHqShell .hq-five-zone-list small{color:#526681;font-size:11px;line-height:1.4}
 .wilsyHqShell .hq-five-zone-panel--muted{background:#f7f9fc}
@@ -889,7 +889,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-five-zone-health-strip{border-top:1px solid #e2e8f0;padding:10px 2px 0;color:#71809a;font-size:11px;line-height:1.5}
 .wilsyHqShell .hq-five-zone-show-all{width:100%;border:0;border-top:1px solid #dfe6ef;background:#f7f9fc;color:#175eae;font-size:12px;font-weight:700;padding:12px}
 @media(max-width:1199px) and (min-width:768px){.wilsyHqShell .hq-five-zone-main-grid{grid-template-columns:minmax(0,1fr)}.wilsyHqShell .hq-five-zone-rail{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.wilsyHqShell .hq-five-zone-panel--muted{grid-column:1/-1}}
-@media(max-width:767px){.wilsyHqShell .hq-five-zone-workspace{gap:10px;padding:9px 0 96px}.wilsyHqShell .hq-five-zone-main-grid{grid-template-columns:minmax(0,1fr);gap:10px}.wilsyHqShell .hq-five-zone-hero{min-height:0}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{align-items:flex-start;flex-direction:column}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__description{font-size:17px}.wilsyHqShell .hq-five-zone-rail{gap:10px}.wilsyHqShell .hq-five-zone-state-strip{gap:6px 12px}}
+@media(max-width:767px){.wilsyHqShell .hq-five-zone-workspace{gap:10px;padding:9px 0 96px}.wilsyHqShell .hq-five-zone-main-grid{grid-template-columns:minmax(0,1fr);gap:10px}.wilsyHqShell .hq-five-zone-hero{min-height:0}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{align-items:flex-start;flex-direction:column}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__description{font-size:17px}.wilsyHqShell .hq-five-zone-rail{gap:10px}.wilsyHqShell .hq-five-zone-state-strip{gap:6px 12px}}@media(max-width:767px){.wilsyHqShell .hq-five-zone-hero{display:grid;align-items:start;gap:14px}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{justify-items:start;min-width:0}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{text-align:left}.wilsyHqShell .hq-five-zone-actions{justify-content:flex-start}.wilsyHqShell .hq-five-zone-primary-action,.wilsyHqShell .hq-five-zone-secondary-action{white-space:normal}}
 
 
 `;
@@ -1573,11 +1573,16 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   className="hq-five-zone-hero"
                   data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}
                   description={ownerPriorityWork ? ownerPriorityWork.title : myWorkLoading ? 'Verifying your authorized EOS work projection…' : 'No current authorized action is available.'}
-                  meta={ownerPriorityWork ? `${unifiedMyWorkSourceLabel(ownerPriorityWork.source)} · ${ownerPriorityWork.is_overdue ? 'Overdue' : 'Assigned'} · ${ownerPriorityWork.source === 'PROJECTS' && ownerPriorityWork.due_date ? new Date(`${ownerPriorityWork.due_date}T00:00:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : formatHeadquartersDeadline(ownerPriorityWork.due_at)}` : 'Authorized EOS projection required'}
-                  action={ownerPriorityWork ? <button type="button" className="hq-five-zone-primary-action" onClick={() => openGovernedWork(ownerPriorityWork)}>Open work <ArrowUpRight size={15}/></button> : <button type="button" className="hq-five-zone-primary-action" onClick={() => { myWorkRetryRef.current = { scope: workScope, attempts: 0 }; invalidateUnifiedMyWork(workScope); }}>Retry authorized work <RefreshCw size={15}/></button>}
+                  meta={currentVerifiedWork && ownerPriorityWork ? <><span>{fiveZoneWorkMeta(ownerPriorityWork)}</span><span className="hq-five-zone-stats">{currentVerifiedWork.summary.overdue_count} Overdue · {currentVerifiedWork.summary.active_count} Assigned to you</span></> : 'Authorized EOS projection required'}
+                  action={<div className="hq-five-zone-actions">
+                    {ownerPriorityWork
+                      ? <button type="button" className="hq-five-zone-primary-action" onClick={() => openGovernedWork(ownerPriorityWork)}>Open work <ArrowUpRight size={15}/></button>
+                      : <button type="button" className="hq-five-zone-primary-action" onClick={() => { myWorkRetryRef.current = { scope: workScope, attempts: 0 }; invalidateUnifiedMyWork(workScope); }}>Retry authorized work <RefreshCw size={15}/></button>}
+                    {currentVerifiedWork && <button type="button" className="hq-five-zone-secondary-action" onClick={() => document.getElementById('hq-my-work-queue')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>View queue ({currentVerifiedWork.summary.active_count})</button>}
+                  </div>}
                 />
                 <div className="hq-five-zone-main-grid">
-                  <div className="hq-five-zone-queue" data-hq-zone="work-queue">
+                  <div id="hq-my-work-queue" className="hq-five-zone-queue" data-hq-zone="work-queue">
                 <MyWorkSnapshot key={workScope || 'UNAUTHENTICATED'}
                   loading={myWorkLoading} error={myWorkError} snapshot={currentVerifiedWork}
                   fiveZone
@@ -2171,16 +2176,17 @@ function fiveZoneDueLabel(item) {
 }
 
 function HeadquartersRightRail({ snapshot, items, onOpen }) {
+  if (!snapshot) return null;
   const decisions = items.filter((item) => item?.kind === 'APPROVAL'
     && ['OPEN', 'IN_PROGRESS', 'PENDING_ACTION'].includes(item.status));
   const datedItems = items.filter((item) => item?.due_at || (item?.source === 'PROJECTS' && item?.due_date))
     .filter((item) => item?.is_overdue !== true)
     .sort((left, right) => Date.parse(left.due_at || left.due_date) - Date.parse(right.due_at || right.due_date))
     .slice(0, 3);
-  const included = Array.isArray(snapshot?.sources_included) ? snapshot.sources_included : [];
-  const notConnected = snapshot && !included.includes('HR') && !included.includes('FINANCE')
-    ? ['HR capacity: Not opened', 'Finance source: Not connected'] : [];
 
+  // The unified queue contract does not attest unopened capacity or disconnected
+  // sources. Do not infer Zone C3 from an omitted source; only an explicit
+  // session/source-resolution contract may render that state.
   return (
     <aside className="hq-five-zone-rail" aria-label="Headquarters right rail">
       {decisions.length > 0 && <section className="hq-five-zone-panel" aria-labelledby="hq-decisions-title">
@@ -2191,18 +2197,18 @@ function HeadquartersRightRail({ snapshot, items, onOpen }) {
           </button>)}
         </div>
       </section>}
-      {datedItems.length > 0 && <section className="hq-five-zone-panel" aria-labelledby="hq-next-up-title">
+      <section className="hq-five-zone-panel" aria-labelledby="hq-next-up-title">
         <h2 id="hq-next-up-title">Next up</h2>
-        <div className="hq-five-zone-list">
-          {datedItems.map((item) => <button type="button" key={item.source_key} onClick={() => onOpen(item)}>
-            <strong>{item.title}</strong><small>{formatFiveZoneDate(item.due_at || item.due_date)}</small>
-          </button>)}
-        </div>
-      </section>}
-      {notConnected.length > 0 && <section className="hq-five-zone-panel hq-five-zone-panel--muted" aria-labelledby="hq-not-connected-title">
-        <h2 id="hq-not-connected-title">Not connected yet</h2>
-        {notConnected.map((message) => <p key={message}>{message}</p>)}
-      </section>}
+        {datedItems.length > 0 ? (
+          <div className="hq-five-zone-list">
+            {datedItems.map((item) => <button type="button" key={item.source_key} onClick={() => onOpen(item)}>
+              <strong>{item.title}</strong><small>{formatFiveZoneDate(item.due_at || item.due_date)}</small>
+            </button>)}
+          </div>
+        ) : (
+          <p className="hq-five-zone-empty">No upcoming dated work in the current authorized queue.</p>
+        )}
+      </section>
     </aside>
   );
 }
@@ -2347,8 +2353,11 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
       {!selected && <div className="hq-work-tabs" role="group" aria-label="Filter Headquarters work by source">
         <button type="button" aria-pressed={source === 'ALL' && view === 'ALL'} onClick={() => { setSource('ALL'); onViewChange('ALL'); }}>All{snapshot ? ` (${snapshot.summary.active_count})` : ''}</button>
         {fiveZone ? <>
-          {['CRM', 'HR', 'PROJECTS'].filter((id) => snapshot?.sources_included?.includes(id)).map((id) => <button key={id} type="button" aria-pressed={source === id} onClick={() => { setSource(id); onViewChange('ALL'); }}>{unifiedMyWorkSourceLabel(id)} ({snapshot.summary.source_counts[id] || 0})</button>)}
           <button type="button" aria-pressed={view === 'OVERDUE'} onClick={() => { setSource('ALL'); onViewChange(view === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }}>Overdue {snapshot ? '(' + overdueCount + ')' : ''}</button>
+          {['CRM', 'HR', 'PROJECTS'].filter((id) => snapshot?.sources_included?.includes(id)).map((id) => {
+            const label = id === 'HR' ? 'HR & Hiring' : id === 'PROJECTS' ? 'Projects' : 'CRM';
+            return <button key={id} type="button" aria-pressed={source === id} onClick={() => { setSource(id); onViewChange('ALL'); }}>{label} ({snapshot.summary.source_counts[id]})</button>;
+          })}
         </> : <>
           {(snapshot?.sources_included || []).map((id) => <button key={id} type="button" aria-pressed={source === id} onClick={() => { setSource(id); onViewChange('ALL'); }}>{unifiedMyWorkSourceLabel(id)} ({snapshot.summary.source_counts[id]})</button>)}
           <button type="button" aria-pressed={view === 'OVERDUE'} onClick={() => { setSource('ALL'); onViewChange(view === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }}>Overdue {snapshot ? '(' + overdueCount + ')' : ''}</button>
@@ -2356,7 +2365,7 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
           <button type="button" aria-pressed={view === 'IN_PROGRESS'} onClick={() => { setSource('ALL'); onViewChange(view === 'IN_PROGRESS' ? 'ALL' : 'IN_PROGRESS'); }}>In Progress {snapshot ? '(' + progressCount + ')' : ''}</button>
           <button type="button" aria-pressed={view === 'BLOCKED'} onClick={() => { setSource('ALL'); onViewChange(view === 'BLOCKED' ? 'ALL' : 'BLOCKED'); }}>Blocked {snapshot ? '(' + blockedCount + ')' : ''}</button>
         </>}
-        {snapshot?.sources_included.includes('CRM') && <button type="button"
+        {!fiveZone && snapshot?.sources_included.includes('CRM') && <button type="button"
           title={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
             ? 'Open your EOS-verified saved CRM drafts' : 'Saved draft count requires independent EOS verification'}
           aria-label={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
@@ -2674,7 +2683,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.76.0-HEADQUARTERS-FIVE-ZONE-WORKSPACE
+ * VERSION: v4.77.0-HEADQUARTERS-RAIL-AND-FULL-WIDTH
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
