@@ -1,12 +1,12 @@
 """WILSY OS candidate and employment-offer domain certification.
 TITLE: WILSY HR Candidate and Employment Offer Domain Certification
-VERSION: v1.1.3-COMPLETE-SOVEREIGN-END-SEAL
+VERSION: v1.1.4-PERSISTED-HYDRATION-FAIL-CLOSED-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies candidate lifecycle evidence, offer revision integrity, independent checker separation, and canonical Founder first-hire compensating review.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hiring_lifecycle_domain.py
 COLLABORATION / OWNERSHIP: HR domain engineering; synthetic unit certification only.
 CERTIFICATION / UPDATE DATE: 2026-12-28
-CHANGELOG: v1.1.3-COMPLETE-SOVEREIGN-END-SEAL retains the explicit noncanonical customer-tenant negative-path fixture and completes every mandatory sovereign end-seal field.
+CHANGELOG: v1.1.4-PERSISTED-HYDRATION-FAIL-CLOSED-CERT certifies strict typed persisted-data hydration, malformed nested payload rejection, legacy offer-decision fingerprint compatibility, and enum-normalized fixture inputs.
 COMPLIANCE: POPIA; applicable employment and privacy requirements; evidence minimisation.
 SECURITY / PRIVACY POSTURE: Synthetic identifiers only; strict hydration and fingerprint tamper detection remain required.
 TENANT BOUNDARY: Exact tenant identity; compensating review is limited to the canonical WILSY employer tenant.
@@ -14,6 +14,8 @@ AUTHORITY BOUNDARY: Domain invariants only; Python EOS policy and authenticated 
 FINANCIAL AUTHORITY BOUNDARY: No financial execution, commitment release, payroll, settlement, or payment authority is created by these tests.
 """
 from datetime import date, datetime, timedelta, timezone
+import hashlib
+import json
 
 import pytest
 
@@ -39,7 +41,7 @@ def candidate():
     )
 
 
-def stage_evidence(target, actor="hr-manager", reason="Completed review"):
+def stage_evidence(target: CandidateStage, actor: str = "hr-manager", reason: str = "Completed review"):
     return CandidateStageEvidence(
         actor_principal_id=actor, target_stage=target, reason=reason,
         evidence_reference=f"hr-evidence://candidate/{target.value.lower()}",
@@ -191,6 +193,84 @@ def test_owner_compensating_review_is_rejected_outside_canonical_employer():
         )
 
 
+
+def test_candidate_hydration_rejects_malformed_nested_and_scalar_values():
+    value = candidate().advance(
+        CandidateStage.SCREENING, stage_evidence(CandidateStage.SCREENING),
+        expected_revision=1,
+    )
+    malformed = dict(value.to_dict())
+    malformed["created_at"] = 123
+    with pytest.raises(HiringLifecycleError, match="PERSISTED_SCHEMA_INVALID"):
+        CandidateApplication.from_dict(malformed)
+
+    malformed = dict(value.to_dict())
+    malformed["history"] = [dict(value.to_dict()["history"][0], target_stage=42)]
+    with pytest.raises(HiringLifecycleError, match="EVIDENCE_SCHEMA_INVALID"):
+        CandidateApplication.from_dict(malformed)
+
+    malformed = dict(value.to_dict())
+    malformed["revision"] = True
+    with pytest.raises(HiringLifecycleError, match="PERSISTED_SCHEMA_INVALID"):
+        CandidateApplication.from_dict(malformed)
+
+
+def test_offer_hydration_rejects_malformed_nested_and_scalar_values():
+    payload = offer().to_dict()
+    malformed = dict(payload)
+    malformed["terms"] = dict(payload["terms"], gross_compensation_minor="8500000")
+    with pytest.raises(HiringLifecycleError, match="TERMS_SCHEMA_INVALID"):
+        EmploymentOffer.from_dict(malformed)
+
+    malformed = dict(payload)
+    malformed["status"] = 7
+    with pytest.raises(HiringLifecycleError, match="PERSISTED_SCHEMA_INVALID"):
+        EmploymentOffer.from_dict(malformed)
+
+    submitted = offer().submit(
+        actor_principal_id="hr-manager", submitted_at=NOW, expected_revision=1,
+    )
+    approved = submitted.decide(
+        OfferDecision(
+            decision_id="legacy-decision", actor_principal_id="hr-director",
+            approved=True, reason="Legacy persisted decision", decided_at=NOW,
+        ),
+        expected_revision=2,
+    )
+    malformed = approved.to_dict()
+    legacy_decision = dict(malformed["decision"])
+    legacy_decision.pop("reviewed_revision")
+    legacy_decision.pop("approval_mode")
+    malformed["decision"] = legacy_decision
+    canonical = json.dumps(
+        {key: value for key, value in malformed.items() if key != "fingerprint"},
+        sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    ).encode("utf-8")
+    malformed["fingerprint"] = hashlib.sha3_512(canonical).hexdigest()
+    hydrated = EmploymentOffer.from_dict(malformed)
+    assert hydrated.decision is not None
+    assert hydrated.decision.reviewed_revision is None
+    assert hydrated.decision.approval_mode == "INDEPENDENT_CHECKER"
+    assert hydrated == EmploymentOffer.from_dict(hydrated.to_dict())
+
+
+def test_offer_hydration_rejects_non_boolean_legacy_decision_flag():
+    submitted = offer().submit(
+        actor_principal_id="hr-manager", submitted_at=NOW, expected_revision=1,
+    )
+    approved = submitted.decide(
+        OfferDecision(
+            decision_id="decision-1", actor_principal_id="hr-director",
+            approved=True, reason="Approved", decided_at=NOW,
+        ),
+        expected_revision=2,
+    )
+    malformed = approved.to_dict()
+    malformed["decision"] = dict(malformed["decision"], approved="true")
+    with pytest.raises(HiringLifecycleError, match="DECISION_SCHEMA_INVALID"):
+        EmploymentOffer.from_dict(malformed)
+
+
 def test_offer_acceptance_requires_sent_offer_and_valid_acceptance_evidence():
     value = offer()
     evidence = OfferAcceptanceEvidence(
@@ -257,7 +337,7 @@ def test_offer_strict_hydration_and_fingerprint_tamper_detection():
 
 
 # ARTIFACT: tests/unit/test_hiring_lifecycle_domain.py
-# VERSION: v1.1.3-COMPLETE-SOVEREIGN-END-SEAL
+# VERSION: v1.1.4-PERSISTED-HYDRATION-FAIL-CLOSED-CERT
 # AUTHORITY BOUNDARY: Tests validate domain invariants only; authenticated Python EOS policy remains authoritative.
 # TENANT POSTURE: Synthetic tenant fixtures are isolated; compensating review is restricted to the canonical WILSY employer tenant.
 # FAIL-CLOSED POSTURE: Revision mismatch, invalid approval mode, cross-tenant compensating review, and maker-checker violations must be rejected.
