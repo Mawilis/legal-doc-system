@@ -103,7 +103,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toBeVisible();
       await expect(page.locator('.hq-work')).toBeVisible();
       await expect(page.locator('.hq-work')).not.toContainText('Loading the authorized My Work projection');
-      await expect(page.getByText('Performance source unavailable')).toBeVisible();
+      await expect(page.getByText('Financial performance source unavailable', { exact: true })).toBeVisible();
       await expect(page.getByText('Company revenue and customer analytics remain unavailable pending an independently authorized reporting source.')).toBeVisible();
       await expect(page.locator('.hq-department-pending[aria-disabled="true"]')).toHaveCount(0);
       await expect(page.locator('.hq-department-grid > *')).toHaveCount(8);
