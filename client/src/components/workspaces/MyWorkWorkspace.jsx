@@ -1155,7 +1155,7 @@ export default function MyWorkWorkspace(props = {}) {
             <span className="sr-only">Owner focus prioritizes governed HR and Projects work while retaining all admitted tasks.</span>
           )}
           <section aria-label="Authorized work queue" className={`${workTaskBlueprint.list} overflow-x-auto`}>
-            <div className="hidden min-w-[70rem] grid-cols-[minmax(18rem,1.4fr)_8rem_8rem_9rem_10rem_9rem_6rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
+            <div data-work-queue-columns className="hidden min-w-[70rem] grid-cols-[minmax(18rem,1.4fr)_8rem_8rem_9rem_10rem_9rem_6rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 sm:grid">
               <span>Work</span><span>Owner</span><span>Priority</span><span>Deadline</span><span>Readiness</span><span>Status</span><span>Action</span>
             </div>
             {filteredItems.length ? (
