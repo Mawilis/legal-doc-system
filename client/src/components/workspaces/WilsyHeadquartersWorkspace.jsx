@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.89.0-HEADQUARTERS-EXACT-WORKSPACE-LABELS corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * CHANGELOG: v4.90.0-HEADQUARTERS-OPERATING-CANVAS-CORRECTION restricts the state strip to the locked CRM/HR overdue and Projects active measures, suppresses zero-value rows, preserves the canonical Engineering destination, and removes ambiguous duplicate Operations navigation naming.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -12,8 +12,8 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.89.0-HEADQUARTERS-EXACT-WORKSPACE-LABELS
- * CHANGELOG: v4.89.0-HEADQUARTERS-EXACT-WORKSPACE-LABELS corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
+ * VERSION: v4.90.0-HEADQUARTERS-OPERATING-CANVAS-CORRECTION
+ * CHANGELOG: v4.90.0-HEADQUARTERS-OPERATING-CANVAS-CORRECTION corrects the five-zone operating canvas, removes empty right-rail allocation, restores exact queue filters and limits source-resolution claims to explicit EOS evidence.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -631,7 +631,7 @@ const navigationGroups = [
     { id: 'projects', label: 'Projects & Delivery', icon: BriefcaseBusiness },
     { id: 'knowledge', label: 'Knowledge & documents', icon: FileText },
   ] },
-  { id: 'operations-group', label: 'Operations', icon: RefreshCw, items: [
+  { id: 'operations-group', label: 'Operations & tools', icon: RefreshCw, items: [
     { id: 'operations', label: 'Operations workspace', icon: RefreshCw },
   ] },
   { id: 'finance-group', label: 'Finance', icon: Wallet, items: [
@@ -1514,7 +1514,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       data-unavailable={unavailable ? 'true' : undefined}
                       className="hq-nav-button hq-nav-child"
                       aria-current={section === sectionId && !showMyWork ? 'page' : undefined}
-                      onClick={() => navigateSection(sectionId)}
+                      onClick={() => id === 'engineering' ? navigateSection('engineering') : navigateSection(sectionId)}
                     >
                       <ItemIcon/>{itemLabel}{unavailable && <span className="hq-nav-unavailable">Source pending</span>}
                     </button>
@@ -2171,15 +2171,13 @@ function fiveZoneWorkspaceStateRows(snapshot) {
   const rows = [];
   for (const source of ['CRM', 'HR']) {
     const count = summary.source_overdue_counts?.[source];
-    if (included.has(source) && Number.isSafeInteger(count) && count >= 0) {
+    if (included.has(source) && Number.isSafeInteger(count) && count > 0) {
       rows.push({ source, label: source === 'HR' ? 'HR & Hiring' : 'CRM', count, metric: 'overdue' });
     }
   }
-  for (const source of ['PROJECTS', 'OPERATIONS', 'INTELLIGENCE', 'LEGAL', 'CUSTOMER_SUCCESS']) {
-    const count = summary.source_counts?.[source];
-    if (included.has(source) && Number.isSafeInteger(count) && count >= 0) {
-      rows.push({ source, label: source === 'PROJECTS' ? 'Projects' : unifiedMyWorkSourceLabel(source), count, metric: 'active' });
-    }
+  const projectCount = summary.source_counts?.PROJECTS;
+  if (included.has('PROJECTS') && Number.isSafeInteger(projectCount) && projectCount > 0) {
+    rows.push({ source: 'PROJECTS', label: 'Projects', count: projectCount, metric: 'active' });
   }
   return rows.sort((left, right) => (
     (left.metric === 'overdue' ? 0 : 1) - (right.metric === 'overdue' ? 0 : 1)
@@ -2713,7 +2711,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.89.0-HEADQUARTERS-EXACT-WORKSPACE-LABELS
+ * VERSION: v4.90.0-HEADQUARTERS-OPERATING-CANVAS-CORRECTION
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
