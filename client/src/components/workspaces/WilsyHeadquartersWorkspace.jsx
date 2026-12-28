@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.91.0-HEADQUARTERS-STATE-STRIP-SEPARATORS renders the locked middle-dot separators between positive CRM/HR overdue and Projects active measures while preserving zero suppression and source ownership.
+ * CHANGELOG: v4.92.0-HEADQUARTERS-QUEUE-ROW-CONTRAST renders the locked middle-dot separators between positive CRM/HR overdue and Projects active measures while preserving zero suppression and source ownership.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2; ISO 27001.
  * SECURITY / PRIVACY POSTURE: No credentials or personal information exposed by this metadata repair.
  * TENANT BOUNDARY: Exact tenant scope, membership and entitlements remain server-governed.
@@ -12,7 +12,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.91.0-HEADQUARTERS-STATE-STRIP-SEPARATORS
+ * VERSION: v4.92.0-HEADQUARTERS-QUEUE-ROW-CONTRAST
  * HISTORICAL CHANGELOG: v4.89.0-HEADQUARTERS-EXACT-WORKSPACE-LABELS corrected the five-zone operating canvas, removed empty right-rail allocation, restored exact queue filters and limited source-resolution claims to explicit EOS evidence.
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
@@ -870,7 +870,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-five-zone-primary-action{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--on-inverse);background:var(--surface-default);color:var(--surface-inverse);border-radius:8px;padding:10px 14px;font-size:12px;font-weight:750;white-space:nowrap}
 .wilsyHqShell .hq-five-zone-main-grid{display:grid;width:100%;max-width:none;min-width:0;grid-template-columns:minmax(0,58fr) minmax(320px,42fr);gap:16px;align-items:start}.hq-five-zone-main-grid--queue-only{grid-template-columns:minmax(0,1fr)}.hq-five-zone-queue{width:100%;min-width:0}
 .wilsyHqShell .hq-five-zone-queue,.wilsyHqShell .hq-five-zone-rail{width:100%;max-width:none;min-width:0}
-.wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}.wilsyHqShell .hq-five-zone-queue .hq-work-row{grid-template-columns:minmax(0,1fr) auto 14px}
+.wilsyHqShell .hq-five-zone-queue .hq-work{width:100%;max-width:none}.wilsyHqShell .hq-five-zone-queue .hq-work-row{grid-template-columns:minmax(0,1fr) auto 14px}.wilsyHqShell .hq-five-zone-queue .hq-work-row-main strong{color:#101e42}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs{display:flex;width:100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 16px),transparent 100%)}
 .wilsyHqShell .hq-five-zone-queue .hq-work-tabs button{flex:0 0 auto}
 .wilsyHqShell .hq-five-zone-queue .hq-work-list{max-height:none}
@@ -2716,7 +2716,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.91.0-HEADQUARTERS-STATE-STRIP-SEPARATORS
+ * VERSION: v4.92.0-HEADQUARTERS-QUEUE-ROW-CONTRAST
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
