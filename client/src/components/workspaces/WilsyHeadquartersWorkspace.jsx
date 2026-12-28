@@ -891,9 +891,6 @@ body:has(.wilsyHqShell)::after{display:none}
 @media(max-width:1199px) and (min-width:768px){.wilsyHqShell .hq-five-zone-main-grid{grid-template-columns:minmax(0,1fr)}.wilsyHqShell .hq-five-zone-rail{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.wilsyHqShell .hq-five-zone-panel--muted{grid-column:1/-1}}
 @media(max-width:767px){.wilsyHqShell .hq-five-zone-workspace{gap:10px;padding:9px 0 96px}.wilsyHqShell .hq-five-zone-main-grid{grid-template-columns:minmax(0,1fr);gap:10px}.wilsyHqShell .hq-five-zone-hero{min-height:0}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{align-items:flex-start;flex-direction:column}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__description{font-size:17px}.wilsyHqShell .hq-five-zone-rail{gap:10px}.wilsyHqShell .hq-five-zone-state-strip{gap:6px 12px}}@media(max-width:767px){.wilsyHqShell .hq-five-zone-hero{display:grid;align-items:start;gap:14px}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__actions{justify-items:start;min-width:0}.wilsyHqShell .hq-five-zone-hero .wilsy-page-header__meta{text-align:left}.wilsyHqShell .hq-five-zone-actions{justify-content:flex-start}.wilsyHqShell .hq-five-zone-primary-action,.wilsyHqShell .hq-five-zone-secondary-action{white-space:normal}}
 
-
-`;
-
 /* v4.78: the five-zone canvas owns the full authenticated content track. */
 .wilsyHqShell .hq-content:has(.hq-five-zone-workspace){width:100%;max-width:none;min-width:0}
 .wilsyHqShell .hq-five-zone-workspace{width:100%;max-width:none;min-width:0;grid-template-columns:minmax(0,1fr);align-items:stretch}
@@ -2706,6 +2703,10 @@ function HeadcountRequisitionWorkspace({
     </>
   );
 }
+
+
+`;
+
 
 
 /*
