@@ -1,12 +1,12 @@
 """WILSY OS candidate and employment-offer domain certification.
 TITLE: WILSY HR Candidate and Employment Offer Domain Certification
-VERSION: v1.1.2-CANONICAL-TENANT-HEADER-FIELD
+VERSION: v1.1.3-COMPLETE-SOVEREIGN-END-SEAL
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Certifies candidate lifecycle evidence, offer revision integrity, independent checker separation, and canonical Founder first-hire compensating review.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_hiring_lifecycle_domain.py
 COLLABORATION / OWNERSHIP: HR domain engineering; synthetic unit certification only.
 CERTIFICATION / UPDATE DATE: 2026-12-28
-CHANGELOG: v1.1.2-CANONICAL-TENANT-HEADER-FIELD retains the explicit noncanonical customer-tenant negative-path fixture and uses the exact TENANT BOUNDARY field recognized by repository integrity.
+CHANGELOG: v1.1.3-COMPLETE-SOVEREIGN-END-SEAL retains the explicit noncanonical customer-tenant negative-path fixture and completes every mandatory sovereign end-seal field.
 COMPLIANCE: POPIA; applicable employment and privacy requirements; evidence minimisation.
 SECURITY / PRIVACY POSTURE: Synthetic identifiers only; strict hydration and fingerprint tamper detection remain required.
 TENANT BOUNDARY: Exact tenant identity; compensating review is limited to the canonical WILSY employer tenant.
@@ -257,5 +257,9 @@ def test_offer_strict_hydration_and_fingerprint_tamper_detection():
 
 
 # ARTIFACT: tests/unit/test_hiring_lifecycle_domain.py
-# VERSION: v1.1.2-CANONICAL-TENANT-HEADER-FIELD
+# VERSION: v1.1.3-COMPLETE-SOVEREIGN-END-SEAL
+# AUTHORITY BOUNDARY: Tests validate domain invariants only; authenticated Python EOS policy remains authoritative.
+# TENANT POSTURE: Synthetic tenant fixtures are isolated; compensating review is restricted to the canonical WILSY employer tenant.
+# FAIL-CLOSED POSTURE: Revision mismatch, invalid approval mode, cross-tenant compensating review, and maker-checker violations must be rejected.
+# FINANCIAL EXECUTION AUTHORITY: None; tests create no payment, payroll, settlement, or financial execution authority.
 # END OF WILSY OS SOVEREIGN ARTIFACT
