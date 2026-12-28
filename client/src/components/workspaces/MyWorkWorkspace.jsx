@@ -5,8 +5,8 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * TITLE: WILSY OS Authorised My Work Execution Queue
- * VERSION: v1.78.0-COMPACT-NEXT-UP-STATUS-STRIP
- * CHANGELOG: v1.78.0-COMPACT-NEXT-UP-STATUS-STRIP restores the compact horizontal Next up strip while retaining the Action required/Overdue state, task metadata, source-owned Open next action control and all queue authority.
+ * VERSION: v1.79.0-STATUS-BADGE-ISOLATION-AND-HEADER-SIMPLIFICATION
+ * CHANGELOG: v1.79.0-STATUS-BADGE-ISOLATION-AND-HEADER-SIMPLIFICATION restores amber Action required and rose Overdue badge colours using card-local data attributes only; simplifies the page eyebrow to Work execution and removes redundant supporting copy. Queue structure, source actions, tenant boundaries and shared theme styles remain unchanged.
  * CHANGELOG: v1.76.0-MY-WORK-CI-CONTRACT-RECONCILIATION aligns the muted inverse eyebrow token and matching certification assertions, and reconciles the current artifact version seal; the approved header, seven-column queue and EOS authority boundaries are unchanged.\n * CHANGELOG: v1.77.0-MY-WORK-NEXT-ACTION-CONTRAST preserves the neutral slate next-action control while restoring its white foreground against the workspace's scoped light-text override; no queue, calendar, strategy, tenant or source-authority behavior changes.
  * CHANGELOG: v1.75.0-MY-WORK-OWNER-TABLE-AVATAR-RESTORATION restores the seven-column Work/Owner/Priority/Deadline/Readiness/Status/Action table with EOS-verified owner initials or neutral identity fallback; queue projection, tenant boundaries and source-owned actions remain unchanged.\n * CHANGELOG: v1.74.0-MY-WORK-SEMANTIC-STATUS-COLOURS assigns amber to Action required and rose to Overdue, with neutral source action controls; status colour is derived only from the verified overdue flag.\n * CHANGELOG: v1.73.0-MY-WORK-TITLE-FIRST-HEADER-HIERARCHY presents My Work as the primary heading, followed by the bold WILSY OS / Work execution identifier and the supporting authorization description; compact inverse-surface layout and all queue/source authority remain unchanged.
  * CHANGELOG: v1.72.0-MY-WORK-STACK-RESTORED-AND-AGREEMENT-CONTRAST carries forward only the My Work header readability and Founder agreement action contrast from the isolated My Work branch while retaining the complete current offer-decision base tree.
@@ -1055,8 +1055,7 @@ export default function MyWorkWorkspace(props = {}) {
             <div className="flex min-w-0 flex-col items-start gap-0.5">
               <h1 ref={queueHeadingRef} tabIndex={-1}
                 className="wilsy-page-header__title text-xl font-semibold leading-tight tracking-tight text-white outline-none sm:text-2xl">My Work</h1>
-              <span className="wilsy-page-header__eyebrow text-xs font-medium leading-4 tracking-wide text-slate-200">WILSY OS / Work execution</span>
-              <p className="text-sm leading-5 text-slate-200">Authorized work across your current business capacity.</p>
+              <span className="wilsy-page-header__eyebrow text-xs font-medium leading-4 tracking-wide text-slate-200">Work execution</span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-xs font-medium tabular-nums text-slate-100">{projection.summary.active_count} active</span>
@@ -1084,7 +1083,7 @@ export default function MyWorkWorkspace(props = {}) {
               : 'border-amber-300 bg-amber-50 text-amber-950'}`}>
             <div className="flex shrink-0 items-center gap-2">
               <span className="rounded-md border border-current/15 bg-white/70 px-2 py-1 text-[10px] font-bold uppercase tracking-wide">Next up</span>
-              <span data-next-work-state
+              <span data-next-work-state={nextAvailableWork.is_overdue ? 'OVERDUE' : 'ACTION_REQUIRED'}
                 className={`rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${nextAvailableWork.is_overdue
                   ? 'bg-rose-200 text-rose-900'
                   : 'bg-amber-200 text-amber-950'}`}>
@@ -1698,7 +1697,7 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:first-child{color:#102a4c!important;-webkit-text-fill-color:#102a4c!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>div:nth-child(2) p:last-child{color:#526787!important;-webkit-text-fill-color:#526787!important}
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]{border-color:#fda4af!important;background:#fff1f2!important}
-.wilsy-project-work-surface main>div>section[aria-label="Next available work"][data-next-work-status="OVERDUE"]>div:first-child>span{background:#ffe4e6!important;color:#9f1239!important;-webkit-text-fill-color:#9f1239!important}
+
 .wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{min-height:30px!important;padding:5px 10px!important;font-size:11px!important}
 @media(max-width:767px){.wilsy-project-work-surface main>div>section[aria-label="Next available work"]{gap:5px!important;padding:5px 8px!important}.wilsy-project-work-surface main>div>section[aria-label="Next available work"]>button{width:auto!important;margin-left:auto!important}}
 .wilsy-project-work-surface [data-my-work-refresh-status]{display:block!important;min-height:30px;padding:6px 10px!important;margin:4px 0 6px!important;border:1px solid #93c5fd!important;border-radius:6px!important;background:#eff6ff!important;color:#1e40af!important;-webkit-text-fill-color:#1e40af!important;opacity:1!important;visibility:visible!important;font-size:12px!important;font-weight:600!important;line-height:16px!important}
@@ -1708,6 +1707,9 @@ const PROJECTS_STYLE_MY_WORK = `
 .wilsy-project-work-surface main>div>section :is(input,select){background:#fff!important;color:#172e52!important;border-color:#c3d2e8!important}
 .wilsy-project-work-surface main>div>section .text-rose-200{color:#9f1239!important}
 .wilsy-project-work-surface main>div>section .text-amber-100{color:#133b75!important}
+/* Status colour is intentionally confined to the status badge in this card. */
+.wilsy-project-work-surface section[aria-label="Next available work"][data-next-work-status="ACTION_REQUIRED"] [data-next-work-state="ACTION_REQUIRED"]{display:inline-flex!important;align-items:center!important;border:1px solid #f59e0b!important;background:#fef3c7!important;color:#92400e!important;-webkit-text-fill-color:#92400e!important}
+.wilsy-project-work-surface section[aria-label="Next available work"][data-next-work-status="OVERDUE"] [data-next-work-state="OVERDUE"]{display:inline-flex!important;align-items:center!important;border:1px solid #fda4af!important;background:#ffe4e6!important;color:#9f1239!important;-webkit-text-fill-color:#9f1239!important}
 .wilsy-project-work-surface main>div>section .border-rose-200.bg-rose-50{border-color:#be123c!important;background:#fff1f2!important;color:#881337!important}
 .wilsy-project-work-surface main>div>section .border-orange-200.bg-orange-50{border-color:#c2410c!important;background:#fff7ed!important;color:#9a3412!important}
 .wilsy-project-work-surface main>div>section button[aria-pressed=true]{background:#1747ce!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#1747ce!important}
