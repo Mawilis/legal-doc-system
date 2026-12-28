@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.78.0-HEADQUARTERS-EXPLICIT-DISCLOSURE-COLUMNS restores the explicit 12-column Headquarters operating stacks by removing stale display:contents overrides; progressive-disclosure panels remain nested in their owning work, organisation and reporting columns, with routes, source reads and authority unchanged.
+ * CHANGELOG: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE restores the Quick actions tile grid and responsive/record-focus behavior against its actual HeadquartersDisclosure wrapper; it does not move actions, change destinations, or alter source and authorization contracts.\n * CHANGELOG: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE restores the explicit 12-column Headquarters operating stacks by removing stale display:contents overrides; progressive-disclosure panels remain nested in their owning work, organisation and reporting columns, with routes, source reads and authority unchanged.
  * CHANGELOG: v4.77.0-HEADQUARTERS-QUICK-ACTIONS-AND-SEARCH-ACCESS keeps promoted Quick actions expanded on entry and opens the My Work Filter disclosure before focusing its search field from the global shortcut.
  * CHANGELOG: v4.76.0-HEADQUARTERS-QUICK-ACTIONS-PROMOTION promotes the existing Quick actions panel directly below the executive indicators and before the operating dashboard; action handlers, destinations, authorization checks and source authority are unchanged.
  * HISTORICAL CHANGELOG: v4.75.0-HEADQUARTERS-WORKLOAD-DEDUPLICATION removes repeated executive workload counts from the hero destinations, Company at a glance and My Work KPI while preserving authoritative workload evidence in the detailed Workforce execution and Work calendar panels.
@@ -16,7 +16,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.78.0-HEADQUARTERS-EXPLICIT-DISCLOSURE-COLUMNS
+ * VERSION: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -905,25 +905,25 @@ body:has(.wilsyHqShell)::after{display:none}
 
 
 /* Quick actions share one tile grid in collapsed and expanded states. */
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel{grid-column:1/-1;grid-row:auto;min-width:0;display:block}
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button{min-width:0;min-height:84px;padding:20px;border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;display:flex;align-items:center;justify-content:flex-start;gap:12px;text-align:left;color:#0F172A}
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button:hover{background:#f1f6fc;border-color:#b8c9df}
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button svg{width:22px;height:22px;flex:0 0 22px;color:#2563EB}
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button span{min-width:0;font-size:14px;font-weight:600;line-height:1.35;color:#0F172A;overflow-wrap:anywhere}
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions button:focus-visible,
-.wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-panel-heading button:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #C49A45}
-.wilsyHqShell .hq-overview.hq-record-active>.hq-quick-actions-panel{display:none}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel{grid-column:1/-1;grid-row:auto;min-width:0;display:block}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button{min-width:0;min-height:84px;padding:20px;border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;display:flex;align-items:center;justify-content:flex-start;gap:12px;text-align:left;color:#0F172A}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button:hover{background:#f1f6fc;border-color:#b8c9df}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button svg{width:22px;height:22px;flex:0 0 22px;color:#2563EB}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button span{min-width:0;font-size:14px;font-weight:600;line-height:1.35;color:#0F172A;overflow-wrap:anywhere}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button:focus-visible,
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-panel-heading button:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #C49A45}
+.wilsyHqShell .hq-overview.hq-record-active>[data-hq-disclosure="quick-actions"]{display:none}
 @media(max-width:1199px) and (min-width:768px){
- .wilsyHqShell .hq-overview>.hq-quick-actions-panel{grid-column:1/-1}
- .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"]{grid-column:1/-1}
+ .wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:767px){
  .wilsyHqShell .hq-overview>.hq-glance{order:1}
  .wilsyHqShell .hq-overview>.hq-kpis{order:3}
- .wilsyHqShell .hq-overview>.hq-quick-actions-panel{order:2}
+ .wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"]{order:2}
  .wilsyHqShell .hq-overview>.hq-operating-grid{order:4}
- .wilsyHqShell .hq-overview>.hq-quick-actions-panel .hq-quick-actions{grid-template-columns:minmax(0,1fr)}
+ .wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions{grid-template-columns:minmax(0,1fr)}
 }
 
 /* Headquarters progressive disclosure — Commit E. Secondary surfaces remain
@@ -3210,7 +3210,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.78.0-HEADQUARTERS-EXPLICIT-DISCLOSURE-COLUMNS
+ * VERSION: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
