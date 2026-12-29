@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.82.0-CLOSED-FILTER-PANEL-HIDDEN explicitly hides the absolutely positioned filter panel while its native details disclosure is closed; opening, focus, filtering and source authority remain unchanged.
  * CHANGELOG: v4.81.0-HQ-FILTER-DISMISSAL closes the filter disclosure on Escape, outside interaction, cleared search restoration and Headquarters route return; its native closed state removes the popover from hit testing.
  * CHANGELOG: v4.80.0-MY-WORK-FILTER-AUTO-CLOSE closes the visible source-filter disclosure immediately after a filter selection, preventing its absolute popover from remaining over the first work row; filter options, row order, source reads and authority are unchanged.
  * CHANGELOG: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE restores the Quick actions tile grid and responsive/record-focus behavior against its actual HeadquartersDisclosure wrapper; it does not move actions, change destinations, or alter source and authorization contracts.
@@ -19,7 +20,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.81.0-HQ-FILTER-DISMISSAL
+ * VERSION: v4.82.0-CLOSED-FILTER-PANEL-HIDDEN
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -971,6 +972,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-work-filter-menu>summary::-webkit-details-marker{display:none}
 .wilsyHqShell .hq-work-filter-menu[open]>summary{border-color:#174f91;background:#f1f6fd}
 .wilsyHqShell .hq-work-filter-panel{position:absolute;z-index:12;top:calc(100% + 6px);right:0;display:grid;gap:9px;width:min(290px,calc(100vw - 44px));padding:12px;border:1px solid #d8e1ee;border-radius:10px;background:#fff;box-shadow:0 12px 28px #142c4d24}
+.wilsyHqShell .hq-work-filter-menu:not([open])>.hq-work-filter-panel{display:none}
 .wilsyHqShell .hq-work-filter-panel label{display:grid;gap:4px;color:#53647c;font-size:10px;font-weight:650}
 .wilsyHqShell .hq-work-filter-panel select,.wilsyHqShell .hq-work-filter-panel input{width:100%;min-height:34px;padding:6px 8px;border:1px solid #cbd6e5;border-radius:6px;background:#fff;color:#152b49;font:inherit;font-size:11px}
 .wilsyHqShell .hq-work-filter-panel>button{min-height:32px;padding:6px 9px;border:1px solid #d7e0ed;border-radius:6px;background:#f8fafc;color:#344765;text-align:left;font-size:10px;font-weight:650}
@@ -3238,7 +3240,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.81.0-HQ-FILTER-DISMISSAL
+ * VERSION: v4.82.0-CLOSED-FILTER-PANEL-HIDDEN
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.
