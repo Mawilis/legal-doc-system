@@ -174,12 +174,6 @@ def verify_daily(database, state):
     tenant_id = state["tenant_id"]
     principal_id = state["actors"]["tenant_owner"]["principal_id"]
     collection = database["tenant_operations_work_items"]
-    requested_viewports = [value.strip() for value in os.environ.get("WILSY_HQ_VIEWPORTS", "").split(",") if value.strip()]
-    allowed_viewports = {"1440", "1760", "1024", "390"}
-    if (len(set(requested_viewports)) != len(requested_viewports)
-            or any(value not in allowed_viewports for value in requested_viewports)):
-        raise RuntimeError("BROWSER_CERT_HEADQUARTERS_VIEWPORT_SCOPE_INVALID")
-    expected_count = len(requested_viewports) if requested_viewports else 4
     rows = list(collection.find({
         "tenant_id": tenant_id,
         "description": "",
@@ -257,6 +251,12 @@ def verify_headquarters(database, state):
     tenant_id = state["tenant_id"]
     principal_id = state["actors"]["tenant_owner"]["principal_id"]
     collection = database["tenant_operations_work_items"]
+    requested_viewports = [value.strip() for value in os.environ.get("WILSY_HQ_VIEWPORTS", "").split(",") if value.strip()]
+    allowed_viewports = {"1440", "1760", "1024", "390"}
+    if (len(set(requested_viewports)) != len(requested_viewports)
+            or any(value not in allowed_viewports for value in requested_viewports)):
+        raise RuntimeError("BROWSER_CERT_HEADQUARTERS_VIEWPORT_SCOPE_INVALID")
+    expected_count = len(requested_viewports) if requested_viewports else 4
     rows = list(collection.find({
         "tenant_id": tenant_id,
         "description": "",
