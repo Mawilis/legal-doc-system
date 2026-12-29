@@ -1,15 +1,16 @@
 # TITLE: WILSY OS Headquarters In-View Bandwidth-Limited Diagnostic Workflow
-# VERSION: v1.2.0-SHARED-CERT-FIXTURE-TRIGGERS
+# VERSION: v1.3.0-FAIL-FAST-CLICK-DIAGNOSTICS
 # AUTHORITY: WILSY OS Core Governance; repository CI workflow authority is limited to diagnostic execution and evidence validation.
 # EPITOME: Runs the authenticated Headquarters 1440px in-view browser journey against a disposable certification MongoDB replica set and retains a bounded, sanitized evidence allowlist.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-in-view-bandwidth-diagnostic.yml
 # COLLABORATION / OWNERSHIP: Wilsy (Pty) Ltd owns the WILSY OS repository and product; Founder & Chief Architect: Wilson Khanyezi; AI Collaborator: Core Systems Engineering Agent. Workflow changes remain subject to repository review and CI governance.
 # CERTIFICATION / UPDATE DATE: 2026-12-29
+# CHANGELOG: v1.3.0-FAIL-FAST-CLICK-DIAGNOSTICS bounds journey clicks to 15 seconds, records row actionability probe and pre-click JPEG, captures failure JPEG before context close, and treats missing failure JPEG as a warning without masking the browser-test outcome.
 # CHANGELOG: v1.2.0-SHARED-CERT-FIXTURE-TRIGGERS includes the shared L8-8M disposable browser-cert Mongo startup in the same exact-head seed/transaction acceptance path; production Mongo and application behavior remain unchanged.
 # CHANGELOG: v1.1.0-CERT-MONGO-LIFETIME-HEADROOM pre-pulls the disposable Mongo image and sets transactionLifetimeLimitSeconds=120 only for this browser-cert replica set; seed-domain splitting remains primary and production Mongo is unchanged.
 # CHANGELOG: v1.0.0-HQ-IN-VIEW-BANDWIDTH-DIAGNOSTIC establishes a 1440px-only diagnostic run, disposable database lifecycle, checkpoint logging, sanitized bounded evidence validation, a 25MB hard cap, and one-day allowlisted artifact retention. It does not change the browser journey, product UX, application APIs, authentication, or tenant data.
 # COMPLIANCE: Diagnostic-only workflow. Repository integrity, exact-head review, browser certification, and release governance remain independent required gates; workflow completion alone is not product or release certification.
-# SECURITY / PRIVACY POSTURE: Fail closed on missing required failure evidence or oversized artifacts. Network evidence is restricted to method, pathname, status, and duration; query strings, tokens, headers, request/response bodies, and credentials must not be retained. Uses disposable synthetic certification infrastructure only.
+# SECURITY / PRIVACY POSTURE: Fail closed on oversized artifacts; missing failure JPEG is a warning because the browser-test outcome remains authoritative. Network evidence is restricted to method, pathname, status, and duration; query strings, tokens, headers, request/response bodies, and credentials must not be retained. Uses disposable synthetic certification infrastructure only.
 # TENANT BOUNDARY: Uses a uniquely suffixed disposable certification database per run. No production tenant database, tenant records, or tenant configuration is read, mutated, reset, or reseeded.
 # AUTHORITY BOUNDARY: May check out the reviewed commit, provision and destroy its disposable CI MongoDB container, run the explicitly scoped browser diagnostic, validate evidence, and upload the allowlisted artifact. It has no authority to alter application behaviour or approve a candidate, tenant, release, or production operation.
 # FINANCIAL AUTHORITY BOUNDARY: No financial, payroll, payment, procurement, billing, or commercial approval authority; no financial records or payment systems are accessed.
@@ -150,7 +151,7 @@ jobs:
               if not path.is_file():
                   continue
               name = path.name
-              if (name.startswith("hq-step") and name.endswith(".log")) or any(name.endswith(s) for s in allowed) or (name.startswith("test-failed-") and name.endswith(".jpeg")) or name == "error-context.md":
+              if (name.startswith("hq-step") and name.endswith(".log")) or any(name.endswith(s) for s in allowed) or (name.startswith("test-failed-") and name.endswith(".jpeg")) or name == "headquarters-1440-before-record-click.jpeg" or name == "error-context.md":
                   files.append(path)
 
           total = 0
@@ -176,12 +177,14 @@ jobs:
               raise SystemExit("HQ_STEP_LOG_MISSING")
 
           if "${{ env.HQ_RUN_OUTCOME }}" != "success":
-              for required in [
-                  root / "headquarters" / "headquarters-1440-network.json",
-                  root / "headquarters" / "test-failed-1-1440.jpeg",
-              ]:
-                  if not required.is_file() or required.stat().st_size == 0:
-                      raise SystemExit(f"HQ_FAILURE_EVIDENCE_MISSING: {required}")
+              required_network = root / "headquarters" / "headquarters-1440-network.json"
+              if not required_network.is_file() or required_network.stat().st_size == 0:
+                  raise SystemExit(f"HQ_FAILURE_EVIDENCE_MISSING: {required_network}")
+              failure_jpeg = root / "headquarters" / "test-failed-1-1440.jpeg"
+              if not failure_jpeg.is_file() or failure_jpeg.stat().st_size == 0:
+                  print(f"::warning title=HQ_FAILURE_EVIDENCE_MISSING::{failure_jpeg} (browser test outcome remains failure)")
+              else:
+                  print(f"HQ_FAILURE_EVIDENCE_PRESENT={failure_jpeg}")
 
           forbidden = [p for p in root.rglob("*") if p.is_file() and (p.name == "trace.zip" or p.suffix.lower() in {".webm", ".png"})]
           if forbidden:
@@ -198,6 +201,7 @@ jobs:
             **/*-network.json
             **/*-errors.json
             **/test-failed-*.jpeg
+            **/headquarters-1440-before-record-click.jpeg
             **/error-context.md
           if-no-files-found: ignore
           retention-days: 1
@@ -209,7 +213,7 @@ jobs:
           docker rm --force wilsy-hq-diagnostic-mongo 2>/dev/null || true
 
 # ARTIFACT: .github/workflows/headquarters-in-view-bandwidth-diagnostic.yml
-# VERSION: v1.2.0-SHARED-CERT-FIXTURE-TRIGGERS
+# VERSION: v1.3.0-FAIL-FAST-CLICK-DIAGNOSTICS
 # AUTHORITY BOUNDARY: Diagnostic orchestration only; no production or business execution authority.
 # TENANT POSTURE: Per-run disposable synthetic certification database; no production tenant data is accessed.
 # FAIL-CLOSED POSTURE: Missing required diagnostic evidence or exceeded artifact limits fail the workflow.
