@@ -1,3 +1,17 @@
+# TITLE: WILSY OS Headquarters In-View Bandwidth-Limited Diagnostic Workflow
+# VERSION: v1.0.0-HQ-IN-VIEW-BANDWIDTH-DIAGNOSTIC
+# AUTHORITY: WILSY OS Core Governance; repository CI workflow authority is limited to diagnostic execution and evidence validation.
+# EPITOME: Runs the authenticated Headquarters 1440px in-view browser journey against a disposable certification MongoDB replica set and retains a bounded, sanitized evidence allowlist.
+# ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-in-view-bandwidth-diagnostic.yml
+# COLLABORATION / OWNERSHIP: Wilsy (Pty) Ltd owns the WILSY OS repository and product; Founder & Chief Architect: Wilson Khanyezi; AI Collaborator: Core Systems Engineering Agent. Workflow changes remain subject to repository review and CI governance.
+# CERTIFICATION / UPDATE DATE: 2026-12-29
+# CHANGELOG: v1.0.0-HQ-IN-VIEW-BANDWIDTH-DIAGNOSTIC establishes a 1440px-only diagnostic run, disposable database lifecycle, checkpoint logging, sanitized bounded evidence validation, a 25MB hard cap, and one-day allowlisted artifact retention. It does not change the browser journey, product UX, application APIs, authentication, or tenant data.
+# COMPLIANCE: Diagnostic-only workflow. Repository integrity, exact-head review, browser certification, and release governance remain independent required gates; workflow completion alone is not product or release certification.
+# SECURITY / PRIVACY POSTURE: Fail closed on missing required failure evidence or oversized artifacts. Network evidence is restricted to method, pathname, status, and duration; query strings, tokens, headers, request/response bodies, and credentials must not be retained. Uses disposable synthetic certification infrastructure only.
+# TENANT BOUNDARY / POSTURE: Uses a uniquely suffixed disposable certification database per run. No production tenant database, tenant records, or tenant configuration is read, mutated, reset, or reseeded.
+# AUTHORITY BOUNDARY: May check out the reviewed commit, provision and destroy its disposable CI MongoDB container, run the explicitly scoped browser diagnostic, validate evidence, and upload the allowlisted artifact. It has no authority to alter application behaviour or approve a candidate, tenant, release, or production operation.
+# FINANCIAL AUTHORITY BOUNDARY: No financial, payroll, payment, procurement, billing, or commercial approval authority; no financial records or payment systems are accessed.
+
 name: Headquarters In-View Bandwidth-Limited Diagnostic
 
 on:
