@@ -156,10 +156,10 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       await expect(page.locator('.hq-department-pending[aria-disabled="true"]')).toHaveCount(0);
       await expect(page.locator('.hq-department-grid > *')).toHaveCount(8);
       await expect(page.locator('.hq-department-grid > button')).toHaveCount(8);
-      // The panel is unavailable for financial metrics, but it may expose
+      // The panel carries verified execution workload, and may expose
       // verified execution-workload source links that navigate to My Work.
       // Permit only those explicitly classified source links; reject any other action.
-      await expect(page.locator('.hq-performance')).toHaveAttribute('data-source-state', 'UNAVAILABLE');
+      await expect(page.locator('.hq-performance')).toHaveAttribute('data-source-state', 'VERIFIED');
       await expect(page.locator('.hq-performance button:not(.hq-workload-source-link)')).toHaveCount(0);
       expect(await page.locator('.hq-performance .hq-workload-source-link').evaluateAll((links) =>
         links.every((link) => /open .* source-owned tasks in My Work/.test(link.getAttribute('aria-label') || ''))
