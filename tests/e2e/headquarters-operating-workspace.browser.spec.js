@@ -750,7 +750,7 @@ test('paying tenant Engineering preserves source work but never exposes platform
 });
 
 // ARTIFACT: headquarters-operating-workspace.browser.spec.js
-// VERSION: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH
+// VERSION: v1.17.0-HQ-FILTER-POPOVER-ACTIONABILITY
 // AUTHORITY BOUNDARY: Test-only authenticated UI evidence, not Founder acceptance.
 // TENANT POSTURE: Exact disposable synthetic tenant; foreign query denied.
 // FAIL-CLOSED POSTURE: Any missing command, readback, image or layout proof fails.
