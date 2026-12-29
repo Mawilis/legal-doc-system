@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.80.0-MY-WORK-FILTER-AUTO-CLOSE closes the visible source-filter disclosure immediately after a filter selection, preventing its absolute popover from remaining over the first work row; filter options, row order, source reads and authority are unchanged.
  * CHANGELOG: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE restores the Quick actions tile grid and responsive/record-focus behavior against its actual HeadquartersDisclosure wrapper; it does not move actions, change destinations, or alter source and authorization contracts.
  * HISTORICAL CHANGELOG: v4.78.0-HEADQUARTERS-EXPLICIT-DISCLOSURE-COLUMNS restores the explicit 12-column Headquarters operating stacks by removing stale display:contents overrides; progressive-disclosure panels remain nested in their owning work, organisation and reporting columns, with routes, source reads and authority unchanged.
  * CHANGELOG: v4.77.0-HEADQUARTERS-QUICK-ACTIONS-AND-SEARCH-ACCESS keeps promoted Quick actions expanded on entry and opens the My Work Filter disclosure before focusing its search field from the global shortcut.
@@ -17,7 +18,7 @@
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
  * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE
+ * VERSION: v4.80.0-MY-WORK-FILTER-AUTO-CLOSE
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -2872,6 +2873,10 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
                 // A source selection is a complete local scope choice. Do not
                 // carry an unrelated quick-filter predicate into that scope.
                 onViewChange('ALL');
+                // This filter is a popover above the queue. Close it on commit
+                // so it cannot intercept the next interaction with a work row.
+                const filterMenu = event.currentTarget.closest('details');
+                if (filterMenu) filterMenu.open = false;
               }}>
                 <option value="ALL">All sources</option>
                 {(snapshot?.sources_included || []).map((id) => <option key={id} value={id}>{unifiedMyWorkSourceLabel(id)}</option>)}
