@@ -71,7 +71,16 @@ const evidence = process.env.WILSY_HEADQUARTERS_EVIDENCE_DIR;
 if (!evidence) throw new Error('HEADQUARTERS_EVIDENCE_DIRECTORY_REQUIRED');
 fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
 
-for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 1000 }, { width: 1024, height: 900 }, { width: 390, height: 844 }]) {
+test.use({ video: 'off', trace: 'retain-on-failure' });
+const requestedViewports = (process.env.WILSY_HQ_VIEWPORTS || '').split(',').map(value => value.trim()).filter(Boolean);
+const allViewports = [{ width: 1440, height: 900 }, { width: 1760, height: 1000 }, { width: 1024, height: 900 }, { width: 390, height: 844 }];
+const selectedViewports = requestedViewports.length
+  ? allViewports.filter(viewport => requestedViewports.includes(String(viewport.width)))
+  : allViewports;
+if (requestedViewports.some(value => !allViewports.some(viewport => String(viewport.width) === value)) || selectedViewports.length !== requestedViewports.length) {
+  throw new Error('HEADQUARTERS_VIEWPORT_SELECTION_INVALID');
+}
+for (const viewport of selectedViewports) {
   test(`Headquarters executes real in-view work at ${viewport.width}px`, async ({ browser }) => {
     // The 390px journey exercises the same durable source workflow through
     // the mobile navigation and record-detail surfaces, which take longer
@@ -402,6 +411,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       if (await menu.isVisible()) await menu.click();
       await expect(page.getByRole('navigation', { name: 'Available WILSY OS products' })).toBeVisible();
       if (await menu.isVisible()) await menu.click();
+      step('home_verified');
       expect(errors).toEqual([]);
       await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-readback.png`) });
       step('home_verified');
