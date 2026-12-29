@@ -82,7 +82,6 @@ from pymongo.write_concern import WriteConcern
 from tools.eos.auth import founder_institutional_designation as founder_designation
 from tools.eos.auth.principal_authority import PrincipalAuthority
 from tools.eos.auth.principal_authority_repository import (
-    PrincipalAuthorityAlreadyExistsError,
     PrincipalAuthorityNotFoundError,
     PrincipalAuthorityRepository,
 )
@@ -393,24 +392,14 @@ def _ensure_fixture_principal_authority(
         ):
             raise RuntimeError("BROWSER_CERT_FIXTURE_PRINCIPAL_AUTHORITY_READBACK_INVALID")
         return
-    try:
-        PrincipalAuthorityRepository.create(
-            PrincipalAuthority(principal_id, PrincipalStatus.ACTIVE, 0),
-            collection,
-            session=session,
-        )
-    except PrincipalAuthorityAlreadyExistsError:
-        # A competing/replayed seed may have committed the exact authority
-        # after the initial read. Re-read; never overwrite or accept bad state.
-        existing = PrincipalAuthorityRepository.get(
-            principal_id, collection, session=session,
-        )
-        if (
-            existing.principal_id != principal_id
-            or existing.status is not PrincipalStatus.ACTIVE
-            or existing.revision != 0
-        ):
-            raise RuntimeError("BROWSER_CERT_FIXTURE_PRINCIPAL_AUTHORITY_READBACK_INVALID")
+    # Do not catch DuplicateKeyError here: MongoDB aborts the transaction
+    # on duplicate-key command errors. A replay-visible existing record was
+    # handled by the read above; a concurrent collision must abort the phase.
+    PrincipalAuthorityRepository.create(
+        PrincipalAuthority(principal_id, PrincipalStatus.ACTIVE, 0),
+        collection,
+        session=session,
+    )
 
 
 def _png_pixel(red: int, green: int, blue: int) -> bytes:
