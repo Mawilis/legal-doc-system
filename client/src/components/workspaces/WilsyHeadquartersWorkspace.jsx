@@ -1,4 +1,5 @@
 /**
+ * CHANGELOG: v4.81.0-HQ-FILTER-DISMISSAL closes the filter disclosure on Escape, outside interaction, cleared search restoration and Headquarters route return; its native closed state removes the popover from hit testing.
  * CHANGELOG: v4.80.0-MY-WORK-FILTER-AUTO-CLOSE closes the visible source-filter disclosure immediately after a filter selection, preventing its absolute popover from remaining over the first work row; filter options, row order, source reads and authority are unchanged.
  * CHANGELOG: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE restores the Quick actions tile grid and responsive/record-focus behavior against its actual HeadquartersDisclosure wrapper; it does not move actions, change destinations, or alter source and authorization contracts.
  * HISTORICAL CHANGELOG: v4.78.0-HEADQUARTERS-EXPLICIT-DISCLOSURE-COLUMNS restores the explicit 12-column Headquarters operating stacks by removing stale display:contents overrides; progressive-disclosure panels remain nested in their owning work, organisation and reporting columns, with routes, source reads and authority unchanged.
@@ -1162,6 +1163,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [workView, setWorkView] = useState('ALL');
   const [myWorkFocusItem, setMyWorkFocusItem] = useState(initialNavigation.get('section') === 'my-work' ? initialNavigation.get('work') : null);
   useEffect(() => {
+    // URL transitions invalidate transient Headquarters filter disclosure state.
+    document.querySelector('.hq-work-filter-menu')?.removeAttribute('open');
     const params = new URLSearchParams(location.search);
     const requested = params.get('section');
     const documentKind = ['STRATEGY', 'MISSION'].includes(params.get('document'))
@@ -2713,6 +2716,25 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
   }, []);
   useEffect(() => { setNote(''); }, [selectedKey]);
   useEffect(() => {
+    const menu = document.querySelector('.hq-work-filter-menu');
+    if (!menu) return undefined;
+    const closeOutside = (event) => {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside, true);
+    document.addEventListener('keydown', closeOnEscape, true);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside, true);
+      document.removeEventListener('keydown', closeOnEscape, true);
+    };
+  }, []);
+  useEffect(() => {
     const scope = scopeKey;
     let current = true;
     const admitted = Boolean(scope && tenantId && principalId
@@ -2882,7 +2904,7 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
                 {(snapshot?.sources_included || []).map((id) => <option key={id} value={id}>{unifiedMyWorkSourceLabel(id)}</option>)}
               </select>
             </label>
-            <label className="hq-work-filter-search"><span>Search</span><input id="hq-work-search" aria-label="Search Headquarters work" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your work…"/></label>
+            <label className="hq-work-filter-search"><span>Search</span><input id="hq-work-search" aria-label="Search Headquarters work" type="search" value={query} onChange={(event) => { setQuery(event.target.value); if (!event.target.value) { const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; } }} placeholder="Search your work…"/></label>
             <button type="button" aria-pressed={view === 'BLOCKED'} onClick={() => { setSource('ALL'); onViewChange(view === 'BLOCKED' ? 'ALL' : 'BLOCKED'); }}>Blocked items</button>
             {snapshot?.sources_included.includes('CRM') && <button type="button"
               title={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
