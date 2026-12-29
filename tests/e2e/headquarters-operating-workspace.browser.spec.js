@@ -425,7 +425,6 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       if (await menu.isVisible()) await menu.click();
       step('home_verified');
       expect(errors).toEqual([]);
-      step('home_verified');
       step('evidence_written');
     } finally {
       const pendingAll = [...pending.values()].map(item => ({
@@ -433,15 +432,12 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
         duration_ms: Math.max(0, Date.now() - t0 - item.started_ms),
       }));
       const networkEvidence = {
-        viewport, fixture: 'DISPOSABLE_SYNTHETIC_SESSION', title,
-        created_work_item_id: createdWorkItemId,
         network: network.slice(0, 50), network_total: networkTotal,
         network_truncated: networkTotal > 50,
         failed_requests: failedRequests.slice(0, 50), failed_total: failedTotal,
         failed_truncated: failedTotal > 50,
         pending_requests: pendingAll.slice(0, 50), pending_total: pendingAll.length,
         pending_truncated: pendingAll.length > 50,
-        browser_errors: errors, final_checkpoint_elapsed_ms: Date.now() - t0,
       };
       try {
         fs.writeFileSync(path.join(evidence, `headquarters-${viewport.width}-network.json`), JSON.stringify(networkEvidence, null, 2), { mode: 0o600 });
