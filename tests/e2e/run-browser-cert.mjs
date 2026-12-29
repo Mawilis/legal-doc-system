@@ -1,6 +1,6 @@
 /**
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL
+ * VERSION: v1.20.11-SEED-STEP-STDOUT
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
@@ -8,6 +8,7 @@
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
  * CERTIFICATION / UPDATE DATE: 2026-12-26
+ * CHANGELOG: v1.20.11-SEED-STEP-STDOUT forwards only the fixture's bounded [SEED-STEP] timing records from the captured seed child process to CI stdout; all other fixture output remains under existing safe-diagnostic handling.
  * CHANGELOG: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL records the exact selected Founder People Governance navigation scope in the runner's integrity changelog; tenant and HR employee denial checks remain read-only.
  * CHANGELOG: v1.20.9-PEOPLE-GOVERNANCE-READ-ONLY-SCOPE selects the exact authenticated People Governance browser journey and its read-only employee-admission verifier.
  * CHANGELOG: v1.20.8-POS-ISOLATED-DURABLE-SCOPE routes the POS-only authenticated cashier browser run to its dedicated durable verifier while preserving seeded-source and employee-admission denial checks.
@@ -290,6 +291,9 @@ function attachSafeDiagnostics(record) {
     if (!stream) continue;
     const lines = createInterface({ input: stream, crlfDelay: Infinity });
     lines.on('line', (line) => {
+      if (record.label === 'FIXTURE_SEED' && line.startsWith('[SEED-STEP] ')) {
+        console.info(line.slice(0, 1024));
+      }
       if (record.label.startsWith('FIXTURE_')) captureSafeChildException(record, line);
       if (record.label === 'EOS') {
         const diagnostic = line.match(
@@ -1077,7 +1081,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL
+// VERSION: v1.20.11-SEED-STEP-STDOUT
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero
