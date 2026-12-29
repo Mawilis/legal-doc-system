@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # TITLE: WILSY OS Engineering Disposable Authenticated Browser Certificate
-# VERSION: v1.12.0-COMPOSE-MONGO-STARTUP-DIAGNOSTICS
+# VERSION: v1.13.0-SEED-RUN-LABELS
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Own only a dedicated synthetic browser Mongo replica, execute the
 #   canonical EOS/Playwright source-readback suite, and preserve real evidence.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/run_isolated_browser_verification.sh
 # COLLABORATION / OWNERSHIP: L8-8M browser test runner and Engineering verification.
 # CERTIFICATION / UPDATE DATE: 2026-12-11
+# CHANGELOG: v1.13.0-SEED-RUN-LABELS labels the two sequential disposable fixture runs as engineering and headquarters so their [SEED-STEP] totals can be compared directly; no fixture or browser scope changes.
 # CHANGELOG: v1.12.0-COMPOSE-MONGO-STARTUP-DIAGNOSTICS avoids Compose --wait short-circuiting the launcher's bounded readiness and Mongo log diagnostics when disposable mongod exits early.
 # CHANGELOG: v1.11.0-MONGO-KERNEL-COMPAT-RUNNER removes the ineffective GLIBC_TUNABLES override; the Engineering browser workflow now pins its disposable Mongo job to Ubuntu 22.04/kernel 6.8 because MongoDB 7.0.37's startup guard rejects newer kernels before allocator tunables can apply.
 # CHANGELOG: v1.9.0-MONGO-STARTUP-DIAGNOSTICS captures bounded container state and Mongo startup logs when managed replica readiness fails, so CI exposes the actual daemon error instead of a generic ping timeout.
@@ -267,9 +268,9 @@ if [[ "$interactive" == true ]]; then
   fi
   export WILSY_ENGINEERING_INTERACTIVE=1
 fi
-node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.browser.spec.js
+BROWSER_CERT_SEED_RUN_LABEL=engineering node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.browser.spec.js
 # Separate disposable authenticated fixture: exact Headquarters route and 1440px visual acceptance.
-node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js
+BROWSER_CERT_SEED_RUN_LABEL=headquarters node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
