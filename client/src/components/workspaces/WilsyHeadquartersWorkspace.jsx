@@ -1198,7 +1198,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
       setAttentionProjectFocus(null);
       setCalendarOpen(false);
     }
-  }, [location.search]);
+  }, [location.pathname, location.search]);
   const [workforce, setWorkforce] = useState(null);
   const [workforceLoading, setWorkforceLoading] = useState(false);
   const [workforceError, setWorkforceError] = useState('');
