@@ -1,14 +1,15 @@
 /**
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters in-view operating workspace browser certificate
- * VERSION: v1.18.0-HQ-FILTER-RESTORE-DISMISSAL
+ * VERSION: v1.18.1-HQ-EVIDENCE-SCHEMA
  * AUTHORITY: Disposable browser evidence only; EOS owns all business truth.
  * EPITOME: Compare desktop/mobile Headquarters density and execute a real
  *          source-owned work command without leaving its operating workspace.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/headquarters-operating-workspace.browser.spec.js
  * COLLABORATION / OWNERSHIP: Existing browser runner/fixture, App, Headquarters,
  *                            canonical Operations registry and scoped verifier.
- * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CERTIFICATION / UPDATE DATE: 2026-12-29
+ * CHANGELOG: v1.18.1-HQ-EVIDENCE-SCHEMA emits viewport, disposable fixture, non-Founder/MFA posture and browser error names in network evidence, and retains the authenticated My Work readback entry beyond the bounded network sample for MW-T12 validation.
  * CHANGELOG: v1.18.0-HQ-FILTER-RESTORE-DISMISSAL dismisses the intentionally opened search filter with Escape after restoring the queue, asserts closed state and reports the actual viewport width in click diagnostics.
  * CHANGELOG: v1.17.0-HQ-FILTER-POPOVER-ACTIONABILITY records source-select, filter-panel and parent geometry at 1440px, asserts zero row overlap and requires the row itself or its child to receive the click.
  * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
@@ -536,8 +537,15 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
         method: item.method, path: item.path, status: null,
         duration_ms: Math.max(0, Date.now() - t0 - item.started_ms),
       }));
+      const networkSample = network.slice(0, 50);
+      const myWorkRead = network.find((item) => item.method === 'GET' && item.path === '/api/my-work' && item.status === 200);
+      if (myWorkRead && !networkSample.includes(myWorkRead)) networkSample.push(myWorkRead);
       const networkEvidence = {
-        network: network.slice(0, 50), network_total: networkTotal,
+        viewport: { width: viewport.width, height: viewport.height },
+        fixture: 'DISPOSABLE_SYNTHETIC_SESSION',
+        founderMfaAcceptance: false,
+        browserErrors: errors.map((error) => error.name),
+        network: networkSample, network_total: networkTotal,
         network_truncated: networkTotal > 50,
         failed_requests: failedRequests.slice(0, 50), failed_total: failedTotal,
         failed_truncated: failedTotal > 50,
@@ -785,7 +793,7 @@ test('paying tenant Engineering preserves source work but never exposes platform
 });
 
 // ARTIFACT: headquarters-operating-workspace.browser.spec.js
-// VERSION: v1.18.0-HQ-FILTER-RESTORE-DISMISSAL
+// VERSION: v1.18.1-HQ-EVIDENCE-SCHEMA
 // AUTHORITY BOUNDARY: Test-only authenticated UI evidence, not Founder acceptance.
 // TENANT POSTURE: Exact disposable synthetic tenant; foreign query denied.
 // FAIL-CLOSED POSTURE: Any missing command, readback, image or layout proof fails.
