@@ -232,16 +232,14 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
           viewport: document.documentElement.clientWidth,
           document: document.documentElement.scrollWidth,
           hero: rect('.hq-hero'), glance: rect('.hq-glance'), kpis: rect('.hq-kpis'),
-          workColumn: rect('[data-hq-column="work"]'),
-          organisationColumn: rect('[data-hq-column="organisation"]'),
-          reportingColumn: rect('[data-hq-column="reporting"]'),
-          work: rect('.hq-work'), organisation: rect('[data-hq-disclosure="organisation"]'),
-          reporting: rect('.hq-main-reporting'), performance: rect('.hq-performance'),
+          work: rect('.hq-work'),
+          execution: rect('[data-hq-disclosure="execution-workload"]'),
+          organisation: rect('[data-hq-disclosure="organisation"]'),
           departments: rect('[data-hq-disclosure="workspaces"]'),
-          strategy: rect('[data-hq-disclosure="source-coverage"]'),
           calendarDisclosure: rect('[data-hq-disclosure="calendar"]'),
           workforceDisclosure: rect('[data-hq-disclosure="workforce-execution"]'),
           release: rect('[data-hq-disclosure="runtime"]'),
+          strategy: rect('[data-hq-disclosure="source-coverage"]'),
           actions: rect('[data-hq-disclosure="quick-actions"]'),
         };
       });
@@ -250,40 +248,40 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
         expect(layout.columns).toBe(12);
         expect(Math.abs(layout.hero.y - layout.glance.y)).toBeLessThanOrEqual(1);
         expect(layout.kpis.width).toBeGreaterThan(layout.hero.width + 10);
-        expect(Math.abs(layout.workColumn.y - layout.organisationColumn.y)).toBeLessThanOrEqual(1);
-        expect(Math.abs(layout.workColumn.y - layout.reportingColumn.y)).toBeLessThanOrEqual(1);
-        expect(layout.workColumn.x).toBeLessThan(layout.organisationColumn.x);
-        expect(layout.organisationColumn.x).toBeLessThan(layout.reportingColumn.x);
-        expect(layout.workColumn.width).toBeGreaterThan(layout.organisationColumn.width);
-        expect(layout.organisationColumn.width).toBeGreaterThan(layout.reportingColumn.width);
-        expect(layout.workColumn.x + layout.workColumn.width).toBeLessThanOrEqual(layout.organisationColumn.x + 1);
-        expect(layout.organisationColumn.x + layout.organisationColumn.width).toBeLessThanOrEqual(layout.reportingColumn.x + 1);
-        expect(Math.abs(layout.performance.x - layout.workColumn.x)).toBeLessThanOrEqual(1);
-        expect(layout.performance.y).toBeGreaterThanOrEqual(layout.work.y + layout.work.height);
-        expect(Math.abs(layout.departments.x - layout.organisationColumn.x)).toBeLessThanOrEqual(1);
-        expect(layout.departments.y).toBeGreaterThanOrEqual(layout.organisation.y + layout.organisation.height);
-        expect(Math.abs(layout.strategy.x - layout.organisationColumn.x)).toBeLessThanOrEqual(1);
-        expect(layout.strategy.y).toBeGreaterThanOrEqual(layout.departments.y + layout.departments.height);
-        expect(Math.abs(layout.reporting.x - layout.reportingColumn.x)).toBeLessThanOrEqual(1);
-        expect(layout.workforceDisclosure.y).toBeGreaterThanOrEqual(layout.calendarDisclosure.y + layout.calendarDisclosure.height - 1);
-        expect(layout.release.y).toBeGreaterThanOrEqual(layout.reporting.y + layout.reporting.height - 1);
-        // Quick Actions are deliberately promoted above the operating columns.
-        expect(layout.actions.y + layout.actions.height).toBeLessThanOrEqual(layout.workColumn.y + 1);
       } else if (viewport.width >= 768) {
         expect(layout.columns).toBe(2);
-        expect(layout.work.x).toBeLessThan(layout.organisation.x);
-        expect(Math.abs(layout.workColumn.y - layout.organisationColumn.y)).toBeLessThanOrEqual(1);
-        expect(Math.abs(layout.performance.x - layout.work.x)).toBeLessThanOrEqual(1);
-        expect(Math.abs(layout.departments.x - layout.organisationColumn.x)).toBeLessThanOrEqual(1);
-        expect(Math.abs(layout.strategy.x - layout.organisationColumn.x)).toBeLessThanOrEqual(1);
-        expect(layout.performance.y).toBeGreaterThanOrEqual(layout.work.y + layout.work.height);
-        expect(layout.departments.y).toBeGreaterThanOrEqual(layout.organisation.y + layout.organisation.height);
-        expect(layout.reportingColumn.y).toBeGreaterThan(layout.performance.y);
       } else {
         expect(layout.columns).toBe(1);
         expect(layout.hero.y).toBeLessThan(layout.work.y);
         expect(layout.glance.y).toBeLessThan(layout.kpis.y);
         expect(layout.kpis.y).toBeLessThan(layout.work.y);
+      }
+      if (viewport.width >= 768) {
+        // Evolved operating canvas: My Work owns the full row, secondary
+        // disclosures pair beneath it, Source coverage closes full width.
+        expect(layout.actions.y + layout.actions.height).toBeLessThanOrEqual(layout.work.y + 1);
+        expect(layout.execution.y).toBeGreaterThanOrEqual(layout.work.y + layout.work.height - 1);
+        expect(Math.abs(layout.execution.y - layout.organisation.y)).toBeLessThanOrEqual(1);
+        expect(layout.execution.x).toBeLessThan(layout.organisation.x);
+        expect(Math.abs(layout.execution.width - layout.organisation.width)).toBeLessThanOrEqual(2);
+        expect(Math.abs(layout.departments.y - layout.calendarDisclosure.y)).toBeLessThanOrEqual(1);
+        expect(layout.departments.x).toBeLessThan(layout.calendarDisclosure.x);
+        expect(layout.departments.y).toBeGreaterThanOrEqual(layout.execution.y + layout.execution.height - 1);
+        expect(Math.abs(layout.workforceDisclosure.y - layout.release.y)).toBeLessThanOrEqual(1);
+        expect(layout.workforceDisclosure.x).toBeLessThan(layout.release.x);
+        expect(layout.workforceDisclosure.y).toBeGreaterThanOrEqual(layout.departments.y + layout.departments.height - 1);
+        expect(layout.strategy.y).toBeGreaterThanOrEqual(layout.workforceDisclosure.y + layout.workforceDisclosure.height - 1);
+        expect(Math.abs(layout.strategy.width - layout.work.width)).toBeLessThanOrEqual(2);
+        expect(Math.abs(layout.strategy.x - layout.work.x)).toBeLessThanOrEqual(1);
+      } else {
+        const stacked = [layout.work, layout.execution, layout.organisation, layout.departments,
+          layout.strategy, layout.calendarDisclosure, layout.workforceDisclosure, layout.release];
+        for (let index = 1; index < stacked.length; index += 1) {
+          expect(stacked[index].y).toBeGreaterThanOrEqual(stacked[index - 1].y + stacked[index - 1].height - 1);
+          expect(Math.abs(stacked[index].x - layout.work.x)).toBeLessThanOrEqual(1);
+          expect(Math.abs(stacked[index].width - layout.work.width)).toBeLessThanOrEqual(2);
+        }
+        expect(layout.work.width).toBeLessThanOrEqual(layout.viewport);
       }
       const brand = page.getByAltText('WILSY OS logo');
       await expect(brand).toHaveAttribute('src', '/brand/wilsy-os-official.png');
@@ -652,10 +650,24 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
     const gridBox = await operatingGrid.boundingBox();
     expect(actionsBox, 'Quick Actions must have measurable rendered geometry').not.toBeNull();
     expect(kpisBox, 'Executive indicators must have measurable rendered geometry').not.toBeNull();
-    expect(gridBox, 'Operating columns must have measurable rendered geometry').not.toBeNull();
+    expect(gridBox, 'Operating canvas must have measurable rendered geometry').not.toBeNull();
     expect(actionsBox.y).toBeGreaterThanOrEqual(kpisBox.y + kpisBox.height - 1);
     expect(gridBox.y).toBeGreaterThanOrEqual(actionsBox.y + actionsBox.height - 1);
 
+    const workColumn = page.locator('[data-hq-column="work"]');
+    const organisationColumn = page.locator('[data-hq-column="organisation"]');
+    const reportingColumn = page.locator('[data-hq-column="reporting"]');
+    const workBox = await page.locator('.hq-work').boundingBox();
+    const executionBox = await page.locator('[data-hq-disclosure="execution-workload"]').boundingBox();
+    const organisationBox = await page.locator('[data-hq-disclosure="organisation"]').boundingBox();
+    for (const box of [workBox, executionBox, organisationBox]) {
+      expect(box, 'Evolved operating canvas surfaces must have measurable rendered geometry').not.toBeNull();
+    }
+    expect(Math.abs(workBox.width - gridBox.width)).toBeLessThanOrEqual(2);
+    expect(executionBox.y).toBeGreaterThanOrEqual(workBox.y + workBox.height - 1);
+    expect(Math.abs(executionBox.y - organisationBox.y)).toBeLessThanOrEqual(1);
+    expect(executionBox.x).toBeLessThan(organisationBox.x);
+    expect(Math.abs(executionBox.width - organisationBox.width)).toBeLessThanOrEqual(2);
     const workColumn = page.locator('[data-hq-column="work"]');
     const organisationColumn = page.locator('[data-hq-column="organisation"]');
     const reportingColumn = page.locator('[data-hq-column="reporting"]');
@@ -705,7 +717,7 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
       my_work_read_status: myWorkReadStatus,
       quick_actions_expanded: true,
       quick_action_tiles_visible: 4,
-      operating_columns: ['work', 'organisation', 'reporting'],
+      operating_canvas: 'evolved-paired-disclosures',
       horizontal_overflow: false,
       browser_errors: errors,
       writes: writes,
