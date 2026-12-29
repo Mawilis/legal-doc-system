@@ -1,10 +1,11 @@
 # TITLE: WILSY OS Disposable Authenticated Engineering Browser Mongo
-# VERSION: v1.8.0-UID-INDEPENDENT-DISPOSABLE-TMPFS
+# VERSION: v1.9.0-CERT-TRANSACTION-LIFETIME-HEADROOM
 # AUTHORITY: Wilsy OS Core Governance
 # EPITOME: Dedicated loopback-only synthetic browser certification replica set.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/engineering/docker-compose.browser-verification.yml
 # COLLABORATION / OWNERSHIP: Existing L8-8M authenticated browser fixture and Engineering lab.
 # CERTIFICATION / UPDATE DATE: 2026-12-08
+# CHANGELOG: v1.9.0-CERT-TRANSACTION-LIFETIME-HEADROOM sets transactionLifetimeLimitSeconds=120 only on the disposable browser-cert replica set; per-domain seed transactions remain the primary fix and production Mongo is unchanged.
 # CHANGELOG: v1.8.0-UID-INDEPENDENT-DISPOSABLE-TMPFS uses sticky world-writable permissions on the isolated ephemeral /data/db tmpfs so the official image's non-root mongodb UID can write without assuming a distro-specific numeric UID; the single-process disposable container remains isolated and non-persistent.
 # CHANGELOG: v1.7.0-IMAGE-ENTRYPOINT-BIND-DEFAULT removes the duplicate --bind_ip_all argument; the official Community Server image entrypoint already supplies the bind option, and mongod rejects duplicate occurrences.
 # CHANGELOG: v1.6.0-MONGO-TMPFS-OWNERSHIP assigns disposable Mongo tmpfs to the MongoDB image user so mongod can initialize its database directory; scope remains synthetic and ephemeral.
@@ -22,7 +23,8 @@ services:
   browser-mongo:
     image: quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z
     environment: {}
-    command: ["--replSet", "wilsyVendorCertRS", "--port", "27017"]
+    # Domain transaction splitting is the primary seed fix; 120 seconds is disposable CI load headroom only. Production Mongo configuration is untouched.
+    command: ["--replSet", "wilsyVendorCertRS", "--port", "27017", "--setParameter", "transactionLifetimeLimitSeconds=120"]
     ports:
       - "127.0.0.1::27017"
     tmpfs:
@@ -41,7 +43,7 @@ networks:
     driver: bridge
 
 # ARTIFACT: tools/eos/engineering/docker-compose.browser-verification.yml
-# VERSION: v1.7.0-IMAGE-ENTRYPOINT-BIND-DEFAULT
+# VERSION: v1.9.0-CERT-TRANSACTION-LIFETIME-HEADROOM
 # AUTHORITY BOUNDARY: Disposable browser Mongo only
 # TENANT POSTURE: Synthetic and isolated
 # FAIL-CLOSED POSTURE: No shared volume, no non-loopback port, no production URI
