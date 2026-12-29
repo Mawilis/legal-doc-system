@@ -1,10 +1,11 @@
 # TITLE: WILSY OS Headquarters In-View Bandwidth-Limited Diagnostic Workflow
-# VERSION: v1.4.0-UPLOAD-SET-FORBIDDEN-SCAN
+# VERSION: v1.4.1-STEP-LOG-OUTSIDE-TEST-RESULTS
 # AUTHORITY: WILSY OS Core Governance; repository CI workflow authority is limited to diagnostic execution and evidence validation.
 # EPITOME: Runs the authenticated Headquarters 1440px in-view browser journey against a disposable certification MongoDB replica set and retains a bounded, sanitized evidence allowlist.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-in-view-bandwidth-diagnostic.yml
 # COLLABORATION / OWNERSHIP: Wilsy (Pty) Ltd owns the WILSY OS repository and product; Founder & Chief Architect: Wilson Khanyezi; AI Collaborator: Core Systems Engineering Agent. Workflow changes remain subject to repository review and CI governance.
 # CERTIFICATION / UPDATE DATE: 2026-12-29
+# CHANGELOG: v1.4.1-STEP-LOG-OUTSIDE-TEST-RESULTS writes the Headquarters step log outside Playwright test-results so default output cleaning cannot delete checkpoint evidence before validation; browser journey, evidence allowlist and bandwidth cap are unchanged.
 # CHANGELOG: v1.4.0-UPLOAD-SET-FORBIDDEN-SCAN checks forbidden evidence only in the allowlisted artifact upload set, not unrelated runner files.
 # CHANGELOG: v1.4.0-UPLOAD-SET-FORBIDDEN-SCAN bounds journey clicks to 15 seconds, records row actionability probe and pre-click JPEG, captures failure JPEG before context close, and treats missing failure JPEG as a warning without masking the browser-test outcome.
 # CHANGELOG: v1.2.0-SHARED-CERT-FIXTURE-TRIGGERS includes the shared L8-8M disposable browser-cert Mongo startup in the same exact-head seed/transaction acceptance path; production Mongo and application behavior remain unchanged.
@@ -128,13 +129,13 @@ jobs:
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: ${{ github.workspace }}/test-results/headquarters-junit.xml
         run: |
           set -o pipefail
-          mkdir -p test-results/headquarters
+          mkdir -p test-results/headquarters hq-diagnostic-logs
           suffix="$(python -c 'import uuid; print(uuid.uuid4().hex[:12])')"
           export BROWSER_CERT_MONGO_URI="mongodb://127.0.0.1:27017/wilsy_l8_8m_r3_hq_diag_${suffix}?replicaSet=wilsyVendorCertRS"
           node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js \
-            2>&1 | tee test-results/headquarters/hq-step-1440.log
+            2>&1 | tee hq-diagnostic-logs/hq-step-1440.log
           printf '\\n[HQ-STEP] CHECKPOINT TABLE\\n'
-          grep -F '[HQ-STEP]' test-results/headquarters/hq-step-1440.log || true
+          grep -F '[HQ-STEP]' hq-diagnostic-logs/hq-step-1440.log || true
 
       - name: Validate diagnostic evidence and enforce bandwidth cap
         if: always()
@@ -152,8 +153,12 @@ jobs:
               if not path.is_file():
                   continue
               name = path.name
-              if (name.startswith("hq-step") and name.endswith(".log")) or any(name.endswith(s) for s in allowed) or (name.startswith("test-failed-") and name.endswith(".jpeg")) or name == "headquarters-1440-before-record-click.jpeg" or name == "error-context.md":
+              if any(name.endswith(s) for s in allowed) or (name.startswith("test-failed-") and name.endswith(".jpeg")) or name == "headquarters-1440-before-record-click.jpeg" or name == "error-context.md":
                   files.append(path)
+
+          step_log = Path("hq-diagnostic-logs/hq-step-1440.log")
+          if step_log.is_file():
+              files.append(step_log)
 
           total = 0
           for path in sorted(files):
@@ -169,7 +174,7 @@ jobs:
           if total > 5 * 1024 * 1024:
               print("HQ_DIAGNOSTIC_ARTIFACT_ABOVE_5MB_TARGET")
 
-          log = root / "headquarters" / "hq-step-1440.log"
+          log = step_log
           if log.exists():
               contents = log.read_text(errors="replace")
               if "[HQ-STEP]" not in contents:
@@ -198,7 +203,7 @@ jobs:
         with:
           name: hq-diagnostic-${{ github.run_id }}
           path: |
-            **/hq-step*.log
+            hq-diagnostic-logs/hq-step-1440.log
             **/*-network.json
             **/*-errors.json
             **/test-failed-*.jpeg
@@ -214,7 +219,7 @@ jobs:
           docker rm --force wilsy-hq-diagnostic-mongo 2>/dev/null || true
 
 # ARTIFACT: .github/workflows/headquarters-in-view-bandwidth-diagnostic.yml
-# VERSION: v1.4.0-UPLOAD-SET-FORBIDDEN-SCAN
+# VERSION: v1.4.1-STEP-LOG-OUTSIDE-TEST-RESULTS
 # AUTHORITY BOUNDARY: Diagnostic orchestration only; no production or business execution authority.
 # TENANT POSTURE: Per-run disposable synthetic certification database; no production tenant data is accessed.
 # FAIL-CLOSED POSTURE: Missing required diagnostic evidence or exceeded artifact limits fail the workflow.
