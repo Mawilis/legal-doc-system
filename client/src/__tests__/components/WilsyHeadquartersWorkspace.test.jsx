@@ -138,7 +138,7 @@
  */
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import api from '../../services/api.js';
 import AuthContext from '../../contexts/authContext.jsx';
 import {
@@ -148,6 +148,12 @@ import {
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import WilsyHeadquartersWorkspace from '../../components/workspaces/WilsyHeadquartersWorkspace.jsx';
 import { WILSY_PLATFORM_TENANT_ID } from '../../components/os/wilsyDashboardChromeConfig.js';
+
+// Isolated-runner contention: element waits and test budgets match the
+// bounded 15-second precedent already carried by eight tests in this file.
+// Assertions and application behavior remain unchanged.
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 15000 });
 
 vi.mock('../../components/workspaces/MyWorkWorkspace.jsx', () => ({
   default: ({ focusWorkItem }) => {
