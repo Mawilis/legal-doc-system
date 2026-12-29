@@ -1855,9 +1855,13 @@ def seed(state_path: Path) -> None:
         run_seed_phase("verification", verify_seed_readback)
         for actor in actors.values():
             user = registry.get_user_by_id(actor["principal_id"])
+            if user is None:
+                raise RuntimeError("BROWSER_CERT_USER_READBACK_FAILED")
             actor["access_token"] = registry.create_session(user).token
         for actor in system_actors.values():
             user = registry.get_user_by_id(actor["principal_id"])
+            if user is None:
+                raise RuntimeError("BROWSER_CERT_SYSTEM_USER_READBACK_FAILED")
             actor["access_token"] = registry.create_session(user).token
         partner = actors["partner"]
         state_path.write_text(
