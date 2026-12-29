@@ -1,14 +1,15 @@
 """Append-only registry for approved legal-document versions.
 
 TITLE: WILSY OS Legal Document Version Registry
-VERSION: v1.0.1-R1D-B0F-B4-PRODUCTION-LEGAL-ACCEPTANCE
+VERSION: v1.0.2-TRANSACTION-SAFE-REPLAY
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Owns immutable server-selected document/version truth; it never
          confers acceptance, signatory, commercial, or financial authority.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/legal_operations/registry/legal_document_registry.py
 COLLABORATION / OWNERSHIP: Acceptance policy reads this registry; callers own
                             Mongo sessions, transactions, and retry boundaries.
-CERTIFICATION / UPDATE DATE: 2026-09-17
+CERTIFICATION / UPDATE DATE: 2026-12-29
+CHANGELOG: v1.0.2-TRANSACTION-SAFE-REPLAY reads the existing immutable version before insert so replay never depends on a recovery read inside a transaction aborted by duplicate key.
 CHANGELOG: v1.0.1 isolates mutable Mongo insert metadata from canonical replay
            comparison while retaining strict immutable version arbitration.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -35,7 +36,7 @@ from tools.eos.legal_operations.domain.legal_acceptance import (
 )
 
 
-VERSION: Final[str] = "v1.0.1-R1D-B0F-B4-PRODUCTION-LEGAL-ACCEPTANCE"
+VERSION: Final[str] = "v1.0.2-TRANSACTION-SAFE-REPLAY"
 COLLECTION: Final[str] = "legal_document_versions"
 
 
@@ -104,18 +105,20 @@ class LegalDocumentRegistry:
         canonical_payload = document.to_document()
         insert_payload = deepcopy(canonical_payload)
         try:
+            existing = source.find_one({"document_id": document.document_id, "version": document.version}, session=session)
+            if existing is not None:
+                hydrated = _hydrate(existing)
+                persisted_payload = deepcopy(existing)
+                persisted_payload.pop("_id", None)
+                if persisted_payload != canonical_payload:
+                    raise LegalDocumentRegistryError("LEGAL_DOCUMENT_VERSION_IMMUTABILITY_CONFLICT")
+                return hydrated
             source.insert_one(insert_payload, session=session)
             return document
+        except LegalDocumentRegistryError:
+            raise
         except DuplicateKeyError as error:
-            existing = source.find_one({"document_id": document.document_id, "version": document.version}, session=session)
-            if existing is None:
-                raise LegalDocumentRegistryError("LEGAL_DOCUMENT_DUPLICATE_UNAVAILABLE") from error
-            hydrated = _hydrate(existing)
-            persisted_payload = deepcopy(existing)
-            persisted_payload.pop("_id", None)
-            if persisted_payload != canonical_payload:
-                raise LegalDocumentRegistryError("LEGAL_DOCUMENT_VERSION_IMMUTABILITY_CONFLICT") from error
-            return hydrated
+            raise LegalDocumentRegistryError("LEGAL_DOCUMENT_DUPLICATE_UNAVAILABLE") from error
         except PyMongoError as error:
             raise LegalDocumentRegistryError("LEGAL_DOCUMENT_CREATE_FAILED") from error
 
@@ -155,7 +158,7 @@ class LegalDocumentRegistry:
 __all__ = ["COLLECTION", "LegalDocumentRegistry", "LegalDocumentRegistryError", "VERSION"]
 
 # ARTIFACT: legal_document_registry.py
-# VERSION: v1.0.1-R1D-B0F-B4-PRODUCTION-LEGAL-ACCEPTANCE
+# VERSION: v1.0.2-TRANSACTION-SAFE-REPLAY
 # AUTHORITY BOUNDARY: immutable versioned document persistence only
 # TENANT POSTURE: document truth is separate from tenant-scoped acceptance evidence
 # FAIL-CLOSED POSTURE: draft/unapproved, corruption, duplicate divergence, and outage reject

@@ -1,14 +1,15 @@
 """Append-only durable legal-acceptance evidence registry.
 
 TITLE: WILSY OS Legal Acceptance Evidence Registry
-VERSION: v1.0.0-R1D-B0F-B4-PRODUCTION-LEGAL-ACCEPTANCE
+VERSION: v1.0.1-TRANSACTION-SAFE-REPLAY
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Stores immutable, tenant/principal-scoped acceptance evidence and
          performs deterministic replay/divergence adjudication.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tools/eos/legal_operations/registry/legal_acceptance_registry.py
 COLLABORATION / OWNERSHIP: LegalAcceptanceService supplies authenticated
                             context; callers own Mongo transactions and retries.
-CERTIFICATION / UPDATE DATE: 2026-09-17
+CERTIFICATION / UPDATE DATE: 2026-12-29
+CHANGELOG: v1.0.1-TRANSACTION-SAFE-REPLAY reads existing acceptance evidence before insert so idempotent replay never depends on a recovery read inside a transaction aborted by duplicate key.
 CHANGELOG: v1.0.0 establishes append-only acceptance persistence, unique
            identity indexes, and idempotent replay with fail-closed divergence.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
@@ -34,7 +35,7 @@ from tools.eos.legal_operations.domain.legal_acceptance import (
 )
 
 
-VERSION: Final[str] = "v1.0.0-R1D-B0F-B4-PRODUCTION-LEGAL-ACCEPTANCE"
+VERSION: Final[str] = "v1.0.1-TRANSACTION-SAFE-REPLAY"
 COLLECTION: Final[str] = "legal_acceptance_evidence"
 
 
@@ -108,18 +109,20 @@ class LegalAcceptanceRegistry:
             payload["idempotency_key"] = key
         query = {"tenant_id": evidence.tenant_id, "principal_id": evidence.principal_id, "agreement_type": evidence.agreement_type.value, "document_id": evidence.document_id, "document_version": evidence.document_version}
         try:
-            source.insert_one(payload, session=session)
-            return evidence
-        except DuplicateKeyError as error:
             existing = source.find_one(query, session=session)
             if existing is None and key is not None:
                 existing = source.find_one({"tenant_id": evidence.tenant_id, "principal_id": evidence.principal_id, "idempotency_key": key}, session=session)
-            if existing is None:
-                raise LegalAcceptanceRegistryError("LEGAL_ACCEPTANCE_DUPLICATE_UNAVAILABLE") from error
-            current = _hydrate(existing)
-            if current.evidence_fingerprint != evidence.evidence_fingerprint:
-                raise LegalAcceptanceRegistryError("LEGAL_ACCEPTANCE_IDEMPOTENCY_CONFLICT") from error
-            return current
+            if existing is not None:
+                current = _hydrate(existing)
+                if current.evidence_fingerprint != evidence.evidence_fingerprint:
+                    raise LegalAcceptanceRegistryError("LEGAL_ACCEPTANCE_IDEMPOTENCY_CONFLICT")
+                return current
+            source.insert_one(payload, session=session)
+            return evidence
+        except LegalAcceptanceRegistryError:
+            raise
+        except DuplicateKeyError as error:
+            raise LegalAcceptanceRegistryError("LEGAL_ACCEPTANCE_DUPLICATE_UNAVAILABLE") from error
         except PyMongoError as error:
             raise LegalAcceptanceRegistryError("LEGAL_ACCEPTANCE_CREATE_FAILED") from error
 
@@ -138,7 +141,7 @@ class LegalAcceptanceRegistry:
 __all__ = ["COLLECTION", "LegalAcceptanceRegistry", "LegalAcceptanceRegistryError", "VERSION"]
 
 # ARTIFACT: legal_acceptance_registry.py
-# VERSION: v1.0.0-R1D-B0F-B4-PRODUCTION-LEGAL-ACCEPTANCE
+# VERSION: v1.0.1-TRANSACTION-SAFE-REPLAY
 # AUTHORITY BOUNDARY: append-only acceptance evidence persistence only
 # TENANT POSTURE: every read/write is tenant and principal scoped
 # FAIL-CLOSED POSTURE: duplicate identical replay succeeds; divergent replay fails

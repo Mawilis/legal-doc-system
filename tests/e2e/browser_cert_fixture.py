@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.20.0-DOMAIN-SPLIT-SEED-TIMING
+VERSION: v1.21.0-DETERMINISTIC-LEGAL-DOCUMENTS
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -10,8 +10,9 @@ EPITOME: Seed existing EOS repositories with disposable authenticated Legal
 ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
-CERTIFICATION / UPDATE DATE: 2026-12-08
-CHANGELOG: v1.20.0-DOMAIN-SPLIT-SEED-TIMING splits disposable tenant actor/role, POS, workforce and system-permission seeding into ordered transactions and emits phase/transaction/total seed timing records; branding/legal and matter/incident remain separate.
+CERTIFICATION / UPDATE DATE: 2026-12-29
+CHANGELOG: v1.21.0-DETERMINISTIC-LEGAL-DOCUMENTS uses fixed synthetic legal-document timestamps so a second seed in the same disposable database replays identical immutable versions instead of conflicting.
+CHANGELOG: v1.21.0-DETERMINISTIC-LEGAL-DOCUMENTS splits disposable tenant actor/role, POS, workforce and system-permission seeding into ordered transactions and emits phase/transaction/total seed timing records; branding/legal and matter/incident remain separate.
 CHANGELOG: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED seeds the exact non-IAM Founder title and matching immutable ratification audit expected by the production readback verifier, using only the disposable canonical-tenant actor; no permission is granted.
 CHANGELOG: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION exposes the canonical tenant identifier on the synthetic Founder actor so browser bootstrap can seed non-authoritative session comparison metadata; EOS still revalidates the bearer and tenant.
 CHANGELOG: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY commits the synthetic Founder principal, membership, Owner role and non-granting designation transaction before issuing its disposable session; no live Founder, company, requisition or employee record is used.
@@ -460,6 +461,7 @@ def _approved_documents(now: datetime) -> tuple[LegalDocumentVersion, ...]:
             "WILSY-OS-ADMIN-RESPONSIBILITY-NOTICE",
         ),
     )
+    approved_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
     result: list[LegalDocumentVersion] = []
     for agreement_type, document_id in values:
         reference = f"browser-cert://{document_id.lower()}/1.0.0-approved"
@@ -475,12 +477,12 @@ def _approved_documents(now: datetime) -> tuple[LegalDocumentVersion, ...]:
                 title=f"Synthetic {agreement_type.value}",
                 jurisdiction="ZA",
                 locale="en-ZA",
-                effective_from=now,
+                effective_from=approved_at,
                 status=LegalDocumentStatus.APPROVED,
                 content_reference=reference,
                 content=content,
                 sha3_512=canonical_document_digest(content, reference),
-                created_at=now,
+                created_at=approved_at,
             )
         )
     return tuple(result)
@@ -2301,7 +2303,7 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.20.0-DOMAIN-SPLIT-SEED-TIMING
+# VERSION: v1.21.0-DETERMINISTIC-LEGAL-DOCUMENTS
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
