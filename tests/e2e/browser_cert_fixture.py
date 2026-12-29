@@ -1131,6 +1131,23 @@ def seed(state_path: Path) -> None:
             "tenant_id": canonical_founder_tenant_id,
         }
 
+        # A principal is global, not one-per-role. Reject accidental reuse of
+        # one credential identity across fixture actors before writing authority.
+        principal_owners: dict[str, str] = {}
+        for actor_key, actor in (
+            [(key, value) for key, value in actors.items()]
+            + [(key, value) for key, value in system_actors.items()]
+            + [("founder", founder_actor)]
+        ):
+            principal_id = actor["principal_id"]
+            previous_owner = principal_owners.get(principal_id)
+            if previous_owner is not None:
+                raise RuntimeError(
+                    "BROWSER_CERT_FIXTURE_PRINCIPAL_ID_COLLISION:"
+                    f"{previous_owner}:{actor_key}"
+                )
+            principal_owners[principal_id] = actor_key
+
         collections = {
             "principal": database["principal_authorities"],
             "membership": database["tenant_memberships"],
