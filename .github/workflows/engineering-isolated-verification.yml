@@ -1,5 +1,6 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.19.0-MANAGED-BROWSER-WRAPPER-BUDGET
+# VERSION: v2.20.0-SHARED-CERT-FIXTURE-TRIGGERS
+# CHANGELOG: v2.20.0-SHARED-CERT-FIXTURE-TRIGGERS includes the shared L8-8M disposable browser-cert Mongo startup in the same exact-head seed/transaction acceptance path; production Mongo and application behavior remain unchanged.
 # CHANGELOG: v2.19.0-MANAGED-BROWSER-WRAPPER-BUDGET pre-pulls the disposable browser Mongo image before managed launcher execution and raises the managed subprocess ceiling to 1800 seconds, below the 35-minute job timeout.
 # CHANGELOG: v2.18.0-MONGO-KERNEL-COMPAT-RUNNER pins authenticated Engineering Mongo browser certification to Ubuntu 22.04 (kernel 6.8) because MongoDB 7.0.37 refuses newer 6.19+ kernels before allocator tunables can take effect.
 # CHANGELOG: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION reruns exact-head Engineering and Repository Integrity gates after restoring the readable Engineering heading and source-bound assignment assertions.
@@ -77,6 +78,7 @@ on:
       - 'client/src/services/hrService.test.js'
       - 'docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md'
       - 'tests/e2e/browser_cert_fixture.py'
+      - '.github/workflows/l8-8m-authenticated-browser-certification.yml'
       - 'tests/e2e/browser_cert_scope_verify.py'
       - 'tests/e2e/engineering-interactive-lab.mjs'
       - 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
@@ -640,7 +642,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.19.0-MANAGED-BROWSER-WRAPPER-BUDGET
+# VERSION: v2.20.0-SHARED-CERT-FIXTURE-TRIGGERS
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation
