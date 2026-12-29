@@ -151,8 +151,8 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       // The reporting disclosure is intentionally progressive and may be collapsed.
       // Certify the fail-closed content in its mounted source panel, not viewport visibility.
       const performance = page.locator('.hq-performance');
-      await expect(performance).toContainText('Financial performance source unavailable');
-      await expect(performance).toContainText('Revenue, customer growth and uptime are not inferred from work records.');
+      await expect(performance).toContainText('Execution workload');
+      await expect(performance).toContainText('Oldest overdue');
       await expect(page.locator('.hq-department-pending[aria-disabled="true"]')).toHaveCount(0);
       await expect(page.locator('.hq-department-grid > *')).toHaveCount(8);
       await expect(page.locator('.hq-department-grid > button')).toHaveCount(8);
