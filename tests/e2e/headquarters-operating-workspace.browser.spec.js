@@ -627,8 +627,8 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
     }).toBe(200);
     // The separate People workforce aggregate must also leave its loading state.
     const organisation = page.locator('.hq-organisation');
-    await expect(organisation).toContainText(/Checking exact-tenant active workforce aggregate|Verified active employees|People data unavailable|Authentication required|Access denied|Unavailable|Not yet verified/, { timeout: 30000 });
-    await expect(organisation).not.toContainText('Checking exact-tenant active workforce aggregate', { timeout: 30000 });
+    await expect(organisation).toContainText(/Checking exact-tenant EOS HR source|EOS HR source verified|People verification requires HR capacity|People data withheld|Counts withheld|Verification has not completed/, { timeout: 30000 });
+    await expect(organisation).not.toContainText('Checking exact-tenant EOS HR source', { timeout: 30000 });
     await expect(page.getByText(/Hydrating people operating ledger/i)).toHaveCount(0);
 
     const quickActions = page.locator('section[data-hq-disclosure="quick-actions"]');
