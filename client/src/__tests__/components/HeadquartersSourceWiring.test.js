@@ -109,10 +109,13 @@ describe('Headquarters owns navigation but never source commands', () => {
   it('never offers stale HQ actions while authenticated EOS work is unverified', () => {
     expect(headquarters).toContain('const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;');
     expect(headquarters).toContain('WilsyWorkDeadlineCalendar items={currentVerifiedWork.items}');
-    expect(headquarters).toContain('snapshot={currentVerifiedWork}');
-    expect(headquarters).toContain('currentVerifiedWork?.items.find((row) => row.source_key === sourceKey)');
+    expect(headquarters).toContain('snapshot={hqDisplayWork}');
+    expect(headquarters).toContain('hqDisplayWork?.items.find((row) => row.source_key === sourceKey)');
     expect(headquarters).toContain('currentVerifiedWork ? datedWork.length');
     expect(headquarters).toContain('older deadlines are not actionable until refreshed');
+    expect(headquarters).toContain('disabled={hqWorkStale}');
+    expect(headquarters).toContain('disabled={Boolean(error)}');
+    expect(headquarters).toContain("hqWorkStale ? 'Revalidation required'");
   });
 
   it('preserves independent Owner People and Founder headcount work', () => {

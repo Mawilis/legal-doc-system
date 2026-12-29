@@ -776,7 +776,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     expect(within(navigation).getByRole('button', { name: /My Work/ })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toHaveAttribute('data-source-state', 'READY');
-    expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
+    expect(screen.getByText(/Sales, POS and Intelligence metrics live in their authorized workspaces/)).toBeTruthy();
     const request = api.get.mock.calls.find(([path]) => path === '/projects/summary');
     expect(request[1].headers).toEqual({ 'X-Tenant-ID': exactTenant });
     expect(request[1].signal).toBeInstanceOf(AbortSignal);
@@ -835,7 +835,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     renderHeadquarters();
     expect((await screen.findAllByText('3')).length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toBeTruthy();
-    expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
+    expect(screen.getByText(/Sales, POS and Intelligence metrics live in their authorized workspaces/)).toBeTruthy();
     await waitFor(() => expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/owner-overview')).toBe(true));
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/overview')).toBe(false);
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
