@@ -1,13 +1,14 @@
 /**
  * TITLE: WILSY OS browser-certificate runner
- * VERSION: v1.20.11-SEED-STEP-STDOUT
+ * VERSION: v1.20.12-MANAGED-HQ-COMPANION-SCOPE
  * AUTHORITY: Test process lifecycle only.
  * EPITOME: Own the synthetic fixture, disposable Python EOS, frontend Vite,
  *          browser suite, bounded diagnostics, and ordered cleanup.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/run-browser-cert.mjs
  * COLLABORATION / OWNERSHIP: L8-8M browser certification; EOS retains tenant,
  *                            Legal, and authorization authority.
- * CERTIFICATION / UPDATE DATE: 2026-12-26
+ * CERTIFICATION / UPDATE DATE: 2026-12-29
+ * CHANGELOG: v1.20.12-MANAGED-HQ-COMPANION-SCOPE lets the launcher-labelled Headquarters companion suite finish after durable verification without repeating Engineering-owned managed descriptor, screening preparation, or stdin wait; arbitrary managed suites still fail closed.
  * CHANGELOG: v1.20.11-SEED-STEP-STDOUT forwards only the fixture's bounded [SEED-STEP] timing records from the captured seed child process to CI stdout; all other fixture output remains under existing safe-diagnostic handling.
  * CHANGELOG: v1.20.10-PEOPLE-GOVERNANCE-CERT-SEAL records the exact selected Founder People Governance navigation scope in the runner's integrity changelog; tenant and HR employee denial checks remain read-only.
  * CHANGELOG: v1.20.9-PEOPLE-GOVERNANCE-READ-ONLY-SCOPE selects the exact authenticated People Governance browser journey and its read-only employee-admission verifier.
@@ -104,6 +105,10 @@ const isolatedHrPractice = managedHrPractice || (standaloneHrPractice
   && process.env.WILSY_ENGINEERING_MANAGED_HR === '1'
   && process.env.WILSY_ENGINEERING_TEST_MODE === 'isolated');
 const prepareScreening = process.env.WILSY_ENGINEERING_PREPARE_SCREENING === '1';
+const managedHeadquartersCompanion = managedHrPractice && prepareScreening
+  && process.env.BROWSER_CERT_SEED_RUN_LABEL === 'headquarters'
+  && process.argv.slice(2).length === 1
+  && process.argv[2] === 'tests/e2e/headquarters-operating-workspace.browser.spec.js';
 if (prepareScreening && !managedHrPractice) throw new Error('ENGINEERING_SCREENING_FIXTURE_SCOPE_DENIED');
 if (managedDescriptor && !managedHrPractice) {
   throw new Error('BROWSER_CERT_MANAGED_DESCRIPTOR_SCOPE_DENIED');
@@ -924,7 +929,10 @@ if(window.parent===window){
     'FIXTURE_VERIFY',
   );
   console.info('[BROWSER-CERT-DURABLE] scope=' + verificationScope + ' status=verified');
-  if (managedHrPractice) {
+  if (managedHeadquartersCompanion) {
+    console.info('[ENGINEERING-HR-PRACTICE] status=headquarters_companion_verified descriptor_owner=engineering');
+  }
+  if (managedHrPractice && !managedHeadquartersCompanion) {
     if (!managedDescriptor.startsWith(join(tmpdir(), 'wilsy-hr-practice-'))
       || !managedDescriptor.endsWith('.json')
       || browserTestArguments.length !== 1
@@ -1081,7 +1089,7 @@ if(window.parent===window){
 if (failed) process.exitCode = 1;
 
 // ARTIFACT: tests/e2e/run-browser-cert.mjs
-// VERSION: v1.20.11-SEED-STEP-STDOUT
+// VERSION: v1.20.12-MANAGED-HQ-COMPANION-SCOPE
 // AUTHORITY BOUNDARY: runner-owned disposable certification services only
 // TENANT POSTURE: UUID-isolated fixture database; external tenants are untouched
 // FAIL-CLOSED POSTURE: phase, health, preflight, browser, or cleanup failure returns non-zero

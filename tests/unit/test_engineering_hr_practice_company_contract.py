@@ -1,7 +1,7 @@
 """WILSY HR test business — Founder-in-HQ isolated application contract.
 
 TITLE: WILSY Engineering HR Practice Company Source Acceptance
-VERSION: v1.2.0-HQ-DURABLE-COMPANY-SELECTION
+VERSION: v1.2.1-MANAGED-HQ-COMPANION-SCOPE
 AUTHORITY: Static cross-surface contract, not business lifecycle certification.
 EPITOME: Verify actual People UI stays in Founder HQ but executes only against
     an independently authenticated and disposable HR-entitled test company.
@@ -11,7 +11,8 @@ SECURITY / PRIVACY POSTURE: Static synthetic source assertions only.
 TENANT BOUNDARY: Exact separate synthetic company and real Founder authority.
 AUTHORITY BOUNDARY: No runtime business or IAM mutation.
 FINANCIAL AUTHORITY BOUNDARY: None.
-CERTIFICATION / UPDATE DATE: 2026-12-09
+CERTIFICATION / UPDATE DATE: 2026-12-29
+CHANGELOG: v1.2.1-MANAGED-HQ-COMPANION-SCOPE pins Engineering as sole managed descriptor owner and the launcher-labelled Headquarters companion as durable-verification only.
 CHANGELOG: v1.2.0-HQ-DURABLE-COMPANY-SELECTION verifies original and durable company selection, independent transport and existing origin-checked role handoff without opening another tab.
 COMPLIANCE: POPIA section 19, WCAG 2.2 AA.
 SECURITY: No app execution or production credentials; source paths only.
@@ -64,6 +65,13 @@ def test_runner_owns_disposable_services_with_authenticated_bootstrap():
     assert 'docker compose -p "$project" -f "$compose" down --remove-orphans' in SHELL
     assert "const managedHrPractice = process.env.WILSY_ENGINEERING_MANAGED_HR === '1'" in RUNNER
     assert "const managedDescriptor = process.env.WILSY_ENGINEERING_HR_PRACTICE_STATE_FILE" in RUNNER
+    assert "const managedHeadquartersCompanion = managedHrPractice && prepareScreening" in RUNNER
+    assert "process.env.BROWSER_CERT_SEED_RUN_LABEL === 'headquarters'" in RUNNER
+    assert "process.argv[2] === 'tests/e2e/headquarters-operating-workspace.browser.spec.js'" in RUNNER
+    assert "if (managedHrPractice && !managedHeadquartersCompanion)" in RUNNER
+    assert "descriptor_owner=engineering" in RUNNER
+    assert "BROWSER_CERT_SEED_RUN_LABEL=engineering node tests/e2e/run-browser-cert.mjs tests/e2e/engineering-tenant-isolation.browser.spec.js" in SHELL
+    assert "BROWSER_CERT_SEED_RUN_LABEL=headquarters node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js" in SHELL
     assert "const isolatedHrPracticeBootstrap" in RUNNER
     assert "event.origin!=='http://localhost:5173'" in RUNNER
     assert "window.parent.postMessage({type:'WILSY_HR_PRACTICE_READY'}" in RUNNER
@@ -119,7 +127,7 @@ def test_durable_company_keeps_canonical_hq_selection_and_preflight():
 
 
 # ARTIFACT: tests/unit/test_engineering_hr_practice_company_contract.py
-# VERSION: v1.2.0-HQ-DURABLE-COMPANY-SELECTION
+# VERSION: v1.2.1-MANAGED-HQ-COMPANION-SCOPE
 # AUTHORITY BOUNDARY: No business admission or release status.
 # TENANT POSTURE: Synthetic UUID-scoped HR company.
 # FAIL-CLOSED POSTURE: Missing source control fails the test.
