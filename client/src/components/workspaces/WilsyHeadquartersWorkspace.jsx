@@ -1153,6 +1153,64 @@ over PR column stacks; PR filter dismissal and workforce authorization remain. *
 .wilsyHqShell .hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:auto}
 }
 
+
+/* Headquarters Focus Mode: one secondary section owns the workspace.
+Inactive sections compress into a signal strip; no stretched empty sibling. */
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open){grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) [data-hq-disclosure]{grid-column:auto;grid-row:auto;align-self:start;min-width:0;transition:border-color 220ms ease,box-shadow 220ms ease}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure.is-open{grid-column:1/-1;order:-1;border-color:#C9A86A;box-shadow:0 16px 40px #0A193114,inset 3px 0 0 #C9A86A}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure.is-open .hq-disclosure-trigger{min-height:58px}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure:not(.is-open) .hq-disclosure-trigger{min-height:54px;padding:10px 14px}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure:not(.is-open) .hq-disclosure-label strong{font-size:13px}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure:not(.is-open) .hq-disclosure-label small{font-size:11px}
+@media(max-width:1100px){
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:767px){
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open){grid-template-columns:minmax(0,1fr)}
+}
+
+
+/* Execution workload pressure intelligence. */
+.wilsyHqShell .hq-execution-pressure{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:2px 0 12px}
+.wilsyHqShell .hq-execution-pressure>div{border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;padding:12px 14px}
+.wilsyHqShell .hq-execution-pressure small{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B}
+.wilsyHqShell .hq-execution-pressure strong{display:block;margin-top:4px;font-size:26px;line-height:1;color:#0A1931}
+.wilsyHqShell .hq-execution-pressure>div[data-tone="red"] strong{color:#B91C1C}
+.wilsyHqShell .hq-execution-pressure>div[data-tone="amber"] strong{color:#B45309}
+.wilsyHqShell .hq-execution-pressure>div[data-tone="green"] strong{color:#15803D}
+.wilsyHqShell .hq-execution-verdict{margin:0 0 12px;font-size:13px;line-height:1.55;color:#334155}
+.wilsyHqShell .hq-execution-verdict strong{color:#0A1931}
+.wilsyHqShell .hq-execution .hq-execution-source-breakdown{display:grid;gap:8px;margin-top:0}
+.wilsyHqShell .hq-execution .hq-execution-source{display:grid;grid-template-columns:190px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#fff}
+.wilsyHqShell .hq-execution-source-label{font-size:13px;font-weight:700;color:#0A1931}
+.wilsyHqShell .hq-execution-source-label small{display:block;margin-top:3px;font-size:11px;font-weight:600;color:#64748B}
+.wilsyHqShell .hq-execution-bar{display:block;height:9px;border-radius:999px;background:#E8EEF6;overflow:hidden}
+.wilsyHqShell .hq-execution-bar>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0A1931,#C9A86A)}
+.wilsyHqShell .hq-execution-source>strong{font-size:20px;color:#0A1931;text-align:right}
+.wilsyHqShell .hq-execution-source>strong small{display:block;font-size:11px;color:#64748B}
+@media(max-width:767px){
+.wilsyHqShell .hq-execution-pressure{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wilsyHqShell .hq-execution .hq-execution-source{grid-template-columns:minmax(0,1fr) auto auto}
+.wilsyHqShell .hq-execution-bar{grid-column:1/-1;order:4}
+}
+
+
+/* Execution workload compact authority. */
+.wilsyHqShell .hq-execution .hq-panel-heading{position:absolute;width:1px;height:1px;overflow:hidden}
+.wilsyHqShell .hq-execution .hq-panel-heading>svg{display:none}
+.wilsyHqShell .hq-execution-pressure{gap:8px;margin:0 0 8px}
+.wilsyHqShell .hq-execution-pressure>div{padding:8px 12px;border-radius:10px}
+.wilsyHqShell .hq-execution-pressure strong{margin-top:2px;font-size:20px}
+.wilsyHqShell .hq-execution-verdict{margin:0 0 8px;font-size:12px}
+.wilsyHqShell .hq-execution .hq-execution-source-breakdown{gap:6px}
+.wilsyHqShell .hq-execution .hq-execution-source{gap:12px;padding:8px 12px;border-radius:10px}
+.wilsyHqShell .hq-execution-source-label{font-size:12px}
+.wilsyHqShell .hq-execution-source-label small{margin-top:1px;font-size:10px}
+.wilsyHqShell .hq-execution-bar{height:7px}
+.wilsyHqShell .hq-execution-source>strong{font-size:17px}
+.wilsyHqShell .hq-execution-source>strong small{font-size:10px}
+
 `;
 
 
@@ -1924,6 +1982,25 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     total: hqWorkItems.filter((item) => item.source === source).length,
     overdue: hqWorkItems.filter((item) => item.source === source && item.is_overdue).length,
   })).filter((item) => item.total > 0);
+  const executionWorkloadRows = (currentVerifiedWork?.sources_included || []).map((source) => {
+    const items = (currentVerifiedWork?.items || []).filter((item) => item.source === source);
+    return {
+      source,
+      label: unifiedMyWorkSourceLabel(source),
+      total: currentVerifiedWork.summary.source_counts[source] || items.length,
+      overdue: items.filter((item) => item.is_overdue).length,
+      high: items.filter((item) => ['CRITICAL', 'HIGH'].includes(item.priority)).length,
+    };
+  }).filter((row) => row.total > 0).sort((left, right) => right.total - left.total);
+  const executionHighCount = (currentVerifiedWork?.items || [])
+    .filter((item) => ['CRITICAL', 'HIGH'].includes(item.priority)).length;
+  const executionOldestOverdueDays = (currentVerifiedWork?.items || [])
+    .filter((item) => item.is_overdue && workDeadline(item))
+    .reduce((oldest, item) => Math.max(oldest,
+      Math.floor((Date.now() - Date.parse(workDeadline(item))) / 86400000)), 0);
+  const executionBottleneck = executionWorkloadRows[0] || null;
+  const executionRiskRow = [...executionWorkloadRows]
+    .sort((left, right) => right.overdue - left.overdue || right.high - left.high)[0] || null;
   const datedWork = (currentVerifiedWork?.items || []).filter((item) => Boolean(workDeadline(item)))
     .sort((left, right) => Date.parse(workDeadline(left)) - Date.parse(workDeadline(right)));
   // EOS determines overdue truth. Never infer due time from Projects' date-only field.
@@ -2243,24 +2320,37 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   ownerLabel={[authUser.firstName, authUser.lastName].filter(Boolean).join(' ') || 'Current authenticated principal'}
                 />
                 <HeadquartersDisclosure sectionKey="execution-workload" title="Execution workload" signal={currentSnapshot && !myWorkLoading && !myWorkError ? `${currentSnapshot.summary.active_count} active tasks` : 'Source verification'} open={expandedSecondarySection === 'execution-workload'} onToggle={toggleSecondarySection}>
-                <section className="hq-panel hq-performance" aria-labelledby="hq-performance-title" data-source-state="UNAVAILABLE">
+                <section className="hq-panel hq-performance hq-execution" aria-labelledby="hq-performance-title" data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}>
                   <div className="hq-panel-heading"><h2 id="hq-performance-title" className="sr-only">Execution workload</h2><BarChart3 size={16}/></div>
-                  <p className="hq-unavailable-title">Financial performance source unavailable</p>
-                  <p className="hq-muted">Revenue, customer growth and uptime are not inferred from work records.</p>
-                  {currentSnapshot && !myWorkLoading && !myWorkError && (
-                    <div className="hq-execution-source-breakdown" aria-label="Authenticated execution workload by source">
-                      <p className="hq-muted"><strong>Verified execution workload</strong> · {currentSnapshot.summary.active_count} active tasks</p>
-                      {currentSnapshot.sources_included.map((name) => {
-                        const count = currentSnapshot.summary.source_counts[name];
-                        return count > 0 ? <button key={name} type="button"
-                          className="hq-workload-source-link"
-                          onClick={() => openMyWork()}
-                          aria-label={name + ': open ' + count + ' source-owned tasks in My Work'}>
-                          <span>{unifiedMyWorkSourceLabel(name)}</span>
-                          <strong>{count}</strong><ArrowUpRight size={12}/>
-                        </button> : null;
-                      })}
-                    </div>
+                  {currentSnapshot && !myWorkLoading && !myWorkError ? (
+                    <>
+                      <div className="hq-execution-pressure" aria-label="Execution pressure">
+                        <div><small>Active</small><strong>{currentSnapshot.summary.active_count}</strong></div>
+                        <div data-tone={currentSnapshot.summary.overdue_count ? 'red' : 'green'}><small>Overdue</small><strong>{currentSnapshot.summary.overdue_count}</strong></div>
+                        <div data-tone={executionHighCount ? 'amber' : 'green'}><small>High priority</small><strong>{executionHighCount}</strong></div>
+                        <div data-tone={executionOldestOverdueDays ? 'red' : 'green'}><small>Oldest overdue</small><strong>{executionOldestOverdueDays ? executionOldestOverdueDays + 'd' : '—'}</strong></div>
+                      </div>
+                      {executionBottleneck && (
+                        <p className="hq-execution-verdict"><strong>{executionBottleneck.label}</strong> carries {Math.round((executionBottleneck.total / currentSnapshot.summary.active_count) * 100)}% of verified load.{executionRiskRow?.overdue ? <> <strong>{executionRiskRow.label}</strong> carries {executionRiskRow.overdue} of {currentSnapshot.summary.overdue_count} overdue{executionOldestOverdueDays ? ', oldest ' + executionOldestOverdueDays + 'd' : ''}.</> : ' No overdue concentration in admitted sources.'}</p>
+                      )}
+                      <div className="hq-execution-source-breakdown" aria-label="Authenticated execution workload by source">
+                        {executionWorkloadRows.map((row) => {
+                          const share = Math.round((row.total / currentSnapshot.summary.active_count) * 100);
+                          return (
+                            <button key={row.source} type="button" className="hq-workload-source-link hq-execution-source"
+                              onClick={() => openMyWork()}
+                              aria-label={row.source + ': open ' + row.total + ' source-owned tasks in My Work'}>
+                              <span className="hq-execution-source-label">{row.label}<small>{row.overdue} overdue · {row.high} high</small></span>
+                              <span className="hq-execution-bar" aria-hidden="true"><span style={{ width: share + '%' }}/></span>
+                              <strong>{row.total}<small>{share}%</small></strong>
+                              <ArrowUpRight size={12}/>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="hq-muted">Verified execution workload appears only after authenticated source verification. Workload is not inferred from unavailable sources.</p>
                   )}
                 </section>
                 </HeadquartersDisclosure>

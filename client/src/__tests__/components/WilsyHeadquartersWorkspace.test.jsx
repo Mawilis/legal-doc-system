@@ -649,6 +649,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(style).toContain('.hq-overview>.hq-hero{grid-column:1/span 9');
     expect(style).toContain('.hq-overview>.hq-glance{grid-column:10/span 3');
     expect(style).toContain('[data-hq-disclosure="source-coverage"]{grid-column:1/-1;grid-row:5}');
+    expect(style).toContain('.hq-operating-grid:has(.hq-disclosure.is-open){grid-template-columns:repeat(3,minmax(0,1fr))');
+    expect(style).toContain('.hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure.is-open{grid-column:1/-1;order:-1');
     openDisclosure('Execution workload');
     expect(screen.getByRole('heading', { name: 'Execution workload' })).toBeInTheDocument();
   }, 15000);
@@ -1078,15 +1080,17 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(await screen.findByText('My Work snapshot unavailable')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Retry source read' })).toBeTruthy();
       expect(screen.queryByText('0 active work')).toBeNull();
-      expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
+      expect(screen.getByText(/Verified execution workload appears only after authenticated source verification/)).toBeTruthy();
     } finally { api.get.mockImplementation(originalGet); }
   });
 
-  it('exposes eight separately guarded operating destinations without fabricating financial metrics', () => {
+  it('exposes eight separately guarded operating destinations without fabricating financial metrics', async () => {
     renderHeadquarters();
     openDisclosure('Execution workload');
     expect(screen.getByRole('heading', { name: 'Execution workload' })).toBeTruthy();
-    expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
+    expect(await screen.findByLabelText('Execution pressure')).toBeTruthy();
+    expect(await screen.findByText(/carries \d+% of verified load/)).toBeTruthy();
+    expect(screen.queryByText('Financial performance source unavailable')).toBeNull();
     openDisclosure('Workforce execution');
     expect(screen.getByRole('heading', { name: 'Workforce execution' })).toBeTruthy();
     expect(screen.getByText(/Company revenue and customer analytics remain unavailable/)).toBeTruthy();
