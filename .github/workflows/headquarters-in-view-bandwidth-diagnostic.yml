@@ -1,0 +1,186 @@
+name: Headquarters In-View Bandwidth-Limited Diagnostic
+
+on:
+  pull_request:
+    paths:
+      - "tests/e2e/headquarters-operating-workspace.browser.spec.js"
+      - "tests/e2e/playwright.config.js"
+      - "tests/e2e/run-browser-cert.mjs"
+      - "tests/e2e/browser_cert_fixture.py"
+      - ".github/workflows/headquarters-in-view-bandwidth-diagnostic.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  headquarters-1440-diagnostic:
+    name: Authenticated Headquarters in-view work · 1440px only
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Checkout exact reviewed commit
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+
+      - name: Install EOS and browser-cert Python dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install pyotp==2.9.0 pytest==9.1.1 httpx
+
+      - name: Install locked repository and client dependencies
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund --progress=false
+          npm --prefix client ci --no-audit --no-fund --progress=false
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Start disposable browser-cert Mongo replica set
+        run: |
+          docker run --detach \
+            --name wilsy-hq-diagnostic-mongo \
+            --publish 127.0.0.1:27017:27017 \
+            mongo:7.0.37 mongod --replSet wilsyVendorCertRS --bind_ip_all
+
+      - name: Initialize and verify disposable Mongo primary
+        run: |
+          python - <<'PY'
+          import time
+          from pymongo import MongoClient
+
+          client = MongoClient(
+              "mongodb://127.0.0.1:27017",
+              directConnection=True,
+              serverSelectionTimeoutMS=2000,
+          )
+          deadline = time.monotonic() + 75
+          initiated = False
+          while time.monotonic() < deadline:
+              try:
+                  hello = client.admin.command("hello")
+                  if not initiated and not hello.get("setName"):
+                      client.admin.command({"replSetInitiate": {
+                          "_id": "wilsyVendorCertRS",
+                          "members": [{"_id": 0, "host": "127.0.0.1:27017"}],
+                      }})
+                      initiated = True
+                  hello = client.admin.command("hello")
+                  if (hello.get("setName") == "wilsyVendorCertRS"
+                          and hello.get("isWritablePrimary") is True
+                          and hello.get("logicalSessionTimeoutMinutes") is not None):
+                      print("HQ_DIAGNOSTIC_DISPOSABLE_MONGO=READY")
+                      break
+              except Exception:
+                  pass
+              time.sleep(1)
+          else:
+              raise SystemExit("HQ_DIAGNOSTIC_DISPOSABLE_MONGO_UNAVAILABLE")
+          client.close()
+          PY
+
+      - name: Run the 1440px in-view work journey only
+        id: hq_run
+        env:
+          WILSY_HQ_JOURNEY_ONLY: "1"
+          WILSY_HQ_VIEWPORTS: "1440"
+          WILSY_HQ_TRACE: "off"
+          WILSY_HEADQUARTERS_EVIDENCE_DIR: ${{ github.workspace }}/test-results/headquarters
+          PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/playwright-report
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: ${{ github.workspace }}/test-results/headquarters-junit.xml
+        run: |
+          set -o pipefail
+          mkdir -p test-results/headquarters
+          suffix="$(python -c 'import uuid; print(uuid.uuid4().hex[:12])')"
+          export BROWSER_CERT_MONGO_URI="mongodb://127.0.0.1:27017/wilsy_l8_8m_r3_hq_diag_${suffix}?replicaSet=wilsyVendorCertRS"
+          node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js \
+            2>&1 | tee test-results/headquarters/hq-step-1440.log
+
+      - name: Validate diagnostic evidence and enforce bandwidth cap
+        if: always()
+        env:
+          HQ_RUN_OUTCOME: ${{ steps.hq_run.outcome }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+
+          root = Path("test-results")
+          allowed = {"-network.json", "-errors.json"}
+          files = []
+          for path in root.rglob("*"):
+              if not path.is_file():
+                  continue
+              name = path.name
+              if (name.startswith("hq-step") and name.endswith(".log")) or any(name.endswith(s) for s in allowed) or (name.startswith("test-failed-") and name.endswith(".jpeg")) or name == "error-context.md":
+                  files.append(path)
+
+          total = 0
+          for path in sorted(files):
+              size = path.stat().st_size
+              total += size
+              print(f"HQ_ARTIFACT_FILE bytes={size} path={path}")
+              if path.name.startswith("test-failed-") and size > 300 * 1024:
+                  print(f"HQ_SCREENSHOT_ABOVE_300KB bytes={size} path={path}")
+
+          print(f"HQ_ARTIFACT_TOTAL_BYTES={total}")
+          if total > 25 * 1024 * 1024:
+              raise SystemExit("HQ_DIAGNOSTIC_ARTIFACT_HARD_CAP_EXCEEDED: 25MB")
+          if total > 5 * 1024 * 1024:
+              print("HQ_DIAGNOSTIC_ARTIFACT_ABOVE_5MB_TARGET")
+
+          log = root / "headquarters" / "hq-step-1440.log"
+          if log.exists():
+              contents = log.read_text(errors="replace")
+              if "[HQ-STEP]" not in contents:
+                  raise SystemExit("HQ_STEP_CHECKPOINTS_MISSING_FROM_STDOUT_LOG")
+          elif "${{ env.HQ_RUN_OUTCOME }}" == "success":
+              raise SystemExit("HQ_STEP_LOG_MISSING")
+
+          if "${{ env.HQ_RUN_OUTCOME }}" != "success":
+              for required in [
+                  root / "headquarters" / "headquarters-1440-network.json",
+                  root / "headquarters" / "test-failed-1-1440.jpeg",
+              ]:
+                  if not required.is_file() or required.stat().st_size == 0:
+                      raise SystemExit(f"HQ_FAILURE_EVIDENCE_MISSING: {required}")
+
+          forbidden = [p for p in root.rglob("*") if p.is_file() and (p.name == "trace.zip" or p.suffix.lower() in {".webm", ".png"})]
+          if forbidden:
+              raise SystemExit("HQ_FORBIDDEN_EVIDENCE_FILES_PRESENT: " + ", ".join(map(str, forbidden)))
+          PY
+
+      - name: Upload bandwidth-limited Headquarters diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hq-diagnostic-${{ github.run_id }}
+          path: |
+            **/hq-step*.log
+            **/*-network.json
+            **/*-errors.json
+            **/test-failed-*.jpeg
+            **/error-context.md
+          if-no-files-found: ignore
+          retention-days: 1
+          compression-level: 9
+
+      - name: Stop disposable Mongo replica set
+        if: always()
+        run: |
+          docker rm --force wilsy-hq-diagnostic-mongo 2>/dev/null || true
