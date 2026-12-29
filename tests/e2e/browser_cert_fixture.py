@@ -1,7 +1,7 @@
 """WILSY OS browser-certificate disposable authority fixture.
 
 TITLE: Authenticated browser certificate fixture
-VERSION: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED
+VERSION: v1.21.0-FAIL-CLOSED-SESSION-USER-READBACK
 AUTHORITY: Test-owned disposable Mongo fixture only.
 EPITOME: Seed existing EOS repositories with disposable authenticated Legal
          operators, canonical Legal evidence, and a fully correlated current
@@ -11,6 +11,8 @@ ABSOLUTE CANONICAL PATH:
     /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_fixture.py
 COLLABORATION / OWNERSHIP: L8-8M-R3 browser certificate; no production authority.
 CERTIFICATION / UPDATE DATE: 2026-12-08
+CHANGELOG: v1.21.0-FAIL-CLOSED-SESSION-USER-READBACK checks each post-readback user lookup before session creation and fails closed with a specific fixture error if a user disappears; session and fixture authority are unchanged.
+CHANGELOG: v1.20.0-DOMAIN-SPLIT-SEED-TIMING splits disposable tenant actor/role, POS, workforce and system-permission seeding into ordered transactions and emits phase/transaction/total seed timing records; branding/legal and matter/incident remain separate.
 CHANGELOG: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED seeds the exact non-IAM Founder title and matching immutable ratification audit expected by the production readback verifier, using only the disposable canonical-tenant actor; no permission is granted.
 CHANGELOG: v1.18.0-FOUNDER-TENANT-SESSION-PROJECTION exposes the canonical tenant identifier on the synthetic Founder actor so browser bootstrap can seed non-authoritative session comparison metadata; EOS still revalidates the bearer and tenant.
 CHANGELOG: v1.14.0-COMMIT-DISPOSABLE-FOUNDER-AUTHORITY commits the synthetic Founder principal, membership, Owner role and non-granting designation transaction before issuing its disposable session; no live Founder, company, requisition or employee record is used.
@@ -65,7 +67,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import struct
+import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from uuid import uuid4
@@ -80,7 +84,10 @@ from pymongo.write_concern import WriteConcern
 
 from tools.eos.auth import founder_institutional_designation as founder_designation
 from tools.eos.auth.principal_authority import PrincipalAuthority
-from tools.eos.auth.principal_authority_repository import PrincipalAuthorityRepository
+from tools.eos.auth.principal_authority_repository import (
+    PrincipalAuthorityNotFoundError,
+    PrincipalAuthorityRepository,
+)
 from tools.eos.auth.principal_status import PrincipalStatus
 from hashlib import sha3_256
 
@@ -301,6 +308,103 @@ BROWSER_CERT_DATABASE_PREFIX = "wilsy_l8_8m_r3_"
 BRANDING_EVIDENCE_FINGERPRINT = "f" * 128
 
 
+def _create_and_resolve_fixture_tenant(
+    tenant_id: str,
+    *,
+    name: str,
+    alias: str,
+    industry: str,
+) -> None:
+    """Create one synthetic tenant and prove exact canonical readback immediately.
+
+    A rejected create or missing, duplicate, inactive, or unreadable canonical
+    row stops fixture seeding before any authentication identity is registered.
+    """
+    # The browser runner intentionally retains this disposable database across
+    # recovery attempts. Reuse one exact tenant row on retry instead of inserting
+    # a duplicate canonical identity. Never repair or delete duplicate rows here.
+    database = kernel_db.get_database()
+    if database is None:
+        raise RuntimeError("BROWSER_CERT_KERNEL_DATABASE_UNAVAILABLE")
+    tenant_collection = database["tenants"]
+    existing_count = tenant_collection.count_documents({"tenant_id": tenant_id})
+    if existing_count > 1:
+        raise RuntimeError("BROWSER_CERT_FIXTURE_TENANT_EXISTING_DUPLICATE")
+    if existing_count == 0:
+        result = TenantRegistry.create(
+            {
+                "tenant_id": tenant_id,
+                "name": name,
+                "alias": alias,
+                "industry": industry,
+                "region": "ZA",
+                "status": "ACTIVE",
+                "verified": True,
+            }
+        )
+        if not isinstance(result, dict) or result.get("success") is not True:
+            raise RuntimeError("BROWSER_CERT_FIXTURE_TENANT_CREATE_REJECTED")
+    try:
+        canonical = TenantRegistry.resolve_canonical_tenant(tenant_id)
+    except Exception as exc:
+        # Preserve only the bounded registry error token in the child-process
+        # certificate. The previous wrapper discarded the underlying cause,
+        # making repeated canonical-readback failures impossible to diagnose.
+        cause_type = type(exc).__name__
+        cause_value = str(exc).strip()
+        cause_code = (
+            cause_value
+            if re.fullmatch(r"[A-Z][A-Z0-9_]{0,95}", cause_value)
+            else "UNCLASSIFIED"
+        )
+        raise RuntimeError(
+            "BROWSER_CERT_FIXTURE_TENANT_CANONICAL_READBACK_FAILED:"
+            f"{cause_type}:{cause_code}"
+        ) from exc
+    if (
+        getattr(canonical, "tenant_id", None) != tenant_id
+        or str(getattr(canonical, "status", "")).upper() != "ACTIVE"
+    ):
+        raise RuntimeError("BROWSER_CERT_FIXTURE_TENANT_CANONICAL_READBACK_MISMATCH")
+
+
+def _ensure_fixture_principal_authority(
+    principal_id: str,
+    collection: Any,
+    *,
+    session: Any,
+) -> None:
+    """Create or validate one synthetic principal authority without overwriting it.
+
+    Registration creates only the credential identity. The fixture separately
+    admits its principal authority. Replayed seed phases may encounter an
+    already-committed authority, which is reusable only when strict readback
+    proves the exact principal is ACTIVE at its initial revision.
+    """
+    try:
+        existing = PrincipalAuthorityRepository.get(
+            principal_id, collection, session=session,
+        )
+    except PrincipalAuthorityNotFoundError:
+        existing = None
+    if existing is not None:
+        if (
+            existing.principal_id != principal_id
+            or existing.status is not PrincipalStatus.ACTIVE
+            or existing.revision != 0
+        ):
+            raise RuntimeError("BROWSER_CERT_FIXTURE_PRINCIPAL_AUTHORITY_READBACK_INVALID")
+        return
+    # Do not catch DuplicateKeyError here: MongoDB aborts the transaction
+    # on duplicate-key command errors. A replay-visible existing record was
+    # handled by the read above; a concurrent collision must abort the phase.
+    PrincipalAuthorityRepository.create(
+        PrincipalAuthority(principal_id, PrincipalStatus.ACTIVE, 0),
+        collection,
+        session=session,
+    )
+
+
 def _png_pixel(red: int, green: int, blue: int) -> bytes:
     """Build a deterministic valid 1x1 RGBA PNG for disposable image evidence."""
     def chunk(kind: bytes, payload: bytes) -> bytes:
@@ -396,8 +500,7 @@ def _screening(tenant_id: str, suffix: str, now: datetime) -> LegalConflictScree
         subject_identity_fingerprint=subject_fingerprint,
         screened_at=now,
         status=LegalConflictScreeningStatus.REVIEW_REQUIRED,
-        matches=(
-            LegalConflictMatchSignal(
+        matches=(            LegalConflictMatchSignal(
                 tenant_id=tenant_id,
                 subject_identity_fingerprint=subject_fingerprint,
                 source_party_id=f"browser-source-party-{suffix}",
@@ -688,30 +791,32 @@ def _seed_canonical_specialist_workflows(
         dependency_registry=dependencies,
     )
 
-    with client.start_session() as session:
-        with session.start_transaction():
-            operating_models.create_or_replay(operating_model, session=session)
-            activations.create_or_replay(activation, session=session)
-            definitions.create_or_replay(definition, session=session)
-            topologies.create_or_replay(
-                topology,
-                owner="PLATFORM",
-                owner_tenant_id=None,
-                session=session,
-            )
+    def seed_workflow_catalogue(session: Any) -> None:
+        operating_models.create_or_replay(operating_model, session=session)
+        activations.create_or_replay(activation, session=session)
+        definitions.create_or_replay(definition, session=session)
+        topologies.create_or_replay(
+            topology,
+            owner="PLATFORM",
+            owner_tenant_id=None,
+            session=session,
+        )
+        stages.create_or_replay(
+            source,
+            owner="PLATFORM",
+            owner_tenant_id=None,
+            session=session,
+        )
+        for target_stage in target_stages.values():
             stages.create_or_replay(
-                source,
+                target_stage,
                 owner="PLATFORM",
                 owner_tenant_id=None,
                 session=session,
             )
-            for target_stage in target_stages.values():
-                stages.create_or_replay(
-                    target_stage,
-                    owner="PLATFORM",
-                    owner_tenant_id=None,
-                    session=session,
-                )
+
+    with client.start_session() as session:
+        session.with_transaction(seed_workflow_catalogue)
 
     seeded: dict[str, dict[str, Any]] = {}
     assignment_authority_principal = actors["tenant_owner"]["principal_id"]
@@ -761,65 +866,75 @@ def _seed_canonical_specialist_workflows(
             ),
         )
 
-        with client.start_session() as session:
-            with session.start_transaction():
-                instances.create_or_replay(instance, session=session)
-                transition = transition_service.execute(
-                    tenant_id=tenant_id,
-                    transitioned_by_principal_id=actor["principal_id"],
-                    transition_id=transition_id,
-                    workflow_instance_id=instance_id,
-                    target_stage_definition_id=target_stage.stage_definition_id,
-                    gate_satisfaction_ids=(),
-                    branch_selection_evidence_reference=(
-                        f"browser-cert-specialist-branch-selection:{actor_key}:{tenant_id}"
-                    ),
-                    transitioned_at=now + timedelta(minutes=1),
-                    transition_authorization_evidence_reference=(
-                        f"browser-cert-transition-authorization:{actor_key}:{tenant_id}"
-                    ),
-                    session=session,
+        def seed_specialist_instance(session: Any) -> dict[str, Any]:
+            instances.create_or_replay(instance, session=session)
+            transition = transition_service.execute(
+                tenant_id=tenant_id,
+                transitioned_by_principal_id=actor["principal_id"],
+                transition_id=transition_id,
+                workflow_instance_id=instance_id,
+                target_stage_definition_id=target_stage.stage_definition_id,
+                gate_satisfaction_ids=(),
+                branch_selection_evidence_reference=(
+                    f"browser-cert-specialist-branch-selection:{actor_key}:{tenant_id}"
+                ),
+                transitioned_at=now + timedelta(minutes=1),
+                transition_authorization_evidence_reference=(
+                    f"browser-cert-transition-authorization:{actor_key}:{tenant_id}"
+                ),
+                session=session,
+            )
+            policies.create_or_replay(policy, session=session)
+            materialized = materializer.materialize(
+                tenant_id,
+                instance_id,
+                transition.transition_id,
+                session=session,
+            )
+            if materialized.receipt is None or len(materialized.work_items) != 2:
+                raise RuntimeError(
+                    f"BROWSER_CERT_SPECIALIST_MATERIALIZATION_INVALID:{actor_key}"
                 )
-                policies.create_or_replay(policy, session=session)
-                materialized = materializer.materialize(
-                    tenant_id,
-                    instance_id,
-                    transition.transition_id,
-                    session=session,
+            assignment_ids: list[str] = []
+            for work_item in materialized.work_items:
+                # Keep the durable assignment identity within the domain's
+                # 160-character contract even when a work-item ID is maximal.
+                # Actor + full work-item identity remain collision-resistant.
+                assignment_id = (
+                    f"browser-specialist-{actor_key}-"
+                    f"{sha3_256(work_item.work_item_id.encode('utf-8')).hexdigest()}"
                 )
-                if materialized.receipt is None or len(materialized.work_items) != 2:
-                    raise RuntimeError(
-                        f"BROWSER_CERT_SPECIALIST_MATERIALIZATION_INVALID:{actor_key}"
-                    )
-                assignment_ids: list[str] = []
-                for work_item in materialized.work_items:
-                    # Keep the durable assignment identity within the domain's
-                    # 160-character contract even when a work-item ID is maximal.
-                    # Actor + full work-item identity remain collision-resistant.
-                    assignment_id = (
-                        f"browser-specialist-{actor_key}-"
-                        f"{sha3_256(work_item.work_item_id.encode('utf-8')).hexdigest()}"
-                    )
-                    assignments.persist(
-                        LegalWorkAssignment(
-                            assignment_id=assignment_id,
-                            tenant_id=tenant_id,
-                            case_matter_id=matter_id,
-                            work_item_id=work_item.work_item_id,
-                            assignee_principal_id=actor["principal_id"],
-                            assigned_by_principal_id=assignment_authority_principal,
-                            assigned_at=now + timedelta(minutes=2),
-                            assignment_reason_reference=(
-                                f"browser-cert-specialist-responsibility:{actor_key}"
-                            ),
-                            authorization_evidence_reference=(
-                                f"browser-cert-specialist-assignment-evidence:{actor_key}"
-                            ),
-                            supersedes_assignment_id=None,
+                assignments.persist(
+                    LegalWorkAssignment(
+                        assignment_id=assignment_id,
+                        tenant_id=tenant_id,
+                        case_matter_id=matter_id,
+                        work_item_id=work_item.work_item_id,
+                        assignee_principal_id=actor["principal_id"],
+                        assigned_by_principal_id=assignment_authority_principal,
+                        assigned_at=now + timedelta(minutes=2),
+                        assignment_reason_reference=(
+                            f"browser-cert-specialist-responsibility:{actor_key}"
                         ),
-                        session=session,
-                    )
-                    assignment_ids.append(assignment_id)
+                        authorization_evidence_reference=(
+                            f"browser-cert-specialist-assignment-evidence:{actor_key}"
+                        ),
+                        supersedes_assignment_id=None,
+                    ),
+                    session=session,
+                )
+                assignment_ids.append(assignment_id)
+            return {
+                "transition": transition,
+                "materialized": materialized,
+                "assignment_ids": assignment_ids,
+            }
+
+        with client.start_session() as session:
+            specialist_result = session.with_transaction(seed_specialist_instance)
+        transition = specialist_result["transition"]
+        materialized = specialist_result["materialized"]
+        assignment_ids = specialist_result["assignment_ids"]
 
         seeded[actor_key] = {
             "principal_id": actor["principal_id"],
@@ -884,8 +999,7 @@ def _seed_independent_module_entitlements(
                 tenant_id=tenant_id,
                 entitlement_id=entitlement_id,
                 target_state=TenantProductEntitlementState.ACTIVE,
-                expected_revision=0,
-                evidence_reference=f"browser-cert-product-activation:{product_id.value}:{tenant_id}",
+                expected_revision=0,                evidence_reference=f"browser-cert-product-activation:{product_id.value}:{tenant_id}",
                 evidence_fingerprint=fingerprint,
                 occurred_at=now,
                 history_collection=collections["entitlement_history"],
@@ -900,6 +1014,10 @@ def _seed_independent_module_entitlements(
 
 
 def seed(state_path: Path) -> None:
+    seed_started_ns = time.monotonic_ns()
+    seed_status = "failed"
+    seed_run_label = os.environ.get("BROWSER_CERT_SEED_RUN_LABEL", "unspecified")
+    print(f"[SEED-STEP] phase=seed_total run={seed_run_label} event=start elapsed_ms=0 writes=unknown", flush=True)
     uri = _uri()
     client = MongoClient(uri, serverSelectionTimeoutMS=5000, tz_aware=True)
     try:
@@ -932,40 +1050,25 @@ def seed(state_path: Path) -> None:
         current = datetime.now(timezone.utc)
         now = current.replace(microsecond=(current.microsecond // 1000) * 1000)
 
-        TenantRegistry.create(
-            {
-                "tenant_id": tenant_id,
-                "name": "Synthetic Browser Certification Tenant",
-                "alias": f"browser-{suffix}",
-                "industry": "Legal",
-                "region": "ZA",
-                "status": "ACTIVE",
-                "verified": True,
-            }
+        _create_and_resolve_fixture_tenant(
+            tenant_id,
+            name="Synthetic Browser Certification Tenant",
+            alias=f"browser-{suffix}",
+            industry="Legal",
         )
         canonical_founder_tenant_id = "WILSYTENANT-4CD2FZ4O"
-        TenantRegistry.create(
-            {
-                "tenant_id": canonical_founder_tenant_id,
-                "name": "Synthetic Canonical Founder Browser Tenant",
-                "alias": f"browser-founder-{suffix}",
-                "industry": "Technology",
-                "region": "ZA",
-                "status": "ACTIVE",
-                "verified": True,
-            }
+        _create_and_resolve_fixture_tenant(
+            canonical_founder_tenant_id,
+            name="Synthetic Canonical Founder Browser Tenant",
+            alias=f"browser-founder-{suffix}",
+            industry="Technology",
         )
         foreign_tenant_id = f"browser-foreign-{suffix}"
-        TenantRegistry.create(
-            {
-                "tenant_id": foreign_tenant_id,
-                "name": "Synthetic Foreign Branding Tenant",
-                "alias": f"browser-foreign-{suffix}",
-                "industry": "Legal",
-                "region": "ZA",
-                "status": "ACTIVE",
-                "verified": True,
-            }
+        _create_and_resolve_fixture_tenant(
+            foreign_tenant_id,
+            name="Synthetic Foreign Branding Tenant",
+            alias=f"browser-foreign-{suffix}",
+            industry="Legal",
         )
         registry = AuthRegistry()
         actors: dict[str, dict[str, str]] = {}
@@ -1032,6 +1135,23 @@ def seed(state_path: Path) -> None:
             "business_role": "tenant_owner",
             "tenant_id": canonical_founder_tenant_id,
         }
+
+        # A principal is global, not one-per-role. Reject accidental reuse of
+        # one credential identity across fixture actors before writing authority.
+        principal_owners: dict[str, str] = {}
+        for actor_key, actor in (
+            [(key, value) for key, value in actors.items()]
+            + [(key, value) for key, value in system_actors.items()]
+            + [("founder", founder_actor)]
+        ):
+            principal_id = actor["principal_id"]
+            previous_owner = principal_owners.get(principal_id)
+            if previous_owner is not None:
+                raise RuntimeError(
+                    "BROWSER_CERT_FIXTURE_PRINCIPAL_ID_COLLISION:"
+                    f"{previous_owner}:{actor_key}"
+                )
+            principal_owners[principal_id] = actor_key
 
         collections = {
             "principal": database["principal_authorities"],
@@ -1124,14 +1244,9 @@ def seed(state_path: Path) -> None:
         # replica-set database. Its exact tenant designation satisfies the
         # production route's independent Owner/Founder checks without using
         # the real Founder principal, credentials, ownership ledger or data.
-        with client.start_session() as session:
-            session.start_transaction(
-                read_concern=ReadConcern("snapshot"),
-                write_concern=WriteConcern(w="majority", j=True),
-            )
-            PrincipalAuthorityRepository.create(
-                PrincipalAuthority(founder_actor["principal_id"], PrincipalStatus.ACTIVE, 0),
-                collections["principal"], session=session,
+        def seed_founder_authority(session: Any) -> None:
+            _ensure_fixture_principal_authority(
+                founder_actor["principal_id"], collections["principal"], session=session,
             )
             TenantMembershipRepository.insert(
                 TenantMembershipAuthority(
@@ -1180,44 +1295,114 @@ def seed(state_path: Path) -> None:
                 "occurred_at": now.isoformat(),
                 "grants_permissions": False,
             }, session=session)
-            session.commit_transaction()
-        founder_actor["access_token"] = registry.create_session(founder_user).token
-
         with client.start_session() as session:
-            session.start_transaction(
+            session.with_transaction(
+                seed_founder_authority,
                 read_concern=ReadConcern("snapshot"),
                 write_concern=WriteConcern(w="majority", j=True),
             )
-            for actor in actors.values():
-                principal_id = actor["principal_id"]
-                PrincipalAuthorityRepository.create(
-                    PrincipalAuthority(principal_id, PrincipalStatus.ACTIVE, 0),
-                    collections["principal"],
-                    session=session,
+        founder_actor["access_token"] = registry.create_session(founder_user).token
+
+        transaction_durations: dict[str, int] = {}
+
+        def run_seed_phase(phase: str, callback: Any) -> Any:
+            started_ns = time.monotonic_ns()
+            run_label = os.environ.get("BROWSER_CERT_SEED_RUN_LABEL", "unspecified")
+            print(
+                f"[SEED-STEP] phase={phase} run={run_label} event=start "
+                "elapsed_ms=0 writes=unknown",
+                flush=True,
+            )
+            try:
+                result = callback()
+            except Exception:
+                elapsed_ms = (time.monotonic_ns() - started_ns) // 1_000_000
+                print(
+                    f"[SEED-STEP] phase={phase} run={run_label} event=abort "
+                    f"elapsed_ms={elapsed_ms} writes=unknown",
+                    flush=True,
                 )
-                TenantMembershipRepository.insert(
-                    TenantMembershipAuthority(
-                        principal_id, tenant_id, TenantMembershipStatus.ACTIVE, 0,
-                    ),
-                    collections["membership"],
-                    session=session,
+                raise
+            elapsed_ms = (time.monotonic_ns() - started_ns) // 1_000_000
+            print(
+                f"[SEED-STEP] phase={phase} run={run_label} event=end "
+                f"elapsed_ms={elapsed_ms} writes=unknown",
+                flush=True,
+            )
+            return result
+
+        def run_seed_transaction(phase: str, callback: Any) -> Any:
+            started_ns = time.monotonic_ns()
+            run_label = os.environ.get("BROWSER_CERT_SEED_RUN_LABEL", "unspecified")
+            print(
+                f"[SEED-STEP] phase={phase} run={run_label} transaction=start "
+                "elapsed_ms=0 writes=unknown",
+                flush=True,
+            )
+            try:
+                with client.start_session() as session:
+                    result = session.with_transaction(
+                        callback,
+                        read_concern=ReadConcern("snapshot"),
+                        write_concern=WriteConcern(w="majority", j=True),
+                    )
+            except Exception:
+                elapsed_ms = (time.monotonic_ns() - started_ns) // 1_000_000
+                transaction_durations[phase] = elapsed_ms
+                print(
+                    f"[SEED-STEP] phase={phase} run={run_label} transaction=abort "
+                    f"elapsed_ms={elapsed_ms} writes=unknown",
+                    flush=True,
                 )
-                TenantBusinessRoleRepository.insert(
-                    TenantBusinessRoleAuthority(
-                        principal_id, tenant_id, actor["business_role"],
-                        TenantBusinessRoleStatus.ACTIVE, 0, now, None,
-                    ),
-                    collections["business"],
-                    session=session,
-                )
-                RoleAssignmentRepository.insert(
-                    RoleAssignmentAuthority(
-                        principal_id, tenant_id, actor["grant_role"],
-                        RoleAssignmentStatus.ACTIVE, 0,
-                    ),
-                    collections["roles"],
-                    session=session,
-                )
+                raise
+            elapsed_ms = (time.monotonic_ns() - started_ns) // 1_000_000
+            transaction_durations[phase] = elapsed_ms
+            print(
+                f"[SEED-STEP] phase={phase} run={run_label} transaction=end "
+                f"elapsed_ms={elapsed_ms} writes=unknown",
+                flush=True,
+            )
+            return result
+
+        def seed_tenant_authority(session: Any) -> None:
+            def seed_tenant_actors() -> None:
+                for actor in actors.values():
+                    principal_id = actor["principal_id"]
+                    _ensure_fixture_principal_authority(
+                        principal_id, collections["principal"], session=session,
+                    )
+                    TenantMembershipRepository.insert(
+                        TenantMembershipAuthority(
+                            principal_id, tenant_id, TenantMembershipStatus.ACTIVE, 0,
+                        ),
+                        collections["membership"],
+                        session=session,
+                    )
+
+            def seed_authority_roles() -> None:
+                for actor in actors.values():
+                    principal_id = actor["principal_id"]
+                    TenantBusinessRoleRepository.insert(
+                        TenantBusinessRoleAuthority(
+                            principal_id, tenant_id, actor["business_role"],
+                            TenantBusinessRoleStatus.ACTIVE, 0, now, None,
+                        ),
+                        collections["business"],
+                        session=session,
+                    )
+                    RoleAssignmentRepository.insert(
+                        RoleAssignmentAuthority(
+                            principal_id, tenant_id, actor["grant_role"],
+                            RoleAssignmentStatus.ACTIVE, 0,
+                        ),
+                        collections["roles"],
+                        session=session,
+                    )
+
+            run_seed_phase("tenant_actors", seed_tenant_actors)
+            run_seed_phase("authority_roles", seed_authority_roles)
+
+        def seed_tenant_pos(session: Any) -> None:
             POSRetailLocationProfileRegistry.append(
                 POSRetailLocationProfile(
                     tenant_id=tenant_id,
@@ -1313,6 +1498,8 @@ def seed(state_path: Path) -> None:
                     pos_assignment, collections["pos_location_history"],
                     collections["pos_location_current"], session=session,
                 )
+
+        def seed_tenant_workforce(session: Any) -> None:
             for actor_key in ("hr_manager", "hr_director"):
                 hr_principal = actors[actor_key]["principal_id"]
                 workforce_relationship_registry.persist_revision(
@@ -1333,11 +1520,34 @@ def seed(state_path: Path) -> None:
                     collection=workforce_collection,
                     session=session,
                 )
-            for actor in system_actors.values():
-                PrincipalAuthorityRepository.create(
-                    PrincipalAuthority(actor["principal_id"], PrincipalStatus.ACTIVE, 0),
-                    collections["principal"],
+            for key in (
+                "system_triage", "system_responder", "system_requester",
+                "system_approver", "system_executor",
+            ):
+                principal_id = system_actors[key]["principal_id"]
+                workforce_relationship_registry.persist_revision(
+                    WorkforceRelationship(
+                        relationship_id=f"browser-workforce-{key}-{suffix}",
+                        revision=1,
+                        scope_kind=WorkforceScopeKind.PLATFORM,
+                        scope_id=SYSTEM_WORKFORCE_SCOPE_ID,
+                        principal_id=principal_id,
+                        relationship_type=WorkforceRelationshipType.EMPLOYEE,
+                        status=WorkforceRelationshipStatus.ACTIVE,
+                        effective_from=now,
+                        effective_until=None,
+                        status_effective_at=now,
+                        reason_reference=f"browser-cert-workforce-approved:{key}:{suffix}",
+                        supersedes_fingerprint=None,
+                    ),
+                    collection=workforce_collection,
                     session=session,
+                )
+
+        def seed_tenant_system_permissions(session: Any) -> str:
+            for actor in system_actors.values():
+                _ensure_fixture_principal_authority(
+                    actor["principal_id"], collections["principal"], session=session,
                 )
             for key, permission_ids in (
                 ("system_triage", ("system_services:queue:read", "system_services:case:triage")),
@@ -1364,24 +1574,6 @@ def seed(state_path: Path) -> None:
                         idempotency_key=f"browser-cert:{key}:{permission_id}:{suffix}",
                         session=session,
                     )
-                workforce_relationship_registry.persist_revision(
-                    WorkforceRelationship(
-                        relationship_id=f"browser-workforce-{key}-{suffix}",
-                        revision=1,
-                        scope_kind=WorkforceScopeKind.PLATFORM,
-                        scope_id=SYSTEM_WORKFORCE_SCOPE_ID,
-                        principal_id=principal_id,
-                        relationship_type=WorkforceRelationshipType.EMPLOYEE,
-                        status=WorkforceRelationshipStatus.ACTIVE,
-                        effective_from=now,
-                        effective_until=None,
-                        status_effective_at=now,
-                        reason_reference=f"browser-cert-workforce-approved:{key}:{suffix}",
-                        supersedes_fingerprint=None,
-                    ),
-                    collection=workforce_collection,
-                    session=session,
-                )
             target_permission_assignment_id = f"browser-target-privileged-activation-{suffix}"
             permission_assignment_registry.create_or_replay(
                 SystemPermissionAssignment.assign(
@@ -1395,6 +1587,9 @@ def seed(state_path: Path) -> None:
                 idempotency_key=f"browser-cert-target-permission:{suffix}",
                 session=session,
             )
+            return target_permission_assignment_id
+
+        def seed_tenant_branding_and_acceptance(session: Any) -> tuple[dict[str, str], dict[str, str]]:
             branding = _seed_branding_chain(
                 tenant_id=tenant_id,
                 suffix=suffix,
@@ -1472,6 +1667,9 @@ def seed(state_path: Path) -> None:
                         idempotency_key=evidence.idempotency_key,
                         session=session,
                     )
+            return branding, foreign_branding
+
+        def seed_tenant_case_and_incident(session: Any) -> dict[str, Any]:
             matter_id = f"browser-matter-{suffix}"
             LegalOperationsLifecycleRegistry.create(
                 CaseMatter(
@@ -1534,7 +1732,47 @@ def seed(state_path: Path) -> None:
                 idempotency_key=f"browser-cert-assignment:{suffix}",
                 session=session,
             )
-            session.commit_transaction()
+            return {
+                "incident_id": incident_id,
+                "seeded_assignment": seeded_assignment,
+                "matter_id": matter_id,
+                "screening": screening,
+            }
+
+        # T1 preserves tenant principal, membership and role atomicity.
+        # T2-T4 isolate POS, workforce and system permissions in fresh sessions.
+        run_seed_transaction("tenant_actors+authority_roles", seed_tenant_authority)
+        run_seed_transaction("pos", lambda session: run_seed_phase(
+            "pos", lambda: seed_tenant_pos(session),
+        ))
+        run_seed_transaction("workforce", lambda session: run_seed_phase(
+            "workforce", lambda: seed_tenant_workforce(session),
+        ))
+        target_permission_assignment_id = run_seed_transaction(
+            "system_permissions",
+            lambda session: run_seed_phase(
+                "system_permissions",
+                lambda: seed_tenant_system_permissions(session),
+            ),
+        )
+        branding, foreign_branding = run_seed_transaction(
+            "branding_legal",
+            lambda session: run_seed_phase(
+                "branding_legal",
+                lambda: seed_tenant_branding_and_acceptance(session),
+            ),
+        )
+        seeded_case_and_incident = run_seed_transaction(
+            "matter_incident",
+            lambda session: run_seed_phase(
+                "matter_incident",
+                lambda: seed_tenant_case_and_incident(session),
+            ),
+        )
+        incident_id = seeded_case_and_incident["incident_id"]
+        seeded_assignment = seeded_case_and_incident["seeded_assignment"]
+        matter_id = seeded_case_and_incident["matter_id"]
+        screening = seeded_case_and_incident["screening"]
 
         specialist_workflows = _seed_canonical_specialist_workflows(
             client=client,
@@ -1597,15 +1835,23 @@ def seed(state_path: Path) -> None:
         )
         if TenantProductId.HR.value not in module_entitlements:
             raise RuntimeError("BROWSER_CERT_HR_ENTITLEMENT_MISSING")
-        for role in ("hr_manager", "hr_director"):
-            evidence = actors[role]
-            if database[workforce_relationship_registry.COLLECTION_NAME].count_documents({
-                "principal_id": evidence["principal_id"],
-                "scope_kind": WorkforceScopeKind.TENANT.value,
-                "scope_id": tenant_id,
-            }) != 1:
-                raise RuntimeError("BROWSER_CERT_HR_WORKFORCE_READBACK_MISSING")
+        def verify_seed_readback() -> None:
+            for role in ("hr_manager", "hr_director"):
+                evidence = actors[role]
+                if database[workforce_relationship_registry.COLLECTION_NAME].count_documents({
+                    "principal_id": evidence["principal_id"],
+                    "scope_kind": WorkforceScopeKind.TENANT.value,
+                    "scope_id": tenant_id,
+                }) != 1:
+                    raise RuntimeError("BROWSER_CERT_HR_WORKFORCE_READBACK_MISSING")
+            for actor in actors.values():
+                if registry.get_user_by_id(actor["principal_id"]) is None:
+                    raise RuntimeError("BROWSER_CERT_USER_READBACK_FAILED")
+            for actor in system_actors.values():
+                if registry.get_user_by_id(actor["principal_id"]) is None:
+                    raise RuntimeError("BROWSER_CERT_SYSTEM_USER_READBACK_FAILED")
 
+        run_seed_phase("verification", verify_seed_readback)
         for actor in actors.values():
             user = registry.get_user_by_id(actor["principal_id"])
             if user is None:
@@ -1645,8 +1891,25 @@ def seed(state_path: Path) -> None:
             ),
             encoding="utf-8",
         )
+        seed_status = "success"
+        run_label = os.environ.get("BROWSER_CERT_SEED_RUN_LABEL", "unspecified")
+        summary = ",".join(
+            f"{name}:{duration}ms" for name, duration in transaction_durations.items()
+        )
+        print(
+            f"[SEED-STEP] phase=transaction_summary run={run_label} "
+            f"elapsed_ms={sum(transaction_durations.values())} writes=unknown "
+            f"transactions={summary}",
+            flush=True,
+        )
     finally:
         client.close()
+        total_elapsed_ms = (time.monotonic_ns() - seed_started_ns) // 1_000_000
+        print(
+            f"[SEED-STEP] phase=seed_total run={seed_run_label} event=end "
+            f"status={seed_status} elapsed_ms={total_elapsed_ms} writes=unknown",
+            flush=True,
+        )
 
 
 def cleanup() -> None:
@@ -1836,8 +2099,7 @@ def verify(state_path: Path) -> None:
         ]
         for revision, event_type in (
             (0, "SECURITY_INCIDENT_RESPONSE_REQUESTED"),
-            (1, "SECURITY_INCIDENT_RESPONSE_REJECTED"),
-        ):
+            (1, "SECURITY_INCIDENT_RESPONSE_REJECTED"),        ):
             event = decision_events.find_one({"decision_id": rejection_decision_id, "revision": revision})
             if event is None or event.get("event_type") != event_type:
                 raise RuntimeError("BROWSER_CERT_RESPONSE_REJECTION_EVENT_CHAIN_INVALID")
@@ -2044,9 +2306,8 @@ if __name__ == "__main__":
 
 
 # ARTIFACT: browser_cert_fixture.py
-# VERSION: v1.19.0-FOUNDER-DESIGNATION-EVIDENCE-SEED
+# VERSION: v1.21.0-FAIL-CLOSED-SESSION-USER-READBACK
 # AUTHORITY BOUNDARY: disposable synthetic browser-cert fixture only
 # TENANT POSTURE: authenticated tenant and unjoined foreign tenant in a runner-owned disposable database
 # FAIL-CLOSED POSTURE: wrong URI, unavailable replica set, and seed failures stop
-# FINANCIAL EXECUTION AUTHORITY: Kennel EOS remains exclusive
-# END OF WILSY OS SOVEREIGN ARTIFACT
+# FINANCIAL EXECUTION AUTHORITY: Kennel EOS remains exclusive# END OF WILSY OS SOVEREIGN ARTIFACT
