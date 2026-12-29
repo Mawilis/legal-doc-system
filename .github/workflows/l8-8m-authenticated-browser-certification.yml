@@ -1,5 +1,5 @@
 # TITLE: L8-8M and D21B13 authenticated browser/branding certification
-# VERSION: v1.1.5-BOUNDED-PEOPLE-GOVERNANCE-CERT
+# VERSION: v1.1.6-CERT-MONGO-LIFETIME-HEADROOM
 # AUTHORITY: Disposable certification orchestration only.
 # EPITOME: Run the authenticated Legal browser suite and the independent real-Mongo
 #          branding delivery integration certificate against isolated replica sets.
@@ -7,6 +7,7 @@
 # COLLABORATION / OWNERSHIP: EOS owns auth, tenant and asset truth; CI owns only
 #                            disposable setup, test orchestration and teardown.
 # CERTIFICATION / UPDATE DATE: 2026-11-09
+# CHANGELOG: v1.1.6-CERT-MONGO-LIFETIME-HEADROOM pre-pulls the disposable browser-cert Mongo image and sets transactionLifetimeLimitSeconds=120 on that replica set only; production Mongo is unchanged.
 # CHANGELOG: v1.1.5-BOUNDED-PEOPLE-GOVERNANCE-CERT bounds the isolated People Governance database suffix to 12 UUID hex characters (MongoDB's 63-character namespace limit) and keeps Founder navigation as a narrow authenticated journey.
 # CHANGELOG: v1.1.4-PEOPLE-GOVERNANCE-NAVIGATION-CERT enables the existing
 #            unchanged disposable browser jobs for the exact PR #402 integration
@@ -143,13 +144,16 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
+      - name: Pre-pull disposable browser-cert Mongo image
+        run: docker pull mongo:7.0.37
+
       - name: Start disposable browser-cert Mongo replica set
         run: |
           docker run --detach \
             --name wilsy-l8-8m-browser-mongo \
             --publish 27017:27017 \
             mongo:7.0.37 \
-            mongod --replSet wilsyVendorCertRS --bind_ip_all
+            mongod --replSet wilsyVendorCertRS --bind_ip_all --setParameter transactionLifetimeLimitSeconds=120
 
       - name: Initialize browser-cert Mongo replica set
         run: |
@@ -288,6 +292,8 @@ jobs:
           PY
 
       - name: Run critical SYSTEM browser certification
+        env:
+          BROWSER_CERT_SEED_RUN_LABEL: l8-8m-system
         run: |
           browser_cert_database_suffix="$(python -c 'import uuid; print(uuid.uuid4().hex[:12])')"
           set -o pipefail
@@ -300,6 +306,7 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/playwright-report
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: ${{ github.workspace }}/test-results/playwright-junit.xml
           WILSY_HEADQUARTERS_EVIDENCE_DIR: ${{ github.workspace }}/test-results/people-governance-founder
+          BROWSER_CERT_SEED_RUN_LABEL: l8-8m-people-governance
         run: |
           browser_cert_database_suffix="$(python -c 'import uuid; print(uuid.uuid4().hex[:12])')"
           set -o pipefail
@@ -381,7 +388,7 @@ jobs:
           done
 
 # ARTIFACT: l8-8m-authenticated-browser-certification.yml
-# VERSION: v1.1.5-BOUNDED-PEOPLE-GOVERNANCE-CERT
+# VERSION: v1.1.6-CERT-MONGO-LIFETIME-HEADROOM
 # AUTHORITY BOUNDARY: disposable CI certification orchestration only
 # TENANT POSTURE: synthetic tenants and runner-owned disposable databases
 # FAIL-CLOSED POSTURE: browser, HTTP, Mongo, or skipped integration tests fail the job
