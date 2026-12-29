@@ -497,8 +497,7 @@ def _screening(tenant_id: str, suffix: str, now: datetime) -> LegalConflictScree
         subject_identity_fingerprint=subject_fingerprint,
         screened_at=now,
         status=LegalConflictScreeningStatus.REVIEW_REQUIRED,
-        matches=(
-            LegalConflictMatchSignal(
+        matches=(            LegalConflictMatchSignal(
                 tenant_id=tenant_id,
                 subject_identity_fingerprint=subject_fingerprint,
                 source_party_id=f"browser-source-party-{suffix}",
@@ -997,8 +996,7 @@ def _seed_independent_module_entitlements(
                 tenant_id=tenant_id,
                 entitlement_id=entitlement_id,
                 target_state=TenantProductEntitlementState.ACTIVE,
-                expected_revision=0,
-                evidence_reference=f"browser-cert-product-activation:{product_id.value}:{tenant_id}",
+                expected_revision=0,                evidence_reference=f"browser-cert-product-activation:{product_id.value}:{tenant_id}",
                 evidence_fingerprint=fingerprint,
                 occurred_at=now,
                 history_collection=collections["entitlement_history"],
@@ -1497,8 +1495,7 @@ def seed(state_path: Path) -> None:
                     permission_id="privileged_activation:issue",
                     assigned_by_principal_id="browser-cert-independent-iam-issuer",
                     assigned_at=now,
-                    assignment_evidence_reference=f"browser-cert-target-permission:{suffix}",
-                ),
+                    assignment_evidence_reference=f"browser-cert-target-permission:{suffix}",                ),
                 idempotency_key=f"browser-cert-target-permission:{suffix}",
                 session=session,
             )
@@ -1679,23 +1676,6 @@ def seed(state_path: Path) -> None:
         seeded_assignment = seeded_case_and_incident["seeded_assignment"]
         matter_id = seeded_case_and_incident["matter_id"]
         screening = seeded_case_and_incident["screening"]
-
-        with client.start_session() as session:
-            # PyMongo retries the complete callback with a fresh transaction
-            # after TransientTransactionError. Writes from an aborted attempt
-            # are rolled back; stable fixture idempotency keys are retained.
-            seeded_authority = session.with_transaction(
-                seed_tenant_authority,
-                read_concern=ReadConcern("snapshot"),
-                write_concern=WriteConcern(w="majority", j=True),
-            )
-        incident_id = seeded_authority["incident_id"]
-        seeded_assignment = seeded_authority["seeded_assignment"]
-        target_permission_assignment_id = seeded_authority["target_permission_assignment_id"]
-        matter_id = seeded_authority["matter_id"]
-        screening = seeded_authority["screening"]
-        branding = seeded_authority["branding"]
-        foreign_branding = seeded_authority["foreign_branding"]
 
         specialist_workflows = _seed_canonical_specialist_workflows(
             client=client,
@@ -1997,8 +1977,7 @@ def verify(state_path: Path) -> None:
         ]
         for revision, event_type in (
             (0, "SECURITY_INCIDENT_RESPONSE_REQUESTED"),
-            (1, "SECURITY_INCIDENT_RESPONSE_REJECTED"),
-        ):
+            (1, "SECURITY_INCIDENT_RESPONSE_REJECTED"),        ):
             event = decision_events.find_one({"decision_id": rejection_decision_id, "revision": revision})
             if event is None or event.get("event_type") != event_type:
                 raise RuntimeError("BROWSER_CERT_RESPONSE_REJECTION_EVENT_CHAIN_INVALID")
