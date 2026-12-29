@@ -77,12 +77,22 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
     // the mobile navigation and record-detail surfaces, which take longer
     // than the read-only desktop geometry checks.
     test.setTimeout(viewport.width < 768 ? 150000 : 90000);
+    const t0 = Date.now();
+    const step = (name) => console.log(`[HQ-STEP] ${viewport.width} ${Date.now() - t0}ms ${name}`);
     const actor = state.actors.tenant_owner;
     const context = await browser.newContext({ viewport, timezoneId: 'Africa/Johannesburg' });
     const page = await context.newPage();
     const errors = [];
     const network = [];
-    page.on('pageerror', (error) => errors.push(error.name));
+    const pending = new Map();
+    page.on('pageerror', (error) => errors.push({ name: error.name, message: error.message, at_ms: Date.now() - t0 }));
+    page.on('request', (request) => pending.set(request, { url: request.url(), method: request.method(), started_ms: Date.now() - t0 }));
+    page.on('requestfinished', (request) => pending.delete(request));
+    page.on('requestfailed', (request) => {
+      const started = pending.get(request);
+      network.push({ ...(started || {}), failed: request.failure()?.errorText || 'unknown', ended_ms: Date.now() - t0 });
+      pending.delete(request);
+    });
     page.on('response', (response) => {
       const url = new URL(response.url());
       if (/^\/api\/(my-work|attention\/actions|hr\/workforce|tenant-modules\/operations)/.test(url.pathname)) {
@@ -91,6 +101,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
     });
     const headers = { Authorization: `Bearer ${actor.access_token}`, 'X-Tenant-ID': state.tenant_id };
     const title = `Headquarters source work hq-browser-${randomUUID()}`;
+    let createdWorkItemId = null;
+    step(`start title=${title}`);
     const sourcePath = '/api/tenant-modules/operations/workspace/work-items';
     const openHeadquarters = async () => {
       const menu = page.getByRole('button', { name: 'WILSY Headquarters', exact: true });
@@ -107,6 +119,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toBeVisible();
       await expect(page.locator('.hq-work')).toBeVisible();
       await expect(page.locator('.hq-work')).not.toContainText('Loading the authorized My Work projection');
+      step('hq_loaded');
       // The reporting disclosure is intentionally progressive and may be collapsed.
       // Certify the fail-closed content in its mounted source panel, not viewport visibility.
       const performance = page.locator('.hq-performance');
@@ -267,16 +280,22 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await expect(companion).toHaveAttribute('data-ai-layout', 'MINIMIZED');
       const miniAI = await companion.boundingBox(); expect(miniAI.width).toBeLessThan(originalAI.width);
       await page.locator('.hq-quick-actions').getByRole('button', { name: 'Create or delegate work', exact: true }).click();
+      step('quick_action_open');
       const operations = page.getByRole('main', { name: 'Operations OS' });
       await expect(operations).toBeVisible();
       await operations.getByRole('textbox', { name: 'Action title' }).fill(title);
       await operations.getByRole('combobox', { name: 'Priority' }).selectOption('HIGH');
+      step('create_filled');
+      const postStarted = Date.now();
       const [created] = await Promise.all([
         page.waitForResponse((response) => new URL(response.url()).pathname === sourcePath && response.request().method() === 'POST'),
         operations.getByRole('button', { name: 'Create action', exact: true }).click(),
       ]);
+      step(`post_response_${created.status()} duration=${Date.now() - postStarted}ms`);
       expect(created.status()).toBe(201);
       const item = await created.json();
+      createdWorkItemId = item.work_item_id;
+      step(`created_record title=${title} id=${createdWorkItemId}`);
       const command = created.request().postDataJSON();
       const key = (await created.request().allHeaders())['idempotency-key'];
       expect(key).toMatch(/^[a-f0-9-]{36}$/i);
@@ -286,7 +305,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       const divergent = await context.request.post(sourcePath, { headers: { ...headers, 'Idempotency-Key': key }, data: { ...command, title: title + ' divergent' } });
       expect(divergent.status()).toBe(409);
       await openHeadquarters();
+      step('back_to_hq');
       const row = page.getByRole('button', { name: 'Open authorized record: ' + title, exact: true });
+      const locatedCount = await row.count();
+      step(`record_located count=${locatedCount}`);
       await expect(row).toBeVisible();
       await page.getByRole('button', { name: 'Open workspace navigation', exact: true }).click();
       const sourceSearch = page.getByRole('searchbox', { name: 'Search headquarters work' });
@@ -295,6 +317,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await expect(row).toHaveCount(0);
       // Zero matching rows is the stable empty-filter contract; copy is not contractual.
       await sourceSearch.fill('');
+      const restoredCount = await row.count();
+      step(`nav_search_done restored_record_count=${restoredCount}`);
       await expect(row).toBeVisible();
       const before = await context.request.get('/api/my-work', { headers });
       expect(before.status()).toBe(200);
@@ -321,9 +345,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       const overlapWidth = Math.max(0, Math.min(dockBox.x + dockBox.width, refreshBox.x + refreshBox.width) - Math.max(dockBox.x, refreshBox.x));
       const overlapHeight = Math.max(0, Math.min(dockBox.y + dockBox.height, refreshBox.y + refreshBox.height) - Math.max(dockBox.y, refreshBox.y));
       expect(overlapWidth * overlapHeight).toBe(0);
+      step(`dock_checked overlap=${overlapWidth * overlapHeight}`);
       await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}.png`) });
+      const preOpenCount = await row.count();
+      step(`record_open_click count=${preOpenCount}`);
       await row.click();
       await expect(page.getByRole('region', { name: 'Selected authorised work' })).toBeVisible();
+      step('record_opened');
       await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
       await page.getByRole('textbox', { name: 'Completion note', exact: true }).fill('Headquarters source-owned completion evidence');
       const retainedUrl = page.url();
@@ -332,6 +360,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       await expect(aiPanel).toBeVisible();
       await expect(aiPanel.getByAltText('Wilsy AI neural core')).toHaveAttribute('src', '/brand/wilsy-ai-emblem.svg');
       await page.getByPlaceholder('Ask Wilsy OS…', { exact: true }).fill('Keep my unsent AI draft');
+      step('dock_interacted');
       await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-ai-companion.png`) });
       await page.getByTitle('Minimize dock', { exact: true }).click();
       expect(page.url()).toBe(retainedUrl);
@@ -346,7 +375,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       expect(completeBox.y).toBeGreaterThanOrEqual(64);
       expect(completeBox.y + completeBox.height).toBeLessThanOrEqual(viewport.height);
       await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-record.png`) });
+      step('completion_prepared');
       await completeControl.click();
+      step('complete_clicked');
       // Canonical My Work closes detail only after EOS completion receipt
       // and fresh authenticated aggregate prove the source item disappeared.
       await expect(page.getByRole('region', { name: 'Selected authorised work' })).toHaveCount(0);
@@ -357,12 +388,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       expect(afterProjection.principal_id).toBe(actor.principal_id);
       expect(afterProjection.items.some((work) => work.work_item_id === item.work_item_id)).toBe(false);
       expect(afterProjection.summary.active_count).toBe(beforeProjection.summary.active_count - 1);
+      step('readback_verified');
       const completionReplay = await context.request.post(sourcePath + '/' + item.work_item_id + '/complete', { headers, data: { completion_note: 'Headquarters source-owned completion evidence' } });
       expect(completionReplay.status()).toBe(200);
       expect((await completionReplay.json()).status).toBe('COMPLETED');
       const foreign = await context.request.get('/api/my-work', { headers: { ...headers, 'X-Tenant-ID': state.foreign_tenant_id } });
       expect(foreign.status()).toBe(403);
       expect(await foreign.text()).not.toContain(title);
+      step('tenant_denial_verified');
       await page.getByRole('button', { name: 'WILSY home', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toBeVisible();
       const menu = page.getByRole('button', { name: 'WILSY Headquarters', exact: true });
@@ -371,8 +404,15 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1760, height: 100
       if (await menu.isVisible()) await menu.click();
       expect(errors).toEqual([]);
       await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-readback.png`) });
-      fs.writeFileSync(path.join(evidence, `headquarters-${viewport.width}-network.json`), JSON.stringify({ viewport, fixture: 'DISPOSABLE_SYNTHETIC_SESSION', founderMfaAcceptance: false, network, browserErrors: errors }, null, 2));
-    } finally { await context.close(); }
+      step('home_verified');
+      step('evidence_written');
+    } finally {
+      const evidenceState = { viewport, fixture: 'DISPOSABLE_SYNTHETIC_SESSION', founderMfaAcceptance: false, title, created_work_item_id: createdWorkItemId, network, pending_requests: [...pending.values()], browser_errors: errors, final_url: page.url(), final_checkpoint_elapsed_ms: Date.now() - t0 };
+      try { fs.writeFileSync(path.join(evidence, `headquarters-${viewport.width}-network.json`), JSON.stringify(evidenceState, null, 2)); } catch (error) { console.error(`[HQ-EVIDENCE] network write failed: ${error.message}`); }
+      try { fs.writeFileSync(path.join(evidence, `headquarters-${viewport.width}-errors.json`), JSON.stringify({ errors, pending_requests: [...pending.values()], title, created_work_item_id: createdWorkItemId }, null, 2)); } catch (error) { console.error(`[HQ-EVIDENCE] errors write failed: ${error.message}`); }
+      try { await page.screenshot({ path: path.join(evidence, `test-failed-1-${viewport.width}.png`) }); } catch (error) { console.error(`[HQ-EVIDENCE] failure screenshot unavailable: ${error.message}`); }
+      await context.close().catch((error) => console.error(`[HQ-CLEANUP] context.close failed: ${error.message}`));
+    }
   });
 }
 
