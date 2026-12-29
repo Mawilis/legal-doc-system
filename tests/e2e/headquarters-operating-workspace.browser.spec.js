@@ -9,6 +9,7 @@
  * COLLABORATION / OWNERSHIP: Existing browser runner/fixture, App, Headquarters,
  *                            canonical Operations registry and scoped verifier.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
+ * CHANGELOG: v1.18.0-HQ-FILTER-RESTORE-DISMISSAL dismisses the intentionally opened search filter with Escape after restoring the queue, asserts closed state and reports the actual viewport width in click diagnostics.
  * CHANGELOG: v1.17.0-HQ-FILTER-POPOVER-ACTIONABILITY records source-select, filter-panel and parent geometry at 1440px, asserts zero row overlap and requires the row itself or its child to receive the click.
  * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
  * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
