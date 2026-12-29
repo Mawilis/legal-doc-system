@@ -1,5 +1,5 @@
 /**
- * CHANGELOG: v4.84.0-MY-WORK-ROW-RESPONSIVE-CONTRACT removes the fixed 760px My Work row minimum; desktop table geometry moves into CSS and the mobile row preserves title, source, semantic status text and Open action inside the viewport; producer, authority and destinations unchanged.
+ * CHANGELOG: v4.84.1-MY-WORK-ROW-GRID-SPECIFICITY removes the fixed 760px My Work row minimum; desktop table geometry moves into CSS and the mobile row preserves title, source, semantic status text and Open action inside the viewport; producer, authority and destinations unchanged.
  * HISTORICAL CHANGELOG: v4.83.0-ORGANISATION-SEMANTIC-TRUTH producer-true represented departments, mixed semantic foregrounds, withheld counts, collapsed source proof, wired retry; producer, authority and destinations unchanged.
  * HISTORICAL CHANGELOG: v4.82.0-CLOSED-FILTER-PANEL-HIDDEN explicitly hides the absolutely positioned filter panel while its native details disclosure is closed; opening, focus, filtering and source authority remain unchanged.
  * CHANGELOG: v4.81.0-HQ-FILTER-DISMISSAL closes the filter disclosure on Escape, outside interaction, cleared search restoration and Headquarters route return; its native closed state removes the popover from hit testing.
@@ -1211,10 +1211,10 @@ Inactive sections compress into a signal strip; no stretched empty sibling. */
 .wilsyHqShell .hq-execution-source-label small{margin-top:1px;font-size:10px}
 /* My Work row responsive contract: table geometry on desktop, truthful
 compact row on mobile; status text and Open action stay in viewport. */
-.wilsyHqShell .hq-work-row{display:grid;grid-template-columns:minmax(9.5rem,2fr) minmax(8rem,1.2fr) minmax(4.5rem,.7fr) minmax(5.5rem,.8fr) minmax(6rem,.9fr) minmax(5.5rem,.8fr) 3.5rem;align-items:center;gap:.75rem;width:100%;text-align:left}
+.wilsyHqShell .hq-work .hq-work-row{display:grid;grid-template-columns:minmax(9.5rem,2fr) minmax(8rem,1.2fr) minmax(4.5rem,.7fr) minmax(5.5rem,.8fr) minmax(6rem,.9fr) minmax(5.5rem,.8fr) 3.5rem;align-items:center;gap:.75rem;width:100%;padding:9px 1rem 9px calc(1rem - 3px);text-align:left}
 @media(max-width:767px){
-.wilsyHqShell .hq-work-row{grid-template-columns:minmax(0,1fr) auto auto;gap:.5rem}
-.wilsyHqShell .hq-work-row>*:nth-child(2),.wilsyHqShell .hq-work-row>*:nth-child(3),.wilsyHqShell .hq-work-row>*:nth-child(4),.wilsyHqShell .hq-work-row>*:nth-child(5){display:none}
+.wilsyHqShell .hq-work .hq-work-row{grid-template-columns:minmax(0,1fr) auto auto;gap:.5rem;padding-inline:10px}
+.wilsyHqShell .hq-work .hq-work-row>*:nth-child(2),.wilsyHqShell .hq-work .hq-work-row>*:nth-child(3),.wilsyHqShell .hq-work .hq-work-row>*:nth-child(4),.wilsyHqShell .hq-work .hq-work-row>*:nth-child(5){display:none}
 .wilsyHqShell [data-work-queue-columns]{display:none!important}
 }
 .wilsyHqShell .hq-execution-bar{height:7px}
