@@ -1,7 +1,7 @@
 /**
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters in-view operating workspace browser certificate
- * VERSION: v1.18.1-HQ-EVIDENCE-SCHEMA
+ * VERSION: v1.18.2-HQ-VIEWPORT-SCREENSHOT-EVIDENCE
  * AUTHORITY: Disposable browser evidence only; EOS owns all business truth.
  * EPITOME: Compare desktop/mobile Headquarters density and execute a real
  *          source-owned work command without leaving its operating workspace.
@@ -9,6 +9,7 @@
  * COLLABORATION / OWNERSHIP: Existing browser runner/fixture, App, Headquarters,
  *                            canonical Operations registry and scoped verifier.
  * CERTIFICATION / UPDATE DATE: 2026-12-29
+ * CHANGELOG: v1.18.2-HQ-VIEWPORT-SCREENSHOT-EVIDENCE restores MW-T12 headquarters, AI companion, record and readback PNG evidence at each verified viewport state.
  * CHANGELOG: v1.18.1-HQ-EVIDENCE-SCHEMA emits viewport, disposable fixture, non-Founder/MFA posture and browser error names in network evidence, and retains the authenticated My Work readback entry beyond the bounded network sample for MW-T12 validation.
  * CHANGELOG: v1.18.0-HQ-FILTER-RESTORE-DISMISSAL dismisses the intentionally opened search filter with Escape after restoring the queue, asserts closed state and reports the actual viewport width in click diagnostics.
  * CHANGELOG: v1.17.0-HQ-FILTER-POPOVER-ACTIONABILITY records source-select, filter-panel and parent geometry at 1440px, asserts zero row overlap and requires the row itself or its child to receive the click.
@@ -146,6 +147,7 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       await expect(page.locator('.hq-work')).toBeVisible();
       await expect(page.locator('.hq-work')).not.toContainText('Loading the authorized My Work projection');
       step('hq_loaded');
+      await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}.png`), animations: 'disabled' });
       // The reporting disclosure is intentionally progressive and may be collapsed.
       // Certify the fail-closed content in its mounted source panel, not viewport visibility.
       const performance = page.locator('.hq-performance');
@@ -482,6 +484,7 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       await expect(page.getByRole('region', { name: 'Selected authorised work' })).toBeVisible();
       step('record_opened');
       await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+      await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-record.png`), animations: 'disabled' });
       await page.getByRole('textbox', { name: 'Completion note', exact: true }).fill('Headquarters source-owned completion evidence');
       const retainedUrl = page.url();
       await page.getByTitle('Open Wilsy OS Intelligence Dock', { exact: true }).click({ timeout: 15000 });
@@ -490,6 +493,7 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       await expect(aiPanel.getByAltText('Wilsy AI neural core')).toHaveAttribute('src', '/brand/wilsy-ai-emblem.svg');
       await page.getByPlaceholder('Ask Wilsy OS…', { exact: true }).fill('Keep my unsent AI draft');
       step('dock_interacted');
+      await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-ai-companion.png`), animations: 'disabled' });
       await page.getByTitle('Minimize dock', { exact: true }).click({ timeout: 15000 });
       expect(page.url()).toBe(retainedUrl);
       await expect(page.getByRole('region', { name: 'Selected authorised work' })).toBeVisible();
@@ -516,6 +520,7 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       expect(afterProjection.items.some((work) => work.work_item_id === item.work_item_id)).toBe(false);
       expect(afterProjection.summary.active_count).toBe(beforeProjection.summary.active_count - 1);
       step('readback_verified');
+      await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-readback.png`), animations: 'disabled' });
       const completionReplay = await context.request.post(sourcePath + '/' + item.work_item_id + '/complete', { headers, data: { completion_note: 'Headquarters source-owned completion evidence' } });
       expect(completionReplay.status()).toBe(200);
       expect((await completionReplay.json()).status).toBe('COMPLETED');
@@ -793,7 +798,7 @@ test('paying tenant Engineering preserves source work but never exposes platform
 });
 
 // ARTIFACT: headquarters-operating-workspace.browser.spec.js
-// VERSION: v1.18.1-HQ-EVIDENCE-SCHEMA
+// VERSION: v1.18.2-HQ-VIEWPORT-SCREENSHOT-EVIDENCE
 // AUTHORITY BOUNDARY: Test-only authenticated UI evidence, not Founder acceptance.
 // TENANT POSTURE: Exact disposable synthetic tenant; foreign query denied.
 // FAIL-CLOSED POSTURE: Any missing command, readback, image or layout proof fails.
