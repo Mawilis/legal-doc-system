@@ -1,7 +1,7 @@
 /**
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters in-view operating workspace browser certificate
- * VERSION: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH
+ * VERSION: v1.17.0-HQ-FILTER-POPOVER-ACTIONABILITY
  * AUTHORITY: Disposable browser evidence only; EOS owns all business truth.
  * EPITOME: Compare desktop/mobile Headquarters density and execute a real
  *          source-owned work command without leaving its operating workspace.
@@ -9,7 +9,7 @@
  * COLLABORATION / OWNERSHIP: Existing browser runner/fixture, App, Headquarters,
  *                            canonical Operations registry and scoped verifier.
  * CERTIFICATION / UPDATE DATE: 2026-12-08
- * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH verifies real authenticated Engineering navigation, source-honest catalogue default, actual module search, read-only interactions and browser computed text contrast with disposable tenant.
+ * CHANGELOG: v1.17.0-HQ-FILTER-POPOVER-ACTIONABILITY records source-select, filter-panel and parent geometry at 1440px, asserts zero row overlap and requires the row itself or its child to receive the click.
  * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH proves real synthetic paying tenant sees only its own Engineering delivery, never WILSY internal catalogue, CI commands or release authority, and enforces computed foreground contrast.
  * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH certifies actual task-first Headquarters heading instead of obsolete WILSY Headquarters page title, preserving all four viewport and Legal capacity assertions.
  * CHANGELOG: v1.16.0-CURRENT-OVERVIEW-REPORTING-TRUTH certifies eight current independently reauthorizing operating-workspace links with no retired placeholder count.
@@ -389,9 +389,32 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
           if (node.closest('.hq-sidebar, header, nav')) return 'header-or-navigation';
           return 'other-overlay-or-page-element';
         };
+        const select = document.querySelector('select[aria-label="Filter Headquarters work by source"]');
+        const panel = select?.closest('.hq-work-filter-panel');
+        const menu = select?.closest('.hq-work-filter-menu');
+        const selectRect = select?.getBoundingClientRect();
+        const panelRect = panel?.getBoundingClientRect();
+        const menuRect = menu?.getBoundingClientRect();
+        const selectStyle = select ? getComputedStyle(select) : null;
+        const overlapArea = selectRect ? Math.max(0, Math.min(box.right, selectRect.right) - Math.max(box.left, selectRect.left))
+          * Math.max(0, Math.min(box.bottom, selectRect.bottom) - Math.max(box.top, selectRect.top)) : 0;
+        const rect = (value) => value ? { x: value.x, y: value.y, width: value.width, height: value.height } : null;
         return {
           viewport: { width: innerWidth, height: innerHeight },
           box: { x: box.x, y: box.y, width: box.width, height: box.height },
+          filter: {
+            label: select?.parentElement?.innerText?.trim() || null,
+            selectClass: select?.className || '',
+            parentTag: select?.parentElement?.tagName || null,
+            parentClass: select?.parentElement?.className || '',
+            selectBox: rect(selectRect), panelBox: rect(panelRect), menuBox: rect(menuRect),
+            menuOpen: menu?.open ?? false,
+            display: selectStyle?.display || null, position: selectStyle?.position || null,
+            zIndex: selectStyle?.zIndex || null, width: selectStyle?.width || null,
+            height: selectStyle?.height || null, opacity: selectStyle?.opacity || null,
+            pointerEvents: selectStyle?.pointerEvents || null, visibility: selectStyle?.visibility || null,
+            overlapArea,
+          },
           scroll: { x: scrollX, y: scrollY },
           hit: {
             tag: hit?.tagName || null, class: typeof hit?.className === 'string' ? hit.className : '',
@@ -407,7 +430,9 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
           } : null,
         };
       }, { first: probeFirst, second: probeSecond });
-      console.log(`[HQ-CLICK-PROBE] viewport=1440 box=${JSON.stringify(clickProbe.box)} hit=${JSON.stringify(clickProbe.hit)} pointerEvents=${clickProbe.pointerEvents} delta=${JSON.stringify(clickProbe.delta)} details=${JSON.stringify({ viewport: clickProbe.viewport, scroll: clickProbe.scroll, visibility: clickProbe.visibility, opacity: clickProbe.opacity, zIndex: clickProbe.zIndex, animation: clickProbe.animation })}`);
+      console.log(`[HQ-CLICK-PROBE] viewport=1440 box=${JSON.stringify(clickProbe.box)} hit=${JSON.stringify(clickProbe.hit)} pointerEvents=${clickProbe.pointerEvents} delta=${JSON.stringify(clickProbe.delta)} details=${JSON.stringify({ viewport: clickProbe.viewport, scroll: clickProbe.scroll, visibility: clickProbe.visibility, opacity: clickProbe.opacity, zIndex: clickProbe.zIndex, animation: clickProbe.animation, filter: clickProbe.filter })}`);
+      expect(clickProbe.hit.relation, 'The My Work row or one of its children must receive the center-point hit').toMatch(/^(row|row-child)$/);
+      expect(clickProbe.filter.overlapArea, 'The visible source filter must not overlap the My Work row').toBe(0);
       try {
         await page.screenshot({
           path: path.join(evidence, 'headquarters-1440-before-record-click.jpeg'),
