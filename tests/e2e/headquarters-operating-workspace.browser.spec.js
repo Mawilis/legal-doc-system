@@ -71,7 +71,7 @@ const evidence = process.env.WILSY_HEADQUARTERS_EVIDENCE_DIR;
 if (!evidence) throw new Error('HEADQUARTERS_EVIDENCE_DIRECTORY_REQUIRED');
 fs.mkdirSync(evidence, { recursive: true, mode: 0o700 });
 
-test.use({ video: 'off', trace: 'retain-on-failure' });
+test.use({ video: 'off', trace: process.env.WILSY_HQ_TRACE === 'on' ? 'retain-on-failure' : 'off' });
 const requestedViewports = (process.env.WILSY_HQ_VIEWPORTS || '').split(',').map(value => value.trim()).filter(Boolean);
 const allViewports = [{ width: 1440, height: 900 }, { width: 1760, height: 1000 }, { width: 1024, height: 900 }, { width: 390, height: 844 }];
 const selectedViewports = requestedViewports.length
@@ -82,7 +82,7 @@ if (selectedViewports.some(viewport => !viewport)) {
 }
 const hqJourneyTest = process.env.WILSY_HQ_JOURNEY_ONLY === '1' ? test.only : test;
 for (const [viewportIndex, viewport] of selectedViewports.entries()) {
-  hqJourneyTest(`Headquarters executes real in-view work at ${viewport.width}px run ${viewportIndex + 1}`, async ({ browser }) => {
+  hqJourneyTest(`Headquarters executes real in-view work at ${viewport.width}px run ${viewportIndex + 1}`, async ({ browser }, testInfo) => {
     // The 390px journey exercises the same durable source workflow through
     // the mobile navigation and record-detail surfaces, which take longer
     // than the read-only desktop geometry checks.
@@ -96,18 +96,32 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
     const network = [];
     const pending = new Map();
     page.on('pageerror', (error) => errors.push({ name: error.name, message: error.message, at_ms: Date.now() - t0 }));
-    page.on('request', (request) => pending.set(request, { url: request.url(), method: request.method(), started_ms: Date.now() - t0 }));
+    const failedRequests = [];
+    let networkTotal = 0;
+    let failedTotal = 0;
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      pending.set(request, { method: request.method(), path: url.pathname, started_ms: Date.now() - t0 });
+    });
     page.on('requestfinished', (request) => pending.delete(request));
     page.on('requestfailed', (request) => {
-      const started = pending.get(request);
-      network.push({ ...(started || {}), failed: request.failure()?.errorText || 'unknown', ended_ms: Date.now() - t0 });
+      const started = pending.get(request) || { method: request.method(), path: new URL(request.url()).pathname, started_ms: Date.now() - t0 };
+      failedTotal += 1;
+      failedRequests.push({
+        method: started.method, path: started.path, status: null,
+        duration_ms: Math.max(0, Date.now() - t0 - started.started_ms),
+      });
       pending.delete(request);
     });
     page.on('response', (response) => {
+      const request = response.request();
+      const started = pending.get(request);
       const url = new URL(response.url());
-      if (/^\/api\/(my-work|attention\/actions|hr\/workforce|tenant-modules\/operations)/.test(url.pathname)) {
-        network.push({ path: url.pathname, method: response.request().method(), status: response.status() });
-      }
+      networkTotal += 1;
+      network.push({
+        method: request.method(), path: url.pathname, status: response.status(),
+        duration_ms: Math.max(0, Date.now() - t0 - (started?.started_ms ?? Date.now() - t0)),
+      });
     });
     const headers = { Authorization: `Bearer ${actor.access_token}`, 'X-Tenant-ID': state.tenant_id };
     const title = `Headquarters source work hq-browser-${randomUUID()}`;
@@ -418,10 +432,40 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       step('home_verified');
       step('evidence_written');
     } finally {
-      const evidenceState = { viewport, fixture: 'DISPOSABLE_SYNTHETIC_SESSION', founderMfaAcceptance: false, title, created_work_item_id: createdWorkItemId, network, pending_requests: [...pending.values()], browser_errors: errors, final_url: page.url(), final_checkpoint_elapsed_ms: Date.now() - t0 };
-      try { fs.writeFileSync(path.join(evidence, `headquarters-${viewport.width}-network.json`), JSON.stringify(evidenceState, null, 2)); } catch (error) { console.error(`[HQ-EVIDENCE] network write failed: ${error.message}`); }
-      try { fs.writeFileSync(path.join(evidence, `headquarters-${viewport.width}-errors.json`), JSON.stringify({ errors, pending_requests: [...pending.values()], title, created_work_item_id: createdWorkItemId }, null, 2)); } catch (error) { console.error(`[HQ-EVIDENCE] errors write failed: ${error.message}`); }
-      try { await page.screenshot({ path: path.join(evidence, `test-failed-1-${viewport.width}.png`) }); } catch (error) { console.error(`[HQ-EVIDENCE] failure screenshot unavailable: ${error.message}`); }
+      const pendingAll = [...pending.values()].map(item => ({
+        method: item.method, path: item.path, status: null,
+        duration_ms: Math.max(0, Date.now() - t0 - item.started_ms),
+      }));
+      const networkEvidence = {
+        viewport, fixture: 'DISPOSABLE_SYNTHETIC_SESSION', title,
+        created_work_item_id: createdWorkItemId,
+        network: network.slice(0, 50), network_total: networkTotal,
+        network_truncated: networkTotal > 50,
+        failed_requests: failedRequests.slice(0, 50), failed_total: failedTotal,
+        failed_truncated: failedTotal > 50,
+        pending_requests: pendingAll.slice(0, 50), pending_total: pendingAll.length,
+        pending_truncated: pendingAll.length > 50,
+        browser_errors: errors, final_checkpoint_elapsed_ms: Date.now() - t0,
+      };
+      try {
+        fs.writeFileSync(path.join(evidence, `headquarters-${viewport.width}-network.json`), JSON.stringify(networkEvidence, null, 2), { mode: 0o600 });
+        step(`evidence_network_written network=${networkTotal} failed=${failedTotal} pending=${pendingAll.length}`);
+      } catch (error) { console.error(`[HQ-EVIDENCE] network write failed: ${error.message}`); }
+      try {
+        fs.writeFileSync(path.join(evidence, `headquarters-${viewport.width}-errors.json`), JSON.stringify({
+          errors, title, created_work_item_id: createdWorkItemId,
+          failed_requests: failedRequests.slice(0, 50), failed_total: failedTotal, failed_truncated: failedTotal > 50,
+          pending_requests: pendingAll.slice(0, 50), pending_total: pendingAll.length, pending_truncated: pendingAll.length > 50,
+        }, null, 2), { mode: 0o600 });
+      } catch (error) { console.error(`[HQ-EVIDENCE] errors write failed: ${error.message}`); }
+      if (testInfo.status !== testInfo.expectedStatus) {
+        try {
+          await page.screenshot({
+            path: path.join(evidence, `test-failed-1-${viewport.width}.jpeg`),
+            type: 'jpeg', quality: 60,
+          });
+        } catch (error) { console.error(`[HQ-EVIDENCE] failure screenshot unavailable: ${error.message}`); }
+      }
       await context.close().catch((error) => console.error(`[HQ-CLEANUP] context.close failed: ${error.message}`));
     }
   });
@@ -453,7 +497,7 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
   const commitSha = process.env.GITHUB_SHA
     || execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   if (!/^[a-f0-9]{40}$/i.test(commitSha)) throw new Error('HEADQUARTERS_EXACT_COMMIT_SHA_REQUIRED');
-  const screenshotPath = path.join(evidence, `headquarters-approved-layout-1440-${commitSha}.png`);
+  const screenshotPath = path.join(evidence, `headquarters-approved-layout-1440-${commitSha}.jpeg`);
   const metadataPath = path.join(evidence, `headquarters-approved-layout-1440-${commitSha}.json`);
   try {
     await page.addInitScript(({ token }) => {
@@ -541,7 +585,7 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
     expect(writes, 'Headquarters visual acceptance must remain read-only').toEqual([]);
     expect(errors, 'Authenticated Headquarters must render without browser exceptions').toEqual([]);
 
-    await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled' });
+    await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled', type: 'jpeg', quality: 60 });
     fs.writeFileSync(metadataPath, JSON.stringify({
       schema: 'WILSY-HEADQUARTERS-AUTHENTICATED-VISUAL-ACCEPTANCE/V1',
       commit_sha: commitSha,
