@@ -6,11 +6,12 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
- * CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT gives the source-verified project predecessor handoff test a bounded 15-second budget for its multi-source asynchronous route journey; all source, tenant, navigation and no-mutation assertions remain unchanged.
- * CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT bounds five independently identified Headquarters UI tests at 15 seconds after isolated-runner contention caused default 5-second timeouts; test assertions and application behavior remain unchanged.
- * VERSION: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT
- * CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT aligns Quick actions assertions with the actual HeadquartersDisclosure wrapper and scopes duplicate-action absence to the Quick actions panel, preserving the executive hero action and source, tenant and authority contracts.
- * HISTORICAL CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT starts the source-filter regression fixture at the canonical /headquarters route so its route-preservation assertions test filtering rather than the MemoryRouter default; it preserves source, tenant and authority checks.
+ * CHANGELOG: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT reopens the filter disclosure after source selection closes it before the search-field assertion; application behavior and source, tenant and authority assertions remain unchanged.
+ * CHANGELOG: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT gives the source-verified project predecessor handoff test a bounded 15-second budget for its multi-source asynchronous route journey; all source, tenant, navigation and no-mutation assertions remain unchanged.
+ * CHANGELOG: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT bounds five independently identified Headquarters UI tests at 15 seconds after isolated-runner contention caused default 5-second timeouts; test assertions and application behavior remain unchanged.
+ * VERSION: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT
+ * CHANGELOG: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT aligns Quick actions assertions with the actual HeadquartersDisclosure wrapper and scopes duplicate-action absence to the Quick actions panel, preserving the executive hero action and source, tenant and authority contracts.
+ * HISTORICAL CHANGELOG: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT starts the source-filter regression fixture at the canonical /headquarters route so its route-preservation assertions test filtering rather than the MemoryRouter default; it preserves source, tenant and authority checks.
  * HISTORICAL CHANGELOG: v1.69.0-HEADQUARTERS-OPERATING-COMPOSITION-CERT aligns layout and progressive-disclosure assertions with promoted Quick actions, the current Execution workload heading, and the canonical Headquarters route; it preserves source, tenant and authority checks.
  * HISTORICAL CHANGELOG: v1.67.1-BOUNDED-ENGINEERING-NAVIGATION-CERT scopes multi-area accessibility queries to the owning panels and gives the complete navigation journey a bounded 15-second test budget; retains lazy-source and isolation assertions.
  * HISTORICAL CHANGELOG: v1.67.0-LAZY-ENGINEERING-SOURCE-CERT verifies that local verification and practice sources are not contacted before an explicit work-area selection.
@@ -965,6 +966,8 @@ describe('WILSY Headquarters authenticated shell', () => {
         expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('/headquarters');
       }
       fireEvent.change(sourceSelect, { target: { value: 'ALL' } });
+      // Source selection closes the filter disclosure by design; reopen it before searching.
+      fireEvent.click(screen.getByLabelText('Additional My Work filters'));
       const search = screen.getByRole('searchbox', { name: 'Search Headquarters work' });
       fireEvent.change(search, { target: { value: 'customer' } });
       expect(await within(queue).findByRole('button', { name: 'Open authorized record: Review customer request' })).toBeTruthy();
@@ -1582,7 +1585,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT
+ * VERSION: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
