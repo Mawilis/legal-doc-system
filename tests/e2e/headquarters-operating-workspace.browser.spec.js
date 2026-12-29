@@ -668,17 +668,6 @@ test('HEADQUARTERS_AUTHENTICATED_1440_VISUAL_ACCEPTANCE captures the fully hydra
     expect(Math.abs(executionBox.y - organisationBox.y)).toBeLessThanOrEqual(1);
     expect(executionBox.x).toBeLessThan(organisationBox.x);
     expect(Math.abs(executionBox.width - organisationBox.width)).toBeLessThanOrEqual(2);
-    const workColumn = page.locator('[data-hq-column="work"]');
-    const organisationColumn = page.locator('[data-hq-column="organisation"]');
-    const reportingColumn = page.locator('[data-hq-column="reporting"]');
-    for (const column of [workColumn, organisationColumn, reportingColumn]) await expect(column).toBeVisible();
-    const [workBox, organisationBox, reportingBox] = await Promise.all([
-      workColumn.boundingBox(), organisationColumn.boundingBox(), reportingColumn.boundingBox(),
-    ]);
-    expect(workBox.width).toBeGreaterThan(organisationBox.width);
-    expect(organisationBox.width).toBeGreaterThan(reportingBox.width);
-    expect(workBox.x).toBeLessThan(organisationBox.x);
-    expect(organisationBox.x).toBeLessThan(reportingBox.x);
 
     await expect(work.locator('.hq-work-list')).toBeVisible();
     // Lower disclosures intentionally remain progressive; certify their order

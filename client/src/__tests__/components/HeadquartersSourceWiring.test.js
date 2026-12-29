@@ -95,11 +95,11 @@ describe('Headquarters owns navigation but never source commands', () => {
   });
 
   it('shows only source-derived work counts rather than made-up financial KPIs', () => {
-    expect(headquarters).toContain('currentSnapshot.sources_included.map((name) => {');
-    expect(headquarters).toContain('currentSnapshot.summary.source_counts[name]');
-    expect(headquarters).toContain('unifiedMyWorkSourceLabel(name)');
-    expect(headquarters).toContain('Financial performance source unavailable');
-    expect(headquarters).toContain('Revenue, customer growth and uptime are not inferred');
+    expect(headquarters).toContain('(currentVerifiedWork?.sources_included || []).map((source) => {');
+    expect(headquarters).toContain('currentVerifiedWork.summary.source_counts[source]');
+    expect(headquarters).toContain('unifiedMyWorkSourceLabel(source)');
+    expect(headquarters).toContain('Workload is not inferred from unavailable sources');
+    expect(headquarters).toContain('CRM activity is not mislabelled as Sales revenue');
     expect(headquarters).toContain('Current verified work summary');
     expect(headquarters).toContain('currentSnapshot.summary.overdue_count');
     expect(headquarters).toContain('Company revenue and customer analytics remain unavailable');
