@@ -1,10 +1,11 @@
 # TITLE: WILSY OS Headquarters In-View Bandwidth-Limited Diagnostic Workflow
-# VERSION: v1.0.0-HQ-IN-VIEW-BANDWIDTH-DIAGNOSTIC
+# VERSION: v1.1.0-CERT-MONGO-LIFETIME-HEADROOM
 # AUTHORITY: WILSY OS Core Governance; repository CI workflow authority is limited to diagnostic execution and evidence validation.
 # EPITOME: Runs the authenticated Headquarters 1440px in-view browser journey against a disposable certification MongoDB replica set and retains a bounded, sanitized evidence allowlist.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-in-view-bandwidth-diagnostic.yml
 # COLLABORATION / OWNERSHIP: Wilsy (Pty) Ltd owns the WILSY OS repository and product; Founder & Chief Architect: Wilson Khanyezi; AI Collaborator: Core Systems Engineering Agent. Workflow changes remain subject to repository review and CI governance.
 # CERTIFICATION / UPDATE DATE: 2026-12-29
+# CHANGELOG: v1.1.0-CERT-MONGO-LIFETIME-HEADROOM pre-pulls the disposable Mongo image and sets transactionLifetimeLimitSeconds=120 only for this browser-cert replica set; seed-domain splitting remains primary and production Mongo is unchanged.
 # CHANGELOG: v1.0.0-HQ-IN-VIEW-BANDWIDTH-DIAGNOSTIC establishes a 1440px-only diagnostic run, disposable database lifecycle, checkpoint logging, sanitized bounded evidence validation, a 25MB hard cap, and one-day allowlisted artifact retention. It does not change the browser journey, product UX, application APIs, authentication, or tenant data.
 # COMPLIANCE: Diagnostic-only workflow. Repository integrity, exact-head review, browser certification, and release governance remain independent required gates; workflow completion alone is not product or release certification.
 # SECURITY / PRIVACY POSTURE: Fail closed on missing required failure evidence or oversized artifacts. Network evidence is restricted to method, pathname, status, and duration; query strings, tokens, headers, request/response bodies, and credentials must not be retained. Uses disposable synthetic certification infrastructure only.
@@ -65,12 +66,15 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
 
+      - name: Pre-pull disposable browser-cert Mongo image
+        run: docker pull mongo:7.0.37
+
       - name: Start disposable browser-cert Mongo replica set
         run: |
           docker run --detach \
             --name wilsy-hq-diagnostic-mongo \
             --publish 127.0.0.1:27017:27017 \
-            mongo:7.0.37 mongod --replSet wilsyVendorCertRS --bind_ip_all
+            mongo:7.0.37 mongod --replSet wilsyVendorCertRS --bind_ip_all --setParameter transactionLifetimeLimitSeconds=120
 
       - name: Initialize and verify disposable Mongo primary
         run: |
@@ -114,6 +118,7 @@ jobs:
           WILSY_HQ_JOURNEY_ONLY: "1"
           WILSY_HQ_VIEWPORTS: "1440"
           WILSY_HQ_TRACE: "off"
+          BROWSER_CERT_SEED_RUN_LABEL: headquarters-diagnostic
           WILSY_HEADQUARTERS_EVIDENCE_DIR: ${{ github.workspace }}/test-results/headquarters
           PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/playwright-report
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: ${{ github.workspace }}/test-results/headquarters-junit.xml
