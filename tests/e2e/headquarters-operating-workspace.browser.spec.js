@@ -403,8 +403,30 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
         const panelRect = panel?.getBoundingClientRect();
         const menuRect = menu?.getBoundingClientRect();
         const selectStyle = select ? getComputedStyle(select) : null;
-        const overlapArea = selectRect ? Math.max(0, Math.min(box.right, selectRect.right) - Math.max(box.left, selectRect.left))
-          * Math.max(0, Math.min(box.bottom, selectRect.bottom) - Math.max(box.top, selectRect.top)) : 0;
+        const effectivelyVisible = Boolean(select && (
+          typeof select.checkVisibility === 'function'
+            ? select.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+            : select.getClientRects().length > 0
+        ));
+        const ancestorChain = [];
+        for (let node = select; node && node.nodeType === Node.ELEMENT_NODE; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          ancestorChain.push({
+            tag: node.tagName, className: typeof node.className === 'string' ? node.className : '',
+            display: style.display, visibility: style.visibility, opacity: style.opacity,
+            pointerEvents: style.pointerEvents, inert: Boolean(node.inert),
+            hidden: Boolean(node.hidden), open: node instanceof HTMLDetailsElement ? node.open : null,
+          });
+        }
+        const isKeyboardFocusable = (node) => Boolean(node && !node.disabled
+          && node.tabIndex >= 0
+          && !node.closest('[inert], [hidden], details:not([open])'));
+        const savedDrafts = [...document.querySelectorAll('.hq-work-filter-panel button')]
+          .find((button) => button.textContent?.trim().startsWith('Saved drafts')) || null;
+        const overlapArea = effectivelyVisible && selectRect
+          ? Math.max(0, Math.min(box.right, selectRect.right) - Math.max(box.left, selectRect.left))
+            * Math.max(0, Math.min(box.bottom, selectRect.bottom) - Math.max(box.top, selectRect.top))
+          : 0;
         const rect = (value) => value ? { x: value.x, y: value.y, width: value.width, height: value.height } : null;
         return {
           viewport: { width: innerWidth, height: innerHeight },
@@ -415,7 +437,12 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
             parentTag: select?.parentElement?.tagName || null,
             parentClass: select?.parentElement?.className || '',
             selectBox: rect(selectRect), panelBox: rect(panelRect), menuBox: rect(menuRect),
-            menuOpen: menu?.open ?? false,
+            menuOpen: menu?.open ?? false, effectivelyVisible,
+            keyboardFocusable: {
+              sourceSelect: isKeyboardFocusable(select),
+              savedDraftsButton: isKeyboardFocusable(savedDrafts),
+            },
+            ancestorChain,
             display: selectStyle?.display || null, position: selectStyle?.position || null,
             zIndex: selectStyle?.zIndex || null, width: selectStyle?.width || null,
             height: selectStyle?.height || null, opacity: selectStyle?.opacity || null,
@@ -438,18 +465,18 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
         };
       }, { first: probeFirst, second: probeSecond });
       console.log(`[HQ-CLICK-PROBE] viewport=${viewport.width} box=${JSON.stringify(clickProbe.box)} hit=${JSON.stringify(clickProbe.hit)} pointerEvents=${clickProbe.pointerEvents} delta=${JSON.stringify(clickProbe.delta)} details=${JSON.stringify({ viewport: clickProbe.viewport, scroll: clickProbe.scroll, visibility: clickProbe.visibility, opacity: clickProbe.opacity, zIndex: clickProbe.zIndex, animation: clickProbe.animation, filter: clickProbe.filter })}`);
-      expect(clickProbe.filter.menuOpen, 'The source filter disclosure must be closed before row action').toBe(false);
-      expect(clickProbe.hit.relation, 'The My Work row or one of its children must receive the center-point hit').toMatch(/^(row|row-child)$/);
-      expect(clickProbe.filter.overlapArea, 'The visible source filter must not overlap the My Work row').toBe(0);
       try {
         await page.screenshot({
-          path: path.join(evidence, 'headquarters-1440-before-record-click.jpeg'),
+          path: path.join(evidence, `headquarters-${viewport.width}-before-record-click.jpeg`),
           type: 'jpeg', quality: 60, timeout: 5000,
         });
         step('before_record_click_screenshot_written');
       } catch (error) {
         console.error(`[HQ-EVIDENCE] before_click_screenshot_failed reason=${error.message}`);
       }
+      expect(clickProbe.filter.menuOpen, 'The source filter disclosure must be closed before row action').toBe(false);
+      expect(clickProbe.hit.relation, 'The My Work row or one of its children must receive the center-point hit').toMatch(/^(row|row-child)$/);
+      expect(clickProbe.filter.overlapArea, 'A visible source filter must not overlap the My Work row').toBe(0);
       await row.click({ timeout: 15000 });
       await expect(page.getByRole('region', { name: 'Selected authorised work' })).toBeVisible();
       step('record_opened');
