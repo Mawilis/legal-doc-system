@@ -47,7 +47,7 @@ describe('Headquarters Engineering restoration', () => {
   });
 
   it('preserves People Governance when returning from embedded Founder headcount decisions', () => {
-    expect(headquarters).toContain("<FounderHeadcountApprovals embedded onReturnToHeadquarters={() => navigateSection('hr-workspace')}/>");
+    expect(headquarters).toContain("<FounderHeadcountApprovals embedded onReturnToHeadquarters={() => navigate('/headquarters?section=hr-workspace')}/>");
     expect(founderHeadcount).toContain('embedded=false,onReturnToHeadquarters');
     expect(founderHeadcount).toContain("onReturnToHeadquarters();return;");
     expect(founderHeadcount).toContain('Back to People Governance');

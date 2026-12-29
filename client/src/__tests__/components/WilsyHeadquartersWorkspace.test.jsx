@@ -373,9 +373,10 @@ describe('WILSY Headquarters authenticated shell', () => {
       const projectTask = await screen.findByRole('button', {
         name: 'Open authorized record: Validate tenant configuration',
       });
-      // Dependency diagnostics remain in the source workspace, not the
-      // compact Headquarters action row.
-      expect(projectTask.textContent).not.toMatch(/predecessor/i);
+      // Readiness is executive signal in the table; dependency diagnostics
+      // remain in the source workspace record.
+      expect(projectTask.textContent).toContain('Waiting on 1 predecessor');
+    expect(projectTask.textContent).not.toContain('1 of 1 unfinished');
       fireEvent.click(projectTask);
       expect(document.querySelector('.hq-subworkspace')).toBeTruthy();
       expect(screen.queryByTestId('my-work-focus')).toBeNull();
@@ -623,7 +624,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     } finally { api.get.mockImplementation(previous); }
   }, 15000);
 
-  it('uses explicit measurable operating columns and keeps empty source cards content-sized', () => {
+  it('uses evolved operating canvas and keeps empty source cards content-sized', () => {
     renderHeadquarters();
     openDisclosure('Execution workload');
     const workColumn = document.querySelector('[data-hq-column="work"]');
@@ -642,12 +643,12 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(document.querySelector('.hq-overview > [data-hq-disclosure="quick-actions"] .hq-quick-actions-panel')).toBeTruthy();
     expect(reportingColumn?.querySelector('.hq-quick-actions-panel')).toBeNull();
     const style = document.querySelector('.wilsyHqShell style').textContent;
-    expect(style).toContain('.hq-work-column{grid-column:1/span 5}');
-    expect(style).toContain('.hq-organisation-column{grid-column:6/span 4}');
-    expect(style).toContain('.hq-reporting-column{grid-column:10/span 3}');
+    expect(style).toContain('.hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:1');
+    expect(style).toContain('[data-hq-disclosure="execution-workload"]{grid-column:1;grid-row:2}');
+    expect(style).toContain('[data-hq-disclosure="organisation"]{grid-column:2;grid-row:2}');
     expect(style).toContain('.hq-overview>.hq-hero{grid-column:1/span 9');
     expect(style).toContain('.hq-overview>.hq-glance{grid-column:10/span 3');
-    expect(style).not.toContain('display:contents');
+    expect(style).toContain('[data-hq-disclosure="source-coverage"]{grid-column:1/-1;grid-row:5}');
     openDisclosure('Execution workload');
     expect(screen.getByRole('heading', { name: 'Execution workload' })).toBeInTheDocument();
   }, 15000);
@@ -809,7 +810,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     try {
       renderHeadquarters(['/headquarters']);
       const queue = await screen.findByLabelText('Authorized Headquarters work queue');
-      await waitFor(() => expect(within(queue).getAllByRole('button').length).toBe(4));
+      fireEvent.click(await screen.findByRole('button', { name: 'Expand' }));
+    await waitFor(() => expect(within(queue).getAllByRole('button').length).toBe(4));
       const rows = within(queue).getAllByRole('button');
       const hrIndex = rows.findIndex(row => row.getAttribute('aria-label')
         === 'Open authorized record: Complete governed employment agreement');
@@ -818,8 +820,8 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(hrIndex).toBeGreaterThanOrEqual(0);
       expect(crmIndex).toBeGreaterThan(hrIndex);
       expect(rows[0]).toHaveAttribute('aria-label', 'Open authorized record: Repair source workflow');
-      expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Open verified work' }));
+      expect(screen.getByRole('button', { name: /^All work, \d+ items$/ })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /^2 Complete governed employment agreement/ }));
       await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
         '/headquarters?section=hr-workspace&employment_instruction=FEI-' + 'A'.repeat(32) + '&revision=2',
       ));
@@ -842,13 +844,13 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(await screen.findByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
     expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Overdue' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'High priority' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'In Progress' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Overdue, \d+ items$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^High priority, \d+ items$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^In Progress, \d+ items$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^All work, \d+ items$/ })).toBeTruthy();
     fireEvent.click(screen.getByText('Filter'));
     expect(await screen.findByRole('button', { name: 'Saved drafts (1)' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Overdue' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Overdue, \d+ items$/ }));
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open authorized record: Ship work release' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Organisation & People/ }));

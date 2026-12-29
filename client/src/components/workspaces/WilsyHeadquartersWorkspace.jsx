@@ -1128,6 +1128,31 @@ body:has(.wilsyHqShell)::after{display:none}
 
 
 
+
+/* Headquarters evolved operating canvas final authority. Recovery layout wins
+over PR column stacks; PR filter dismissal and workforce authorization remain. */
+.wilsyHqShell .hq-operating-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;align-items:stretch;gap:12px}
+.wilsyHqShell .hq-operating-column,.wilsyHqShell .hq-main-reporting,.wilsyHqShell .hq-work-column,.wilsyHqShell .hq-organisation-column,.wilsyHqShell .hq-reporting-column{display:contents}
+.wilsyHqShell .hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:1;min-width:0}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="execution-workload"]{grid-column:1;grid-row:2}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="organisation"]{grid-column:2;grid-row:2}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="workspaces"]{grid-column:1;grid-row:3}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="calendar"]{grid-column:2;grid-row:3}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="workforce-execution"]{grid-column:1;grid-row:4}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="runtime"]{grid-column:2;grid-row:4}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="source-coverage"]{grid-column:1/-1;grid-row:5}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"]{grid-column:1/-1;grid-row:auto}
+.wilsyHqShell .hq-overview.hq-record-active>[data-hq-disclosure="quick-actions"],.wilsyHqShell .hq-overview.hq-record-active .hq-operating-grid [data-hq-disclosure]{display:none}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions{display:flex;flex-wrap:wrap;gap:8px}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button{flex:1 1 220px;min-height:44px;padding:8px 10px;font-size:11px;font-weight:650}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button svg{width:17px;height:17px;flex:0 0 17px}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button span{font-size:11px;font-weight:650}
+@media(max-width:767px){
+.wilsyHqShell .hq-operating-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure]{grid-column:1/-1!important;grid-row:auto!important}
+.wilsyHqShell .hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:auto}
+}
+
 `;
 
 
