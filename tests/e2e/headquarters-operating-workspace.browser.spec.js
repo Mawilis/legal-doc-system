@@ -80,8 +80,9 @@ const selectedViewports = requestedViewports.length
 if (requestedViewports.some(value => !allViewports.some(viewport => String(viewport.width) === value)) || selectedViewports.length !== requestedViewports.length) {
   throw new Error('HEADQUARTERS_VIEWPORT_SELECTION_INVALID');
 }
+const hqJourneyTest = process.env.WILSY_HQ_JOURNEY_ONLY === '1' ? test.only : test;
 for (const viewport of selectedViewports) {
-  test(`Headquarters executes real in-view work at ${viewport.width}px`, async ({ browser }) => {
+  hqJourneyTest(`Headquarters executes real in-view work at ${viewport.width}px`, async ({ browser }) => {
     // The 390px journey exercises the same durable source workflow through
     // the mobile navigation and record-detail surfaces, which take longer
     // than the read-only desktop geometry checks.
