@@ -81,7 +81,11 @@ from pymongo.write_concern import WriteConcern
 
 from tools.eos.auth import founder_institutional_designation as founder_designation
 from tools.eos.auth.principal_authority import PrincipalAuthority
-from tools.eos.auth.principal_authority_repository import PrincipalAuthorityRepository
+from tools.eos.auth.principal_authority_repository import (
+    PrincipalAuthorityAlreadyExistsError,
+    PrincipalAuthorityNotFoundError,
+    PrincipalAuthorityRepository,
+)
 from tools.eos.auth.principal_status import PrincipalStatus
 from hashlib import sha3_256
 
@@ -360,6 +364,53 @@ def _create_and_resolve_fixture_tenant(
         or str(getattr(canonical, "status", "")).upper() != "ACTIVE"
     ):
         raise RuntimeError("BROWSER_CERT_FIXTURE_TENANT_CANONICAL_READBACK_MISMATCH")
+
+
+def _ensure_fixture_principal_authority(
+    principal_id: str,
+    collection: Any,
+    *,
+    session: Any,
+) -> None:
+    """Create or validate one synthetic principal authority without overwriting it.
+
+    Registration creates only the credential identity. The fixture separately
+    admits its principal authority. Replayed seed phases may encounter an
+    already-committed authority, which is reusable only when strict readback
+    proves the exact principal is ACTIVE at its initial revision.
+    """
+    try:
+        existing = PrincipalAuthorityRepository.get(
+            principal_id, collection, session=session,
+        )
+    except PrincipalAuthorityNotFoundError:
+        existing = None
+    if existing is not None:
+        if (
+            existing.principal_id != principal_id
+            or existing.status is not PrincipalStatus.ACTIVE
+            or existing.revision != 0
+        ):
+            raise RuntimeError("BROWSER_CERT_FIXTURE_PRINCIPAL_AUTHORITY_READBACK_INVALID")
+        return
+    try:
+        PrincipalAuthorityRepository.create(
+            PrincipalAuthority(principal_id, PrincipalStatus.ACTIVE, 0),
+            collection,
+            session=session,
+        )
+    except PrincipalAuthorityAlreadyExistsError:
+        # A competing/replayed seed may have committed the exact authority
+        # after the initial read. Re-read; never overwrite or accept bad state.
+        existing = PrincipalAuthorityRepository.get(
+            principal_id, collection, session=session,
+        )
+        if (
+            existing.principal_id != principal_id
+            or existing.status is not PrincipalStatus.ACTIVE
+            or existing.revision != 0
+        ):
+            raise RuntimeError("BROWSER_CERT_FIXTURE_PRINCIPAL_AUTHORITY_READBACK_INVALID")
 
 
 def _png_pixel(red: int, green: int, blue: int) -> bytes:
@@ -1183,9 +1234,8 @@ def seed(state_path: Path) -> None:
         # production route's independent Owner/Founder checks without using
         # the real Founder principal, credentials, ownership ledger or data.
         def seed_founder_authority(session: Any) -> None:
-            PrincipalAuthorityRepository.create(
-                PrincipalAuthority(founder_actor["principal_id"], PrincipalStatus.ACTIVE, 0),
-                collections["principal"], session=session,
+            _ensure_fixture_principal_authority(
+                founder_actor["principal_id"], collections["principal"], session=session,
             )
             TenantMembershipRepository.insert(
                 TenantMembershipAuthority(
@@ -1245,10 +1295,8 @@ def seed(state_path: Path) -> None:
         def seed_tenant_authority(session: Any) -> str:
             for actor in actors.values():
                 principal_id = actor["principal_id"]
-                PrincipalAuthorityRepository.create(
-                    PrincipalAuthority(principal_id, PrincipalStatus.ACTIVE, 0),
-                    collections["principal"],
-                    session=session,
+                _ensure_fixture_principal_authority(
+                    principal_id, collections["principal"], session=session,
                 )
                 TenantMembershipRepository.insert(
                     TenantMembershipAuthority(
@@ -1389,10 +1437,8 @@ def seed(state_path: Path) -> None:
                     session=session,
                 )
             for actor in system_actors.values():
-                PrincipalAuthorityRepository.create(
-                    PrincipalAuthority(actor["principal_id"], PrincipalStatus.ACTIVE, 0),
-                    collections["principal"],
-                    session=session,
+                _ensure_fixture_principal_authority(
+                    actor["principal_id"], collections["principal"], session=session,
                 )
             for key, permission_ids in (
                 ("system_triage", ("system_services:queue:read", "system_services:case:triage")),
