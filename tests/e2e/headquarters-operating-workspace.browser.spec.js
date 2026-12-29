@@ -1,7 +1,7 @@
 /**
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Headquarters in-view operating workspace browser certificate
- * VERSION: v1.17.0-HQ-FILTER-POPOVER-ACTIONABILITY
+ * VERSION: v1.18.0-HQ-FILTER-RESTORE-DISMISSAL
  * AUTHORITY: Disposable browser evidence only; EOS owns all business truth.
  * EPITOME: Compare desktop/mobile Headquarters density and execute a real
  *          source-owned work command without leaving its operating workspace.
@@ -344,6 +344,12 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       const restoredCount = await row.count();
       step(`nav_search_done restored_record_count=${restoredCount}`);
       await expect(row).toBeVisible();
+      // The navigation shortcut intentionally opened the filter disclosure to focus Search.
+      // Restore the queue, then dismiss the disclosure as a real user would before row action.
+      await page.keyboard.press('Escape');
+      const filterMenu = page.locator('.hq-work-filter-menu');
+      await expect.poll(() => filterMenu.evaluate((element) => element.open)).toBe(false);
+      step('filter_disclosure_closed_after_search_restore');
       const before = await context.request.get('/api/my-work', { headers });
       expect(before.status()).toBe(200);
       const beforeProjection = await before.json();
@@ -430,7 +436,8 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
           } : null,
         };
       }, { first: probeFirst, second: probeSecond });
-      console.log(`[HQ-CLICK-PROBE] viewport=1440 box=${JSON.stringify(clickProbe.box)} hit=${JSON.stringify(clickProbe.hit)} pointerEvents=${clickProbe.pointerEvents} delta=${JSON.stringify(clickProbe.delta)} details=${JSON.stringify({ viewport: clickProbe.viewport, scroll: clickProbe.scroll, visibility: clickProbe.visibility, opacity: clickProbe.opacity, zIndex: clickProbe.zIndex, animation: clickProbe.animation, filter: clickProbe.filter })}`);
+      console.log(`[HQ-CLICK-PROBE] viewport=${viewport.width} box=${JSON.stringify(clickProbe.box)} hit=${JSON.stringify(clickProbe.hit)} pointerEvents=${clickProbe.pointerEvents} delta=${JSON.stringify(clickProbe.delta)} details=${JSON.stringify({ viewport: clickProbe.viewport, scroll: clickProbe.scroll, visibility: clickProbe.visibility, opacity: clickProbe.opacity, zIndex: clickProbe.zIndex, animation: clickProbe.animation, filter: clickProbe.filter })}`);
+      expect(clickProbe.filter.menuOpen, 'The source filter disclosure must be closed before row action').toBe(false);
       expect(clickProbe.hit.relation, 'The My Work row or one of its children must receive the center-point hit').toMatch(/^(row|row-child)$/);
       expect(clickProbe.filter.overlapArea, 'The visible source filter must not overlap the My Work row').toBe(0);
       try {
