@@ -370,7 +370,6 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       const overlapHeight = Math.max(0, Math.min(dockBox.y + dockBox.height, refreshBox.y + refreshBox.height) - Math.max(dockBox.y, refreshBox.y));
       expect(overlapWidth * overlapHeight).toBe(0);
       step(`dock_checked overlap=${overlapWidth * overlapHeight}`);
-      await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}.png`) });
       const preOpenCount = await row.count();
       step(`record_open_click count=${preOpenCount}`);
       await row.click();
@@ -385,7 +384,6 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       await expect(aiPanel.getByAltText('Wilsy AI neural core')).toHaveAttribute('src', '/brand/wilsy-ai-emblem.svg');
       await page.getByPlaceholder('Ask Wilsy OS…', { exact: true }).fill('Keep my unsent AI draft');
       step('dock_interacted');
-      await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-ai-companion.png`) });
       await page.getByTitle('Minimize dock', { exact: true }).click();
       expect(page.url()).toBe(retainedUrl);
       await expect(page.getByRole('region', { name: 'Selected authorised work' })).toBeVisible();
@@ -398,7 +396,6 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       const completeBox = await completeControl.boundingBox();
       expect(completeBox.y).toBeGreaterThanOrEqual(64);
       expect(completeBox.y + completeBox.height).toBeLessThanOrEqual(viewport.height);
-      await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-record.png`) });
       step('completion_prepared');
       await completeControl.click();
       step('complete_clicked');
@@ -428,7 +425,6 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       if (await menu.isVisible()) await menu.click();
       step('home_verified');
       expect(errors).toEqual([]);
-      await page.screenshot({ path: path.join(evidence, `headquarters-${viewport.width}-readback.png`) });
       step('home_verified');
       step('evidence_written');
     } finally {
