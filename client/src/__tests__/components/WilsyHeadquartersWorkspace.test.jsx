@@ -997,7 +997,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     invalidateUnifiedMyWork(currentUnifiedMyWorkScope(auth, exactTenant));
     try {
       renderHeadquarters();
-      expect(await screen.findByText('Current source read verified')).toBeTruthy();
+      expect(await screen.findByText('No items need attention in this view')).toBeTruthy();
       const emptyQueue = document.querySelector('.hq-work-list--empty');
       const emptyStatus = document.querySelector('.hq-verified-empty');
       expect(emptyQueue).toBeTruthy();
@@ -1024,8 +1024,12 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('exposes eight separately guarded operating destinations without fabricating financial metrics', () => {
     renderHeadquarters();
-    expect(screen.getByRole('heading', { name: 'Company performance' })).toBeTruthy();
-    expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
+    // The approved Headquarters layout separates source coverage and workforce
+    // execution into disclosures; it deliberately does not invent a company-
+    // performance dashboard or a financial-performance status.
+    fireEvent.click(screen.getByRole('button', { name: /Source coverage/ }));
+    expect(screen.getByText('Source coverage is not company performance')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Workforce execution/ }));
     expect(screen.getByRole('heading', { name: 'Workforce execution' })).toBeTruthy();
     expect(screen.getByText(/Company revenue and customer analytics remain unavailable/)).toBeTruthy();
     expect(document.querySelectorAll('.hq-department-pending[aria-disabled="true"]')).toHaveLength(0);
