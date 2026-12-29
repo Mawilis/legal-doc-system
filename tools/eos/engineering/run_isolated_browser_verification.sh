@@ -274,7 +274,7 @@ BROWSER_CERT_SEED_RUN_LABEL=headquarters node tests/e2e/run-browser-cert.mjs tes
 echo "Verified isolated browser test execution only. No production certification or release approval."
 
 # ARTIFACT: tools/eos/engineering/run_isolated_browser_verification.sh
-# VERSION: v1.12.0-COMPOSE-MONGO-STARTUP-DIAGNOSTICS
+# VERSION: v1.13.0-SEED-RUN-LABELS
 # AUTHORITY BOUNDARY: No real EOS admission, release or employment authority
 # TENANT POSTURE: Synthetic fixture only; interactive HR named volume retained, CI ephemeral
 # FAIL-CLOSED POSTURE: Wrong replica, missing dependencies or failed browser test blocks
