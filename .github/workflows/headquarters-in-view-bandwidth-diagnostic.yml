@@ -1,10 +1,11 @@
 # TITLE: WILSY OS Headquarters In-View Bandwidth-Limited Diagnostic Workflow
-# VERSION: v1.1.0-CERT-MONGO-LIFETIME-HEADROOM
+# VERSION: v1.2.0-SHARED-CERT-FIXTURE-TRIGGERS
 # AUTHORITY: WILSY OS Core Governance; repository CI workflow authority is limited to diagnostic execution and evidence validation.
 # EPITOME: Runs the authenticated Headquarters 1440px in-view browser journey against a disposable certification MongoDB replica set and retains a bounded, sanitized evidence allowlist.
 # ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/.github/workflows/headquarters-in-view-bandwidth-diagnostic.yml
 # COLLABORATION / OWNERSHIP: Wilsy (Pty) Ltd owns the WILSY OS repository and product; Founder & Chief Architect: Wilson Khanyezi; AI Collaborator: Core Systems Engineering Agent. Workflow changes remain subject to repository review and CI governance.
 # CERTIFICATION / UPDATE DATE: 2026-12-29
+# CHANGELOG: v1.2.0-SHARED-CERT-FIXTURE-TRIGGERS includes the shared L8-8M disposable browser-cert Mongo startup in the same exact-head seed/transaction acceptance path; production Mongo and application behavior remain unchanged.
 # CHANGELOG: v1.1.0-CERT-MONGO-LIFETIME-HEADROOM pre-pulls the disposable Mongo image and sets transactionLifetimeLimitSeconds=120 only for this browser-cert replica set; seed-domain splitting remains primary and production Mongo is unchanged.
 # CHANGELOG: v1.0.0-HQ-IN-VIEW-BANDWIDTH-DIAGNOSTIC establishes a 1440px-only diagnostic run, disposable database lifecycle, checkpoint logging, sanitized bounded evidence validation, a 25MB hard cap, and one-day allowlisted artifact retention. It does not change the browser journey, product UX, application APIs, authentication, or tenant data.
 # COMPLIANCE: Diagnostic-only workflow. Repository integrity, exact-head review, browser certification, and release governance remain independent required gates; workflow completion alone is not product or release certification.
@@ -22,6 +23,7 @@ on:
       - "tests/e2e/playwright.config.js"
       - "tests/e2e/run-browser-cert.mjs"
       - "tests/e2e/browser_cert_fixture.py"
+      - ".github/workflows/l8-8m-authenticated-browser-certification.yml"
       - ".github/workflows/headquarters-in-view-bandwidth-diagnostic.yml"
   workflow_dispatch:
 
