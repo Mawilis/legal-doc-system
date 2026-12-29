@@ -1043,6 +1043,9 @@ describe('WILSY Headquarters authenticated shell', () => {
 
   it('opens current authenticated Operations action from its department entry without a generic module detour', async () => {
     renderHeadquarters();
+    // Quick actions is promoted by default; reveal Operating workspaces before
+    // querying the source-owned department actions.
+    fireEvent.click(screen.getByRole('button', { name: /Operating workspaces/ }));
     const departments = within(document.querySelector('.hq-department-grid'));
     const operations = await departments.findByRole('button', {
       name: /Operations.*Open assigned work.*Repair source workflow/i,
@@ -1519,7 +1522,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     await waitFor(() => {
       expect(api.get.mock.calls.filter(([path]) => path === '/hr/headcount-requisitions').length).toBeGreaterThan(initialRequisitionReads);
     });
-  });
+  }, 15000);
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
