@@ -130,9 +130,9 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
     const sourcePath = '/api/tenant-modules/operations/workspace/work-items';
     const openHeadquarters = async () => {
       const menu = page.getByRole('button', { name: 'WILSY Headquarters', exact: true });
-      if (await menu.isVisible()) await menu.click();
+      if (await menu.isVisible()) await menu.click({ timeout: 15000 });
       await page.getByRole('navigation', { name: 'Headquarters navigation' })
-        .getByRole('button', { name: 'Headquarters', exact: true }).click();
+        .getByRole('button', { name: 'Headquarters', exact: true }).click({ timeout: 15000 });
     };
     try {
       await page.addInitScript(({ token }) => {
@@ -170,11 +170,11 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
         buttons.every((button) => button.getAttribute('aria-expanded') === 'false'))).toBe(true);
       if (viewport.width < 768) {
         await expect(page.getByRole('button', { name: 'WILSY Headquarters' })).toHaveAttribute('aria-expanded', 'false');
-        await page.getByRole('button', { name: 'WILSY Headquarters' }).click();
+        await page.getByRole('button', { name: 'WILSY Headquarters' }).click({ timeout: 15000 });
         await expect(navigation).toBeVisible();
       }
       const groupToggles = await navigation.locator('.hq-nav-group-toggle').all();
-      for (const toggle of groupToggles) await toggle.click();
+      for (const toggle of groupToggles) await toggle.click({ timeout: 15000 });
       const scrollProof = await page.evaluate((mobile) => {
         const content = document.querySelector('.hq-content');
         const sideRail = document.querySelector('.hq-sidebar');
@@ -210,12 +210,12 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       } else {
         expect(scrollProof.navigationScrollTop).toBe(0);
       }
-      for (const toggle of groupToggles) await toggle.click();
-      if (viewport.width < 768) await page.getByRole('button', { name: 'WILSY Headquarters' }).click();
+      for (const toggle of groupToggles) await toggle.click({ timeout: 15000 });
+      if (viewport.width < 768) await page.getByRole('button', { name: 'WILSY Headquarters' }).click({ timeout: 15000 });
       else {
-        await page.getByRole('button', { name: 'Collapse Headquarters navigation' }).click();
+        await page.getByRole('button', { name: 'Collapse Headquarters navigation' }).click({ timeout: 15000 });
         await expect(navigation).toBeHidden();
-        await page.getByRole('button', { name: 'Open Headquarters navigation' }).click();
+        await page.getByRole('button', { name: 'Open Headquarters navigation' }).click({ timeout: 15000 });
         await expect(navigation).toBeVisible();
       }
       const layout = await page.evaluate(() => {
@@ -300,10 +300,10 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       expect(draggedAI.x).toBeGreaterThanOrEqual(12); expect(draggedAI.y).toBeGreaterThanOrEqual(84);
       expect(draggedAI.y).toBeLessThan(originalAI.y);
       await move.focus(); await page.keyboard.press('Home');
-      await page.getByTitle('Minimize AI launcher', { exact: true }).click();
+      await page.getByTitle('Minimize AI launcher', { exact: true }).click({ timeout: 15000 });
       await expect(companion).toHaveAttribute('data-ai-layout', 'MINIMIZED');
       const miniAI = await companion.boundingBox(); expect(miniAI.width).toBeLessThan(originalAI.width);
-      await page.locator('.hq-quick-actions').getByRole('button', { name: 'Create or delegate work', exact: true }).click();
+      await page.locator('.hq-quick-actions').getByRole('button', { name: 'Create or delegate work', exact: true }).click({ timeout: 15000 });
       step('quick_action_open');
       const operations = page.getByRole('main', { name: 'Operations OS' });
       await expect(operations).toBeVisible();
@@ -313,7 +313,7 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       const postStarted = Date.now();
       const [created] = await Promise.all([
         page.waitForResponse((response) => new URL(response.url()).pathname === sourcePath && response.request().method() === 'POST'),
-        operations.getByRole('button', { name: 'Create action', exact: true }).click(),
+        operations.getByRole('button', { name: 'Create action', exact: true }).click({ timeout: 15000 }),
       ]);
       step(`post_response_${created.status()} duration=${Date.now() - postStarted}ms`);
       expect(created.status()).toBe(201);
@@ -334,7 +334,7 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       const locatedCount = await row.count();
       step(`record_located count=${locatedCount}`);
       await expect(row).toBeVisible();
-      await page.getByRole('button', { name: 'Open workspace navigation', exact: true }).click();
+      await page.getByRole('button', { name: 'Open workspace navigation', exact: true }).click({ timeout: 15000 });
       const sourceSearch = page.getByRole('searchbox', { name: 'Search headquarters work' });
       await expect(sourceSearch).toBeFocused();
       await sourceSearch.fill('No matching authorized record in this fixture');
@@ -372,23 +372,68 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       step(`dock_checked overlap=${overlapWidth * overlapHeight}`);
       const preOpenCount = await row.count();
       step(`record_open_click count=${preOpenCount}`);
-      await row.click();
+      const probeFirst = await row.boundingBox();
+      await page.waitForTimeout(500);
+      const probeSecond = await row.boundingBox();
+      const clickProbe = await row.evaluate((element, boxes) => {
+        const box = element.getBoundingClientRect();
+        const centerX = box.left + box.width / 2;
+        const centerY = box.top + box.height / 2;
+        const hit = document.elementFromPoint(centerX, centerY);
+        const style = getComputedStyle(element);
+        const classify = (node) => {
+          if (!node) return 'none';
+          if (element === node) return 'row';
+          if (element.contains(node)) return 'row-child';
+          if (node.closest('[data-ai-layout], .hq-ai-dock, [role="dialog"], [aria-modal="true"]')) return 'dock-or-modal';
+          if (node.closest('.hq-sidebar, header, nav')) return 'header-or-navigation';
+          return 'other-overlay-or-page-element';
+        };
+        return {
+          viewport: { width: innerWidth, height: innerHeight },
+          box: { x: box.x, y: box.y, width: box.width, height: box.height },
+          scroll: { x: scrollX, y: scrollY },
+          hit: {
+            tag: hit?.tagName || null, class: typeof hit?.className === 'string' ? hit.className : '',
+            id: hit?.id || '', text: (hit?.innerText || hit?.textContent || '').trim().slice(0, 100),
+            relation: classify(hit),
+          },
+          pointerEvents: style.pointerEvents, visibility: style.visibility,
+          opacity: style.opacity, zIndex: style.zIndex,
+          animation: style.animationName,
+          delta: boxes.first && boxes.second ? {
+            x: boxes.second.x - boxes.first.x, y: boxes.second.y - boxes.first.y,
+            width: boxes.second.width - boxes.first.width, height: boxes.second.height - boxes.first.height,
+          } : null,
+        };
+      }, { first: probeFirst, second: probeSecond });
+      console.log(`[HQ-CLICK-PROBE] viewport=1440 box=${JSON.stringify(clickProbe.box)} hit=${JSON.stringify(clickProbe.hit)} pointerEvents=${clickProbe.pointerEvents} delta=${JSON.stringify(clickProbe.delta)} details=${JSON.stringify({ viewport: clickProbe.viewport, scroll: clickProbe.scroll, visibility: clickProbe.visibility, opacity: clickProbe.opacity, zIndex: clickProbe.zIndex, animation: clickProbe.animation })}`);
+      try {
+        await page.screenshot({
+          path: path.join(evidence, 'headquarters-1440-before-record-click.jpeg'),
+          type: 'jpeg', quality: 60, timeout: 5000,
+        });
+        step('before_record_click_screenshot_written');
+      } catch (error) {
+        console.error(`[HQ-EVIDENCE] before_click_screenshot_failed reason=${error.message}`);
+      }
+      await row.click({ timeout: 15000 });
       await expect(page.getByRole('region', { name: 'Selected authorised work' })).toBeVisible();
       step('record_opened');
       await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
       await page.getByRole('textbox', { name: 'Completion note', exact: true }).fill('Headquarters source-owned completion evidence');
       const retainedUrl = page.url();
-      await page.getByTitle('Open Wilsy OS Intelligence Dock', { exact: true }).click();
+      await page.getByTitle('Open Wilsy OS Intelligence Dock', { exact: true }).click({ timeout: 15000 });
       const aiPanel = page.getByRole('region', { name: 'WILSY OS AI companion', exact: true });
       await expect(aiPanel).toBeVisible();
       await expect(aiPanel.getByAltText('Wilsy AI neural core')).toHaveAttribute('src', '/brand/wilsy-ai-emblem.svg');
       await page.getByPlaceholder('Ask Wilsy OS…', { exact: true }).fill('Keep my unsent AI draft');
       step('dock_interacted');
-      await page.getByTitle('Minimize dock', { exact: true }).click();
+      await page.getByTitle('Minimize dock', { exact: true }).click({ timeout: 15000 });
       expect(page.url()).toBe(retainedUrl);
       await expect(page.getByRole('region', { name: 'Selected authorised work' })).toBeVisible();
       await expect(page.getByRole('textbox', { name: 'Completion note', exact: true })).toHaveValue('Headquarters source-owned completion evidence');
-      await page.getByTitle('Open Wilsy OS Intelligence Dock', { exact: true }).click();
+      await page.getByTitle('Open Wilsy OS Intelligence Dock', { exact: true }).click({ timeout: 15000 });
       await expect(page.getByPlaceholder('Ask Wilsy OS…', { exact: true })).toHaveValue('Keep my unsent AI draft');
       await aiPanel.press('Escape');
       await expect(companion).toHaveAttribute('data-ai-layout', 'MINIMIZED');
@@ -397,7 +442,7 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       expect(completeBox.y).toBeGreaterThanOrEqual(64);
       expect(completeBox.y + completeBox.height).toBeLessThanOrEqual(viewport.height);
       step('completion_prepared');
-      await completeControl.click();
+      await completeControl.click({ timeout: 15000 });
       step('complete_clicked');
       // Canonical My Work closes detail only after EOS completion receipt
       // and fresh authenticated aggregate prove the source item disappeared.
@@ -417,12 +462,12 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       expect(foreign.status()).toBe(403);
       expect(await foreign.text()).not.toContain(title);
       step('tenant_denial_verified');
-      await page.getByRole('button', { name: 'WILSY home', exact: true }).click();
+      await page.getByRole('button', { name: 'WILSY home', exact: true }).click({ timeout: 15000 });
       await expect(page.getByRole('heading', { name: 'Your next action', exact: true })).toBeVisible();
       const menu = page.getByRole('button', { name: 'WILSY Headquarters', exact: true });
-      if (await menu.isVisible()) await menu.click();
+      if (await menu.isVisible()) await menu.click({ timeout: 15000 });
       await expect(page.getByRole('navigation', { name: 'Available WILSY OS products' })).toBeVisible();
-      if (await menu.isVisible()) await menu.click();
+      if (await menu.isVisible()) await menu.click({ timeout: 15000 });
       step('home_verified');
       expect(errors).toEqual([]);
       step('evidence_written');
@@ -453,10 +498,10 @@ for (const [viewportIndex, viewport] of selectedViewports.entries()) {
       if (testInfo.status !== testInfo.expectedStatus) {
         try {
           await page.screenshot({
-            path: path.join(evidence, `test-failed-1-${viewport.width}.jpeg`),
-            type: 'jpeg', quality: 60,
+            path: path.join(evidence, 'test-failed-1-1440.jpeg'),
+            type: 'jpeg', quality: 60, timeout: 5000,
           });
-        } catch (error) { console.error(`[HQ-EVIDENCE] failure screenshot unavailable: ${error.message}`); }
+        } catch (error) { console.error(`[HQ-EVIDENCE] screenshot_failed reason=${error.message}`); }
       }
       await context.close().catch((error) => console.error(`[HQ-CLEANUP] context.close failed: ${error.message}`));
     }
