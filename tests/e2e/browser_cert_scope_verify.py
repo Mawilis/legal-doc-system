@@ -14,7 +14,8 @@ COLLABORATION / OWNERSHIP: browser_cert_fixture.py, run-browser-cert.mjs,
                             existing Legal and SYSTEM certification suites.
 CERTIFICATION / UPDATE DATE: 2026-11-13
 CHANGELOG: v1.8.3-HQ-VIEWPORT-SCOPED-DURABLE-CARDINALITY verifies exactly the number of Headquarters work records produced by the explicitly selected viewport set (all four when no selection is supplied); each persisted record retains the same UUID, owner, completion and tenant-isolation checks.
-CHANGELOG: v1.8.2-POS-SUITE-DURABLE-SCOPE verifies the POS-only browser journey without requiring the independent Legal human-review command; it requires the seeded screening to remain unreviewed and confirms no employee admission.\nCHANGELOG: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE verifies source fixture, absence of forged Legal review, work completion and employee admission for exact Engineering-only read journey.
+CHANGELOG: v1.8.2-POS-SUITE-DURABLE-SCOPE verifies the POS-only browser journey without requiring the independent Legal human-review command; it requires the seeded screening to remain unreviewed and confirms no employee admission.
+CHANGELOG: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE verifies source fixture, absence of forged Legal review, work completion and employee admission for exact Engineering-only read journey.
 CHANGELOG: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE checks canonical Operations and module work collections, not a nonexistent projection collection; preserves zero invented work, Legal review and employee gates.
 HISTORICAL CHANGELOG: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE introduced exact Engineering-only verification.
 HISTORICAL CHANGELOG: v1.7.0-DOCK-DURABLE-SOURCE-CERT independently verifies the exact selected Dock browser task and archive effects.
@@ -52,6 +53,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 
 import argparse
 import json
+import os
 from hashlib import sha3_256
 from pathlib import Path
 from uuid import UUID
