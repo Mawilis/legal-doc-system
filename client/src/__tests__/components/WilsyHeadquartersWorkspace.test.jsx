@@ -843,7 +843,10 @@ describe('WILSY Headquarters authenticated shell', () => {
     await waitFor(() => expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/owner-overview')).toBe(true));
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/overview')).toBe(false);
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
-    expect(await screen.findByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
+    expect(await screen.findByText('EOS HR source verified')).toBeTruthy();
+    expect(screen.getByText('Departments represented')).toBeTruthy();
+    expect(screen.getByText(/Observed from active employee records/)).toBeTruthy();
+    expect(screen.getByText('Source proof')).toBeTruthy();
     expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Overdue, \d+ items$/ })).toBeTruthy();
@@ -866,7 +869,10 @@ describe('WILSY Headquarters authenticated shell', () => {
   it('reads the exact no-PII workforce aggregate only in an HR operating capacity',async()=>{
     renderHeadquarters(['/headquarters'],hrOperatingAuth);
     await waitFor(()=>expect(api.get.mock.calls.some(([path,config])=>path==='/hr/workforce/overview'&&config.headers['X-Tenant-ID']===exactTenant)).toBe(true));
-    expect(await screen.findByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
+    expect(await screen.findByText('EOS HR source verified')).toBeTruthy();
+    expect(screen.getByText('Departments represented')).toBeTruthy();
+    expect(screen.getByText(/Observed from active employee records/)).toBeTruthy();
+    expect(screen.getByText('Source proof')).toBeTruthy();
     expect(api.get.mock.calls.some(([path])=>path==='/hr/workforce')).toBe(false);
   });
 
@@ -884,6 +890,11 @@ describe('WILSY Headquarters authenticated shell', () => {
       const glance = screen.getByRole('region', { name: 'Company at a glance' });
       await waitFor(() => expect(within(glance).getByText('Invalid source response')).toBeTruthy());
       expect(within(glance).queryByText('-1')).toBeNull();
+      const organisation = document.querySelector('[data-hq-column="organisation"]');
+      expect(within(organisation).getByText(/Counts withheld/)).toBeTruthy();
+      expect(within(organisation).getAllByText('—').length).toBeGreaterThanOrEqual(2);
+      fireEvent.click(within(organisation).getByRole('button', { name: /Organisation overview/ }));
+      expect(within(organisation).getByRole('button', { name: 'Retry people source' })).toBeTruthy();
     } finally { api.get.mockImplementation(originalGet); }
   });
 
