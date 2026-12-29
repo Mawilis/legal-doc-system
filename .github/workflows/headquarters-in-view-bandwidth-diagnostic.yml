@@ -110,6 +110,8 @@ jobs:
           export BROWSER_CERT_MONGO_URI="mongodb://127.0.0.1:27017/wilsy_l8_8m_r3_hq_diag_${suffix}?replicaSet=wilsyVendorCertRS"
           node tests/e2e/run-browser-cert.mjs tests/e2e/headquarters-operating-workspace.browser.spec.js \
             2>&1 | tee test-results/headquarters/hq-step-1440.log
+          printf '\\n[HQ-STEP] CHECKPOINT TABLE\\n'
+          grep -F '[HQ-STEP]' test-results/headquarters/hq-step-1440.log || true
 
       - name: Validate diagnostic evidence and enforce bandwidth cap
         if: always()
