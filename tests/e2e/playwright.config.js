@@ -9,6 +9,7 @@
  * CERTIFICATION / UPDATE DATE: 2026-09-26
  * CHANGELOG: v1.0.0 selects Chromium-compatible browser execution, a bounded
  *             base URL, one worker, and no committed browser binaries.
+ * CHANGELOG: v1.0.0-L8-8M-R3-PLAYWRIGHT-CONFIG bounds browser evidence by disabling video, making traces opt-in for failure retention, and retaining only failure JPEG screenshots at quality 60; test timeouts, retries, and journey behaviour are unchanged.
  * COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
  * SECURITY / PRIVACY POSTURE: Test state is supplied through a temporary file;
  *                             credentials and bearer values are never reported.
@@ -45,8 +46,8 @@ export default defineConfig({
           : undefined),
     },
     headless: true,
-    trace: 'on',
-    screenshot: 'only-on-failure',
+    trace: process.env.WILSY_HQ_TRACE === 'on' ? 'retain-on-failure' : 'off',
+    screenshot: { mode: 'only-on-failure', type: 'jpeg', quality: 60 },
     video: 'off',
     ...devices['Desktop Chrome'],
   },

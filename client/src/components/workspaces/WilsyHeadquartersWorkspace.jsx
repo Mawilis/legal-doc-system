@@ -1,4 +1,9 @@
 /**
+ * CHANGELOG: v4.84.1-MY-WORK-ROW-GRID-SPECIFICITY removes the fixed 760px My Work row minimum; desktop table geometry moves into CSS and the mobile row preserves title, source, semantic status text and Open action inside the viewport; producer, authority and destinations unchanged.
+ * HISTORICAL CHANGELOG: v4.83.0-ORGANISATION-SEMANTIC-TRUTH producer-true represented departments, mixed semantic foregrounds, withheld counts, collapsed source proof, wired retry; producer, authority and destinations unchanged.
+ * HISTORICAL CHANGELOG: v4.82.0-CLOSED-FILTER-PANEL-HIDDEN explicitly hides the absolutely positioned filter panel while its native details disclosure is closed; opening, focus, filtering and source authority remain unchanged.
+ * CHANGELOG: v4.81.0-HQ-FILTER-DISMISSAL closes the filter disclosure on Escape, outside interaction, cleared search restoration and Headquarters route return; its native closed state removes the popover from hit testing.
+ * CHANGELOG: v4.80.0-MY-WORK-FILTER-AUTO-CLOSE closes the visible source-filter disclosure immediately after a filter selection, preventing its absolute popover from remaining over the first work row; filter options, row order, source reads and authority are unchanged.
  * CHANGELOG: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE restores the Quick actions tile grid and responsive/record-focus behavior against its actual HeadquartersDisclosure wrapper; it does not move actions, change destinations, or alter source and authorization contracts.
  * HISTORICAL CHANGELOG: v4.78.0-HEADQUARTERS-EXPLICIT-DISCLOSURE-COLUMNS restores the explicit 12-column Headquarters operating stacks by removing stale display:contents overrides; progressive-disclosure panels remain nested in their owning work, organisation and reporting columns, with routes, source reads and authority unchanged.
  * CHANGELOG: v4.77.0-HEADQUARTERS-QUICK-ACTIONS-AND-SEARCH-ACCESS keeps promoted Quick actions expanded on entry and opens the My Work Filter disclosure before focusing its search field from the global shortcut.
@@ -16,8 +21,8 @@
  *          tenant-scoped workforce truth, and operational destinations.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/src/components/workspaces/WilsyHeadquartersWorkspace.jsx
  * COLLABORATION / OWNERSHIP: AuthContext supplies exact session scope; Python EOS owns My Work, workforce, requisitions and commands.
- * CERTIFICATION / UPDATE DATE: 2026-12-28
- * VERSION: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE
+ * CERTIFICATION / UPDATE DATE: 2026-12-29
+ * VERSION: v4.83.0-ORGANISATION-SEMANTIC-TRUTH
  * CHANGELOG: v4.73.0-ENTERPRISE-LEADERSHIP-HEADQUARTERS labels the platform Owner's general operating desk as enterprise leadership, keeping Founder-specific approvals and headcount exceptions scoped to their explicit institutional designation.
  * CHANGELOG: v4.72.0-ENGINEERING-READABILITY-RESTORATION restores the descriptive heading required by desktop/mobile contrast certification without changing tenant authority or the practice-only POS navigation.
  * CHANGELOG: v4.71.0-FULL-ENGINEERING-POS-RESTORATION restores the complete Engineering work areas, POS v1.9.10 operations and disposable practice, separate source verification, full competitor comparison, and Owner aggregate-only people indicators; Projects task provenance is validated independently.
@@ -674,7 +679,7 @@ const HEADQUARTERS_STYLES = `
 .hq-layout{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:calc(100dvh - 72px)}.hq-sidebar{background:linear-gradient(160deg,#112b50,#07172f);color:#dce7fc;display:flex;flex-direction:column;overflow:auto;position:relative;border-right:1px solid #263d60;padding:16px 0 12px}.hq-sidebar-title{padding:0 18px 14px;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#91aad3}.hq-nav{display:grid;gap:2px}.hq-nav-button{display:flex;align-items:center;gap:11px;width:100%;border:0;border-left:4px solid transparent;text-align:left;background:transparent;color:inherit;min-height:39px;padding:9px 14px;font-size:12px;font-weight:500;white-space:normal}.hq-nav-button:hover{background:#ffffff0d}.hq-nav-button[aria-current=page]{background:linear-gradient(90deg,#a27a37c9,#b1914b50);border-left-color:#ffd47b;color:white;font-weight:650}.hq-nav-button svg{width:18px;flex-shrink:0}.hq-nav-button .hq-nav-badge{margin-left:auto;border-radius:12px;background:#0061ff;color:white;padding:1px 6px;font-size:10px}.hq-nav-divider{border-top:1px solid #ffffff20;margin:10px 15px}.hq-sidebar-footer{margin-top:auto;padding:14px 16px 0;font-size:10px;line-height:1.7;color:#93adcf}.hq-sidebar-footer strong{color:white}.hq-mobile-menu{display:none}.hq-content{min-width:0;overflow:visible;padding:12px}.hq-subworkspace{background:#080f1d;color:#e2e8f0;border-radius:10px;min-height:0;padding:16px}.hq-overview{display:grid;grid-template-columns:minmax(310px,1.28fr) minmax(245px,1fr) minmax(226px,.76fr);gap:12px;align-items:start}.hq-panel{background:white;border:1px solid var(--hq-border);border-radius:10px;box-shadow:0 2px 7px #16335d08;padding:13px;min-width:0}.hq-panel h2{font-size:14px;font-weight:750;letter-spacing:-.025em;margin:0;line-height:1.25}.hq-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.hq-panel-heading h2{display:flex;align-items:center;gap:6px}.hq-panel-heading button,.hq-text-button{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--hq-blue);font-weight:650;border:0;background:transparent;padding:0;white-space:nowrap}.hq-muted{font-size:10px;color:#6b7894;line-height:1.5;margin:7px 0 0}.hq-hero{grid-column:1/3;position:relative;overflow:hidden;min-height:184px;border-radius:11px;background:#143b70;display:flex;align-items:center;padding:23px;color:white}.hq-hero-art{position:absolute;inset:0;background-image:linear-gradient(90deg,#082750ed 0%,#0b2b58b8 42%,#08275012 83%),url('/brand/wilsy-headquarters-campus-v1.png');background-position:62% 52%;background-size:cover}.hq-hero-copy{position:relative;z-index:1}.hq-hero h1{font-size:clamp(28px,2.85vw,43px);font-weight:750;letter-spacing:-.035em;margin:0;line-height:1.12}.hq-hero h2{color:#ffcf65;font-size:clamp(13px,1.4vw,21px);font-weight:700;margin:5px 0 10px;letter-spacing:-.02em}.hq-hero p{font-size:13px;margin:0 0 12px}.hq-hero button,.hq-strategy button{display:inline-flex;align-items:center;gap:7px;border:1px solid #e4b852;background:#ffc95b;color:#10213e;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:650}.hq-hero .hq-mission-button{position:absolute;right:20px;bottom:22px;z-index:2;background:#102744e8;color:#ffcf65;border:1px solid #e4b852;min-height:32px}.hq-illustration-label{position:absolute;right:10px;bottom:8px;background:#071c3fa8;border-radius:3px;padding:2px 4px;color:#e6edff;font-size:8px}.hq-hero--command{background:linear-gradient(115deg,#0d2448,#153e70);min-height:184px;padding:16px 20px;gap:20px;justify-content:space-between}.hq-hero--command .hq-hero-copy{min-width:0;flex:1}.hq-hero--command .hq-command-eyebrow{font-size:10px;font-weight:700;letter-spacing:.04em;color:#d2e4fc;margin:0 0 5px}.hq-hero--command h1{font-size:clamp(19px,2vw,27px);line-height:1.18}.hq-hero--command h2{font-size:clamp(14px,1.25vw,18px);color:#fff!important;line-height:1.3;margin:8px 0 5px;overflow-wrap:anywhere}.hq-hero--command p{font-size:11px;line-height:1.4;margin:0 0 9px;color:#d7e5fa}.hq-hero--command .hq-command-primary{border:1px solid #b5d0ff;background:#e5efff;color:#11264d;border-radius:7px;padding:7px 11px;font-size:11px;font-weight:750}.hq-hero--command .hq-command-summary{display:grid;align-content:center;gap:9px;width:170px;flex-shrink:0;border-left:1px solid #ffffff35;padding-left:18px;font-size:10px;color:#e1edff}.hq-command-summary span{display:flex;justify-content:space-between;gap:8px}.hq-hero--command .hq-command-summary strong{color:#fff!important;font-size:17px}.hq-hero--command .hq-command-summary button{background:transparent;border:1px solid #aac6ed;color:#fff;border-radius:7px;padding:7px 8px;font-size:10px;justify-content:center}@media(max-width:650px){.hq-hero--command{display:grid;padding:16px}.hq-hero--command .hq-command-summary{width:100%;border-left:0;border-top:1px solid #ffffff35;padding:9px 0 0;grid-template-columns:1fr 1fr}.hq-hero--command .hq-command-summary button{grid-column:1/-1}}
 .hq-glance{grid-column:3;grid-row:1;min-height:184px;padding:13px}.hq-glance>h2{font-size:16px;margin-bottom:11px}.hq-glance-row{display:flex;align-items:center;gap:8px;min-height:33px;font-size:11px}.hq-glance-row svg{color:#0b285b}.hq-glance-row strong{margin-left:auto;font-size:13px}.hq-source-note{font-size:9px;color:#6b7894;margin-top:4px}.hq-source-note p{margin-top:5px}.hq-source-note summary{cursor:pointer}.hq-kpis{grid-column:1/3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.hq-kpi{display:flex;align-items:center;gap:10px;background:linear-gradient(130deg,white,#fafbff);border:1px solid var(--hq-border);border-radius:9px;padding:12px 10px;text-align:left;min-width:0;min-height:80px;transition:box-shadow .15s,border-color .15s,transform .15s}.hq-kpi:hover{border-color:#93b4ff;box-shadow:0 4px 14px #075bff0c;transform:translateY(-1px)}.hq-kpi>span:last-child{display:grid;gap:1px;min-width:0}.hq-kpi small{font-size:10px;color:var(--hq-ink);font-weight:600}.hq-kpi strong{font-size:22px;line-height:1.15;letter-spacing:-.035em}.hq-kpi strong.hq-kpi-label{font-size:13px;line-height:1.7}.hq-kpi em{font-size:9px;color:var(--hq-blue);font-style:normal;display:flex;align-items:center;gap:2px}.hq-round{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:white}.hq-blue{background:linear-gradient(135deg,#19a4ff,#0055ec)}.hq-purple{background:linear-gradient(135deg,#b86fff,#7622d9)}.hq-green{background:linear-gradient(135deg,#23c985,#009645)}.hq-neutral{background:#64748b}.hq-orange{background:linear-gradient(135deg,#ffc866,#fc8d24)}.hq-teal{background:linear-gradient(135deg,#52d8d5,#009b9f)}
 .hq-work{grid-column:1;grid-row:3/5;padding:0;overflow:hidden;min-height:0;align-self:start}.hq-work-heading{background:linear-gradient(100deg,#0b2448,#163760);color:white;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:7px}.hq-work-heading h2{font-size:13px;font-weight:700;letter-spacing:-.02em}.hq-work-heading button{display:flex;align-items:center;gap:4px;background:transparent;border:0;color:white;font-size:10px}.hq-work-tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid #e8edf7;overflow:auto;scrollbar-width:thin}.hq-work-tabs button{border:0;background:#eef2fc;color:#263c68;white-space:nowrap;font-size:10px;font-weight:600;padding:5px 8px;border-radius:20px}.hq-work-tabs button[aria-pressed=true]{background:#075bff;color:white}.hq-work-search{display:flex;align-items:center;gap:5px;padding:6px 11px;border-bottom:1px solid #edf0f7}.hq-work-search input{font:inherit;border:0;background:transparent;outline:none;min-width:0;width:100%;font-size:10px;height:24px}.hq-work-search svg{color:#7186a9}.hq-work-list{max-height:288px;min-height:0;overflow-y:auto;padding:0 10px}.hq-work-row{display:flex;align-items:center;gap:9px;border:0;border-bottom:1px solid #e8edf7;background:white;padding:10px 0;width:100%;text-align:left;color:var(--hq-ink);min-height:53px}.hq-work-row:hover,.hq-work-row[aria-pressed=true]{background:#f2f6ff}.hq-work-row>.hq-round{width:29px;height:29px}.hq-work-row-main{min-width:0;flex:1}.hq-work-row-main strong{display:block;font-size:11px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hq-work-row-main small{display:block;font-size:9px;color:#536588;margin-top:3px}.hq-priority{font-size:9px;padding:2px 7px;border-radius:10px;color:#9d4b16;background:#ffefcd;white-space:nowrap}.hq-priority[data-priority=HIGH],.hq-priority[data-priority=CRITICAL]{color:#b62d20;background:#ffdfd4}.hq-priority[data-priority=LOW]{color:#075bff;background:#e8efff}.hq-work--selected .hq-work-list{max-height:104px;min-height:0}.hq-work-status{padding:16px 12px;font-size:11px;line-height:1.65}.hq-work-status p{margin:0 0 8px}.hq-work-status button,.hq-command button{border:1px solid #cad8f3;background:#f2f6ff;border-radius:6px;padding:6px 9px;color:#075bff;font-size:10px;font-weight:650}.hq-execution-source-breakdown{display:grid;gap:5px;margin-top:10px}.hq-workload-source-link{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:1px solid #e1e7f4;background:#f7faff;padding:8px 10px;border-radius:7px;font-size:11px;color:#172b4f}.hq-workload-source-link span{flex:1}.hq-workload-source-link strong{font-size:13px;color:#122447}.hq-workload-source-link:hover{border-color:#9eaff3;background:#eff4ff}.hq-work-footer{padding:7px 10px;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:5px;background:#f8faff;border-top:1px solid #e8edf7;font-size:9px;color:#60718e}.hq-work-footer button{display:inline-flex;align-items:center;gap:4px;color:#075bff;background:transparent;border:0;font-size:9px;font-weight:650}.hq-record{border-top:2px solid #1c66e8;padding:12px;background:#f9fbff}.hq-record-heading{display:flex;justify-content:space-between;gap:8px}.hq-record h3{font-size:13px;font-weight:700;margin:0;line-height:1.5}.hq-record-heading button{background:transparent;border:0;color:#536588;align-self:start}.hq-record p{font-size:11px;line-height:1.5;color:#536588;margin:6px 0}.hq-record dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:10px;margin:9px 0}.hq-record dt{color:#72819b}.hq-record dd{margin:0;overflow-wrap:anywhere}.hq-command label{display:grid;gap:5px;font-size:10px;font-weight:600}.hq-command textarea{resize:vertical;width:100%;min-height:60px;border:1px solid #ccd8ec;background:white;border-radius:6px;padding:7px;font:inherit;font-size:11px;color:var(--hq-ink)}.hq-command button[type=submit]{background:#075bff;color:white;border-color:#075bff;margin-top:7px}.hq-command-message{padding:8px 10px;font-size:10px;line-height:1.5;background:#edf6ff;color:#20467d;border-top:1px solid #dbe8f7}.hq-command-message[data-state=VERIFIED]{background:#eaf8ef;color:#156340}
-.hq-organisation-stack{grid-column:2;grid-row:3/5;display:grid;gap:10px}.hq-org-counts{display:flex;align-items:center;gap:9px;margin:9px 0}.hq-org-counts strong{display:block;font-size:21px;line-height:1.1;letter-spacing:-.03em}.hq-org-counts small{display:block;font-size:10px;color:#536588;margin-top:3px}.hq-org-divider{height:34px;border-right:1px solid #dce3f2;margin:0 10px}.hq-department-icons{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 4px;margin-top:13px}.hq-department-icons button{display:grid;place-items:center;gap:5px;border:0;background:transparent;padding:0}.hq-department-icons .hq-round{width:30px;height:30px}.hq-department-icons small{font-size:9px;font-weight:600;line-height:1.2;text-align:center}.hq-department-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.hq-department-grid button{display:grid;place-items:center;gap:4px;min-height:62px;background:linear-gradient(130deg,#f7faff,white);color:#075bff;border:1px solid #dfe7f7;border-radius:8px;padding:5px;font-size:9px;font-weight:600;text-align:center}.hq-reporting-rail{grid-column:3;grid-row:2/6;display:grid;gap:10px;min-width:0}.hq-reporting-rail .hq-panel-heading h2{font-size:13px}.hq-reporting-rail .hq-panel-heading button{font-size:9px}.hq-agenda{display:grid;gap:3px}.hq-agenda-section{margin:9px 0 2px;color:#324667;font-size:10px;font-weight:750}.hq-agenda-section[data-status=OVERDUE]{color:#934015}.hq-agenda>button{display:flex;align-items:center;gap:8px;padding:8px 0;border:0;background:transparent;color:var(--hq-ink);text-align:left;min-width:0}.hq-agenda-icon{display:grid;place-items:center;border-radius:50%;background:#edf3ff;color:#075bff;width:32px;height:32px;flex-shrink:0}.hq-agenda button small{font-size:9px;color:#657697;display:block}.hq-agenda button strong{font-size:10px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;margin-top:3px}.hq-release{display:flex;align-items:center;gap:9px}.hq-release strong{font-size:11px;display:block;overflow-wrap:anywhere}.hq-release small{font-size:9px;color:#55708b;display:block;margin-top:3px}.hq-quick-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.hq-quick-actions button{border:1px solid #dce6f9;background:#f9fbff;border-radius:8px;padding:9px 4px;display:grid;place-items:center;gap:7px;color:#075bff;min-height:64px}.hq-quick-actions span{font-size:9px;font-weight:600;color:var(--hq-ink)}.hq-strategy{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:17px 18px;background:linear-gradient(115deg,#10254a,#073d7a);color:white;border-radius:10px;min-width:0}.hq-strategy h2{font-size:16px;font-weight:700;line-height:1.3;margin:0;letter-spacing:-.02em}.hq-strategy p{margin:5px 0 0;font-size:10px;color:#c5d7f1}.hq-strategy button{margin-left:auto;flex-shrink:0;font-size:10px}.hq-strategy-icon{color:#f2c465;display:grid;place-items:center;width:52px;flex-shrink:0}.hq-strategy-icon img{width:52px;height:42px;object-fit:contain}.hq-calendar{grid-column:1/-1;color:#e2e8f0;background:#0c1930}.hq-calendar button{font-size:12px}
+.hq-organisation-stack{grid-column:2;grid-row:3/5;display:grid;gap:10px}.hq-org-counts{display:flex;align-items:center;gap:9px;margin:9px 0}.hq-org-counts strong{display:block;font-size:21px;line-height:1.1;letter-spacing:-.03em}.hq-org-counts small{display:block;font-size:10px;color:#536588;margin-top:3px}.hq-org-counts{margin:7px 0 5px}.hq-org-status{display:flex;flex-wrap:wrap;gap:3px 8px;margin:5px 0 0;font-size:11px;line-height:1.35;font-weight:650}.hq-org-status span[data-tone="success"]{color:var(--wilsy-status-success,#166534)}.hq-org-status span[data-tone="attention"]{color:var(--wilsy-status-attention,#92400e)}.hq-org-status span[data-tone="danger"]{color:var(--wilsy-status-danger,#991b1b)}.hq-org-status span[data-tone="progress"]{color:var(--wilsy-status-progress,#1d4ed8)}.hq-org-status span[data-tone="neutral"]{color:var(--wilsy-text-secondary,#334155);font-weight:550}.hq-org-retry{display:inline-flex;align-items:center;gap:5px;margin-top:7px;border:0;background:transparent;padding:0;color:var(--wilsy-status-progress,#1d4ed8);font-size:11px;font-weight:700;cursor:pointer}.hq-source-proof{margin-top:7px;color:#536588;font-size:10.5px;line-height:1.4}.hq-source-proof summary{cursor:pointer;font-weight:650;color:#334155}.hq-source-proof p{margin:3px 0 0;overflow-wrap:anywhere}.hq-org-divider{height:34px;border-right:1px solid #dce3f2;margin:0 10px}.hq-department-icons{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 4px;margin-top:13px}.hq-department-icons button{display:grid;place-items:center;gap:5px;border:0;background:transparent;padding:0}.hq-department-icons .hq-round{width:30px;height:30px}.hq-department-icons small{font-size:9px;font-weight:600;line-height:1.2;text-align:center}.hq-department-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.hq-department-grid button{display:grid;place-items:center;gap:4px;min-height:62px;background:linear-gradient(130deg,#f7faff,white);color:#075bff;border:1px solid #dfe7f7;border-radius:8px;padding:5px;font-size:9px;font-weight:600;text-align:center}.hq-reporting-rail{grid-column:3;grid-row:2/6;display:grid;gap:10px;min-width:0}.hq-reporting-rail .hq-panel-heading h2{font-size:13px}.hq-reporting-rail .hq-panel-heading button{font-size:9px}.hq-agenda{display:grid;gap:3px}.hq-agenda-section{margin:9px 0 2px;color:#324667;font-size:10px;font-weight:750}.hq-agenda-section[data-status=OVERDUE]{color:#934015}.hq-agenda>button{display:flex;align-items:center;gap:8px;padding:8px 0;border:0;background:transparent;color:var(--hq-ink);text-align:left;min-width:0}.hq-agenda-icon{display:grid;place-items:center;border-radius:50%;background:#edf3ff;color:#075bff;width:32px;height:32px;flex-shrink:0}.hq-agenda button small{font-size:9px;color:#657697;display:block}.hq-agenda button strong{font-size:10px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;margin-top:3px}.hq-release{display:flex;align-items:center;gap:9px}.hq-release strong{font-size:11px;display:block;overflow-wrap:anywhere}.hq-release small{font-size:9px;color:#55708b;display:block;margin-top:3px}.hq-quick-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.hq-quick-actions button{border:1px solid #dce6f9;background:#f9fbff;border-radius:8px;padding:9px 4px;display:grid;place-items:center;gap:7px;color:#075bff;min-height:64px}.hq-quick-actions span{font-size:9px;font-weight:600;color:var(--hq-ink)}.hq-strategy{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:17px 18px;background:linear-gradient(115deg,#10254a,#073d7a);color:white;border-radius:10px;min-width:0}.hq-strategy h2{font-size:16px;font-weight:700;line-height:1.3;margin:0;letter-spacing:-.02em}.hq-strategy p{margin:5px 0 0;font-size:10px;color:#c5d7f1}.hq-strategy button{margin-left:auto;flex-shrink:0;font-size:10px}.hq-strategy-icon{color:#f2c465;display:grid;place-items:center;width:52px;flex-shrink:0}.hq-strategy-icon img{width:52px;height:42px;object-fit:contain}.hq-calendar{grid-column:1/-1;color:#e2e8f0;background:#0c1930}.hq-calendar button{font-size:12px}
 .hq-sidebar [data-eos-controller-product-navigation]{margin:12px 10px 0;border:1px solid #ffffff25!important;border-radius:8px;background:#ffffff08!important;padding:10px!important;gap:6px!important}.hq-sidebar [data-eos-controller-product-navigation]>span{width:100%;color:#99b2d6;font-size:9px!important}.hq-sidebar [data-eos-controller-product-navigation] button{color:#deebff!important;border-color:#ffffff25!important;font-size:10px!important}
 /* The approved light operating canvas must remain legible inside global night
    chrome. Scoped important rules override the theme authority's global rules. */
@@ -702,7 +707,7 @@ body:has(.wilsyHqShell)::after{display:none}
 @media(min-width:1600px){.hq-layout{grid-template-columns:232px minmax(0,1fr)}}
 @media(max-width:767px){.hq-nav-child{min-height:40px;padding-left:38px}.hq-nav-unavailable{font-size:9px}}
 @media(max-width:767px){.hq-nav{top:42px}}
-.hq-work-list--empty{min-height:0;max-height:none}.hq-verified-empty{display:grid;grid-template-columns:38px minmax(0,1fr);gap:11px;align-items:start;padding:20px 10px}.hq-empty-icon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#edf5ff;color:#075bff}.hq-verified-empty strong{display:block;font-size:12px;margin:0 0 6px}.hq-verified-empty p{font-size:10px;color:#63738f;margin:0 0 10px;line-height:1.7}.hq-empty-time{display:block;color:#8190a8;font-size:9px;margin-top:10px}.hq-org-capacity{display:flex;align-items:center;gap:9px;border-top:1px solid #e8edf7;margin-top:12px;padding-top:12px;color:#71809a;font-size:10px}.hq-org-capacity svg{color:#c79d3e}.hq-org-capacity strong{font-size:11px;display:block;margin-bottom:3px}.hq-department-grid button:hover{border-color:#9cb8ec;background:#f0f5ff}.hq-department-grid button>.hq-round{width:32px;height:32px}.hq-department-grid small{font-size:8px;font-weight:400}.hq-record-active .hq-hero,.hq-record-active .hq-glance{min-height:156px}.hq-record-active .hq-hero-copy{max-width:83%}.hq-release{padding:4px 0 9px}.hq-quick-actions button:hover{background:#eef4ff;border-color:#aac2f0}.hq-agenda>button:hover{color:#075bff}.hq-strategy{position:relative;overflow:hidden;isolation:isolate}.hq-strategy::after{content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(130deg,transparent 0 60px,#5ca5e00a 60px 61px);pointer-events:none}
+.hq-work-list--empty{min-height:0;max-height:none}.hq-verified-empty{display:grid;grid-template-columns:38px minmax(0,1fr);gap:11px;align-items:start;padding:20px 10px}.hq-empty-icon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#edf5ff;color:#075bff}.hq-verified-empty strong{display:block;font-size:12px;margin:0 0 6px}.hq-verified-empty p{font-size:10px;color:#63738f;margin:0 0 10px;line-height:1.7}.hq-empty-time{display:block;color:#8190a8;font-size:9px;margin-top:10px}.hq-org-capacity{display:flex;align-items:center;gap:9px;border-top:1px solid #e8edf7;margin-top:12px;padding-top:12px;color:#71809a;font-size:10px}.hq-org-capacity svg{color:#c79d3e}.hq-org-capacity{color:#334155;margin-top:8px;padding-top:8px;font-size:10.5px}.hq-org-capacity svg{color:#536588}.wilsyHqShell .hq-organisation{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);column-gap:20px;row-gap:8px;align-items:start}.wilsyHqShell .hq-organisation .hq-panel-heading{grid-column:2;grid-row:2;justify-content:flex-end;margin:0}.wilsyHqShell .hq-organisation .hq-org-counts{grid-column:1/-1;grid-row:1;margin:0;gap:16px}.wilsyHqShell .hq-organisation .hq-org-counts strong{font-size:30px}.wilsyHqShell .hq-organisation .hq-org-counts small{font-size:11px}.wilsyHqShell .hq-organisation .hq-org-status{grid-column:1;grid-row:2/span 3;flex-direction:column;flex-wrap:nowrap;gap:6px;margin:2px 0 0;font-size:12.5px}.wilsyHqShell .hq-organisation .hq-org-retry{grid-column:1;grid-row:5;margin:0;justify-self:start}.wilsyHqShell .hq-organisation .hq-source-proof{grid-column:2;grid-row:3;margin:0;text-align:right}.wilsyHqShell .hq-organisation .hq-source-proof p{text-align:left}.wilsyHqShell .hq-organisation .hq-org-capacity{grid-column:2;grid-row:4;justify-content:flex-end;margin:0;padding-top:8px}@media(max-width:900px){.wilsyHqShell .hq-organisation{grid-template-columns:1fr}.wilsyHqShell .hq-organisation .hq-panel-heading,.wilsyHqShell .hq-organisation .hq-org-counts,.wilsyHqShell .hq-organisation .hq-org-status,.wilsyHqShell .hq-organisation .hq-org-retry,.wilsyHqShell .hq-organisation .hq-source-proof,.wilsyHqShell .hq-organisation .hq-org-capacity{grid-column:1;grid-row:auto}.wilsyHqShell .hq-organisation .hq-panel-heading{justify-content:flex-start}.wilsyHqShell .hq-organisation .hq-source-proof{text-align:left}.wilsyHqShell .hq-organisation .hq-org-capacity{justify-content:flex-start}}.wilsyHqShell .hq-organisation .hq-source-proof summary{display:inline-flex;align-items:center;list-style:none;padding:2px 4px;border-radius:4px}.wilsyHqShell .hq-organisation .hq-source-proof summary::-webkit-details-marker{display:none}.wilsyHqShell .hq-organisation .hq-source-proof summary::after{content:'▾';margin-left:6px;font-size:9px}.wilsyHqShell .hq-organisation .hq-source-proof[open] summary::after{content:'▴'}.wilsyHqShell .hq-organisation .hq-source-proof summary:focus-visible{outline:2px solid var(--hq-blue,#2563eb);outline-offset:3px}.wilsyHqShell .hq-organisation .hq-source-proof p{text-align:right;margin-top:6px}.wilsyHqShell .hq-organisation .hq-source-proof p span{display:block}.hq-org-capacity strong{font-size:11px;display:block;margin-bottom:3px}.hq-department-grid button:hover{border-color:#9cb8ec;background:#f0f5ff}.hq-department-grid button>.hq-round{width:32px;height:32px}.hq-department-grid small{font-size:8px;font-weight:400}.hq-record-active .hq-hero,.hq-record-active .hq-glance{min-height:156px}.hq-record-active .hq-hero-copy{max-width:83%}.hq-release{padding:4px 0 9px}.hq-quick-actions button:hover{background:#eef4ff;border-color:#aac2f0}.hq-agenda>button:hover{color:#075bff}.hq-strategy{position:relative;overflow:hidden;isolation:isolate}.hq-strategy::after{content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(130deg,transparent 0 60px,#5ca5e00a 60px 61px);pointer-events:none}
 
 @media(min-width:1600px){.hq-layout{grid-template-columns:216px minmax(0,1fr)}.hq-content{padding:12px 14px}.hq-hero{min-height:205px}.hq-nav-button{font-size:13px;min-height:41px}.hq-work-list{max-height:335px}.hq-work-row{min-height:60px}.hq-panel h2{font-size:16px}.hq-work-heading h2{font-size:14px}.hq-work-row-main strong{font-size:12px}.hq-work-row-main small{font-size:10px}}
 @media(max-width:1199px){.hq-layout{grid-template-columns:174px minmax(0,1fr)}.hq-overview{grid-template-columns:minmax(0,1.3fr) minmax(230px,1fr)}.hq-hero{grid-column:1/-1}.hq-glance{grid-column:2;grid-row:3}.hq-kpis{grid-column:1/-1}.hq-work{grid-column:1;grid-row:3/5}.hq-organisation-stack{grid-column:2;grid-row:4}.hq-reporting-rail{grid-column:1/-1;grid-row:auto;grid-template-columns:repeat(3,minmax(0,1fr))}.hq-strategy{grid-column:1/-1}.hq-nav-button{font-size:11px;padding-left:10px;gap:8px}.hq-kpi{gap:6px;padding:10px 7px}.hq-kpi .hq-round{width:30px;height:30px}}
@@ -725,7 +730,7 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-main-reporting{display:grid;align-content:start;gap:12px}
 .wilsyHqShell .hq-panel{background:#fff;border:1px solid #d5dfef;border-radius:15px;box-shadow:0 1px 2px #142d5308,0 7px 18px #142d5310;padding:16px;min-width:0}
 .wilsyHqShell .hq-work{padding:0;overflow:hidden}
-.wilsyHqShell .hq-work-list{max-height:min(36vh,380px);min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.wilsyHqShell .hq-work-list{max-height:min(36vh,380px);min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.wilsyHqShell .hq-work-list::-webkit-scrollbar{width:6px;height:6px}
 .wilsyHqShell .hq-work-list--empty{max-height:none;min-height:0;overflow:visible}
 .wilsyHqShell .hq-work-status{padding:12px}
 .wilsyHqShell .hq-calendar-expanded{border-top:1px solid #e8edf7;margin-top:8px;padding-top:8px;overflow-x:auto}
@@ -959,6 +964,102 @@ body:has(.wilsyHqShell)::after{display:none}
 /* Headquarters My Work precision strip — Commit F. Queue and source actions
    remain governed by the existing EOS projection; only the HQ presentation
    is narrowed to a ranked five-item attention surface. */
+.wilsyHqShell .hq-work-heading .hq-work-expand-toggle{margin-left:auto;margin-right:6px;background:#7c3aed;border-color:#7c3aed;color:#fff}
+.wilsyHqShell .hq-work .hq-work-list{max-height:none}
+.wilsyHqShell .hq-work .hq-work-row{min-height:52px}
+.wilsyHqShell .hq-work:has(.hq-work-expand-toggle[aria-expanded="true"]){border-color:#c4b5fd;box-shadow:0 14px 36px #4c1d951f}
+.wilsyHqShell .hq-work:has(.hq-work-expand-toggle[aria-expanded="true"]) .hq-work-list{max-height:min(78dvh,760px);overflow-y:auto}
+.wilsyHqShell .hq-work:has(.hq-work-expand-toggle[aria-expanded="true"]) .hq-work-row{min-height:56px;padding:8px 10px}
+.wilsyHqShell .hq-work:has(.hq-work-expand-toggle[aria-expanded="true"]) .hq-work-row-main strong{font-size:13px}
+.wilsyHqShell .hq-work-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-left:7px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px #0f172a2e;vertical-align:middle}
+.wilsyHqShell .hq-work-count--overdue{background:#dc2626;color:#fff}
+.wilsyHqShell .hq-work-count--high{background:#b45309;color:#fff}
+.wilsyHqShell .hq-work-count--progress{background:#2563eb;color:#fff}
+.wilsyHqShell .hq-work-count--all{background:#7c3aed;color:#fff}
+.wilsyHqShell .hq-work-count--blocked{background:#475569;color:#fff}
+.wilsyHqShell .hq-work-count[data-zero="true"]{background:#e2e8f0;color:#64748b;box-shadow:none}
+.wilsyHqShell .hq-work-focus-chips button[aria-pressed=true] .hq-work-count{box-shadow:0 0 0 2px #fff,0 0 0 3px #7c3aed66}
+.wilsyHqShell .hq-signal-strip{gap:10px}
+.wilsyHqShell .hq-signal-strip .hq-kpi{position:relative;min-height:76px;padding:11px 13px;border-radius:14px;align-items:center;overflow:hidden;background:linear-gradient(135deg,#ffffff,#fbfcff)}
+.wilsyHqShell .hq-signal-strip .hq-kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--hq-kpi-accent,#2563eb)}
+.wilsyHqShell .hq-signal-strip .hq-kpi--work{--hq-kpi-accent:#7c3aed;background:linear-gradient(135deg,#f5f1ff,#ffffff 62%)}
+.wilsyHqShell .hq-signal-strip .hq-kpi--projects{--hq-kpi-accent:#9333ea;background:linear-gradient(135deg,#faf5ff,#ffffff 62%)}
+.wilsyHqShell .hq-signal-strip .hq-kpi--founder{--hq-kpi-accent:#059669;background:linear-gradient(135deg,#ecfdf5,#ffffff 62%)}
+.wilsyHqShell .hq-signal-strip .hq-kpi--people{--hq-kpi-accent:#0d9488;background:linear-gradient(135deg,#f0fdfa,#ffffff 62%)}
+.wilsyHqShell .hq-signal-strip .hq-kpi:hover{border-color:var(--hq-kpi-accent);box-shadow:0 8px 22px #0f172a14}
+.wilsyHqShell .hq-signal-strip .hq-kpi>.hq-round{width:38px;height:38px;flex:0 0 auto}
+.wilsyHqShell .hq-signal-strip .hq-kpi>span:last-child{display:grid;gap:2px;min-width:0}
+.wilsyHqShell .hq-signal-strip .hq-kpi small{font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+.wilsyHqShell .hq-signal-strip .hq-kpi strong.hq-kpi-metric{font-size:26px;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#0f1e42}
+.wilsyHqShell .hq-signal-strip .hq-kpi em{display:flex;align-items:center;gap:5px;font-size:10.5px;line-height:1.3;color:#52627d;white-space:normal;overflow-wrap:normal;word-break:normal}.wilsyHqShell .hq-signal-strip .hq-kpi em svg{flex:0 0 auto}
+.wilsyHqShell .hq-kpi-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.wilsyHqShell .hq-kpi-badge--red{background:#dc2626;color:#fff}
+.wilsyHqShell .hq-kpi-badge--green{background:#059669;color:#fff}
+.wilsyHqShell .hq-kpi-badge[data-zero="true"]{background:#e2e8f0;color:#64748b}
+.wilsyHqShell .hq-freshness-pill{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 9px;border:1px solid #a7f3d0;border-radius:999px;background:#ecfdf5;color:#065f46;font-size:10px;font-weight:750;letter-spacing:.01em;text-transform:none;vertical-align:middle}
+.wilsyHqShell .hq-freshness-dot{width:7px;height:7px;border-radius:50%;background:#059669;animation:hqFreshnessPulse 2s ease-in-out infinite}
+.wilsyHqShell .hq-freshness-pill[data-revalidating="true"]{border-color:#fde68a;background:#fffbeb;color:#92400e}
+.wilsyHqShell .hq-freshness-pill[data-revalidating="true"] .hq-freshness-dot{background:#d97706}.wilsyHqShell .hq-freshness-pill[data-stale="true"]{border-color:#fca5a5;background:#fef2f2;color:#991b1b}.wilsyHqShell .hq-freshness-pill[data-stale="true"] .hq-freshness-dot{background:#dc2626;animation:none}
+@keyframes hqFreshnessPulse{0%,100%{opacity:1}50%{opacity:.35}}
+.wilsyHqShell .hq-overview>.hq-hero{min-height:0;padding:18px 22px}
+.wilsyHqShell .hq-hero--command .hq-command-eyebrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd;margin:0 0 7px}
+.wilsyHqShell .hq-hero--command .hq-freshness-pill{margin-left:auto;letter-spacing:.01em}
+.wilsyHqShell .hq-command-chips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:9px 0 13px}
+.wilsyHqShell .hq-command-chips span{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #ffffff33;border-radius:999px;background:#ffffff14;color:#dbeafe;font-size:10px;font-weight:700;line-height:1.2;text-transform:capitalize}
+.wilsyHqShell .hq-command-chips span[data-tone="red"]{border-color:transparent;background:#dc2626;color:#fff}
+.wilsyHqShell .hq-command-chips span[data-tone="amber"]{border-color:#f59e0b55;background:#f59e0b22;color:#fcd34d}
+.wilsyHqShell .hq-command-chips span[data-tone="blue"]{border-color:#60a5fa55;background:#2563eb33;color:#bfdbfe}
+.wilsyHqShell .hq-hero--command .hq-command-primary{background:linear-gradient(135deg,#ffd47b,#f5b93f);border-color:#ffd47b;color:#10213e;box-shadow:0 6px 18px #f5b93f33}
+.wilsyHqShell .hq-hero--command .hq-command-summary button:last-child{border-color:transparent;color:#bcd2f5;text-decoration:underline;text-underline-offset:3px}
+.wilsyHqShell .hq-hero--command .hq-command-eyebrow .hq-freshness-pill{margin-left:2px;font-size:9px;padding:3px 8px;letter-spacing:0;text-transform:none}
+.wilsyHqShell .hq-command-queue{position:relative;z-index:1;width:min(340px,30vw);flex-shrink:0;display:grid;gap:8px}
+.wilsyHqShell .hq-command-queue::before{content:'';position:absolute;left:25px;top:54px;bottom:28px;width:1px;background:linear-gradient(180deg,#ffd47b55,transparent)}
+.wilsyHqShell .hq-command-queue-label{margin:0;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd}
+.wilsyHqShell .hq-command-queue-item{position:relative;display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff0d;color:#fff;text-align:left;transition:background .15s,border-color .15s,transform .15s}
+.wilsyHqShell .hq-command-queue-item:hover{background:#ffffff17;border-color:#ffd47b88;transform:translateY(-1px)}
+.wilsyHqShell .hq-command-queue-rank{display:grid;place-items:center;width:26px;height:26px;flex-shrink:0;border:1px solid #ffd47b66;border-radius:50%;background:#102744;color:#ffd47b;font-size:11px;font-weight:800}
+.wilsyHqShell .hq-command-queue-main{min-width:0;flex:1}
+.wilsyHqShell .hq-command-queue-main strong{display:block;overflow:hidden;color:#fff!important;font-size:12px;font-weight:700;white-space:nowrap;text-overflow:ellipsis}
+.wilsyHqShell .hq-command-queue-main small{display:block;margin-top:2px;color:#bcd2f5!important;font-size:10px}
+.wilsyHqShell .hq-command-queue-item svg{flex-shrink:0;color:#93c5fd}
+@media(max-width:1180px){.wilsyHqShell .hq-hero--command{flex-wrap:wrap}.wilsyHqShell .hq-command-queue{order:3;width:100%;grid-template-columns:1fr 1fr}.wilsyHqShell .hq-command-queue-label{grid-column:1/-1}.wilsyHqShell .hq-command-queue::before{display:none}.wilsyHqShell .hq-command-summary{order:2}}@media(max-width:650px){.wilsyHqShell .hq-command-queue{grid-template-columns:1fr}}
+/* hq-quick-actions-dock */
+.wilsyHqShell .hq-quick-actions-panel{padding:10px}
+.wilsyHqShell .hq-quick-actions-panel .hq-panel-heading{margin-bottom:8px;justify-content:flex-end}
+.wilsyHqShell .hq-quick-actions{display:flex;flex-wrap:wrap;gap:8px}
+.wilsyHqShell .hq-quick-actions button{display:flex;flex:1 1 220px;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 10px;border-radius:10px;font-size:11px;font-weight:650}
+.wilsyHqShell .hq-quick-actions button svg{width:17px;height:17px;flex-shrink:0}
+@media(max-width:900px){.wilsyHqShell .hq-quick-actions button{flex-basis:160px}}
+.wilsyHqShell .hq-quick-actions-panel .hq-text-button:focus-visible{outline:2px solid #075bff;outline-offset:2px;border-radius:6px}
+/* hq-glance-evolved */
+.wilsyHqShell .hq-glance{display:flex;flex-direction:column}
+.wilsyHqShell .hq-glance-identity span{font-weight:750;color:var(--hq-ink)}
+.wilsyHqShell .hq-glance-identity strong{text-transform:capitalize;color:#92600a}
+.wilsyHqShell .hq-glance-row strong{text-align:right;max-width:58%}
+.wilsyHqShell .hq-kernel-dot{width:8px;height:8px;flex-shrink:0;margin-left:auto;border-radius:50%;background:#94a3b8}
+.wilsyHqShell .hq-kernel-dot[data-status="ONLINE"]{background:#16a34a;box-shadow:0 0 0 3px #16a34a22}
+.wilsyHqShell .hq-kernel-dot[data-status="DEGRADED"]{background:#f59e0b;box-shadow:0 0 0 3px #f59e0b22}
+.wilsyHqShell .hq-kernel-dot[data-status="OFFLINE"]{background:#dc2626;box-shadow:0 0 0 3px #dc262622}
+.wilsyHqShell .hq-glance-row .hq-kernel-dot + strong{margin-left:0}
+.wilsyHqShell .hq-glance-pressure{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.wilsyHqShell .hq-glance-pressure span{padding:5px 8px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:10px;line-height:1.2}
+.wilsyHqShell .hq-glance-pressure b{color:var(--hq-ink)}
+.wilsyHqShell .hq-glance .hq-source-note{margin-top:auto;padding-top:8px}
+.wilsyHqShell .hq-glance-action{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:5px 9px;border:1px solid #bfdbfe;border-radius:999px;background:#eff6ff;color:#075bff;font-size:10px;font-weight:700;white-space:nowrap}
+.wilsyHqShell .hq-glance-action:hover{border-color:#93c5fd;background:#dbeafe}
+.wilsyHqShell .hq-glance .hq-source-note{border:0;background:transparent;padding:0;margin-top:2px}
+.wilsyHqShell .hq-glance .hq-source-note summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 2px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#64748b}
+.wilsyHqShell .hq-glance .hq-source-note summary::-webkit-details-marker{display:none}
+.wilsyHqShell .hq-glance .hq-source-note summary::before{content:"▸";font-size:10px;transition:transform .15s ease}
+.wilsyHqShell .hq-glance .hq-source-note[open] summary::before{transform:rotate(90deg)}
+.wilsyHqShell .hq-glance .hq-source-note summary:hover{color:#0f1e42}
+.wilsyHqShell .hq-glance .hq-source-note summary:focus-visible{outline:2px solid #93c5fd;outline-offset:2px;border-radius:6px}
+.wilsyHqShell .hq-glance .hq-source-note p{margin:4px 2px;font-size:11px;line-height:1.55;color:#64748b}
+.wilsyHqShell .hq-glance-pressure{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.wilsyHqShell .hq-glance-pressure-label{flex:0 0 100%;font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
+.wilsyHqShell .hq-glance-pressure>span:not(.hq-glance-pressure-label){padding:4px 8px;font-size:10.5px;white-space:nowrap}
+.wilsyHqShell .hq-glance-pressure>span.hq-glance-pressure-label{background:transparent;border:0;padding:0;border-radius:0;box-shadow:none}
+.wilsyHqShell .hq-glance .hq-source-note summary:focus-visible{outline:none;color:#075bff;text-decoration:underline;text-underline-offset:3px}
 .wilsyHqShell .hq-work-focus-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid #e8edf7;background:#fff}
 .wilsyHqShell .hq-work-focus-chips{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
 .wilsyHqShell .hq-work-focus-chips button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 13px;border:1px solid #d5dfec;border-radius:999px;background:#f7f9fc;color:#30445f;font-size:12px;line-height:1.2;font-weight:650;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
@@ -969,11 +1070,42 @@ body:has(.wilsyHqShell)::after{display:none}
 .wilsyHqShell .hq-work-filter-menu>summary::-webkit-details-marker{display:none}
 .wilsyHqShell .hq-work-filter-menu[open]>summary{border-color:#174f91;background:#f1f6fd}
 .wilsyHqShell .hq-work-filter-panel{position:absolute;z-index:12;top:calc(100% + 6px);right:0;display:grid;gap:9px;width:min(290px,calc(100vw - 44px));padding:12px;border:1px solid #d8e1ee;border-radius:10px;background:#fff;box-shadow:0 12px 28px #142c4d24}
+.wilsyHqShell .hq-work-filter-menu:not([open])>.hq-work-filter-panel{display:none}
 .wilsyHqShell .hq-work-filter-panel label{display:grid;gap:4px;color:#53647c;font-size:10px;font-weight:650}
 .wilsyHqShell .hq-work-filter-panel select,.wilsyHqShell .hq-work-filter-panel input{width:100%;min-height:34px;padding:6px 8px;border:1px solid #cbd6e5;border-radius:6px;background:#fff;color:#152b49;font:inherit;font-size:11px}
 .wilsyHqShell .hq-work-filter-panel>button{min-height:32px;padding:6px 9px;border:1px solid #d7e0ed;border-radius:6px;background:#f8fafc;color:#344765;text-align:left;font-size:10px;font-weight:650}
 .wilsyHqShell .hq-work-filter-panel>button[aria-pressed=true]{border-color:#174f91;background:#eaf1fb;color:#123b6c}
-.wilsyHqShell .hq-work .hq-work-list{max-height:none;overflow:visible;padding:0 10px}
+.wilsyHqShell .hq-work-focus-controls{flex-wrap:wrap}
+.wilsyHqShell .hq-work-filter-menu{position:static;margin-left:auto}
+.wilsyHqShell .hq-work-filter-menu[open]{flex:1 1 100%;order:3;display:grid;gap:8px}
+.wilsyHqShell .hq-work-filter-menu[open]>summary{justify-self:end}
+.wilsyHqShell .hq-work-filter-panel{position:static;width:auto;display:grid;grid-template-columns:minmax(180px,240px) minmax(240px,1fr) auto auto;align-items:end;box-shadow:none;background:#f8fafc}
+.wilsyHqShell .hq-work-filter-panel>button{min-height:34px;text-align:center;white-space:nowrap}
+.wilsyHqShell .hq-work .hq-work-list{overflow-x:auto;overflow-y:auto}
+@media(max-width:767px){.wilsyHqShell .hq-work-filter-panel{grid-template-columns:minmax(0,1fr)}.wilsyHqShell .hq-work-filter-panel>button{text-align:left}}
+.wilsyHqShell .hq-work .hq-work-list{max-height:none;padding:0 10px}
+.wilsyHqShell .hq-work-focus-controls{padding:8px 12px;gap:8px}
+.wilsyHqShell .hq-work-focus-chips button{min-height:32px;padding:5px 11px}
+.wilsyHqShell .hq-work-filter-menu[open]{display:contents}
+.wilsyHqShell .hq-work-filter-menu[open]>summary{order:2;margin-left:auto;min-height:32px}
+.wilsyHqShell .hq-work-filter-panel{order:3;flex:1 1 100%;padding:8px 10px;gap:8px}
+.wilsyHqShell .hq-work-filter-panel select,.wilsyHqShell .hq-work-filter-panel input{min-height:32px}
+.wilsyHqShell .hq-work .hq-work-list .hq-work-row{min-height:48px;padding:6px 10px}
+.wilsyHqShell .hq-work .hq-work-row-main strong{font-size:12px;line-height:1.3}
+.wilsyHqShell .hq-work .hq-work-row-main small{font-size:10px;line-height:1.3;margin-top:1px}
+.wilsyHqShell .hq-overview .hq-work .hq-work-heading{background:linear-gradient(90deg,#f5f1ff,#eef4ff 55%,#ffffff);color:#2e1065;border-bottom:1px solid #ddd3ff;box-shadow:inset 3px 0 #7c3aed;padding:8px 14px;min-height:0}
+.wilsyHqShell .hq-overview .hq-work .hq-work-heading h2{color:#2e1065!important;font-size:13px;letter-spacing:-.01em}
+.wilsyHqShell .hq-overview .hq-work .hq-work-heading button{color:#5b21b6;border:1px solid #c4b5fd;background:#f5f3ff;border-radius:999px;padding:5px 9px;font-weight:700}
+.wilsyHqShell .hq-work-focus-controls{background:#fff;border-bottom:1px solid #e6defc}
+.wilsyHqShell .hq-work-focus-controls .hq-work-filter-panel{background:transparent;border:0;box-shadow:none;padding:0}
+.wilsyHqShell .hq-work-filter-panel label{font-size:0;gap:0}
+.wilsyHqShell .hq-work-filter-panel select,.wilsyHqShell .hq-work-filter-panel input{font-size:11px;border-color:#d8ccf5;background:#fcfaff}
+.wilsyHqShell .hq-work [data-work-queue-columns]{background:rgba(255,255,255,.96);border-bottom:1px solid #ddd3ff;color:#6d5fa6;text-transform:uppercase;letter-spacing:.08em;font-size:10px;position:sticky;top:0;z-index:2}
+.wilsyHqShell .hq-work .hq-work-list .hq-work-row:hover{background:#f7f3ff}
+.wilsyHqShell .hq-work .hq-work-row[data-focus-first=true]{background:#f5f1ff;border-left-color:#7c3aed}
+.wilsyHqShell .hq-work-focus-chips button[aria-pressed=true]{border-color:#7c3aed;background:#ede9fe;color:#4c1d95;box-shadow:inset 0 0 0 1px #7c3aed26}
+.wilsyHqShell .hq-work-filter-menu[open]>summary{border-color:#7c3aed;background:#f5f3ff;color:#4c1d95}
+.wilsyHqShell .hq-work [data-owner-avatar]{background:#ede9fe;color:#5b21b6}
 .wilsyHqShell .hq-work .hq-work-row{min-height:58px;display:flex;align-items:center;gap:10px;padding:9px 10px;border-left:3px solid transparent}
 .wilsyHqShell .hq-work .hq-work-row[data-focus-first=true]{background:#f7faff;border-left-color:#c6d8f0}
 .wilsyHqShell .hq-work .hq-work-row[data-overdue=true] .hq-work-status-indicator{color:#98621b}.wilsyHqShell .hq-work-status-indicator[data-overdue=true]>span{background:#d69a36}
@@ -998,6 +1130,100 @@ body:has(.wilsyHqShell)::after{display:none}
 
 
 
+
+/* Headquarters evolved operating canvas final authority. Recovery layout wins
+over PR column stacks; PR filter dismissal and workforce authorization remain. */
+.wilsyHqShell .hq-operating-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;align-items:stretch;gap:12px}
+.wilsyHqShell .hq-operating-column,.wilsyHqShell .hq-main-reporting,.wilsyHqShell .hq-work-column,.wilsyHqShell .hq-organisation-column,.wilsyHqShell .hq-reporting-column{display:contents}
+.wilsyHqShell .hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:1;min-width:0}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="execution-workload"]{grid-column:1;grid-row:2}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="organisation"]{grid-column:2;grid-row:2}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="workspaces"]{grid-column:1;grid-row:3}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="calendar"]{grid-column:2;grid-row:3}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="workforce-execution"]{grid-column:1;grid-row:4}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="runtime"]{grid-column:2;grid-row:4}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure="source-coverage"]{grid-column:1/-1;grid-row:5}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"]{grid-column:1/-1;grid-row:auto}
+.wilsyHqShell .hq-overview.hq-record-active>[data-hq-disclosure="quick-actions"],.wilsyHqShell .hq-overview.hq-record-active .hq-operating-grid [data-hq-disclosure]{display:none}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions{display:flex;flex-wrap:wrap;gap:8px}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button{flex:1 1 220px;min-height:44px;padding:8px 10px;font-size:11px;font-weight:650}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button svg{width:17px;height:17px;flex:0 0 17px}
+.wilsyHqShell .hq-overview>[data-hq-disclosure="quick-actions"] .hq-quick-actions-panel .hq-quick-actions button span{font-size:11px;font-weight:650}
+@media(max-width:767px){
+.wilsyHqShell .hq-operating-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+.wilsyHqShell .hq-operating-grid [data-hq-disclosure]{grid-column:1/-1!important;grid-row:auto!important}
+.wilsyHqShell .hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:auto}
+}
+
+
+/* Headquarters Focus Mode: one secondary section owns the workspace.
+Inactive sections compress into a signal strip; no stretched empty sibling. */
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open){grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) [data-hq-disclosure]{grid-column:auto;grid-row:auto;align-self:start;min-width:0;transition:border-color 220ms ease,box-shadow 220ms ease}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure.is-open{grid-column:1/-1;order:-1;border-color:#C9A86A;box-shadow:0 16px 40px #0A193114,inset 3px 0 0 #C9A86A}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure.is-open .hq-disclosure-trigger{min-height:58px}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure:not(.is-open) .hq-disclosure-trigger{min-height:54px;padding:10px 14px}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure:not(.is-open) .hq-disclosure-label strong{font-size:13px}
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure:not(.is-open) .hq-disclosure-label small{font-size:11px}
+@media(max-width:1100px){
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:767px){
+.wilsyHqShell .hq-operating-grid:has(.hq-disclosure.is-open){grid-template-columns:minmax(0,1fr)}
+}
+
+
+/* Execution workload pressure intelligence. */
+.wilsyHqShell .hq-execution-pressure{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:2px 0 12px}
+.wilsyHqShell .hq-execution-pressure>div{border:1px solid #E2E8F0;border-radius:12px;background:#F8FAFC;padding:12px 14px}
+.wilsyHqShell .hq-execution-pressure small{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B}
+.wilsyHqShell .hq-execution-pressure strong{display:block;margin-top:4px;font-size:26px;line-height:1;color:#0A1931}
+.wilsyHqShell .hq-execution-pressure>div[data-tone="red"] strong{color:#B91C1C}
+.wilsyHqShell .hq-execution-pressure>div[data-tone="amber"] strong{color:#B45309}
+.wilsyHqShell .hq-execution-pressure>div[data-tone="green"] strong{color:#15803D}
+.wilsyHqShell .hq-execution-verdict{margin:0 0 12px;font-size:13px;line-height:1.55;color:#334155}
+.wilsyHqShell .hq-execution-verdict strong{color:#0A1931}
+.wilsyHqShell .hq-execution .hq-execution-source-breakdown{display:grid;gap:8px;margin-top:0}
+.wilsyHqShell .hq-execution .hq-execution-source{display:grid;grid-template-columns:190px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#fff}
+.wilsyHqShell .hq-execution-source-label{font-size:13px;font-weight:700;color:#0A1931}
+.wilsyHqShell .hq-execution-source-label small{display:block;margin-top:3px;font-size:11px;font-weight:600;color:#64748B}
+.wilsyHqShell .hq-execution-bar{display:block;height:9px;border-radius:999px;background:#E8EEF6;overflow:hidden}
+.wilsyHqShell .hq-execution-bar>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0A1931,#C9A86A)}
+.wilsyHqShell .hq-execution-source>strong{font-size:20px;color:#0A1931;text-align:right}
+.wilsyHqShell .hq-execution-source>strong small{display:block;font-size:11px;color:#64748B}
+@media(max-width:767px){
+.wilsyHqShell .hq-execution-pressure{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wilsyHqShell .hq-execution .hq-execution-source{grid-template-columns:minmax(0,1fr) auto auto}
+.wilsyHqShell .hq-execution-bar{grid-column:1/-1;order:4}
+}
+
+
+/* Execution workload compact authority. */
+.wilsyHqShell .hq-execution .hq-panel-heading{position:absolute;width:1px;height:1px;overflow:hidden}
+.wilsyHqShell .hq-execution .hq-panel-heading>svg{display:none}
+.wilsyHqShell .hq-execution-pressure{gap:8px;margin:0 0 8px}
+.wilsyHqShell .hq-execution-pressure>div{padding:8px 12px;border-radius:10px}
+.wilsyHqShell .hq-execution-pressure strong{margin-top:2px;font-size:20px}
+.wilsyHqShell .hq-execution-verdict{margin:0 0 8px;font-size:12px}
+.wilsyHqShell .hq-execution .hq-execution-source-breakdown{gap:6px}
+.wilsyHqShell .hq-execution .hq-execution-source{gap:12px;padding:8px 12px;border-radius:10px}
+.wilsyHqShell .hq-execution-source-label{font-size:12px}
+.wilsyHqShell .hq-execution-source-label small{margin-top:1px;font-size:10px}
+/* My Work row responsive contract: table geometry on desktop, truthful
+compact row on mobile; status text and Open action stay in viewport. */
+.wilsyHqShell .hq-work .hq-work-row{display:grid;grid-template-columns:minmax(9.5rem,2fr) minmax(8rem,1.2fr) minmax(4.5rem,.7fr) minmax(5.5rem,.8fr) minmax(6rem,.9fr) minmax(5.5rem,.8fr) 3.5rem;align-items:center;gap:.75rem;width:100%;padding:9px 1rem 9px calc(1rem - 3px);text-align:left}
+@media(max-width:767px){
+.wilsyHqShell .hq-work .hq-work-row{grid-template-columns:minmax(0,1fr) auto auto;gap:.5rem;padding-inline:10px}
+.wilsyHqShell .hq-work .hq-work-row>*:nth-child(2),.wilsyHqShell .hq-work .hq-work-row>*:nth-child(3),.wilsyHqShell .hq-work .hq-work-row>*:nth-child(4),.wilsyHqShell .hq-work .hq-work-row>*:nth-child(5){display:none}
+.wilsyHqShell [data-work-queue-columns]{display:none!important}
+}
+.wilsyHqShell .hq-execution-bar{height:7px}
+.wilsyHqShell .hq-execution-source>strong{font-size:17px}
+.wilsyHqShell .hq-execution-source>strong small{font-size:10px}
+
+.wilsyHqShell [data-hq-disclosure="organisation"]{container-type:inline-size}
+@container (min-width:920px){.wilsyHqShell .hq-organisation{grid-template-columns:minmax(300px,.95fr) minmax(340px,1.35fr) minmax(210px,.65fr);column-gap:28px}.wilsyHqShell .hq-organisation .hq-panel-heading{grid-column:3;grid-row:1}.wilsyHqShell .hq-organisation .hq-org-counts{grid-column:1;grid-row:1/span 3}.wilsyHqShell .hq-organisation .hq-org-status{grid-column:2;grid-row:1/span 3}.wilsyHqShell .hq-organisation .hq-org-retry{grid-column:2;grid-row:4}.wilsyHqShell .hq-organisation .hq-source-proof{grid-column:3;grid-row:2}.wilsyHqShell .hq-organisation .hq-org-capacity{grid-column:3;grid-row:3}}
+.wilsyHqShell .hq-organisation .hq-source-proof p strong{color:#334155;font-weight:700;margin-right:6px}
 `;
 
 
@@ -1161,6 +1387,8 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [workView, setWorkView] = useState('ALL');
   const [myWorkFocusItem, setMyWorkFocusItem] = useState(initialNavigation.get('section') === 'my-work' ? initialNavigation.get('work') : null);
   useEffect(() => {
+    // URL transitions invalidate transient Headquarters filter disclosure state.
+    document.querySelector('.hq-work-filter-menu')?.removeAttribute('open');
     const params = new URLSearchParams(location.search);
     const requested = params.get('section');
     const documentKind = ['STRATEGY', 'MISSION'].includes(params.get('document'))
@@ -1194,7 +1422,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
       setAttentionProjectFocus(null);
       setCalendarOpen(false);
     }
-  }, [location.search]);
+  }, [location.pathname, location.search]);
   const [workforce, setWorkforce] = useState(null);
   const [workforceLoading, setWorkforceLoading] = useState(false);
   const [workforceError, setWorkforceError] = useState('');
@@ -1206,6 +1434,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [workforceOverviewScope, setWorkforceOverviewScope] = useState(null);
   const [workforceOverviewLoading, setWorkforceOverviewLoading] = useState(false);
   const [workforceOverviewError, setWorkforceOverviewError] = useState('');
+  const [workforceOverviewRefresh, setWorkforceOverviewRefresh] = useState(0);
   const workforceRequestScope = JSON.stringify([
     workScope,
     workTenantId,
@@ -1232,6 +1461,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   const [myWorkSnapshot, setMyWorkSnapshot] = useState(null);
   const [myWorkSnapshotScope, setMyWorkSnapshotScope] = useState(null);
   const [myWorkLoading, setMyWorkLoading] = useState(false);
+  const [myWorkRevalidating, setMyWorkRevalidating] = useState(false);
   const [myWorkError, setMyWorkError] = useState('');
   const [myWorkRefresh, setMyWorkRefresh] = useState(0);
   const myWorkRetryRef = useRef({ scope: null, attempts: 0 });
@@ -1246,8 +1476,9 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     }
     let current = true;
     const controller = new AbortController();
-    setMyWorkLoading(true);
-    setMyWorkError('');
+    const hasCurrentSnapshot = Boolean(myWorkSnapshot && myWorkSnapshotScope === workScope);
+    setMyWorkLoading(!hasCurrentSnapshot);
+    setMyWorkRevalidating(hasCurrentSnapshot);
     readUnifiedMyWork(
       workScope,
       { tenantId: workTenantId, principalId: authUser.id },
@@ -1275,7 +1506,10 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
         }
       })
       .finally(() => {
-        if (current) setMyWorkLoading(false);
+        if (current) {
+          setMyWorkLoading(false);
+          setMyWorkRevalidating(false);
+        }
       });
     return () => {
       current = false;
@@ -1284,10 +1518,24 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   }, [section, showMyWork, myWorkRefresh, workScope, workTenantId]);
 
   useEffect(() => {
-    if (!workScope || !['overview','engineering'].includes(section) || showMyWork) return undefined;
+    if (!workScope || !['overview','engineering','finance'].includes(section) || showMyWork) return undefined;
     return subscribeUnifiedMyWork(workScope, () => {
       setMyWorkRefresh((value) => value + 1);
     });
+  }, [workScope, section, showMyWork]);
+  useEffect(() => {
+    if (!workScope || !['overview','engineering','finance'].includes(section) || showMyWork) return undefined;
+    const revalidate = () => {
+      if (document.visibilityState === 'visible') setMyWorkRefresh((value) => value + 1);
+    };
+    const timer = window.setInterval(revalidate, 30000);
+    window.addEventListener('focus', revalidate);
+    document.addEventListener('visibilitychange', revalidate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', revalidate);
+      document.removeEventListener('visibilitychange', revalidate);
+    };
   }, [workScope, section, showMyWork]);
   useEffect(() => {
     if (!workScope || !['overview','engineering'].includes(section) || showMyWork
@@ -1403,7 +1651,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   ]);
   useEffect(() => {
     if (section !== 'overview' || showMyWork) return undefined;
-    if (!['tenant_hr_manager','tenant_hr_director'].includes(operatingCapacity)) {
+    if (!['tenant_hr_manager','tenant_hr_director','tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase())) {
       setWorkforceOverview(null);setWorkforceOverviewScope(workScope);
       setWorkforceOverviewError('HR_CAPACITY_REQUIRED');setWorkforceOverviewLoading(false);
       return undefined;
@@ -1452,7 +1700,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             ? 'SOURCE_RESPONSE_INVALID' : 'SOURCE_UNAVAILABLE');
     }).finally(() => { if (current) setWorkforceOverviewLoading(false); });
     return () => { current = false; controller.abort(); };
-  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration, operatingCapacity]);
+  }, [section, showMyWork, workScope, workTenantId, authUser.id, auth.sessionGeneration, operatingCapacity, workforceOverviewRefresh]);
 
   useEffect(() => {
     if (section !== 'overview' || showMyWork || !platformOwnerWorkspace || !workScope || !workTenantId) return undefined;
@@ -1672,10 +1920,20 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
     && (workforceOverviewLoading || (Boolean(workScope) && workforceOverviewScope !== workScope));
   const currentWorkforceOverviewError = !workScope ? 'AUTHENTICATION_REQUIRED'
     : workforceOverviewScope === workScope ? workforceOverviewError : '';
+  const organisationState = workforceOrganisationState(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError, operatingCapacity);
   const currentSnapshot = myWorkSnapshotScope === workScope ? myWorkSnapshot : null;
   // A retained same-scope snapshot may be useful for retry, but must never
   // masquerade as current action authority during an EOS read failure/refresh.
   const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;
+  // Transient revalidation failure keeps the last verified snapshot visible
+  // for awareness, marked stale. Denied and scope errors never display it.
+  const hqWorkStale = Boolean(currentSnapshot && myWorkError && myWorkError !== 'MY_WORK_ACCESS_DENIED' && myWorkError !== 'MY_WORK_AUTHENTICATED_SCOPE_REQUIRED');
+  const hqDisplayWork = currentVerifiedWork || (hqWorkStale ? currentSnapshot : null);
+  const hqWorkItems = hqDisplayWork?.items || [];
+  const hqOverdueCount = hqWorkItems.filter((item) => item.is_overdue).length;
+  const hqSnapshotDate = hqDisplayWork?.as_of ? new Date(hqDisplayWork.as_of) : null;
+  const hqSnapshotTime = hqSnapshotDate && !Number.isNaN(hqSnapshotDate.getTime())
+    ? hqSnapshotDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : null;
   const assignedProjectWork = (currentVerifiedWork?.items || []).filter(item=>item.source==='PROJECTS'&&item.owner_principal_id===authUser?.id);
   const platformBuildWork = assignedProjectWork.filter(item=>item.audience==='PLATFORM_BUILD'&&typeof item.audience_evidence_ref==='string'&&item.audience_evidence_ref.trim().length>0&&Number.isInteger(item.audience_source_revision)&&item.audience_source_revision>0);
   // Only current EOS-audited designation establishes Engineering ownership.
@@ -1705,11 +1963,59 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
   // Include it in the preview without assigning an invented time of day.
   const workDeadline = (item) => item.source === 'PROJECTS' && item.due_date
     ? item.due_date : item.due_at;
-  // Preview only current exact-session work. Owner priorities outrank general CRM backlog.
-  // The owning workflow performs an independent authorization and revision read on open.
-  const ownerPriorityWork = currentVerifiedWork?.items.find((item) => item.source === 'HR')
-    || currentVerifiedWork?.items.find((item) => item.source === 'PROJECTS')
-    || currentVerifiedWork?.items[0] || null;
+  // Banner and table crown the same work: overdue, then critical or high
+  // priority, then earliest deadline, then source rank. The owning workflow
+  // performs an independent authorization and revision read on open.
+  const ownerPriorityQueue = [...(hqDisplayWork?.items || [])].sort((left, right) => {
+    const attentionRank = (item) => item.is_overdue ? 0
+      : ['CRITICAL', 'HIGH'].includes(item.priority) ? 1
+        : item.status === 'IN_PROGRESS' ? 2
+          : item.status === 'OPEN' ? 3 : 4;
+    const attentionOrder = attentionRank(left) - attentionRank(right);
+    if (attentionOrder) return attentionOrder;
+    const priorityOrder = ({ CRITICAL: 0, HIGH: 1, NORMAL: 2, LOW: 3 }[left.priority] ?? 9)
+      - ({ CRITICAL: 0, HIGH: 1, NORMAL: 2, LOW: 3 }[right.priority] ?? 9);
+    if (priorityOrder) return priorityOrder;
+    const dueValue = (item) => {
+      const value = item.source === 'PROJECTS' && item.due_date
+        ? item.due_date + 'T00:00:00Z' : item.due_at;
+      const timestamp = value ? Date.parse(value) : NaN;
+      return Number.isFinite(timestamp) ? timestamp : Number.POSITIVE_INFINITY;
+    };
+    const dueOrder = dueValue(left) - dueValue(right);
+    const sourceRank = (item) => item.source === 'HR' ? 0
+      : item.source === 'PROJECTS' ? 1 : item.source === 'CRM' ? 3 : 2;
+    return dueOrder || sourceRank(left) - sourceRank(right);
+  });
+  const ownerPriorityWork = ownerPriorityQueue[0] || null;
+  const ownerOverdueDays = ownerPriorityWork?.is_overdue
+    ? Math.max(1, Math.floor((Date.now() - Date.parse(workDeadline(ownerPriorityWork))) / 86400000))
+    : 0;
+  const hqSourcePressure = ['CRM', 'HR', 'PROJECTS'].map((source) => ({
+    source,
+    label: unifiedMyWorkSourceLabel(source),
+    total: hqWorkItems.filter((item) => item.source === source).length,
+    overdue: hqWorkItems.filter((item) => item.source === source && item.is_overdue).length,
+  })).filter((item) => item.total > 0);
+  const executionWorkloadRows = (currentVerifiedWork?.sources_included || []).map((source) => {
+    const items = (currentVerifiedWork?.items || []).filter((item) => item.source === source);
+    return {
+      source,
+      label: unifiedMyWorkSourceLabel(source),
+      total: currentVerifiedWork.summary.source_counts[source] || items.length,
+      overdue: items.filter((item) => item.is_overdue).length,
+      high: items.filter((item) => ['CRITICAL', 'HIGH'].includes(item.priority)).length,
+    };
+  }).filter((row) => row.total > 0).sort((left, right) => right.total - left.total);
+  const executionHighCount = (currentVerifiedWork?.items || [])
+    .filter((item) => ['CRITICAL', 'HIGH'].includes(item.priority)).length;
+  const executionOldestOverdueDays = (currentVerifiedWork?.items || [])
+    .filter((item) => item.is_overdue && workDeadline(item))
+    .reduce((oldest, item) => Math.max(oldest,
+      Math.floor((Date.now() - Date.parse(workDeadline(item))) / 86400000)), 0);
+  const executionBottleneck = executionWorkloadRows[0] || null;
+  const executionRiskRow = [...executionWorkloadRows]
+    .sort((left, right) => right.overdue - left.overdue || right.high - left.high)[0] || null;
   const datedWork = (currentVerifiedWork?.items || []).filter((item) => Boolean(workDeadline(item)))
     .sort((left, right) => Date.parse(workDeadline(left)) - Date.parse(workDeadline(right)));
   // EOS determines overdue truth. Never infer due time from Projects' date-only field.
@@ -1849,7 +2155,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
           <div className="hq-sidebar-title"><span>{platformOwnerWorkspace ? 'Platform owner workspace' : 'Company workspace'}</span><button type="button" className="hq-navigation-collapse" aria-label="Collapse Headquarters navigation" aria-expanded="true" onClick={() => setDesktopNavigationOpen(false)}><ChevronLeft size={15}/></button></div>
           <nav id="hq-navigation" className="hq-nav" data-open={mobileMenuOpen} aria-label="Headquarters navigation" onClick={(event) => { if (event.target.closest('[data-nav-destination="true"]')) setMobileMenuOpen(false); }}>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('overview')} className="hq-nav-button" aria-current={section === 'overview' && !showMyWork ? 'page' : undefined}><Building2/> Headquarters</button>
-            <button type="button" data-nav-destination="true" onClick={() => openMyWork()} className="hq-nav-button" aria-current={showMyWork ? 'page' : undefined}><CheckCircle2/> My Work{currentVerifiedWork && <span className="hq-nav-badge">{currentVerifiedWork.summary.active_count}</span>}</button>
+            <button type="button" data-nav-destination="true" onClick={() => openMyWork()} className="hq-nav-button" aria-current={showMyWork ? 'page' : undefined}><CheckCircle2/> My Work{hqDisplayWork && <span className="hq-nav-badge" title={hqWorkStale ? 'Last verified count, revalidation unavailable' : undefined}>{hqDisplayWork.summary.active_count}</span>}</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('people')} className="hq-nav-button" aria-label="Organisation & People" aria-current={section === 'people' ? 'page' : undefined}><Users/> Organisation</button>
             <button type="button" data-nav-destination="true" onClick={() => navigateSection('hr-workspace')} className="hq-nav-button" aria-current={section === 'hr-workspace' ? 'page' : undefined}><BriefcaseBusiness/> HR & People</button>
             {platformOwnerWorkspace && operatingCapacity === 'tenant_owner' &&
@@ -1933,24 +2239,22 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
             </section>
           ) : section === 'overview' ? (
             <>
-              <div className={currentVerifiedWork?.items.some((item) => item.source_key === myWorkFocusItem) ? 'hq-overview hq-record-active' : 'hq-overview'}>
-                <section className="hq-hero hq-hero--command" aria-labelledby="hq-title" data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}>
+              <div className={hqDisplayWork?.items.some((item) => item.source_key === myWorkFocusItem) ? 'hq-overview hq-record-active' : 'hq-overview'}>
+                <section className="hq-hero hq-hero--command" aria-labelledby="hq-title" data-source-state={hqWorkStale ? 'STALE' : currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}>
                   <div className="hq-hero-copy">
-                    <p className="hq-command-eyebrow">{platformOwnerWorkspace
-                      ? 'Enterprise leadership operating desk' : operatingCapacity === 'tenant_owner'
-                        ? 'Company owner operating desk' : 'Team operating desk'} · authenticated source work</p>
+                    <p className="hq-command-eyebrow"><span>{platformOwnerWorkspace ? 'Founder command' : operatingCapacity === 'tenant_owner' ? 'Company owner operating desk · authenticated source work' : 'Team operating desk · authenticated source work'} · {new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}{hqDisplayWork ? ' · ' + (hqOverdueCount > 0 ? hqOverdueCount + ' overdue' : hqWorkItems.length + ' open') : ''}</span>{hqDisplayWork && <span className="hq-freshness-pill" data-revalidating={myWorkRevalidating} data-stale={hqWorkStale}><span className="hq-freshness-dot"/>{hqWorkStale ? 'Stale' : myWorkRevalidating ? 'Revalidating' : 'Live'}{hqSnapshotTime ? ' · Verified ' + String(hqSnapshotTime).slice(0, 5) : ''}</span>}</p>
                     <h1 id="hq-title">{platformOwnerWorkspace && ownerPriorityWork?.kind !== 'HR_FOUNDER_AGREEMENT_EXECUTION' ? 'Your next decision' : 'Your next action'}</h1>
                     {ownerPriorityWork ? (
                       <>
                         <h2>{ownerPriorityWork.title}</h2>
-                        <p>{unifiedMyWorkSourceLabel(ownerPriorityWork.source)} · Open the owning EOS workflow to review authority, evidence and next actions.</p>
-                        <button type="button" className="hq-command-primary" onClick={() => openGovernedWork(ownerPriorityWork)}>
-                          Open verified work <ArrowUpRight size={15}/>
+                        <div className="hq-command-chips"><span>{unifiedMyWorkSourceLabel(ownerPriorityWork.source)}</span><span data-tone={ownerPriorityWork.is_overdue ? 'red' : 'blue'}>{ownerPriorityWork.is_overdue ? ownerOverdueDays + 'd overdue' : String(ownerPriorityWork.status || '').toLocaleLowerCase().replaceAll('_', ' ')}</span>{ownerPriorityWork.priority && <span data-tone="amber">{String(ownerPriorityWork.priority).toLocaleLowerCase()}</span>}<span>{String(formatHeadquartersDeadline(workDeadline(ownerPriorityWork))).split(',')[0]}</span></div>
+                        <button type="button" className="hq-command-primary" disabled={hqWorkStale} title={hqWorkStale ? 'Last verified snapshot. Actions resume after EOS revalidation.' : undefined} onClick={() => openGovernedWork(ownerPriorityWork)}>
+                          {hqWorkStale ? 'Revalidation required' : 'Open ' + unifiedMyWorkSourceLabel(ownerPriorityWork.source) + ' work'} <ArrowUpRight size={15}/>
                         </button>
                       </>
                     ) : (
                       <>
-                        <h2>{myWorkLoading ? 'Verifying your current work…' : myWorkError ? 'Current work source unavailable' : currentVerifiedWork ? 'No active work in admitted sources' : 'Work verification required'}</h2>
+                        <h2>{myWorkLoading ? 'Verifying your current work…' : hqWorkStale ? 'No active work in last verified snapshot' : myWorkError ? 'Current work source unavailable' : currentVerifiedWork ? 'No active work in admitted sources' : 'Work verification required'}</h2>
                         <p>{currentVerifiedWork ? 'The included sources report no open tasks. Other module coverage is not implied.' : 'A current authenticated read is required before any source task is actionable.'}</p>
                         <button type="button" className="hq-command-primary" onClick={() => {
                           myWorkRetryRef.current = { scope: workScope, attempts: 0 };
@@ -1959,30 +2263,39 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                       </>
                     )}
                   </div>
-                  <div className="hq-command-summary" aria-label="Headquarters destinations">
+                  {ownerPriorityWork && ownerPriorityQueue.length > 1 && (
+                      <div className="hq-command-queue" aria-label="Next decisions in queue">
+                        <p className="hq-command-queue-label">Next in queue</p>
+                        {ownerPriorityQueue.slice(1, 3).map((item, index) => (
+                          <button key={(item.id || item.title || 'work') + '-' + index} type="button" className="hq-command-queue-item" disabled={hqWorkStale} onClick={() => openGovernedWork(item)}>
+                            <span className="hq-command-queue-rank">{index + 2}</span>
+                            <span className="hq-command-queue-main">
+                              <strong>{item.title}</strong>
+                              <small>{unifiedMyWorkSourceLabel(item.source)}{item.priority ? ' · ' + String(item.priority).charAt(0) + String(item.priority).slice(1).toLocaleLowerCase() : ''} · {item.is_overdue ? Math.max(1, Math.floor((Date.now() - Date.parse(workDeadline(item))) / 86400000)) + 'd overdue' : String(item.status || '').toLocaleLowerCase().replaceAll('_', ' ')} · {String(formatHeadquartersDeadline(workDeadline(item))).split(',')[0]}</small>
+                            </span>
+                            <ArrowUpRight size={14}/>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="hq-command-summary" aria-label="Headquarters destinations">
                     <button type="button" onClick={() => openMyWork()}>Open My Work <ArrowUpRight size={13}/></button>
                     <button type="button" onClick={() => openOperatingDocument('MISSION')}>Our Mission <ArrowUpRight size={13}/></button>
                   </div>
                 </section>
                 <section className="hq-panel hq-glance" aria-labelledby="hq-glance-title">
                   <h2 id="hq-glance-title">Company at a glance</h2>
-                  <div className="hq-glance-row"><Users size={18}/><span>Employees</span><strong>{workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</strong></div>
-                  <div className="hq-glance-row"><Activity size={18}/><span>EOS kernel API</span><strong>{kernelMetricValue(kennelHealth)}</strong></div>
-                  <details className="hq-source-note"><summary>Source coverage</summary><p>Projects: {currentProjectsSummaryState === 'READY' ? 'verified EOS summary' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'access denied' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route not mounted' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS service unavailable' : currentProjectsSummaryState === 'LOADING' ? 'verifying current session' : 'unavailable'}</p><p>Sales, POS and Intelligence operations open their independently authorized EOS sources. No commercial metrics are inferred.</p><p>Kernel response does not establish platform uptime.</p>{currentProjectsSummaryState === 'UNAVAILABLE' && <><p>Projects feed: {currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'request timed out' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'server unavailable' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'invalid EOS summary response' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'route not mounted' : currentProjectsSummaryError === 'PROJECTS_REQUEST_INVALID' ? 'request rejected' : 'read failed'}.</p><button type="button" onClick={retryProjectsSummary} className="hq-text-button" aria-label="Retry Projects source">Retry Projects source <RefreshCw size={12}/></button></>}</details>
+                  <div className="hq-glance-row hq-glance-identity"><Building2 size={18}/><span>{employerName || (platformOwnerWorkspace ? 'Platform command' : 'Company command')}</span><strong>{operatingCapacity ? operatingCapacity.replace(/^tenant_/, '').replace(/_/g, ' ') : 'Verified session'}</strong></div>
+                  <div className="hq-glance-row"><Users size={18}/><span>Active employees</span>{currentWorkforceOverviewError === 'HR_CAPACITY_REQUIRED' ? <button type="button" className="hq-glance-action" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')}>People governance <ArrowUpRight size={12}/></button> : <strong>{workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</strong>}</div>
+                  <div className="hq-glance-row"><Activity size={18}/><span>EOS kernel API</span><span className="hq-kernel-dot" data-status={String(kennelHealth?.status || 'UNKNOWN').toUpperCase()} aria-hidden="true"/><strong>{kernelMetricValue(kennelHealth)}</strong></div>
+                  {hqSourcePressure.length > 0 && <div className="hq-glance-pressure" aria-label="Work pressure by source"><span className="hq-glance-pressure-label">{hqWorkStale ? 'Queue pressure · stale' : 'Queue pressure'}</span>{hqSourcePressure.map((item) => <span key={item.source}><b>{item.label}</b> {item.overdue > 0 ? item.overdue + ' overdue' : item.total + ' open'}</span>)}</div>}
+                  <details className="hq-source-note"><summary>Source coverage</summary><p>Projects source: {currentProjectsSummaryState === 'READY' ? 'verified' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'access denied' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route not mounted' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS service unavailable' : currentProjectsSummaryState === 'LOADING' ? 'verifying current session' : 'unavailable'}</p><p>Sales, POS and Intelligence metrics live in their authorized workspaces.</p><p>Kernel shows live response, not uptime history.</p>{currentProjectsSummaryState === 'UNAVAILABLE' && <><p>Projects feed: {currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'request timed out' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'server unavailable' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'invalid EOS summary response' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'route not mounted' : currentProjectsSummaryError === 'PROJECTS_REQUEST_INVALID' ? 'request rejected' : 'read failed'}.</p><button type="button" onClick={retryProjectsSummary} className="hq-text-button" aria-label="Retry Projects source">Retry Projects source <RefreshCw size={12}/></button></>}</details>
                 </section>
-                <section className="hq-kpis" aria-label="Executive operating indicators">
-                  <button type="button" onClick={() => openMyWork()} className="hq-kpi"><span className="hq-round hq-blue"><CheckCircle2 size={22}/></span><span><small>My Work</small><strong className="hq-kpi-label">Open queue</strong><em>Review assigned actions <ArrowUpRight size={12}/></em></span></button>
-                  <button type="button" onClick={() => navigateSection('projects')} className="hq-kpi" data-source-state={currentProjectsSummaryState} aria-label={currentProjectsSummaryState === 'READY' ? `Projects: ${currentProjectsSummary.total} verified` : `Projects: ${currentProjectsSummaryError || currentProjectsSummaryState}`}><span className="hq-round hq-purple"><Code2 size={22}/></span><span><small>Projects</small><strong className="hq-kpi-label">{currentProjectsSummaryState === 'READY' ? currentProjectsSummary.total : currentProjectsSummaryState === 'LOADING' ? 'Verifying…' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'Entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'Access denied' : currentProjectsSummaryError === 'AUTHENTICATION_REQUIRED' ? 'Sign in required' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route unavailable' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'Service unavailable' : currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'Request timed out' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'Invalid source response' : 'Source unavailable'}</strong><em>{currentProjectsSummaryState === 'READY' ? `${currentProjectsSummary.active} active · View projects` : currentProjectsSummaryState === 'LOADING' ? 'Checking authorized EOS source' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'Running EOS has no Projects route' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'EOS returned a server failure' : 'Open Projects for source details'} <ArrowUpRight size={12}/></em></span></button>
-                  <button type="button" onClick={() => navigateSection('hiring')} className="hq-kpi"><span className={`hq-round ${platformOwnerWorkspace ? currentFounderHeadcountState !== 'VERIFIED' ? 'hq-neutral' : currentFounderHeadcountSummary.submitted > 0 ? 'hq-blue' : 'hq-green' : 'hq-green'}`}><BriefcaseBusiness size={22}/></span><span><small>{platformOwnerWorkspace ? 'Founder headcount' : 'Approvals'}</small><strong className="hq-kpi-label">{platformOwnerWorkspace
-                    ? currentFounderHeadcountState !== 'VERIFIED' ? currentFounderHeadcountState === 'LOADING' ? 'Checking decisions…' : 'Status unavailable'
-                      : currentFounderHeadcountSummary.submitted > 0 ? `${currentFounderHeadcountSummary.submitted} awaiting decision`
-                      : currentFounderHeadcountSummary.total === 0 ? 'No headcount requests yet' : 'No decisions pending'
-                    : pendingApprovalCount === null ? 'Not verified' : pendingApprovalCount}</strong><em>{platformOwnerWorkspace
-                    ? currentFounderHeadcountState !== 'VERIFIED' ? 'Open authorized headcount'
-                      : currentFounderHeadcountSummary.submitted > 0 ? 'Review pending decisions'
-                      : `${currentFounderHeadcountSummary.approved} approved · ${currentFounderHeadcountSummary.rejected} rejected · View history`
-                    : pendingApprovalCount === null ? 'Verify authorized source' : 'Submitted requisitions'} <ArrowUpRight size={12}/></em></span></button>
-                  <button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')} className="hq-kpi"><span className="hq-round hq-blue"><Users size={22}/></span><span><small>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Employees' : 'Team'}</small><strong>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError) : Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
+                <section className="hq-kpis hq-signal-strip" aria-label="Executive operating indicators">
+                  <button type="button" onClick={() => openMyWork()} className="hq-kpi hq-kpi--work" aria-label={hqDisplayWork ? 'My Work, ' + hqWorkItems.length + ' items, ' + hqOverdueCount + ' overdue' + (hqWorkStale ? ', stale snapshot' : '') : 'My Work'}><span className="hq-round hq-blue"><CheckCircle2 size={20}/></span><span><small>My Work</small><strong className="hq-kpi-metric">{hqDisplayWork ? hqWorkItems.length : '—'}</strong><em>{hqDisplayWork ? <><span className="hq-kpi-badge hq-kpi-badge--red" data-zero={hqOverdueCount === 0}>{hqOverdueCount}</span> overdue · {hqWorkStale ? 'Stale snapshot' : 'Review queue'}</> : myWorkLoading ? 'Verifying work' : myWorkError ? 'Source unavailable' : 'Review assigned actions'} <ArrowUpRight size={12}/></em></span></button>
+                  <button type="button" onClick={() => navigateSection('projects')} className="hq-kpi hq-kpi--projects" data-source-state={currentProjectsSummaryState} aria-label={currentProjectsSummaryState === 'READY' ? 'Projects: ' + currentProjectsSummary.total + ' verified' : 'Projects: ' + (currentProjectsSummaryError || currentProjectsSummaryState)}><span className="hq-round hq-purple"><Code2 size={20}/></span><span><small>Projects</small><strong className="hq-kpi-metric">{currentProjectsSummaryState === 'READY' ? currentProjectsSummary.total : '—'}</strong><em>{currentProjectsSummaryState === 'READY' ? <><span className="hq-kpi-badge hq-kpi-badge--green" data-zero={currentProjectsSummary.active === 0}>{currentProjectsSummary.active}</span> active · View projects</> : currentProjectsSummaryState === 'LOADING' ? 'Verifying source' : currentProjectsSummaryError === 'PROJECTS_ENTITLEMENT_REQUIRED' ? 'Entitlement required' : currentProjectsSummaryError === 'ACCESS_DENIED' ? 'Access denied' : currentProjectsSummaryError === 'AUTHENTICATION_REQUIRED' ? 'Sign in required' : currentProjectsSummaryError === 'PROJECTS_ROUTE_NOT_MOUNTED' ? 'EOS route unavailable' : currentProjectsSummaryError === 'PROJECTS_SERVICE_UNAVAILABLE' ? 'Service unavailable' : currentProjectsSummaryError === 'PROJECTS_REQUEST_TIMEOUT' ? 'Request timed out' : currentProjectsSummaryError === 'PROJECTS_RESPONSE_INVALID' ? 'Invalid source response' : 'Source unavailable'} <ArrowUpRight size={12}/></em></span></button>
+                  <button type="button" onClick={() => navigateSection('hiring')} className="hq-kpi hq-kpi--founder"><span className={`hq-round ${platformOwnerWorkspace ? currentFounderHeadcountState !== 'VERIFIED' ? 'hq-neutral' : currentFounderHeadcountSummary.submitted > 0 ? 'hq-blue' : 'hq-green' : 'hq-green'}`}><BriefcaseBusiness size={20}/></span><span><small>{platformOwnerWorkspace ? 'Founder headcount' : 'Approvals'}</small><strong className="hq-kpi-metric">{platformOwnerWorkspace ? currentFounderHeadcountState === 'VERIFIED' ? currentFounderHeadcountSummary.submitted : '—' : pendingApprovalCount === null ? '—' : pendingApprovalCount}</strong><em>{platformOwnerWorkspace ? currentFounderHeadcountState !== 'VERIFIED' ? currentFounderHeadcountState === 'LOADING' ? 'Checking decisions' : 'Status unavailable' : currentFounderHeadcountSummary.submitted > 0 ? currentFounderHeadcountSummary.submitted + ' awaiting decision · Review' : currentFounderHeadcountSummary.total === 0 ? 'No headcount requests yet' : 'No decisions pending · ' + currentFounderHeadcountSummary.approved + ' approved · ' + currentFounderHeadcountSummary.rejected + ' rejected · View history' : pendingApprovalCount === null ? 'Verify approvals' : 'Review approvals'} <ArrowUpRight size={12}/></em></span></button>
+                  <button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')} className="hq-kpi hq-kpi--people"><span className="hq-round hq-teal"><Users size={20}/></span><span><small>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Employees' : 'Team'}</small><strong className="hq-kpi-metric">{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? /^[\d,]+$/.test(String(workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)).trim()) ? workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError) : '—' : Number.isSafeInteger(currentWorkforce?.total) ? currentWorkforce.total.toLocaleString() : '—'}</strong><em>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? /^[\d,]+$/.test(String(workforceOverviewMetricValue(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)).trim()) ? 'People governance' : 'Open governance' : Number.isSafeInteger(currentWorkforce?.total) ? 'View directory' : workforceStateLabel(null, currentWorkforceLoading, currentWorkforceError)} <ArrowUpRight size={12}/></em></span></button>
                 </section>
                   <HeadquartersDisclosure sectionKey="quick-actions" title="Quick actions" open={expandedSecondarySection === 'quick-actions'} onToggle={toggleSecondarySection}>
                   <section className="hq-panel hq-quick-actions-panel" aria-labelledby="hq-quick-actions-title">
@@ -1999,12 +2312,12 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                                 <div className="hq-operating-grid" data-hq-layout="explicit-column-stacks">
                   <div className="hq-operating-column hq-work-column" data-hq-column="work">
                 <MyWorkSnapshot key={workScope || 'UNAUTHENTICATED'}
-                  loading={myWorkLoading} error={myWorkError} snapshot={currentVerifiedWork}
+                  loading={myWorkLoading} error={myWorkError} snapshot={hqDisplayWork}
                   scopeKey={workScope} principalId={authUser.id} tenantId={workTenantId}
                   view={workView} onViewChange={setWorkView} onViewAll={() => openMyWork()}
                   selectedKey={myWorkFocusItem} onSelect={(sourceKey) => {
                     if (!sourceKey) { setMyWorkFocusItem(null); return; }
-                    const item = currentVerifiedWork?.items.find((row) => row.source_key === sourceKey);
+                    const item = hqDisplayWork?.items.find((row) => row.source_key === sourceKey);
                     if (item) openGovernedWork(item);
                   }}
                   onOpen={openGovernedWork}
@@ -2022,34 +2335,49 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   ownerLabel={[authUser.firstName, authUser.lastName].filter(Boolean).join(' ') || 'Current authenticated principal'}
                 />
                 <HeadquartersDisclosure sectionKey="execution-workload" title="Execution workload" signal={currentSnapshot && !myWorkLoading && !myWorkError ? `${currentSnapshot.summary.active_count} active tasks` : 'Source verification'} open={expandedSecondarySection === 'execution-workload'} onToggle={toggleSecondarySection}>
-                <section className="hq-panel hq-performance" aria-labelledby="hq-performance-title" data-source-state="UNAVAILABLE">
+                <section className="hq-panel hq-performance hq-execution" aria-labelledby="hq-performance-title" data-source-state={currentVerifiedWork ? 'VERIFIED' : 'UNAVAILABLE'}>
                   <div className="hq-panel-heading"><h2 id="hq-performance-title" className="sr-only">Execution workload</h2><BarChart3 size={16}/></div>
-                  <p className="hq-unavailable-title">Financial performance source unavailable</p>
-                  <p className="hq-muted">Revenue, customer growth and uptime are not inferred from work records.</p>
-                  {currentSnapshot && !myWorkLoading && !myWorkError && (
-                    <div className="hq-execution-source-breakdown" aria-label="Authenticated execution workload by source">
-                      <p className="hq-muted"><strong>Verified execution workload</strong> · {currentSnapshot.summary.active_count} active tasks</p>
-                      {currentSnapshot.sources_included.map((name) => {
-                        const count = currentSnapshot.summary.source_counts[name];
-                        return count > 0 ? <button key={name} type="button"
-                          className="hq-workload-source-link"
-                          onClick={() => openMyWork()}
-                          aria-label={name + ': open ' + count + ' source-owned tasks in My Work'}>
-                          <span>{unifiedMyWorkSourceLabel(name)}</span>
-                          <strong>{count}</strong><ArrowUpRight size={12}/>
-                        </button> : null;
-                      })}
-                    </div>
+                  {currentSnapshot && !myWorkLoading && !myWorkError ? (
+                    <>
+                      <div className="hq-execution-pressure" aria-label="Execution pressure">
+                        <div><small>Active</small><strong>{currentSnapshot.summary.active_count}</strong></div>
+                        <div data-tone={currentSnapshot.summary.overdue_count ? 'red' : 'green'}><small>Overdue</small><strong>{currentSnapshot.summary.overdue_count}</strong></div>
+                        <div data-tone={executionHighCount ? 'amber' : 'green'}><small>High priority</small><strong>{executionHighCount}</strong></div>
+                        <div data-tone={executionOldestOverdueDays ? 'red' : 'green'}><small>Oldest overdue</small><strong>{executionOldestOverdueDays ? executionOldestOverdueDays + 'd' : '—'}</strong></div>
+                      </div>
+                      {executionBottleneck && (
+                        <p className="hq-execution-verdict"><strong>{executionBottleneck.label}</strong> carries {Math.round((executionBottleneck.total / currentSnapshot.summary.active_count) * 100)}% of verified load.{executionRiskRow?.overdue ? <> <strong>{executionRiskRow.label}</strong> carries {executionRiskRow.overdue} of {currentSnapshot.summary.overdue_count} overdue{executionOldestOverdueDays ? ', oldest ' + executionOldestOverdueDays + 'd' : ''}.</> : ' No overdue concentration in admitted sources.'}</p>
+                      )}
+                      <div className="hq-execution-source-breakdown" aria-label="Authenticated execution workload by source">
+                        {executionWorkloadRows.map((row) => {
+                          const share = Math.round((row.total / currentSnapshot.summary.active_count) * 100);
+                          return (
+                            <button key={row.source} type="button" className="hq-workload-source-link hq-execution-source"
+                              onClick={() => openMyWork()}
+                              aria-label={row.source + ': open ' + row.total + ' source-owned tasks in My Work'}>
+                              <span className="hq-execution-source-label">{row.label}<small>{row.overdue} overdue · {row.high} high</small></span>
+                              <span className="hq-execution-bar" aria-hidden="true"><span style={{ width: share + '%' }}/></span>
+                              <strong>{row.total}<small>{share}%</small></strong>
+                              <ArrowUpRight size={12}/>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="hq-muted">Verified execution workload appears only after authenticated source verification. Workload is not inferred from unavailable sources.</p>
                   )}
                 </section>
                 </HeadquartersDisclosure>
                   </div>
                   <div className="hq-operating-column hq-organisation-column" data-hq-column="organisation">
-                <HeadquartersDisclosure sectionKey="organisation" title="Organisation overview" signal={Number.isSafeInteger(currentWorkforceOverview?.metrics?.active_employees) ? `${currentWorkforceOverview.metrics.active_employees} active employees` : 'People data unavailable'} open={expandedSecondarySection === 'organisation'} onToggle={toggleSecondarySection}>
+                <HeadquartersDisclosure sectionKey="organisation" title="Organisation overview" signal={organisationState.signal} open={expandedSecondarySection === 'organisation'} onToggle={toggleSecondarySection}>
                 <section className="hq-panel hq-organisation" aria-labelledby="hq-organization-title">
-                  <div className="hq-panel-heading"><h2 id="hq-organization-title" className="sr-only">Organisation overview</h2><button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')}>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'People governance' : 'View directory'} <ArrowUpRight size={12}/></button></div>
-                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.active_employees) ? currentWorkforceOverview.metrics.active_employees.toLocaleString() : '—'}</strong><small>Active employees</small></div><span className="hq-org-divider"/><div><strong>{Number.isSafeInteger(currentWorkforceOverview?.metrics?.departments) ? currentWorkforceOverview.metrics.departments.toLocaleString() : '—'}</strong><small>Active departments</small></div></div>
-                  <p className="hq-muted">{workforceOverviewMetricDetail(currentWorkforceOverview, currentWorkforceOverviewLoading, currentWorkforceOverviewError)}</p>
+                  <div className="hq-panel-heading"><h2 id="hq-organization-title" className="sr-only">Organisation overview</h2>{organisationState.actionLabel && <button type="button" onClick={() => navigateSection(['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'hr-workspace' : 'people')}>{organisationState.actionLabel} <ArrowUpRight size={12}/></button>}</div>
+                  <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{organisationState.employees}</strong><small>Active employees</small></div><span className="hq-org-divider"/><div><strong>{organisationState.departments}</strong><small>Departments represented</small></div></div>
+                  <div className="hq-org-status" role="status">{organisationState.status.map((item) => <span key={item.tone + item.text} data-tone={item.tone}>{item.text}</span>)}</div>
+                  {organisationState.retry && <button type="button" className="hq-org-retry" onClick={() => setWorkforceOverviewRefresh((value) => value + 1)}>Retry people source</button>}
+                  {organisationState.verified && <details className="hq-source-proof" data-source-proof-source="AUTHORISED_HR_EMPLOYEE_REGISTRY" data-source-proof-schema="WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1" data-source-proof-route={['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? '/hr/workforce/owner-overview' : '/hr/workforce/overview'}><summary>Source proof</summary><p><span><strong>Source</strong>Authorised employee registry</span><span><strong>Schema</strong>Workforce overview v1</span><span><strong>Route</strong>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Owner overview' : 'Workforce overview'}</span></p></details>}
                   {operatingCapacity && <div className="hq-org-capacity"><ShieldCheck size={15}/><span>Current capacity · {operatingCapacity.replace(/^tenant_/, '').replace(/_/g, ' ')}</span></div>}
                 </section>
                 </HeadquartersDisclosure>
@@ -2694,6 +3022,7 @@ function formatHeadquartersDeadline(value) {
 function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
   principalId, tenantId, selectedKey, onSelect, onVerified, view, onViewChange,
   onViewAll, onManage, ownerLabel }) {
+  const [workExpanded, setWorkExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [source, setSource] = useState('ALL');
   const [actions, setActions] = useState({});
@@ -2711,6 +3040,25 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
     return () => { activeRef.current = false; readbackRef.current?.abort(); };
   }, []);
   useEffect(() => { setNote(''); }, [selectedKey]);
+  useEffect(() => {
+    const menu = document.querySelector('.hq-work-filter-menu');
+    if (!menu) return undefined;
+    const closeOutside = (event) => {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside, true);
+    document.addEventListener('keydown', closeOnEscape, true);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside, true);
+      document.removeEventListener('keydown', closeOnEscape, true);
+    };
+  }, []);
   useEffect(() => {
     const scope = scopeKey;
     let current = true;
@@ -2752,6 +3100,19 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
   // source tasks and their existing actions, counts and filters remain intact.
   const ownerWorkRank = (item) => item.source === 'HR' ? 0
     : item.source === 'PROJECTS' ? 1 : item.source === 'CRM' ? 3 : 2;
+  // Pill clicks reset source to ALL and keep search, so badge counts use
+  // all sources plus the current search. Badge number equals tapped rows.
+  const badgeItems = items.filter((item) => (!query.trim() || [item.title, item.description, item.status,
+    unifiedMyWorkSourceLabel(item.source)].some((value) => (
+    typeof value === 'string' && value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+  ))));
+  const focusCounts = {
+    OVERDUE: badgeItems.filter((item) => item.is_overdue).length,
+    HIGH: badgeItems.filter((item) => ['CRITICAL', 'HIGH'].includes(item.priority)).length,
+    IN_PROGRESS: badgeItems.filter((item) => item.status === 'IN_PROGRESS').length,
+    BLOCKED: badgeItems.filter((item) => item.status === 'BLOCKED').length,
+    ALL: badgeItems.length,
+  };
   const visibleItems = items.filter((item) => (
     (source === 'ALL' || source === item.source)
     && (view !== 'OVERDUE' || item.is_overdue)
@@ -2782,7 +3143,7 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
     const dueOrder = dueValue(left) - dueValue(right);
     return dueOrder || ownerWorkRank(left) - ownerWorkRank(right);
   });
-  const displayedItems = visibleItems.slice(0, 5);
+  const displayedItems = visibleItems.slice(0, workExpanded ? 10 : 3);
   // Keep the HQ row's accessible status wording aligned with the canonical
   // My Work workspace. This helper is local and presentation-only.
   const focusStatusLabel = (item) => {
@@ -2809,6 +3170,15 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
         day: 'numeric', month: 'short',
         ...(item.source === 'PROJECTS' ? { timeZone: 'UTC' } : {}),
       });
+  };
+  const focusReadinessLabel = (item) => {
+    if (item?.source !== 'PROJECTS') return 'Not applicable';
+    if (item.dependency_readiness === 'WAITING') {
+      return 'Waiting on ' + item.dependency_remaining + ' predecessor' + (item.dependency_remaining === 1 ? '' : 's');
+    }
+    if (item.dependency_readiness === 'READY' && item.dependency_total > 0) return 'Predecessors complete';
+    if (item.dependency_readiness === 'READY') return 'No predecessor gate';
+    return 'Readiness unavailable';
   };
   const performCompletion = async (event) => {
     event.preventDefault();
@@ -2855,13 +3225,13 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
   };
   return (
     <section className={selected ? 'hq-panel hq-work hq-work--selected' : 'hq-panel hq-work'} aria-labelledby="my-work-snapshot-heading" data-hq-work="true">
-      <header className="hq-work-heading"><h2 id="my-work-snapshot-heading">{selected ? 'Work details' : 'My Work — What needs your attention'}</h2><button type="button" onClick={onViewAll}>View all <ArrowUpRight size={12}/></button></header>
+      <header className="hq-work-heading"><h2 id="my-work-snapshot-heading">{selected ? 'Work details' : 'My Work — What needs your attention'}</h2><button type="button" className="hq-work-expand-toggle" aria-expanded={workExpanded} onClick={() => setWorkExpanded((value) => !value)}>{workExpanded ? 'Reduce' : 'Expand'}</button><button type="button" onClick={onViewAll}>View all <ArrowUpRight size={12}/></button></header>
       {!selected && <div className="hq-work-focus-controls">
         <div className="hq-work-focus-chips" role="group" aria-label="Focus work filters">
-          <button type="button" aria-pressed={view === 'OVERDUE'} onClick={() => { setSource('ALL'); onViewChange(view === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }}>Overdue</button>
-          <button type="button" aria-pressed={view === 'HIGH'} onClick={() => { setSource('ALL'); onViewChange(view === 'HIGH' ? 'ALL' : 'HIGH'); }}>High priority</button>
-          <button type="button" aria-pressed={view === 'IN_PROGRESS'} onClick={() => { setSource('ALL'); onViewChange(view === 'IN_PROGRESS' ? 'ALL' : 'IN_PROGRESS'); }}>In Progress</button>
-          <button type="button" aria-pressed={view === 'ALL' && source === 'ALL'} onClick={() => { setSource('ALL'); onViewChange('ALL'); }}>All</button>
+          <button type="button" aria-label={'Overdue, ' + focusCounts.OVERDUE + ' items'} aria-pressed={view === 'OVERDUE'} onClick={() => { setSource('ALL'); onViewChange(view === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }}>Overdue <span className="hq-work-count hq-work-count--overdue" data-zero={focusCounts.OVERDUE === 0} aria-hidden="true">{focusCounts.OVERDUE > 99 ? '99+' : focusCounts.OVERDUE}</span></button>
+          <button type="button" aria-label={'High priority, ' + focusCounts.HIGH + ' items'} aria-pressed={view === 'HIGH'} onClick={() => { setSource('ALL'); onViewChange(view === 'HIGH' ? 'ALL' : 'HIGH'); }}>High priority <span className="hq-work-count hq-work-count--high" data-zero={focusCounts.HIGH === 0} aria-hidden="true">{focusCounts.HIGH > 99 ? '99+' : focusCounts.HIGH}</span></button>
+          <button type="button" aria-label={'In Progress, ' + focusCounts.IN_PROGRESS + ' items'} aria-pressed={view === 'IN_PROGRESS'} onClick={() => { setSource('ALL'); onViewChange(view === 'IN_PROGRESS' ? 'ALL' : 'IN_PROGRESS'); }}>In Progress <span className="hq-work-count hq-work-count--progress" data-zero={focusCounts.IN_PROGRESS === 0} aria-hidden="true">{focusCounts.IN_PROGRESS > 99 ? '99+' : focusCounts.IN_PROGRESS}</span></button>
+          <button type="button" aria-label={'All work, ' + focusCounts.ALL + ' items'} aria-pressed={view === 'ALL' && source === 'ALL'} onClick={() => { setSource('ALL'); onViewChange('ALL'); }}>All <span className="hq-work-count hq-work-count--all" data-zero={focusCounts.ALL === 0} aria-hidden="true">{focusCounts.ALL > 99 ? '99+' : focusCounts.ALL}</span></button>
         </div>
         <details className="hq-work-filter-menu">
           <summary aria-label="Additional My Work filters">Filter <ChevronDown size={12}/></summary>
@@ -2872,13 +3242,17 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
                 // A source selection is a complete local scope choice. Do not
                 // carry an unrelated quick-filter predicate into that scope.
                 onViewChange('ALL');
+                // This filter is a popover above the queue. Close it on commit
+                // so it cannot intercept the next interaction with a work row.
+                const filterMenu = event.currentTarget.closest('details');
+                if (filterMenu) filterMenu.open = false;
               }}>
                 <option value="ALL">All sources</option>
                 {(snapshot?.sources_included || []).map((id) => <option key={id} value={id}>{unifiedMyWorkSourceLabel(id)}</option>)}
               </select>
             </label>
-            <label className="hq-work-filter-search"><span>Search</span><input id="hq-work-search" aria-label="Search Headquarters work" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your work…"/></label>
-            <button type="button" aria-pressed={view === 'BLOCKED'} onClick={() => { setSource('ALL'); onViewChange(view === 'BLOCKED' ? 'ALL' : 'BLOCKED'); }}>Blocked items</button>
+            <label className="hq-work-filter-search"><span>Search</span><input id="hq-work-search" aria-label="Search Headquarters work" type="search" value={query} onChange={(event) => { setQuery(event.target.value); if (!event.target.value) { const menu = event.currentTarget.closest("details"); if (menu) menu.open = false; } }} placeholder="Search your work…"/></label>
+            <button type="button" aria-label={'Blocked, ' + focusCounts.BLOCKED + ' items'} aria-pressed={view === 'BLOCKED'} onClick={() => { setSource('ALL'); onViewChange(view === 'BLOCKED' ? 'ALL' : 'BLOCKED'); }}>Blocked items <span className="hq-work-count hq-work-count--blocked" data-zero={focusCounts.BLOCKED === 0} aria-hidden="true">{focusCounts.BLOCKED > 99 ? '99+' : focusCounts.BLOCKED}</span></button>
             {snapshot?.sources_included.includes('CRM') && <button type="button"
               title={draftEvidence.state === 'VERIFIED' && draftEvidence.scope === scopeKey
                 ? 'Open your EOS-verified saved CRM drafts' : 'Saved draft count requires independent EOS verification'}
@@ -2898,22 +3272,24 @@ function MyWorkSnapshot({ loading, error, snapshot, onOpen, onRefresh, scopeKey,
       )}
       {loading && !snapshot ? <div className="hq-work-status" role="status">Loading the authorized My Work projection…</div>
         : !snapshot ? <div className="hq-work-status" role="alert"><strong>{error === 'MY_WORK_ACCESS_DENIED' ? 'My Work authorization required' : 'My Work snapshot unavailable'}</strong><p>Current work could not be verified. Retry the source read.</p><button type="button" onClick={onRefresh}>Retry source read</button></div>
-          : !selected ? <div className={visibleItems.length ? 'hq-work-list' : 'hq-work-list hq-work-list--empty'} aria-label="Authorized Headquarters work queue">
+          : !selected ? <div className={visibleItems.length ? 'hq-work-list overflow-x-auto' : 'hq-work-list hq-work-list--empty'} aria-label="Authorized Headquarters work queue">
             {visibleItems.length === 0 ? <div className="hq-work-status hq-verified-empty" data-work-state={items.length ? 'FILTERED_EMPTY' : 'VERIFIED_EMPTY'}><span className="hq-empty-icon"><CheckCircle2 size={21}/></span><div><strong>No items need attention in this view</strong><p>{!items.length ? snapshot.sources_included.length ? 'The authorized sources returned no active work in this verified snapshot.' : 'No work source was included in this session.' : 'Try another focus filter or open the full queue to review all governed work.'}</p>{snapshot.sources_included.includes('OPERATIONS') && !items.length && <button type="button" onClick={onManage}>Create or manage Operations work</button>}<span className="hq-empty-time">Verified {formatHeadquartersDeadline(snapshot.as_of)}</span></div></div>
-              : displayedItems.map((item, index) => <button type="button" key={item.source_key} className="hq-work-row" data-focus-first={index === 0 ? 'true' : undefined} data-overdue={item.is_overdue ? 'true' : 'false'} aria-label={'Open authorized record: ' + item.title} aria-pressed={selectedKey === item.source_key} onClick={() => { onOpen(item); setCommand({ state: 'IDLE', message: '' }); }}>
-                <span className="hq-work-status-indicator" data-status={item.status} data-overdue={item.is_overdue ? 'true' : 'false'} aria-label={item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : focusStatusLabel(item)} title={item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : focusStatusLabel(item)}>
-                  <span aria-hidden="true"/>{item.status === 'BLOCKED' ? 'Blocked' : item.is_overdue ? 'Overdue' : ''}
-                </span>
-                <span className="hq-work-row-main"><strong>{item.title}</strong><small>{unifiedMyWorkSourceLabel(item.source)} · {formatFocusDue(item)}</small></span>
-                <span className="hq-priority" data-priority={item.priority}>{item.priority === 'NORMAL' ? 'Normal' : item.priority === 'HIGH' ? 'High' : item.priority === 'LOW' ? 'Low' : 'Critical'}</span><ChevronRight size={13}/>
-              </button>)}
+              : <><div data-work-queue-columns className="hidden min-w- grid-cols-[minmax(9.5rem,2fr)_minmax(8rem,1.2fr)_minmax(4.5rem,0.7fr)_minmax(5.5rem,0.8fr)_minmax(6rem,0.9fr)_minmax(5.5rem,0.8fr)_3.5rem] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-600 sm:grid"><span>Work</span><span>Owner</span><span>Priority</span><span>Deadline</span><span>Readiness</span><span>Status</span><span>Action</span></div>{displayedItems.map((item, index) => <button type="button" key={item.source_key} className="hq-work-row" data-focus-first={index === 0 ? 'true' : undefined} data-overdue={item.is_overdue ? 'true' : 'false'} aria-label={'Open authorized record: ' + item.title} aria-pressed={selectedKey === item.source_key} disabled={Boolean(error)} onClick={() => { onOpen(item); setCommand({ state: 'IDLE', message: '' }); }}>
+                <span className="hq-work-row-main min-w-0"><strong className="block truncate">{item.title}</strong><small>{unifiedMyWorkSourceLabel(item.source)}{item.is_overdue ? ' · Overdue' : ''}</small></span>
+                <span className="flex min-w-0 items-center gap-2 text-xs text-slate-700"><span data-owner-avatar aria-hidden="true" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text- font-bold text-slate-800">{String(ownerLabel || '').split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '—'}</span><span className="truncate font-medium">{ownerLabel || 'Owner identity verified'}</span></span>
+                <span><span className="hq-priority" data-priority={item.priority}>{item.priority === 'NORMAL' ? 'Normal' : item.priority === 'HIGH' ? 'High' : item.priority === 'LOW' ? 'Low' : 'Critical'}</span></span>
+                <span className={item.is_overdue ? 'text-xs font-semibold text-rose-700' : 'text-xs text-slate-700'}>{formatFocusDue(item)}</span>
+                <span className="text-xs font-medium text-slate-700">{focusReadinessLabel(item)}</span>
+                <span className={item.is_overdue ? 'text-xs font-semibold text-rose-700' : item.status === 'BLOCKED' ? 'text-xs font-semibold text-amber-800' : 'text-xs font-medium text-slate-700'}>{item.is_overdue ? 'Overdue' : focusStatusLabel(item)}</span>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700">Open<ChevronRight size={13}/></span>
+              </button>)}</>}
           </div> : null}
       {selected && !loading && !error && <section className="hq-record" aria-label="Selected work record"><div className="hq-record-heading"><button type="button" aria-label="Close work record" onClick={() => onSelect(null)} className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100">← Back to work</button></div><h3 className="mt-3">{selected.title}</h3>{selected.description && <p>{selected.description}</p>}<dl><dt>Source</dt><dd>{unifiedMyWorkSourceLabel(selected.source)}</dd><dt>Status</dt><dd>{selected.status}</dd><dt>Priority</dt><dd>{selected.priority}</dd><dt>Deadline</dt><dd>{selected.source === 'PROJECTS' && selected.due_date ? 'Due ' + selected.due_date + ' (calendar date)' : formatHeadquartersDeadline(selected.due_at)}</dd><dt>Owner</dt><dd>Not included in this source projection</dd>{selected.source === 'PROJECTS' && <><dt>Predecessors</dt><dd>{selected.dependency_readiness === 'WAITING' ? selected.dependency_remaining + ' of ' + selected.dependency_total + ' unfinished' : selected.dependency_readiness === 'READY' ? selected.dependency_total ? 'All ' + selected.dependency_total + ' complete' : 'None recorded' : 'Readiness unverified — restart current EOS and refresh'}</dd></>}<dt>Viewed by</dt><dd>{ownerLabel}</dd></dl>
         {actions[selected.source]?.includes('COMPLETE') ? <form className="hq-command" onSubmit={performCompletion}><label>Completion note<textarea aria-label={'Completion note for ' + selected.title} value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} required disabled={command.state === 'PENDING'}/></label><button type="submit" disabled={!note.trim() || command.state === 'PENDING'}>{command.state === 'PENDING' ? 'Verifying completion…' : 'Complete work'}</button><p>EOS verifies your authority and records the result.</p></form>
           : <button type="button" className="hq-text-button" onClick={() => onOpen(selected)}>Open source-governed workspace <ArrowUpRight size={12}/></button>}
       </section>}
       {command.message && <div className="hq-command-message" data-state={command.state} role={['ERROR','CONFLICT','DENIED'].includes(command.state) ? 'alert' : 'status'}>{command.message}</div>}
-      <footer className="hq-work-footer"><span>{snapshot && !loading && !error ? Object.entries(snapshot.summary.source_counts).map(([id,count]) => <span key={id}>{id}: {count} </span>) : 'Current session only'}</span><button type="button" onClick={onRefresh} aria-label="Refresh snapshot"><RefreshCw size={10}/> Refresh</button></footer>
+      <footer className="hq-work-footer"><span>{snapshot && !loading && !error ? Object.entries(snapshot.summary.source_counts).map(([id,count]) => <span key={id}>{id}: {count} </span>) : 'Current session only'}</span><span>{'Showing ' + displayedItems.length + ' of ' + visibleItems.length}</span><button type="button" onClick={onRefresh} aria-label="Refresh snapshot"><RefreshCw size={10}/> Refresh</button></footer>
     </section>
   );
 }
@@ -2937,11 +3313,52 @@ function workforceOverviewMetricValue(source, loading, error) {
   return workforceStateLabel(null, false, error);
 }
 
-function workforceOverviewMetricDetail(source, loading, error) {
-  if (loading) return 'Checking exact-tenant active workforce aggregate';
-  if (Number.isSafeInteger(source?.metrics?.active_employees))
-    return 'Verified active employees · authoritative EOS HR source · no personal records requested';
-  return workforceStateLabel(null, false, error);
+function workforceOrganisationState(source, loading, error, capacity) {
+  const ownerCapacity = ['tenant_owner', 'owner'].includes(String(capacity || '').trim().toLowerCase());
+  const withheld = { employees: '—', departments: '—', verified: false, retry: false, actionLabel: null };
+  if (loading) return { ...withheld, signal: 'Checking people source',
+    status: [{ tone: 'progress', text: 'Checking exact-tenant EOS HR source' }] };
+  const code = String(error || '').toUpperCase();
+  if (code.includes('CAPACITY')) return { ...withheld, signal: 'HR capacity required', status: [
+    { tone: 'attention', text: 'People verification requires HR capacity.' },
+    { tone: 'neutral', text: 'Open an authorized HR capacity to continue.' }] };
+  if (code.includes('AUTH')) return { ...withheld, signal: 'Authentication required', status: [
+    { tone: 'danger', text: 'People data withheld.' },
+    { tone: 'neutral', text: 'Reauthenticate before people data can be verified.' }] };
+  if (code.includes('DENIED') || code.includes('FORBIDDEN') || code.includes('ACCESS'))
+    return { ...withheld, signal: 'People data access denied',
+      status: [{ tone: 'danger', text: 'Counts withheld for current capacity.' }] };
+  if (code.includes('INVALID') || code.includes('MALFORMED'))
+    return { ...withheld, retry: true, signal: 'People source response invalid',
+      status: [{ tone: 'danger', text: 'Counts withheld. No empty organisation inferred.' }] };
+  if (code) return { ...withheld, retry: true, signal: 'People source unavailable',
+    status: [{ tone: 'danger', text: 'Counts withheld until EOS HR responds.' }] };
+  const employees = source?.metrics?.active_employees;
+  const departments = source?.metrics?.departments;
+  if (!Number.isSafeInteger(employees) || employees < 0 || !Number.isSafeInteger(departments)
+      || departments < 0 || departments > employees) {
+    if (!source) return { ...withheld, signal: 'People data not yet verified',
+      status: [{ tone: 'neutral', text: 'Verification has not completed for this session.' }] };
+    return { ...withheld, retry: true, signal: 'People source response invalid',
+      status: [{ tone: 'danger', text: 'Counts withheld. No empty organisation inferred.' }] };
+  }
+  const status = [{ tone: 'success', text: 'EOS HR source verified' }];
+  if (employees === 0) status.push(
+    { tone: 'attention', text: 'No active employees recorded.' },
+    { tone: 'neutral', text: ownerCapacity ? 'Owner: establish people structure in People governance.'
+      : 'HR: review workforce setup in the employee directory.' });
+  else if (departments === 0) status.push(
+    { tone: 'attention', text: 'No department recorded for active employees.' },
+    { tone: 'neutral', text: ownerCapacity ? 'Review department assignments in People governance.'
+      : 'Review department assignments in the employee directory.' });
+  else status.push({ tone: 'neutral', text: 'Observed from active employee records, not an approved org chart.' });
+  return { employees: employees.toLocaleString(), departments: departments.toLocaleString(),
+    verified: true, retry: false,
+    actionLabel: ownerCapacity ? 'People governance' : 'View directory',
+    signal: employees === 0 ? 'No employees recorded'
+      : employees.toLocaleString() + ' employee' + (employees === 1 ? '' : 's') + ' · '
+        + departments.toLocaleString() + ' department' + (departments === 1 ? '' : 's') + ' represented',
+    status };
 }
 
 function workforceMetricValue(workforce, loading, error) {
@@ -3211,7 +3628,7 @@ function HeadcountRequisitionWorkspace({
 
 /*
  * ARTIFACT: WILSY OS Headquarters authenticated executive workspace
- * VERSION: v4.79.0-QUICK-ACTIONS-DISCLOSURE-LAYOUT-RESTORE
+ * VERSION: v4.83.0-ORGANISATION-SEMANTIC-TRUTH
  * AUTHORITY BOUNDARY: Client presentation and existing source-command adapters only; Python EOS owns business truth, authorization and persistence.
  * TENANT POSTURE: Authenticated tenant and principal scope are preserved.
  * FAIL-CLOSED POSTURE: Invalid or unavailable source data is disclosed, never zeroed.

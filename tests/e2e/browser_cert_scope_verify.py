@@ -6,14 +6,16 @@ FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusi
 WILSY OS Suite-scoped durable browser certification verifier.
 
 TITLE: WILSY OS Suite-Scoped Durable Browser Certificate
-VERSION: v1.8.2-POS-SUITE-DURABLE-SCOPE
+VERSION: v1.8.3-HQ-VIEWPORT-SCOPED-DURABLE-CARDINALITY
 AUTHORITY: Disposable certification verifier; Python EOS owns business truth.
 EPITOME: Verify the durable consequences of independently selected test suites.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/browser_cert_scope_verify.py
 COLLABORATION / OWNERSHIP: browser_cert_fixture.py, run-browser-cert.mjs,
                             existing Legal and SYSTEM certification suites.
 CERTIFICATION / UPDATE DATE: 2026-11-13
-CHANGELOG: v1.8.2-POS-SUITE-DURABLE-SCOPE verifies the POS-only browser journey without requiring the independent Legal human-review command; it requires the seeded screening to remain unreviewed and confirms no employee admission.\nCHANGELOG: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE verifies source fixture, absence of forged Legal review, work completion and employee admission for exact Engineering-only read journey.
+CHANGELOG: v1.8.3-HQ-VIEWPORT-SCOPED-DURABLE-CARDINALITY verifies exactly the number of Headquarters work records produced by the explicitly selected viewport set (all four when no selection is supplied); each persisted record retains the same UUID, owner, completion and tenant-isolation checks.
+CHANGELOG: v1.8.2-POS-SUITE-DURABLE-SCOPE verifies the POS-only browser journey without requiring the independent Legal human-review command; it requires the seeded screening to remain unreviewed and confirms no employee admission.
+CHANGELOG: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE verifies source fixture, absence of forged Legal review, work completion and employee admission for exact Engineering-only read journey.
 CHANGELOG: v1.8.1-ENGINEERING-CANONICAL-WORK-NEGATIVE checks canonical Operations and module work collections, not a nonexistent projection collection; preserves zero invented work, Legal review and employee gates.
 HISTORICAL CHANGELOG: v1.8.0-ENGINEERING-READ-ONLY-DURABLE-SCOPE introduced exact Engineering-only verification.
 HISTORICAL CHANGELOG: v1.7.0-DOCK-DURABLE-SOURCE-CERT independently verifies the exact selected Dock browser task and archive effects.
@@ -51,6 +53,7 @@ FINANCIAL AUTHORITY BOUNDARY: Kennel EOS exclusively.
 
 import argparse
 import json
+import os
 from hashlib import sha3_256
 from pathlib import Path
 from uuid import UUID
@@ -237,23 +240,29 @@ def verify_daily(database, state):
 
 
 def verify_headquarters(database, state):
-    """Require exactly four independently completed Headquarters browser tasks.
+    """Verify each independently completed Headquarters task for selected viewports.
 
-    The browser suite proves authenticated command routing and tenant denial.
-    This read-only companion certifies that each result actually persisted
-    under the owning Operations registry, with the expected exact principal,
-    idempotency key and completion evidence. It never runs Legal review or
-    SYSTEM responder assertions that were not exercised by the selected suite.
+    A full suite must produce all four viewport records. A deliberately narrowed
+    viewport run must produce exactly one record per explicitly selected viewport;
+    it must not be rejected for correctly omitting unexecuted viewport journeys.
+    Every produced record still receives the same owner, UUID, completion and
+    foreign-tenant readback checks. No missing viewport is represented as passed.
     """
     tenant_id = state["tenant_id"]
     principal_id = state["actors"]["tenant_owner"]["principal_id"]
     collection = database["tenant_operations_work_items"]
+    requested_viewports = [value.strip() for value in os.environ.get("WILSY_HQ_VIEWPORTS", "").split(",") if value.strip()]
+    allowed_viewports = {"1440", "1760", "1024", "390"}
+    if (len(set(requested_viewports)) != len(requested_viewports)
+            or any(value not in allowed_viewports for value in requested_viewports)):
+        raise RuntimeError("BROWSER_CERT_HEADQUARTERS_VIEWPORT_SCOPE_INVALID")
+    expected_count = len(requested_viewports) if requested_viewports else 4
     rows = list(collection.find({
         "tenant_id": tenant_id,
         "description": "",
         "title": {"$regex": "^Headquarters source work hq-browser-"},
     }))
-    if len(rows) != 4:
+    if len(rows) != expected_count:
         raise RuntimeError("BROWSER_CERT_HEADQUARTERS_WORK_CARDINALITY_INVALID")
 
     work_ids = {row.get("work_item_id") for row in rows}
@@ -270,9 +279,9 @@ def verify_headquarters(database, state):
         return parsed.version == 4 and str(parsed) == value.lower()
 
     if (
-        len(work_ids) != 4
+        len(work_ids) != expected_count
         or not all(isinstance(value, str) and value for value in work_ids)
-        or len(request_keys) != 4
+        or len(request_keys) != expected_count
         or not all(is_v4_uuid(value) for value in request_keys)
     ):
         raise RuntimeError("BROWSER_CERT_HEADQUARTERS_WORK_IDENTITY_INVALID")
@@ -560,7 +569,7 @@ if __name__ == "__main__":
     main()
 
 # ARTIFACT: tests/e2e/browser_cert_scope_verify.py
-# VERSION: v1.8.2-POS-SUITE-DURABLE-SCOPE
+# VERSION: v1.8.3-HQ-VIEWPORT-SCOPED-DURABLE-CARDINALITY
 # AUTHORITY BOUNDARY: Disposable read-only source verification only.
 # TENANT POSTURE: Exact disposable tenant; HR scope confirms no employee admission.
 # FAIL-CLOSED POSTURE: Missing/partial/foreign work never passes certification.

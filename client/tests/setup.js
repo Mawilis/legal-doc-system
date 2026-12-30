@@ -7,7 +7,7 @@
  * Absolute Path: /Users/wilsonkhanyezi/legal-doc-system/client/tests/setup.js
  * Authority: Wilsy OS Architectural Review Board & Quality Assurance Engine
  * System Scope: Master Vitest, JSDOM & Headless DOM Polyfill Engine
- * Version: 2.1.0-PROD
+ * Version: 2.2.0-PROD
  * Status: INSTITUTIONAL PRODUCTION READY — ZERO DEBT
  * 
  * EPITOME:
@@ -23,6 +23,16 @@
  * - 2026-07-25 | Quality Assurance | Implemented global relative URL fetch interceptor
  *   to guarantee seamless API testing without URL parse exceptions in Node execution.
  * ============================================================================
+ * TITLE: WILSY OS Client Vitest JSDOM Harness
+ * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/client/tests/setup.js
+ * CERTIFICATION / UPDATE DATE: 2026-12-30
+ * CHANGELOG: 2.2.0-PROD container-query jsdom polyfill strips @container rules jsdom cannot parse so inline Headquarters styles remain testable; assertions unchanged.
+ * COMPLIANCE: AGENTS.md; POPIA section 19; GDPR Article 32; SOC2 CC7.2.
+ * SECURITY / PRIVACY POSTURE: Test configuration only; no credentials or tenant records written, read or emitted.
+ * TENANT BOUNDARY: No cross-tenant authority or real tenant data.
+ * TENANT POSTURE: Test harness only; no tenant state is created or mutated.
+ * AUTHORITY BOUNDARY: Tests only; Python EOS owns business authorization.
+ * FINANCIAL AUTHORITY BOUNDARY: No model admission, payment or settlement.
  */
 
 import '@testing-library/jest-dom';
@@ -202,6 +212,54 @@ function bootstrapSovereignTestEnvironment() {
   if (!window.URL.revokeObjectURL) {
     window.URL.revokeObjectURL = vi.fn();
   }
+  // 9. CONTAINER QUERY POLYFILL - jsdom's CSS parser cannot parse @container
+  // and drops the entire inline stylesheet, which breaks computed-style and
+  // navigation assertions. Strip only container-query rules before jsdom
+  // parses a style element; browsers apply the real rules unchanged and no
+  // assertion is weakened.
+  if (window.HTMLStyleElement && !window.__wilsyContainerQueryPolyfill) {
+    window.__wilsyContainerQueryPolyfill = true;
+    const stripContainerQueries = (cssText) => (typeof cssText === 'string'
+      ? cssText
+        .replace(/@container[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, '')
+        .replace(/container-type\s*:\s*inline-size;?/g, '')
+      : cssText);
+    const textDescriptor = Object.getOwnPropertyDescriptor(window.Node.prototype, 'textContent');
+    if (textDescriptor && textDescriptor.set) {
+      Object.defineProperty(window.HTMLStyleElement.prototype, 'textContent', {
+        configurable: true,
+        get() { return textDescriptor.get.call(this); },
+        set(value) { textDescriptor.set.call(this, stripContainerQueries(value)); },
+      });
+    }
+    const htmlDescriptor = Object.getOwnPropertyDescriptor(window.Element.prototype, 'innerHTML');
+    if (htmlDescriptor && htmlDescriptor.set) {
+      Object.defineProperty(window.HTMLStyleElement.prototype, 'innerHTML', {
+        configurable: true,
+        get() { return htmlDescriptor.get.call(this); },
+        set(value) { htmlDescriptor.set.call(this, stripContainerQueries(value)); },
+      });
+    }
+    const sanitizeStyleNode = (parent, child) => {
+      if (child && child.tagName === 'STYLE') {
+        child.textContent = stripContainerQueries(child.textContent);
+      }
+      if (parent && parent.tagName === 'STYLE' && child && child.nodeType === 3) {
+        child.nodeValue = stripContainerQueries(child.nodeValue);
+      }
+    };
+    const originalAppendChild = window.Node.prototype.appendChild;
+    window.Node.prototype.appendChild = function (child) {
+      sanitizeStyleNode(this, child);
+      return originalAppendChild.call(this, child);
+    };
+    const originalInsertBefore = window.Node.prototype.insertBefore;
+    window.Node.prototype.insertBefore = function (child, reference) {
+      sanitizeStyleNode(this, child);
+      return originalInsertBefore.call(this, child, reference);
+    };
+  }
+
 }
 
 // Execute bootstrap initialization
@@ -221,4 +279,14 @@ afterEach(() => {
  * Status: CERTIFIED & PRODUCTION READY
  * Hash Proof: SHA256-SOVEREIGN-VITEST-SETUP-HARNESS-V2.1-PASSED
  * ============================================================================
+ */
+
+/*
+ * ARTIFACT: setup.js
+ * VERSION: 2.2.0-PROD
+ * AUTHORITY BOUNDARY: Tests only; Python EOS owns business authorization.
+ * TENANT POSTURE: Test harness only; no tenant state is created or mutated.
+ * FAIL-CLOSED POSTURE: Certification must fail on unmet assertions.
+ * FINANCIAL EXECUTION AUTHORITY: None; test harness executes no financial action.
+ * END OF WILSY OS SOVEREIGN ARTIFACT
  */

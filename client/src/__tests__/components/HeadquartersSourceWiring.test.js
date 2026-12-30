@@ -95,11 +95,11 @@ describe('Headquarters owns navigation but never source commands', () => {
   });
 
   it('shows only source-derived work counts rather than made-up financial KPIs', () => {
-    expect(headquarters).toContain('currentSnapshot.sources_included.map((name) => {');
-    expect(headquarters).toContain('currentSnapshot.summary.source_counts[name]');
-    expect(headquarters).toContain('unifiedMyWorkSourceLabel(name)');
-    expect(headquarters).toContain('Financial performance source unavailable');
-    expect(headquarters).toContain('Revenue, customer growth and uptime are not inferred');
+    expect(headquarters).toContain('(currentVerifiedWork?.sources_included || []).map((source) => {');
+    expect(headquarters).toContain('currentVerifiedWork.summary.source_counts[source]');
+    expect(headquarters).toContain('unifiedMyWorkSourceLabel(source)');
+    expect(headquarters).toContain('Workload is not inferred from unavailable sources');
+    expect(headquarters).toContain('CRM activity is not mislabelled as Sales revenue');
     expect(headquarters).toContain('Current verified work summary');
     expect(headquarters).toContain('currentSnapshot.summary.overdue_count');
     expect(headquarters).toContain('Company revenue and customer analytics remain unavailable');
@@ -109,10 +109,13 @@ describe('Headquarters owns navigation but never source commands', () => {
   it('never offers stale HQ actions while authenticated EOS work is unverified', () => {
     expect(headquarters).toContain('const currentVerifiedWork = !myWorkLoading && !myWorkError ? currentSnapshot : null;');
     expect(headquarters).toContain('WilsyWorkDeadlineCalendar items={currentVerifiedWork.items}');
-    expect(headquarters).toContain('snapshot={currentVerifiedWork}');
-    expect(headquarters).toContain('currentVerifiedWork?.items.find((row) => row.source_key === sourceKey)');
+    expect(headquarters).toContain('snapshot={hqDisplayWork}');
+    expect(headquarters).toContain('hqDisplayWork?.items.find((row) => row.source_key === sourceKey)');
     expect(headquarters).toContain('currentVerifiedWork ? datedWork.length');
     expect(headquarters).toContain('older deadlines are not actionable until refreshed');
+    expect(headquarters).toContain('disabled={hqWorkStale}');
+    expect(headquarters).toContain('disabled={Boolean(error)}');
+    expect(headquarters).toContain("hqWorkStale ? 'Revalidation required'");
   });
 
   it('preserves independent Owner People and Founder headcount work', () => {

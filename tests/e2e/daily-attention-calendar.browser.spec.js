@@ -5,15 +5,16 @@
  * AUTHORITY BOUNDARY: No new IAM, admission, session or business execution authority is created.
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * TITLE: WILSY OS Authenticated Daily Attention Calendar Browser Certificate
- * VERSION: v3.15.2-PAYING-TENANT-OWNER-HOME-CERT
+ * VERSION: v3.15.3-HQ-FILTER-ESCAPE-FOCUS-CERT
  * AUTHORITY: Repository-governed disposable browser fixture only.
  * EPITOME: Verify real EOS work creation, replay, tenant denial, calendar
  * navigation, window bounds, dismissal and persisted source-owned completion.
  * ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/e2e/daily-attention-calendar.browser.spec.js
  * COLLABORATION / OWNERSHIP: browser_cert_fixture.py, run-browser-cert.mjs,
  * App.jsx, WilsyDailyAttentionCentre, WilsyWorkDeadlineCalendar and My Work.
- * CERTIFICATION / UPDATE DATE: 2026-11-26.
- * CHANGELOG: v3.15.2-PAYING-TENANT-OWNER-HOME-CERT certifies the authenticated non-platform Owner home uses the neutral workday heading rather than leaking canonical WILSY Founder status.
+ * CERTIFICATION / UPDATE DATE: 2026-12-29.
+ * CHANGELOG: v3.15.3-HQ-FILTER-ESCAPE-FOCUS-CERT certifies Escape closes the My Work filter disclosure hosting Headquarters search and returns focus to the Additional My Work filters summary, matching Headquarters v4.81 dismissal behaviour.
+ * HISTORICAL CHANGELOG: v3.15.2-PAYING-TENANT-OWNER-HOME-CERT certifies the authenticated non-platform Owner home uses the neutral workday heading rather than leaking canonical WILSY Founder status.
  * HISTORICAL CHANGELOG: v3.15.1-FOUNDER-ACTION-FIRST-HOME-CERT verified the original Founder source-action home transition.
  * HISTORICAL CHANGELOG: v3.15.0-INPLACE-CHROMIUM-TASK-EXECUTION-CERT preserved in-place Chromium task execution certification.
  * CHANGELOG: v3.14.2-EOS-BOOTSTRAP-EMAIL-PROVENANCE-CERT binds account email to exact READY EOS bootstrap tenant/principal, never a credential candidate, and preserves authorized menu security assertions.
@@ -294,7 +295,11 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
         });
       }
       await page.keyboard.press('Escape');
-      await expect(headquartersWorkSearch).toBeFocused();
+      // Headquarters v4.81 filter dismissal: Escape closes the My Work
+      // filter disclosure hosting HQ search and returns focus to its
+      // summary trigger; the search field hides with the closed panel.
+      await expect(page.locator('.hq-work-filter-menu > summary')).toBeFocused();
+      await expect(headquartersWorkSearch).toBeHidden();
       // The first productive action begins at the authenticated global bell,
       // including when EOS has not yet returned an active Operations item.
       const entryBell = page.getByRole('button', {name: /^Open daily attention/});
@@ -1119,7 +1124,7 @@ for (const viewport of [{width: 1440, height: 1000}, {width: 390, height: 844}])
 }
 
 // ARTIFACT: daily-attention-calendar.browser.spec.js
-// VERSION: v3.15.2-PAYING-TENANT-OWNER-HOME-CERT
+// VERSION: v3.15.3-HQ-FILTER-ESCAPE-FOCUS-CERT
 // AUTHORITY BOUNDARY: Synthetic authenticated browser and source-command evidence only.
 // TENANT POSTURE: Existing approved fixture actor in a disposable loopback database.
 // FAIL-CLOSED POSTURE: Missing source, replay conflict, wrong scope or browser error fails.

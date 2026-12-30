@@ -1,18 +1,22 @@
 """WILSY OS R1D-B0F-B4 legal acceptance certificate.
 
 TITLE: Legal Document and Acceptance Authority Certificate
-VERSION: v1.0.1-R1D-B0F-B4-R7B-CERT
+VERSION: v1.0.2-TRANSACTION-SAFE-REPLAY-CERT
 AUTHORITY: Wilsy OS Core Governance
 EPITOME: Proves immutable versioned documents, server-derived acceptance, and
          fail-closed separation from corporate execution.
 ABSOLUTE CANONICAL PATH: /Users/wilsonkhanyezi/legal-doc-system/tests/unit/test_legal_acceptance.py
 COLLABORATION / OWNERSHIP: Direct certificate for legal acceptance domain,
                             registries, service, and HTTP contract.
-CERTIFICATION / UPDATE DATE: 2026-09-17
+CERTIFICATION / UPDATE DATE: 2026-12-29
+CHANGELOG: v1.0.2-TRANSACTION-SAFE-REPLAY-CERT proves exact replay reads before insert, forwards the session to both reads and the single insert, and never attempts a duplicate insert.
 CHANGELOG: v1.0.1 adds the Mongo insert-payload mutation replay regression.
 COMPLIANCE: POPIA section 19; GDPR Article 32; SOC 2 CC7.2.
+SECURITY / PRIVACY POSTURE: Synthetic in-memory evidence only; no secrets,
+    tenant records, external services, or production systems are accessed.
 TENANT BOUNDARY: Every evidence operation is tenant/principal scoped.
 AUTHORITY BOUNDARY: Acknowledgement only; no binding or financial authority.
+FINANCIAL AUTHORITY BOUNDARY: No payment, execution, settlement, or ledger authority.
 """
 from datetime import datetime, timezone
 from typing import Any, cast
@@ -59,7 +63,12 @@ class DriverMutatingCollection(Collection):
     def __init__(self):
         super().__init__()
         self.sessions = []
+        self.find_sessions = []
         self.insert_payloads = []
+
+    def find_one(self, query, *args, session=None, **kwargs):
+        self.find_sessions.append(session)
+        return super().find_one(query, *args, session=session, **kwargs)
 
     def insert_one(self, row, *, session=None) -> Any:
         self.sessions.append(session)
@@ -173,8 +182,10 @@ def test_document_exact_replay_isolated_from_driver_id_mutation_and_forwards_ses
     assert LegalDocumentRegistry.register(original, collection, session=session) == original
     assert LegalDocumentRegistry.register(original, collection, session=session) == original
     assert len(collection.rows) == 1
-    assert collection.sessions == [session, session]
-    assert "_id" in collection.insert_payloads[1]
+    assert collection.sessions == [session]
+    assert collection.find_sessions == [session, session]
+    assert len(collection.insert_payloads) == 1
+    assert "_id" in collection.insert_payloads[0]
 
     with pytest.raises(LegalDocumentRegistryError, match="IMMUTABILITY_CONFLICT"):
         LegalDocumentRegistry.register(document(content="different"), collection, session=session)
@@ -449,7 +460,10 @@ def test_public_surfaces_have_no_signature_or_financial_authority():
 
 """
 ARTIFACT: tests/unit/test_legal_acceptance.py
-VERSION: v1.0.1-R1D-B0F-B4-R7B-CERT
+VERSION: v1.0.2-TRANSACTION-SAFE-REPLAY-CERT
 AUTHORITY BOUNDARY: certificate evidence only
+TENANT POSTURE: Every evidence operation remains tenant and principal scoped; no cross-tenant authority.
+FAIL-CLOSED POSTURE: Missing approved evidence and divergent replay fail closed.
+FINANCIAL EXECUTION AUTHORITY: None; acknowledgement evidence only, with no payment, settlement, or ledger authority.
 END OF WILSY OS SOVEREIGN ARTIFACT
 """

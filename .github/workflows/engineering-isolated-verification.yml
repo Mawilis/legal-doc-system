@@ -1,5 +1,7 @@
 # TITLE: WILSY OS Engineering Isolated Verification CI
-# VERSION: v2.18.0-MONGO-KERNEL-COMPAT-RUNNER
+# VERSION: v2.20.0-SHARED-CERT-FIXTURE-TRIGGERS
+# CHANGELOG: v2.20.0-SHARED-CERT-FIXTURE-TRIGGERS includes the shared L8-8M disposable browser-cert Mongo startup in the same exact-head seed/transaction acceptance path; production Mongo and application behavior remain unchanged.
+# CHANGELOG: v2.19.0-MANAGED-BROWSER-WRAPPER-BUDGET pre-pulls the disposable browser Mongo image before managed launcher execution and raises the managed subprocess ceiling to 1800 seconds, below the 35-minute job timeout.
 # CHANGELOG: v2.18.0-MONGO-KERNEL-COMPAT-RUNNER pins authenticated Engineering Mongo browser certification to Ubuntu 22.04 (kernel 6.8) because MongoDB 7.0.37 refuses newer 6.19+ kernels before allocator tunables can take effect.
 # CHANGELOG: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION reruns exact-head Engineering and Repository Integrity gates after restoring the readable Engineering heading and source-bound assignment assertions.
 # CHANGELOG: v2.17.0-CANDIDATE-ACTIVATION-HTTP-CERTIFICATION watches the isolated POS practice launcher so changes to its disposable browser boundary are covered by the exact-head Engineering gate.
@@ -76,6 +78,7 @@ on:
       - 'client/src/services/hrService.test.js'
       - 'docs/engineering/INTERACTIVE-UI-ACCEPTANCE-LAB.md'
       - 'tests/e2e/browser_cert_fixture.py'
+      - '.github/workflows/l8-8m-authenticated-browser-certification.yml'
       - 'tests/e2e/browser_cert_scope_verify.py'
       - 'tests/e2e/engineering-interactive-lab.mjs'
       - 'tests/e2e/engineering-tenant-isolation.browser.spec.js'
@@ -528,6 +531,8 @@ jobs:
         run: |
           bash -n tools/eos/engineering/run_isolated_browser_verification.sh
           docker compose -f tools/eos/engineering/docker-compose.browser-verification.yml config --quiet
+      - name: Pre-pull disposable browser-cert Mongo image
+        run: docker pull quay.io/mongodb/mongodb-community-server:7.0.37-ubi9-slim-20260613T063808Z
       - name: Certify managed HR launcher storage and restart
         env:
           WILSY_ENGINEERING_TEST_MODE: isolated
@@ -562,7 +567,7 @@ jobs:
           with MongoClient(uri, serverSelectionTimeoutMS=5000) as client:
               db = client.get_default_database()
               assert client.admin.command("hello")["isWritablePrimary"]
-              db.storage_restart_probe.insert_one({"_id":"durability","value":1})
+              db.storage_restart_probe.update_one({"_id":"durability"},{"$setOnInsert":{"value":1}},upsert=True)
               Path(os.environ["STORAGE_PROBE_URI_FILE"]).write_text(uri)
           """)
               probe.chmod(0o700)
@@ -575,7 +580,7 @@ jobs:
                          WILSY_ENV="test", ENV="test")
               try:
                   subprocess.run(["bash","tools/eos/engineering/run_isolated_browser_verification.sh","--managed"],
-                                 env=env, check=True, timeout=180)
+                                 env=env, check=True, timeout=1800)
                   current = set(run("docker","ps","-aq","--filter","label="+label).split()) - before
                   assert len(current) == 1, "expected one retained managed container"
                   cid = current.pop()
@@ -637,7 +642,7 @@ jobs:
           retention-days: 14
 
 # ARTIFACT: .github/workflows/engineering-isolated-verification.yml
-# VERSION: v2.18.0-MONGO-KERNEL-COMPAT-RUNNER
+# VERSION: v2.20.0-SHARED-CERT-FIXTURE-TRIGGERS
 # AUTHORITY BOUNDARY: Test jobs do not grant business execution privileges
 # TENANT POSTURE: Synthetic isolated test data only
 # FAIL-CLOSED POSTURE: Missing/failed tests block certification; no provider simulation

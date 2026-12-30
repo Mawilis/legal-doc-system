@@ -6,9 +6,10 @@
  * FINANCIAL AUTHORITY BOUNDARY: No financial execution; Kennel EOS remains exclusive.
  * HISTORICAL CHANGELOG: v1.57.0-ENGINEERING-BROWSER-LAB-ENTRY-CERT independently proves exact WILSY platform Owner can browse and search the internal catalogue, and other tenants cannot.
  * TITLE: WILSY OS Headquarters workspace presentation certificate
+ * CHANGELOG: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT reopens the filter disclosure after source selection closes it before the search-field assertion; application behavior and source, tenant and authority assertions remain unchanged.
  * CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT gives the source-verified project predecessor handoff test a bounded 15-second budget for its multi-source asynchronous route journey; all source, tenant, navigation and no-mutation assertions remain unchanged.
  * CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT bounds five independently identified Headquarters UI tests at 15 seconds after isolated-runner contention caused default 5-second timeouts; test assertions and application behavior remain unchanged.
- * VERSION: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT
+ * VERSION: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT
  * CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT aligns Quick actions assertions with the actual HeadquartersDisclosure wrapper and scopes duplicate-action absence to the Quick actions panel, preserving the executive hero action and source, tenant and authority contracts.
  * HISTORICAL CHANGELOG: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT starts the source-filter regression fixture at the canonical /headquarters route so its route-preservation assertions test filtering rather than the MemoryRouter default; it preserves source, tenant and authority checks.
  * HISTORICAL CHANGELOG: v1.69.0-HEADQUARTERS-OPERATING-COMPOSITION-CERT aligns layout and progressive-disclosure assertions with promoted Quick actions, the current Execution workload heading, and the canonical Headquarters route; it preserves source, tenant and authority checks.
@@ -137,7 +138,7 @@
  */
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import api from '../../services/api.js';
 import AuthContext from '../../contexts/authContext.jsx';
 import {
@@ -147,6 +148,12 @@ import {
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import WilsyHeadquartersWorkspace from '../../components/workspaces/WilsyHeadquartersWorkspace.jsx';
 import { WILSY_PLATFORM_TENANT_ID } from '../../components/os/wilsyDashboardChromeConfig.js';
+
+// Isolated-runner contention: element waits and test budgets match the
+// bounded 15-second precedent already carried by eight tests in this file.
+// Assertions and application behavior remain unchanged.
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 15000 });
 
 vi.mock('../../components/workspaces/MyWorkWorkspace.jsx', () => ({
   default: ({ focusWorkItem }) => {
@@ -211,7 +218,7 @@ vi.mock('../../services/api.js', () => ({
     post: vi.fn(),
     get: vi.fn((path, config = {}) => {
       if (path === '/projects/summary') return Promise.resolve({ data: projectSummary() });
-      if (path === '/hr/workforce/overview') return Promise.resolve({ data: {
+      if (path === '/hr/workforce/overview' || path === '/hr/workforce/owner-overview') return Promise.resolve({ data: {
         schema: 'WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1',
         tenant_id: exactTenant, source: 'AUTHORISED_HR_EMPLOYEE_REGISTRY',
         generated_at: '2026-12-04T08:00:00+02:00',
@@ -372,9 +379,10 @@ describe('WILSY Headquarters authenticated shell', () => {
       const projectTask = await screen.findByRole('button', {
         name: 'Open authorized record: Validate tenant configuration',
       });
-      // Dependency diagnostics remain in the source workspace, not the
-      // compact Headquarters action row.
-      expect(projectTask.textContent).not.toMatch(/predecessor/i);
+      // Readiness is executive signal in the table; dependency diagnostics
+      // remain in the source workspace record.
+      expect(projectTask.textContent).toContain('Waiting on 1 predecessor');
+    expect(projectTask.textContent).not.toContain('1 of 1 unfinished');
       fireEvent.click(projectTask);
       expect(document.querySelector('.hq-subworkspace')).toBeTruthy();
       expect(screen.queryByTestId('my-work-focus')).toBeNull();
@@ -622,7 +630,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     } finally { api.get.mockImplementation(previous); }
   }, 15000);
 
-  it('uses explicit measurable operating columns and keeps empty source cards content-sized', () => {
+  it('uses evolved operating canvas and keeps empty source cards content-sized', () => {
     renderHeadquarters();
     openDisclosure('Execution workload');
     const workColumn = document.querySelector('[data-hq-column="work"]');
@@ -641,12 +649,14 @@ describe('WILSY Headquarters authenticated shell', () => {
     expect(document.querySelector('.hq-overview > [data-hq-disclosure="quick-actions"] .hq-quick-actions-panel')).toBeTruthy();
     expect(reportingColumn?.querySelector('.hq-quick-actions-panel')).toBeNull();
     const style = document.querySelector('.wilsyHqShell style').textContent;
-    expect(style).toContain('.hq-work-column{grid-column:1/span 5}');
-    expect(style).toContain('.hq-organisation-column{grid-column:6/span 4}');
-    expect(style).toContain('.hq-reporting-column{grid-column:10/span 3}');
+    expect(style).toContain('.hq-operating-grid>.hq-work-column .hq-work{grid-column:1/-1;grid-row:1');
+    expect(style).toContain('[data-hq-disclosure="execution-workload"]{grid-column:1;grid-row:2}');
+    expect(style).toContain('[data-hq-disclosure="organisation"]{grid-column:2;grid-row:2}');
     expect(style).toContain('.hq-overview>.hq-hero{grid-column:1/span 9');
     expect(style).toContain('.hq-overview>.hq-glance{grid-column:10/span 3');
-    expect(style).not.toContain('display:contents');
+    expect(style).toContain('[data-hq-disclosure="source-coverage"]{grid-column:1/-1;grid-row:5}');
+    expect(style).toContain('.hq-operating-grid:has(.hq-disclosure.is-open){grid-template-columns:repeat(3,minmax(0,1fr))');
+    expect(style).toContain('.hq-operating-grid:has(.hq-disclosure.is-open) .hq-disclosure.is-open{grid-column:1/-1;order:-1');
     openDisclosure('Execution workload');
     expect(screen.getByRole('heading', { name: 'Execution workload' })).toBeInTheDocument();
   }, 15000);
@@ -775,7 +785,7 @@ describe('WILSY Headquarters authenticated shell', () => {
     const navigation = screen.getByRole('navigation', { name: 'Headquarters navigation' });
     expect(within(navigation).getByRole('button', { name: /My Work/ })).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toHaveAttribute('data-source-state', 'READY');
-    expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
+    expect(screen.getByText(/Sales, POS and Intelligence metrics live in their authorized workspaces/)).toBeTruthy();
     const request = api.get.mock.calls.find(([path]) => path === '/projects/summary');
     expect(request[1].headers).toEqual({ 'X-Tenant-ID': exactTenant });
     expect(request[1].signal).toBeInstanceOf(AbortSignal);
@@ -808,7 +818,8 @@ describe('WILSY Headquarters authenticated shell', () => {
     try {
       renderHeadquarters(['/headquarters']);
       const queue = await screen.findByLabelText('Authorized Headquarters work queue');
-      await waitFor(() => expect(within(queue).getAllByRole('button').length).toBe(4));
+      fireEvent.click(await screen.findByRole('button', { name: 'Expand' }));
+    await waitFor(() => expect(within(queue).getAllByRole('button').length).toBe(4));
       const rows = within(queue).getAllByRole('button');
       const hrIndex = rows.findIndex(row => row.getAttribute('aria-label')
         === 'Open authorized record: Complete governed employment agreement');
@@ -817,8 +828,8 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(hrIndex).toBeGreaterThanOrEqual(0);
       expect(crmIndex).toBeGreaterThan(hrIndex);
       expect(rows[0]).toHaveAttribute('aria-label', 'Open authorized record: Repair source workflow');
-      expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Open verified work' }));
+      expect(screen.getByRole('button', { name: /^All work, \d+ items$/ })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /^2 Complete governed employment agreement/ }));
       await waitFor(() => expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent(
         '/headquarters?section=hr-workspace&employment_instruction=FEI-' + 'A'.repeat(32) + '&revision=2',
       ));
@@ -830,23 +841,27 @@ describe('WILSY Headquarters authenticated shell', () => {
     }
   });
 
-  it('keeps Owner Headquarters free of speculative HR aggregate requests, with directory read only on Organisation entry', async () => {
+  it('uses the owner-safe HR aggregate in Owner Headquarters, with directory read only on Organisation entry', async () => {
     renderHeadquarters();
     expect((await screen.findAllByText('3')).length).toBeGreaterThanOrEqual(1);
     expect(await screen.findByRole('button', { name: 'Projects: 0 verified' })).toBeTruthy();
-    expect(screen.getByText(/Sales, POS and Intelligence operations open their independently authorized EOS sources/)).toBeTruthy();
-    expect(api.get.mock.calls.some(([path])=>path==='/hr/workforce/overview')).toBe(false);
+    expect(screen.getByText(/Sales, POS and Intelligence metrics live in their authorized workspaces/)).toBeTruthy();
+    await waitFor(() => expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/owner-overview')).toBe(true));
+    expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce/overview')).toBe(false);
     expect(api.get.mock.calls.some(([path]) => path === '/hr/workforce')).toBe(false);
-    expect(screen.getAllByText('Open an authorized HR capacity').length).toBeGreaterThan(0);
+    expect(await screen.findByText('EOS HR source verified')).toBeTruthy();
+    expect(screen.getByText('Departments represented')).toBeTruthy();
+    expect(screen.getByText(/Observed from active employee records/)).toBeTruthy();
+    expect(screen.getByText('Source proof')).toBeTruthy();
     expect(screen.queryByText('247')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Overdue' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'High priority' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'In Progress' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'All' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Overdue, \d+ items$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^High priority, \d+ items$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^In Progress, \d+ items$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^All work, \d+ items$/ })).toBeTruthy();
     fireEvent.click(screen.getByText('Filter'));
     expect(await screen.findByRole('button', { name: 'Saved drafts (1)' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Overdue' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Overdue, \d+ items$/ }));
     expect(screen.getByRole('button', { name: 'Open authorized record: Repair source workflow' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open authorized record: Ship work release' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Organisation & People/ }));
@@ -860,7 +875,10 @@ describe('WILSY Headquarters authenticated shell', () => {
   it('reads the exact no-PII workforce aggregate only in an HR operating capacity',async()=>{
     renderHeadquarters(['/headquarters'],hrOperatingAuth);
     await waitFor(()=>expect(api.get.mock.calls.some(([path,config])=>path==='/hr/workforce/overview'&&config.headers['X-Tenant-ID']===exactTenant)).toBe(true));
-    expect(await screen.findByText(/Verified active employees · authoritative EOS HR source/)).toBeTruthy();
+    expect(await screen.findByText('EOS HR source verified')).toBeTruthy();
+    expect(screen.getByText('Departments represented')).toBeTruthy();
+    expect(screen.getByText(/Observed from active employee records/)).toBeTruthy();
+    expect(screen.getByText('Source proof')).toBeTruthy();
     expect(api.get.mock.calls.some(([path])=>path==='/hr/workforce')).toBe(false);
   });
 
@@ -878,6 +896,11 @@ describe('WILSY Headquarters authenticated shell', () => {
       const glance = screen.getByRole('region', { name: 'Company at a glance' });
       await waitFor(() => expect(within(glance).getByText('Invalid source response')).toBeTruthy());
       expect(within(glance).queryByText('-1')).toBeNull();
+      const organisation = document.querySelector('[data-hq-column="organisation"]');
+      expect(within(organisation).getByText(/Counts withheld/)).toBeTruthy();
+      expect(within(organisation).getAllByText('—').length).toBeGreaterThanOrEqual(2);
+      fireEvent.click(within(organisation).getByRole('button', { name: /Organisation overview/ }));
+      expect(within(organisation).getByRole('button', { name: 'Retry people source' })).toBeTruthy();
     } finally { api.get.mockImplementation(originalGet); }
   });
 
@@ -964,6 +987,8 @@ describe('WILSY Headquarters authenticated shell', () => {
         expect(screen.getByTestId('hq-canonical-route')).toHaveTextContent('/headquarters');
       }
       fireEvent.change(sourceSelect, { target: { value: 'ALL' } });
+      // Source selection closes the filter disclosure by design; reopen it before searching.
+      fireEvent.click(screen.getByLabelText('Additional My Work filters'));
       const search = screen.getByRole('searchbox', { name: 'Search Headquarters work' });
       fireEvent.change(search, { target: { value: 'customer' } });
       expect(await within(queue).findByRole('button', { name: 'Open authorized record: Review customer request' })).toBeTruthy();
@@ -1072,15 +1097,17 @@ describe('WILSY Headquarters authenticated shell', () => {
       expect(await screen.findByText('My Work snapshot unavailable')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Retry source read' })).toBeTruthy();
       expect(screen.queryByText('0 active work')).toBeNull();
-      expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
+      expect(screen.getByText(/Verified execution workload appears only after authenticated source verification/)).toBeTruthy();
     } finally { api.get.mockImplementation(originalGet); }
   });
 
-  it('exposes eight separately guarded operating destinations without fabricating financial metrics', () => {
+  it('exposes eight separately guarded operating destinations without fabricating financial metrics', async () => {
     renderHeadquarters();
     openDisclosure('Execution workload');
     expect(screen.getByRole('heading', { name: 'Execution workload' })).toBeTruthy();
-    expect(screen.getByText('Financial performance source unavailable')).toBeTruthy();
+    expect(await screen.findByLabelText('Execution pressure')).toBeTruthy();
+    expect(await screen.findByText(/carries \d+% of verified load/)).toBeTruthy();
+    expect(screen.queryByText('Financial performance source unavailable')).toBeNull();
     openDisclosure('Workforce execution');
     expect(screen.getByRole('heading', { name: 'Workforce execution' })).toBeTruthy();
     expect(screen.getByText(/Company revenue and customer analytics remain unavailable/)).toBeTruthy();
@@ -1581,7 +1608,7 @@ describe('WILSY Headquarters authenticated shell', () => {
 });
 
 /* ARTIFACT: WILSY OS Headquarters workspace presentation certificate
- * VERSION: v1.73.0-HEADQUARTERS-ISOLATED-UI-TIME-BUDGET-CERT
+ * VERSION: v1.73.1-HEADQUARTERS-FILTER-DISCLOSURE-TEST-STATE-CERT
  * AUTHORITY BOUNDARY: Regression evidence only; tests do not grant permissions.
  * TENANT POSTURE: Fixtures represent server-scoped projections and supply no browser tenant input.
  * FAIL-CLOSED POSTURE: Source contracts are asserted before presentation claims are made.
