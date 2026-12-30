@@ -1221,6 +1221,9 @@ compact row on mobile; status text and Open action stay in viewport. */
 .wilsyHqShell .hq-execution-source>strong{font-size:17px}
 .wilsyHqShell .hq-execution-source>strong small{font-size:10px}
 
+.wilsyHqShell [data-hq-disclosure="organisation"]{container-type:inline-size}
+@container (min-width:920px){.wilsyHqShell .hq-organisation{grid-template-columns:minmax(300px,.95fr) minmax(340px,1.35fr) minmax(210px,.65fr);column-gap:28px}.wilsyHqShell .hq-organisation .hq-panel-heading{grid-column:3;grid-row:1}.wilsyHqShell .hq-organisation .hq-org-counts{grid-column:1;grid-row:1/span 3}.wilsyHqShell .hq-organisation .hq-org-status{grid-column:2;grid-row:1/span 3}.wilsyHqShell .hq-organisation .hq-org-retry{grid-column:2;grid-row:4}.wilsyHqShell .hq-organisation .hq-source-proof{grid-column:3;grid-row:2}.wilsyHqShell .hq-organisation .hq-org-capacity{grid-column:3;grid-row:3}}
+.wilsyHqShell .hq-organisation .hq-source-proof p strong{color:#334155;font-weight:700;margin-right:6px}
 `;
 
 
@@ -2374,7 +2377,7 @@ const [expandedNavigation, setExpandedNavigation] = useState({});
                   <div className="hq-org-counts"><span className="hq-round hq-blue"><Users size={22}/></span><div><strong>{organisationState.employees}</strong><small>Active employees</small></div><span className="hq-org-divider"/><div><strong>{organisationState.departments}</strong><small>Departments represented</small></div></div>
                   <div className="hq-org-status" role="status">{organisationState.status.map((item) => <span key={item.tone + item.text} data-tone={item.tone}>{item.text}</span>)}</div>
                   {organisationState.retry && <button type="button" className="hq-org-retry" onClick={() => setWorkforceOverviewRefresh((value) => value + 1)}>Retry people source</button>}
-                  {organisationState.verified && <details className="hq-source-proof"><summary>Source proof</summary><p><span>AUTHORISED_HR_EMPLOYEE_REGISTRY</span><span>WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1</span><span>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? '/hr/workforce/owner-overview' : '/hr/workforce/overview'}</span></p></details>}
+                  {organisationState.verified && <details className="hq-source-proof" data-source-proof-source="AUTHORISED_HR_EMPLOYEE_REGISTRY" data-source-proof-schema="WILSY-PEOPLE-WORKFORCE-OVERVIEW/V1" data-source-proof-route={['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? '/hr/workforce/owner-overview' : '/hr/workforce/overview'}><summary>Source proof</summary><p><span><strong>Source</strong>Authorised employee registry</span><span><strong>Schema</strong>Workforce overview v1</span><span><strong>Route</strong>{['tenant_owner','owner'].includes(String(operatingCapacity || '').trim().toLowerCase()) ? 'Owner overview' : 'Workforce overview'}</span></p></details>}
                   {operatingCapacity && <div className="hq-org-capacity"><ShieldCheck size={15}/><span>Current capacity · {operatingCapacity.replace(/^tenant_/, '').replace(/_/g, ' ')}</span></div>}
                 </section>
                 </HeadquartersDisclosure>
